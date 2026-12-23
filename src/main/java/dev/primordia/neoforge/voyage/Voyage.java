@@ -185,7 +185,8 @@ public final class Voyage {
                 e.accept(Decks.PLATE_ITEM.get());
                 e.accept(DockPanel.ITEM.get());
                 e.accept(Outposts.KIT.get());
-                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM)) e.accept(d.get());
+                for (var d : java.util.List.of(Terraform.AIR_PUMP_ITEM, Terraform.AIR_VENT_ITEM, Terraform.HEATER_ITEM, Terraform.COOLER_ITEM,
+                        Terraform.WATER_PUMP_ITEM, Terraform.DRAIN_ITEM)) e.accept(d.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(SURVEY_LENS.get());

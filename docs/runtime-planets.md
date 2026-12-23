@@ -24,6 +24,7 @@ game's code and from mock players.
 | `PlanetChanges` | `neoforge/worldgen` | Marks the chunks people have changed, for prune |
 | `PlanetAir`, `PlanetSkies` | `neoforge/worldgen`, `client` | Give each client the colours of the planet it is on |
 | `RuntimePlanetData` | world data `primordia_runtime_planets` | Every planet's whole recipe |
+| `Seas` | world data `primordia_seas` | How high the sea stands in each chunk of a planet with one (`docs/colonies.md`, "Water") |
 
 Two things differ from the brief. `PlanetRecipe` also holds a name and the shape of the plain ground (height, swell,
 hills, roughness), since the generator needs both. And prune also keeps a chunk that holds an entity other than a

@@ -368,7 +368,7 @@ hail before can still be done, by the same acts and the same server checks; the 
 - It gives the town the **Kindling**: a belt tool every member may then fit, with 42 charges for the town, never
   refilled. The charges are a pool (`Kindling.Pools`): the player who lit the hearth and their town draw on it, and so
   does anyone who joins that town later. A player keeps their pool wherever they go, and lighting the hearth again makes
-  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: both gauges to 50 and every row of life counted, so it
+  a new pool only for someone who holds none, so leaving a town or founding another never makes fresh charges. One use over a planet raises it to Living at once: every gauge to 50 and every row of life counted, so it
   holds without a census, with a wave of green running out from the ship. Refused over the Kiln itself, a planet that
   is Living already and anywhere that is not a planet (the home world, the Deep). It only moves gauges toward the middle,
   so another team's colony there loses nothing. Empires hear of it as a world raised.

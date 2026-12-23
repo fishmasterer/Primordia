@@ -137,7 +137,7 @@ public class MakerGameTests {
             standing(p, y.town, other.getKey(), 60);
             helper.assertTrue(!Empires.act(p, EmpireLand.STAR + other.getValue().home(), "licence", tool, false), "Other empires don't sell it");
             helper.assertTrue(!Empires.act(p, place, "licence", ShipPart.SEEKER.id, false), "Nor do these sell a weapon");
-            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == 4, "The hail screen lists the four");
+            helper.assertTrue(Empires.screen(p, place).getCompound("Yard").getList("Tools", 10).size() == Yards.TOOLS.size(), "The hail screen lists them all");
             helper.assertTrue(Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Sold");
             helper.assertTrue(!Empires.act(p, place, "licence", tool, false) && Money.balance(p) == 100 - Yards.TOOL_LICENCE, "Once");
             y.pay(to);

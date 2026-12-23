@@ -37,6 +37,10 @@ import dev.primordia.neoforge.voyage.Tinting;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.wild.HerdNestBlockEntity;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
+import dev.primordia.core.voyage.SideEffect;
+import dev.primordia.neoforge.save.SaveFiles;
+import dev.primordia.neoforge.worldgen.Seas;
+import dev.primordia.neoforge.voyage.PlanetRain;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -143,6 +147,150 @@ public final class PlanetToolGameTests {
             o.cleanUp();
             throw e;
         }
+    }
+
+    /** The Rain bringer and the Dry wind push water as the others push theirs, and a dry or drowned planet changes level by it. */
+    @GameTest(template = "floor", batch = "planet_tools_water", timeoutTicks = 100, skyAccess = true)
+    public static void waterIsPushedAndPumpedLikeTheOtherGauges(GameTestHelper helper) {
+        Over o = new Over(helper, "water", 54, ShipPart.RAIN_BRINGER, ShipPart.DRY_WIND);
+        var r = o.rig;
+        try {
+            Climates.forTestsSet(o.server, o.id, 50, 50, 3);
+            Climates.forTestsWater(o.server, o.id, 58);
+            helper.assertTrue(Climates.stage(o.server, o.id) == Stage.LIVING, "Water at 58 is Living");
+            r.press(r.p, ShipPart.RAIN_BRINGER, false);
+            helper.assertTrue(o.climate().water() == 62 && Climates.stage(o.server, o.id) == Stage.SETTLED, "Too wet: " + o.climate() + ", " + Climates.stage(o.server, o.id));
+            r.press(r.p, ShipPart.DRY_WIND, false);
+            helper.assertTrue(o.climate().water() == 62, "Once a day");
+            ClimateTools.forTestsNextDay(o.server, o.id);
+            ShipTools.forTestsReady(r.ship);
+            r.press(r.p, ShipPart.DRY_WIND, false);
+            helper.assertTrue(o.climate().water() == 58, "And back: " + o.climate());
+            Climates.forTestsWater(o.server, o.id, 30);
+            Climates.forTestsDevice(o.server, o.id, Climate.Device.WATER_PUMP);
+            Climates.forTestsDawn(o.server, o.id, true);
+            helper.assertTrue(o.climate().water() == 32, "A Water Pump raises it 2 a dawn: " + o.climate());
+        } finally {
+            o.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Bombs warm the ground they fall on: a day of it moves the gauge two points at dawn and no more, and never over a neighbour's head. */
+    @GameTest(template = "floor", batch = "planet_tools_marks", timeoutTicks = 100, skyAccess = true)
+    public static void aDayOfBombingLeavesTwoPointsAndNoMore(GameTestHelper helper) {
+        Over o = new Over(helper, "marks", 55, ShipPart.GROUND_BOMB, ShipPart.PULSE_CANNON);
+        var r = o.rig;
+        try {
+            Climates.forTestsSet(o.server, o.id, 50, 50, 3);
+            r.p.setXRot(90);
+            r.press(r.p, ShipPart.PULSE_CANNON, true);
+            double[] owed = ClimateTools.forTestsOwed(o.server, o.id);
+            helper.assertTrue(owed[1] > 0 && owed[1] < 0.01, "One shot leaves a trace: " + java.util.Arrays.toString(owed));
+            ClimateTools.forTestsHits(r.p, r.ship, ShipPart.GROUND_BOMB, SideEffect.Hit.GROUND, 1000);
+            helper.assertTrue(o.climate().heat() == 50, "Nothing shows before dawn");
+            helper.assertTrue(Voyage.forTestsReload(o.server) != null, "It saves");
+            Climates.forTestsDawn(o.server, o.id, true);
+            helper.assertTrue(o.climate().heat() == 52 && o.climate().air() == 48, "Two points a gauge: " + o.climate());
+            Climates.forTestsDawn(o.server, o.id, true);
+            helper.assertTrue(o.climate().heat() == 52, "And a quiet day none: " + o.climate());
+
+            UUID them = UUID.randomUUID();
+            Voyage.Data.get(o.server).putOutpost(Outpost.found(them, o.id, o.id, 0, 100, 0, 0));
+            try {
+                ClimateTools.forTestsHits(r.p, r.ship, ShipPart.GROUND_BOMB, SideEffect.Hit.GROUND, 1000);
+                Climates.forTestsDawn(o.server, o.id, true);
+                helper.assertTrue(o.climate().heat() == 52 && o.climate().air() == 48, "Another team's home is spared: " + o.climate());
+            } finally {
+                Outposts.forTestsForget(o.server, them);
+            }
+        } finally {
+            o.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** The y of the water's surface in a column, or -1 where the top is dry. */
+    private static int sea(ServerLevel level, int x, int z) {
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+        return level.getBlockState(new BlockPos(x, y, z)).is(Blocks.WATER) ? y : -1;
+    }
+
+    /**
+     * The coast that is there stays, and the coast that isn't yet follows the gauge: a chunk made after water rose has a
+     * higher sea, one made before keeps its own, and the new sea comes up to the old in steps of a block with its edge held
+     * back, so it never runs into land that was there.
+     */
+    @GameTest(template = "floor", batch = "planet_tools_seas", timeoutTicks = 600, skyAccess = true)
+    public static void newLandFollowsTheWaterAndOldLandStays(GameTestHelper helper) {
+        PlanetRecipe m = TestPlanets.moon(new PlanetId("gametest-seas" + helper.getLevel().getGameTime(), 0), 56);
+        // Everywhere under water but for its spires: every open column shows the sea.
+        PlanetRecipe wet = new PlanetRecipe(m.id(), m.name(), m.seed(), m.archetype(), m.gravity(), List.of(), 140, "minecraft:water", m.palette(), m.skyColor(), m.fogColor(),
+                m.ground(), m.script(), m.life(), m.kind(), m.sites(), m.dealt());
+        var server = helper.getLevel().getServer();
+        String id = wet.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, wet);
+        try {
+            int start = Climates.climate(server, id).waterStart();
+            helper.assertTrue(sea(level, 488, 488) == 139, "Made as the recipe has it: " + sea(level, 488, 488));
+            BlockState[] before = ColonyGameTests.blocks(level, new ChunkPos(new BlockPos(488, 0, 488)));
+            Climates.forTestsWater(server, id, 100);
+            int up = dev.primordia.core.voyage.WaterRules.shift(100, start);
+            helper.assertTrue(up > 0, "The gauge asks for more: " + up);
+            // Further off than the steps reach, and further than making the first chunk laid any other's ground.
+            helper.assertTrue(sea(level, -488, -488) == 139 + up, "New land stands deeper: " + sea(level, -488, -488) + " for " + up);
+            helper.assertTrue(ColonyGameTests.differences(before, ColonyGameTests.blocks(level, new ChunkPos(new BlockPos(488, 0, 488)))) == 0, "And the old did not change");
+            // Out from the old land, no two columns side by side differ by more than one, and it rises on the way.
+            int last = 139, steps = 0;
+            for (int x = 488; x < 488 + 16 * 24; x++) {
+                int y = sea(level, x, 488);
+                if (y < 0) continue;
+                helper.assertTrue(Math.abs(y - last) <= 1, "A step of " + (y - last) + " at " + x);
+                if (y > last) {
+                    steps++;
+                    helper.assertTrue((x & 15) >= 8, "It rises inside new land, never at its edge: " + x);
+                }
+                last = y;
+            }
+            helper.assertTrue(steps > 0 && last == 139 + up, "It rose in " + steps + " steps to " + last);
+            Climates.forTestsWater(server, id, start);
+            helper.assertTrue(Sculpting.forTestsSeaTop(level, -488, -488) == 139 + up && Sculpting.forTestsSeaTop(level, 488, 488) == 139, "Each chunk's sea is remembered when the gauge goes back");
+            var saved = SaveFiles.WORLD.get(Seas.NAME);
+            helper.assertTrue(saved != null && Seas.shift(server, id, -488, -488) == up, "And kept");
+
+            // A colony on the shore floods, one inland doesn't.
+            Outpost shore = Outpost.found(UUID.randomUUID(), id, id, 488, 142, 488, 0), inland = Outpost.found(shore.town(), id, id, 488, 150, 488, 0);
+            Climates.forTestsWater(server, id, 85);
+            helper.assertTrue(!Climates.forTestsFlooded(server, shore), "Not at 85");
+            Climates.forTestsWater(server, id, 86);
+            helper.assertTrue(Climates.forTestsFlooded(server, shore) && !Climates.forTestsFlooded(server, inland), "Over 85 the shore floods");
+        } finally {
+            Climates.forTestsForget(server, id);
+            RuntimePlanets.drop(server, wet.id());
+        }
+        helper.succeed();
+    }
+
+    /** A planet's rain is its own: none on a dry one whatever the world's weather, and spells of it on a wet one. */
+    @GameTest(template = "floor", batch = "planet_tools_rain", timeoutTicks = 400, skyAccess = true)
+    public static void rainFollowsAPlanetsWater(GameTestHelper helper) {
+        PlanetRecipe m = TestPlanets.moon(new PlanetId("gametest-rain" + helper.getLevel().getGameTime(), 0), 57);
+        var server = helper.getLevel().getServer();
+        String id = m.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, m);
+        try {
+            Climates.forTestsSet(server, id, 50, 50, 3);
+            helper.assertTrue(PlanetRain.forTestsRains(level, true) && !PlanetRain.forTestsRains(level, false), "At 50 it has the world's weather");
+            Climates.forTestsWater(server, id, 20);
+            helper.assertTrue(!PlanetRain.forTestsRains(level, true), "A dry planet has no rain");
+            Climates.forTestsWater(server, id, 100);
+            helper.assertTrue(PlanetRain.forTestsRains(level, false) == PlanetRain.forTestsRule(level, false) && PlanetRain.forTestsRains(level, true), "A wet one has its own");
+        } finally {
+            Climates.forTestsForget(server, id);
+            RuntimePlanets.drop(server, m.id());
+        }
+        helper.succeed();
     }
 
     @GameTest(template = "floor", batch = "planet_tools_neighbours", timeoutTicks = 100, skyAccess = true)

@@ -95,6 +95,15 @@ public record PlanetRecipe(PlanetId id, String name, long seed, String archetype
         return fluid.equals("minecraft:water");
     }
 
+    /**
+     * About how much of it lies under water or ice, 0 to 1, from how its sea stands to its usual ground. A crater or a
+     * ridge isn't counted: this only says where its climate's water begins.
+     */
+    public double seaShare() {
+        if (!sea() && !fluid.equals("minecraft:ice")) return 0;
+        return Math.max(0, Math.min(1, 0.5 + (seaLevel - ground.height()) / (2 * Math.max(1, ground.swell() + ground.hills()))));
+    }
+
     /** Whether there is no air to breathe, carry a sound or colour the sky. */
     public boolean airless() {
         return hazards.contains(Hazard.NO_AIR.id);

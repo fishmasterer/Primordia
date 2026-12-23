@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.SpiceRules;
 import dev.primordia.core.voyage.TerraLook;
 import dev.primordia.core.voyage.TerraRules;
 import dev.primordia.core.voyage.Vents;
+import dev.primordia.core.voyage.WaterRules;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -80,6 +81,12 @@ public final class Climates {
          * older save is moved across once by {@link #world} and then marked.
          */
         boolean round = true;
+        /** Whether its water has been measured: a record from before the third gauge gets its water once, from {@link #world}. */
+        boolean wet = true;
+        /** What fighting and tools have done to it and dawn has yet to bring. */
+        dev.primordia.core.voyage.Marks marks = new dev.primordia.core.voyage.Marks();
+        /** The water everything that follows it was last told of, or -1. */
+        int told = -1; // memory-only: told again
         /** Each team's push of each gauge today; older ones go when the next is made. */
         final List<Pushed> pushes = new ArrayList<>();
         /** The sky and water its team chose ({@link Tinting}). */
@@ -107,6 +114,11 @@ public final class Climates {
 
     static void register() {
         NeoForge.EVENT_BUS.addListener(Climates::commands);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.level.LevelEvent.Load e) -> {
+            if (!(e.getLevel() instanceof ServerLevel level)) return;
+            Planets.entryAt(level).ifPresent(p -> dev.primordia.neoforge.worldgen.Seas.open(level, p.getKey(), p.getValue(),
+                    Voyage.Data.get(level.getServer()).climates.containsKey(p.getKey()) ? seaShift(world(level.getServer(), p.getKey())) : 0));
+        });
         // A creature set down from a ship counts at once, once it stands in the world.
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.SpecimenEvent.Released e) -> {
             if (!(e.getCreature().level() instanceof ServerLevel level) || e.getPlanet().isEmpty()) return;
@@ -137,12 +149,18 @@ public final class Climates {
         if (!w.round) {
             // Once, for a record saved before levels were one distance: a corner that counted then keeps its level, and
             // a planet that began at T1 still begins there. After this mark, a climate that falls stays fallen.
-            if (Climate.start(w.climate.airStart(), w.climate.heatStart()).level() == 0) {
+            if (Climate.start(w.climate.airStart(), w.climate.heatStart(), w.climate.waterStart()).level() == 0) {
                 Climate fresh = begin(server, planetId);
                 if (fresh.level() > 0) w.climate = w.climate.withStarts(fresh.airStart(), fresh.heatStart());
             }
             if (w.climate.level() < w.stage.ordinal()) w.climate = w.climate.raisedTo(w.stage.ordinal());
             w.round = true;
+            d.setDirty();
+        }
+        if (!w.wet) {
+            // Once, for a record from before water: the planet's own, as far as that takes no level from it.
+            w.climate = w.climate.watered(begin(server, planetId).water());
+            w.wet = true;
             d.setDirty();
         }
         if (w.day < 0) w.day = WorldClock.day(server);
@@ -162,6 +180,12 @@ public final class Climates {
 
     public static Climate climate(MinecraftServer server, String planetId) {
         return world(server, planetId).climate;
+    }
+
+    /** A planet's climate as it is, or as it begins for a planet nobody has worked on: asking makes no record of it. */
+    static Climate peek(MinecraftServer server, String planetId) {
+        World w = Voyage.Data.get(server).climates.get(planetId);
+        return w == null ? begin(server, planetId) : world(server, planetId).climate;
     }
 
     /** The number a planet's vents and new ground follow from. */
@@ -191,7 +215,64 @@ public final class Climates {
 
     private static Climate begin(MinecraftServer server, String planetId) {
         List<String> hazards = Planets.get(planetId).map(Planet::hazards).orElse(List.of());
-        return kind(server, planetId).orElse(null) == TerraLook.HOT ? Climate.beginHot(planetId, hazards) : Climate.begin(planetId, hazards);
+        double sea = dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, planetId).map(dev.primordia.core.galaxy.PlanetRecipe::seaShare).orElse(0.4);
+        return kind(server, planetId).orElse(null) == TerraLook.HOT ? Climate.beginHot(planetId, hazards, sea) : Climate.begin(planetId, hazards, sea);
+    }
+
+    /** The planets whose water has moved from where it began, as {now, then}: how the map and the Deep colour them. */
+    public static CompoundTag waters(MinecraftServer server) {
+        CompoundTag out = new CompoundTag();
+        Voyage.Data.get(server).climates.forEach((id, w) -> {
+            if (w.climate != null && w.wet && w.climate.water() != w.climate.waterStart()) out.putIntArray(id, new int[]{w.climate.water(), w.climate.waterStart()});
+        });
+        return out;
+    }
+
+    // ---- water ------------------------------------------------------------------------------------------------
+
+    /** The y of the first block above the sea at a spot of a planet, or null for one with no sea of water. */
+    @javax.annotation.Nullable static Integer seaAt(MinecraftServer server, String planetId, int x, int z) {
+        Optional<dev.primordia.core.galaxy.PlanetRecipe> made = dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, planetId);
+        int own;
+        if (made.isPresent()) {
+            if (!made.get().sea()) return null;
+            own = made.get().seaLevel();
+        } else {
+            ServerLevel level = Planets.get(planetId).map(p -> server.getLevel(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(p.dimension())))).orElse(null);
+            if (level == null || !(level.getChunkSource().getGenerator() instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator noise)
+                    || !noise.generatorSettings().value().defaultFluid().is(Blocks.WATER)) return null;
+            own = noise.getSeaLevel();
+        }
+        return own + dev.primordia.neoforge.worldgen.Seas.shift(server, planetId, x, z);
+    }
+
+    /** Whether the sea stands in a colony's streets: it makes a quarter less until the water goes down. */
+    static boolean flooded(MinecraftServer server, Outpost o) {
+        World w = Voyage.Data.get(server).climates.get(o.planet());
+        return w != null && w.climate != null && w.climate.water() > WaterRules.FLOOD
+                && WaterRules.floods(w.climate.water(), o.y(), seaAt(server, o.planet(), o.x(), o.z()));
+    }
+
+    /** What the gauge asks of land made from now on. */
+    private static int seaShift(World w) {
+        return WaterRules.shift(w.climate.water(), w.climate.waterStart());
+    }
+
+    /** The planet's water has moved: new land, the sky, the grass and the colonies on the shore are told. */
+    private static void water(MinecraftServer server, World w) {
+        int now = w.climate.water(), was = w.told;
+        if (now == was) return;
+        w.told = now;
+        dev.primordia.neoforge.worldgen.Seas.follow(server, w.planet, seaShift(w));
+        Tinting.showAll(server, w.planet);
+        if (was < 0 || was > WaterRules.FLOOD == now > WaterRules.FLOOD) return;
+        for (Outpost o : colonies(server, w.planet)) {
+            if (!WaterRules.floods(WaterRules.FLOOD + 1, o.y(), seaAt(server, o.planet(), o.x(), o.z()))) continue;
+            boolean in = now > WaterRules.FLOOD;
+            Outposts.town(server, o).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), in ? Notify.Tone.DANGER : Notify.Tone.NEWS,
+                    in ? "voyage.climate.flooded" : "voyage.climate.drained", name(w.planet)));
+        }
     }
 
     /** Every team's colonies on a planet, the oldest first. */
@@ -237,9 +318,16 @@ public final class Climates {
     static void dawn(MinecraftServer server, World w, long days, boolean attended) {
         int rows = w.rows();
         boolean before = w.climate.slipping(rows);
-        w.climate = w.climate.dawn(w.kinds(), rows, days, attended);
+        // What the day's fighting did comes first, so the devices work on the world as it was left.
+        var marks = w.marks.dawn();
+        Climate fought = w.climate.moved(marks.by());
+        boolean worse = fought.level() < w.climate.level();
+        TerraRules.Stage stage = w.stage;
+        w.climate = fought.dawn(w.kinds(), rows, days, attended);
         if (!before && w.climate.slipping(rows)) tell(server, w.planet, Notify.Tone.DANGER, "voyage.climate.slipping", name(w.planet), rows + 1);
         settle(server, w);
+        if (worse && w.stage.ordinal() < stage.ordinal())
+            for (UUID team : marks.teams()) EmpireHails.deed(server, team, dev.primordia.core.voyage.EmpireDeeds.WORLD_LOWERED);
     }
 
     /** Works out the level again, and if it changed tells the settlers and turns the ground. */
@@ -247,6 +335,7 @@ public final class Climates {
         Voyage.Data.get(server).setDirty();
         TerraRules.Stage was = w.stage, now = TerraRules.settle(was, w.climate, w.rows());
         w.stage = now;
+        water(server, w);
         TerraChunks.refresh(server, w.planet); // even at the same level: soil forms by a colony before the level itself comes
         if (now == was) return;
         boolean rose = now.ordinal() > was.ordinal();
@@ -383,10 +472,12 @@ public final class Climates {
             t.putString("Planet", w.planet);
             t.putInt("Level", w.stage.ordinal());
             t.putBoolean("Round", w.round);
+            t.putBoolean("Wet", w.wet);
             t.putLong("Day", w.day);
             t.putInt("Granted", w.granted);
             if (w.climate != null) {
-                t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.airStart(), w.climate.heatStart()});
+                t.putIntArray("Gauges", new int[]{w.climate.air(), w.climate.heat(), w.climate.water(),
+                        w.climate.airStart(), w.climate.heatStart(), w.climate.waterStart()});
                 t.putInt("Unfilled", w.climate.unfilled());
                 t.putInt("Rooted", w.climate.rooted());
                 t.putInt("Resting", w.climate.resting());
@@ -409,6 +500,16 @@ public final class Climates {
                 pushes.add(e);
             }
             t.put("Pushes", pushes);
+            t.put("Owed", dev.primordia.neoforge.save.SaveFormats.doubles(w.marks.owed()));
+            ListTag marks = new ListTag();
+            w.marks.today().forEach((team, sum) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Team", team);
+                e.put("Sum", dev.primordia.neoforge.save.SaveFormats.doubles(sum));
+                marks.add(e);
+            });
+            t.put("Marks", marks);
+            t.putIntArray("Marked", w.marks.last());
             t.putIntArray("Tint", new int[]{w.tint.sky(), w.tint.water(), w.tint.strength()});
             t.putLong("TintDay", w.tintDay);
             ListTag lands = new ListTag();
@@ -434,10 +535,11 @@ public final class Climates {
             World w = new World(t.getString("Planet"));
             w.stage = TerraRules.Stage.of(t.getInt("Level"));
             w.round = t.getBoolean("Round");
+            w.wet = t.getBoolean("Wet");
             w.day = t.getLong("Day");
             w.granted = t.getInt("Granted");
             int[] g = t.getIntArray("Gauges");
-            if (g.length == 4) w.climate = new Climate(g[0], g[1], g[2], g[3], t.getInt("Unfilled"), t.getInt("Rooted"), t.getInt("Resting"));
+            if (g.length == 6) w.climate = new Climate(g[0], g[1], g[2], g[3], g[4], g[5], t.getInt("Unfilled"), t.getInt("Rooted"), t.getInt("Resting"));
             for (Tag y : t.getList("Devices", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) y;
                 Climate.Device.byId(e.getString("Kind")).ifPresent(k -> w.devices.add(new Stand(e.getLong("Pos"), k, e.getUUID("Town"))));
@@ -446,6 +548,9 @@ public final class Climates {
                 CompoundTag e = (CompoundTag) y;
                 w.pushes.add(new Pushed(e.getUUID("Team"), e.getString("Gauge"), e.getLong("Day")));
             }
+            Map<UUID, double[]> marks = new LinkedHashMap<>();
+            for (Tag y : t.getList("Marks", Tag.TAG_COMPOUND)) marks.put(((CompoundTag) y).getUUID("Team"), doubles(((CompoundTag) y).getList("Sum", Tag.TAG_DOUBLE)));
+            w.marks = dev.primordia.core.voyage.Marks.of(doubles(t.getList("Owed", Tag.TAG_DOUBLE)), marks, t.getIntArray("Marked"));
             int[] tint = t.getIntArray("Tint");
             if (tint.length == 3) w.tint = new dev.primordia.core.voyage.PlanetTint(tint[0], tint[1], tint[2]);
             w.tintDay = t.getLong("TintDay");
@@ -458,6 +563,12 @@ public final class Climates {
             }
             into.put(w.planet, w);
         }
+    }
+
+    private static double[] doubles(ListTag list) {
+        double[] out = new double[list.size()];
+        for (int i = 0; i < out.length; i++) out[i] = list.getDouble(i);
+        return out;
     }
 
     private static ListTag counts(List<FoodWeb.Count> list) {
@@ -481,8 +592,8 @@ public final class Climates {
     // ---- /primordia space climate -----------------------------------------------------------------------------
 
     static final List<String[]> HELP = List.of(
-            new String[]{"space climate show", "this planet's air, heat, rows of life and level"},
-            new String[]{"space climate set <air> <heat>", "set this planet's gauges (0 to 100, best at 50)"},
+            new String[]{"space climate show", "this planet's air, heat, water, rows of life and level"},
+            new String[]{"space climate set <air> <heat> [water]", "set this planet's gauges (0 to 100, best at 50)"},
             new String[]{"space climate rows <0-3>", "count this many rows of life as filled here"},
             new String[]{"space climate dawn [n]", "run n dawns for this planet and its colonies now"},
             new String[]{"space climate threat <raid|blight>", "send trouble to your nearest colony here"});
@@ -492,7 +603,10 @@ public final class Climates {
                 .then(Commands.literal("show").executes(c -> show(c.getSource())))
                 .then(Commands.literal("set").then(Commands.argument("air", IntegerArgumentType.integer(0, 100))
                         .then(Commands.argument("heat", IntegerArgumentType.integer(0, 100)).executes(c -> change(c.getSource(),
-                                w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat")))))))
+                                        w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat"), w.climate.water())))
+                                .then(Commands.argument("water", IntegerArgumentType.integer(0, 100)).executes(c -> change(c.getSource(),
+                                        w -> w.climate = w.climate.withGauges(IntegerArgumentType.getInteger(c, "air"), IntegerArgumentType.getInteger(c, "heat"),
+                                                IntegerArgumentType.getInteger(c, "water"))))))))
                 .then(Commands.literal("rows").then(Commands.argument("n", IntegerArgumentType.integer(0, 3)).executes(c -> change(c.getSource(),
                         w -> w.granted = IntegerArgumentType.getInteger(c, "n")))))
                 .then(Commands.literal("dawn").executes(c -> dawns(c.getSource(), 1))
@@ -512,7 +626,7 @@ public final class Climates {
         Optional<World> found = here(s);
         if (found.isEmpty()) return 0;
         World w = found.get();
-        s.sendSuccess(() -> Component.literal(name(w.planet) + ": T" + w.stage.ordinal() + " " + w.stage.title + ". Air " + w.climate.air() + ", heat " + w.climate.heat()
+        s.sendSuccess(() -> Component.literal(name(w.planet) + ": T" + w.stage.ordinal() + " " + w.stage.title + ". Air " + w.climate.air() + ", heat " + w.climate.heat() + ", water " + w.climate.water()
                 + " (climate T" + w.climate.level() + "). Rows filled " + w.rows() + ". Devices " + w.climate.working(w.kinds()).size() + " of " + w.devices.size()
                 + " working. Colonies " + colonies(s.getServer(), w.planet).size() + " of " + w.stage.colonies + "."), false);
         return 1;
@@ -554,15 +668,26 @@ public final class Climates {
 
     public static void forTestsSet(MinecraftServer server, String planetId, int air, int heat, int rows) {
         World w = world(server, planetId);
-        w.climate = w.climate.withGauges(air, heat);
+        w.climate = w.climate.withGauges(air, heat, Climate.BEST);
         w.granted = rows;
         settle(server, w);
+    }
+
+    /** Moves a planet's water and nothing else. */
+    public static void forTestsWater(MinecraftServer server, String planetId, int water) {
+        World w = world(server, planetId);
+        w.climate = w.climate.withGauges(w.climate.air(), w.climate.heat(), water);
+        settle(server, w);
+    }
+
+    public static boolean forTestsFlooded(MinecraftServer server, Outpost o) {
+        return flooded(server, o);
     }
 
     /** Brings a planet straight to a level and holds it there. */
     public static void forTestsLevel(MinecraftServer server, String planetId, int level) {
         World w = world(server, planetId);
-        Climate from = Climate.start(w.climate.airStart(), w.climate.heatStart());
+        Climate from = Climate.start(w.climate.airStart(), w.climate.heatStart(), w.climate.waterStart());
         w.climate = from.raisedTo(level);
         w.granted = level;
         w.stage = TerraRules.Stage.of(level);
@@ -602,6 +727,7 @@ public final class Climates {
         w.climate = Climate.start(air, heat);
         w.stage = TerraRules.Stage.of(stage);
         w.round = false;
+        w.wet = false;
         Voyage.Data.get(server).climates.put(planetId, w);
         Voyage.Data.get(server).setDirty();
     }

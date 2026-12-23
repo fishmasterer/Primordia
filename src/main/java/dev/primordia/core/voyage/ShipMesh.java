@@ -837,6 +837,17 @@ public final class ShipMesh {
                 raw(b, -1.5f, -0.5f, -2, 1.5f, 2, 2, Mat.GLASS);
                 raw(b, -1, 0, 2, 1, 1.5f, 3.5f, Mat.GLOW);
             }
+            case RAIN_BRINGER -> {
+                raw(b, -2.5f, 1.5f, -2.5f, 2.5f, 3.5f, 2.5f, Mat.GLASS);
+                raw(b, -3, 1, -3, 3, 1.5f, 3, Mat.TRIM);
+                rawPair(b, 0.75f, 0, -2, 1.75f, 1, -1, Mat.GLOW);
+                rawPair(b, 0.75f, 0, 1, 1.75f, 1, 2, Mat.GLOW);
+            }
+            case DRY_WIND -> {
+                raw(b, -2, 0.5f, -4, 2, 3.5f, 1, Mat.ENGINE);
+                raw(b, -2.5f, 0, 1, 2.5f, 4, 3.5f, Mat.TRIM);
+                raw(b, -1.5f, 1, 3.5f, 1.5f, 3, 4, Mat.CORE);
+            }
             case KINDLING -> {
                 raw(b, -2, 1.5f, -2, 2, 3, 2, Mat.TRIM);
                 raw(b, -1.5f, 0, -1.5f, 1.5f, 1.5f, 1.5f, Mat.CORE);

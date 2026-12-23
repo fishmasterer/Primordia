@@ -15,6 +15,9 @@ import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.core.voyage.TerraLook;
 import dev.primordia.core.voyage.TerraRules;
+import dev.primordia.core.voyage.Marks;
+import dev.primordia.core.voyage.SideEffect;
+import dev.primordia.core.voyage.WaterRules;
 import dev.primordia.core.voyage.Threats;
 import dev.primordia.core.voyage.Vents;
 import dev.primordia.core.voyage.ShipDesign;
@@ -54,6 +57,7 @@ public final class VoyageTests {
         shipParts();
         colonies();
         climate();
+        marks();
         sculpting();
         colouring();
         foodWeb();
@@ -424,7 +428,7 @@ public final class VoyageTests {
                 && Climate.start(28, 72).level() == 0);
         check("raising to a level moves the gauges only as far as they must", Climate.start(0, 98).raisedTo(3).level() == 3 && Climate.start(0, 98).raisedTo(2).level() == 2
                 && Climate.start(45, 50).raisedTo(2).equals(Climate.start(45, 50)) && Climate.start(20, 50).raisedTo(1).air() == 21);
-        check("a world hot by nature wants cooling, and has as far to go", Climate.beginHot("primordia:galaxy/3/0", List.of()).heat() > 60 && Climate.beginHot("primordia:galaxy/3/0", List.of()).level() == 1);
+        check("a world hot by nature wants cooling, and has as far to go", Climate.beginHot("primordia:galaxy/3/0", List.of(), 0.4).heat() > 60 && Climate.beginHot("primordia:galaxy/3/0", List.of(), 0.4).level() == 1);
         boolean own = true;
         for (TerraLook look : TerraLook.values()) for (int level = 1; level <= 3; level++) {
             Set<String> airs = new HashSet<>();
@@ -435,13 +439,13 @@ public final class VoyageTests {
             own &= airs.size() == 3 && look.at(level, 0).equals(look.at(level));
         }
         check("each region of a living planet is its own, and none fills the food web by itself", own);
-        check("an airless moon has no air and a hot world too much heat", Climate.begin("primordia:hush", List.of()).air() < 10 && Climate.begin("scald", List.of()).heat() > 90);
+        check("an airless moon has no air and a hot world too much heat", Climate.begin("primordia:hush", List.of(), 0.4).air() < 10 && Climate.begin("scald", List.of(), 0.4).heat() > 90);
         boolean match = true;
         for (int i = 0; i < 200; i++) {
             String id = "primordia:galaxy/3_1_" + i + "/0";
-            match &= Climate.begin(id, List.of("no_air")).air() < 10 && Climate.begin(id, List.of("pressure")).air() > 90
-                    && Climate.begin(id, List.of("heat")).heat() > 90 && Climate.begin(id, List.of("cold")).heat() < 10
-                    && Climate.begin(id, List.of()).level() == 1 && Climate.begin(id, List.of("no_air")).equals(Climate.begin(id, List.of("no_air")));
+            match &= Climate.begin(id, List.of("no_air"), 0.4).air() < 10 && Climate.begin(id, List.of("pressure"), 0.4).air() > 90
+                    && Climate.begin(id, List.of("heat"), 0.4).heat() > 90 && Climate.begin(id, List.of("cold"), 0.4).heat() < 10
+                    && Climate.begin(id, List.of(), 0.4).level() == 1 && Climate.begin(id, List.of("no_air"), 0.4).equals(Climate.begin(id, List.of("no_air"), 0.4));
         }
         check("a made planet's climate follows from its hazards", match);
 
@@ -482,7 +486,7 @@ public final class VoyageTests {
         }
         check("after a slip the devices rest and nobody is warned again", alarms == 0 && slipped.level() == 0 && slipped.resting() == 1 && slipped.working(List.of(pump)).isEmpty());
         check("a new row wakes them", slipped.dawn(List.of(pump, pump), 1, 1, true).air() == slipped.air() + 4 && slipped.dawn(List.of(pump), 1, 1, true).resting() == 0);
-        Climate mild = Climate.begin("primordia:galaxy/3_1_7/0", List.of());
+        Climate mild = Climate.begin("primordia:galaxy/3_1_7/0", List.of(), 0.4);
         Climate left = mild, pushed = mild;
         for (int i = 0; i < 20; i++) left = left.dawn(List.of(), 0, 1, true);
         check("a mild planet doesn't slip below where it began", left.equals(mild) && !left.slipping(0));
@@ -512,12 +516,110 @@ public final class VoyageTests {
                 && dev.primordia.core.voyage.ShipRules.available(ShipPart.FROST_COMET, java.util.Set.of(dev.primordia.core.voyage.ShipRules.licence(ShipPart.FROST_COMET)))
                 && !dev.primordia.core.voyage.ShipRules.available(ShipPart.EMBER_STRIKE, java.util.Set.of(dev.primordia.core.voyage.ShipRules.licence(ShipPart.FROST_COMET))));
 
+        water(pump);
+
         check("a planet rises no higher than its rows", TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(50, 50), 1) == TerraRules.Stage.SHELTERED
                 && TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(50, 50), 3) == TerraRules.Stage.LIVING && TerraRules.settle(TerraRules.Stage.BARREN, Climate.start(0, 50), 3) == TerraRules.Stage.BARREN);
         check("a herd gone for a day costs no level", TerraRules.settle(TerraRules.Stage.LIVING, Climate.start(50, 50), 0) == TerraRules.Stage.LIVING);
         check("a level falls with its climate", TerraRules.settle(TerraRules.Stage.LIVING, Climate.start(35, 50), 0) == TerraRules.Stage.SETTLED);
         check("hazards halve at the first level and stop at the last", TerraRules.Stage.SHELTERED.exposure == 0.5 && TerraRules.Stage.LIVING.exposure == 0 && TerraRules.Stage.BARREN.exposure == 1);
         check("old land keeps its stage", TerraRules.oldStage(0) == 0 && TerraRules.oldStage(3) == 1 && TerraRules.oldStage(8) == 2 && TerraRules.oldStage(99) == 3);
+    }
+
+    /** Water, the third gauge: it joins the level rule, has its own devices and tools, and shows on the planet. */
+    static void water(Climate.Device pump) {
+        var wet = Climate.Device.WATER_PUMP;
+        check("the worst gauge sets the level", Climate.start(50, 50, 50).level() == 3 && Climate.start(50, 50, 40).level() == 2 && Climate.start(50, 50, 59).level() == 3
+                && Climate.start(50, 50, 21).level() == 1 && Climate.start(50, 50, 20).level() == 0 && Climate.start(30, 50, 50).level() == 1 && Climate.start(35, 50, 72).level() == 1);
+        check("water has its own two devices", Climate.start(50, 50, 20).dawn(List.of(wet), 3, 1, true).water() == 22 && Climate.start(50, 50, 80).dawn(List.of(Climate.Device.DRAIN), 3, 1, true).water() == 78
+                && Climate.start(50, 50, 80).working(List.of(wet, pump)).isEmpty());
+        check("an Emitter turns to water when that is worst", Climate.start(40, 40, 10).dawn(List.of(Climate.Device.EMITTER), 3, 1, true).water() == 12);
+        check("water has its own two tools", Climate.start(20, 20, 20).pushed(Climate.Push.RAIN_BRINGER).water() == 24 && Climate.start(20, 20, 20).pushed(Climate.Push.DRY_WIND).water() == 16
+                && Climate.start(20, 20, 20).pushed(Climate.Push.RAIN_BRINGER).air() == 20);
+        check("and the same refusals", Climate.start(50, 50, 20).refusal(Climate.Push.DRY_WIND, -1, 8, true).equals(Optional.of(Climate.PushRefusal.THEIRS))
+                && Climate.start(50, 50, 0).refusal(Climate.Push.DRY_WIND, -1, 8, false).equals(Optional.of(Climate.PushRefusal.END)));
+        check("raising a level brings the water too", Climate.start(0, 98, 5).raisedTo(3).level() == 3 && Climate.start(0, 98, 5).raisedTo(1).water() == 21);
+        Climate slips = new Climate(50, 50, 50, 50, 50, 10, Climate.GRACE, 0, 0);
+        check("water slips back too", slips.dawn(List.of(), 0, 1, true).water() == 48);
+
+        boolean kept = true, near = true;
+        for (int air = 0; air <= 100; air += 5) for (int heat = 0; heat <= 100; heat += 5) for (int natural = 0; natural <= 100; natural += 5) {
+            Climate old = new Climate(air, heat, 100 - air, heat, 1, 1, 0), now = old.watered(natural);
+            kept &= now.level() == old.level() && Climate.start(now.airStart(), now.heatStart(), now.waterStart()).level() == Climate.start(old.airStart(), old.heatStart()).level()
+                    && now.air() == old.air() && now.heat() == old.heat() && now.unfilled() == 1;
+            near &= old.level() > 0 || now.water() == natural;
+        }
+        check("a climate from before water keeps its level, and where it began keeps its own", kept);
+        check("one with no level to lose gets the planet's own water", near);
+        boolean mild = true;
+        for (int i = 0; i < 300; i++) for (double sea : new double[]{0, 0.5, 1}) {
+            Climate c = Climate.begin("primordia:galaxy/5_1_" + i + "/0", List.of(), sea);
+            mild &= c.level() == 1 && Climate.beginHot("primordia:galaxy/5_1_" + i + "/0", List.of(), sea).water() == c.water();
+        }
+        check("a planet with no hazards still begins at the first level, sea or none", mild);
+        check("a planet that is all sea is wetter than one with none", Climate.begin("x:y", List.of(), 1).water() == Climate.begin("x:y", List.of(), 0).water() + 40);
+        check("the story planets' water", Climate.begin("primordia:selke", List.of(), 0).water() == 85 && Climate.begin("primordia:kiln", List.of(), 1).water() == 2);
+
+        // Rain, looks, floods.
+        int rains = 0;
+        for (int i = 0; i < 1000; i++) if (WaterRules.raining(Climate.start(50, 50, 90), false, 7, i * (long) WaterRules.SPELL)) rains++;
+        check("a wet planet has rain most of the time", rains > 600 && rains < 800);
+        check("a dry or airless one never, and one between has the world's weather", !WaterRules.raining(Climate.start(50, 50, 24), true, 7, 0) && !WaterRules.raining(Climate.start(5, 50, 90), true, 7, 0)
+                && WaterRules.raining(Climate.start(50, 50, 50), true, 7, 0) && !WaterRules.raining(Climate.start(50, 50, 50), false, 7, 0));
+        check("grass dries only on a dry planet", WaterRules.dry(40) == 0 && WaterRules.dry(100) == 0 && WaterRules.dry(20) == 0.5 && WaterRules.dry(0) == 0.75);
+        int[] same = WaterRules.fromAfar(0x6FC06A, 0x3E86D0, 47, 47);
+        check("a planet as it began looks as it always did", same[0] == 0x6FC06A && same[1] == 0x3E86D0 && WaterRules.fromAfar(0x6FC06A, 0x3E86D0, 80, 47)[1] != 0x3E86D0);
+        check("only a colony on the shore floods", WaterRules.floods(86, 66, 63) && !WaterRules.floods(85, 66, 63) && !WaterRules.floods(86, 67, 63) && !WaterRules.floods(100, 60, null));
+        check("a flood costs a quarter", WaterRules.flooded(8) == 6 && WaterRules.flooded(4) == 3 && WaterRules.flooded(0) == 0);
+
+        // The sea in new land.
+        check("the sea of new land follows the gauge a block for eight", WaterRules.shift(58, 50) == 1 && WaterRules.shift(57, 50) == 0 && WaterRules.shift(100, 50) == 6 && WaterRules.shift(0, 100) == -6
+                && WaterRules.shift(85, 85) == 0 && WaterRules.shift(50, 85) == -4);
+        check("alone it goes all the way", WaterRules.settle(6, (x, z) -> WaterRules.Around.UNMADE) == 6);
+        check("beside old land it goes one block", WaterRules.settle(6, (x, z) -> x < 0 ? 0 : WaterRules.Around.UNMADE) == 1 && WaterRules.settle(-6, (x, z) -> x < 0 ? 0 : WaterRules.Around.UNMADE) == -1);
+        check("and rises a block a chunk", WaterRules.settle(6, (x, z) -> x <= -4 ? 0 : WaterRules.Around.UNMADE) == 4);
+        check("between two coasts it can't join, the lower wins", WaterRules.settle(6, (x, z) -> x == -1 ? 3 : x == 1 ? 0 : WaterRules.Around.UNMADE) == 1);
+        int west = WaterRules.lips(1, (x, z) -> x == -1 && z == 0 ? 0 : x == 1 ? 1 : WaterRules.Around.UNMADE);
+        check("the edge by lower land keeps its sea", WaterRules.onLip(west, 0, 8) && WaterRules.onLip(west, 7, 0) && !WaterRules.onLip(west, 8, 8) && !WaterRules.onLip(0, 0, 0));
+        int corner = WaterRules.lips(1, (x, z) -> x == 1 && z == 1 ? 0 : WaterRules.Around.UNMADE);
+        check("a corner too", WaterRules.onLip(corner, 15, 15) && !WaterRules.onLip(corner, 15, 0) && !WaterRules.onLip(corner, 0, 15));
+    }
+
+    /** What fighting does to a planet: tiny marks that add up, a cap for each team, and a neighbour's work left alone. */
+    static void marks() {
+        java.util.UUID us = new java.util.UUID(0, 1), them = new java.util.UUID(0, 2);
+        Climate middle = Climate.start(50, 50, 50);
+        var bomb = ShipPart.GROUND_BOMB.sideEffect();
+        check("a bomb warms the ground and boils the sea", bomb.on(SideEffect.Hit.GROUND).heat() > 0 && bomb.on(SideEffect.Hit.GROUND).air() < 0 && bomb.on(SideEffect.Hit.SEA).water() < 0);
+        check("frost cools the ground and leaves ice on the sea", ShipPart.FROST_COMET.sideEffect().on(SideEffect.Hit.GROUND).heat() < 0 && ShipPart.FROST_COMET.sideEffect().on(SideEffect.Hit.SEA).water() > 0);
+        check("a ship shot down thins the air", SideEffect.WRECK.on(SideEffect.Hit.GROUND).air() < 0 && SideEffect.WRECK.on(SideEffect.Hit.SEA).water() < 0 && SideEffect.WRECK.on(SideEffect.Hit.SKY).air() < 0);
+        boolean marksAll = true;
+        for (ShipPart p : ShipPart.of(ShipPart.Slot.BELT)) if (BeltRules.tool(p).weapon()) marksAll &= !p.sideEffect().on(SideEffect.Hit.GROUND).isNone();
+        check("every weapon leaves a mark, and the scanner and the Lift beam none", marksAll && ShipPart.SURVEY_SCANNER.sideEffect().equals(SideEffect.NONE) && ShipPart.LIFT_BEAM.sideEffect().equals(SideEffect.NONE));
+
+        Marks m = new Marks();
+        for (int i = 0; i < 49; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        check("less than a point waits", m.dawn().by()[1] == 0 && m.last()[1] == 0);
+        m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        Marks.Dawn d = m.dawn();
+        check("and counts with the next day's", d.by()[1] == 1 && d.by()[0] == 0 && d.teams().equals(List.of(us)) && m.last()[1] == 1);
+        for (int i = 0; i < 5000; i++) m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        check("a team moves a gauge two points a day at most", m.dawn().by()[1] == 2);
+        for (int i = 0; i < 5000; i++) {
+            m.add(us, bomb.on(SideEffect.Hit.GROUND), middle, false);
+            m.add(them, bomb.on(SideEffect.Hit.GROUND), middle, false);
+        }
+        d = m.dawn();
+        check("each team has its own two", d.by()[1] == 4 && d.teams().equals(List.of(us, them)));
+        check("a quiet day does nothing", m.dawn().teams().isEmpty() && m.last()[1] == 0);
+
+        Marks spared = new Marks();
+        for (int i = 0; i < 500; i++) spared.add(us, bomb.on(SideEffect.Hit.GROUND), middle, true);
+        check("nothing moves away from the middle where a neighbour lives", java.util.Arrays.equals(spared.dawn().by(), new int[3]));
+        for (int i = 0; i < 500; i++) spared.add(us, bomb.on(SideEffect.Hit.GROUND), Climate.start(80, 49, 50), true);
+        check("but it may move towards it, and stops there", java.util.Arrays.equals(spared.dawn().by(), new int[]{-2, 1, 0}));
+        Marks saved = Marks.of(new double[]{0.5, -0.25, 0}, java.util.Map.of(us, new double[]{2, 0, 0}), new int[]{0, 1, 0});
+        check("a saved day goes on where it was", !saved.add(us, new SideEffect.Change(0.1, 0, 0), middle, false) && saved.last()[1] == 1 && saved.owed()[0] == 0.5);
     }
 
     static void foodWeb() {
@@ -560,24 +662,24 @@ public final class VoyageTests {
         var T0 = TerraRules.Stage.BARREN;
         var moon = Optional.of(dev.primordia.core.voyage.Spice.MOONSALT);
         List<int[]> vents = List.of(new int[]{0, 0}), far = List.of(new int[]{500, 0});
-        int bare = ColonyRules.spice(o, moon, T0, vents);
+        int bare = ColonyRules.spice(o, moon, T0, vents, false);
         Outpost alone = o.add(stand(works, a));
-        check("a Works by a vent makes spice, and more on better land", ColonyRules.spice(alone, moon, T0, vents) == bare + 1
-                && ColonyRules.spice(alone, moon, TerraRules.Stage.LIVING, vents) == ColonyRules.spice(o, moon, TerraRules.Stage.LIVING, vents) + 4);
-        check("a Works far from a vent makes none", ColonyRules.spice(alone, moon, T0, far) == bare && ColonyRules.fedWorks(alone, far) == 0);
-        check("a House beside a Works adds one", ColonyRules.spice(alone.add(stand(B, next)), moon, T0, vents) == bare + 2);
-        check("a House across the colony doesn't", ColonyRules.spice(alone.add(stand(B, apart)), moon, T0, vents) == bare + 1);
+        check("a Works by a vent makes spice, and more on better land", ColonyRules.spice(alone, moon, T0, vents, false) == bare + 1
+                && ColonyRules.spice(alone, moon, TerraRules.Stage.LIVING, vents, false) == ColonyRules.spice(o, moon, TerraRules.Stage.LIVING, vents, false) + 4);
+        check("a Works far from a vent makes none", ColonyRules.spice(alone, moon, T0, far, false) == bare && ColonyRules.fedWorks(alone, far) == 0);
+        check("a House beside a Works adds one", ColonyRules.spice(alone.add(stand(B, next)), moon, T0, vents, false) == bare + 2);
+        check("a House across the colony doesn't", ColonyRules.spice(alone.add(stand(B, apart)), moon, T0, vents, false) == bare + 1);
         check("a Hall beside a House cheers, and beside a Works sulks", ColonyRules.cheer(o.add(stand(hall, a)).add(stand(B, next))) == 1
                 && ColonyRules.cheer(o.add(stand(hall, a)).add(stand(works, next))) == -1 && ColonyRules.cheer(o.add(stand(hall, a)).add(stand(B, apart))) == 0);
         Outpost sulking = o.add(stand(hall, a)).add(stand(works, next)).add(stand(B, apart)).add(stand(B, apart)).add(stand(B, apart));
-        check("below zero cheer the colony makes half", ColonyRules.cheer(sulking) < 0 && ColonyRules.made(sulking, T0) == 2 && ColonyRules.spice(sulking, moon, T0, vents) <= (bare + 4) / 2);
-        check("no spice, no work for a Works", ColonyRules.spice(alone, Optional.empty(), T0, vents) == 0);
+        check("below zero cheer the colony makes half", ColonyRules.cheer(sulking) < 0 && ColonyRules.made(sulking, T0) == 2 && ColonyRules.spice(sulking, moon, T0, vents, false) <= (bare + 4) / 2);
+        check("no spice, no work for a Works", ColonyRules.spice(alone, Optional.empty(), T0, vents, false) == 0);
         check("each Works makes room for more", ColonyRules.spiceRoom(alone) == 2 * ColonyRules.spiceRoom(o));
 
         Outpost older = Outpost.found(new UUID(0, 9), "p", "p", 0, 0, 0, 3), newer = Outpost.found(new UUID(0, 1), "p", "p", 0, 0, 0, 7);
         check("the oldest colonies stay awake", TerraRules.inOrder(List.of(newer, older)).equals(List.of(older, newer))
                 && TerraRules.awake(0, T0) && !TerraRules.awake(1, T0) && TerraRules.awake(2, TerraRules.Stage.LIVING) && !TerraRules.awake(3, TerraRules.Stage.LIVING));
-        var asleep = ColonyRules.dawn(o.worked(3, 10), T0, false, 5, 0, 99);
+        var asleep = ColonyRules.dawn(o.worked(3, 10), T0, false, false, 5, 0, 99);
         check("a sleeping colony makes nothing and loses nothing", asleep.made() == 0 && asleep.sent() + asleep.waiting() == 3);
         check("a second colony has its own key", o.key().equals("primordia:hush") && o.withNumber(2).key().equals("primordia:hush#2"));
     }
@@ -653,19 +755,19 @@ public final class VoyageTests {
         check("a barracks has no use out there", ColonyRules.effect(dev.primordia.core.civ.TownBuilding.BARRACKS).isEmpty()
                 && ColonyRules.effect(dev.primordia.core.civ.TownBuilding.WORKSHOP).isPresent());
 
-        ColonyRules.Day d = ColonyRules.dawn(o, TerraRules.Stage.BARREN, true, 1, 0, 99);
+        ColonyRules.Day d = ColonyRules.dawn(o, TerraRules.Stage.BARREN, true, false, 1, 0, 99);
         check("a dawn makes a lot and the route takes it", d.made() == 1 && d.sent() == 1 && d.waiting() == 0);
-        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, 1, 0, 99);
+        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, false, 1, 0, 99);
         check("what the route can't carry waits", d.made() == 3 && d.sent() == 2 && d.waiting() == 1);
-        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, 1, 1, 99);
+        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, false, 1, 1, 99);
         check("a parked ship carries the rest", d.sent() == 3 && d.waiting() == 0);
-        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, 30, 0, 99);
+        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, false, 30, 0, 99);
         check("a month away fills the store and no more", d.made() == ColonyRules.STORE && d.waiting() == ColonyRules.STORE - 2);
-        d = ColonyRules.dawn(grown.worked(ColonyRules.STORE, 10), TerraRules.Stage.BARREN, true, 5, 0, 99);
+        d = ColonyRules.dawn(grown.worked(ColonyRules.STORE, 10), TerraRules.Stage.BARREN, true, false, 5, 0, 99);
         check("a full store rests; nothing is thrown away", d.made() == 0 && d.sent() == 2 && d.waiting() == ColonyRules.STORE - 2);
-        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, 1, 0, 0);
+        d = ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, false, 1, 0, 0);
         check("a full depot at home sends nothing and loses nothing", d.sent() == 0 && d.waiting() == 3);
-        check("no dawn, no lots", ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, 0, 0, 99).made() == 0);
+        check("no dawn, no lots", ColonyRules.dawn(grown, TerraRules.Stage.BARREN, true, false, 0, 0, 99).made() == 0);
 
         check("no town, no outpost", ColonyRules.refusal(false, true, true, false, -1).orElseThrow() == ColonyRules.Refusal.NO_TOWN);
         check("the tools need your own Civilization", ColonyRules.refusal(true, false, true, false, -1).orElseThrow() == ColonyRules.Refusal.NO_TOOLS);

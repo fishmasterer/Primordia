@@ -40,7 +40,7 @@ public final class BeltRules {
             case WARD_SHIELD -> new Tool(false, false, 2, 20, 0, 0);
             case LIFT_BEAM -> new Tool(false, true, 3, 10, SpecimenRules.REACH, 0);
             case SURVEY_SCANNER -> new Tool(false, false, 5, 20, VoidRules.SCANNER_RANGE, 0);
-            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> new Tool(false, false, 80, 100, 0, 0);
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> new Tool(false, false, 80, 100, 0, 0);
             case KINDLING -> new Tool(false, false, 90, 200, 0, 0);
             // These are paid for by the column ({@link Sculpt#energy}); this is the least a tank needs to start.
             case SHAPER, TINTER -> new Tool(false, true, 1, 1, 0, 0);

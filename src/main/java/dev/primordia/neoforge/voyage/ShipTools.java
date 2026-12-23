@@ -9,6 +9,7 @@ import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.voyage.BeltRules;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.ShipPart;
+import dev.primordia.core.voyage.SideEffect;
 import dev.primordia.core.voyage.ShipRecord;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.ship.PowerRules;
@@ -399,7 +400,7 @@ public final class ShipTools {
                 yield ship.wardUp(); // lowering it is free
             }
             case KINDLING -> Kiln.use(p, ship);
-            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> ClimateTools.use(p, ship, dev.primordia.core.voyage.Climate.Push.of(part).orElseThrow());
             case RIVER_LINE -> Sculpting.point(p, ship);
             case REPAIR_PACK -> patch(p, ship);
             case SURVEY_SCANNER -> Voids.scan((ServerLevel) ship.level(), ship, p);
@@ -495,9 +496,15 @@ public final class ShipTools {
         Aim a = aim(p, ship, t.range());
         Voids.trail((ServerLevel) ship.level(), ship.muzzle(part), a.end(), trail);
         sound(ship, sound, pitch);
-        if (a.target() == null) return;
-        if (mayHurt(p, ship, a.target())) a.target().hurt(new BossWeakness.Ranged(p.damageSources().playerAttack(p)), t.damage());
-        else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
+        if (a.target() == null) {
+            Vec3 eye = p.getEyePosition();
+            ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), ClimateTools.struck(ship.level(), eye, eye.add(p.getViewVector(1f).scale(t.range())), p));
+            return;
+        }
+        if (mayHurt(p, ship, a.target())) {
+            ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), SideEffect.Hit.COMBATANT);
+            a.target().hurt(new BossWeakness.Ranged(p.damageSources().playerAttack(p)), t.damage());
+        } else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
     }
 
     /** Locks what is nearest the middle of the crosshair and sends a Seeker after it. */
@@ -575,6 +582,7 @@ public final class ShipTools {
                 Vec3 to = target.getBoundingBox().getCenter().subtract(position());
                 v = v.lerp(to.normalize().scale(1.3), 0.35);
                 if (to.length() <= Math.max(1.4, target.getBbWidth())) {
+                    ClimateTools.mark(shooter, ship, level, part.sideEffect(), SideEffect.Hit.COMBATANT);
                     if (mayHurt(shooter, ship, target)) target.hurt(new BossWeakness.Ranged(damageSources().playerAttack(shooter)), BeltRules.tool(part).damage());
                     burst(level);
                     return;
@@ -585,6 +593,7 @@ public final class ShipTools {
             boolean struck = part == ShipPart.GROUND_BOMB && !level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().expandTowards(v),
                     e -> e.isAlive() && e != ship && !ship.hasPassenger(e)).isEmpty();
             if (wall.getType() != HitResult.Type.MISS || struck) {
+                ClimateTools.mark(shooter, ship, level, part.sideEffect(), wall.getType() == HitResult.Type.MISS ? SideEffect.Hit.COMBATANT : ClimateTools.struck(level, position(), next, this));
                 if (wall.getType() != HitResult.Type.MISS) setPos(wall.getLocation());
                 if (part == ShipPart.GROUND_BOMB) detonate(level, position(), shooter, ship);
                 burst(level);

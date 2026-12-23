@@ -1570,6 +1570,7 @@ public class ShipEntity extends LivingEntity {
                 return;
             }
             spillBay();
+            if (source.getEntity() instanceof net.minecraft.server.level.ServerPlayer by) ClimateTools.wrecked(by, sl, blockPosition());
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, getX(), getY() + 0.5, getZ(), 4, 0.8, 0.4, 0.8, 0);
         }
         super.die(source);

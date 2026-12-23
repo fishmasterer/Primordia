@@ -75,7 +75,7 @@ public enum ShipPart {
     LIFT_BEAM("lift_beam", "Lift beam", Slot.BELT, 0, 0, 0, 0, 0, 0, "",
             "Hold use to lift a creature or loose items from under the ship into the bay. Attack sets the last creature down again.",
             Hull.cost("minecraft:lead", 2, "minecraft:amethyst_shard", 4, "primordia:moonsalt", 4)),
-    // ---- climate tools: each pushes a planet's air or heat, once a day ----
+    // ---- climate tools: each pushes one of a planet's gauges, once a day ----
     CLOUD_SEEDER("cloud_seeder", "Cloud seeder", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use over a planet to gather clouds and rain: its air goes up by 4. Your team can push a planet's air once a day.",
             Hull.cost("minecraft:copper_ingot", 8, "minecraft:water_bucket", 1, "primordia:brinepearl", 4)),
@@ -105,7 +105,31 @@ public enum ShipPart {
     /** Ship repairs away from a dock. A crippled ship is past it. */
     REPAIR_PACK("repair_pack", "Repair pack", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
             "Use to mend a quarter of the hull anywhere, for 0.9 energy, once in 2 minutes. A crippled ship needs a dock.",
-            Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 4, "minecraft:slime_ball", 4));
+            Hull.cost("minecraft:iron_ingot", 8, "minecraft:copper_ingot", 4, "minecraft:slime_ball", 4)),
+    // ---- the climate tools for water ----
+    RAIN_BRINGER("rain_bringer", "Rain bringer", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use over a planet to call down a downpour: its water goes up by 4. Your team can push a planet's water once a day.",
+            Hull.cost("minecraft:copper_ingot", 8, "minecraft:water_bucket", 2, "primordia:brinepearl", 4)),
+    DRY_WIND("dry_wind", "Dry wind", Slot.BELT, 0, 0, 0, 0, 0, 0, "rank3",
+            "Use over a planet to blow a hot, dusty wind across it: its water goes down by 4. Your team can push a planet's water once a day.",
+            Hull.cost("minecraft:copper_ingot", 8, "minecraft:sand", 16, "primordia:emberpepper", 4));
+
+    /**
+     * What a use of this does to the climate of the planet it is used over by what it hits, besides its own work. Most
+     * tools leave no mark.
+     */
+    public SideEffect sideEffect() {
+        return switch (this) {
+            case PULSE_CANNON -> SideEffect.burns(0.003);
+            case BEAM -> SideEffect.burns(0.004);
+            case SEEKER -> SideEffect.burns(0.015);
+            case GROUND_BOMB -> SideEffect.burns(0.02);
+            // Used once a day at most, so each leaves more: a quarter of a point.
+            case EMBER_STRIKE -> new SideEffect(new SideEffect.Change(0, 0.25, 0), new SideEffect.Change(0, 0, -0.25), SideEffect.Change.NONE, new SideEffect.Change(0, 0.25, 0));
+            case FROST_COMET -> new SideEffect(new SideEffect.Change(0, -0.25, 0), new SideEffect.Change(0, 0, 0.25), SideEffect.Change.NONE, new SideEffect.Change(0, -0.25, 0));
+            default -> SideEffect.NONE;
+        };
+    }
 
     /**
      * How far using this tool near an empire's post moves that empire's standing with the town: the size of a
@@ -114,7 +138,7 @@ public enum ShipPart {
      */
     public int standing() {
         return switch (this) {
-            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET -> 2;
+            case CLOUD_SEEDER, VAPORISER, EMBER_STRIKE, FROST_COMET, RAIN_BRINGER, DRY_WIND -> 2;
             case PULSE_CANNON, BEAM -> -1;
             case SEEKER, GROUND_BOMB -> -2;
             default -> 0;

@@ -6,20 +6,23 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * A planet's climate: two gauges, air and heat, each 0 to 100 and best at 50. The nearer both are to the middle, the
- * higher the level it allows. Devices by the colonies move the gauges a little each dawn. Without the life to hold a
+ * A planet's climate: three gauges, air, heat and water, each 0 to 100 and best at 50. The nearer all are to the middle,
+ * the higher the level it allows. Devices by the colonies move the gauges a little each dawn, ships' climate tools push
+ * them ({@link Push}), and fighting over a planet leaves its mark on them ({@link SideEffect}). Without the life to hold a
  * level ({@link FoodWeb}) the gauges slip back towards where they began. Pure.
  *
  * @param air       0 is no air, 100 a crushing sky
  * @param heat      0 is frozen, 100 burning
+ * @param water     0 is bone dry, 100 drowned
  * @param airStart  where air began, and where it drifts back to
  * @param heatStart as airStart
+ * @param waterStart as airStart
  * @param unfilled  dawns the climate has stood higher than the food web can hold
  * @param rooted    rows of life that count as filled whatever lives there: land brought alive before there were food
  *                  webs keeps its level
  * @param resting   after a slip, the rows that must be filled before the devices work again; 0 when they do work
  */
-public record Climate(int air, int heat, int airStart, int heatStart, int unfilled, int rooted, int resting) {
+public record Climate(int air, int heat, int water, int airStart, int heatStart, int waterStart, int unfilled, int rooted, int resting) {
     public static final int BEST = 50;
     /** How far a device moves its gauge each dawn, and how far an unheld climate slips. */
     public static final int STEP = 2, DRIFT = 2;
@@ -30,19 +33,47 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     /** Dawns a level holds without its row before the climate slips. */
     public static final int GRACE = 3;
     /**
-     * For levels 1, 2 and 3, the distance from the middle that the two gauges together must stay under, as Spore
-     * measures it (SPTerrainTerraform): a straight line from (50, 50), so the levels are circles, not squares.
+     * For levels 1, 2 and 3, the distance from the middle that air and heat together must stay under, as Spore
+     * measures it (SPTerrainTerraform): a straight line from (50, 50), so the levels are circles, not squares. Water is
+     * measured by itself against the same limits, and the worse of the two answers is the planet's.
      */
     private static final int[] UNDER = {30, 20, 10};
 
     public Climate {
         air = clamp(air);
         heat = clamp(heat);
+        water = clamp(water);
         airStart = clamp(airStart);
         heatStart = clamp(heatStart);
+        waterStart = clamp(waterStart);
         unfilled = Math.max(0, Math.min(GRACE, unfilled));
         rooted = Math.max(0, Math.min(3, rooted));
         resting = Math.max(0, Math.min(3, resting));
+    }
+
+    /** A climate whose water is at its best and stays there. */
+    public Climate(int air, int heat, int airStart, int heatStart, int unfilled, int rooted, int resting) {
+        this(air, heat, BEST, airStart, heatStart, BEST, unfilled, rooted, resting);
+    }
+
+    /** One of the three things that are measured. */
+    public enum Gauge {
+        AIR("air"), HEAT("heat"), WATER("water");
+
+        /** Its name in saves and message keys. */
+        public final String id;
+
+        Gauge(String id) {
+            this.id = id;
+        }
+    }
+
+    public int gauge(Gauge g) {
+        return switch (g) {
+            case AIR -> air;
+            case HEAT -> heat;
+            case WATER -> water;
+        };
     }
 
     private static int clamp(int v) {
@@ -51,15 +82,18 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     /** What moves a gauge. The old Emitter helps whichever gauge is further out. */
     public enum Device {
-        AIR_PUMP("air_pump", 1, 0), AIR_VENT("air_vent", -1, 0), HEATER("heater", 0, 1), COOLER("cooler", 0, -1), EMITTER("emitter", 0, 0);
+        AIR_PUMP("air_pump", Gauge.AIR, 1), AIR_VENT("air_vent", Gauge.AIR, -1), HEATER("heater", Gauge.HEAT, 1), COOLER("cooler", Gauge.HEAT, -1),
+        EMITTER("emitter", null, 0), WATER_PUMP("water_pump", Gauge.WATER, 1), DRAIN("drain", Gauge.WATER, -1);
 
         public final String id;
-        final int air, heat;
+        /** Null for the Emitter, which picks for itself. */
+        final Gauge gauge;
+        final int way;
 
-        Device(String id, int air, int heat) {
+        Device(String id, Gauge gauge, int way) {
             this.id = id;
-            this.air = air;
-            this.heat = heat;
+            this.gauge = gauge;
+            this.way = way;
         }
 
         public static Optional<Device> byId(String id) {
@@ -70,23 +104,18 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     /** A ship's climate tools, each of which pushes one gauge one way. */
     public enum Push {
-        CLOUD_SEEDER(ShipPart.CLOUD_SEEDER, true, 1), VAPORISER(ShipPart.VAPORISER, true, -1),
-        EMBER_STRIKE(ShipPart.EMBER_STRIKE, false, 1), FROST_COMET(ShipPart.FROST_COMET, false, -1);
+        CLOUD_SEEDER(ShipPart.CLOUD_SEEDER, Gauge.AIR, 1), VAPORISER(ShipPart.VAPORISER, Gauge.AIR, -1),
+        EMBER_STRIKE(ShipPart.EMBER_STRIKE, Gauge.HEAT, 1), FROST_COMET(ShipPart.FROST_COMET, Gauge.HEAT, -1),
+        RAIN_BRINGER(ShipPart.RAIN_BRINGER, Gauge.WATER, 1), DRY_WIND(ShipPart.DRY_WIND, Gauge.WATER, -1);
 
         public final ShipPart tool;
-        /** Whether it moves air; heat if not. */
-        public final boolean air;
+        public final Gauge gauge;
         final int way;
 
-        Push(ShipPart tool, boolean air, int way) {
+        Push(ShipPart tool, Gauge gauge, int way) {
             this.tool = tool;
-            this.air = air;
+            this.gauge = gauge;
             this.way = way;
-        }
-
-        /** The gauge's name in saves. */
-        public String gauge() {
-            return air ? "air" : "heat";
         }
 
         public static Optional<Push> of(ShipPart tool) {
@@ -105,46 +134,63 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         THEIRS
     }
 
+    /** A planet as it begins, with its water at its best. */
     public static Climate start(int air, int heat) {
-        return new Climate(air, heat, air, heat, 0, 0, 0);
+        return start(air, heat, BEST);
     }
 
-    /** The story planets' climates, by id without its namespace. */
+    public static Climate start(int air, int heat, int water) {
+        return new Climate(air, heat, water, air, heat, water, 0, 0, 0);
+    }
+
+    /** The story planets' climates, by id without its namespace. Brumal's water is ice, and Scald's sea is no water at all. */
     private static final Map<String, Climate> STORY = Map.of(
-            "hush", start(4, 32), "selke", start(84, 40), "scald", start(42, 96), "brumal", start(44, 4), "verdance", start(82, 66),
-            "loft", start(18, 38), "fallow", start(10, 24), "kiln", start(0, 98), "the_end", start(14, 18));
+            "hush", start(4, 32, 8), "selke", start(84, 40, 85), "scald", start(42, 96, 12), "brumal", start(44, 4, 30), "verdance", start(82, 66, 47),
+            "loft", start(18, 38, 42), "fallow", start(10, 24, 44), "kiln", start(0, 98, 2), "the_end", start(14, 18, 43));
+    /** Where the water of a made planet with no sea begins, and how much more one that is all sea has. */
+    private static final int DRY = 32, SEA = 40;
 
     /**
-     * Where a planet's climate begins. A story planet's is fixed; any other's follows from its hazards, and its id
-     * nudges it a little so that no two are quite alike. A planet with no hazards begins one step short of Settled.
+     * Where a planet's climate begins. A story planet's is fixed; any other's follows from its hazards and how much of
+     * it is sea, and its id nudges it a little so that no two are quite alike. A planet with no hazards begins one step
+     * short of Settled.
+     *
+     * @param sea how much of the planet lies under water or ice, 0 to 1
      */
-    public static Climate begin(String planetId, List<String> hazards) {
+    public static Climate begin(String planetId, List<String> hazards, double sea) {
         Climate story = STORY.get(Spice.bare(planetId));
         if (story != null) return story;
         long h = SpiceRules.mix(planetId.hashCode());
         int air = 31 + (int) Math.floorMod(h, 5L), heat = 31 + (int) Math.floorMod(h >> 8, 5L);
         int nudge = (int) Math.floorMod(h >> 16, 9L);
+        int water = DRY + (int) Math.round(SEA * Math.max(0, Math.min(1, sea))) + (int) Math.floorMod(h >> 24, 5L);
         for (String id : hazards) {
             switch (Hazard.byId(id).orElse(Hazard.DARK)) {
-                case NO_AIR -> air = nudge;
+                case NO_AIR -> {
+                    air = nudge;
+                    water -= 14;
+                }
                 case PRESSURE -> air = 100 - nudge;
-                case HEAT -> heat = 100 - nudge;
+                case HEAT -> {
+                    heat = 100 - nudge;
+                    water -= 10;
+                }
                 case COLD -> heat = nudge;
                 case DARK -> { }
             }
         }
-        return start(air, heat);
+        return start(air, heat, water);
     }
 
     /** The same, on a world that is hot by nature: it has as far to go, and wants cooling where another wants warming. */
-    public static Climate beginHot(String planetId, List<String> hazards) {
-        Climate c = begin(planetId, hazards);
-        return c.heat < BEST ? start(c.air, 100 - c.heat) : c;
+    public static Climate beginHot(String planetId, List<String> hazards, double sea) {
+        Climate c = begin(planetId, hazards, sea);
+        return c.heat < BEST ? start(c.air, 100 - c.heat, c.water) : c;
     }
 
     /** The level this climate allows, 0 to 3. */
     public int level() {
-        return levelAt(air, heat);
+        return Math.min(levelAt(air, heat), levelOf(water));
     }
 
     private static int levelAt(int air, int heat) {
@@ -153,14 +199,36 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         return 0;
     }
 
-    /** What a device does here now, as {air, heat}. It rests ({0, 0}) once its gauge is at the middle or past it. */
+    /** What water by itself allows. */
+    private static int levelOf(int water) {
+        return levelAt(water, BEST);
+    }
+
+    /**
+     * Water given to a climate kept before water was measured: as near the planet's own as it can be without taking a
+     * level from the planet, now or from where it began.
+     */
+    public Climate watered(int natural) {
+        return new Climate(air, heat, near(natural, levelAt(air, heat)), airStart, heatStart, near(natural, levelAt(airStart, heatStart)), unfilled, rooted, resting);
+    }
+
+    private static int near(int natural, int level) {
+        int most = level == 0 ? BEST : UNDER[level - 1] - 1;
+        return Math.max(BEST - most, Math.min(BEST + most, natural));
+    }
+
+    /** What a device does here now, as {air, heat, water}. It rests ({0, 0, 0}) once its gauge is at the middle or past it. */
     public int[] push(Device d) {
-        int a = d.air, h = d.heat;
-        if (d == Device.EMITTER) {
-            if (Math.abs(air - BEST) >= Math.abs(heat - BEST)) a = Integer.signum(BEST - air);
-            else h = Integer.signum(BEST - heat);
-        }
-        return new int[]{toward(air, a), toward(heat, h)};
+        Gauge g = d == Device.EMITTER ? furthest() : d.gauge;
+        int[] out = new int[Gauge.values().length];
+        out[g.ordinal()] = toward(gauge(g), d == Device.EMITTER ? Integer.signum(BEST - gauge(g)) : d.way);
+        return out;
+    }
+
+    private Gauge furthest() {
+        Gauge far = Gauge.AIR;
+        for (Gauge g : Gauge.values()) if (Math.abs(gauge(g) - BEST) > Math.abs(gauge(far) - BEST)) far = g;
+        return far;
     }
 
     private static int toward(int gauge, int way) {
@@ -175,15 +243,16 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         Climate now = this;
         for (int i = 0; i < devices.size() && out.size() < MAX_DEVICES; i++) {
             int[] by = now.push(devices.get(i));
-            if (by[0] == 0 && by[1] == 0) continue;
-            now = now.moved(by[0], by[1]);
+            if (by[0] == 0 && by[1] == 0 && by[2] == 0) continue;
+            now = now.moved(by);
             out.add(i);
         }
         return out;
     }
 
-    private Climate moved(int a, int h) {
-        return new Climate(air + a, heat + h, airStart, heatStart, unfilled, rooted, resting);
+    /** The gauges moved by {air, heat, water}, and nothing else changed. */
+    public Climate moved(int[] by) {
+        return new Climate(air + by[0], heat + by[1], water + by[2], airStart, heatStart, waterStart, unfilled, rooted, resting);
     }
 
     /**
@@ -192,8 +261,10 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
      * has to hold what a tool pushed.
      */
     public Climate pushed(Push p) {
-        int gauge = p.air ? air : heat, left = (BEST - gauge) * p.way, by = p.way * (left > 0 ? Math.min(PUSH, left) : PUSH);
-        return moved(p.air ? by : 0, p.air ? 0 : by);
+        int left = (BEST - gauge(p.gauge)) * p.way;
+        int[] by = new int[Gauge.values().length];
+        by[p.gauge.ordinal()] = p.way * (left > 0 ? Math.min(PUSH, left) : PUSH);
+        return moved(by);
     }
 
     /**
@@ -206,7 +277,7 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         if (lastDay == today) return Optional.of(PushRefusal.TODAY);
         Climate next = pushed(p);
         if (next.equals(this)) return Optional.of(PushRefusal.END);
-        int before = Math.abs((p.air ? air : heat) - BEST), after = Math.abs((p.air ? next.air : next.heat) - BEST);
+        int before = Math.abs(gauge(p.gauge) - BEST), after = Math.abs(next.gauge(p.gauge) - BEST);
         return theirs && after > before ? Optional.of(PushRefusal.THEIRS) : Optional.empty();
     }
 
@@ -220,14 +291,14 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
         Climate now = this;
         for (int i : working(devices)) {
             int[] by = now.push(devices.get(i));
-            now = now.moved(by[0], by[1]);
+            now = now.moved(by);
         }
         return now;
     }
 
     /** One dawn of slipping back. */
     Climate drifted() {
-        return new Climate(slip(air, airStart), slip(heat, heatStart), airStart, heatStart, unfilled, rooted, resting);
+        return new Climate(slip(air, airStart), slip(heat, heatStart), slip(water, waterStart), airStart, heatStart, waterStart, unfilled, rooted, resting);
     }
 
     private static int slip(int gauge, int start) {
@@ -260,15 +331,15 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
 
     /** The level that stands without slipping: what the life there holds, and never less than the planet began with. */
     private int held(int rows) {
-        return Math.max(Math.max(rows, rooted), start(airStart, heatStart).level());
+        return Math.max(Math.max(rows, rooted), start(airStart, heatStart, waterStart).level());
     }
 
     private Climate rested(int rows) {
-        return new Climate(air, heat, airStart, heatStart, unfilled, rooted, rows);
+        return new Climate(air, heat, water, airStart, heatStart, waterStart, unfilled, rooted, rows);
     }
 
     private Climate counted(int n) {
-        return new Climate(air, heat, airStart, heatStart, n, rooted, resting);
+        return new Climate(air, heat, water, airStart, heatStart, waterStart, n, rooted, resting);
     }
 
     /** Whether the climate is slipping back for want of life. */
@@ -277,28 +348,29 @@ public record Climate(int air, int heat, int airStart, int heatStart, int unfill
     }
 
     /**
-     * This climate brought straight to a level, for old saves and debug: the gauges step towards the middle together,
-     * the further one first, only as far as they must.
+     * This climate brought straight to a level, for old saves and debug: air and heat step towards the middle together,
+     * the further one first, and water by itself, only as far as they must.
      */
     public Climate raisedTo(int level) {
-        int want = Math.min(level, 3), a = air, h = heat;
+        int want = Math.min(level, 3), a = air, h = heat, w = water;
         while (levelAt(a, h) < want) {
             if (Math.abs(a - BEST) >= Math.abs(h - BEST)) a += Integer.signum(BEST - a);
             else h += Integer.signum(BEST - h);
         }
-        return a == air && h == heat ? this : new Climate(a, h, airStart, heatStart, unfilled, rooted, resting);
+        while (levelOf(w) < want) w += Integer.signum(BEST - w);
+        return a == air && h == heat && w == water ? this : new Climate(a, h, w, airStart, heatStart, waterStart, unfilled, rooted, resting);
     }
 
     public Climate withRooted(int rows) {
-        return new Climate(air, heat, airStart, heatStart, unfilled, rows, resting);
+        return new Climate(air, heat, water, airStart, heatStart, waterStart, unfilled, rows, resting);
     }
 
-    /** The same gauges, drifting back to new starts. */
+    /** The same gauges, with air and heat drifting back to new starts. */
     public Climate withStarts(int a, int h) {
-        return new Climate(air, heat, a, h, unfilled, rooted, resting);
+        return new Climate(air, heat, water, a, h, waterStart, unfilled, rooted, resting);
     }
 
-    public Climate withGauges(int a, int h) {
-        return new Climate(a, h, airStart, heatStart, 0, rooted, 0);
+    public Climate withGauges(int a, int h, int w) {
+        return new Climate(a, h, w, airStart, heatStart, waterStart, 0, rooted, 0);
     }
 }
