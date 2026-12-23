@@ -60,6 +60,7 @@ public final class VoyageTests {
         colonyPlots();
         vents();
         threats();
+        sickness();
         spice();
         loadTemperaments();
         empires();
@@ -612,6 +613,63 @@ public final class VoyageTests {
         check("every spice grows out there, the dearest on the fewest worlds", rarer && seen[0] > 2 * seen[4] && seen[4] > seen[6]);
         check("a story planet keeps its own spice", dev.primordia.core.voyage.SpiceRules.of("primordia:hush", 1).orElseThrow() == dev.primordia.core.voyage.Spice.MOONSALT && dev.primordia.core.voyage.SpiceRules.of("primordia:the_end", 1).isEmpty());
         check("a route sells for seven tenths", dev.primordia.core.voyage.SpiceRules.byRoute(10) == 7 && dev.primordia.core.voyage.SpiceRules.byRoute(1) == 1);
+    }
+
+    static void sickness() {
+        java.util.Set<String> reach = java.util.Set.of("a", "b");
+        var sick = dev.primordia.core.voyage.Sickness.Case.begin("a", "s", "town", 10);
+        long never = Long.MIN_VALUE / 2;
+        check("one sick planet at a time in reach", !dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(sick), reach, never, 20)
+                && dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(sick), java.util.Set.of("b", "c"), never, 20));
+        check("never more than one new one in three days", !dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(), reach, 10, 12)
+                && dev.primordia.core.voyage.Sickness.mayStart(java.util.List.of(), reach, 10, 13));
+        // Time runs out only on days the town was online.
+        var t = sick;
+        for (int i = 0; i < dev.primordia.core.voyage.Sickness.LASTS - 1; i++) t = t.dawn().seenToday();
+        check("it fails after four days the town was online", t.failed().isEmpty() && t.daysLeft() == 1
+                && t.dawn().failed().orElseThrow() == dev.primordia.core.voyage.Sickness.Failure.TIME);
+        var away = sick.dawn();
+        check("a day nobody of the town was online doesn't count", away.daysLeft() == 3 && away.dawn().daysLeft() == 3 && away.dawn().dawn().failed().isEmpty());
+        var harm = sick;
+        for (int i = 0; i < dev.primordia.core.voyage.Sickness.HEALTHY; i++) harm = harm.harmed();
+        check("four healthy kills are allowed, the fifth fails it", harm.failed().isEmpty() && harm.harmed().failed().orElseThrow() == dev.primordia.core.voyage.Sickness.Failure.HARM);
+        var out = sick.mustering(12);
+        check("one sickness brings out at most fifteen in all", sick.toMuster(0) == 6 && sick.toMuster(3) == 3 && out.toMuster(0) == 3
+                && out.mustering(9).mustered() == dev.primordia.core.voyage.Sickness.MOST && out.mustering(9).toMuster(0) == 0 && out.destroy().mustered() == 12);
+        boolean herds = true;
+        for (long seed = 0; seed < 200; seed++) {
+            int n = dev.primordia.core.voyage.Sickness.herd(seed, 6);
+            herds &= n >= 2 && n <= 4;
+        }
+        check("they come out in herds of two to four, never more than may", herds && dev.primordia.core.voyage.Sickness.herd(5, 1) == 1 && dev.primordia.core.voyage.Sickness.herd(5, 0) == 0);
+        var c = sick;
+        for (int i = 0; i < dev.primordia.core.voyage.Sickness.KILLS - 1; i++) c = c.destroy();
+        check("six destroyed cure it, and no more count", !c.cured() && c.left() == 1 && c.destroy().cured() && c.destroy().destroy().destroyed() == dev.primordia.core.voyage.Sickness.KILLS
+                && c.destroy().harmed().harmed().harmed().harmed().harmed().dawn().dawn().dawn().dawn().failed().isEmpty());
+        var climate = dev.primordia.core.voyage.Climate.start(20, 50).raisedTo(2);
+        check("a planet's climate can fall a level, and no further than asked", climate.level() == 2 && climate.fellTo(1).level() == 1 && climate.fellTo(0).level() == 0
+                && climate.fellTo(2).equals(climate) && dev.primordia.core.voyage.Climate.start(20, 50).raisedTo(3).fellTo(2).level() == 2);
+        // Over a long while, a team's reach falls sick about one dawn in three once allowed, never closer than the gap.
+        long last = never;
+        int starts = 0, open = 0;
+        boolean spaced = true, same = true;
+        java.util.List<dev.primordia.core.voyage.Sickness.Case> now = new java.util.ArrayList<>();
+        for (long day = 0; day < 3000; day++) {
+            now.replaceAll(k -> k.dawn().seenToday()); // someone of the town is online every day
+            now.removeIf(k -> k.failed().isPresent());
+            same &= dev.primordia.core.voyage.Sickness.today(7, "town", day) == dev.primordia.core.voyage.Sickness.today(7, "town", day);
+            if (dev.primordia.core.voyage.Sickness.today(7, "town", day)) open++;
+            if (dev.primordia.core.voyage.Sickness.mayStart(now, reach, last, day) && dev.primordia.core.voyage.Sickness.today(7, "town", day)) {
+                spaced &= day - last >= dev.primordia.core.voyage.Sickness.GAP;
+                now.add(dev.primordia.core.voyage.Sickness.Case.begin("a", "s", "town", day));
+                last = day;
+                starts++;
+            }
+        }
+        check("the dawn roll is the same each time, about one in three: " + open, same && open > 800 && open < 1200);
+        check("sicknesses keep their distance: " + starts, spaced && starts > 300 && starts < 3000 / dev.primordia.core.voyage.Sickness.LASTS + 1);
+        check("a pick is the same each time", dev.primordia.core.voyage.Sickness.pick(3, "t", 5, java.util.List.of("x", "y", "z")).equals(dev.primordia.core.voyage.Sickness.pick(3, "t", 5, java.util.List.of("x", "y", "z")))
+                && dev.primordia.core.voyage.Sickness.pick(3, "t", 5, java.util.List.of()).isEmpty());
     }
 
     static void threats() {

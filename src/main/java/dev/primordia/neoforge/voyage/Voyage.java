@@ -164,6 +164,8 @@ public final class Voyage {
         Tinting.register();
         TerraChunks.register(modBus);
         ColonyThreats.register();
+        Sicknesses.register();
+        Escorts.register();
         modBus.addListener(Voyage::payloads);
         Jumps.register();
         DryDock.register();
