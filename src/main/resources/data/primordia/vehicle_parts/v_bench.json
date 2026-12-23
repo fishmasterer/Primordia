@@ -1,0 +1,18 @@
+{
+  "kind": "structure",
+  "name": "Bench",
+  "description": "Seats 2. Whoever sits first on the first bench drives.",
+  "mass": 4,
+  "cost": {"#minecraft:planks": 5, "minecraft:stick": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "limit": 3,
+  "vehicle": {"group": "seats", "hull": 4, "seats": 2},
+  "boxes": [
+    [1, 0, 4, 3, 5, 12, "wood"],
+    [13, 0, 4, 15, 5, 12, "wood"],
+    [0.5, 5, 3, 15.5, 7, 13, "wood"],
+    [1, 7, 3.5, 15, 8, 12.5, "cloth"],
+    [0.5, 7, 2, 15.5, 15, 3.6, "hull"],
+    [0.2, 14, 1.6, 15.8, 16, 4, "trim"]
+  ]
+}

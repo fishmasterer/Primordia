@@ -1,0 +1,14 @@
+{
+  "kind": "structure",
+  "name": "Deck",
+  "description": "A boarded floor. Four of them make a deck to stand on.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3, "deck": true},
+  "boxes": [
+    [2, 10, 0, 5, 13, 16, "wood"],
+    [11, 10, 0, 14, 13, 16, "wood"],
+    [0, 13, 0, 16, 16, 16, "wood"]
+  ]
+}

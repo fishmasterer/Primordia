@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Iron frame",
+  "description": "Stronger than a beam, and heavier.",
+  "mass": 3,
+  "cost": {"minecraft:iron_ingot": 2},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "skin": {"hull": "D8DCE0", "trim": "D6D6D6", "engine": "5A606A", "glow": "FFB040"},
+  "vehicle": {"group": "body", "hull": 8},
+  "boxes": [
+    [0.5, 6, 0, 3.5, 14, 16, "engine"],
+    [12.5, 6, 0, 15.5, 14, 16, "engine"],
+    [3.5, 8, 1, 12.5, 12, 4, "engine"],
+    [3.5, 8, 12, 12.5, 12, 15, "engine"],
+    [0, 14, 0, 16, 16, 16, "hull"]
+  ]
+}

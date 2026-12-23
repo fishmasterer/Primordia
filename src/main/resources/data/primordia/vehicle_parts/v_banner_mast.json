@@ -1,0 +1,19 @@
+{
+  "kind": "structure",
+  "name": "Banner mast",
+  "description": "Parked within 64 blocks of a city, +3 loyalty a day there. Carries your crest.",
+  "mass": 2,
+  "cost": {"minecraft:copper_ingot": 4, "#minecraft:banners": 1},
+  "join": ["down"],
+  "limit": 1,
+  "size": [1, 2, 1],
+  "skin": {"hull": "E8E8E2", "trim": "D6D6D6", "engine": "E6B83C", "glow": "FFD65A"},
+  "vehicle": {"group": "sway", "power": 3, "soft": true, "is": "banner_mast"},
+  "boxes": [
+    [7, 0, 7, 9, 32, 9, "wood"],
+    [1, 27, 7.3, 15, 28.4, 8.7, "wood"],
+    [2, 10, 8.7, 14, 27, 9.3, "cloth"],
+    [5, 16, 9.3, 11, 22, 9.7, "hull"],
+    [6.4, 32, 6.4, 9.6, 34, 9.6, "engine"]
+  ]
+}

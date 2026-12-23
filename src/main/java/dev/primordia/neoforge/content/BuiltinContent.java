@@ -70,6 +70,17 @@ public final class BuiltinContent {
         throw new UnsupportedOperationException("Ship modules are not written");
     });
 
+    /** A vehicle part file, as above. */
+    public static final Codec<dev.primordia.core.civ.vehicle.VehicleParts.Part> VEHICLE_PART = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
+        try {
+            return DataResult.success(dev.primordia.core.civ.vehicle.VehicleParts.read(json));
+        } catch (IllegalArgumentException e) {
+            return DataResult.error(e::getMessage);
+        }
+    }, p -> {
+        throw new UnsupportedOperationException("Vehicle parts are not written");
+    });
+
     /** A maker of modules. The core reads the file, as with modules. */
     public static final Codec<dev.primordia.core.voyage.fight.NpcShip> NPC_SHIP = net.minecraft.util.ExtraCodecs.JSON.comapFlatMap(json -> {
         try {
@@ -108,6 +119,7 @@ public final class BuiltinContent {
         ContentPipeline.register(new ContentType<>("parts", GenomeCodecs.PART_JSON, PartDataLoader.INSTANCE::accept));
         ContentPipeline.register(ContentType.of("ship_makers", MAKER, dev.primordia.core.voyage.ship.Makers.REGISTRY));
         ContentPipeline.register(ContentType.of("ship_modules", MODULE, dev.primordia.core.voyage.ship.Modules.REGISTRY));
+        ContentPipeline.register(ContentType.of("vehicle_parts", VEHICLE_PART, dev.primordia.core.civ.vehicle.VehicleParts.REGISTRY));
         ContentPipeline.register(ContentType.of("adventures", ADVENTURE, dev.primordia.core.voyage.adventure.Adventure.REGISTRY));
         ContentPipeline.register(ContentType.of("ships/npc", NPC_SHIP, dev.primordia.core.voyage.fight.NpcShips.REGISTRY));
     }

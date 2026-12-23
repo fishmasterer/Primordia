@@ -1,0 +1,17 @@
+{
+  "kind": "structure",
+  "name": "Frame beam",
+  "description": "A light timber frame. Everything else joins on to it.",
+  "mass": 2,
+  "cost": {"#minecraft:planks": 3},
+  "join": ["front", "back", "left", "right", "up", "down"],
+  "vehicle": {"group": "body", "hull": 3},
+  "boxes": [
+    [1, 6, 0, 4, 11, 16, "wood"],
+    [12, 6, 0, 15, 11, 16, "wood"],
+    [4, 7, 2, 12, 10, 5, "wood"],
+    [4, 7, 11, 12, 10, 14, "wood"],
+    [0.5, 11, 0, 15.5, 14, 16, "hull"],
+    [1, 14, 0, 15, 16, 16, "wood"]
+  ]
+}
