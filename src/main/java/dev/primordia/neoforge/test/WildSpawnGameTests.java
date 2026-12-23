@@ -332,7 +332,7 @@ public final class WildSpawnGameTests {
     }
 
     /** Who a hunter picks: never its own herd, pets or unmarked creatures, and the hurt one before the healthy one. */
-    @GameTest(template = "floor", batch = "food_chain")
+    @GameTest(template = "floor", batch = "food_chain_pick")
     public static void hunterPicksTheWeakest(GameTestHelper helper) {
         CreatureEntity hunter = wildOne(helper, "hexapod", 5101, new BlockPos(1, 2, 1));
         CreatureEntity packmate = wildOne(helper, "hexapod", 5101, new BlockPos(2, 2, 1));
@@ -351,7 +351,8 @@ public final class WildSpawnGameTests {
         helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.hungry(healthy), "A creature that isn't a carnivore never hunts: " + healthy.diet());
         CreatureEntity pick = dev.primordia.neoforge.wild.FoodChains.pickPrey(hunter);
         helper.assertTrue(pick == hurt, "It goes for the hurt one, picked " + (pick == null ? "nothing" : pick == healthy ? "the healthy one"
-                : pick == pet ? "the pet" : pick == packmate ? "its packmate" : "something else"));
+                : pick == pet ? "the pet" : pick == packmate ? "its packmate"
+                : "another creature, " + pick.getHealth() + " health, " + (int) pick.distanceTo(hunter) + " blocks off"));
         helper.succeed();
     }
 

@@ -216,9 +216,10 @@ public final class Galaxies {
             Star s = g.star(address).orElseThrow();
             String owner = owners.getOrDefault(address, g.gloam(s) ? gloam : "");
             boolean been = state == Charting.State.CHARTED; // a star only seen keeps its name and its planets to itself
+            dev.primordia.core.galaxy.StarSystem system = been ? dev.primordia.core.galaxy.StarSystem.of(s) : null;
             First f = been ? firsts.get(address) : null;
             list.add(new StarChart.Row(address, s.x(), s.y(), s.kind(), s.role().id, been ? s.name() : "", owner, been ? s.link() : -1,
-                    been ? s.planets().stream().mapToInt(Star.Stub::orbit).toArray() : new int[0], f == null ? "" : f.player(), f == null ? 0 : f.day(),
+                    been ? system.packWorlds() : new int[0], been ? system.packGiants() : new int[0], f == null ? "" : f.player(), f == null ? 0 : f.day(),
                     been && peoples.test(address), been ? sick.getOrDefault(address, "") : "", been ? gone.apply(address) : new int[0]));
         });
         t.putByteArray("Stars", StarChart.write(list));

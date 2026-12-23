@@ -34,7 +34,7 @@ public final class PlanetCharacterTests {
         List<List<PlanetRecipe>> rolled = new ArrayList<>();
         for (Star s : near) {
             stars.add(s);
-            rolled.add(StarPlanets.roll(s));
+            rolled.add(StarPlanets.roll(s).subList(0, s.planets().size())); // those the decks are dealt by; the worlds added later are measured by PlanetVarietyTest
         }
         turns(g);
         tech(stars, rolled);

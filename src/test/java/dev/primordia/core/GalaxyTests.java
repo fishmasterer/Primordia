@@ -78,7 +78,7 @@ public final class GalaxyTests {
         Galaxy g = Galaxy.generate(99, 100);
         for (int i = 0; i < 12; i++) {
             Star star = g.stars().get(i * 7 + 3);
-            List<PlanetRecipe> rolled = StarPlanets.roll(star);
+            List<PlanetRecipe> rolled = StarPlanets.roll(star).subList(0, star.planets().size());
             for (int k = 0; k < rolled.size(); k++) {
                 PlanetRecipe r = rolled.get(k);
                 planets++;
@@ -145,7 +145,7 @@ public final class GalaxyTests {
             List<List<Site.Kind>> byStar = new java.util.ArrayList<>();
             for (Star s : near) {
                 List<Site.Kind> here = new java.util.ArrayList<>();
-                for (PlanetRecipe r : StarPlanets.roll(s)) {
+                for (PlanetRecipe r : StarPlanets.roll(s).subList(0, s.planets().size())) {
                     List<Site.Kind> k = r.sites().stream().map(Site::kind).toList();
                     met.add(k);
                     here.addAll(k);
@@ -349,7 +349,7 @@ public final class GalaxyTests {
         for (Star s : g.stars()) {
             boolean been = s.address() % 10 < 3;
             rows.add(new dev.primordia.core.galaxy.StarChart.Row(s.address(), s.x(), s.y(), s.kind(), s.role().id, been ? s.name() : "", s.address() % 3 == 0 ? "primordia:realm_r" + s.address() : "",
-                    been ? s.link() : -1, been ? s.planets().stream().mapToInt(Star.Stub::orbit).toArray() : new int[0], been && s.address() % 2 == 0 ? "Alex" : "", been ? 41 : 0, been && s.address() % 7 == 0, been && s.address() % 11 == 0 ? "Rot" : "", been && s.address() % 5 == 0 ? new int[]{0, 2} : new int[0]));
+                    been ? s.link() : -1, been ? dev.primordia.core.galaxy.StarSystem.of(s).packWorlds() : new int[0], been ? dev.primordia.core.galaxy.StarSystem.of(s).packGiants() : new int[0], been && s.address() % 2 == 0 ? "Alex" : "", been ? 41 : 0, been && s.address() % 7 == 0, been && s.address() % 11 == 0 ? "Rot" : "", been && s.address() % 5 == 0 ? new int[]{0, 2} : new int[0]));
         }
         byte[] sent = dev.primordia.core.galaxy.StarChart.write(rows);
         var back = dev.primordia.core.galaxy.StarChart.read(sent);
@@ -358,7 +358,7 @@ public final class GalaxyTests {
             var a = rows.get(i);
             var b = back.get(i);
             same = a.address() == b.address() && a.x() == b.x() && a.y() == b.y() && a.kind() == b.kind() && a.role().equals(b.role()) && a.name().equals(b.name()) && a.holder().equals(b.holder())
-                    && a.link() == b.link() && java.util.Arrays.equals(a.orbits(), b.orbits()) && a.by().equals(b.by()) && (!a.charted() || a.day() == b.day()) && a.people() == b.people() && a.sick().equals(b.sick())
+                    && a.link() == b.link() && java.util.Arrays.equals(a.worlds(), b.worlds()) && java.util.Arrays.equals(a.giants(), b.giants()) && a.by().equals(b.by()) && (!a.charted() || a.day() == b.day()) && a.people() == b.people() && a.sick().equals(b.sick())
                     && java.util.Arrays.equals(a.gone(), b.gone());
         }
         check("the whole galaxy arrives on the map as it was sent", same);
@@ -640,7 +640,7 @@ public final class GalaxyTests {
         boolean same = true, named = true, fits = true;
         for (Star s : some) {
             List<PlanetRecipe> a = StarPlanets.roll(s);
-            same &= a.equals(StarPlanets.roll(s)) && a.size() == s.planets().size();
+            same &= a.equals(StarPlanets.roll(s)) && a.size() == dev.primordia.core.galaxy.StarSystem.of(s).worlds().size();
             for (int i = 0; i < a.size(); i++) {
                 PlanetRecipe r = a.get(i);
                 named &= r.id().equals(StarPlanets.id(s.address(), i)) && StarPlanets.star(r.id()).orElse(-1) == s.address()
@@ -652,7 +652,7 @@ public final class GalaxyTests {
                 fits &= ores.equals(PlanetOres.of(r)) && ores.size() >= 4 && ores.size() <= 5 && ores.stream().map(PlanetOres.Ore::block).distinct().count() == ores.size();
             }
         }
-        check("a star's planets are the same every time, one to a stub", same);
+        check("a star's planets are the same every time, one to a world", same);
         check("each has its star's name, its own id and a kind", named);
         check("each is made of the biome its life goes with, and has no Waymark", fits);
         check("the test planet circles no star", StarPlanets.star(TestPlanets.MOON.id()).isEmpty() && StarPlanets.star(new PlanetId("057", 1)).isEmpty());
