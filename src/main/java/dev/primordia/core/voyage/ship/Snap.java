@@ -31,6 +31,7 @@ public final class Snap {
     public static Optional<Placed> at(ShipLayout l, String id, int x, int y, int z, int turn, boolean flip) {
         Placed wanted = new Placed(id, x, y, z, turn, flip);
         if (!l.shipClass().holds(x, y, z) || l.at(x, y, z).isPresent() || wanted.variant().isEmpty()) return Optional.empty();
+        if (wanted.size().cells() == 1 && !l.modules().isEmpty() && !beside(l, x, y, z)) return Optional.empty(); // whichever way round, it would join nothing
         Optional<Placed> as = over(l, wanted);
         if (as.isPresent()) return as;
         // Flipped before turned: a wing carried to the other side should still point forward.
@@ -39,6 +40,11 @@ public final class Snap {
             if (as.isPresent()) return as;
         }
         return Optional.empty();
+    }
+
+    private static boolean beside(ShipLayout l, int x, int y, int z) {
+        for (Side s : Side.values()) if (l.at(x + s.x, y + s.y, z + s.z).isPresent()) return true;
+        return false;
     }
 
     /** A module turned like this with one of its cells where its first one is, in the first way that fits and joins. */

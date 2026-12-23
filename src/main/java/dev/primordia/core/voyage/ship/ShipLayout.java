@@ -96,7 +96,9 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
 
     /** Whether every cell of a module is free here, but for those of {@code but}. */
     public boolean free(Placed p, Placed but) {
-        return modules.stream().noneMatch(m -> !m.equals(but) && m.over(p));
+        List<Cell> cells = p.cells();
+        for (Placed m : modules) for (Cell c : cells) if (m.at(c.x, c.y, c.z) && !m.equals(but)) return false;
+        return true;
     }
 
     /**
@@ -188,7 +190,8 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
 
         /** Whether the two fill a cell in common. */
         public boolean over(Placed o) {
-            return cells().stream().anyMatch(c -> o.at(c.x, c.y, c.z));
+            for (Cell c : cells()) if (o.at(c.x, c.y, c.z)) return true;
+            return false;
         }
 
         /** The same module on the other side of the ship. */
