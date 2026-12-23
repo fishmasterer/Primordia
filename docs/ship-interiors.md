@@ -125,6 +125,10 @@ or broken aboard are kept with the ship (who, what, when) for the ship's tab tha
 
 ## How it feels to be aboard
 
+- **What Use does, on the look card.** Looking at a piece of a ship's rooms puts one line under its name on the look
+  card: what Use does there, with the key (`PieceHints` for the words, `PieceLook` for the client side). A seat set
+  before a Helm, Dashboard or Engine Console reads as that station. Pieces where Use does nothing stay quiet.
+
 ![The Deep through the cockpit windscreen](ship-window-deep.png)
 
 ![Hills by the sea from the same place](ship-window-land.png)
