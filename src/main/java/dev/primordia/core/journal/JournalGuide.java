@@ -273,7 +273,8 @@ public final class JournalGuide {
                     "Use the lens on nothing and it points to the planet's Waymark. The planet's apex guards it. Fight it, or survey every species there first: then it watches your displays and you can calm it. Crouch and use it to find ruins.",
                     "Each apex answers its world's display: Glow on Hush, Dance on Selke, Flare on Scald, Call on Brumal. At the third star it asks for two. It leaves Genetic Samples of the planet's parts. The Waymarks' marks open the last jump.",
                     "Undertow of Selke fights in a tide pool. Stand behind a sandbar and its surge leaves it stranded and open. Pack creatures that can't swim wait on dry ground. Highwing of Loft dives: get under an arch and it crashes on top instead.",
-                    "Fallow is a dead world with no apex. Found a colony there and raise the planet to Living: then its Waymark wakes and gives you its mark.")),
+                    "Fallow has no apex: found a colony there and raise it to Living, and its Waymark wakes and gives its mark. Most planets hold one to three finds, counted from orbit as signals. Each player takes their own share of a find's chest; some act.",
+                    "Relics lie at generated planets' sites, at Waymarks, and buried where the lens points; your town finds each once. Five make a set that pays. Keep them, show them in a Relic Case, gift them to empires or sell them.")),
             new Page("kiln", "The Kiln", List.of(
                     "When your team holds the Waymarks' marks, the Kiln at the centre of the galaxy map opens. It is airless, hot, cold and dark at once, so wear the parts the planets gave you: your body's cover is on the map.",
                     "The Keeper wakes at the hearth. It asks for Glow, Dance, Flare and Call in turn, so a body with a display part from every planet can calm it. Or fight it. Then use the hearth to rekindle the Kiln.",

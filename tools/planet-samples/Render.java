@@ -373,7 +373,7 @@ public final class Render {
 
     /** A site, from a little above it: from its front (a skeleton's head, or else its door), and where least stands in the way. */
     private BufferedImage ofSite(String what, int x, int z, int turns) {
-        double best = -1e9, bx = 0, by = 0, bz = 0, turn = 0, foot, far = what.equals("tower") ? 36 : what.equals("bones") || what.equals("wreck") ? 33 : 25, front = turns * Math.PI / 2 + (what.equals("bones") ? Math.PI : 0), aim = what.equals("tower") ? 12 : what.equals("vault") ? 0 : 4;
+        double best = -1e9, bx = 0, by = 0, bz = 0, turn = 0, foot, far = switch (what) { case "tower" -> 36; case "bones", "wreck", "dock" -> 33; case "causeway" -> 72; case "idol", "observatory", "ring", "mine" -> 30; default -> 25; }, front = turns * Math.PI / 2 + (what.equals("bones") ? Math.PI : 0), aim = what.equals("tower") ? 12 : what.equals("vault") || what.equals("well") || what.equals("ring") ? 0 : what.equals("causeway") ? 8 : 4;
         List<Integer> round = new ArrayList<>();
         for (int i = -24; i <= 24; i += 6) for (int j = -24; j <= 24; j += 6) if (Math.hypot(i, j) > 14) round.add(top(x + i, z + j));
         round.sort(null);

@@ -111,9 +111,10 @@ public final class PlanetSampler {
         for (Site.Kind kind : Site.Kind.values()) {
             for (;; look = (look + 5) % PlanetRoller.looks()) {
                 RolledPlanet p = PlanetRoller.ofLook(look, StampField.mix(seed * 1000003 + look));
-                PlanetRecipe bare = p.recipe(new PlanetId(star, i), "Sample " + i, PlanetFamily.BARREN), recipe = bare.withSites(PlanetSites.roll(bare));
-                Site site = recipe.sites().stream().filter(s -> s.kind() == kind).findFirst().orElse(null);
+                PlanetRecipe bare = p.recipe(new PlanetId(star, i), "Sample " + i, PlanetFamily.BARREN);
+                Site site = PlanetSites.one(bare, kind).orElse(null);
                 if (site == null) continue;
+                PlanetRecipe recipe = bare.withSites(List.of(site));
                 middle = new ChunkPos(site.x() >> 4, site.z() >> 4);
                 ServerLevel level = RuntimePlanets.make(server, recipe);
                 String name = String.format(Locale.ROOT, "p%02d", i);

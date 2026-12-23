@@ -78,6 +78,11 @@ public record EmpireJob(Kind kind, String target, int need, int base, int done, 
         return new EmpireJob(kind, target, need, b, done, pay, standing, text, clues, hop);
     }
 
+    /** The job with its pay scaled, as an empire's quirk scales what its jobs pay ({@code mind.Quirk#jobPay}). */
+    public EmpireJob paying(double share) {
+        return new EmpireJob(kind, target, need, base, done, Math.max(1, (int) Math.round(pay * share)), standing, text, clues, hop);
+    }
+
     public EmpireJob counted(int more) {
         return new EmpireJob(kind, target, need, base, Math.min(need, done + more), pay, standing, text, clues, hop);
     }

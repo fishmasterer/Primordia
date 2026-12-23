@@ -244,7 +244,7 @@ public final class PlayerFormClient {
         @SubscribeEvent
         public static void hud(RenderGuiEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.options.hideGui || mc.player == null) return;
+            if (mc.options.hideGui || mc.player == null || WalkClient.on()) return; // the builder's HUD has the screen
             if (ClientForms.self().isEmpty()) Hud.renderUnhatched(e.getGuiGraphics(), mc);
             else Hud.render(e.getGuiGraphics(), mc);
             LookCard.render(e.getGuiGraphics(), mc);

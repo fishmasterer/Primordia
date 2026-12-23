@@ -1,0 +1,13 @@
+{
+  "turn_chance": 0.25,
+  "acts": {
+    "develop": [
+      {
+        "base": 2.9,
+        "own": 0.3,
+        "enemies": -0.5,
+        "developed": -0.3
+      }
+    ]
+  }
+}

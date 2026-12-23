@@ -1,5 +1,7 @@
 package dev.primordia.core.galaxy;
 
+import java.util.List;
+
 /** Builds a {@link Site} block by block. The same site always comes out the same, whichever part of it is asked for. */
 public final class SiteShapes {
     private SiteShapes() {}
@@ -16,7 +18,25 @@ public final class SiteShapes {
         /** Dug out or cleared. */
         AIR,
         /** A wall that goes on down until it meets the ground. */
-        FOOTING
+        FOOTING,
+        /** Clear ice, or amber on a hot world. */
+        ICE,
+        /** Soil a garden grows in, and the one plant it grows that the planet has nowhere else. */
+        SOIL, PLANT,
+        /** Water at the foot of a well, or magma on a hot world. */
+        FLUID,
+        /** The planet's own sea, where a sunk hull lies. */
+        SEA,
+        /** One of the planet's own ores. */
+        ORE,
+        /** Planks, posts and worn copper: a mine's props, a hull, an observatory's ring. */
+        WOOD, POST, METAL,
+        /** A thin bright rod, a lander's antenna. */
+        ROD,
+        /** The planet's rock, where there is none: a tunnel's lining through a cave. What is there already stays. */
+        FILL,
+        /** The block a player right-clicks to work a find that does something ({@code FindRules}). */
+        USE
     }
 
     @FunctionalInterface
@@ -41,7 +61,32 @@ public final class SiteShapes {
             case VAULT -> vault(turned);
             case BONES -> bones(site.seed(), turned);
             case TOWER -> tower(site.seed(), turned);
+            case OBSERVATORY -> observatory(site.seed(), turned);
+            case WELL -> well(turned);
+            case GARDEN -> garden(site.seed(), turned);
+            case IDOL -> idol(site.seed(), turned);
+            case CAUSEWAY -> causeway(site.seed(), turned);
+            case BEACON -> beacon(turned);
+            case MINE -> mine(site.seed(), turned);
+            case RING -> ring(site.seed(), turned);
+            case ICE_TOMB -> iceTomb(site.seed(), turned);
+            case ARCHIVE -> archive(site.seed(), turned);
+            case DOCK -> dock(site.seed(), turned);
+            case PROBE -> probe(turned);
         }
+    }
+
+    /**
+     * Where the block of a role stands on a site, turned, from its middle with y 0 the first block above the ground; the
+     * first of them if there are several, or null if there is none. A find's chest and its working block are one each.
+     */
+    public static int[] where(Site site, Role role) {
+        int[][] found = {null};
+        build(site, (x, y, z, r) -> {
+            if (r == role && found[0] == null) found[0] = new int[]{x, y, z};
+            else if (r != role && found[0] != null && found[0][0] == x && found[0][1] == y && found[0][2] == z) found[0] = null; // built over
+        });
+        return found[0];
     }
 
     /** 0 to 1, the same for the same place on the same site. */
@@ -271,5 +316,374 @@ public final class SiteShapes {
         out.put(0, 15, 0, Role.TRIM);
         out.put(0, 16, 0, Role.LIGHT);
         out.put(-1, 15, 0, Role.CHEST);
+    }
+
+    // ---- P3's twelve -------------------------------------------------------------------------------------------
+
+    /** How far a find's working block stands from the middle, and where, before it is turned; null for one with none. */
+    public static int[] use(Site.Kind kind) {
+        return switch (kind) {
+            case OBSERVATORY -> new int[]{0, 1, 0};
+            case GARDEN -> new int[]{0, 0, 0};
+            case BEACON -> new int[]{3, 1, 0};
+            case ARCHIVE -> new int[]{0, 1, 0};
+            default -> null;
+        };
+    }
+
+    /** A ring of wall round a cracked dome, a brass ring tilted inside it, and the sight glass at its middle. */
+    private static void observatory(long seed, Sink out) {
+        for (int x = -8; x <= 8; x++) for (int z = -8; z <= 8; z++) {
+            double far = Math.hypot(x, z);
+            if (far > 7.5) continue;
+            out.put(x, -1, z, far < 3 && (x + z & 1) == 0 ? Role.TRIM : Role.FOOTING);
+            for (int y = 0; y <= 13; y++) {
+                double shell = Math.sqrt(x * x + Math.max(0, y - 5) * Math.max(0, y - 5) + z * z);
+                boolean wall = shell > 6.5 && shell <= 7.5;
+                boolean crack = y >= 5 && Math.abs(z) <= 1 && x >= -3; // the slot it opened to the sky, and where it split
+                boolean holed = y >= 6 && worn(seed, x, y, z) < 0.12;
+                boolean door = x >= 6 && Math.abs(z) <= 1 && y <= 2, window = y == 2 && (x == 0 || z == 0) && x != 7;
+                if (wall && !crack && !holed && !door && !window) out.put(x, y, z, y == 4 ? Role.TRIM : Role.WALL);
+                else out.put(x, y, z, Role.AIR);
+            }
+        }
+        // The brass ring, tilted to where some star rose, round the sight glass.
+        for (int i = 0; i < 48; i++) {
+            double a = Math.PI * 2 * i / 48;
+            double rx = StrictMath.cos(a) * 3.6, ry = StrictMath.sin(a) * 3.6;
+            out.put((int) Math.round(rx * 0.7), 4 + (int) Math.round(ry), (int) Math.round(rx * 0.7), Role.METAL);
+        }
+        out.put(0, 0, 0, Role.TRIM);
+        out.put(0, 1, 0, Role.USE);
+        for (int y = 0; y <= 2; y++) out.put(-5, y, 3, y == 2 ? Role.LIGHT : Role.TRIM);
+        out.put(-5, 0, 0, Role.CHEST);
+    }
+
+    /** A square shaft twenty deep, a stair winding down its sides, and water or magma in the middle at the foot. */
+    private static void well(Sink out) {
+        int deep = -21;
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) {
+            boolean wall = Math.abs(x) == 3 || Math.abs(z) == 3;
+            for (int y = deep; y <= 1; y++) {
+                if (y == deep) out.put(x, y, z, Role.WALL);
+                else if (wall) out.put(x, y, z, y == 1 ? Role.TRIM : y == 0 ? Role.WALL : y == -1 ? Role.FOOTING : Role.WALL);
+                else out.put(x, y, z, Role.AIR);
+            }
+            if (!wall) for (int y = 2; y <= 5; y++) out.put(x, y, z, Role.AIR);
+        }
+        out.put(3, 1, 0, Role.AIR); // a gap in the parapet to step in by
+        out.put(3, 0, 0, Role.AIR);
+        for (int s = -1; s <= 1; s += 2) { // the frame that held the rope
+            for (int y = 2; y <= 5; y++) out.put(0, y, s * 3, Role.POST);
+            out.put(0, 6, s * 3, Role.WOOD);
+        }
+        for (int z = -2; z <= 2; z++) out.put(0, 6, z, Role.WOOD);
+        out.put(0, 5, 0, Role.LIGHT);
+        // Round the sides, one down for each step: sixteen steps make a turn.
+        int[][] side = new int[16][];
+        int k = 0;
+        for (int z = -2; z <= 2; z++) side[k++] = new int[]{2, z};
+        for (int x = 1; x >= -2; x--) side[k++] = new int[]{x, 2};
+        for (int z = 1; z >= -2; z--) side[k++] = new int[]{-2, z};
+        for (int x = -1; x <= 1; x++) side[k++] = new int[]{x, -2};
+        for (int i = 0; i < 19; i++) out.put(side[i % 16][0], -1 - i, side[i % 16][1], Role.WALL);
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) out.put(x, deep + 1, z, Role.FLUID);
+        int[] chest = side[(19 + 7) % 16];
+        out.put(chest[0], deep + 1, chest[1], Role.CHEST);
+    }
+
+    /** A walled square gone wild, a cross of paths, and an urn at its middle where the strange plant was first set. */
+    private static void garden(long seed, Sink out) {
+        int w = 9;
+        for (int x = -w; x <= w; x++) for (int z = -w; z <= w; z++) {
+            boolean wall = Math.abs(x) == w || Math.abs(z) == w, gate = x == w && Math.abs(z) <= 1;
+            boolean path = !wall && (Math.abs(x) <= 0 || Math.abs(z) <= 0);
+            out.put(x, -1, z, wall ? Role.FOOTING : path ? Role.TRIM : Role.SOIL);
+            int h = wall && !gate ? 1 + (int) Math.round(3 * Math.min(1, 0.5 + 0.5 * StrictMath.sin(x * 0.7 + z * 0.9 + worn(seed, 0, 0, 0) * 6) + 0.3 * worn(seed, x, 1, z))) : 0;
+            for (int y = 0; y <= 5; y++) out.put(x, y, z, y < h ? (y == 2 ? Role.TRIM : Role.WALL) : Role.AIR);
+            if (!wall && !path && worn(seed, x, 2, z) < 0.42) out.put(x, 0, z, Role.PLANT);
+        }
+        for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) { // four posts with lamps, at the corners of the beds
+            for (int y = 0; y <= 2; y++) out.put(s * 5, y, t * 5, y == 2 ? Role.LIGHT : Role.TRIM);
+        }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) if (x != 0 || z != 0) out.put(x, 0, z, Role.PLANT);
+        out.put(0, -1, 0, Role.TRIM);
+        out.put(0, 0, 0, Role.USE);
+        out.put(-7, 0, -7, Role.CHEST);
+    }
+
+    /** A head four storeys tall, sunk to its chin, looking east. A tunnel runs in at its left eye to a room behind it. */
+    private static void idol(long seed, Sink out) {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) for (int y = -7; y <= 9; y++) {
+            double round = Math.max(0, Math.abs(z) - 2.5) + Math.max(0, y - 7.5) + Math.max(0, -x - 2.5);
+            if (round > 1.6) continue;
+            if (y < 0 && Math.abs(x) <= 3 && Math.abs(z) <= 3) out.put(x, y, z, Role.FOOTING);
+            else out.put(x, y, z, y == 9 ? Role.TRIM : Role.WALL);
+        }
+        // Brow, nose, mouth, and the crown on top.
+        for (int z = -3; z <= 3; z++) out.put(5, 7, z, Role.TRIM);
+        for (int y = 2; y <= 5; y++) out.put(5, y, 0, Role.WALL);
+        for (int z = -1; z <= 1; z += 2) out.put(5, 2, z, Role.WALL);
+        for (int z = -2; z <= 2; z++) out.put(4, 0, z, Role.TRIM);
+        for (int z = -2; z <= 2; z += 2) out.put(0, 10, z, Role.TRIM);
+        for (int s = -1; s <= 1; s += 2) { // the eyes: dark hollows, a lamp deep in the right one
+            for (int y = 4; y <= 5; y++) for (int x = 3; x <= 4; x++) out.put(x, y, s * 2, Role.AIR);
+            out.put(2, 4, s * 2, s > 0 ? Role.AIR : Role.LIGHT);
+        }
+        for (int x = 0; x <= 2; x++) for (int y = 4; y <= 5; y++) out.put(x, y, 2, Role.AIR); // in at the left eye
+        for (int x = -2; x <= 1; x++) for (int z = 1; z <= 3; z++) {
+            out.put(x, 3, z, Role.WALL);
+            for (int y = 4; y <= 6; y++) out.put(x, y, z, Role.AIR);
+        }
+        out.put(-2, 4, 2, Role.CHEST);
+        for (int i = 0; i < 6; i++) { // bits of its crown, fallen round it
+            int x = (int) (worn(seed, i, 4, 1) * 5) - 9, z = (int) (worn(seed, i, 4, 2) * 14) - 7;
+            out.put(x, 0, z, Role.TRIM);
+        }
+    }
+
+    /** Where a causeway's road runs, before it is turned. */
+    static final int CAUSEWAY_DECK = 8, CAUSEWAY_START = -61, CAUSEWAY_END = 54;
+
+    /**
+     * A road on arches, climbing from the ground at its west end and running east until it stops in the air. Its last
+     * gate stands at the broken end, with the find under it.
+     */
+    private static void causeway(long seed, Sink out) {
+        int deck = CAUSEWAY_DECK, end = CAUSEWAY_END - (int) (worn(seed, 0, 0, 0) * 3);
+        for (int x = CAUSEWAY_START; x < CAUSEWAY_START + deck; x++) { // the ramp up from the ground
+            int y = x - CAUSEWAY_START;
+            for (int z = -2; z <= 2; z++) {
+                out.put(x, 0, z, Role.FOOTING);
+                for (int f = 1; f < y; f++) out.put(x, f, z, Role.WALL);
+                if (y > 0) out.put(x, y, z, Math.abs(z) == 2 ? Role.WALL : Role.STEP);
+                for (int a = y + 1; a <= y + 4; a++) out.put(x, a, z, Math.abs(z) == 2 && a == y + 1 ? Role.WALL : Role.AIR);
+            }
+        }
+        int first = CAUSEWAY_START + deck;
+        List<Integer> piers = new java.util.ArrayList<>();
+        for (int x = first + 5; x < end - 3; x += 12) piers.add(x);
+        for (int x = first; x <= end; x++) {
+            boolean broken = x > end - 3 && worn(seed, x, 0, 0) < 0.5; // its last blocks crumbling
+            for (int z = -2; z <= 2; z++) {
+                if (broken && Math.abs(z) == 2) continue;
+                out.put(x, deck, z, Math.abs(z) <= 1 && (x & 3) == 0 ? Role.TRIM : Role.WALL);
+                if (Math.abs(z) == 2 && worn(seed, x, 1, z) > 0.35) out.put(x, deck + 1, z, Role.WALL); // a broken parapet
+                for (int a = deck + 1; a <= deck + 5; a++) if (Math.abs(z) < 2 || a > deck + 1) out.put(x, a, z, Role.AIR);
+            }
+            // Under the road: a pier, or an arch between two. Past the last pier the road hangs out over nothing.
+            int near = Integer.MAX_VALUE;
+            for (int p : piers) if (Math.abs(p - x) < Math.abs(near)) near = x - p;
+            for (int z = -2; z <= 2; z++) {
+                if (Math.abs(near) <= 1) {
+                    out.put(x, 0, z, Role.FOOTING);
+                    for (int y = 1; y < deck; y++) out.put(x, y, z, y == deck - 1 ? Role.TRIM : Role.WALL);
+                } else if (Math.abs(near) <= 6) {
+                    int m = 6 - Math.abs(near); // how far from the middle of the span
+                    int soffit = (int) Math.ceil(3 + Math.sqrt(Math.max(0, 25 - m * m)));
+                    for (int y = Math.min(deck - 1, soffit); y < deck; y++) out.put(x, y, z, Role.WALL);
+                }
+            }
+        }
+        for (int x = first + 23; x <= end; x += 24) gate(out, x, deck);
+        int last = end - 2;
+        gate(out, last, deck);
+        out.put(last, deck + 1, 0, Role.CHEST);
+    }
+
+    /** A gate over a causeway's road: two posts and a lintel. */
+    private static void gate(Sink out, int x, int deck) {
+        for (int s = -1; s <= 1; s += 2) for (int y = deck + 1; y <= deck + 4; y++) out.put(x, y, s * 2, y == deck + 4 ? Role.LIGHT : Role.TRIM);
+        for (int z = -2; z <= 2; z++) out.put(x, deck + 5, z, Role.TRIM);
+    }
+
+    /** A dais, a tall needle of stone with a cold cap, and the lamp at its foot that lights it. */
+    private static void beacon(Sink out) {
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) {
+            if (Math.abs(x) + Math.abs(z) > 6) continue;
+            out.put(x, 0, z, Role.FOOTING);
+            for (int y = 1; y <= 16; y++) out.put(x, y, z, Role.AIR);
+        }
+        for (int y = 1; y <= 14; y++) {
+            int r = y <= 3 ? 1 : 0;
+            for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) out.put(x, y, z, y == 3 || y == 9 ? Role.TRIM : Role.WALL);
+        }
+        out.put(0, 15, 0, Role.TRIM);
+        out.put(3, 1, 0, Role.USE);
+        out.put(-3, 1, 0, Role.CHEST);
+    }
+
+    /**
+     * A timber frame over the mouth of a sloping tunnel, which runs west and down to a gallery across its end. The
+     * gallery's walls show the planet's ore. The tunnel's lining is what the ground already has, and the planet's rock
+     * where it crosses a cave.
+     */
+    private static void mine(long seed, Sink out) {
+        int mouth = 9, foot = -7, back = -4;
+        for (int x = back; x <= mouth + 1; x++) {
+            int floor = x >= mouth ? -1 : Math.max(foot, -1 - (mouth - x + 1) / 2);
+            for (int z = -2; z <= 2; z++) for (int y = floor - 1; y <= floor + 4; y++) {
+                boolean in = Math.abs(z) <= 1 && y >= floor && y <= floor + 2;
+                out.put(x, y, z, in ? Role.AIR : y == floor - 1 ? Role.FILL : x >= mouth - 1 && y > -1 ? Role.AIR : Role.FILL);
+            }
+            if ((mouth - x) % 3 == 0) { // a prop: two posts and a beam
+                for (int y = floor; y <= floor + 1; y++) for (int s = -1; s <= 1; s += 2) out.put(x, y, s, Role.POST);
+                for (int z = -1; z <= 1; z++) out.put(x, floor + 2, z, Role.WOOD);
+            }
+            for (int y = Math.max(0, floor + 3); y <= 4; y++) for (int z = -1; z <= 1; z++) out.put(x, y, z, Role.AIR);
+        }
+        for (int x = back - 3; x <= back; x++) for (int z = -9; z <= 9; z++) for (int y = foot - 1; y <= foot + 3; y++) { // the gallery
+            boolean in = x > back - 3 && Math.abs(z) <= 8 && y >= foot && y <= foot + 2;
+            boolean ore = !in && y >= foot && worn(seed, x, y, z) < 0.22;
+            out.put(x, y, z, in ? Role.AIR : ore ? Role.ORE : Role.FILL);
+        }
+        for (int z = -8; z <= 8; z += 4) for (int y = foot; y <= foot + 1; y++) out.put(back - 1, y, z, Role.POST);
+        out.put(back - 1, foot + 2, 0, Role.LIGHT);
+        for (int s = -1; s <= 1; s += 2) { // the head frame, tall enough to see over the trees
+            for (int y = 0; y <= 7; y++) out.put(mouth, y, s * 2, Role.POST);
+            for (int y = 0; y <= 5; y++) out.put(mouth + 3 - y / 2, y, s * 2, Role.POST);
+        }
+        for (int z = -2; z <= 2; z++) out.put(mouth, 8, z, Role.WOOD);
+        out.put(mouth, 7, 0, Role.LIGHT);
+        for (int i = 0; i < 10; i++) { // the spoil heap
+            int x = mouth + 2 + (int) (worn(seed, i, 6, 1) * 3), z = 3 + (int) (worn(seed, i, 6, 2) * 4);
+            out.put(x, 0, z, Role.FILL);
+            if (i < 4) out.put(x, 1, z, Role.FILL);
+        }
+        out.put(back - 2, foot, -8, Role.CHEST);
+    }
+
+    /** How far from its middle a ring's floor runs, where a fight is. */
+    public static final int RING_FLOOR = 8;
+    /** How far down a ring's floor is sunk. */
+    public static final int RING_DEPTH = 4;
+
+    /** A round floor sunk in the ground, rows of seats rising all round it, a rim with lamps, and a stone at the middle. */
+    private static void ring(long seed, Sink out) {
+        int floor = -RING_DEPTH;
+        for (int x = -14; x <= 14; x++) for (int z = -14; z <= 14; z++) {
+            double far = Math.hypot(x, z);
+            if (far > 13.5) continue;
+            if (far <= RING_FLOOR + 0.5) {
+                out.put(x, floor - 1, z, Math.abs(far - 4) < 0.5 ? Role.TRIM : Role.FOOTING);
+                for (int y = floor; y <= 4; y++) out.put(x, y, z, Role.AIR);
+                continue;
+            }
+            int row = (int) Math.min(5, Math.ceil(far - RING_FLOOR - 0.5));
+            int top = floor + row;
+            boolean gap = x > 0 && Math.abs(z) <= 1; // the way in, down the rows
+            boolean rim = far > 12.5;
+            if (rim && !gap) {
+                for (int y = floor; y <= 1; y++) out.put(x, y, z, y == 1 ? Role.TRIM : Role.WALL);
+                for (int y = 2; y <= 4; y++) out.put(x, y, z, Role.AIR);
+                continue;
+            }
+            for (int y = floor - 1; y <= top; y++) out.put(x, y, z, y == top ? (gap ? Role.TRIM : Role.WALL) : y == floor - 1 ? Role.FOOTING : Role.WALL);
+            for (int y = top + 1; y <= 4; y++) out.put(x, y, z, Role.AIR);
+        }
+        for (int i = 0; i < 8; i++) { // lamps on the rim
+            double a = Math.PI * 2 * (i + 0.5) / 8;
+            int x = (int) Math.round(StrictMath.cos(a) * 13), z = (int) Math.round(StrictMath.sin(a) * 13);
+            out.put(x, 2, z, Role.TRIM);
+            out.put(x, 3, z, Role.LIGHT);
+        }
+        out.put(0, floor, 0, Role.TRIM);
+        out.put(0, floor + 1, 0, worn(seed, 0, 1, 0) < 0.5 ? Role.TRIM : Role.BONE);
+        out.put(-7, floor, 0, Role.CHEST);
+    }
+
+    /** A creature that died long ago, in a block of clear ice on a low plinth: its bones show through. */
+    private static void iceTomb(long seed, Sink out) {
+        for (int x = -6; x <= 6; x++) for (int z = -4; z <= 4; z++) {
+            out.put(x, 0, z, Role.FOOTING);
+            boolean ice = Math.abs(x) <= 5 && Math.abs(z) <= 3;
+            for (int y = 1; y <= 7; y++) out.put(x, y, z, ice && y <= 6 - (Math.abs(x) == 5 || Math.abs(z) == 3 ? 1 : 0) ? Role.ICE : Role.AIR);
+        }
+        for (int x = -3; x <= 3; x++) out.put(x, 3 + (x == 3 ? 1 : 0), 0, Role.BONE); // its spine, lifting to the head
+        for (int x = 4; x <= 4; x++) for (int y = 3; y <= 5; y++) for (int z = -1; z <= 1; z++) if (y != 4 || z != 0) out.put(x, y, z, Role.BONE);
+        for (int s = -1; s <= 1; s += 2) {
+            for (int x = -2; x <= 2; x += 2) out.put(x, 3, s, Role.BONE); // ribs
+            out.put(-2, 2, s * 2, Role.BONE); // legs, folded under
+            out.put(2, 2, s * 2, Role.BONE);
+            if (worn(seed, s, 0, 0) < 0.6) out.put(-2, 1, s * 2, Role.BONE);
+        }
+        for (int x = -6; x >= -5; x--) out.put(x, 3, 0, Role.BONE); // its tail, coming out of the ice
+        out.put(6, 1, 3, Role.TRIM);
+        out.put(6, 2, 3, Role.LIGHT);
+        out.put(-6, 1, -3, Role.CHEST);
+    }
+
+    /** Rows of tall stone tablets on a paved floor, most fallen or broken; the one at the middle still stands whole. */
+    private static void archive(long seed, Sink out) {
+        for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) {
+            out.put(x, 0, z, (x + z & 3) == 0 ? Role.TRIM : Role.FOOTING);
+            for (int y = 1; y <= 5; y++) out.put(x, y, z, Role.AIR);
+            if ((Math.abs(x) == 9 || Math.abs(z) == 9) && worn(seed, x, 0, z) < 0.55 && !(x == 9 && Math.abs(z) <= 1)) out.put(x, 1, z, Role.WALL);
+        }
+        for (int x = -6; x <= 6; x += 3) for (int z = -7; z <= 7; z += 3) {
+            if (x == 0 && z == -1) continue; // the whole one, below
+            double w = worn(seed, x, 3, z);
+            if (w < 0.3) { // fallen flat, pointing east
+                out.put(x, 1, z, Role.WALL);
+                out.put(x + 1, 1, z, Role.WALL);
+                out.put(x + 2, 1, z, w < 0.1 ? Role.TRIM : Role.WALL);
+                continue;
+            }
+            int h = w < 0.75 ? 1 + (int) (worn(seed, x, 4, z) * 2) : 3;
+            for (int y = 1; y <= h; y++) for (int dz = 0; dz <= 1; dz++) out.put(x, y, z + dz, Role.WALL);
+            if (h == 3) for (int dz = 0; dz <= 1; dz++) out.put(x, 4, z + dz, Role.TRIM);
+        }
+        out.put(0, 1, -1, Role.TRIM);
+        out.put(0, 1, 0, Role.USE);
+        out.put(0, 2, 0, Role.TRIM);
+        out.put(0, 2, -1, Role.TRIM);
+        out.put(0, 3, 0, Role.LIGHT);
+        out.put(-7, 1, 8, Role.CHEST);
+    }
+
+    /** A stone quay out over the water to the east, its mooring posts, and a hull sunk on its side beside it. */
+    private static void dock(long seed, Sink out) {
+        for (int x = -9; x <= 6; x++) for (int z = -3; z <= 3; z++) {
+            out.put(x, -1, z, x >= -2 && (x & 3) == 0 && Math.abs(z) <= 2 ? Role.TRIM : Role.FOOTING);
+            for (int y = 0; y <= 4; y++) out.put(x, y, z, Role.AIR);
+            if (Math.abs(z) == 3 && (x & 3) == 2) out.put(x, 0, z, Role.POST);
+        }
+        for (int z = -3; z <= 3; z++) out.put(6, 0, z, z == 0 ? Role.AIR : Role.WALL);
+        out.put(6, 1, -3, Role.LIGHT);
+        out.put(6, 1, 3, Role.LIGHT);
+        // The hull: lying along the quay, keel to the east, deep under the water; its inside is the sea.
+        int y0 = -11;
+        for (int z = -8; z <= 8; z++) {
+            double along = Math.abs(z) / 8.5, half = 3.2 * Math.sqrt(1 - along * along);
+            for (int x = 8; x <= 14; x++) for (int y = y0 - 3; y <= y0 + 3; y++) {
+                double far = Math.hypot((x - 11) * 1.0, (y - y0) * 1.1);
+                if (far > half) continue;
+                boolean shell = far > half - 1.1, holed = shell && worn(seed, x, y, z) < 0.15;
+                out.put(x, y, z, shell && !holed ? ((y - y0 + 10) % 3 == 0 ? Role.POST : Role.WOOD) : Role.SEA);
+            }
+        }
+        for (int y = y0 + 3; y <= y0 + 10; y++) out.put(10, y, 2, Role.POST); // its mast, still standing up out of it
+        out.put(11, y0 - 1, 0, Role.WOOD);
+        out.put(11, y0, 0, Role.CHEST);
+        out.put(11, y0 + 1, 0, Role.SEA);
+    }
+
+    /** A small lander on four legs, its body and dish, a bright rod and the lamp that still blinks; the find under it. */
+    private static void probe(Sink out) {
+        for (int x = -3; x <= 3; x++) for (int z = -3; z <= 3; z++) for (int y = 0; y <= 7; y++) out.put(x, y, z, Role.AIR);
+        for (int s = -1; s <= 1; s += 2) for (int t = -1; t <= 1; t += 2) {
+            out.put(s * 2, 0, t * 2, Role.METAL);
+            out.put(s * 2, 1, t * 2, Role.POST);
+        }
+        for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = 2; y <= 3; y++)
+            out.put(x, y, z, y == 3 && x == 0 && z == 0 ? Role.BAND : Math.abs(x) + Math.abs(z) == 2 ? Role.BAND : Role.HULL);
+        for (int x = -2; x <= 2; x++) out.put(x, 2, 0, Role.HULL);
+        for (int z = -1; z <= 1; z++) out.put(-2, 4, z, Role.METAL); // the dish, turned to the sky
+        out.put(-1, 4, 0, Role.METAL);
+        out.put(1, 4, 1, Role.ROD);
+        out.put(1, 5, 1, Role.ROD);
+        out.put(0, 4, 0, Role.LIGHT);
+        out.put(0, 0, 0, Role.CHEST);
+        out.put(0, 1, 0, Role.AIR);
     }
 }

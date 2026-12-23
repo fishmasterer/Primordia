@@ -125,6 +125,7 @@ public final class CoreTests {
         shareCodes();
         spineTools();
         bodyShapesAndHideIdeas();
+        homeBodies();
         vertebraDepth();
         gaitSelection();
         uprightBipeds();
@@ -169,6 +170,7 @@ public final class CoreTests {
         oneOrderWheel();
         fossilsRollFairly();
         wildDesignsAreValidAndVaried();
+        wildSpeciesGrowByGeneration();
         playerDesignsLiveWild();
         companionRules();
         bodyRules();
@@ -614,6 +616,40 @@ public final class CoreTests {
                 && thinTail.segments().get(0).radius() == GenomeEdits.MIN_RADIUS);
         for (Genome g : List.of(smooth, straight, even, thinHead, thinTail, dev.primordia.core.genome.SpineEdits.taper(lumpy, true, 3))) {
             check("a sculpted spine is still a valid one", codes(g.withParts(gravelback().parts()), 9999, ALL_UNLOCKED).stream().noneMatch(c -> c.equals("bad_spine")));
+        }
+    }
+
+    static void homeBodies() {
+        var HB = dev.primordia.core.part.HomeBodies.class;
+        check("24 home bodies to pick from (" + dev.primordia.core.part.HomeBodies.ALL.size() + ")",
+                dev.primordia.core.part.HomeBodies.ALL.size() == 24 && HB != null);
+        Genome plain = gravelback();
+        String woolly = "primordia:kit_home_woolly", ant = "primordia:kit_home_ant";
+        Genome worn = dev.primordia.core.part.HomeBodies.wear(plain, woolly, PARTS);
+        long kept = plain.parts().stream().filter(p -> !PARTS.get(p.partId()).map(d -> d.slot().is(PartSlot.BODY)).orElse(false)
+                && !p.partId().contains(":ears_")).count();
+        check("wearing a home body adds it once and keeps every part but coats and ears", dev.primordia.core.part.HomeBodies.worn(worn).equals(woolly)
+                && worn.parts().size() == kept + 1);
+        var kit = worn.parts().stream().filter(p -> p.partId().equals(woolly)).findFirst().orElseThrow();
+        check("it sits mid-back, sized to the spine within the part limits", kit.seg() == 0.5 && kit.scale() >= 0.5 && kit.scale() <= 1.5);
+        Genome swapped = dev.primordia.core.part.HomeBodies.wear(worn, ant, PARTS);
+        check("another body takes its place", dev.primordia.core.part.HomeBodies.worn(swapped).equals(ant)
+                && swapped.parts().stream().noneMatch(p -> p.partId().equals(woolly)) && swapped.parts().size() == worn.parts().size());
+        check("Classic takes it off", dev.primordia.core.part.HomeBodies.worn(dev.primordia.core.part.HomeBodies.wear(swapped, null, PARTS)) == null
+                && dev.primordia.core.part.HomeBodies.wear(swapped, null, PARTS).parts().size() == kept);
+        check("the arrows step from Classic through every body and round", dev.primordia.core.part.HomeBodies.next(plain, 1).equals(dev.primordia.core.part.HomeBodies.ALL.get(0))
+                && dev.primordia.core.part.HomeBodies.next(plain, -1).equals(dev.primordia.core.part.HomeBodies.ALL.get(23))
+                && dev.primordia.core.part.HomeBodies.next(dev.primordia.core.part.HomeBodies.wear(plain, dev.primordia.core.part.HomeBodies.ALL.get(23), PARTS), 1) == null);
+        // As in the data files: a body part of no complexity or cost, never found.
+        Map<String, PartDefinition> defs = new java.util.HashMap<>();
+        for (String id : plain.parts().stream().map(PartPlacement::partId).distinct().toList()) defs.put(id, PARTS.get(id).orElseThrow());
+        for (String id : dev.primordia.core.part.HomeBodies.ALL) defs.put(id, new PartDefinition(id, PartSlot.BODY, 0, 0, new Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.3));
+        var lookup = PartLookup.of(defs);
+        var have = new PlayerContext(Set.copyOf(plain.parts().stream().map(PartPlacement::partId).toList()), 0);
+        for (String id : dev.primordia.core.part.HomeBodies.ALL) {
+            Genome g = dev.primordia.core.part.HomeBodies.wear(plain, id, lookup);
+            check(id + " is free to wear: saving needs no unlock", GenomeValidator.validate(null, g, lookup, have).stream()
+                    .noneMatch(v -> v.code().equals("locked_part") || v.code().equals("unknown_part")));
         }
     }
 
@@ -2439,6 +2475,44 @@ public final class CoreTests {
     }
 
     // ---- M4: wild designs and companion rules ------------------------------------------------------------
+
+    static void wildSpeciesGrowByGeneration() {
+        PartDefinition stout = new PartDefinition("primordia:leg_stout", PartSlot.LEG, 8, 20, new Stats(2, 0.01, 0, 1, 0, 0.02), Set.of(), 0.6,
+                dev.primordia.core.progress.Diet.NONE, dev.primordia.core.progress.UnlockRule.STARTER);
+        PartDefinition basicMouth = mouth("primordia:mouth_basic", dev.primordia.core.progress.Diet.OMNIVORE);
+        PartDefinition eyes = new PartDefinition("primordia:eyes_basic", PartSlot.EYES, 2, 5, new Stats(0, 0, 0, 0, 2, 0), Set.of(), 0.1);
+        PartDefinition wing = new PartDefinition("primordia:wing_membrane", PartSlot.WING, 20, 80, new Stats(0, 0.02, 0, 0, 2, 0.1),
+                Set.of("primordia:glide"), 0.9);
+        PartDefinition horn = new PartDefinition("primordia:horn_ram", PartSlot.DETAIL, 4, 20, new Stats(0, 0, 1, 0, 0, 0), Set.of(), 0.2);
+        PartDefinition crest = new PartDefinition("primordia:crest_fan", PartSlot.DETAIL, 4, 20, new Stats(1, 0, 0, 0, 0, 0), Set.of(), 0.2);
+        Map<String, PartDefinition> all = new java.util.HashMap<>();
+        for (PartDefinition d : List.of(stout, basicMouth, eyes, wing, horn, crest)) all.put(d.id(), d);
+        PartLookup lookup = PartLookup.of(all);
+        int last = dev.primordia.core.wild.Generations.LAST, grew = 0;
+        boolean valid = true, oneLine = true, grows = true, flies = true;
+        for (long seed = 1; seed <= 60; seed++) {
+            Genome design = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), List.of(stout, basicMouth, eyes),
+                    List.of(wing, horn, crest), lookup);
+            design = dev.primordia.core.genome.GenomeEdits.addPart(dev.primordia.core.genome.GenomeEdits.addPart(design, horn), crest);
+            if (!dev.primordia.core.wild.WildDesigns.valid(design, lookup)) continue;
+            check("the last generation is the design itself", dev.primordia.core.wild.Generations.at(design, last, lookup) == design);
+            int before = -1;
+            for (int gen = 1; gen <= last; gen++) {
+                Genome g = dev.primordia.core.wild.Generations.at(design, gen, lookup);
+                valid &= dev.primordia.core.wild.WildDesigns.valid(g, lookup);
+                oneLine &= g.id().equals(design.id()) && g.name().equals(design.name());
+                grows &= g.parts().size() >= before;
+                flies &= StatCalculator.profile(g, lookup).abilities().equals(StatCalculator.profile(design, lookup).abilities());
+                before = g.parts().size();
+            }
+            if (dev.primordia.core.wild.Generations.at(design, 1, lookup).parts().size() <= design.parts().size() - 2) grew++;
+        }
+        check("every generation of a species is a body the game accepts", valid);
+        check("a species is one line at every generation", oneLine);
+        check("a generation never has less on it than the one before", grows);
+        check("a generation keeps what it flies, swims and fights with", flies);
+        check("species start plainer than they end (" + grew + ")", grew >= 30);
+    }
 
     static void wildDesignsAreValidAndVaried() {
         var starter = dev.primordia.core.progress.UnlockRule.STARTER;

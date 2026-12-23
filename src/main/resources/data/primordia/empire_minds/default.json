@@ -1,0 +1,115 @@
+{
+  "turn_chance": 0.33,
+  "floor": 1.0,
+  "jitter": 0.5,
+  "costs": {
+    "settle": 60,
+    "develop": 40,
+    "raid": 20
+  },
+  "acts": {
+    "settle": [
+      {
+        "base": 1.4,
+        "own": 1.0,
+        "allies": 0.2,
+        "neutral": -0.2,
+        "enemies": -1.0,
+        "developed": 0.5
+      },
+      {
+        "base": 1.1,
+        "own": 1.0,
+        "allies": 0.2,
+        "neutral": -0.3,
+        "enemies": -1.2,
+        "developed": 0.4
+      },
+      {
+        "base": 0.6,
+        "own": 1.0,
+        "allies": 0.2,
+        "neutral": -0.4,
+        "enemies": -1.4,
+        "stars": -0.5,
+        "developed": 0.3
+      }
+    ],
+    "develop": [
+      {
+        "base": 2.6,
+        "own": 0.3,
+        "enemies": -0.5,
+        "developed": -0.3
+      }
+    ],
+    "raid": [
+      {
+        "base": -1.0,
+        "own": 0.4,
+        "enemies": 0.6,
+        "at_war": 2.4,
+        "ally": -6,
+        "player": -0.5,
+        "opinion": -1.2,
+        "stars": 0.3
+      },
+      {
+        "base": -0.8,
+        "own": 0.4,
+        "enemies": 0.6,
+        "at_war": 2.4,
+        "ally": -6,
+        "player": -0.5,
+        "opinion": -1.2,
+        "stars": 0.4
+      },
+      {
+        "base": -0.6,
+        "own": 0.4,
+        "enemies": 0.6,
+        "at_war": 2.4,
+        "ally": -6,
+        "player": -0.5,
+        "opinion": -1.2,
+        "stars": 0.5
+      }
+    ],
+    "ally": [
+      {
+        "base": 0.4,
+        "allies": 0.3,
+        "enemies": -0.4,
+        "at_war": -4,
+        "ally": -4,
+        "opinion": 1.6
+      }
+    ],
+    "war": [
+      {
+        "base": 0.0,
+        "enemies": 0.4,
+        "at_war": -5,
+        "ally": -5,
+        "opinion": -2.0,
+        "stars": 0.2
+      },
+      {
+        "base": 0.1,
+        "enemies": 0.4,
+        "at_war": -5,
+        "ally": -5,
+        "opinion": -2.0,
+        "stars": 0.3
+      },
+      {
+        "base": 0.2,
+        "enemies": 0.4,
+        "at_war": -5,
+        "ally": -5,
+        "opinion": -2.0,
+        "stars": 0.4
+      }
+    ]
+  }
+}
