@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.mood.MoodTuning;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.network.CivTuningPayload;
@@ -20,7 +21,8 @@ import java.util.Map;
 
 /**
  * Reads {@code data/primordia/civ_tuning.json}, the civilization stage's own numbers, on load and {@code /reload}. Each
- * section goes to the pure class that holds it ({@code mood}: {@link MoodTuning}). A data pack replaces the whole file;
+ * section goes to the pure class that holds it ({@code mood}: {@link MoodTuning};
+ * {@code money_scale} and {@code bars}: {@link CivTuning}). A data pack replaces the whole file;
  * a number it leaves out keeps its usual value.
  */
 public final class CivTuningFile extends SimplePreparableReloadListener<String> {
@@ -63,6 +65,12 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
             problems.add("not a JSON object of sections");
         }
         MoodTuning.use(MoodTuning.read(mood, problems));
+        try {
+            CivTuning.use(JsonParser.parseString(json));
+        } catch (RuntimeException e) {
+            problems.add("money_scale or bars: " + e.getMessage() + "; the usual numbers are used for both");
+            CivTuning.use(null);
+        }
         for (String p : problems) LOG.warn("{}: {}", FILE, p);
     }
 
