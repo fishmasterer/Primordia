@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
+import dev.primordia.core.money.Bank;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.money.Money;
@@ -216,14 +217,22 @@ public final class TradeDeals {
         }
         long online = TownSavedData.get(server).onlineDays(town.id());
         CityPrice.Answer answer = CityPrice.answer(price, CityPrice.usual(c.level(), c.trait()) * CityPrice.mood(town.id(), c.id(), online));
-        if (answer.sold && !Money.payForTown(p, town.id(), price, MoneyRules.CITY)) return Optional.empty();
+        if (answer.sold && !buy(p, c, town, price)) return Optional.empty();
         put(server, c.id(), town.id(), CityPrice.OFFER_DAY, (int) (online + 1));
         if (answer.relation() != 0) RivalCities.addRelation(server, c.id(), town.id(), answer.relation(), answer.sold ? "a generous price" : "a poor offer");
-        if (answer.sold) {
-            RivalCities.join(server, c.id(), town.id(), HeldKind.PARTNER, RivalCityRules.JOIN); // offerRefusal asked all that join does
-            p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
-        }
+        if (answer.sold) p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.MILESTONE.get(), SoundSource.PLAYERS, 1, 1);
         return Optional.of(answer);
+    }
+
+    /** Pays for the city and joins it to the town as a Partner. If it can't join after all, the money goes back where it came from. */
+    private static boolean buy(ServerPlayer p, RivalCity c, Town town, int price) {
+        Optional<Bank.Payer> by = Money.payer(p, town.id(), price);
+        if (by.isEmpty() || !Money.payForTown(p, town.id(), price, MoneyRules.CITY)) return false;
+        if (RivalCities.join(p.server, c.id(), town.id(), HeldKind.PARTNER, RivalCityRules.JOIN)) return true;
+        if (by.get() == Bank.Payer.FUND) Money.earnFund(p.server, town.id(), price, MoneyRules.CITY);
+        else Money.earn(p, price, MoneyRules.CITY);
+        p.displayClientMessage(words(CityPrice.Refusal.HELD, c, town, price).copy().withStyle(ChatFormatting.RED), true);
+        return false;
     }
 
     /** What the keeper says about contracts, and about buying the city. */

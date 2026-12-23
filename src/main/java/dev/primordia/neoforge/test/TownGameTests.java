@@ -1217,6 +1217,14 @@ public final class TownGameTests {
         helper.assertTrue(!s.holds() && s.bar(Bar.TRADE) == 100 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == held, "Refused: no money gone, the bar still full");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town) == Math.max(-100, relation - 30), "But it thinks less of the town");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offerRefusal(p, city, town, 1).equals(Optional.of(CityPrice.Refusal.ASKED)), "One offer a day");
+        // A sale that can't go through gives the money back: this city left the world's records.
+        var gone = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), city.name(), city.species(), city.colour(), city.trait(), city.dim(), city.x(), city.y(), city.z(),
+                city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(), 0, 0, 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met());
+        dev.primordia.neoforge.civ.rival.RivalCities.setBar(server, gone.id(), town.id(), Bar.TRADE, 100, "test");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offerRefusal(p, gone, town, 1).isEmpty()
+                && dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, gone, town, 4).isEmpty(), "It can't join, so there is no sale");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == held, "And the fund has its money back");
+        data.forgetCity(gone.id());
         towns.tickOnlineDay(town.id());
         int price = CityPrice.offers(city.level(), city.trait()).get(4);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 4).orElseThrow().sold, "The next day the highest offer buys it");

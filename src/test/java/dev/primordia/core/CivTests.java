@@ -1032,6 +1032,12 @@ public final class CivTests {
         }
         check("the hidden price is within 15% of the usual, the same twice in a day, and new the next", inside && moves);
         check("the highest offer always buys the city", sells);
+        for (int level = 1; level <= 5; level++) {
+            var heard = java.util.EnumSet.noneOf(CityPrice.Answer.class);
+            for (int day = 0; day < 400; day++)
+                for (int offer : CityPrice.offers(level, RivalTrait.DEVOUT)) heard.add(CityPrice.answer(offer, CityPrice.usual(level, RivalTrait.DEVOUT) * CityPrice.mood(town, town, day)));
+            check("each of the four answers can happen at level " + level, heard.size() == CityPrice.Answer.values().length);
+        }
         check("one offer a day, day 0 included", !CityPrice.asked(0, 0) && CityPrice.asked(1, 0) && !CityPrice.asked(1, 1));
         try {
             dev.primordia.core.civ.CivTuning.use(com.google.gson.JsonParser.parseString("{\"bars\":{\"price_per_level\":500}}"));

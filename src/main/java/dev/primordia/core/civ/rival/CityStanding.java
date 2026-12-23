@@ -65,7 +65,7 @@ public record CityStanding(UUID city, UUID town, boolean met, int loyalty, Bars 
         return new CityStanding(city, town, met, loyalty, bars.with(b, value), held, lastGainDay, lastVisitDay, lastDecayDay, noVisitorsUntil, attacked, treaty, cutSince, events, progress);
     }
 
-    /** Sets {@link #footing}: the loyalty of a city the town holds, else its fullest bar. */
+    /** Sets {@link #footing}: the loyalty of a city the town holds, else its fullest bar, which is Trade while all three are empty. */
     public CityStanding withFooting(int value) {
         return holds() ? withLoyalty(value) : withBar(bars.lead(), value);
     }

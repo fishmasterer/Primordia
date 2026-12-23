@@ -1,7 +1,7 @@
 {
   "money_scale": 0.02,
   "bars": {
-    "price_per_level": 1000,
+    "price_per_level": 3000,
     "merchant_price": 1.25,
     "price_roll": [0.85, 1.15],
     "offers": [0.5, 0.75, 1.0, 1.25, 1.6],

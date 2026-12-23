@@ -25,7 +25,7 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 ## Buying a city
 
 With Trade full, the town's leader or a steward talks to the market keeper and names one of five prices: 0.5, 0.75, 1,
-1.25 or 1.6 times the usual one. The usual price is 1000 a level (times 1.25 for a Merchant city), times the money scale.
+1.25 or 1.6 times the usual one. The usual price is 3000 a level (times 1.25 for a Merchant city), times the money scale.
 What the city wants that day is hidden: 0.85 to 1.15 of the usual price, fixed by the town, the city and the town's online
 day. `B` is 1200 times the money scale.
 
