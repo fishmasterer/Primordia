@@ -57,6 +57,30 @@ public record Cities(List<City> cities, List<Nation> nations, List<Pact> pacts, 
 
     public enum Stage { NONE, BUILDING, SPACE }
 
+    /**
+     * The same after a save lost an entry it couldn't read: what is left is numbered by its place again, and what
+     * named the lost one goes. The rest stands as it was, so nothing built is laid twice.
+     */
+    public Cities mended() {
+        boolean whole = true;
+        for (int i = 0; i < cities.size(); i++) whole &= cities.get(i).index() == i;
+        for (int i = 0; i < nations.size(); i++) whole &= nations.get(i).index() == i;
+        int n = nations.size();
+        whole &= cities.stream().allMatch(c -> c.nation() >= 0 && c.nation() < n && c.founder() >= 0 && c.founder() < n);
+        if (whole) return this;
+        List<Integer> kept = nations.stream().map(Nation::index).toList();
+        List<Nation> nat = new ArrayList<>();
+        for (Nation x : nations) nat.add(new Nation(nat.size(), x.colour(), x.trait()));
+        List<City> left = new ArrayList<>();
+        for (City c : cities) {
+            int holds = kept.indexOf(c.nation()), built = kept.indexOf(c.founder());
+            if (holds >= 0 || built >= 0) left.add(c.numbered(left.size(), built >= 0 ? built : holds, holds >= 0 ? holds : built));
+        }
+        List<Pact> ties = pacts.stream().filter(p -> kept.contains(p.a()) && kept.contains(p.b()))
+                .map(p -> new Pact(kept.indexOf(p.a()), kept.indexOf(p.b()), p.state())).toList();
+        return new Cities(left, nat, ties, List.of(), calm, united, program);
+    }
+
     public Cities withCities(List<City> c) {
         return new Cities(c, nations, pacts, marches, calm, united, program);
     }

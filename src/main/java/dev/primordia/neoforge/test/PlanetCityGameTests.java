@@ -165,6 +165,34 @@ public final class PlanetCityGameTests {
                 }).thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
     }
 
+    /** A city whose land somebody had claimed first isn't built, and that land stays theirs. */
+    @GameTest(template = "floor", batch = "planet_cities", timeoutTicks = PATIENCE)
+    public static void aClaimedCitySiteStaysItsOwners(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = cityWorld("city-claimed");
+        PlanetId id = recipe.id();
+        PlanetLevel level = make(helper, recipe);
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        City c = CityRules.found(recipe).orElseThrow().cities().get(0);
+        var chunk = new dev.primordia.core.claim.ChunkRef(id.dimension(), c.x() >> 4, c.z() >> 4);
+        // As a world from before cities has it: claimed with no city known there.
+        dev.primordia.neoforge.claim.Claims.map(server).claim(chunk, dev.primordia.core.claim.Claimant.player(p.getUUID()), 0);
+        force(level, c.x(), c.z(), 90, true);
+        p.teleportTo(level, c.x(), level.getMaxBuildHeight() - 40, c.z(), 0, 0);
+        for (int i = 0; i < 5; i++) PlanetPeoples.forTestsTick(server);
+        helper.assertTrue(!cities(server, id).cities().get(0).started(), "It is left unbuilt");
+        BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new BlockPos(c.x(), 0, c.z()));
+        level.setBlockAndUpdate(at, Blocks.DIRT.defaultBlockState());
+        helper.assertTrue(!PlanetPeoples.held(level, at) && PlanetCities.cityAt(level, at.getX(), at.getZ()).isEmpty(), "And holds nothing");
+        dev.primordia.neoforge.claim.Claims.map(server).forceUnclaim(chunk);
+        force(level, c.x(), c.z(), 90, false);
+        home(helper, p);
+        RuntimePlanets.drop(server, id);
+        PlanetPeoples.forTestsForget(server, id.dimension());
+        helper.startSequence().thenWaitUntil(() -> assertClosed(helper, id)).thenSucceed();
+    }
+
     private static net.minecraft.world.level.block.Block wool(net.minecraft.world.item.DyeColor c) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.withDefaultNamespace(c.getName() + "_wool"));
     }

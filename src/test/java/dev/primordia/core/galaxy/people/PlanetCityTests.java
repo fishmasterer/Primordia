@@ -46,6 +46,7 @@ public final class PlanetCityTests {
         unwatched();
         space();
         catchUp();
+        mended();
         roads();
         looks();
         System.out.println("Planet city tests: " + passed + " passed, " + failed + " failed");
@@ -209,6 +210,20 @@ public final class PlanetCityTests {
         int earned = late.cities().orElseThrow().cities().get(0).wealth() - before;
         check("a long time away is a few dawns: " + earned, late.day() == 500 && earned <= PeopleRules.CATCH_UP * (CitySim.WORK + CitySim.TRADE));
         check("and only today's was watched", late.cities().orElseThrow().calm() <= first.cities().orElseThrow().calm() + 1);
+    }
+
+    private static void mended() {
+        Cities all = nations(5, 5, 3);
+        check("a whole save is left alone", all.mended() == all);
+        List<City> four = new ArrayList<>(all.cities());
+        City lost = four.remove(1), next = four.get(1);
+        Cities back = all.withCities(four).mended();
+        check("one city lost, the rest stand", back.cities().size() == 4 && back.cities().get(1).name().equals(next.name()) && back.cities().get(1).index() == 1
+                && back.cities().get(1).nation() == next.nation() && back.cities().stream().noneMatch(c -> c.name().equals(lost.name())));
+        List<Cities.Nation> two = all.nations().subList(1, 3);
+        Cities fewer = new Cities(all.cities(), two, all.pacts(), all.marches(), 0, -1, Cities.Program.NONE).mended();
+        check("a nation lost takes its cities and ties", fewer.nations().size() == 2 && fewer.pacts().size() == 1 && fewer.cities().size() == all.cities().stream().filter(c -> c.nation() != 0).count()
+                && fewer.cities().stream().allMatch(c -> c.nation() < 2) && fewer.mended() == fewer);
     }
 
     private static void roads() {

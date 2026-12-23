@@ -108,13 +108,13 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(Codec.INT, "dawns", 0).forGetter(Cities.Program::dawns)).apply(i, Cities.Program::new));
 
     static final Codec<Cities> CITIES = RecordCodecBuilder.create(i -> i.group(
-            Codec.list(CITY).fieldOf("cities").forGetter(Cities::cities),
-            Codec.list(NATION).fieldOf("nations").forGetter(Cities::nations),
+            WorldCodecs.field(WorldCodecs.list(CITY), "cities", List.of()).forGetter(Cities::cities),
+            WorldCodecs.field(WorldCodecs.list(NATION), "nations", List.of()).forGetter(Cities::nations),
             WorldCodecs.field(WorldCodecs.list(PACT), "pacts", List.of()).forGetter(Cities::pacts),
             WorldCodecs.field(WorldCodecs.list(MARCH), "marches", List.of()).forGetter(Cities::marches),
             WorldCodecs.field(Codec.INT, "calm", 0).forGetter(Cities::calm),
             WorldCodecs.field(Codec.INT, "united", -1).forGetter(Cities::united),
-            WorldCodecs.field(PROGRAM, "program", Cities.Program.NONE).forGetter(Cities::program)).apply(i, Cities::new));
+            WorldCodecs.field(PROGRAM, "program", Cities.Program.NONE).forGetter(Cities::program)).apply(i, (c, n, p, m, calm, united, program) -> new Cities(c, n, p, m, calm, united, program).mended()));
 
     static final Codec<PlanetPeople> PEOPLE = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("planet").forGetter(PlanetPeople::planet),
@@ -122,7 +122,8 @@ public final class PlanetPeoplesData extends WorldStore<Map<String, PlanetPeople
             WorldCodecs.field(Codec.LONG, "day", -1L).forGetter(PlanetPeople::day),
             WorldCodecs.field(WorldCodecs.list(CAMP), "camps", List.of()).forGetter(PlanetPeople::camps),
             WorldCodecs.field(WorldCodecs.list(BOND), "bonds", List.of()).forGetter(PlanetPeople::bonds),
-            CITIES.optionalFieldOf("cities").forGetter(PlanetPeople::cities)).apply(i, PlanetPeople::new));
+            CITIES.optionalFieldOf("cities").forGetter(PlanetPeople::cities)).apply(i, (planet, seed, day, camps, bonds, cities) ->
+                    new PlanetPeople(planet, seed, day, camps, bonds, cities.filter(c -> !c.cities().isEmpty()))));
 
     static final Codec<Map<String, PlanetPeople>> CODEC = WorldCodecs.field(WorldCodecs.map(Codec.STRING, PEOPLE), "peoples", Map.of()).codec();
     public static final Kind<Map<String, PlanetPeople>, PlanetPeoplesData> KIND = WorldStore.kind(NAME, SaveFormats.PLANET_PEOPLES, CODEC, Map::of, PlanetPeoplesData::new);

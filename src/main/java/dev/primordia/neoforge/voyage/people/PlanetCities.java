@@ -309,11 +309,14 @@ public final class PlanetCities {
 
     // ---- held ground ------------------------------------------------------------------------------------------
 
-    /** The city whose held ground this is, or null. Lean, as fluids ask it. */
+    /**
+     * The city whose held ground this is, or null. Lean, as fluids ask it. A city holds nothing until its first row is
+     * down: one left unbuilt because somebody had claimed its land first never takes that land from them.
+     */
     @Nullable
     static City at(PlanetPeople p, double x, double z) {
         if (p.cities().isEmpty()) return null;
-        for (City c : p.cities().get().cities()) if (CityRules.held(c, x, z)) return c;
+        for (City c : p.cities().get().cities()) if (c.started() && CityRules.held(c, x, z)) return c;
         return null;
     }
 

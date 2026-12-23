@@ -52,6 +52,11 @@ public record City(int index, int x, int z, int founder, int nation, String name
         return new City(index, x, z, founder, n, name, size, wealth, garrison, engines, wall, y, started() ? 0 : rows, seen, memories);
     }
 
+    /** The same city under another number, of nations numbered afresh. */
+    City numbered(int i, int founder, int nation) {
+        return new City(i, x, z, founder, nation, name, size, wealth, garrison, engines, wall, y, rows, seen, memories);
+    }
+
     /** The same city with these numbers, each kept within what a city can have. */
     public City with(int wealth, int garrison, int engines, int wall) {
         return new City(index, x, z, founder, nation, name, size, clamp(wealth, CityRules.MOST_WEALTH), clamp(garrison, CityRules.garrison(size)),
