@@ -63,7 +63,7 @@ public final class DeedEvent extends PlayerEvent {
     /** A lifted creature set down on a planet that isn't its own. Subject: its species id. */
     public static final String CREATURE_SETTLED = "creature_settled";
 
-    /** A species new to the town's sanctuary planet. Subject: its species id. Each once. */
+    /** The town's sanctuary planet holds one more species that counts than this player has seen it hold. Subject: how many. Each once. */
     public static final String SANCTUARY_SPECIES = "sanctuary_species";
 
     /** A set of relics finished. Subject: the set's id. Each once. */

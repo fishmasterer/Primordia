@@ -277,8 +277,10 @@ public final class Specimens {
         });
         if (e == null) return null;
         e.resetFallDistance();
-        Sanctuaries.mark(level, e, s.from(), nativeHere(level, e));
+        var full = Sanctuaries.mark(level, e, s.from(), nativeHere(level, e));
         if (!level.addFreshEntity(e)) return null;
+        if (by != null) full.ifPresent(why -> Notify.chat(by, Notify.Tone.NOTE, "voyage.sanctuary.full." + why.name().toLowerCase(java.util.Locale.ROOT), s.name(),
+                dev.primordia.core.voyage.Sanctuary.ROOM, dev.primordia.core.voyage.Sanctuary.ROOM_FOR_ONE));
         NeoForge.EVENT_BUS.post(new SpecimenEvent.Released(e, by, planet(level), false));
         return e;
     }

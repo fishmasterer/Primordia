@@ -1857,10 +1857,12 @@ public final class DevShots {
                 kept.putBoolean("Here", true);
                 kept.putBoolean("Lead", true);
                 kept.putInt("Pays", 8);
+                kept.putInt("Counted", 10);
                 var board = new net.minecraft.nbt.ListTag();
                 for (String kind : new String[]{"Pig", "Longneck", "Sheep", "Marsh Strider", "Rabbit", "Ember Runner", "Ocelot", "Hush Drifter", "Frog", "Chicken", "Cow", "Verdant Grazer"}) {
                     var e = new net.minecraft.nbt.CompoundTag();
                     e.putString("Name", kind);
+                    e.putInt("Of", 5);
                     e.putInt("N", 1 + kind.length() % 4);
                     board.add(e);
                 }

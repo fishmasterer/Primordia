@@ -16,11 +16,15 @@ import java.util.Set;
  * @param planet  the planet's id
  * @param since   the day it was declared
  * @param visited the last day visitors were counted
- * @param living  every brought creature living there, in the order they came
+ * @param living  every brought creature living on the planet, in the order they came
  */
 public record Sanctuary(String planet, long since, long visited, Map<String, Resident> living) {
     /** Different species a milestone needs. */
     public static final List<Integer> MILESTONES = List.of(5, 10, 20);
+    /** The most species first brought from one world that count toward the milestones. */
+    public static final int FROM_ONE_WORLD = 5;
+    /** The most brought creatures a planet keeps, sanctuary or not, and the most of one species. */
+    public static final int ROOM = 48, ROOM_FOR_ONE = 12;
     /** The last this many of a species are safe from everything but a player's hand. */
     public static final int PAIR = 2;
     /** The most empires that come to look in one day. */
@@ -35,6 +39,15 @@ public record Sanctuary(String planet, long since, long visited, Map<String, Res
 
     /** One species on the board. */
     public record Kind(String species, String name, String from, int count) {}
+
+    /** Why a planet keeps no more brought creatures. */
+    public enum Full { PLANET, SPECIES }
+
+    /** Whether a planet these live on has room to keep one more of a species, or why not. */
+    public static Optional<Full> full(Map<String, Resident> living, String species) {
+        if (living.size() >= ROOM) return Optional.of(Full.PLANET);
+        return living.values().stream().filter(r -> r.species().equals(species)).count() >= ROOM_FOR_ONE ? Optional.of(Full.SPECIES) : Optional.empty();
+    }
 
     /** Why a planet can't be declared. */
     public enum Refusal { NOT_LEAD, HAS_ONE, TAKEN, NOT_LIVING }
@@ -77,10 +90,6 @@ public record Sanctuary(String planet, long since, long visited, Map<String, Res
         return new Sanctuary(planet, since, visited, next);
     }
 
-    public Sanctuary visitedOn(long day) {
-        return new Sanctuary(planet, since, day, living);
-    }
-
     /** The board: every species living there, the first to come first. */
     public List<Kind> kinds() {
         Map<String, Kind> out = new LinkedHashMap<>();
@@ -91,6 +100,16 @@ public record Sanctuary(String planet, long since, long visited, Map<String, Res
 
     public int species() {
         return (int) living.values().stream().map(Resident::species).distinct().count();
+    }
+
+    /** The species on the board that were first brought from this world. */
+    public int from(String world) {
+        return (int) kinds().stream().filter(k -> k.from().equals(world)).count();
+    }
+
+    /** The species that count toward the milestones: up to {@link #FROM_ONE_WORLD} from each world. */
+    public int counted() {
+        return kinds().stream().map(Kind::from).distinct().mapToInt(w -> Math.min(FROM_ONE_WORLD, from(w))).sum();
     }
 
     public int count(String species) {

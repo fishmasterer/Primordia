@@ -1081,17 +1081,26 @@ public final class VoyageTests {
         Sanctuary s = Sanctuary.declare("p", 7);
         check("it starts empty, with no visitors owed", s.species() == 0 && s.since() == 7 && s.visited() == 7 && Sanctuary.takings(0, 9) == 0);
         for (int i = 0; i < 20; i++) {
-            s = s.with("a" + i, new Sanctuary.Resident("kind" + i, "Kind " + i, "from"));
+            s = s.with("a" + i, new Sanctuary.Resident("kind" + i, "Kind " + i, "from" + i / 5));
             int n = i + 1;
-            check(n + " species", s.species() == n && Sanctuary.tier(n) == (n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0));
+            check(n + " species", s.species() == n && s.counted() == n && Sanctuary.tier(n) == (n >= 20 ? 3 : n >= 10 ? 2 : n >= 5 ? 1 : 0));
         }
         Sanctuary all = s;
-        check("the same creature twice is no news", all.with("a0", new Sanctuary.Resident("kind0", "Kind 0", "from")) == all && all.without("nobody") == all);
+        check("the same creature twice is no news", all.with("a0", new Sanctuary.Resident("kind0", "Kind 0", "from0")) == all && all.without("nobody") == all);
         check("a lone one and a pair are spared", all.spared("a0") && all.with("b", new Sanctuary.Resident("kind0", "Kind 0", "")).spared("a0"));
         Sanctuary three = all.with("b", new Sanctuary.Resident("kind0", "Kind 0", "")).with("c", new Sanctuary.Resident("kind0", "Kind 0", ""));
         check("a third is not, nor one that doesn't live there", !three.spared("a0") && !three.spared("nobody"));
-        check("the board counts each kind and keeps where the first came from", three.kinds().size() == 20 && three.kinds().get(0).equals(new Sanctuary.Kind("kind0", "Kind 0", "from", 3)));
+        check("the board counts each kind and keeps where the first came from", three.kinds().size() == 20 && three.kinds().get(0).equals(new Sanctuary.Kind("kind0", "Kind 0", "from0", 3)));
         check("one that leaves is counted no more", three.without("b").count("kind0") == 2 && all.without("a0").species() == 19);
+        Sanctuary six = all.with("d", new Sanctuary.Resident("kind20", "Kind 20", "from0"));
+        check("a sixth from one world doesn't count", six.species() == 21 && six.from("from0") == 6 && six.counted() == 20);
+        java.util.Map<String, Sanctuary.Resident> many = new java.util.HashMap<>();
+        for (int i = 0; i < Sanctuary.ROOM; i++) {
+            check("room for one more at " + i, Sanctuary.full(many, "k" + i % 4).isEmpty());
+            many.put("m" + i, new Sanctuary.Resident("k" + i % 4, "", ""));
+            if (i == Sanctuary.ROOM - 2) check("twelve of a kind is the most", Sanctuary.full(many, "k0").orElse(null) == Sanctuary.Full.SPECIES);
+        }
+        check("and forty-eight in all", Sanctuary.full(many, "new").orElse(null) == Sanctuary.Full.PLANET);
         check("the next milestone", Sanctuary.next(0) == 5 && Sanctuary.next(5) == 10 && Sanctuary.next(19) == 20 && Sanctuary.next(20) == 20);
         check("visitors pay by milestone and by empire, up to a limit", Sanctuary.takings(4, 3) == 0 && Sanctuary.takings(5, 1) == 2 && Sanctuary.takings(20, 2) == 12
                 && Sanctuary.takings(20, 100) == 3 * Sanctuary.VISIT_PAYS * Sanctuary.VISITORS && Sanctuary.takings(20, 0) == 0);

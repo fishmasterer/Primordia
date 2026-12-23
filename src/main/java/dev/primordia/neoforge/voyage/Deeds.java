@@ -230,7 +230,8 @@ public final class Deeds {
                 for (int level = 1; level <= stage.ordinal(); level++) any |= add(p, DeedEvent.WORLD_RAISED, o.planet() + "|" + level, 1);
                 if (stage == dev.primordia.core.voyage.TerraRules.Stage.LIVING) any |= add(p, DeedEvent.WORLD_LIVING, o.planet(), 1);
             }
-            for (var kind : Sanctuaries.of(p.server, town).map(dev.primordia.core.voyage.Sanctuary::kinds).orElse(List.of())) any |= add(p, DeedEvent.SANCTUARY_SPECIES, kind.species(), 1);
+            int kept = Sanctuaries.of(p.server, town).map(dev.primordia.core.voyage.Sanctuary::counted).orElse(0);
+            for (int n = 1; n <= kept; n++) any |= add(p, DeedEvent.SANCTUARY_SPECIES, String.valueOf(n), 1);
             for (String empire : EmpireRealms.everyone(p.server).keySet())
                 if (Relations.ledger(p.server).stance(Side.town(town), Empire.side(empire)) == Stance.ALLIED) any |= add(p, DeedEvent.ALLIANCE, empire, 1);
             Standing.settleFit(p.server, town);

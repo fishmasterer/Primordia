@@ -1,22 +1,25 @@
 {
+    Brought: {
+        "primordia:galaxy/s104/2": {
+            "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d": {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            "8b7c6d5e-4f3a-4b2c-9d0e-1f2a3b4c5d6e": {
+                From: "primordia:verdance",
+                Name: "Strider",
+                Species: "primordia:verdance_strider"
+            }
+        }
+    },
     DataVersion: 1,
     Open: {
         "3f2c8a10-5b7e-4d21-9c44-0a1b2c3d4e5f": {
-            Planet: "primordia:star/1204/2",
+            Planet: "primordia:galaxy/s104/2",
             Since: 41L,
-            Visited: 43L,
-            Living: {
-                "7a6b5c4d-3e2f-4a1b-8c9d-0e1f2a3b4c5d": {
-                    Species: "minecraft:pig",
-                    Name: "Pig",
-                    From: ""
-                },
-                "8b7c6d5e-4f3a-4b2c-9d0e-1f2a3b4c5d6e": {
-                    Species: "primordia:verdance_strider",
-                    Name: "Strider",
-                    From: "primordia:verdance"
-                }
-            }
+            Told: ["minecraft:pig", "primordia:verdance_strider"],
+            Visited: 43L
         }
     },
     Paid: {

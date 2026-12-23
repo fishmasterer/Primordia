@@ -338,7 +338,7 @@ public final class JournalGuide {
                     "A planet goes from Barren to Sheltered, Settled and Living, for every team there. Each level needs a row of life by a colony: 8 each of a small plant, a bush and a tree, and 4 each of two grazers and a hunter. Each row needs new kinds.",
                     "A better planet holds more colonies, up to 3, and they make more. Its ground greens, its hazards slow, and on a Living planet they are gone. Leave a row empty for 3 dawns and the planet slips back, but nothing you built is lost.",
                     "Your ship can push a planet faster from above: see Planet tools. Bring creatures for the rows with the Lift beam.",
-                    "Your town may keep one Living planet as a sanctuary: choose it at the Outpost block there. Set down creatures of other worlds with the Lift beam. At 5, 10 and 20 species you earn a badge, and empires visit and pay.")),
+                    "Your town may keep one Living planet as a sanctuary: choose it at its Outpost block. Bring species from other worlds with the Lift beam, up to 5 from each. At 5, 10 and 20 you earn a badge, and empires visit and pay.")),
             new Page("planet_tools", "Planet tools", List.of(
                     "From rank 3 a ship can carry tools that change a planet from above. Fit them on its belt in the Shipyard, fly over the planet and use them. None of them touches what anyone built or claimed.",
                     "The Cloud seeder and Vaporiser push a planet's air up or down by 4, and the Ember strike and Frost comet its heat. Your team can push each gauge once a day, and life still has to hold what you push.",

@@ -187,8 +187,9 @@ public class ColonyScreen extends Screen {
         }
         ListTag kinds = s.getList("Kinds", Tag.TAG_COMPOUND);
         int n = kinds.size();
-        boolean all = Sanctuary.tier(n) == Sanctuary.MILESTONES.size();
-        g.drawString(font, Tidepool.tr(all ? "voyage.sanctuary.count_all" : "voyage.sanctuary.count", n, Sanctuary.next(n)), x, y, T.head(), false);
+        int counted = s.getInt("Counted");
+        boolean all = Sanctuary.tier(counted) == Sanctuary.MILESTONES.size();
+        g.drawString(font, Tidepool.tr(all ? "voyage.sanctuary.count_all" : "voyage.sanctuary.count", counted, Sanctuary.next(counted)), x, y, T.head(), false);
         int pays = s.getInt("Pays");
         g.drawString(font, pays > 0 ? Tidepool.tr("voyage.sanctuary.pays", pays, Tidepool.tr("money.name")) : Tidepool.tr("voyage.sanctuary.pays_none"), x, y + 12, pays > 0 ? GOOD : T.muted(), false);
         y += 27;
@@ -209,7 +210,8 @@ public class ColonyScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, k.getString("Name"), half - 40), kx, ky, T.text(), false);
             Tidepool.right(g, font, String.valueOf(k.getInt("N")), kx + half - 14, ky, k.getInt("N") > 1 ? T.text() : T.muted(), false);
             if (over(mx, my, kx, ky - 1, half - 10, KIND_H)) tip = List.of(k.getString("Name"),
-                    k.getString("From").isEmpty() ? Tidepool.tr("voyage.sanctuary.from_home", k.getInt("N")) : Tidepool.tr("voyage.sanctuary.from", k.getInt("N"), k.getString("From")));
+                    k.getString("From").isEmpty() ? Tidepool.tr("voyage.sanctuary.from_home", k.getInt("N")) : Tidepool.tr("voyage.sanctuary.from", k.getInt("N"), k.getString("From")),
+                    Tidepool.tr("voyage.sanctuary.counts", Math.min(Sanctuary.FROM_ONE_WORLD, k.getInt("Of")), k.getInt("Of")));
         }
         return tip;
     }

@@ -14,12 +14,14 @@ Saved in world data `primordia_sanctuaries`. Screen: the last tab of `client/Col
   colony there is gone. The creatures stay.
 - **What counts.** Every creature a ship sets down on a planet that is neither where it came from nor its species' own
   carries the tag `PrimordiaBrought` with the planet it came from first. On a sanctuary each different species with
-  that tag counts once, whoever brought it, Minecraft's animals too. One brought before the planet was declared
-  counts when its chunk is next loaded. One that dies, is lifted away or is befriended is counted no more.
+  that tag counts once, whoever brought it, Minecraft's animals too, but at most 5 from any one world, the home
+  world included, so 20 needs four worlds. One brought before the planet was declared counts at once. One that dies, is lifted away or is befriended is counted no more.
 - **Kept.** A brought creature never despawns, and a prune keeps its chunk. This holds on every planet, so a herd
-  brought for a food web's row stays as well.
+  brought for a food web's row stays as well. A planet keeps 48 of them, and 12 of one species. Past that a creature
+  set down carries no tag and is an ordinary wild one, and the pilot is told.
 - **Safe.** Nature (hunters, falls, drowning) can't take one of the last two of a species. Only the keeping town may
-  hurt or lift what lives there. No blight makes them mad: a blight brings creatures of its own.
+  hurt or lift what lives there, except that anyone may hit back at a creature that is after them or hurt them in the
+  last ten seconds. One of the last pair can't die that way: it is left half a heart and lets go. No blight makes them mad: a blight brings creatures of its own.
 - **Milestones** at 5, 10 and 20 species, once each for a town, for good: every empire it has met remembers it (deed
   kind `sanctuary`: Wardens most, then Scholars). The badge **Keeper** has the same three tiers and pays the DNA to
   each member.

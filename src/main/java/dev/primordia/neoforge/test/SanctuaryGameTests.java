@@ -33,11 +33,14 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.frog.Frog;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** Sanctuary planets: declaring one, what counts, the first milestone, visitors, and who may harm what lives there. */
 @GameTestHolder(Primordia.MODID)
@@ -115,13 +118,35 @@ public final class SanctuaryGameTests {
 
             // Nature spares the last pair, a stranger may touch none, and the town may do as it likes.
             Mob pig = (Mob) level.getEntity(UUID.fromString(living(server, town, "minecraft:pig")));
-            helper.assertTrue(pig.isPersistenceRequired() && !pig.hurt(level.damageSources().drown(), 2), "Nature spares the last pig");
+            helper.assertTrue(!pig.hurt(level.damageSources().drown(), 2), "Nature spares the last pig");
             pig.invulnerableTime = 0;
             helper.assertTrue(!pig.hurt(level.damageSources().playerAttack(stranger), 2) && !Specimens.mayLift(stranger, r.ship, pig), "A stranger can't hurt or lift it");
+            pig.setTarget(stranger);
+            helper.assertTrue(pig.hurt(level.damageSources().playerAttack(stranger), 100) && pig.isAlive() && pig.getHealth() == 1 && pig.getTarget() == null,
+                    "Unless it is after them, and even then the last pig lives: " + pig.getHealth());
+            pig.setHealth(pig.getMaxHealth());
+            pig.invulnerableTime = 0;
+            helper.assertTrue(!pig.hurt(level.damageSources().playerAttack(stranger), 2), "Once it has let go, neither may they");
             helper.assertTrue(pig.hurt(level.damageSources().playerAttack(r.p), 2), "Its keepers can");
+            List<String> posted = new ArrayList<>();
+            Consumer<DeedEvent> listen = e -> { if (e.getDeed().equals(DeedEvent.SANCTUARY_SPECIES)) posted.add(e.getSubject()); };
+            NeoForge.EVENT_BUS.addListener(DeedEvent.class, listen);
+            int told = Sanctuaries.forTestsTold(server, town);
             helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, pig) && species(server, town) == 4, "Lifted away, it is counted no more");
             helper.assertTrue(Specimens.forTestsSetDown(r.p, r.ship) && species(server, town) == 5, "And counts again when it is back");
+            NeoForge.EVENT_BUS.unregister(listen);
+            helper.assertTrue(posted.isEmpty() && told == 5 && Sanctuaries.forTestsTold(server, town) == 5, "With no news and no deed: " + posted + ", " + told);
             helper.assertTrue(Relations.get(server, Side.town(town), Empire.side(empire)).meter() == heard, "The milestone is told once");
+
+            // A planet keeps twelve of a kind, and those past that are ordinary creatures.
+            for (int i = 1; i < Sanctuary.ROOM_FOR_ONE + 1; i++) {
+                Mob more = EntityType.PIG.create(level);
+                more.moveTo(OVER.getX() + 0.5, OVER.getY() - 9, OVER.getZ() + 0.5);
+                more.getPersistentData().putString(Sanctuaries.TAG, "");
+                helper.assertTrue(Specimens.forTestsTake(r.p, r.ship, more) && Specimens.forTestsSetDown(r.p, r.ship), "Pig " + i);
+                boolean kept = level.getEntity(more.getUUID()).getPersistentData().contains(Sanctuaries.TAG);
+                helper.assertTrue(kept == (i < Sanctuary.ROOM_FOR_ONE), "Pig " + (i + 1) + " kept: " + kept);
+            }
 
             helper.assertTrue(ColonyDesk.act(r.p, desk, "sanctuary_end", "") && Sanctuaries.of(server, town).isEmpty(), "Given up");
             helper.assertTrue(ColonyDesk.act(r.p, desk, "sanctuary", "") && species(server, town) == 5
