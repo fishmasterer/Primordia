@@ -660,7 +660,7 @@ public final class Voids {
             if (t == null && to != null) {
                 Vec3 d = to.subtract(position());
                 want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
-            } else if (t == null) want = new Vec3(0, 0.4, 0); // nothing to hunt: climb away
+            } else if (t == null) want = new Vec3(0, fast > 0 ? 0.4 : 0, 0); // nothing to hunt: climb away, unless its engines are stopped
             else {
                 boolean pass = stance == ShipMind.Stance.PASS; // a fighter's strafing run: wider and faster
                 orbit += pass ? 0.05 : 0.03;
@@ -697,7 +697,7 @@ public final class Voids {
             if (can) {
                 charging = 0;
                 energy -= BeltRules.tool(ShipPart.PULSE_CANNON).energy();
-                readyAt = sl.getGameTime() + spec.fireTicks();
+                readyAt = sl.getGameTime() + spec.fireTicks() - spec.windupTicks(); // the charge is part of the time between shots, as the kind's file and FightModel count it
                 if (random.nextDouble() < spec.accuracy()) {
                     float before = t.getHealth();
                     pulse(sl, this, t, CORSAIR_TRAIL, new ShipShot(sl.damageSources().mobAttack(this), ShipPart.PULSE_CANNON), spec.damage());
@@ -794,6 +794,7 @@ public final class Voids {
                     power().of(WE) > 0 && running().of(WE) == 0, running().of(DR) == 0, t != null, friends, false);
             ShipMind.Stance next = ShipMind.stance(spec, seen);
             if (raiding && (next == ShipMind.Stance.RUN || next == ShipMind.Stance.STRIKE)) next = ShipMind.Stance.PRESS; // a colony raid decides when its ships go
+            else if (stance == ShipMind.Stance.STRIKE) next = ShipMind.Stance.STRIKE; // colours once struck stay struck: its shield refilling doesn't send it back into the fight
             if (next != ShipMind.Stance.RUN) spooled = 0;
             stance = next;
             favour(ShipMind.favours(next));
@@ -814,6 +815,8 @@ public final class Voids {
             checkAdrift(null);
             think(level);
             if (isRemoved()) return;
+            // Its reactor keeps its gun fed: a long fight (a flagship's is five minutes) never runs its tank dry.
+            energy = Math.min(2 * BeltRules.UNIT, energy + BeltRules.tool(ShipPart.PULSE_CANNON).energy());
             if (raiding || adrift() || leaving()) bored = 0;
             else if (target() == null && shadowed() == null) {
                 if (++bored > VoidRules.CORSAIR_PATIENCE) discard();

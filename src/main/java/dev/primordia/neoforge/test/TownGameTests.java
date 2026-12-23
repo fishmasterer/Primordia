@@ -3812,6 +3812,20 @@ public final class TownGameTests {
             dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
             helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "Beaten, it is over");
 
+            // Flying off until the raid's ships leave with their chunk is not beating them: the turrets settle it, as for a raid nobody answered.
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            dev.primordia.neoforge.voyage.Empires.forTestsStored(server, outpost, 40);
+            dev.primordia.neoforge.voyage.Climates.forTestsStrike(server, outpost, dev.primordia.core.voyage.Threats.Kind.RAID);
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            var left = dev.primordia.neoforge.voyage.ColonyThreats.forTestsParty(outpost);
+            helper.assertTrue(!left.isEmpty(), "A second raid comes");
+            left.forEach(r -> r.setRemoved(net.minecraft.world.entity.Entity.RemovalReason.UNLOADED_TO_CHUNK));
+            dev.primordia.neoforge.voyage.ColonyThreats.forTestsSecond(server);
+            outpost = dev.primordia.neoforge.voyage.Outposts.here(p, end).orElseThrow();
+            helper.assertTrue(!dev.primordia.neoforge.voyage.ColonyThreats.forTestsWaiting(outpost), "With its ships unloaded, the raid is over");
+            helper.assertTrue(dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()) == 30, "And it took the turrets' cap, not nothing: "
+                    + dev.primordia.neoforge.voyage.Empires.stored(server, outpost.town(), outpost.key()));
+
             // It all survives a restart.
             var again = dev.primordia.neoforge.voyage.Voyage.forTestsReload(server);
             helper.assertTrue(again.ship(p.getUUID()).orElseThrow().equals(V.ship(p.getUUID()).orElseThrow()), "The ship's design is saved");
