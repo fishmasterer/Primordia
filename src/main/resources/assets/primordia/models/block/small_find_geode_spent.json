@@ -1,0 +1,283 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "shell": "primordia:block/small/shell",
+  "particle": "primordia:block/small/shell"
+ },
+ "elements": [
+  {
+   "from": [
+    3,
+    0,
+    3
+   ],
+   "to": [
+    13,
+    3,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      13,
+      13,
+      16
+     ],
+     "texture": "#shell"
+    },
+    "south": {
+     "uv": [
+      3,
+      13,
+      13,
+      16
+     ],
+     "texture": "#shell"
+    },
+    "west": {
+     "uv": [
+      3,
+      13,
+      13,
+      16
+     ],
+     "texture": "#shell"
+    },
+    "east": {
+     "uv": [
+      3,
+      13,
+      13,
+      16
+     ],
+     "texture": "#shell"
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "down": {
+     "uv": [
+      3,
+      3,
+      13,
+      13
+     ],
+     "texture": "#shell",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    3,
+    3
+   ],
+   "to": [
+    5,
+    5,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11,
+      11,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "south": {
+     "uv": [
+      3,
+      11,
+      5,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "west": {
+     "uv": [
+      3,
+      11,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "east": {
+     "uv": [
+      3,
+      11,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "up": {
+     "uv": [
+      3,
+      3,
+      5,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "down": {
+     "uv": [
+      3,
+      3,
+      5,
+      13
+     ],
+     "texture": "#shell"
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    3,
+    11
+   ],
+   "to": [
+    11,
+    6,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5,
+      10,
+      11,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "south": {
+     "uv": [
+      5,
+      10,
+      11,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "west": {
+     "uv": [
+      11,
+      10,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "east": {
+     "uv": [
+      3,
+      10,
+      5,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "up": {
+     "uv": [
+      5,
+      11,
+      11,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "down": {
+     "uv": [
+      5,
+      3,
+      11,
+      5
+     ],
+     "texture": "#shell"
+    }
+   }
+  },
+  {
+   "from": [
+    11,
+    3,
+    6
+   ],
+   "to": [
+    13,
+    4,
+    13
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      3,
+      12,
+      5,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "south": {
+     "uv": [
+      11,
+      12,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "west": {
+     "uv": [
+      6,
+      12,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "east": {
+     "uv": [
+      3,
+      12,
+      10,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "up": {
+     "uv": [
+      11,
+      6,
+      13,
+      13
+     ],
+     "texture": "#shell"
+    },
+    "down": {
+     "uv": [
+      11,
+      3,
+      13,
+      10
+     ],
+     "texture": "#shell"
+    }
+   }
+  }
+ ]
+}

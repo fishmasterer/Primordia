@@ -96,6 +96,7 @@ public final class Hud {
             prompt(g, font, mc, w, h);
             return;
         }
+        bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
         // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
         // a plain text line, square ability slots), so they no longer all look like the same stone plate.
         tribe(g, font, mc, roster(g, font, mc));

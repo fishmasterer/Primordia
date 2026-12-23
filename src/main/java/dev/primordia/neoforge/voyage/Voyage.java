@@ -113,6 +113,10 @@ public final class Voyage {
     public static final DeferredBlock<Finds.FindBlock> FIND = BLOCKS.register("find",
             () -> new Finds.FindBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(-1f, 3600000f)
                     .sound(SoundType.STONE).lightLevel(s -> 6).noLootTable()));
+    /** A small find ({@link Underfoot}), lying on a planet's ground. Broken like a plant once its finder has had what is in it; never held. */
+    public static final DeferredBlock<Underfoot.SmallFindBlock> SMALL_FIND = BLOCKS.register("small_find",
+            () -> new Underfoot.SmallFindBlock(BlockBehaviour.Properties.of().mapColor(MapColor.STONE).strength(0.4f)
+                    .sound(SoundType.STONE).lightLevel(Underfoot.SmallFindBlock::light).noOcclusion().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
     /** The Kiln's fire: it burns on the forge's pillars once the Kiln is rekindled, and the one who lit it carries one home. */
     public static final DeferredBlock<Block> KILN_FIRE = BLOCKS.register("kiln_fire",
             () -> new Block(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE).strength(1.5f, 1200f)
@@ -191,6 +195,8 @@ public final class Voyage {
         WorldBreaker.register();
         StoryFlights.register();
         Finds.register();
+        Underfoot.register();
+        PlanetCompass.register();
         Deeds.register(modBus);
         Catalogues.register(modBus);
         CaptainGear.register(modBus);
@@ -1364,6 +1370,20 @@ public final class Voyage {
             setDirty();
         }
 
+        /** The chunks whose small find each player has taken ({@link Underfoot}), by planet id: one lies in a chunk at most. A save from before there were any has none. */
+        final Map<UUID, Map<String, it.unimi.dsi.fastutil.longs.LongSet>> smallTaken = new HashMap<>();
+
+        it.unimi.dsi.fastutil.longs.LongSet smallTaken(UUID player, String planet) {
+            return smallTaken.getOrDefault(player, Map.of()).getOrDefault(planet, it.unimi.dsi.fastutil.longs.LongSets.EMPTY_SET);
+        }
+
+        /** Records a small find as a player's. True if it is new. */
+        boolean takeSmall(UUID player, String planet, long chunk) {
+            boolean added = smallTaken.computeIfAbsent(player, k -> new HashMap<>()).computeIfAbsent(planet, k -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(chunk);
+            if (added) setDirty();
+            return added;
+        }
+
         /** The world day the roaming giant of a planet last fell, by planet id ({@link PlanetGiants}). A save from before they roamed has none. */
         final Map<String, Long> giantsFell = new HashMap<>();
 
@@ -1431,6 +1451,15 @@ public final class Voyage {
                 tf.add(e);
             }));
             tag.put("TeamFinds", tf);
+            ListTag small = new ListTag();
+            smallTaken.forEach((player, m) -> m.forEach((planet, set) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Player", player);
+                e.putString("Planet", planet);
+                e.putLongArray("Chunks", set.toLongArray());
+                small.add(e);
+            }));
+            tag.put("SmallTaken", small);
             ListTag lit = new ListTag();
             findsLit.forEach((team, m) -> m.forEach((planet, until) -> {
                 CompoundTag e = new CompoundTag();
@@ -1680,6 +1709,10 @@ public final class Voyage {
             for (Tag t : tag.getList("FindsLit", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
                 d.findsLit.computeIfAbsent(e.getUUID("Team"), k -> new HashMap<>()).put(e.getString("Planet"), e.getLong("Until"));
+            }
+            for (Tag t : tag.getList("SmallTaken", Tag.TAG_COMPOUND)) { // none in saves from before there were small finds
+                CompoundTag e = (CompoundTag) t;
+                d.smallTaken.computeIfAbsent(e.getUUID("Player"), k -> new HashMap<>()).put(e.getString("Planet"), new it.unimi.dsi.fastutil.longs.LongOpenHashSet(e.getLongArray("Chunks")));
             }
             CompoundTag gf = tag.getCompound("GiantsFell");
             for (String k : gf.getAllKeys()) d.giantsFell.put(k, gf.getLong(k));

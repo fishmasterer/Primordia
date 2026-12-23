@@ -355,6 +355,7 @@ public final class PlanetLife {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.life.lens.home");
             return;
         }
+        PlanetCompass.pulse(p); // whatever else it says, everything unknown near by is on the strip for a minute
         Planet planet = here.get().getValue();
         Planet.Life life = planet.life();
         if (Finds.readTomb(p)) return; // the lens at an ice tomb reads the creature in it
@@ -795,9 +796,21 @@ public final class PlanetLife {
             List<String[]> species = species(p.serverLevel(), planet).stream().map(g -> new String[]{g.id().toString(), g.name()}).toList();
             Optional<PlanetRecipe> recipe = RuntimePlanets.recipe(p.server, id);
             out.add(SurveyRules.page(id, planet, species, recipe.map(dev.primordia.core.wild.PlanetNatives::giant).orElse(Optional.empty()).isPresent(), recipe.map(PlanetRecipe::sites).orElse(List.of()), d.firsts(p.getUUID(), id), Planets.cover(p, planet))
-                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of())));
+                    .withTraits(recipe.map(dev.primordia.core.galaxy.PlanetTraits::lines).orElse(List.of()))
+                    .withLines(small(p.server, planet, recipe, d.firsts(p.getUUID(), id))));
         }
         return new PlanetPage(out, waymarks(p), kilnNeeds());
+    }
+
+    /** How many of a planet's kinds of small find a player has come upon. */
+    private static List<PlanetPage.Line> small(MinecraftServer server, Planet planet, Optional<PlanetRecipe> recipe, Set<String> firsts) {
+        ResourceLocation dim = ResourceLocation.tryParse(planet.dimension());
+        ServerLevel level = dim == null || planet.dimension().isEmpty() ? null : server.getLevel(ResourceKey.create(Registries.DIMENSION, dim));
+        var deck = recipe.isPresent() ? dev.primordia.core.galaxy.HiddenHome.is(recipe.get()) ? null : dev.primordia.core.galaxy.SmallFinds.of(recipe.get())
+                : level == null ? null : Underfoot.deck(level).orElse(null); // a planet that is shut has its recipe still
+        if (deck == null) return List.of();
+        int known = dev.primordia.core.galaxy.SmallFinds.known(deck, firsts), of = deck.kinds().size();
+        return List.of(new PlanetPage.Line("small", known + " / " + of, known >= of, dev.primordia.core.galaxy.SmallFinds.ALL_DNA));
     }
 
     /** The Planets tab with the team's relics under {@code Relics}, for the Relics tab. */

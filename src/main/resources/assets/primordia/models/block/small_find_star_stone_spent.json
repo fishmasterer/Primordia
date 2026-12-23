@@ -1,0 +1,218 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "iron": "primordia:block/small/iron",
+  "soil": "primordia:block/small/soil",
+  "particle": "primordia:block/small/soil"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    2
+   ],
+   "to": [
+    14,
+    1,
+    14
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "south": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "west": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "east": {
+     "uv": [
+      2,
+      15,
+      14,
+      16
+     ],
+     "texture": "#soil"
+    },
+    "up": {
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "texture": "#soil"
+    },
+    "down": {
+     "uv": [
+      2,
+      2,
+      14,
+      14
+     ],
+     "texture": "#soil",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    4,
+    0,
+    4
+   ],
+   "to": [
+    9,
+    3,
+    10
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7,
+      13,
+      12,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "south": {
+     "uv": [
+      4,
+      13,
+      9,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "west": {
+     "uv": [
+      4,
+      13,
+      10,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "east": {
+     "uv": [
+      6,
+      13,
+      12,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "up": {
+     "uv": [
+      4,
+      4,
+      9,
+      10
+     ],
+     "texture": "#iron"
+    },
+    "down": {
+     "uv": [
+      4,
+      6,
+      9,
+      12
+     ],
+     "texture": "#iron",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    9,
+    0,
+    8
+   ],
+   "to": [
+    12,
+    2,
+    12
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4,
+      14,
+      7,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "south": {
+     "uv": [
+      9,
+      14,
+      12,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "west": {
+     "uv": [
+      8,
+      14,
+      12,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "east": {
+     "uv": [
+      4,
+      14,
+      8,
+      16
+     ],
+     "texture": "#iron"
+    },
+    "up": {
+     "uv": [
+      9,
+      8,
+      12,
+      12
+     ],
+     "texture": "#iron"
+    },
+    "down": {
+     "uv": [
+      9,
+      4,
+      12,
+      8
+     ],
+     "texture": "#iron",
+     "cullface": "down"
+    }
+   }
+  }
+ ]
+}

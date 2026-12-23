@@ -42,6 +42,8 @@
       "minecraft:small_basalt_columns",
       "minecraft:patch_fire"
     ],
-    []
+    [
+      "primordia:small_finds"
+    ]
   ]
 }

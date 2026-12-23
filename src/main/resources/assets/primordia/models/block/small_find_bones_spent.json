@@ -1,0 +1,148 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "textures": {
+  "bone": "primordia:block/small/bone",
+  "particle": "primordia:block/small/bone"
+ },
+ "elements": [
+  {
+   "from": [
+    2,
+    0,
+    11
+   ],
+   "to": [
+    9,
+    1,
+    12
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      7,
+      15,
+      14,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "south": {
+     "uv": [
+      2,
+      15,
+      9,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "west": {
+     "uv": [
+      11,
+      15,
+      12,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "east": {
+     "uv": [
+      4,
+      15,
+      5,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "up": {
+     "uv": [
+      2,
+      11,
+      9,
+      12
+     ],
+     "texture": "#bone"
+    },
+    "down": {
+     "uv": [
+      2,
+      4,
+      9,
+      5
+     ],
+     "texture": "#bone",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    3,
+    0,
+    5
+   ],
+   "to": [
+    7,
+    1,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      9,
+      15,
+      13,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "south": {
+     "uv": [
+      3,
+      15,
+      7,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "west": {
+     "uv": [
+      5,
+      15,
+      6,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "east": {
+     "uv": [
+      10,
+      15,
+      11,
+      16
+     ],
+     "texture": "#bone"
+    },
+    "up": {
+     "uv": [
+      3,
+      5,
+      7,
+      6
+     ],
+     "texture": "#bone"
+    },
+    "down": {
+     "uv": [
+      3,
+      10,
+      7,
+      11
+     ],
+     "texture": "#bone",
+     "cullface": "down"
+    }
+   }
+  }
+ ]
+}

@@ -113,10 +113,12 @@ public final class PlanetRules {
 
     // ---- exposure --------------------------------------------------------------------------------------------
 
-    /** Seconds from empty to full with no cover at all. */
-    public static final double FILL_SECONDS = 60;
-    /** Shelter empties the meter this much a second. */
-    public static final double DRAIN = 0.2;
+    /** Seconds from empty to full with no cover at all, in clear weather. A storm halves it. */
+    public static final double FILL_SECONDS = 120;
+    /** Shelter empties the meter this much a second: a ship or a Landing Beacon, and a cave or a room more slowly. */
+    public static final double DRAIN = 0.2, ENCLOSED_DRAIN = 0.05;
+    /** How much faster than {@link #FILL_SECONDS} space itself takes a body with no ship round it. */
+    public static final double DEEP_PACE = 2;
     /** A full meter hurts this much every {@link #HURT_EVERY} seconds. */
     public static final float HURT = 1f;
     public static final int HURT_EVERY = 2;
@@ -135,7 +137,21 @@ public final class PlanetRules {
 
     /** @param pace how fast the planet's hazards bite at its level ({@link TerraRules.Stage#exposure}); at 0 it is all shelter */
     public static double expose(double meter, double cover, boolean sheltered, double pace) {
-        double next = sheltered || pace <= 0 ? meter - DRAIN : meter + (1 - cover) * pace / FILL_SECONDS;
+        return expose(meter, cover, sheltered ? Shelter.FULL : Shelter.NONE, pace);
+    }
+
+    /** What keeps a hazard off besides the body. */
+    public enum Shelter {
+        NONE,
+        /** A cave, a hole or a room: {@link Enclosure}. */
+        ENCLOSED,
+        /** A ship, a Landing Beacon, an outpost or a Living planet. */
+        FULL
+    }
+
+    public static double expose(double meter, double cover, Shelter shelter, double pace) {
+        double next = shelter == Shelter.FULL || pace <= 0 ? meter - DRAIN : shelter == Shelter.ENCLOSED ? meter - ENCLOSED_DRAIN
+                : meter + (1 - cover) * pace / FILL_SECONDS;
         return Math.max(0, Math.min(1, next));
     }
 

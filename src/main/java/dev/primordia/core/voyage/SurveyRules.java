@@ -1,6 +1,7 @@
 package dev.primordia.core.voyage;
 
 import dev.primordia.core.galaxy.Site;
+import dev.primordia.core.galaxy.SmallFinds;
 import dev.primordia.core.journal.PlanetPage;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.progress.UnlockRule;
@@ -41,8 +42,10 @@ public final class SurveyRules {
     public static int dna(String first) {
         if (first.startsWith(SPECIES)) return SPECIES_DNA;
         if (first.startsWith(SITE)) return SITE_DNA;
+        if (first.startsWith(SmallFinds.FIRST)) return SmallFinds.FIRST_DNA;
         return switch (first) {
             case ALL_SITES -> ALL_SITES_DNA;
+            case SmallFinds.ALL -> SmallFinds.ALL_DNA;
             case ALL_SPECIES -> ALL_SPECIES_DNA;
             case APEX_SEEN -> APEX_SEEN_DNA;
             case GIANT -> GIANT_DNA;

@@ -43,6 +43,8 @@
       "minecraft:patch_grass_plain",
       "minecraft:flower_default"
     ],
-    []
+    [
+      "primordia:small_finds"
+    ]
   ]
 }
