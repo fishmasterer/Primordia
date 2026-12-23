@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.voyage.ship.FlightRules;
 import dev.primordia.core.voyage.ship.FirstShip;
 import dev.primordia.core.voyage.ship.ShipGoals;
 import dev.primordia.core.voyage.ship.DeckRules;
@@ -35,6 +36,7 @@ import dev.primordia.core.voyage.ship.ShipCost;
 import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.ShipFixes.How;
 import dev.primordia.core.voyage.ship.ShipJob;
+import dev.primordia.core.voyage.ship.ShipAnim;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.core.voyage.ship.ShipLayout.Placed;
 import dev.primordia.core.voyage.ship.ShipPalettes;
@@ -82,6 +84,7 @@ public final class ShipyardTests {
         snapping();
         models();
         walking();
+        moving();
         records();
         rooms();
         ride();
@@ -495,7 +498,7 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
                     && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.3 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
             check("a click on any of its modules lands", covered);
         }
@@ -864,6 +867,75 @@ public final class ShipyardTests {
         }
     }
 
+    /** What moves on a ship, and that a still one looks as it always did. */
+    static void moving() {
+        for (Hull h : Hull.values()) {
+            ShipLayout l = ShipLayout.starter(h).with(ShipPart.PULSE_CANNON);
+            ShipMesh.Model m = ShipMesh.model(l);
+            boolean same = true, flames = false;
+            for (var f : m.faces()) {
+                if (f.box().mat() == ShipMesh.Mat.FLAME) flames |= !ShipAnim.Moment.STILL.gone(f.motions());
+                else for (float[] c : f.corners()) {
+                    float[] at = c.clone();
+                    ShipAnim.Moment.STILL.place(f.motions(), at);
+                    same &= java.util.Arrays.equals(at, c) && ShipAnim.Moment.STILL.bright(f.motions()) == 1;
+                }
+            }
+            check(h.id + " standing still looks as it is built", same && !flames);
+            ShipAnim.Running r = new ShipAnim.Running();
+            r.tell(ShipAnim.On.THROTTLE, 1);
+            r.tell(ShipAnim.On.TURN, 1);
+            r.tell(ShipAnim.On.ENERGY, 1);
+            for (int i = 0; i < 30; i++) r.tick();
+            ShipAnim.Moment now = r.at(1);
+            double tail = m.faces().stream().filter(f -> f.box().mat() != ShipMesh.Mat.FLAME).flatMap(f -> java.util.Arrays.stream(f.corners())).mapToDouble(c -> c[2]).min().orElseThrow();
+            double back = 1e9, sides = 0;
+            for (var f : m.faces()) for (float[] c : f.corners()) {
+                float[] at = c.clone();
+                now.place(f.motions(), at);
+                if (f.box().mat() == ShipMesh.Mat.FLAME && !now.gone(f.motions())) back = Math.min(back, at[2]);
+                if (f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.TURN)) sides += at[0] - c[0];
+            }
+            check(h.id + "'s flames reach out behind it: " + back + ", " + tail, back < tail - 5);
+            check(h.id + "'s vanes all swing one way: " + sides, Math.abs(sides) > 5);
+            check(h.id + " has jets on both sides, below and at its nose", m.jets().size() == 8 && m.jets().get(0).at()[0] > 0 && m.jets().get(0).at()[2] > m.jets().get(1).at()[2]
+                    && m.jets().get(2).at()[0] < 0 && m.jets().get(4).way()[1] < 0 && m.jets().get(6).way()[2] > 0);
+            r.fire(ShipPart.PULSE_CANNON);
+            float[] c = m.tools().get(0).corners()[0], at = c.clone();
+            r.at(0).place(m.tools().get(0).motions(), at);
+            r.tick();
+            float[] kick = c.clone();
+            r.at(0).place(m.tools().get(0).motions(), kick);
+            check("a gun jumps back as it fires: " + (kick[2] - c[2]), java.util.Arrays.equals(at, c) && kick[2] < c[2] - 1);
+            for (int i = 0; i < 20; i++) r.tick();
+            float[] rest = c.clone();
+            r.at(1).place(m.tools().get(0).motions(), rest);
+            check("and comes back", java.util.Arrays.equals(rest, c));
+        }
+        ShipAnim.Running r = new ShipAnim.Running();
+        r.tick();
+        check("a ship that lands gives on its legs and stands up again", r.at(1).dip == 0);
+        r.land(1);
+        float most = 0;
+        for (int i = 0; i < ShipAnim.Running.SETTLE + 2; i++) {
+            r.tick();
+            most = Math.max(most, r.at(0.5f).dip);
+        }
+        check("it sinks a little: " + most, most > 0.1 && most < 0.25 && r.at(1).dip == 0);
+        check("a box that does nothing sensible is turned away", throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"dance\", \"on\": \"boost\", \"to\": 1}]")
+                && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"tuesday\", \"to\": 1}]") && throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\"}]")
+                && !throwsBad("[1, 1, 1, 2, 2, 2, \"glow\", {\"do\": \"glow\", \"on\": \"boost\", \"to\": 1}]"));
+    }
+
+    private static boolean throwsBad(String box) {
+        try {
+            ModuleVariant.read(com.google.gson.JsonParser.parseString("{\"kind\": \"cell\", \"mass\": 1, \"join\": [\"up\"], \"boxes\": [" + box + "]}"));
+            return false;
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
+
     static void models() {
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h).with(ShipPart.PULSE_CANNON).with(ShipPart.LIFT_BEAM).with(ShipPart.WARD_SHIELD);
@@ -1206,7 +1278,7 @@ public final class ShipyardTests {
         for (String id : Modules.ids()) for (ModuleVariant.Joint j : Modules.joints(id)) {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
-            for (ShipMesh.Box b : j.boxes()) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
+            for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && Math.max(b.x1(), Math.max(b.y1(), b.z1())) <= 17.5);
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
     }
@@ -1215,6 +1287,114 @@ public final class ShipyardTests {
         java.util.Set<String> out = new java.util.HashSet<>();
         for (ShipMesh.Face f : ShipMesh.model(l).faces()) out.add(f.side() + java.util.Arrays.deepToString(f.corners()));
         return out;
+    }
+
+    /** Engines against mass, a throttle that stays, a drift in the Deep, and never a tick that jumps. */
+    /** Speed you can feel: wind, a wider view, bent light and the engines' sound all follow the ship, within their limits. */
+    static void feels() {
+        check("no wind past a slow ship, and most at top speed", dev.primordia.core.voyage.ship.SpeedFeel.wind(0.3, false) == 0
+                && dev.primordia.core.voyage.ship.SpeedFeel.wind(1, false) > dev.primordia.core.voyage.ship.SpeedFeel.wind(0.7, false)
+                && dev.primordia.core.voyage.ship.SpeedFeel.wind(1, true) <= 1);
+        boolean wider = true;
+        for (double v = 0; v <= 1.4; v += 0.05) for (boolean b : new boolean[]{false, true})
+            wider &= dev.primordia.core.voyage.ship.SpeedFeel.wider(v, b) <= dev.primordia.core.voyage.ship.SpeedFeel.MOST_WIDER + 1e-9 && dev.primordia.core.voyage.ship.SpeedFeel.wider(v, b) >= 0;
+        check("the view never widens past eight degrees", wider && dev.primordia.core.voyage.ship.SpeedFeel.wider(1.35, true) > 7.9);
+        check("the stars keep still under 60% of top speed", dev.primordia.core.voyage.ship.SpeedFeel.bend(0.59, false, 0) == 0
+                && dev.primordia.core.voyage.ship.SpeedFeel.bend(1, true, 1) < 0.7);
+        double ahead = dev.primordia.core.voyage.ship.SpeedFeel.seen(0.5, 0.4), behind = dev.primordia.core.voyage.ship.SpeedFeel.seen(-0.5, 0.4);
+        check("stars ahead bunch toward the nose, and behind spread out", ahead > 0.5 && behind > -0.5 && dev.primordia.core.voyage.ship.SpeedFeel.seen(1, 0.4) == 1
+                && Math.abs(dev.primordia.core.voyage.ship.SpeedFeel.seen(-1, 0.4) + 1) < 1e-9 && dev.primordia.core.voyage.ship.SpeedFeel.seen(0.3, 0) == 0.3);
+        int blue = dev.primordia.core.voyage.ship.SpeedFeel.tint(0xC8C8C8, dev.primordia.core.voyage.ship.SpeedFeel.shift(1, 0.4)),
+                red = dev.primordia.core.voyage.ship.SpeedFeel.tint(0xC8C8C8, dev.primordia.core.voyage.ship.SpeedFeel.shift(-1, 0.4));
+        check("ahead is bluer and behind redder", (blue & 255) > (blue >> 16 & 255) && (red >> 16 & 255) > (red & 255));
+        check("a ship coming sounds higher than one going", dev.primordia.core.voyage.ship.SpeedFeel.passing(-20) > 1 && dev.primordia.core.voyage.ship.SpeedFeel.passing(20) < 1
+                && dev.primordia.core.voyage.ship.SpeedFeel.passing(0) == 1 && dev.primordia.core.voyage.ship.SpeedFeel.passing(-1e9) <= 2);
+        check("the burn rises with the throttle, and there is no wind in the Deep", dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(1, 1) > dev.primordia.core.voyage.ship.SpeedFeel.thrustPitch(0.2, 0.2)
+                && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, false, true) == 0 && dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, true) >= dev.primordia.core.voyage.ship.SpeedFeel.windSound(1, true, false)
+                && dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(1) < dev.primordia.core.voyage.ship.SpeedFeel.deepPitch(0));
+    }
+
+    static void flies() {
+        List<ShipLayout> ships = new ArrayList<>(List.of(DART, classB(), classC()));
+        for (Hull h : Hull.values()) ships.add(ShipLayout.starter(h));
+        for (ShipLayout l : ships) {
+            ShipStats s = ShipStats.of(l);
+            for (boolean air : new boolean[]{true, false}) {
+                FlightRules.Craft c = FlightRules.craft(s, s.perTick(), air);
+                double[] v = new double[3];
+                double secs = FlightRules.seconds(s), jump = 0;
+                int there = -1;
+                for (int i = 0; i < 400; i++) {
+                    double[] next = FlightRules.fly(v, new FlightRules.Stick(1, 0, 0, 0, 0), c, false);
+                    jump = Math.max(jump, off(next, v));
+                    v = next;
+                    if (there < 0 && v[2] > s.perTick() * 0.95) there = i + 1;
+                }
+                check("top speed is its number: " + v[2] * 20 + " of " + s.speed(), Math.abs(v[2] * 20 - s.speed()) < 0.01);
+                check("there in the time it says: " + there / 20.0 + " of " + secs, Math.abs(there / 20.0 - secs) < 0.2 && secs >= FlightRules.QUICK && secs <= FlightRules.SLOW);
+                check("no tick adds more than an eighth of it", jump <= s.perTick() / 8 + 1e-9);
+                double[] still = v.clone();
+                int stop = 0;
+                while (Math.hypot(still[0], still[2]) > s.perTick() * 0.05 && stop < 400) {
+                    still = FlightRules.fly(still, new FlightRules.Stick(0, 0, 0, 0, 0), c, false);
+                    stop++;
+                }
+                check("it stops by itself: " + stop, stop > 15 && stop < 90);
+                // Everything at once, on a boost, stays under what the server lets through.
+                double[] wild = v.clone();
+                double most = 0;
+                for (int i = 0; i < 90; i++) {
+                    wild = FlightRules.fly(wild, new FlightRules.Stick(1, 1, 1, i * 3, -30), c, true);
+                    most = Math.max(most, Math.sqrt(wild[0] * wild[0] + wild[1] * wild[1] + wild[2] * wild[2]));
+                }
+                check("a boost is faster and has an end: " + most / s.perTick(), most > s.perTick() && most <= s.perTick() * FlightRules.BOOST_TOP + 1e-9);
+            }
+            // Turned a quarter in the Deep it goes on the old way for a while; in air it comes round sooner.
+            double[] deep = {0, 0, s.perTick()}, air = deep.clone();
+            for (int i = 0; i < 10; i++) {
+                deep = FlightRules.fly(deep, new FlightRules.Stick(1, 0, 0, 90, 0), FlightRules.craft(s, s.perTick(), false), false);
+                air = FlightRules.fly(air, new FlightRules.Stick(1, 0, 0, 90, 0), FlightRules.craft(s, s.perTick(), true), false);
+            }
+            check("it drifts in the Deep: " + deep[2] + ", " + air[2], deep[2] > air[2] && deep[2] > s.perTick() * 0.3);
+        }
+        for (int mass = 60; mass < 1200; mass += 7) {
+            ShipStats a = with(mass, 24, 80), b = with(mass + 7, 24, 80);
+            check("more mass is never quicker", FlightRules.seconds(b) >= FlightRules.seconds(a));
+        }
+        check("an ordinary ship swings as before, a hauler slower and a racer quicker", FlightRules.swing(80) == 14 && FlightRules.swing(40) > 20 && FlightRules.swing(120) < 10);
+        double at = 0;
+        for (int i = 0; i < 40; i++) at = FlightRules.throttle(at, 1);
+        check("the throttle goes to all of it and stays", at == 1 && FlightRules.throttle(at, 0) == 1);
+        for (int i = 0; i < 40 && at > 0; i++) at = FlightRules.throttle(at, -1);
+        check("it stops at nothing on its way back", at == 0 && FlightRules.throttle(at, -1) < 0);
+        check("a ship turns best at a middling speed", FlightRules.turning(0.5) == 1 && Math.abs(FlightRules.turning(1) - FlightRules.FLAT_OUT) < 1e-9 && FlightRules.turning(0) < 1);
+        double high = 30, down = 0;
+        while (high > 0) {
+            down = Math.min(0.9, down + 0.05);
+            if (high < FlightRules.LOW) down = Math.min(down, FlightRules.sink(high));
+            high -= down;
+        }
+        check("coming down by its jets it lands softly: " + down, FlightRules.rough(down) == 0 && FlightRules.rough(1) > 0 && FlightRules.rough(9) <= 0.05);
+        double left = 0;
+        for (int i = 0; i < 500; i++) left = FlightRules.refill(left, 1);
+        check("two seconds' flight is saved up, no more: " + left, Math.abs(left - 48) < 1e-9);
+        double went = 0;
+        for (int i = 0; i < 2000; i++) {
+            double go = Math.min(3, left);
+            went += go;
+            left = FlightRules.refill(left - go, 1);
+        }
+        check("messages can't fly it faster than a fifth over: " + went / 2000, went <= 2000 * 1.2 + 48);
+    }
+
+    private static ShipStats with(int mass, int thrust, int turn) {
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust);
+    }
+
+    private static double off(double[] a, double[] b) {
+        double d = 0;
+        for (int i = 0; i < 3; i++) d += (a[i] - b[i]) * (a[i] - b[i]);
+        return Math.sqrt(d);
     }
 
     /** A ship someone else flies, over a line whose messages come late and in pairs: the game's own way, and ours. */
@@ -1433,6 +1613,8 @@ public final class ShipyardTests {
         check("an arrow points from the nose", (dev.primordia.core.voyage.ship.Places.off(0, 0, 0, west)) == 90
                 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 90, west)) == 0 && (dev.primordia.core.voyage.ship.Places.off(0, 0, 180, west)) == -90);
         check("distances fit a small screen", dev.primordia.core.voyage.ship.Places.far(340.4).equals("340") && dev.primordia.core.voyage.ship.Places.far(1234).equals("1.2k"));
+        flies();
+        feels();
         check("the view stands clear of the hull", dev.primordia.core.voyage.ship.SteerRules.behind(14, 14, 8) > Math.sqrt(14 * 14 * 2 + 16) + 2);
         for (double body : new double[]{0.5, 1, 1.8, 2.5}) {
             double k = dev.primordia.core.voyage.ship.SteerRules.seated(body * 0.6, body, body * 1.5);

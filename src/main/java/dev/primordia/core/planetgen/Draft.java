@@ -8,6 +8,7 @@ import dev.primordia.core.terrain.Dressing.Patch;
 import dev.primordia.core.terrain.Dressing.Shape;
 import dev.primordia.core.terrain.Dressing.Thing;
 import dev.primordia.core.terrain.Land;
+import dev.primordia.core.terrain.LandForm;
 import dev.primordia.core.terrain.Region;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.core.terrain.TerrainScript;
@@ -33,7 +34,7 @@ final class Draft {
     record Palette(String name, String top, String under, String dark, String light, List<Band> bands) {}
 
     /** Where pilots land: the same three spots on every rolled planet, inside its charted edge. */
-    static final int[][] ZONES = {{0, 0}, {500, 400}, {-600, -300}};
+    static final int[][] ZONES = LandForm.LANDING;
     static final int PAD = 16, EASE = 28;
     /** How much wider a region's patches are than its look says: a few minutes' walk each, and a handful to a planet. */
     private static final double WIDE = 1.7;
@@ -55,6 +56,11 @@ final class Draft {
     private final List<Made> made = new ArrayList<>();
 
     private record Made(Palette colours, int[] air, double lean) {}
+
+    /** The land forms this look's planets are dealt from: plain, and those its look lists. */
+    private final List<LandForm.Kind> forms = new ArrayList<>(List.of(LandForm.Kind.PLAIN));
+    /** The one it was dealt. */
+    LandForm.Kind form = LandForm.Kind.PLAIN;
 
     private String steep = Dressing.BANDS, bed = "";
     private double slope = 1.1;
@@ -109,6 +115,17 @@ final class Draft {
     Draft terrace(double step) {
         terrace = Math.round(about(step, 0.3));
         return this;
+    }
+
+    /** The land forms that go with this look ({@link LandForm}), beside plain ground. */
+    Draft forms(LandForm.Kind... kinds) {
+        for (LandForm.Kind k : kinds) if (!forms.contains(k)) forms.add(k);
+        return this;
+    }
+
+    /** Plain first, then the look's own, in the order it gave them. */
+    List<LandForm.Kind> forms() {
+        return List.copyOf(forms);
     }
 
     Draft sea(String fluid, int level) {
@@ -322,6 +339,102 @@ final class Draft {
         return PAD + EASE + radius * 1.25 + 8 + 22 * roll;
     }
 
+    /**
+     * The numbers of a land form, from rolls of their own so the rest of the planet is as it would be on plain ground.
+     * Heights are 1.4 times as tall under low gravity and 0.75 under high.
+     */
+    private LandForm shape(LandForm.Kind kind, double gravity) {
+        Draft r = new Draft(StampField.mix(seed ^ 0x4C3B2A1908F7E6D5L));
+        double tall = gravity < 0.55 ? 1.4 : gravity > 1.05 ? 0.75 : 1;
+        // Nothing digs into the world's bottom layers: the deepest a form goes leaves room under it for the deepest stamp.
+        double drop = layers.stream().mapToDouble(Layer::maxDrop).max().orElse(0), floor = LandForm.FLOOR + drop, under = mid - (low - hills);
+        return switch (kind) {
+            case PLAIN -> LandForm.PLAIN;
+            case CONTINENTS -> new LandForm(kind, sea, Math.round(Math.min(r.about(34, 0.2) * tall, sea - floor - 0.3 * under)), 0.02 + 0.14 * r.roll());
+            case RIFT -> {
+                double depth = Math.min((60 + 50 * r.roll()) * tall, mid - floor - 0.1 * under), wide = 40 + 50 * r.roll();
+                yield new LandForm(kind, depth, wide, turn(r, LandForm.clearance(kind, depth, wide)));
+            }
+            case BASIN -> {
+                double wide = 500 + 200 * r.roll(), depth = Math.min((40 + 30 * r.roll()) * tall, mid - floor - 0.35 * under);
+                yield new LandForm(kind, wide, depth, rimTurn(r, wide, depth));
+            }
+            case SHELVES -> {
+                double height = (50 + 30 * r.roll()) * tall;
+                yield new LandForm(kind, height, r.roll() < 0.5 ? -1 : 1, turn(r, LandForm.clearance(kind, height, 0)));
+            }
+            case SPINE -> {
+                double height = (110 + 40 * r.roll()) * tall, wide = 170 + 70 * r.roll();
+                yield new LandForm(kind, height, wide, turn(r, LandForm.clearance(kind, height, wide)));
+            }
+            case SINKS -> {
+                double radius = 10 + 15 * r.roll();
+                yield new LandForm(kind, radius, Math.min(r.about(0.95, 0.15) * tall, (mid - 0.7 * under - floor) / (2 * radius * 1.35)), sea);
+            }
+            case NEEDLES -> new LandForm(kind, (48 + 20 * r.roll()) * tall, 7 + 4 * r.roll(), 40 + 20 * r.roll());
+            case MAZE -> new LandForm(kind, Math.min((30 + 20 * r.roll()) * tall, mid - 0.3 * under - floor), 6 + 6 * r.roll(), 60 + 40 * r.roll());
+        };
+    }
+
+    /** Which way a line form runs: the first of some tries that keeps far enough from every pad, or the roomiest. */
+    private static double turn(Draft r, double clear) {
+        double best = 0, room = -1;
+        for (int i = 0; i < 32; i++) {
+            double turn = r.roll() * Math.PI;
+            double here = LandForm.room(turn);
+            if (here >= clear) return turn;
+            if (here > room) {
+                room = here;
+                best = turn;
+            }
+        }
+        return best;
+    }
+
+    /** Which way a basin lies from the pad on its rim: one that keeps the other pads off its walls, inside or out. */
+    private double rimTurn(Draft r, double wide, double depth) {
+        double radius = wide / 2, wall = 26 + 0.25 * 1.5 * depth, best = 0, worst = -1;
+        for (int i = 0; i < 32; i++) {
+            double turn = r.roll() * Math.PI * 2;
+            double[] mid = LandForm.basinMiddle(seed, wide, turn);
+            double room = 1e9;
+            for (int[] z : ZONES) {
+                double away = Math.hypot(z[0] - mid[0], z[1] - mid[1]);
+                if (Math.abs(away - radius) < 1) continue; // the one on the rim
+                // Clear of the wall, its foot and the rim's outer slope.
+                room = Math.min(room, Math.max(radius - wall - 50 - away, away - radius * 1.3));
+            }
+            if (room >= 0) return turn;
+            if (room > worst) {
+                worst = room;
+                best = turn;
+            }
+        }
+        return best;
+    }
+
+    /**
+     * A form with low ground gives it a region of its own where the look has one that fits: one it already keeps
+     * below a height, or else one of two that lie in patches anywhere. It comes first, so it holds all the low ground.
+     */
+    private void lowGround(LandForm.Kind kind, LandForm f) {
+        double y = switch (kind) {
+            case RIFT -> mid - f.a() * 0.55;
+            case BASIN -> mid - f.b() * 0.45;
+            default -> (low + high) / 2 + Math.abs(f.a()) / 2;
+        };
+        int pick = -1;
+        for (int i = 0; i < regions.size() && pick < 0; i++) if (regions.get(i).where().below() < Region.Where.NO_ROOF) pick = i;
+        // Else one lying in patches, if another does too: the patches the planet keeps need not be its only ones.
+        List<Integer> loose = new ArrayList<>();
+        for (int i = 0; i < regions.size(); i++) if (regions.get(i).where().layer().isEmpty() && regions.get(i).where().above() == Region.Where.NO_FLOOR) loose.add(i);
+        if (pick < 0 && loose.size() > 1) pick = loose.get(0);
+        if (pick < 0) return;
+        Region r = regions.remove(pick);
+        regions.add(0, new Region(r.name(), Region.Where.ANY.below(y), r.dressing(), r.swaps(), r.sky(), r.fog()));
+        made.add(0, made.remove(pick));
+    }
+
     RolledPlanet done(String kind, String look, Climate climate, boolean air) {
         List<Pad> pads = new ArrayList<>();
         List<TerrainScript.Set> set = new ArrayList<>();
@@ -332,6 +445,10 @@ final class Draft {
             set.add(new TerrainScript.Set(mark, zone[0] + (int) (Math.cos(turn) * away), zone[1] + (int) (Math.sin(turn) * away), radius, about(markRelief, 0.2)));
         }
         Land land = new Land(seed, low, mid, high, scale, hills, Math.max(24, scale / 5), warp, peaks, range, terrace);
+        if (form != LandForm.Kind.PLAIN) {
+            land = land.with(shape(form, RolledPlanet.gravity(seed, air)));
+            if (form.low()) lowGround(form, land.form());
+        }
         if (regions.size() > Region.MOST) throw new IllegalArgumentException(look + ": " + regions.size() + " regions");
         return new RolledPlanet(seed, kind, look, palette.name(), climate, air, sky, fog, "minecraft:stone", fluid, sea, rough,
                 new TerrainScript(layers, pads, set, land, dressing(), regions));

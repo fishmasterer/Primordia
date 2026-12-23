@@ -49,6 +49,8 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
   `emeraldsADay` (64) for each player each day. No price or payout is an emerald. It is still a gem: the third grade of
   bead, a treasure for the Town Chest beside gold and diamonds, the trader's mark on a Job Board, and a find in old sites.
   Emeralds a route had already sent to a pad before this still unload there.
+- **Downed ships** sometimes drop a little, Spore's rule: by the ship's kind and its owners' strength, paid to whoever
+  brought it down with the reason `ship_drop`. A Corsair pays 2 to 5 one time in four. See `docs/shipyard.md`, Hulks.
 - **In code** every move goes through `neoforge/money/Money`, over the rules in `core/money`, and posts a `MoneyEvent`
   with a reason. Nothing else keeps a balance or takes an item as money. `/primordia money give <n>` is for ops.
 

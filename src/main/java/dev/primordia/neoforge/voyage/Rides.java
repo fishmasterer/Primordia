@@ -130,7 +130,7 @@ public final class Rides {
         return new VoyagePayloads.Ride(in.dimension().location(), s.getX(), s.getY(), s.getZ(), s.getYRot(), (float) s.fullSpeed(deep), flags,
                 warp[0], warp[1], hits.get().getOrDefault(s.getUUID(), 0f),
                 s.getHealth() / Math.max(1, s.getMaxHealth()), s.energyShown() / (float) Math.max(1, s.stats().tank() * dev.primordia.core.voyage.BeltRules.UNIT), Interiors.placeOf(s), wet ? in.getRainLevel(1) : 0, wet ? in.getThunderLevel(1) : 0,
-                in.dimensionType().fixedTime().orElse(in.getDayTime()), in.dimensionType().effectsLocation(), made != null ? made.sky() : air.getSkyColor(), made != null ? made.fog() : air.getFogColor());
+                dev.primordia.neoforge.worldgen.PlanetDays.shownTime(in), in.dimensionType().effectsLocation(), made != null ? made.sky() : air.getSkyColor(), made != null ? made.fog() : air.getFogColor());
     }
 
     /** A ship lost this share of its hull. */

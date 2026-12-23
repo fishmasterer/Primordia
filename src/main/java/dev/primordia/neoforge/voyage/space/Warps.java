@@ -62,6 +62,8 @@ public final class Warps {
     }
 
     private static final ServerScoped<Map<UUID, Warp>> warps = ServerScoped.perPlayer(HashMap::new); // memory-only: seconds; one cut short costs nothing
+    /** Ships whose spool was called off last tick: their drive winds down to nothing this tick, so no jump boom plays. */
+    private static final ServerScoped<java.util.Set<UUID>> windDown = ServerScoped.of(java.util.HashSet::new); // memory-only: a tick
     /** The stars still to come on each pilot's plotted route, after the one being warped to. */
     private static final ServerScoped<Map<UUID, List<Integer>>> routes = ServerScoped.perPlayer(HashMap::new); // memory-only: picked again on the map
     private static final ServerScoped<java.util.Set<UUID>> testKeys = ServerScoped.of(java.util.HashSet::new); // memory-only: pilots a test gave a key
@@ -156,6 +158,12 @@ public final class Warps {
         return start(p, ship.get(), to.get(), toStar ? "" : target);
     }
 
+    /** A spool called off winds down over two ticks, so nobody hears a jump that never happened. */
+    private static void calledOff(ShipEntity ship) {
+        ship.setSpool(Math.min(ship.spool(), 0.5f));
+        windDown.get().add(ship.getUUID());
+    }
+
     /** The cheapest route from here to a star, through stars this pilot's team knows. */
     public static Optional<Routes.Route> plot(ServerPlayer p, Star from, Star to) {
         return Routes.plot(Galaxies.galaxy(p.server), from, to, Galaxies.known(p), Jumps.reach(p));
@@ -214,6 +222,10 @@ public final class Warps {
     }
 
     static void tick(MinecraftServer server) {
+        if (!windDown.get().isEmpty()) {
+            for (UUID id : windDown.get()) Jumps.find(server, id).ifPresent(s -> s.setSpool(0));
+            windDown.get().clear();
+        }
         if (!routes.get().isEmpty() && server.getTickCount() % 20 == 0) nextLegs(server);
         if (warps.get().isEmpty()) return;
         for (Map.Entry<UUID, Warp> e : List.copyOf(warps.get().entrySet())) {
@@ -229,9 +241,14 @@ public final class Warps {
                     Net.send(p, new DeepPayloads.Warp(0, ""));
                     Notify.bar(p, Notify.Tone.NOTE, "voyage.warp.stopped");
                 }
-                Jumps.find(server, w.ship()).ifPresent(s -> tell(s, 0, ""));
+                Jumps.find(server, w.ship()).ifPresent(s -> {
+                    tell(s, 0, "");
+                    calledOff(s);
+                });
                 continue;
             }
+            // The drive's charge for everyone who sees the ship: its rings, hum and the pull on the screen.
+            ship.get().setSpool(w.spooling() ? 1 - Math.max(0, w.at() - server.getTickCount()) / (float) Math.max(1, w.of()) : 1);
             if (server.getTickCount() < w.at()) continue;
             if (w.spooling()) spooled(p, ship.get(), w);
             else {
@@ -251,6 +268,7 @@ public final class Warps {
             warps.get().remove(p.getUUID());
             routes.get().remove(p.getUUID());
             tell(ship, 0, "");
+            calledOff(ship);
             refuse(p, no.get());
             return;
         }
@@ -274,6 +292,7 @@ public final class Warps {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.warp.hull_paid", cost - fuel);
         }
         double[] at = Deep.layout(p.server, to).arrival(from.x() - to.x(), from.y() - to.y());
+        ship.setSpool(0); // it goes: the jump's boom for everyone near
         if (arrive(p, ship, to, at, Math.min(cost, fuel), w.body()).isEmpty()) routes.get().remove(p.getUUID());
         else if (routes.get().containsKey(p.getUUID())) Notify.bar(p, Notify.Tone.NOTE, "voyage.route.leg", routes.get().get(p.getUUID()).size());
     }

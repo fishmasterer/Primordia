@@ -60,6 +60,7 @@ public final class DeepClient {
     private static String name = "", course = "", warpTo = "";
     private static int[] sky = {}, ships = {};
     private static final Map<String, Integer> airs = new HashMap<>();
+    private static final Map<String, dev.primordia.core.galaxy.PlanetCharacter.Sky> heavens = new HashMap<>();
     private static long shipsAt, warpFrom, warpEnds, flash = -10000;
     /** The ship's way, for screenshots taken with no world open; null in play. */
     private static double[] shotWay;
@@ -68,6 +69,7 @@ public final class DeepClient {
 
     public static void system(CompoundTag t) {
         airs.clear();
+        heavens.clear();
         ships = new int[0];
         if (t.isEmpty()) {
             layout = null;
@@ -78,8 +80,10 @@ public final class DeepClient {
         kind = Star.Kind.byId(t.getString("Kind"));
         name = t.getString("Name");
         sky = t.getIntArray("Sky");
-        for (Tag b : t.getList("Bodies", Tag.TAG_COMPOUND))
+        for (Tag b : t.getList("Bodies", Tag.TAG_COMPOUND)) {
             if (b instanceof CompoundTag c && c.contains("Air")) airs.put(c.getString("Id"), c.getInt("Air") & 0xFFFFFF);
+            if (b instanceof CompoundTag c && c.contains("Heavens")) heavens.put(c.getString("Id"), dev.primordia.core.galaxy.PlanetHeavens.unpack(c.getIntArray("Heavens")));
+        }
     }
 
     public static void course(String body) {
@@ -108,6 +112,9 @@ public final class DeepClient {
 
     /** A made planet's own colour, or -1. */
     static int air(String id) { return airs.getOrDefault(id, -1); }
+
+    /** A made planet's moons and ring, or null. */
+    static dev.primordia.core.galaxy.PlanetCharacter.Sky heavens(String id) { return heavens.get(id); }
 
     /** How far into a warp the ship is, 0 to 1; 0 when it isn't in one. */
     static double warping() {

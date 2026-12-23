@@ -2535,7 +2535,7 @@ public class CreatureEntity extends TamableAnimal {
         if (eatTicks > 0) eatTicks--;
         if (celebrateTicks > 0) celebrateTicks--;
         if (snortTicks > 0) snortTicks--;
-        long day = level().getDayTime() % 24000L;
+        long day = Math.floorMod(dev.primordia.neoforge.worldgen.PlanetDays.hours(level()), 24000L); // the planet's hours
         boolean night = day >= 13000 && day < 23000;
         var owner = getOwner();
         boolean happy = isTame() && owner != null && owner.distanceToSqr(this) < 36;
