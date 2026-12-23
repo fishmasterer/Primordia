@@ -30,6 +30,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import javax.annotation.Nullable;
@@ -61,6 +62,10 @@ public final class PlanetCitizens {
     static void register() {
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && isCitizen(e.getEntity()) && !ours.get().contains(e.getEntity().getUUID())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
+            if (e.getEntity().level() instanceof ServerLevel && isCitizen(e.getEntity()) && e.getSource().getEntity() instanceof ServerPlayer by
+                    && home(e.getEntity()).filter(p -> Monoliths.guarded(by, p.planet(), -1, cityOf(e.getEntity()).map(City::index).orElse(-1))).isPresent()) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (e.getEntity().level() instanceof ServerLevel level && isCitizen(e.getEntity()) && e.getSource().getEntity() instanceof ServerPlayer by)

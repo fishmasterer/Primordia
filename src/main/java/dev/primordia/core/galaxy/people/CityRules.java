@@ -51,6 +51,11 @@ public final class CityRules {
         return size == CitySize.CITY ? 12 : 8;
     }
 
+    /** The most wall engines a city has: one on each corner tower, and a village has none. */
+    public static int engines(CitySize size) {
+        return size == CitySize.VILLAGE ? 0 : ENGINES;
+    }
+
     /** Half the width of a city's held ground: its plan and the ring round it. */
     public static int held(City c) {
         return RivalCityLayout.footprint(c.size()) + RING;

@@ -421,11 +421,11 @@ public class ShipEntity extends LivingEntity {
     /** When each knocked-out pip comes back, by system, in ticks of this body's life (server). */
     private final java.util.Map<PowerSystem, java.util.List<Integer>> knocks = new java.util.EnumMap<>(PowerSystem.class);
 
-    /** Knocks a pip out of a system for {@link Combat#KNOCK_TICKS}, if it has any left to lose (server). */
+    /** Knocks a pip out of a system for {@link Combat#knockTicks}, if it has any left to lose (server). */
     public boolean knock(PowerSystem sys) {
         var list = knocks.computeIfAbsent(sys, k -> new java.util.ArrayList<>());
         if (list.size() >= Combat.MOST_KNOCKED || power().of(sys) - list.size() <= 0) return false;
-        list.add(tickCount + Combat.KNOCK_TICKS);
+        list.add(tickCount + Combat.knockTicks(stats.mend()));
         syncKnocks();
         if (level() instanceof ServerLevel sl) {
             sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 12, 0.8, 0.5, 0.8, 0.2);
@@ -1603,6 +1603,9 @@ public class ShipEntity extends LivingEntity {
     int lastHit = -1000;
     /** The tick the Workshop last mended it. */
     int benchAt = -1000;
+    /** What its turrets fire at, and until what game tick (Turrets); and the tick its turrets may fire again. Memory only. */
+    java.util.UUID markOn;
+    long markUntil, turretsReady;
 
     /** As if it had not been hit for a long while, and the Workshop had not mended it lately. */
     public void forTestsUnhit() {

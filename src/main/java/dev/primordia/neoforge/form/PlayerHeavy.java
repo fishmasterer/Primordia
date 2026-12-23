@@ -51,7 +51,7 @@ public final class PlayerHeavy {
     /** The heavy move for this player now (a tail slam when something is behind them), or null. */
     public static Kind moveFor(ServerPlayer p) {
         var body = Forms.fight(p);
-        return HeavyMoves.of(body, somethingBehind(p, body));
+        return HeavyMoves.of(body, somethingBehind(p, body), dev.primordia.neoforge.entity.Stuns.holdsBack(p));
     }
 
     /** Returns true if the wind-up started. */
@@ -110,11 +110,13 @@ public final class PlayerHeavy {
         var shape = MoveRules.shape(k);
         double r = p.getBbWidth() / 2, dmg = attack(p) * (k == Kind.DOUBLE_SWIPE ? 1 : shape.damage()); // a player makes both swipes as one
         int hits = 0;
+        var source = dev.primordia.neoforge.entity.Stuns.playerBlow(p, k);
         for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(r + shape.reach() + 1, 2, r + shape.reach() + 1),
                 e -> foe(p, e))) {
             double dx = e.getX() - p.getX(), dz = e.getZ() - p.getZ();
             if (!MoveRules.hits(k, yaw, dx, dz, e.getY() - p.getY(), r, e.getBbWidth() / 2, e.onGround())) continue;
-            if (!e.hurt(p.damageSources().playerAttack(p), (float) dmg)) continue;
+            if (shape.breaksShield() && k == Kind.HAMMER && e instanceof Player o && o.isBlocking()) o.disableShield();
+            if (!e.hurt(source, (float) dmg)) continue;
             hits++;
             Vec3 away = new Vec3(dx, 0, dz);
             if (away.lengthSqr() < 1e-4) away = new Vec3(-Math.sin(Math.toRadians(yaw)), 0, Math.cos(Math.toRadians(yaw)));

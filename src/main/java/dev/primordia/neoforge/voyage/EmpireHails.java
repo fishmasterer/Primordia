@@ -156,7 +156,8 @@ public final class EmpireHails {
                 "embassy", EmpireRules.embassyRefusal(e, r.stance(), d.embassies.contains(key), money).orElse(""),
                 "demand", EmpireRules.demandRefusal(e, r.stance(), asked == null ? -1 : WorldClock.day(server) - asked).orElse(""),
                 "star", starRefusal(server, town, empireId, e, r, sale, money),
-                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "");
+                "ship", r.stance() != Stance.ALLIED ? "no_ally" : !d.lent.contains(p.getUUID() + "|" + empireId) && lent(p) >= Deeds.fleet(p) ? "fleet_full" : "",
+                "monolith", EmpireRules.monolithRefusal(e, r.stance(), money).orElse(""));
     }
 
     /** Why no offer can be made for the star here, or "": a pact whose bar is full, a star not their home, the purse for the least offer. */
@@ -217,6 +218,11 @@ public final class EmpireHails {
                 if (said.isEmpty()) return false;
                 Talks.said(p, said.get());
                 return true; // answered, sold or not
+            }
+            case "monolith" -> {
+                if (!Money.payForTown(p, town, EmpireRules.MONOLITH_PRICE, MoneyRules.MONOLITH)) return false;
+                Empires.give(p, Voyage.MONOLITH_ITEM.get(), 1);
+                Notify.chat(p, Notify.Tone.NEWS, "voyage.hail.monolith", e.name());
             }
             default -> {
                 if (d.lent.remove(p.getUUID() + "|" + empireId)) {

@@ -15,8 +15,8 @@ import java.util.function.UnaryOperator;
  * @param camps  its camps, in the order of P1's places
  * @param bonds  one for each two camps
  * @param allies teams all of whose camps came to be Friendly with them: the people are their allies for good
- * @param uplift the team raising these people toward cities and the day it began, or {@link Uplift#NONE} (brief E2)
- * @param cities its cities and nations, on a world that has those and no camps
+ * @param uplift the Monolith at work on these people, or that was, or {@link Uplift#NONE}
+ * @param cities its cities and nations, on a world that has those, or whose camp a Monolith raised
  */
 public record PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds, List<String> allies, Uplift uplift, Optional<Cities> cities) {
     public PlanetPeople {
@@ -28,15 +28,6 @@ public record PlanetPeople(String planet, long seed, long day, List<Camp> camps,
 
     public PlanetPeople(String planet, long seed, long day, List<Camp> camps, List<Bond> bonds) {
         this(planet, seed, day, camps, bonds, List.of(), Uplift.NONE, Optional.empty());
-    }
-
-    /** Who is raising a tribe world toward cities, from when; P6 builds the city over the days after (brief E2). */
-    public record Uplift(String team, long day) {
-        public static final Uplift NONE = new Uplift("", -1);
-
-        public boolean none() {
-            return team.isEmpty();
-        }
     }
 
     /** How two camps get on. */
@@ -85,6 +76,11 @@ public record PlanetPeople(String planet, long seed, long day, List<Camp> camps,
         List<Bond> out = new ArrayList<>();
         for (Bond x : bonds) out.add(x.has(a) && x.has(b) && a != b ? new Bond(x.a(), x.b(), tie) : x);
         return new PlanetPeople(planet, seed, day, camps, out, allies, uplift, cities);
+    }
+
+    /** Whether a camp is a city now, raised by a Monolith. */
+    public boolean grown(int camp) {
+        return uplift.grown(camp);
     }
 
     /** The same people with camp {@code i} changed. */

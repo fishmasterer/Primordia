@@ -90,6 +90,8 @@ public final class ShipPowers {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p) || e.getEntity() instanceof Player || e.getEntity().level().isClientSide) return;
         float amount = e.getAmount();
         boolean fresh = e.getEntity().getLastHurtByMob() == null && !(e.getEntity() instanceof Mob m && m.getTarget() != null);
+        // An opening pays as much as First Strike does, and only one of the two counts for a Space weapon.
+        if (e.getSource() instanceof dev.primordia.neoforge.entity.Stuns.Weapon && e.getEntity() instanceof CreatureEntity c && c.isOpen()) fresh = false;
         if (fresh && Deeds.holds(p, dev.primordia.core.voyage.StagePower.FIRST_STRIKE)) amount *= dev.primordia.core.voyage.StagePower.FIRST_STRIKE_TIMES;
         if (!(p.getVehicle() instanceof ShipEntity) && Deeds.holds(p, dev.primordia.core.voyage.StagePower.CLAWS)) amount += dev.primordia.core.voyage.StagePower.CLAWS_DAMAGE;
         e.setAmount(amount);

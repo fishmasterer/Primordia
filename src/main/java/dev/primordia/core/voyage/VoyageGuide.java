@@ -40,6 +40,21 @@ public final class VoyageGuide {
     public record State(boolean pad, boolean ship, int landed, int surveyed, int outposts, int empiresMet, int spiceSold,
                         int jobsDone, int charted, int marks, int marksNeeded, boolean done) {}
 
+    /**
+     * A sick planet the team must cure: it goes above every other step, wherever the pilot is.
+     *
+     * @param planet    its name
+     * @param destroyed sick creatures destroyed so far, of {@code need}
+     * @param daysLeft  online days left before the species is lost
+     */
+    public record Sick(String planet, int destroyed, int need, int daysLeft) {}
+
+    /** The line for a sick planet: what to do, how far along, and how long is left. */
+    public static Goal sickStep(Sick s) {
+        String days = s.daysLeft() == 1 ? "1 day left" : s.daysLeft() + " days left";
+        return new Goal("Cure " + s.planet() + ": destroy its sick creatures with ship weapons (" + days + ")", s.destroyed(), Math.max(1, s.need()));
+    }
+
     /** The pinned line: the point of the stage. Empty before the pad, and once the Kiln is lit. */
     public static Optional<Goal> stageGoal(State s) {
         if (s.done() || !s.pad()) return Optional.empty();

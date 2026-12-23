@@ -279,7 +279,7 @@ public final class CityDealsTests {
         check("A city nobody dealt with has an empty book", c.book().equals(CityBook.EMPTY));
         String me = "player:cccccccc-0000-0000-0000-000000000003";
         City dealt = CityDeals.traded(CityDeals.conquered(c, me, 2), me, 2);
-        PlanetPeople p = new PlanetPeople("primordia:galaxy/s1/0", 7, 1, List.of(), List.of(), List.of(), PlanetPeople.Uplift.NONE, Optional.of(world().city(0, x -> dealt)));
+        PlanetPeople p = new PlanetPeople("primordia:galaxy/s1/0", 7, 1, List.of(), List.of(), List.of(), Uplift.NONE, Optional.of(world().city(0, x -> dealt)));
         PlanetPeople moved = PeopleMood.rekey(p, me, A);
         City m = moved.cities().orElseThrow().cities().get(0);
         check("A player who joins a town brings their dealings along", m.book().deals().containsKey(A) && !m.book().deals().containsKey(me)

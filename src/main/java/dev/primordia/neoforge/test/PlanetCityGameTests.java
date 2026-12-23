@@ -306,7 +306,7 @@ public final class PlanetCityGameTests {
      * hates and opens to a stranger who comes unarmed; the market sells to a team it likes; a request is done at the
      * chief's desk; and in an assault every gate is shut, the market closed and the chief on the wall.
      */
-    @GameTest(template = "floor", batch = "planet_cities", timeoutTicks = PATIENCE)
+    @GameTest(template = "floor", batch = "planet_cities_foot", timeoutTicks = PATIENCE)
     public static void dealingWithAPlanetCityOnFoot(GameTestHelper helper) {
         MinecraftServer server = helper.getLevel().getServer();
         PlanetRecipe recipe = cityWorld("city-foot");
@@ -316,8 +316,7 @@ public final class PlanetCityGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         p.setGameMode(GameType.SURVIVAL);
         City a = CityRules.found(recipe).orElseThrow().cities().get(0);
-        long was = server.overworld().getDayTime(), dawn = was - Math.floorMod(was, 24_000L);
-        server.overworld().setDayTime(dawn + 6_000);
+        // The world's clock is left alone: the other city tests set it, and the gate and the staff don't need it.
         force(level, a.x(), a.z(), 120, true);
         p.teleportTo(level, a.x() - 60, 200, a.z(), 0, 0);
         PlanetPeoples.forTestsTick(server);
@@ -390,7 +389,6 @@ public final class PlanetCityGameTests {
             dev.primordia.neoforge.voyage.people.CityVisits.forTestsEnd(dim, 0);
             dev.primordia.neoforge.voyage.people.CityVisits.forTestsTick(level, 0);
             helper.assertTrue(!gateShut(level, c, dev.primordia.core.civ.war.SiegeRules.Gate.NORTH), "The assault over, the gates open");
-            server.overworld().setDayTime(was);
             force(level, a.x(), a.z(), 120, false);
             home(helper, p);
             RuntimePlanets.drop(server, id);

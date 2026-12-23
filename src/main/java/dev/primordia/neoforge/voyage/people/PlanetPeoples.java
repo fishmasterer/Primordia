@@ -13,6 +13,7 @@ import dev.primordia.core.galaxy.people.PeopleMood;
 import dev.primordia.core.galaxy.people.PeopleRules;
 import dev.primordia.core.galaxy.people.PeopleSim;
 import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.core.galaxy.people.UpliftRules;
 import dev.primordia.core.voyage.SurveyRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -25,6 +26,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.Galaxies;
 import dev.primordia.neoforge.voyage.ShipEntity;
+import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.TerraChunks;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.worldgen.PlanetChanges;
@@ -101,6 +103,7 @@ public final class PlanetPeoples {
         PlanetCitizens.register();
         PlanetRoads.register();
         CityVisits.register();
+        Monoliths.register();
         PeopleDeals.register();
     }
 
@@ -156,27 +159,6 @@ public final class PlanetPeoples {
         if (out != p.get()) put(server, out);
     }
 
-    /**
-     * Brief E2's hook: a team begins raising a tribe world toward cities. The people remember it kindly and the record
-     * keeps who and when; P6 builds the city over the days after.
-     */
-    public static void uplift(MinecraftServer server, String planet, String team) {
-        Optional<PlanetPeople> p = of(server, planet);
-        if (p.isEmpty() || !p.get().uplift().none()) return;
-        long day = WorldClock.day(server);
-        PlanetPeople out = p.get().withUplift(new PlanetPeople.Uplift(team, day));
-        for (int i = 0; i < out.camps().size(); i++) out = PeopleMood.remember(out, i, team, PeopleMemory.UPLIFTED, 1, day).people();
-        // On a city world it starts the space program at once, and every city remembers.
-        if (out.cities().isPresent()) {
-            var all = out.cities().get();
-            if (all.program().stage() == dev.primordia.core.galaxy.people.Cities.Stage.NONE)
-                all = all.withProgram(new dev.primordia.core.galaxy.people.Cities.Program(dev.primordia.core.galaxy.people.Cities.Stage.BUILDING, 0));
-            for (var c : all.cities()) all = all.city(c.index(), x -> x.remember(team, PeopleMemory.UPLIFTED, day));
-            out = out.withCities(all);
-        }
-        put(server, out);
-    }
-
     /** Camps of a planet at Friendly with a town: each is one free House's worth of hands to its colony there. */
     public static int friends(MinecraftServer server, String planet, UUID town) {
         String team = Side.town(town).key();
@@ -202,21 +184,40 @@ public final class PlanetPeoples {
             PlanetPeople p = found.get();
             // Its dawns pass only while someone is in its star system.
             boolean here = PlanetId.ofDimension(p.planet()).map(id -> starsWithPlayers.contains(id.star())).orElse(false);
-            if (p.cities().isPresent()) {
-                PlanetCities.tick(level, p, here, today, online);
-                continue;
-            }
             List<PeopleSim.Event> events = List.of();
             if (here && p.day() < today) {
-                PeopleSim.Result r = PeopleSim.catchUp(p, today, new PeopleSim.World(PeopleRules.lands(level.recipe(), p), online, PeopleDeals.options(level, p)));
+                UpliftRules.Lived r = live(level, p, today, online);
                 p = r.people();
-                events = r.events();
+                events = r.camps();
                 put(server, p);
+                if (p.cities().isPresent()) PlanetCities.tell(level, p, r.cities());
+                Monoliths.tell(level, p, r.raised());
             }
-            for (Camp c : p.camps()) camp(level, p, c, events);
+            for (Camp c : p.camps()) {
+                if (p.grown(c.index())) PeopleMembers.hide(server, PeopleMembers.key(p.planet(), c.index()));
+                else camp(level, p, c, events);
+            }
+            if (p.cities().isPresent()) PlanetCities.tick(level, of(server, p.planet()).orElse(p));
         }
         // Tribute is paid each day a member of the team is on, wherever the city's planet is.
         for (PlanetPeople p : List.copyOf(PlanetPeoplesData.get(server).get().values())) CityVisits.tribute(server, p, online, today);
+    }
+
+    /** A planet's dawns up to today, somebody being in its star system. */
+    private static UpliftRules.Lived live(PlanetLevel level, PlanetPeople p, long today, Set<String> online) {
+        MinecraftServer server = level.getServer();
+        var world = new PeopleSim.World(p.camps().isEmpty() ? List.of() : PeopleRules.lands(level.recipe(), p), online,
+                p.camps().isEmpty() ? List.of() : PeopleDeals.options(level, p));
+        boolean[] vents = new boolean[0];
+        if (p.cities().isPresent()) {
+            int[] works = CityRules.vents(p.cities().get(), dev.primordia.neoforge.voyage.Climates.vents(server, p.planet()));
+            vents = new boolean[works.length];
+            for (int i = 0; i < works.length; i++) vents[i] = works[i] >= 0;
+        }
+        String star = PlanetId.ofDimension(p.planet()).map(PlanetId::star).orElse(""), raising = p.uplift().team();
+        boolean teamHere = p.uplift().rising() && server.getPlayerList().getPlayers().stream()
+                .anyMatch(pl -> Integer.toString(Galaxies.at(pl).address()).equals(star) && team(server, pl.getUUID()).equals(raising));
+        return UpliftRules.live(p, today, world, vents, PrimordiaConfig.get(PrimordiaConfig.PEOPLES_REACH_SPACE), teamHere);
     }
 
     private static void camp(PlanetLevel level, PlanetPeople p, Camp c, List<PeopleSim.Event> events) {
@@ -391,6 +392,11 @@ public final class PlanetPeoples {
 
     private static boolean refused(Entity who, Level level, BlockPos pos) {
         if (!(who instanceof ServerPlayer p) || p.gameMode.isCreative()) return false;
+        if (level instanceof ServerLevel sl && level.getBlockState(pos).is(Voyage.MONOLITH.get())) {
+            if (!Monoliths.kept(p, sl, pos)) return false;
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.monolith.kept");
+            return true;
+        }
         Optional<Camp> c = campAt(level, pos.getX() + 0.5, pos.getZ() + 0.5);
         if (c.isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.people.ground_held", c.get().name());
@@ -402,8 +408,14 @@ public final class PlanetPeoples {
     }
 
     private static void onBreak(BlockEvent.BreakEvent e) {
-        if (!(e.getLevel() instanceof Level level) || !refused(e.getPlayer(), level, e.getPos())) return;
+        if (!(e.getLevel() instanceof Level level)) return;
+        boolean monolith = e.getState().is(Voyage.MONOLITH.get());
+        if (!refused(e.getPlayer(), level, e.getPos())) {
+            if (monolith && level instanceof ServerLevel sl && e.getPlayer() instanceof ServerPlayer p) Monoliths.broken(p, sl, e.getPos());
+            return;
+        }
         e.setCanceled(true);
+        if (monolith) return;
         // Nothing breaks, but trying is harm to the camp's huts and tools, and they remember it.
         if (e.getPlayer() instanceof ServerPlayer p)
             of(level.getServer(), level.dimension().location().toString()).ifPresent(pp -> campAt(level, e.getPos().getX() + 0.5, e.getPos().getZ() + 0.5)
@@ -479,7 +491,7 @@ public final class PlanetPeoples {
         if (t.isEmpty() || t.get().chief() || t.get().raider() || c.getServer() == null) return false;
         MinecraftServer server = c.getServer();
         Optional<Camp> camp = of(server, t.get().planet()).filter(p -> t.get().camp() < p.camps().size()).map(p -> p.camps().get(t.get().camp()));
-        if (camp.isEmpty() || camp.get().population() <= PeopleRules.FLOOR) return false;
+        if (camp.isEmpty() || camp.get().population() <= PeopleRules.FLOOR || Monoliths.guarded(by, t.get().planet(), t.get().camp(), -1)) return false;
         if ((t.get().young() || t.get().lost()) && camp.get().young() <= 1
                 && PeopleMood.shielded(camp.get(), team(server, by.getUUID()), (a, b) -> PeopleDeals.atWar(server, a, b))) return false;
         return true;
@@ -493,7 +505,9 @@ public final class PlanetPeoples {
         if (!CityVisits.roleOf(c).isEmpty() || c.getServer() == null) return false;
         MinecraftServer server = c.getServer();
         Optional<dev.primordia.core.galaxy.people.City> city = PlanetCitizens.cityOf(c);
-        return city.isPresent() && !dev.primordia.core.galaxy.people.CityDeals.shielded(city.get(), team(server, by.getUUID()), (a, b) -> PeopleDeals.atWar(server, a, b));
+        String planet = c.getPersistentData().getCompound(PlanetCitizens.TAG).getString(PlanetCitizens.T_PLANET);
+        return city.isPresent() && !Monoliths.guarded(by, planet, -1, city.get().index())
+                && !dev.primordia.core.galaxy.people.CityDeals.shielded(city.get(), team(server, by.getUUID()), (a, b) -> PeopleDeals.atWar(server, a, b));
     }
 
     /** One of a camp is lifted away: the camp is one fewer and remembers who did it. A city's citizen lifted is Spore's "citizen abducted". */

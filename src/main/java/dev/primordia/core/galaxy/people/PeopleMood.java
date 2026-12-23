@@ -132,7 +132,7 @@ public final class PeopleMood {
     /** Whether every camp of the planet is Friendly with the team: the people convert to it. */
     public static boolean allFriendly(PlanetPeople p, String team) {
         if (p.camps().isEmpty()) return false;
-        for (Camp c : p.camps()) if (!band(c, team).atLeast(Band.FRIENDLY)) return false;
+        for (Camp c : p.camps()) if (!p.grown(c.index()) && !band(c, team).atLeast(Band.FRIENDLY)) return false;
         return true;
     }
 

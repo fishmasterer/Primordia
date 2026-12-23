@@ -1,0 +1,26 @@
+{
+  "kind": "shield",
+  "name": "Greenshell ward shield",
+  "description": "A plate over its light, which adds hull of its own.",
+  "class": "B",
+  "mass": 18,
+  "line": "greenshell_ward_shield",
+  "power": 3,
+  "gives": {"hull": 10, "shield": 50},
+  "cost": {"minecraft:amethyst_shard": 10, "minecraft:iron_ingot": 8, "minecraft:diamond": 2, "minecraft:emerald": 2},
+  "unlock": "corsair+rank4",
+  "limit": 1,
+  "join": ["back", "front", "left", "right", "down"],
+  "skin": {"hull": "DCE8D0", "trim": "4A9A5A", "engine": "3E5244", "glow": "8AFFA0"},
+  "boxes": [
+    [1.5, 0, 1.5, 14.5, 2.5, 14.5, "engine"],
+    [3.5, 2.5, 3.5, 12.5, 6, 12.5, "glow", {"do": "glow", "on": "shield", "from": 0.45, "to": 1}],
+    [2, 6, 2, 14, 7.6, 14, "trim"],
+    [4, 7.6, 4, 12, 9, 12, "trim"],
+    [7, 9, 3, 9, 9.8, 13, "hull"],
+    [2, 2.5, 2, 4, 6, 4, "hull"],
+    [12, 2.5, 2, 14, 6, 4, "hull"],
+    [2, 2.5, 12, 4, 6, 14, "hull"],
+    [12, 2.5, 12, 14, 6, 14, "hull"]
+  ]
+}
