@@ -1,0 +1,19 @@
+{
+  "name": "Star Seeds",
+  "text": "A case of seeds came down with this ship. They have waited a long time, and one good knock will finish them.",
+  "site": "wreck",
+  "dna": 80,
+  "pay": 24,
+  "goals": [
+    {
+      "act": "reach"
+    },
+    {
+      "act": "carry",
+      "who": "the case of seeds",
+      "distance": 100,
+      "strength": 3,
+      "foes": 1
+    }
+  ]
+}

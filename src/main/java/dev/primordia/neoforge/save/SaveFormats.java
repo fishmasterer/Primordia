@@ -155,6 +155,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_adventures} (Adventures.Data): the adventures on now, the ground to put back, and who has finished what. */
+    public static final Migrations<CompoundTag> ADVENTURES = Versioned.nbt("adventures")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_catalogue} (Catalogues.Data): the cards each player wrote down, their favourites, and the shared shelf. */
     public static final Migrations<CompoundTag> CATALOGUE = Versioned.nbt("catalogue")
             .step(0, Versioned.introduced())
