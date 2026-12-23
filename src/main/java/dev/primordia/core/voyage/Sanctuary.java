@@ -30,7 +30,7 @@ public record Sanctuary(String planet, long since, long visited, Map<String, Res
     /** The most empires that come to look in one day. */
     public static final int VISITORS = 4;
     /** What each visiting empire pays, for each milestone the sanctuary has reached. */
-    public static final int VISIT_PAYS = 2;
+    public static final int VISIT_PAYS = 100;
     /** The temperaments whose empires come to look. */
     public static final Set<String> CURIOUS = Set.of("scholar", "warden");
 

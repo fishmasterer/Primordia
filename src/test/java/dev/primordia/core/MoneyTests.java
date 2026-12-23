@@ -90,11 +90,12 @@ public final class MoneyTests {
     static void emeralds() {
         int limit = MoneyRules.EMERALDS_A_DAY;
         Bank b = Bank.EMPTY.change(ANN, 3, limit, 40).orElseThrow();
-        check("emeralds change one for one", b.purse(ANN).balance() == 40 && b.changeable(ANN, 3, limit) == limit - 40);
+        check("an emerald changes into 50", b.purse(ANN).balance() == 40 * MoneyRules.EMERALD && MoneyRules.EMERALD == 50 && b.changeable(ANN, 3, limit) == limit - 40);
         check("not past the day's limit", b.change(ANN, 3, limit, limit - 39).isEmpty() && b.change(ANN, 3, limit, limit - 40).isPresent());
         check("the limit is each player's own", b.changeable(BO, 3, limit) == limit);
         check("and new each day", b.changeable(ANN, 4, limit) == limit);
         check("a limit of 0 shuts it, and so does one lowered below what was changed", b.changeable(BO, 3, 0) == 0 && b.changeable(ANN, 3, 10) == 0);
+        check("no more than the purse has room for", Bank.EMPTY.earn(ANN, Purse.MAX - 99).changeable(ANN, 3, limit) == 1);
         check("no way back", b.change(ANN, 3, limit, -40).isEmpty());
     }
 
@@ -126,7 +127,7 @@ public final class MoneyTests {
                 case 1 -> next = b.give(p, q, n);
                 case 2 -> next = b.payIn(p, "p", t, i, n);
                 case 3 -> { out = n; next = b.payForTown(p, "p", r, t, i, n, MoneyRules.STAR); }
-                case 4 -> { in = n; next = b.change(p, i / 50, 64, n); }
+                case 4 -> { in = (long) n * MoneyRules.EMERALD; next = b.change(p, i / 50, 64, n); }
                 case 5 -> { in = Math.max(0, n / 2); next = Optional.of(b.earnFund(t, i, "", (int) in, MoneyRules.ROUTE)); }
                 case 6 -> {
                     ShipLayout l = ships.get(rnd.nextInt(ships.size()));

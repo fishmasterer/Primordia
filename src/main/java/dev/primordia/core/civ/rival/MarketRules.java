@@ -14,7 +14,7 @@ public final class MarketRules {
     /** Lots the keeper sells a town each day, refilled on the town's next online day. */
     public static final int LOTS_PER_DAY = 4;
     /** What a lot costs, in money: a free city, a city you hold, a Partner city. */
-    public static final int FREE_PRICE = 4, HELD_PRICE = 3, PARTNER_PRICE = 2;
+    public static final int FREE_PRICE = 200, HELD_PRICE = 150, PARTNER_PRICE = 100;
 
     private static final Set<String> PRECIOUS = Set.of("minecraft:iron_ingot", "minecraft:copper_ingot", "minecraft:redstone",
             "minecraft:leather", "minecraft:honeycomb", "minecraft:glass", "minecraft:coal", "minecraft:string",

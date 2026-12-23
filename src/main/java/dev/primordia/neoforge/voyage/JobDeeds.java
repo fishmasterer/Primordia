@@ -60,7 +60,7 @@ public final class JobDeeds {
     private JobDeeds() {}
 
     /** A Defend job's pay: a part, and more for each raider that comes. */
-    static final int DEFEND_PAY = 12, DEFEND_PAY_EACH = 6;
+    static final int DEFEND_PAY = 600, DEFEND_PAY_EACH = 300;
     /** A Cull job: how many must be brought down. */
     static final int CULL_NEED = 8;
     /** How many more than a Cull asked may be brought down before the species counts as ended there. */
@@ -407,20 +407,20 @@ public final class JobDeeds {
         owners.entrySet().stream().filter(x -> !x.getValue().equals(giver) && !foreignColony(server, town, x.getKey()) && Empires.between(server, giver, x.getValue()) == Stance.WAR
                         && Empires.relation(server, town, x.getValue()).stance() != Stance.ALLIED)
                 .min(Map.Entry.comparingByKey())
-                .ifPresent(x -> out.add(new EmpireJob(EmpireJob.Kind.STRIKE, x.getKey() + "|" + x.getValue(), 1, 30, 7)));
+                .ifPresent(x -> out.add(new EmpireJob(EmpireJob.Kind.STRIKE, x.getKey() + "|" + x.getValue(), 1, 1_500, 7)));
         List<String> living = worlds.stream().filter(w -> !foreignColony(server, town, w)).filter(w -> Planets.get(w).map(p -> !p.life().isNone()).orElse(false)).toList();
         if (!living.isEmpty()) {
             String at = living.get(Math.floorMod(giver.hashCode(), living.size()));
-            out.add(new EmpireJob(EmpireJob.Kind.BALANCE, at, 3, 30, 6));
+            out.add(new EmpireJob(EmpireJob.Kind.BALANCE, at, 3, 1_500, 6));
             Planet p = Planets.get(at).orElseThrow();
             List<String> species = PlanetLife.speciesIds(server.overworld(), p);
             if (!species.isEmpty())
-                out.add(new EmpireJob(EmpireJob.Kind.CULL, at + "|" + species.get(Math.floorMod((giver + at).hashCode(), species.size())), CULL_NEED, 26, 6));
+                out.add(new EmpireJob(EmpireJob.Kind.CULL, at + "|" + species.get(Math.floorMod((giver + at).hashCode(), species.size())), CULL_NEED, 1_300, 6));
         }
         if (!posts.isEmpty()) {
             String at = posts.get(Math.floorMod(giver.hashCode() * 31, posts.size()));
             String ask = CHEER_ASKS.get(Math.floorMod((giver + at + "cheer").hashCode(), CHEER_ASKS.size()));
-            out.add(new EmpireJob(EmpireJob.Kind.CHEER, at + "|" + ask, ask.equals(CHEER_FLOWERS) ? CHEER_FLOWERS_NEED : 1, 22, 7));
+            out.add(new EmpireJob(EmpireJob.Kind.CHEER, at + "|" + ask, ask.equals(CHEER_FLOWERS) ? CHEER_FLOWERS_NEED : 1, 1_100, 7));
         }
         // Round: three posts, theirs first, then others, with a spice none of them grows.
         List<String> stops = new ArrayList<>(posts);
@@ -429,7 +429,7 @@ public final class JobDeeds {
             List<String> three = stops.subList(0, 3);
             Spice.byId(java.util.Arrays.stream(Spice.values()).filter(s -> s != Spice.DUSTROOT && three.stream().noneMatch(x -> Spice.ofPlanet(x).filter(s::equals).isPresent()))
                             .min(Comparator.comparingInt(s -> Math.floorMod((giver + s.id).hashCode(), 97))).map(s -> s.id).orElse(""))
-                    .ifPresent(s -> out.add(new EmpireJob(EmpireJob.Kind.ROUND, s.id + "|" + String.join("|", three), 3, 48, 6)));
+                    .ifPresent(s -> out.add(new EmpireJob(EmpireJob.Kind.ROUND, s.id + "|" + String.join("|", three), 3, 2_400, 6)));
         }
     }
 

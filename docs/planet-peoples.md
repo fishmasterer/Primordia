@@ -275,7 +275,7 @@ caught up. No number depends on how many players are there. `planetPeoples` off 
 ## Monoliths
 
 A Monolith (`Monoliths`, `MonolithBlock`, rules in `UpliftRules`) carries a planet's people to space, and makes them the
-allies of the town that set it down. Scholar and Builder empires sell one at their yard for 240 credits, from the town's
+allies of the town that set it down. Scholar and Builder empires sell one at their yard for 12,000 credits, from the town's
 fund or the buyer's purse.
 
 **Setting one down.** On foot, use it on the ground within 48 blocks of a camp's fire or a city's wall. In a ship's seat,
@@ -329,7 +329,7 @@ A people that finishes its launch tower, by itself or by a Monolith, founds a yo
 | A tribe or civilisation reaches space within minutes | 13 dawns from a camp, 7 from a city, built in front of you | There is something to come back and see |
 | The new empire is your ally | The ally of the town, neutral to the others | More than one town plays |
 | It always works | The same, once it stands | It can be taken up or, in a war, destroyed |
-| Sold by some empires | Scholars and Builders, 240 credits | none to speak of |
+| Sold by some empires | Scholars and Builders, 12,000 credits | none to speak of |
 
 ## Dealing with a city
 
@@ -394,7 +394,7 @@ reach space, by themselves or by a Monolith, `YoungEmpires.found` makes the youn
 **Force.** A member of a town who may plant a War Banner plants one within 64 blocks of a gate to begin an assault. The
 attackers work that gate (four minutes on foot for a City, two for a Town, as a siege's gate) while the ballistae and the
 guards answer; through it, they hold the square with no guard in it (`SiegeRules.meterTick`). Taken, the city is never the
-town's: it pays the town's fund 5 credits and a fifth of its wealth a day that a member is online, for ten days, then is free
+town's: it pays the town's fund 250 credits and 10 for each point of its wealth a day that a member is online, for ten days, then is free
 and remembers it was taken. The assault ends if its banner falls or no attacker is near for a minute, and does not outlast
 a restart. Refused, with the reason said: a city not yet built, a city already paying tribute (to any team, even one with
 nobody online, so a second team waits until those ten days are paid), a city another team is Liked

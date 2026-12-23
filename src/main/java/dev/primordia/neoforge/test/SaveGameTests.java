@@ -525,6 +525,56 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    private static CompoundTag tag(String snbt) {
+        try {
+            return net.minecraft.nbt.TagParser.parseTag(snbt);
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            throw new IllegalArgumentException(snbt, e);
+        }
+    }
+
+    /** money v1 -> v2: every purse, fund and logged move is 50 times as much, once; emeralds are still emeralds. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldMoneyIsWorthFiftyTimesAsMuchOnce(GameTestHelper helper) {
+        UUID ann = new UUID(1, 2), rich = new UUID(1, 3), town = new UUID(1, 4);
+        CompoundTag v1 = tag("{DataVersion:1,Purses:{\"" + ann + "\":29,\"" + rich + "\":900000000},Funds:{\"" + town + "\":{Balance:160,Log:["
+                + "{Day:3L,Who:\"\",Amount:240,Reason:\"route\",To:\"\"},{Day:4L,Who:\"Ann\",Amount:-80,Reason:\"strike\",To:\"\"}]}},"
+                + "Changed:{\"" + ann + "\":{Day:4L,Emeralds:12}},Told:[\"" + ann + "\"]}");
+        var reg = helper.getLevel().registryAccess();
+        var data = dev.primordia.neoforge.money.MoneyData.FACTORY.deserializer().apply(v1.copy(), reg);
+        var bank = data.get();
+        helper.assertTrue(bank.purse(ann).balance() == 1_450 && bank.purse(rich).balance() == dev.primordia.core.money.Purse.MAX, "Purses: " + bank.purses());
+        helper.assertTrue(bank.fund(town).balance() == 8_000 && bank.fund(town).log().stream().map(dev.primordia.core.money.TownFund.Move::amount).toList().equals(java.util.List.of(12_000, -4_000)),
+                "The fund, and its list still adds up to it: " + bank.fund(town));
+        helper.assertTrue(bank.changed().get(ann).emeralds() == 12 && bank.told().contains(ann), "Emeralds changed today are a count, not money");
+        CompoundTag saved = data.save(new CompoundTag(), reg);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.MONEY.current(), "Saved as the new format");
+        helper.assertTrue(dev.primordia.neoforge.money.MoneyData.FACTORY.deserializer().apply(saved, reg).get().equals(bank), "Loaded again, nothing is raised twice");
+        helper.succeed();
+    }
+
+    /** realms v8 -> v9: the sums empires had already named are 50 times as much, once, and nothing beside them moves. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldSumsEmpiresNamedAreWorthFiftyTimesAsMuchOnce(GameTestHelper helper) {
+        String pair = new UUID(1, 4) + "|primordia:lumen";
+        CompoundTag v8 = tag("{DataVersion:8,Boards:{\"" + pair + "\":{Serial:3,Done:1,Open:[{Kind:\"corsairs\",Target:\"near\",Need:3,Base:0,Done:1,Pay:24,Standing:6,Text:\"\"}]}},"
+                + "Marks:{\"tribute|" + pair + "\":3L,\"tribute_sum|" + pair + "\":80L,\"purse|" + pair + "\":11L,\"purse_sum|" + pair + "\":30L,\"purse_left|" + pair + "\":7L},"
+                + "Calls:{\"" + new UUID(1, 2) + "\":[{Empire:\"a\",Kind:\"sue\",Day:5L,Arg:\"40|primordia:hush\",Delta:0},{Empire:\"b\",Kind:\"demand\",Day:5L,Arg:\"80\",Delta:0},"
+                + "{Empire:\"c\",Kind:\"purse\",Day:5L,Arg:\"30\",Delta:0},{Empire:\"d\",Kind:\"gift\",Day:5L,Arg:\"12\",Delta:0}]},"
+                + "Means:{\"primordia:lumen\":{Quirk:\"none\",Arms:2,SueSum:300,SueChance:0.2d}}}");
+        CompoundTag up = Versioned.upgrade(v8, SaveFormats.REALMS);
+        CompoundTag job = up.getCompound("Boards").getCompound(pair).getList("Open", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0), marks = up.getCompound("Marks");
+        helper.assertTrue(job.getInt("Pay") == 1_200 && job.getInt("Need") == 3 && job.getInt("Done") == 1 && job.getInt("Standing") == 6, "The job: " + job);
+        helper.assertTrue(marks.getLong("tribute_sum|" + pair) == 4_000 && marks.getLong("purse_sum|" + pair) == 1_500 && marks.getLong("tribute|" + pair) == 3
+                && marks.getLong("purse|" + pair) == 11 && marks.getLong("purse_left|" + pair) == 7, "Sums and not days: " + marks);
+        var args = up.getCompound("Calls").getList(new UUID(1, 2).toString(), net.minecraft.nbt.Tag.TAG_COMPOUND).stream().map(t -> ((CompoundTag) t).getString("Arg")).toList();
+        helper.assertTrue(args.equals(java.util.List.of("2000|primordia:hush", "4000", "1500", "12")), "Calls: " + args);
+        helper.assertTrue(up.getCompound("Means").getCompound("primordia:lumen").getInt("SueSum") == 15_000, "What it sues with");
+        Versioned.stamp(up, SaveFormats.REALMS);
+        helper.assertTrue(Versioned.upgrade(up.copy(), SaveFormats.REALMS).equals(up), "Once saved, nothing is raised twice");
+        helper.succeed();
+    }
+
     /** v1 -> v2: the creature-stage gatherer job is renamed hauler; other jobs and creatures without one are untouched. */
     @GameTest(template = "floor", batch = "save")
     public static void creatureGathererBecomesHauler(GameTestHelper helper) {

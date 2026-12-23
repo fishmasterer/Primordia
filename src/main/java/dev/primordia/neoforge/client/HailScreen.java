@@ -1098,7 +1098,7 @@ public class HailScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, spiceName(r.spice), 94), x + 14, y + 2, r.held > 0 ? T.text() : T.muted(), false);
             g.drawString(font, near ? String.valueOf(r.held) : "—", x + 112, y + 2, r.held >= SpiceRules.LOT ? T.text() : T.muted(), false);
             int col = r.spice.id.equals(own) ? WARN : r.spice.id.equals(craved) ? GOOD : T.text();
-            g.drawString(font, r.pays == 0 ? "—" : r.pays + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
+            g.drawString(font, r.pays == 0 ? "—" : Tidepool.number(r.pays) + (r.glut > 0 ? " ↓" : ""), x + 140, y + 2, r.pays == 0 ? T.muted() : col, false);
             y += ROW;
         }
         g.drawString(font, Tidepool.fit(font, Tidepool.tr(!near ? "voyage.envoy.bring_ship" : data.getBoolean("Trades") ? "voyage.envoy.legend" : "voyage.talk.no_trade"), w), x, y + 1, near ? T.muted() : WARN, false);
