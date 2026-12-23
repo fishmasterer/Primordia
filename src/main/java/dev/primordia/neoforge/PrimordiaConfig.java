@@ -128,7 +128,8 @@ public final class PrimordiaConfig {
                 .define("relaxedFights", false);
         b.push("wildEvents");
         WILD_EVENTS = b.comment("Things that happen in the wild: set pieces near Creature-stage (and some Tribe-stage) players, with a",
-                "warning first. They belong to a place: everyone near sees the same one, and they never come to claimed land.").define("wildEvents", true);
+                "warning first. They belong to a place: everyone near sees the same one, and they never come to claimed land.",
+                "Tribe raids and night prowlers keep their own switches below and are not turned off by this one.").define("wildEvents", true);
         WILD_EVENT_NIGHT_LURKER = b.comment("The Night Lurker: a big hunter that comes out of the dark away from Nests. Light and fire hold it off.")
                 .define("nightLurker", true);
         WILD_EVENT_TIDEMAW = b.comment("The Tidemaw: a huge swimmer that lunges at the shore from deep water three times, then sinks.")

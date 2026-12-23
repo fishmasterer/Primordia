@@ -218,11 +218,18 @@ public final class WildEventGameTests {
             helper.assertTrue(pack.size() >= 2 && pack.size() <= 4, "Two to four hunters come: " + pack.size());
             boolean fromOne = pack.stream().anyMatch(c -> c.distanceToSqr(one.getCenter()) < 9), fromTwo = pack.stream().anyMatch(c -> c.distanceToSqr(two.getCenter()) < 9);
             helper.assertTrue(fromOne && fromTwo, "They come from both sides: " + pack.stream().map(c -> helper.relativePos(c.blockPosition()).toShortString()).toList());
-            helper.assertTrue(pack.stream().allMatch(c -> c.getTarget() == p), "They are all after the player");
             helper.assertTrue(pack.stream().map(c -> dev.primordia.neoforge.social.Social.species(c)).distinct().count() == 1, "One species, one pack");
+        });
+        // Their own minds may glance elsewhere for a tick; the event turns them back to the player within half a second.
+        boolean[] allAfter = {false};
+        helper.onEachTick(() -> {
+            var pack = List.copyOf(WildEventDirector.ForTests.attackPack(live));
+            if (allAfter[0] || helper.getTick() < 4 || pack.isEmpty() || !pack.stream().allMatch(c -> c.getTarget() == p)) return;
+            allAfter[0] = true;
             for (CreatureEntity c : pack) c.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
         });
         helper.succeedWhen(() -> {
+            helper.assertTrue(allAfter[0], "They are all after the player");
             helper.assertTrue(WildEventDirector.ForTests.attackBeaten(live) && !WildEventDirector.ForTests.running(live), "The pack is beaten");
             helper.assertTrue(Evolution.get(p).dna() >= dna + dev.primordia.core.wild.events.EventCreatureRules.ATTACK_DNA, "The one who fought it is paid");
         });
@@ -291,5 +298,24 @@ public final class WildEventGameTests {
             p.setHealth(p.getMaxHealth());
             helper.succeed();
         });
+    }
+
+    /** A Visitors' catch whose body no longer reads is dropped alone: the days, the running events and the shards stay. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 20)
+    public static void anUnreadableCatchDropsAloneFromTheLedger(GameTestHelper helper) {
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        var ledger = dev.primordia.core.wild.events.EventLedger.EMPTY
+                .happened(dev.primordia.core.wild.events.WildEvents.area(0, 0), WildEventKind.STARFALL, 3)
+                .withShard(new dev.primordia.core.wild.events.EventLedger.Shard("minecraft:overworld", 1, 2, 3, 40))
+                .withTaken(new dev.primordia.core.wild.events.EventLedger.Taken("sp", "Kin", body, 2, "minecraft:overworld", 5, 6));
+        CompoundTag saved = (CompoundTag) WildEventData.write(ledger);
+        CompoundTag bad = new CompoundTag();
+        bad.putString("Species", "gone");
+        bad.putString("Body", "not a body");
+        ((net.minecraft.nbt.ListTag) saved.get("Taken")).add(bad);
+        var back = WildEventData.read(saved);
+        helper.assertTrue(back.taken().size() == 1 && back.taken().get(0).species().equals("sp"), "Only the unreadable catch is dropped: " + back.taken().size());
+        helper.assertTrue(back.lastDay().equals(ledger.lastDay()) && back.shards().equals(ledger.shards()), "The days and shards stay");
+        helper.succeed();
     }
 }

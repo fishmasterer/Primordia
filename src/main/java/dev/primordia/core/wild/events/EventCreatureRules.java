@@ -203,6 +203,18 @@ public final class EventCreatureRules {
         return Math.max(2, Math.min(4, n));
     }
 
+    /** Only players this close to the one they hunt make the hunters more: the rest of the area isn't in this fight. */
+    public static final double ATTACK_GROUP = 16;
+
+    /**
+     * Each hunter's Might: 0.6 of the weaker of the hunted player and the median of the huntable players near them, so
+     * a new player whose strong friends stand nearby is never sent hunters built for the friends.
+     */
+    public static double attackMight(double preyMight, java.util.List<Double> nearMights) {
+        double median = nearMights.isEmpty() ? preyMight : lurkerMight(nearMights, 1);
+        return Math.max(1, Math.min(Math.max(1, preyMight), median)) * ATTACK_MIGHT_SHARE;
+    }
+
     /** How many of a pack of {@code n} come from the first side; the rest come from the other. */
     public static int firstSide(int n) {
         return (n + 1) / 2;

@@ -202,7 +202,9 @@ public final class WildEventDirector {
     // ---- settings -------------------------------------------------------------------------------------------------
 
     public static boolean enabled(WildEventKind kind) {
-        if (!PrimordiaConfig.get(PrimordiaConfig.WILD_EVENTS)) return false;
+        // The master switch is for the new set pieces: a server that turned them off did not ask to lose tribe raids
+        // and prowlers, which only moved here; their own switches (and raids) still govern them.
+        if (kind.driver() != WildEventKind.Driver.TRIBE && !PrimordiaConfig.get(PrimordiaConfig.WILD_EVENTS)) return false;
         return PrimordiaConfig.get(switch (kind) {
             case NIGHT_LURKER -> PrimordiaConfig.WILD_EVENT_NIGHT_LURKER;
             case TIDEMAW -> PrimordiaConfig.WILD_EVENT_TIDEMAW;

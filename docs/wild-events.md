@@ -42,7 +42,7 @@ Save: `primordia_wild_events` (`WildEventData`, format `WILD_EVENTS`).
 | The Visitors | Any time, under the sky, Creature and Tribe | A ship comes for the nearest grown wild creature (never a pack, Nest, tribe or player creature, an alpha or a boss), beams it for five seconds and lifts it. Strike the ship and they let go | +5 standing with the species, once a day, for driving them off |
 
 | Rain storm | Any time, Creature stage | Wind and far thunder first. Where the server lets it (`wildEventsWeather`) it brings the rain for its length and clears only that rain after; otherwise it waits for real rain and runs on top of it. Herds under the sky in the area make for cover, the young huddle to a grown one, and thunder rolls now and then | None: a sight |
-| Creature attack (hungry hunters) | Under the sky, at least 48 blocks from any Nest, Creature stage | Howls from two sides; then two to four hunters of the area's own meat-eater (two, a third on half the rolls, a fourth when more than one player may be hunted) come in a pincer, half from each side, for that player. Each has 0.6 of the median Might of the players it may hunt. They give up once the player is 48 blocks off or in claimed land. Not a Nest raid: it comes to the player | 20 DNA to everyone who fought, once all of them are down |
+| Creature attack (hungry hunters) | Under the sky, at least 48 blocks from any Nest, Creature stage | Howls from two sides; then two to four hunters of the area's own meat-eater (two, a third on half the rolls, a fourth when another huntable player stands within 16 blocks) come in a pincer, half from each side, for that player. Each has 0.6 of the Might of the weaker of that player and the median of the huntable players within 16 blocks of them, and only those players add to the count. They give up once the player is 48 blocks off or in claimed land. Not a Nest raid: it comes to the player | 20 DNA to everyone who fought, once all of them are down |
 | Summoned help | A Creature-stage player brought under a third of their health by a foe | Up to three of the Allied species with most grown members within 64 blocks come and fight beside them for a minute, as when Called. Once a game day for each player; with no Allied herd near, nothing happens and the day's help is kept | |
 | Tribe food raid | Night, a tribe's chief at home | `RivalRaids`' nightly roll, now on the director's clock and switch; the file's `chance` is its nightly chance (0.1, scaled by the rival's personality). Behaviour unchanged | as before |
 | Night prowlers | Nightfall, at a camp | `NightProwlers`' nightfall roll, on the director's switch; the file's `chance` is its 60 in 100. Behaviour unchanged | as before |
@@ -61,7 +61,8 @@ Starfall they look for cover within 12 blocks, the young huddling up to a grown 
 
 ## Settings
 
-`wildEvents` in the server config turns them all off, the tribe's two nights included; `nightLurker`, `tidemaw`,
+`wildEvents` in the server config turns them all off except the tribe's two nights, which only moved here and keep
+their own switches; `nightLurker`, `tidemaw`,
 `starfall`, `visitors`, `rainStorm`, `creatureAttack`, `summonHelp`, `tribeRaid` and `nightProwlers` turn one off each.
 `wildEventsWeather` (`AUTO`, `ON`, `OFF`) says whether a rain storm may start the rain itself; weather is the whole
 world's, so `AUTO` allows it in single player and not on a dedicated server. Data packs can override any event file

@@ -86,14 +86,15 @@ final class CreatureAttackScene implements Scene {
     @Override
     public boolean begin(WildEventDirector.Live live) {
         ServerLevel level = live.level;
-        List<ServerPlayer> huntable = new ArrayList<>();
-        for (ServerPlayer p : live.audience()) if (live.mayHunt(p)) huntable.add(p);
         ServerPlayer target = level.getServer().getPlayerList().getPlayer(prey);
         if (target == null || !live.mayHunt(target)) return false;
-        int n = EventCreatureRules.attackPack(huntable.size(), level.random.nextDouble());
+        // Sized to the one they hunt and the huntable players by them, never to the rest of the area.
         List<Double> mights = new ArrayList<>();
-        for (ServerPlayer p : huntable) mights.add(Mights.of(p));
-        double might = EventCreatureRules.lurkerMight(mights, EventCreatureRules.ATTACK_MIGHT_SHARE);
+        double group = EventCreatureRules.ATTACK_GROUP;
+        for (ServerPlayer p : live.audience())
+            if (live.mayHunt(p) && p.level() == level && p.distanceToSqr(target) <= group * group) mights.add(Mights.of(p));
+        int n = EventCreatureRules.attackPack(mights.size(), level.random.nextDouble());
+        double might = EventCreatureRules.attackMight(Mights.of(target), mights);
         // One species for the pack: the area's own meat-eater.
         var body = WildSpawns.designForEvent(level, sides[0], "runner", "creature_attack|" + WildEvents.key(live.area), false);
         int first = EventCreatureRules.firstSide(n);

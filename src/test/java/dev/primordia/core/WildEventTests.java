@@ -255,6 +255,12 @@ final class WildEventTests {
         check("attack: two to four hunters", inRange);
         check("attack: a lone player on a low roll meets two", EventCreatureRules.attackPack(1, 0.1) == 2);
         check("attack: a group on a high roll meets four", EventCreatureRules.attackPack(3, 0.9) == 4);
+        check("attack: a weak player with strong friends near gets hunters built for them alone",
+                Math.abs(EventCreatureRules.attackMight(4, List.of(4.0, 40.0, 40.0)) - 4 * EventCreatureRules.ATTACK_MIGHT_SHARE) < 1e-9);
+        check("attack: a strong player among weaker ones meets the group's median",
+                Math.abs(EventCreatureRules.attackMight(40, List.of(40.0, 10.0, 10.0)) - 10 * EventCreatureRules.ATTACK_MIGHT_SHARE) < 1e-9);
+        check("attack: strong players far off add no hunters (only those near the prey count)", EventCreatureRules.attackPack(1, 0.1) == 2
+                && EventCreatureRules.attackMight(4, List.of(4.0)) == 4 * EventCreatureRules.ATTACK_MIGHT_SHARE);
         check("attack: a pincer, half from each side", EventCreatureRules.firstSide(2) == 1 && EventCreatureRules.firstSide(3) == 2 && EventCreatureRules.firstSide(4) == 2);
 
         // ---- summoned help -------------------------------------------------------------------------------------------

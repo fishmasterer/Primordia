@@ -110,6 +110,7 @@ final class TidemawScene implements Scene {
 
     /** Whether {@code p} swims out at sea: no shore within 24 blocks on sixteen bearings, and deep water under them. */
     static boolean offshore(ServerLevel level, ServerPlayer p) {
+        if (p.isPassenger()) return false; // in a boat, not swimming
         BlockPos top = waterTop(level, p.blockPosition());
         if (top == null) return false;
         int nearest = -1;
@@ -345,7 +346,7 @@ final class TidemawScene implements Scene {
         LivingEntity best = null;
         double bestD = 32 * 32;
         for (ServerPlayer p : live.audience()) {
-            if (!live.mayHunt(p)) continue;
+            if (!live.mayHunt(p) || p.isPassenger()) continue;
             double d = p.distanceToSqr(Vec3.atCenterOf(rest));
             if (d > bestD) continue;
             BlockPos top = waterTop(level, p.blockPosition());

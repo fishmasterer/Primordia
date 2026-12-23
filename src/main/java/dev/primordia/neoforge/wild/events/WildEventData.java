@@ -63,6 +63,15 @@ public final class WildEventData extends WorldStore<EventLedger> {
         return new EventLedger(days, byArea, shards, taken);
     }));
 
+    /** Reads a saved ledger (for the save tests): an entry it can't read is dropped, never the whole ledger. */
+    public static EventLedger read(net.minecraft.nbt.Tag tag) {
+        return CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag).getOrThrow();
+    }
+
+    public static net.minecraft.nbt.Tag write(EventLedger l) {
+        return CODEC.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, l).getOrThrow();
+    }
+
     public static final Kind<EventLedger, WildEventData> KIND_OF = WorldStore.kind(NAME, SaveFormats.WILD_EVENTS, CODEC, () -> EventLedger.EMPTY, WildEventData::new);
     public static final Factory<WildEventData> FACTORY = KIND_OF.factory();
 
