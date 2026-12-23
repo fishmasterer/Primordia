@@ -234,7 +234,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Locked world | A generated planet whose sun stands still over it: always dusk, always night or never dark | tidally locked |
 | Giant's moon | A generated planet that circles a giant, which fills part of its sky | gas giant moon |
 | Ring (of a planet) | A band round a generated planet: an arch across its sky, edge-on at the map's middle. Not the old name of a drive level, nor a fighting ring | halo |
-| Double star | A star with two suns; its planets see a second, smaller sun trail the first | binary |
+| Double star | A star with two suns, one of six pairs of blue giant, yellow sun and red dwarf; its planets see the second trail the first. On screen, "Twin stars" | binary |
 | Storm cell | A drifting circle 150 to 300 blocks across where a planet's weather falls; clear outside it | weather zone, storm front |
 | Aurora | Green curtains low in a cold planet's night sky; looks only | northern lights |
 | Find | Something left on a generated planet for players to come upon: standing stones, a crashed ship, an observatory and fifteen more. One to three on a planet; a scan from orbit counts them as **signals**. Each player takes their own **share** of its chest. Code calls them sites | site, ruin, point of interest |

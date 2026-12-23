@@ -117,7 +117,7 @@ public final class PlanetCharacterTests {
         Set<Spin> spins = new HashSet<>();
         for (int s = 0; s < stars.size(); s++) for (PlanetRecipe r : rolled.get(s)) {
             var day = r.character().day();
-            if (stars.get(s).kind() == Star.Kind.RED) {
+            if (StarPairs.lightOf(stars.get(s)) == Star.Kind.RED) { // a red star, or a double red dwarf
                 red++;
                 if (day.locked()) {
                     locked++;
@@ -129,7 +129,7 @@ public final class PlanetCharacterTests {
                 lengths.add(day.length());
             }
         }
-        check("only red stars' planets are locked", others);
+        check("only red-lit stars' planets are locked", others);
         check("about half a red star's planets are locked (" + locked + " of " + red + ")", red == 0 || Math.abs(locked - red / 2.0) <= red / 4.0 + 1);
         check("locked worlds stand at dusk, at night or at noon: " + spins, locked == 0 || spins.size() >= 2);
         check("a locked world keeps the home day's length", lockedLength);
@@ -346,6 +346,17 @@ public final class PlanetCharacterTests {
             PlanetCharacter locked = fresh.character().withDay(new PlanetCharacter.Day(PlanetCharacter.Day.HOME, spin));
             check("a kept planet is never given a sun standing at " + spin, PlanetCharacters.upgrade(saved, locked).day().equals(PlanetCharacter.Day.HOME_DAY));
         }
+        // A made planet under a double red dwarf, saved before the lock reached such stars: whatever its star deals it
+        // now, its kept recipe's day stands, and an upgrade never gives it a standing sun.
+        int rr = 0;
+        while (StarPairs.of(rr, 3, 4).primary() != Star.Kind.RED) rr++;
+        Star reds = new Star(rr, 3, 4, "Reds", Star.Kind.BINARY, Star.Role.NONE, -1, List.of(), 0, -1);
+        int lockedAt = 0;
+        while (!PlanetCharacters.day(reds, lockedAt).locked()) lockedAt++;
+        PlanetRecipe made = fresh.withCharacter(fresh.character().withDay(new PlanetCharacter.Day(30_000, Spin.TURNING)));
+        PlanetCharacter dealtNow = fresh.character().withDay(PlanetCharacters.day(reds, lockedAt));
+        check("a made planet keeps its turning day under a double red dwarf", made.character().day().equals(new PlanetCharacter.Day(30_000, Spin.TURNING))
+                && dealtNow.day().locked() && !PlanetCharacters.upgrade(saved, dealtNow).day().locked());
         PlanetCharacter longDay = fresh.character().withDay(new PlanetCharacter.Day(48_000, Spin.TURNING));
         check("but keeps a dealt length", PlanetCharacters.upgrade(saved, longDay).day().length() == 48_000);
         PlanetRecipe deadSaved = strip(fresh).withLife(PlanetRecipe.Life.NONE);

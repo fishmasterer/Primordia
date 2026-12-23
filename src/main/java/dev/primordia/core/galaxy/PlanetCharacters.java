@@ -99,9 +99,12 @@ public final class PlanetCharacters {
 
     // ---- dealt before life -------------------------------------------------------------------------------------
 
-    /** A planet's day. Half a red star's planets are locked, its sun standing at dusk or behind it for good. */
+    /**
+     * A planet's day. Half a red star's planets are locked, its sun standing at dusk or behind it for good; so are half
+     * of a double red dwarf's.
+     */
     public static Day day(Star star, int index) {
-        if (star.kind() == Star.Kind.RED && card(star, index, LOCK, 2) == 0)
+        if (StarPairs.lightOf(star) == Star.Kind.RED && card(star, index, LOCK, 2) == 0)
             return new Day(Day.HOME, LOCKED.get(card(star, index, SPIN, LOCKED.size(), 2)));
         return new Day(DAYS.get(card(star, index, DAY, DAYS.size())), Spin.TURNING);
     }
