@@ -1,6 +1,7 @@
 package dev.primordia.core.voyage;
 
 import dev.primordia.core.voyage.ship.Land;
+import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -65,10 +66,30 @@ public final class ShipMesh {
         return b.moves() != Moves.STILL && b.moves() != Moves.GUN && b.anims().stream().anyMatch(a -> a.on() == ShipAnim.On.GEAR || a.on() == ShipAnim.On.RAMP);
     }
 
-    /** A box, in pixels (a module's file has it in sixteenths of its cell). */
-    public record Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, Moves moves, List<ShipAnim.Anim> anims) {
+    /**
+     * A box, in pixels (a module's file has it in sixteenths of its cell).
+     *
+     * @param metal what a ship's module is made of, or null for what isn't one: its plates and trim are painted plain on the
+     *              texture and take their colour as they are drawn, from this or from the ship's coat
+     */
+    public record Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, Moves moves, List<ShipAnim.Anim> anims, Maker.Skin metal) {
         public Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat) {
-            this(x0, y0, z0, x1, y1, z1, mat, Moves.STILL, List.of());
+            this(x0, y0, z0, x1, y1, z1, mat, Moves.STILL, List.of(), null);
+        }
+
+        public Box(float x0, float y0, float z0, float x1, float y1, float z1, Mat mat, Moves moves, List<ShipAnim.Anim> anims) {
+            this(x0, y0, z0, x1, y1, z1, mat, moves, anims, null);
+        }
+
+        /** The same box made of this. */
+        public Box of(Maker.Skin metal) {
+            return new Box(x0, y0, z0, x1, y1, z1, mat, moves, anims, metal);
+        }
+
+        /** The colour it is drawn in, of its own or in a coat; a coat below nought is none. */
+        public int tone(int coat) {
+            if (coat >= 0 || metal == null) return coat < 0 ? 0xFFFFFF : coat;
+            return mat == Mat.HULL ? metal.hull() : mat == Mat.TRIM ? metal.trim() : 0xFFFFFF;
         }
 
         /** Whether it is always where it stands still, and there. */
@@ -87,7 +108,7 @@ public final class ShipMesh {
         }
 
         private Box scaled(float k, float up) {
-            return new Box(x0 * k, y0 * up, z0 * k, x1 * k, y1 * up, z1 * k, mat, moves, anims.stream().map(a -> a.scaled(k, up)).toList());
+            return new Box(x0 * k, y0 * up, z0 * k, x1 * k, y1 * up, z1 * k, mat, moves, anims.stream().map(a -> a.scaled(k, up)).toList(), metal);
         }
     }
 
@@ -507,7 +528,7 @@ public final class ShipMesh {
             best = n;
         }
         // Only where that is most of a wall: a wing's root has its own dark neck.
-        return most < ShipLayout.side(a) * ShipLayout.side(b) / 4f ? null : new Box(best[0], best[1], best[2], best[3], best[4], best[5], Mat.HULL);
+        return most < ShipLayout.side(a) * ShipLayout.side(b) / 4f ? null : new Box(best[0], best[1], best[2], best[3], best[4], best[5], Mat.HULL).of(ModuleSkin.metal(p.id()));
     }
 
     /** Whether two placed modules touch, on their own or by a neck between them. */
@@ -829,7 +850,7 @@ public final class ShipMesh {
                 double[] lo = s.x != 0 ? frame.at(wx + o0, y + b[2], z + b[0]) : frame.at(x + b[0], y + b[2], wz + o0);
                 double[] hi = s.x != 0 ? frame.at(wx + o1, y + b[3], z + b[1]) : frame.at(x + b[1], y + b[3], wz + o1);
                 out.addAll(neck(new Box((float) lo[0] * 16, (float) lo[1] * 16, (float) lo[2] * 16, (float) hi[0] * 16, (float) hi[1] * 16, (float) hi[2] * 16,
-                        some == plates ? Mat.HULL : Mat.TRIM), skin.plate(some == stripes)));
+                        some == plates ? Mat.HULL : Mat.TRIM).of(ModuleSkin.metal(null)), skin.plate(some == stripes)));
             }
         }
         return List.copyOf(out);

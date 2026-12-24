@@ -430,7 +430,15 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 
 Every part is drawn by hand, whole and in metres (`metres.py`: a cell is 8 m wide and long and 3.5 m high), to the outline, size and
 joining sides of the part it answers to, so that a ship people know can be laid out the same way. One shape serves a series: its
-marks differ in their numbers and in a small tally on the back. `whole_part` in `make.py` says where each is:
+marks differ in their numbers and in a small tally on the back.
+
+`blocks.py` then rebuilds every drawing from whole cubes on one grid (it needs numpy), so that the ships look like Minecraft: a
+slope is a flight of stairs, and nothing is thinner than a few pixels. A cell is 64 pixels wide and long and 32 high, sixteen to
+a block. What stands still is built from cubes of 4 pixels; guns, gear, shields and what moves from cubes of 2. A thin plate
+that lies on a hull becomes the colour of the cubes under it. `ModuleSkin` paints the parts as walls of blocks, whose edges meet
+from part to part. A coat of paint is the colour a part gets, whatever its maker's own is; without one it keeps its maker's.
+
+`whole_part` in `make.py` says where each is:
 
 | File | What |
 |---|---|

@@ -12,6 +12,7 @@ and hull shapes. The shapes are in files of their own (whole_part says which), e
 import csv, json, os, re, sys
 
 import arms
+import blocks
 import cabs_and_rooms
 import drives
 import engines
@@ -210,6 +211,7 @@ INSIDE = {**dict.fromkeys(('Kestrel cockpit', 'Kestrel bridge', 'Long tongue bay
           **dict.fromkeys(('Puffin cockpit', 'Puffin bridge', 'Velvet bay door', 'Crossing collar', 'Crossing hatch'), 'parlour'),
           **dict.fromkeys(('Mantis cockpit', 'Mantis bridge', 'Broad step bay door', 'Reach collar'), 'lantern'),
           **dict.fromkeys(('Finch cockpit', 'Finch bridge', 'Mantis command bridge', 'Foreman bay door', 'Anvil collar'), 'works')}
+CARRIED = ('hardpoint', 'fitting', 'gear', 'shield')  # small: built from finer cubes
 SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
 
 
@@ -275,7 +277,7 @@ def parts():
             if inside: d['inside'] = inside
             if insides.fit(id_): d['fit'] = insides.fit(id_)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
-            d.update(whole.json())
+            d.update(blocks.rebuild(whole.json(), kind in CARRIED))
             out.append((id_, d))
     return out
 

@@ -25,9 +25,11 @@ public final class ModuleSkin {
     public final int version, height;
     /** The faces that what joins two modules is cut from: no module's id has a space in it. */
     private static final String NECK = " neck", PLATES = " plates", STRIPE = " stripe";
-    /** A neck of plates is cut from this far into its patch, clear of the dark rim. */
-    private static final int RIM = 4;
     private final Map<String, List<Face>> faces = new LinkedHashMap<>();
+    /** What is painted, and where. */
+    private final List<Sheet> sheets = new ArrayList<>();
+
+    private record Sheet(Look look, int u, int v, int w, int h) {}
 
     private ModuleSkin(int version) {
         this.version = version;
@@ -35,13 +37,13 @@ public final class ModuleSkin {
         Map<String, Integer> starts = new LinkedHashMap<>();
         for (var known : List.of(Modules.all(), VehicleParts.looks())) known.forEach((id, v) -> {
             starts.put(Modules.shortId(id), all.size());
-            for (Box b : boxes(id)) all.add(known == Modules.all() ? b.inCell() : b.scaled());
+            for (Box b : boxes(id)) all.add(known == Modules.all() ? b.inCell().of(metal(id)) : b.scaled());
         });
-        int neck = all.size();
+        int neck = all.size(), ships = Modules.all().keySet().stream().mapToInt(id -> boxes(id).size()).sum();
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).inCell());
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.HULL).inCell());
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.TRIM).inCell());
-        List<Face> laid = shared(ShipMesh.layout(all), starts);
+        List<Face> laid = shared(ShipMesh.layout(all), starts, ships, sheets);
         faces.put(NECK, List.copyOf(laid.subList(neck * 6, neck * 6 + 6)));
         faces.put(PLATES, List.copyOf(laid.subList(neck * 6 + 6, neck * 6 + 12)));
         faces.put(STRIPE, List.copyOf(laid.subList(neck * 6 + 12, neck * 6 + 18)));
@@ -49,43 +51,87 @@ public final class ModuleSkin {
         height = (laid.stream().mapToInt(f -> f.v() + f.h()).max().orElse(1) + 63) / 64 * 64;
     }
 
-    /** What decides how a face is painted: two that agree in all of it are painted once and share the spot. */
-    private record Look(Maker.Skin skin, Mat mat, int w, int h, char side) {}
+    /**
+     * What decides how a face is painted: two that agree in all of it are painted once and share the spot. The faces of a ship's
+     * modules have no size here: they are cut from one sheet of blocks for each material, a pixel a texel, so that the blocks'
+     * edges meet from face to face and from cell to cell as they do in a wall.
+     */
+    private record Look(Maker.Skin skin, Mat mat, int w, int h, char side) {
+        boolean blocks() { return w == 0; }
+    }
+
+    /** Whether it takes a coat, so that a ship's own blocks of it are painted white and coloured as they are drawn. */
+    private static boolean worn(Mat m) {
+        return m == Mat.HULL || m == Mat.TRIM;
+    }
+
+    /** The blocks' pattern starts again after this many pixels: a cell, four blocks. */
+    private static final int AGAIN = ShipLayout.WIDE;
+
+    /** Where on its sheet of blocks a face starts, by where its box is in its cell. */
+    private static int[] start(Face f) {
+        float[] c = f.corners()[0];
+        float along = switch (f.side()) {
+            case 'n' -> -c[0];
+            case 'e' -> -c[2];
+            case 'w' -> c[2];
+            default -> c[0];
+        }, down = f.side() == 'u' ? c[2] : f.side() == 'd' ? -c[2] : -c[1];
+        return new int[]{Math.floorMod(Math.round(along), AGAIN), Math.floorMod(Math.round(down), AGAIN)};
+    }
 
     /**
      * The same faces with a new place each, one for every {@link Look}, the highest first so that rows fill well. With hundreds
      * of modules a spot for every face would need a texture no graphics card takes.
      */
-    private static List<Face> shared(List<Face> all, Map<String, Integer> starts) {
+    private static List<Face> shared(List<Face> all, Map<String, Integer> starts, int ships, List<Sheet> sheets) {
         List<Look> looks = new ArrayList<>();
         java.util.TreeMap<Integer, String> at = new java.util.TreeMap<>();
         starts.forEach((id, n) -> at.put(n, id));
         int own = starts.entrySet().stream().mapToInt(e -> e.getValue() + boxes(e.getKey()).size()).max().orElse(0);
+        Map<Look, int[]> sizes = new LinkedHashMap<>();
         for (int i = 0; i < all.size(); i++) {
             Face f = all.get(i);
             var of = i / 6 < own ? at.floorEntry(i / 6) : null; // past the modules' own come the necks' patches
-            looks.add(new Look(of == null ? null : skin(of.getValue()), f.box().mat(), f.w(), f.h(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'));
+            char side = "ud".indexOf(f.side()) >= 0 ? f.side() : 's';
+            Look look = i / 6 >= ships && of != null
+                    ? new Look(skin(of.getValue()), f.box().mat(), f.w(), f.h(), side) : new Look(of == null || worn(f.box().mat()) ? null : skin(of.getValue()), f.box().mat(), 0, 0, side);
+            looks.add(look);
+            int[] from = look.blocks() ? start(f) : new int[2], most = sizes.computeIfAbsent(look, l -> new int[2]);
+            most[0] = Math.max(most[0], from[0] + f.w());
+            most[1] = Math.max(most[1], from[1] + f.h());
         }
-        List<Look> order = looks.stream().distinct().sorted(java.util.Comparator.comparingInt((Look l) -> -l.h()).thenComparingInt(l -> -l.w())).toList();
+        List<Look> order = sizes.keySet().stream().sorted(java.util.Comparator.comparingInt((Look l) -> -sizes.get(l)[1]).thenComparingInt(l -> -sizes.get(l)[0])).toList();
         Map<Look, int[]> spots = new java.util.HashMap<>();
         int u = 0, v = 0, row = 0;
         for (Look l : order) {
-            if (u + l.w() > WIDTH) {
+            int[] size = sizes.get(l);
+            if (u + size[0] > WIDTH) {
                 u = 0;
                 v += row;
                 row = 0;
             }
             spots.put(l, new int[]{u, v});
-            u += l.w();
-            row = Math.max(row, l.h());
+            sheets.add(new Sheet(l, u, v, size[0], size[1]));
+            u += size[0];
+            row = Math.max(row, size[1]);
         }
         List<Face> out = new ArrayList<>(all.size());
         for (int i = 0; i < all.size(); i++) {
             Face f = all.get(i);
-            int[] to = spots.get(looks.get(i));
-            out.add(new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), to[0], to[1]));
+            int[] to = spots.get(looks.get(i)), from = looks.get(i).blocks() ? start(f) : new int[2];
+            out.add(new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), to[0] + from[0], to[1] + from[1]));
         }
         return out;
+    }
+
+    /** What a ship's plain plates and trim are made of. */
+    private static final Maker.Skin PLAIN = new Maker.Skin(base(Mat.HULL), base(Mat.TRIM), base(Mat.ENGINE), base(Mat.GLOW));
+
+    /** What a ship's module is made of: its own metal, its maker's, or the plain one. */
+    public static Maker.Skin metal(String id) {
+        Maker.Skin s = id == null ? null : skin(id);
+        return s == null ? PLAIN : s;
     }
 
     /** The metal a module comes in: its own, else its maker's, or null for the plain one. */
@@ -127,7 +173,7 @@ public final class ModuleSkin {
     /** The six faces a neck between two modules takes its texture from, a cell on a side: dark, or plates. */
     public List<Face> neck(Mat m) {
         if (m != Mat.HULL) return faces.get(NECK);
-        return faces.get(PLATES).stream().map(f -> new Face(f.box(), f.side(), f.corners(), f.w() - 2 * RIM, f.h() - 2 * RIM, f.u() + RIM, f.v() + RIM)).toList();
+        return faces.get(PLATES);
     }
 
     /** As above, for a plain painted plate, or a stripe in the ship's second colour. */
@@ -140,12 +186,11 @@ public final class ModuleSkin {
     /** The texture, {@link #WIDTH} wide, row by row in ARGB. */
     public int[] paint() {
         int[] out = new int[WIDTH * height];
-        java.util.Set<Integer> done = new java.util.HashSet<>();
-        for (var some : faces.entrySet()) for (Face f : some.getValue()) {
-            int at = f.v() * WIDTH + f.u();
-            if (!done.add(at)) continue;
-            int[][] px = face(base(f.box().mat(), skin(some.getKey())), f.box().mat(), f.w(), f.h(), f.side(), at * 31L + 7);
-            for (int y = 0; y < f.h(); y++) for (int x = 0; x < f.w(); x++) out[(f.v() + y) * WIDTH + f.u() + x] = 0xFF000000 | px[y][x];
+        for (Sheet s : sheets) {
+            Look l = s.look();
+            int base = l.blocks() && worn(l.mat()) ? 0xF2F2F2 : base(l.mat(), l.skin());
+            int[][] px = l.blocks() ? blocks(base, l.mat(), s.w(), s.h(), l.side()) : face(base, l.mat(), s.w(), s.h(), l.side(), (s.v() * WIDTH + s.u()) * 31L + 7);
+            for (int y = 0; y < s.h(); y++) for (int x = 0; x < s.w(); x++) out[(s.v() + y) * WIDTH + s.u() + x] = 0xFF000000 | px[y][x];
         }
         return out;
     }
@@ -159,7 +204,7 @@ public final class ModuleSkin {
             case TRIM -> s.trim();
             case ENGINE -> s.engine();
             case GLOW, CORE, FLAME -> s.glow();
-            case GLASS -> mix(base(m), s.glow(), 0.35);
+            case GLASS -> mix(0x2E5068, s.glow(), 0.12);
             case WOOD, CLOTH -> base(m);
         };
     }
@@ -169,7 +214,7 @@ public final class ModuleSkin {
             case HULL -> 0xE8E8E2;
             case TRIM -> 0xD6D6D6;
             case ENGINE -> 0x464A54;
-            case GLASS -> 0x96D6F0;
+            case GLASS -> 0x2E5068;
             case GLOW, FLAME -> 0x78DCFF;
             case CORE -> 0xFFD65A;
             case WOOD -> 0x8E6A42;
@@ -193,6 +238,40 @@ public final class ModuleSkin {
         int out = 0;
         for (int s = 16; s >= 0; s -= 8) out |= Math.max(0, Math.min(255, (c >> s & 255) + by)) << s;
         return out;
+    }
+
+    /** The side of a block, in pixels. */
+    private static final int BLOCK = 16;
+
+    /**
+     * A wall of blocks, a pixel a texel and a few flat tones each, as the game's own are: metal plates with a lit upper edge,
+     * smooth painted trim, dark grating, and framed panes of dark glass.
+     */
+    private static int[][] blocks(int base, Mat m, int w, int h, char side) {
+        int[][] px = new int[h][w];
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int bx = x % AGAIN / BLOCK, by = y % AGAIN / BLOCK, i = x % BLOCK, j = y % BLOCK;
+            // Which of a few blocks this one is, and a fleck that is the same wherever the pattern comes round.
+            int kind = Math.floorMod(bx * 7 + by * 5 + bx * by * 3, 8);
+            int fleck = new Random((x % AGAIN) * 7919L + (y % AGAIN) * 104729L + m.ordinal() * 31L).nextInt(97) % 16;
+            boolean top = j == 0, left = i == 0, foot = j == BLOCK - 1, right = i == BLOCK - 1;
+            px[y][x] = switch (m) {
+                case HULL -> {
+                    double k = foot || right ? 0.86 : top || left ? 1.06 : fleck == 0 ? 0.95 : fleck == 1 ? 1.03 : j % 5 == 4 ? 0.975 : 1;
+                    if (kind == 3 && i > 3 && i < 12 && j > 4 && j < 12 && j % 2 == 1) k = 0.74; // a vent
+                    if (kind == 6 && (i == 2 || i == 13) && (j == 2 || j == 13)) k = 0.78; // bolts
+                    yield shade(base, k);
+                }
+                case ENGINE -> shade(base, foot || right ? 0.72 : top || left ? 1.16 : kind % 2 == 0 && j % 4 == 3 && i > 1 && i < 14 ? 0.8 : fleck == 0 ? 0.92 : fleck == 1 ? 1.07 : 1);
+                case GLASS -> {
+                    boolean frame = top || left || foot || right, glint = i + j == 8 && i > 1 && j > 1 || i + j == 9 && i > 3 && j > 3 || i + j == 21 && i > 8 && j > 8;
+                    yield frame ? mix(base, WHITE, 0.12) : glint ? mix(base, WHITE, 0.6) : shade(base, j < 6 ? 1.1 : j < 11 ? 1 : 0.9);
+                }
+                case GLOW, CORE, FLAME -> mix(base, WHITE, (i / 2 + j / 2) % 3 == 0 ? 0.62 : (i / 2 * 3 + j / 2) % 4 == 0 ? 0.3 : 0.46);
+                default -> shade(base, foot || right ? 0.9 : top || left ? 1.05 : fleck == 0 ? 0.94 : fleck == 1 ? 1.04 : 1);
+            };
+        }
+        return px;
     }
 
     /** One face: grain and a fall of shade on walls, a rim, plate seams and rivets on hull, ribs on engine, a glint on glass. */

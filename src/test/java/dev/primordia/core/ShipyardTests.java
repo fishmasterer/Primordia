@@ -508,27 +508,33 @@ public final class ShipyardTests {
 
     /** Five more, small and middling, each of another maker's parts and painted by the section. */
     static final List<String> MORE_COPIED = List.of(
-            "m2|Homestead|-,-,-||curlew_cockpit_3=113;dome_bunk_room=111;pulseheart_reactor_1=110;dome_high_cowl=122;handclasp_collar=121;farstep_drive_1=120;"
-                    + "drawbridge_bay_door=101;sandpiper_gear_1=212,211,0124,0114;pearl_engine_4=210,0104;gourd_cell_1=221;longwing_launcher_1=222;longthorn_repeater_1=0224;"
-                    + "cinder_lance_1=213;pannier_hold_1=100;glance_ward_shield_1=0214|d8e4ff,a0302c,-=113;e8e8e4,4a5058,-=121;c8ccd0,7a2c28,-=210,010;b0b4b8,5a606a,-=222,"
-                    + "213,022;5a606a,3a3e46,-=120",
-            "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_quarters=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;handclasp_slim_collar=121;"
-                    + "slipstone_drive_1=120;long_tongue_bay_door=101;stilt_gear_2=202,201,0024,0014;marlin_engine_1=200,0004;glance_ward_shield_1=211;cinder_lance_1=123,"
-                    + "104;longwing_launcher_1=0224;gourd_cell_1=0114|5a606a,3a4048,-=121,120;b0b4b8,8a6a3a,-=123,104,022",
-            "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_quarters=103;pulseheart_reactor_3=111;slipstone_drive_1=110;lantern_retro=104;"
-                    + "broad_step_bay_door=1012;pin_gear_1=203,202,201,0034,0024,0014;creel_hold_3=211,0114;marlin_engine_1=210,0104;palisade_ward_shield_1=021;"
-                    + "barb_launcher_1=123;crossing_hatch=122;riptide_beam_1=212,0124;waterskin_cell_1=102|a4a8ae,5a6068,-=114,112;8a9098,4a5058,-=104;b4b8bc,3a6078,-=203,"
-                    + "202,201,003,002,001;b8e0e4,4a5a60,-=211,011;2c2e32,8a5a30,-=123;c8d0d4,a8322c,-=212,012;c0c8d0,5a6068,-=122;4a4e56,3a3e46,-=110",
-            "m2|Greatcoat|d4e2ff,6a7078,-||puffin_cockpit_1=214;parlour_nose_5=314,1144;parlour_nose_4=304,1044;parlour_retro=205;dome_bunk_room=212;"
+            "m2|Homestead|-,-,-||curlew_cockpit_3=113;dome_bunk_room=111;pulseheart_reactor_1=110;dome_high_cowl=122;handclasp_collar=121;"
+                    + "farstep_drive_1=120;drawbridge_bay_door=101;sandpiper_gear_1=212,211,0124,0114;pearl_engine_4=210,0104;gourd_cell_1=221;"
+                    + "longwing_launcher_1=222;longthorn_repeater_1=0224;cinder_lance_1=213;pannier_hold_1=100;glance_ward_shield_1=0214|e8eaec,96302c,"
+                    + "-=113;e4e6e8,5c636c,-=111,122,121,101,212,211,012,011,100,021;8a9098,4a5058,-=110,022;6a7078,3a3e46,-=120;cfd3d6,96302c,-=210,010;"
+                    + "d8a42c,5a6068,-=221;b4b8bd,4a5058,-=222;b4b8bd,6a4038,-=213",
+            "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_quarters=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;"
+                    + "handclasp_slim_collar=121;slipstone_drive_1=120;long_tongue_bay_door=101;stilt_gear_2=202,201,0024,0014;marlin_engine_1=200,0004;"
+                    + "glance_ward_shield_1=211;cinder_lance_1=123,104;longwing_launcher_1=0224;gourd_cell_1=0114|4c525c,7c828c,-=113,112,111,110,122,"
+                    + "121,120,101;8c94a0,5a626e,-=202,201,002,001;c6cad0,4a5058,-=200,000;b8bec6,5a6068,-=211;a4a8ae,7a5a38,-=123,104;b0b4b8,4a5058,"
+                    + "-=022;9aa2ac,4a5058,-=011",
+            "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_quarters=103;pulseheart_reactor_3=111;slipstone_drive_1=110;"
+                    + "lantern_retro=104;broad_step_bay_door=1012;pin_gear_1=203,202,201,0034,0024,0014;creel_hold_3=211,0114;marlin_engine_1=210,0104;"
+                    + "palisade_ward_shield_1=021;barb_launcher_1=123;crossing_hatch=122;riptide_beam_1=212,0124;waterskin_cell_1=102|8e949c,4a5058,"
+                    + "-=114,112,103,111,101,122;5a5f68,3a3e46,-=110,104;9aa0a8,3a6078,-=203,202,201,003,002,001;9cc4cc,4a5a60,-=211,011;c6cad0,4a5058,"
+                    + "-=210,010;d0d4d8,5a6068,-=021,102;34373d,8a5a30,-=123;a03630,c8ccd0,-=212,012",
+            "m2|Greatcoat|-,-,-||puffin_cockpit_1=214;parlour_nose_5=314,1144;parlour_nose_4=304,1044;parlour_retro=205;dome_bunk_room=212;"
                     + "parlour_cowl_2=313,1134,311;parlour_quarters=111;cabin=211,204,203,202,201,301;cat_paw_gear=303,103,101;velvet_bay_door=302;"
-                    + "parlour_engine_brace_1=312;glance_ward_shield_1=412;crossing_hatch=221;dayfly_engine_4=310,300,1104,1004;slipstone_drive_1=210;pinlock_reactor_3=200;"
-                    + "gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|b02a2c,6a1a1c,-=311,211,111,301,201,101,221;30b0a4,e4e6e6,-=412;8a9098,4a5058,-=312,"
-                    + "112,210;3a3e44,b07a30,-=324,124",
-            "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_quarters=122;anvil_collar=1143;foreman_bay_door=102;pulseheart_reactor_5=120;"
-                    + "slipstone_drive_1=111;barrow_hold_2=121;truss=110;pearl_engine_1=220,210,0204,0104;glance_ward_shield_1=221;creel_hold_3=211,0114;"
-                    + "waterskin_cell_1=131;longwing_launcher_1=132;riptide_beam_1=222,0224;anvil_walker_gear=212,0124;cat_paw_gear=101|6e737a,b06a30,-=123,122;5c6068,"
-                    + "3a3e46,-=112,102,110,121;5a5e66,a07038,-=131;b8a888,5a5648,-=220,210,020,010;9aa0a8,4a5058,-=211,011;7a8088,9a8a58,-=212,012;c8d0d4,a8322c,-=222,022;"
-                    + "b0b4b8,5a606a,-=132,221,114");
+                    + "parlour_engine_brace_1=312;glance_ward_shield_1=412;crossing_hatch=221;dayfly_engine_4=310,300,1104,1004;slipstone_drive_1=210;"
+                    + "pinlock_reactor_3=200;gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|e2e5ea,6a7078,-=214,314,114,304,104,205,"
+                    + "212,313,113,204,203,202,303,103,302,200;b02a2c,7c2022,-=311,111,211,201,301,101,221;8a9098,4a5058,-=312,210;30b0a4,e4e6e6,-=412;"
+                    + "dfe2e6,5a6068,-=310,300,110,100;b4b8bd,4a5058,-=112;c0c4c8,4a5058,-=224;4a4e56,b07a30,-=324,124",
+            "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_quarters=122;anvil_collar=1143;foreman_bay_door=102;"
+                    + "pulseheart_reactor_5=120;slipstone_drive_1=111;barrow_hold_2=121;truss=110;pearl_engine_1=220,210,0204,0104;"
+                    + "glance_ward_shield_1=221;creel_hold_3=211,0114;waterskin_cell_1=131;longwing_launcher_1=132;riptide_beam_1=222,0224;"
+                    + "anvil_walker_gear=212,0124;cat_paw_gear=101|5e636b,a0622a,-=123;565b63,7a6a48,-=112,122,102,120,121,110,101;8a9098,4a5058,-=114;"
+                    + "6a7078,4a5058,-=111;b0a285,5a5648,-=220,210,020,010;b8bec6,5a6068,-=221;9aa0a8,4a5058,-=211,011;4c5058,a07038,-=131;b4b8bd,4a5058,"
+                    + "-=132;a03630,c8ccd0,-=222,022;70767e,8f8450,-=212,012");
 
     static void copied() {
         copied(COPIED, ShipClass.B, 52);
@@ -1419,21 +1425,35 @@ public final class ShipyardTests {
         check("a turned module faces the way it is turned", ShipMesh.cells(new Placed("wing", 2, 1, 2, 0, false)).stream().anyMatch(b -> b[3] > 2.9f)
                 && ShipMesh.cells(new Placed("wing", 2, 1, 2, 0, true)).stream().anyMatch(b -> b[0] < 2.1f));
         ModuleSkin skin = ModuleSkin.current();
-        // Faces painted alike share a spot; any others keep clear of each other.
-        record Spot(Maker.Skin skin, ShipMesh.Mat mat, int u, int v, int w, int h, char side) {}
-        java.util.Set<Spot> spots = new HashSet<>();
+        // A ship's blocks are cut from one sheet for each material and side, a pixel a texel; the sheets keep clear of each other.
+        record Sheet(Maker.Skin skin, ShipMesh.Mat mat, char side) {}
+        java.util.Map<Sheet, int[]> sheets = new java.util.HashMap<>();
+        boolean aligned = true;
         for (String id : Modules.BUNDLED) {
             ModuleVariant v = Modules.get(id).orElseThrow();
             Maker.Skin metal = v.skin() != null ? v.skin() : v.maker().isEmpty() ? null : Makers.get(v.maker()).orElseThrow().skin();
             check(id + " has six faces a box", skin.faces(id).size() == v.boxes().size() * 6);
-            for (var f : skin.faces(id)) spots.add(new Spot(metal, f.box().mat(), f.u(), f.v(), f.w(), f.h(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'));
+            for (var f : skin.faces(id)) {
+                boolean worn = f.box().mat() == ShipMesh.Mat.HULL || f.box().mat() == ShipMesh.Mat.TRIM;
+                int[] at = sheets.computeIfAbsent(new Sheet(worn ? null : metal, f.box().mat(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'), k -> new int[]{f.u(), f.v(), 0, 0, f.u(), f.v(), f.side(), Math.round(f.corners()[0][0]), Math.round(f.corners()[0][2])});
+                at[0] = Math.min(at[0], f.u());
+                at[1] = Math.min(at[1], f.v());
+                at[2] = Math.max(at[2], f.u() + f.w());
+                at[3] = Math.max(at[3], f.v() + f.h());
+                // Seen from above, two faces a block apart are cut a block apart.
+                if (f.side() == 'u' && at[6] == 'u') aligned &= Math.floorMod(f.u() - at[4] - Math.round(f.corners()[0][0]) + at[7], 16) == 0 && Math.floorMod(f.v() - at[5] - Math.round(f.corners()[0][2]) + at[8], 16) == 0;
+            }
         }
+        check("the blocks' edges meet from one box to the next", aligned);
         boolean[][] used = new boolean[skin.height][ModuleSkin.WIDTH];
         boolean apart = true;
-        for (Spot f : spots) for (int y = f.v(); y < f.v() + f.h(); y++) for (int x = f.u(); x < f.u() + f.w(); x++) {
+        for (int[] f : sheets.values()) for (int y = f[1]; y < f[3]; y++) for (int x = f[0]; x < f[2]; x++) {
             apart &= !used[y][x];
             used[y][x] = true;
         }
+        var dyed = skin.faces("iron_quarters").stream().filter(f -> f.box().mat() == ShipMesh.Mat.HULL).findFirst().orElseThrow().box();
+        check("a coat gives a part its colour whatever it is made of, and without one it keeps its maker's", dyed.tone(0xFFFFFF) == 0xFFFFFF
+                && dyed.tone(-1) == ModuleSkin.metal("iron_quarters").hull() && dyed.tone(-1) != ModuleSkin.metal(null).hull());
         check("only faces painted alike share a spot on the modules' texture", apart);
         check("the modules' texture fits any graphics card: " + skin.height, skin.height <= 4096);
         int[] paint = skin.paint();
