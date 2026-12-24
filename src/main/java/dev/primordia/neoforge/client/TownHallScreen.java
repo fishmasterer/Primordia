@@ -113,6 +113,8 @@ public class TownHallScreen extends Screen {
         }
         if (mood && hall.mood().shown()) {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.ledger_back"), b -> { mood = false; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
+            if (hall.mood().rows().stream().anyMatch(r -> r.source().equals("anthem")))
+                addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.anthem"), b -> send(TownHallActionPayload.ANTHEM, ""), bx + CITIES_W + GAP, by, CITIES_W).theme(T));
             var party = addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.party"), b -> send(TownHallActionPayload.PARTY, ""),
                     f.right() - 12 - PARTY_W, by, PARTY_W).theme(T));
             party.active = hall.mood().may() && hall.mood().partyWait() == 0 && !hall.mood().unrest().equals("riot");

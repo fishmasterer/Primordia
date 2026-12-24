@@ -141,6 +141,10 @@ public final class JournalScenes {
                     step("Ring the bell for level 1.", "Carry 16 logs to the Town Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:bell", Spot.ABOVE_MID)),
                     step("Build a House.", "Take its Blueprint at the Town Hall.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("anthem", List.of(
+                    step("Write your town's tune.", "The Hall's Mood page, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
+                    step("Or play it in.", "8 to 16 note blocks by an Anthem Stand.", you(Spot.LEFT), item("minecraft:note_block", Spot.MID), item("primordia:anthem_stand", Spot.RIGHT)),
+                    step("Hear it at the bell.", "And at festivals, and when you come home.", item("minecraft:bell", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("winning", List.of(
                     step("Read the city's card.", "Your Atlas shows what it likes.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), bar(0.4, Spot.RIGHT)),
                     step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)),

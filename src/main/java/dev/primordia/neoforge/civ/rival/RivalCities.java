@@ -622,6 +622,7 @@ public final class RivalCities {
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);
+        dev.primordia.neoforge.civ.Anthems.play(server, t.id());
     }
 
     static void left(MinecraftServer server, RivalCity c, Town t, String why) {

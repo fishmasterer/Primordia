@@ -253,6 +253,30 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    /** Sold at the Workshop, a parked vehicle gives back the difficulty's share of its parts and all it carried. */
+    @GameTest(template = "floor", batch = "vehicle_sell")
+    public static void aParkedVehicleIsSoldForItsParts(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.SURVIVAL);
+        Town t = town(helper, p, true);
+        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        try {
+            VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
+            VehicleEntity cart = Vehicles.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)), d, t.id(), 0);
+            cart.hold().setItem(0, new ItemStack(Items.WHEAT, 9));
+            helper.assertTrue(!Vehicles.sell(p, workshop, t.id(), d.withName("Another")) && cart.isAlive(), "Only the vehicle that was shown is sold");
+            helper.assertTrue(Vehicles.sell(p, workshop, t.id(), d) && cart.isRemoved(), "Sold");
+            var share = dev.primordia.neoforge.civ.SellBack.difficulty(p.server);
+            var parts = dev.primordia.neoforge.civ.SellBack.parts(d, share);
+            helper.assertTrue(!parts.isEmpty(), "It gives something back");
+            parts.forEach((item, n) -> helper.assertTrue(Vehicles.count(p, item) == n && n <= VehicleRules.cost(d).get(item), item + ": " + Vehicles.count(p, item) + " of " + n));
+            helper.assertTrue(Vehicles.count(p, "minecraft:wheat") == 9, "and what it carried");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "vehicle_refit", timeoutTicks = 100)
     public static void aParkedVehicleIsRefittedForItsNewPartsOnly(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

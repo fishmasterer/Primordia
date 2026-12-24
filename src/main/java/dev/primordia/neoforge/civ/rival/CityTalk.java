@@ -154,7 +154,7 @@ public final class CityTalk {
             case HARD -> r = Dealings.word(p, c, t, false);
             case PACT -> {
                 if (Dealings.pactRefusal(p, c, t).isEmpty()) {
-                    page(p, c, e, "Stand with " + t.name() + "? Against whom?", "If it agrees it pays your town's fund " + sum(CityDealings.pactPays())
+                    page(p, c, e, "Stand with " + t.name() + "? Against whom?", "If it agrees it pays your town's fund " + sum(Dealings.pactPays(p.server))
                             + " and goes to war with that city, which takes it as your declaration too. One answer a day.", targets(p, c, t, PACT));
                     return;
                 }

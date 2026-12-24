@@ -47,6 +47,7 @@ public class TownBlueprintItem extends Item {
         ItemStack stack = ctx.getItemInHand();
         TownBuilding kind = TownBuildings.kindOf(stack);
         if (sp.isShiftKeyDown()) {
+            if (SellBack.building(sp, ctx.getClickedPos(), stack)) return InteractionResult.SUCCESS;
             // On a building: pack it up to move it, or cancel it if it is still a plan. On an empty plot: turn it.
             if (!TownBuildings.packUpClick(sp, level, ground, stack)) TownBuildings.turnClick(sp, stack);
             TownBuildings.planOf(sp).ifPresent(p -> stack.set(TownBuildings.PLAN.get(), p));
@@ -93,5 +94,6 @@ public class TownBlueprintItem extends Item {
         int raised = TownBuildings.packedLevel(stack);
         if (packed != null) lines.add(Notify.text("civ.town_blueprint_item.carries_packed",
                 TownBuilding.byId(packed).map(b -> b.displayName).orElse(packed) + (raised > 1 ? " (level " + raised + ")" : "")).withStyle(ChatFormatting.GOLD));
+        if (packed != null) lines.add(Notify.text("civ.sell.how").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

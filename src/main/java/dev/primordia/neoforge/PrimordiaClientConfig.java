@@ -31,6 +31,10 @@ public final class PrimordiaClientConfig {
     /** When bracing turns the view to the attacker. */
     public enum FaceAttacker { CONTROLLER, ON, OFF }
 
+    /** How loud towns' anthems and horns are, 0 to 100, and the towns and cities that are not to be heard at all. */
+    public static final ModConfigSpec.IntValue ANTHEM_VOLUME;
+    public static final ModConfigSpec.ConfigValue<String> ANTHEMS_MUTED;
+
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         SHOW_ARMOUR = b.comment("Draw worn armour on creature bodies. It still protects when hidden.").define("showArmour", true);
@@ -70,6 +74,8 @@ public final class PrimordiaClientConfig {
                 .defineInList("timingHelp", 0, java.util.Arrays.asList(0, 2, 4));
         FACE_ATTACKER = b.comment("Turn to face the attacker while you brace: CONTROLLER (only while a controller is in use), ON or OFF.")
                 .defineEnum("faceAttackerWhileBracing", FaceAttacker.CONTROLLER);
+        ANTHEM_VOLUME = b.comment("How loud towns' anthems and their vehicles' horns are, 0 to 100. 0: never heard.").defineInRange("anthemVolume", 60, 0, 100);
+        ANTHEMS_MUTED = b.comment("Towns and cities whose anthem you turned off, by id. The game writes this; clear it to hear them all again.").define("anthemsMuted", "");
         SPEC = b.build();
     }
 }

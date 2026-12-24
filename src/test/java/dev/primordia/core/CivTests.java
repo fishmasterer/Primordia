@@ -35,6 +35,7 @@ public final class CivTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        AnthemTests.run();
         townChestGoods();
         townRoles();
         townDiplomacy();

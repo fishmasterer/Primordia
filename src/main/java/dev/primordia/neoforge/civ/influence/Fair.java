@@ -84,11 +84,12 @@ public final class Fair {
         if (now >= 0 && s.servedBuyer != now && sell(level, s.stage, s.lots.get(now))) {
             s.servedBuyer = now;
             s.sold++;
-            Money.earnFund(server, s.town, s.lots.get(now).pay(), MoneyRules.FAIR);
+            int pay = dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(s.lots.get(now).pay());
+            Money.earnFund(server, s.town, pay, MoneyRules.FAIR);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, s.stage.getX() + 0.5, s.stage.getY() + 1.2, s.stage.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
             level.playSound(null, s.stage, PrimordiaSounds.FESTIVAL_CHIME.get(), SoundSource.BLOCKS, 1.0f, 1.0f + s.sold / 12f);
             if (host != null) dev.primordia.neoforge.util.Notify.news(host, Component.literal("Sold " + words(s.lots.get(now)) + " for ")
-                    .append(Money.text(s.lots.get(now).pay())).append(", paid to the town's fund. " + s.sold + " of " + (now + 1) + " buyers served.").withStyle(ChatFormatting.GREEN));
+                    .append(Money.text(pay)).append(", paid to the town's fund. " + s.sold + " of " + (now + 1) + " buyers served.").withStyle(ChatFormatting.GREEN));
             Entity b = s.buyer == null ? null : level.getEntity(s.buyer);
             if (b instanceof CreatureEntity c) c.celebrate();
         }

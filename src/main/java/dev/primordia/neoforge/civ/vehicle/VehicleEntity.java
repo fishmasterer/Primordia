@@ -424,6 +424,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return InteractionResult.CONSUME;
         }
         player.startRiding(this);
+        if (getFirstPassenger() == player) dev.primordia.neoforge.civ.Anthems.horn(this);
         if (getFirstPassenger() == player && !VehicleRules.canDrive(design, player.getBbHeight()))
             Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
         return InteractionResult.CONSUME;

@@ -88,6 +88,7 @@
     "festival_star": 2,
     "festival_days": 3,
     "festival_most": 10,
+    "anthem": 2,
     "party_mood": 5,
     "party_days": 2,
     "party_food": 20,
@@ -110,6 +111,11 @@
     "riot_renown": -5,
     "sway_angry": 1.5,
     "sway_happy": 0.5
+  },
+  "difficulty": {
+    "easy": 1,
+    "normal": 0.75,
+    "hard": 0.5
   },
   "look": {
     "change_look": 40,

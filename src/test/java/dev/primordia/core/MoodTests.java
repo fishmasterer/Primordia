@@ -116,7 +116,8 @@ public final class MoodTests {
         check("the mood heads no further than 0 and 100", TownMood.target(TownMood.rows(best, MoodState.NEW, 0)) == 100 && TownMood.target(TownMood.rows(worst, MoodState.NEW, 0)) == 0);
         check("an empty town has no wants", TownMood.target(TownMood.rows(new Needs(new Faces(0, 0), 0, 0, 0, 0, false, 0, Civic.NONE, false), MoodState.NEW, 0)) >= 50);
         check("every line is there once, in order", TownMood.rows(PLAIN, MoodState.NEW, 0).stream().map(Row::source).toList()
-                .equals(List.of(Source.LINKS, Source.FOOD, Source.HOMES, Source.WORK, Source.LEISURE, Source.CIVIC, Source.SAFETY, Source.FESTIVAL, Source.PARTY)));
+                .equals(List.of(Source.LINKS, Source.FOOD, Source.HOMES, Source.WORK, Source.LEISURE, Source.CIVIC, Source.SAFETY, Source.FESTIVAL, Source.PARTY, Source.ANTHEM)));
+        check("a tune of its own lifts it by 2", value(PLAIN, Source.ANTHEM) == 0 && value(new Needs(new Faces(0, 0), 2, 6, 0, 0, false, 0, Civic.NONE, false, true), Source.ANTHEM) == 2);
     }
 
     private static int foodAt(double days) {

@@ -80,7 +80,7 @@ public final class WorkshopPayloads {
      * The server checks everything again.
      */
     public record Action(BlockPos pos, int action, String design) implements CustomPacketPayload {
-        public static final int BUILD = 0, SAVE = 1, REFIT = 2;
+        public static final int BUILD = 0, SAVE = 1, REFIT = 2, SELL = 3;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "vehicle_workshop_action"));
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Action::pos,
