@@ -61,14 +61,26 @@ def pin_3(i):  # two cells high: flat to the ship and round outside, two nozzles
 
 # ---- equipment: small things on a roof ----------------------------------------------------------------------------------------
 
-def baffle_2(i):  # a round-cornered drum under a broad lid, and four little aerials on it
-    d = Draw(('6E7A72', '3C8A62', '2C302E', 'A8F0B4'), join=['down'])
-    for w, l in ((0.75, 1.05), (0.98, 0.9), (1.05, 0.7)): d.b(-w, 0.12, 4 - l, w, 0.82, 4 + l, 'hull')
-    d.b(-0.85, 0, 3.15, 0.85, 0.12, 4.85, 'engine')
-    for w, l in ((0.85, 1.14), (1.14, 0.85)): d.b(-w, 0.78, 4 - l, w, 0.9, 4 + l, 'trim').b(-w + 0.15, 0.9, 4 - l + 0.15, w - 0.15, 0.99, 4 + l - 0.15, 'hull')
-    d.m(1.03, 0.52, 3.6, 1.07, 0.62, 4.4, 'glow', BURN).b(-0.4, 0.52, 2.93, 0.4, 0.62, 2.97, 'glow', BURN).b(-0.4, 0.52, 5.03, 0.4, 0.62, 5.07, 'glow', BURN)
-    for x, z, w, h in ((0, 3.4, 0.26, 0.24), (0, 4.6, 0.26, 0.14), (0.6, 4, 0.2, 0.14), (-0.6, 4, 0.2, 0.14)): d.b(x - w, 0.98, z - w, x + w, 0.99 + h, z + w, 'engine').b(x - 0.04, 0.99 + h, z - 0.04, x + 0.04, 1.28 + h, z + 0.04, 'trim')
-    return d
+def baffle(many):  # a round-cornered drum under a broad lid; the least has one aerial on a square block, the others four
+    def draw(i):
+        d = Draw(('6E7A72', '3C8A62', '2C302E', 'A8F0B4'), join=['down'])
+        for w, l in ((0.75, 1.05), (0.98, 0.9), (1.05, 0.7)): d.b(-w, 0.12, 4 - l, w, 0.82, 4 + l, 'hull')
+        d.b(-0.85, 0, 3.15, 0.85, 0.12, 4.85, 'engine')
+        for w, l in ((0.85, 1.14), (1.14, 0.85)): d.b(-w, 0.78, 4 - l, w, 0.9, 4 + l, 'trim').b(-w + 0.15, 0.9, 4 - l + 0.15, w - 0.15, 0.99, 4 + l - 0.15, 'hull')
+        d.m(1.03, 0.52, 3.6, 1.07, 0.62, 4.4, 'glow', BURN).b(-0.4, 0.52, 2.93, 0.4, 0.62, 2.97, 'glow', BURN).b(-0.4, 0.52, 5.03, 0.4, 0.62, 5.07, 'glow', BURN)
+        for x, z, w, h in ((0, 3.4, 0.26, 0.24), (0, 4.6, 0.26, 0.14), (0.6, 4, 0.2, 0.14), (-0.6, 4, 0.2, 0.14)) if many else ((0, 4, 0.3, 0.3),): d.b(x - w, 0.98, z - w, x + w, 0.99 + h, z + w, 'engine').b(x - 0.04, 0.99 + h, z - 0.04, x + 0.04, 1.28 + h, z + 0.04, 'trim')
+        return d.tally(i, 0.99, 4.7, 0) if i != 1 else d
+    return draw
+
+
+def hunch(i):  # a low box of vents, and a round-shouldered hood set back over it that looks ahead through three panes
+    d = Draw(('B8BCB4', 'A8643A', '34383C', 'FFC07A'), join=['down'])
+    d.b(-1.15, 0, 3.07, 1.15, 0.55, 4.93, 'hull').b(-0.95, 0.12, 4.9, 0.95, 0.44, 4.97, 'engine').b(-1.1, 0.55, 3.12, 1.1, 0.6, 4.5, 'engine')
+    for y0, y1, w in ((0.6, 0.88, 1.12), (0.88, 1.02, 0.92), (1.02, 1.13, 0.66)): d.b(-w, y0, 3.07, w, y1, 4.52, 'hull')
+    d.b(-0.24, 0.68, 4.5, 0.24, 0.98, 4.56, 'glow', BURN).m(0.4, 0.68, 4.5, 0.95, 0.88, 4.56, 'engine')
+    for x in (0.4, 0.62, 0.84): d.m(x, 0.15, 3.03, x + 0.1, 0.42, 3.1, 'engine')
+    for z in (3.45, 4.05): d.b(-0.68, 1.1, z, 0.68, 1.16, z + 0.07, 'trim')
+    return d.m(1.12, 0.15, 3.7, 1.18, 0.4, 4.4, 'trim')
 
 
 def grounding(i):  # a riveted dome with a ball on top, and fat cables looped over it
@@ -93,6 +105,27 @@ def outrigger_1(i):  # a square plate on the flank and a blunt wedge on it; an a
     for side, y0, y1, p0, p1 in (('up', 2.4, 3.3, 3.2, 3.5), ('down', 0.2, 1.1, 0, 0.3)): d.s.when([side], 'joined', [a(-3.3, 1.4, 3.5, 0.5, 2.1, 4.5) + ['engine'], a(-0.5, min(1.4, y0), 3.5, 0.5, max(2.1, y1), 4.5) + ['engine'], a(-1, p0, 3, 1, p1, 5) + ['hull']])
     for side, z0, z1, p0, p1 in (('front', 4.5, 7.7, 7.6, 8), ('back', 0.3, 3.5, 0, 0.4)): d.s.when([side], 'joined', [a(-3.3, 1.4, 3.5, 0.5, 2.1, 4.5) + ['engine'], a(-0.5, 1.3, z0, 0.5, 2.2, z1) + ['engine'], a(-1, 0.8, p0, 1, 2.7, p1) + ['hull']])
     return d
+
+
+def outrigger_2(i):  # two long braced rails on a cross spine, a round plate at the bow end of it, and a place for a gun on every side
+    d = Draw(NOVA, (1, 1, 2), ALL)
+    for z0, z1, y0, y1 in ((0.9, 9.6, 1, 2.55), (9.6, 11.6, 1.1, 2.4), (11.6, 13.4, 1.25, 2.2), (13.4, 15.1, 1.4, 2.05)):
+        d.m(2.75, y1 - 0.22, z0, 3, y1, z1, 'hull').m(2.75, y0, z0, 3, y0 + 0.22, z1, 'hull')
+    d.m(2.45, 1.45, 0.9, 2.85, 2.05, 14.6, 'engine').m(2.7, 0.3, 1.2, 2.95, 3.2, 2, 'hull').m(2.6, 1, 0.88, 3, 2.55, 1.1, 'hull')
+    for k in range(6): z = 1.4 + 1.4 * k; slant_z(d, 2.88, 1.15 if k % 2 else 2.4, z, 2.4 if k % 2 else 1.15, z + 1.4)
+    for z in (3.4, 5.6, 9): d.m(2.4, 1.2, z, 3.05, 2.3, z + 0.7, 'trim')
+    d.b(-2.6, 1.45, 5.65, 2.6, 2.05, 6.25, 'hull').b(-0.4, 1.4, 5.5, 0.4, 2.1, 14, 'engine')
+    for w, h in ((0.65, 1.55), (1.15, 1.25), (1.55, 0.7)): d.b(-w, 1.75 - h, 14, w, 1.75 + h, 14.35, 'hull').b(-w * 0.55, 1.75 - h * 0.55, 14.3, w * 0.55, 1.75 + h * 0.55, 14.5, 'trim')
+    a = d._at  # an arm to whatever is joined on
+    for x0, x1, side in ((3, 4, 'right'), (-4, -3, 'left')): d.s.when([side], 'joined', [a(x0, 1.2, 5.4, x1, 2.3, 6.5) + ['engine']])
+    for side, y0, y1 in (('up', 2, 3.5), ('down', 0, 1.5)): d.s.when([side], 'joined', [a(-0.55, y0, 5.4, 0.55, y1, 6.5) + ['engine']])
+    d.s.when(['front'], 'joined', [a(-0.6, 1.2, 14.4, 0.6, 2.3, 16) + ['engine']]).when(['back'], 'joined', [a(-0.35, 1.4, 0, 0.35, 2.1, 5.6) + ['engine']])
+    return d.tally(i, 2.1, 5.7)
+
+
+def slant_z(d, x, y0, z0, y1, z1, n=5):
+    """A brace up or down along either rail."""
+    for k in range(n): t = (k + 0.5) / n; y, z = y0 + (y1 - y0) * t, z0 + (z1 - z0) * (k / n); d.m(x - 0.06, y - 0.14, z, x + 0.06, y + 0.14, z + (z1 - z0) / n, 'hull')
 
 
 def seed_reactor(i, n):  # one bright seed held in a small husk
@@ -160,7 +193,7 @@ def lantern_nose():  # a smooth pebble: the cockpit's outline, all of it hull
 SHAPES = {'Iron bow foot': bow_foot, 'Iron bow top': lambda: turned_over(bow_foot()), 'Dome great nose': great_nose, 'Dome nose cone': nose_cone, 'Parlour brace': parlour_brace, 'Lantern nose': lantern_nose}
 
 
-SERIES = {'Stilt gear 1': stilt_1, 'Anvil gear 1': anvil_1, 'Sandpiper gear 1': sandpiper_1, 'Pin gear 3': pin_3, 'Baffle 2': baffle_2, 'Grounding mesh': grounding, 'Outrigger mount 1': outrigger_1}
+SERIES = {'Stilt gear 1': stilt_1, 'Anvil gear 1': anvil_1, 'Sandpiper gear 1': sandpiper_1, 'Pin gear 3': pin_3, 'Baffle 1': baffle(False), 'Baffle 2': baffle(True), 'Baffle 3': baffle(True), 'Hunch': hunch, 'Grounding mesh': grounding, 'Outrigger mount 1': outrigger_1, 'Outrigger mount 2': outrigger_2}
 
 
 def part(name, design, class_, k):

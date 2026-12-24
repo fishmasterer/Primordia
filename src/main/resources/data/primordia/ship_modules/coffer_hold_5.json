@@ -1,6 +1,6 @@
 {
   "kind": "hold",
-  "name": "Coffer hold",
+  "name": "Coffer hold 5",
   "description": "A strongbox that packs itself. Light for its room, and it wants power.",
   "class": "B",
   "mass": 41,

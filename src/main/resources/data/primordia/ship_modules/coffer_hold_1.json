@@ -1,0 +1,31 @@
+{
+  "kind": "hold",
+  "name": "Coffer hold 1",
+  "description": "A strongbox that packs itself. Light for its room, and it wants power.",
+  "class": "A",
+  "mass": 10,
+  "line": "coffer_hold",
+  "power": 1,
+  "gives": {"cargo": 9, "hull": 4},
+  "cost": {"minecraft:iron_ingot": 2, "minecraft:redstone": 2},
+  "join": ["left"],
+  "skin": {"hull": "90764A", "trim": "D8B45A", "engine": "4A4030", "glow": "FFD88A"},
+  "boxes": [
+    [0, 0, 0, 2, 16, 16, "hull"],
+    [2, 2, 0, 5, 16, 16, "hull"],
+    [5, 4, 0, 7, 14, 16, "hull"],
+    [7, 6, 0, 8, 14, 1, "trim"],
+    [7, 6, 1, 8, 8, 8, "hull"],
+    [7, 6, 8, 8, 14, 9, "trim"],
+    [7, 6, 9, 8, 8, 15, "hull"],
+    [7, 6, 15, 8, 14, 16, "trim"],
+    [7, 8, 1, 8, 14, 2, "hull"],
+    [7, 8, 2, 8, 12, 7, "engine"],
+    [7, 8, 7, 8, 14, 8, "hull"],
+    [7, 8, 9, 8, 12, 14, "engine"],
+    [7, 8, 14, 8, 14, 15, "hull"],
+    [7, 12, 2, 8, 14, 7, "hull"],
+    [7, 12, 9, 8, 14, 14, "hull"],
+    [5, 14, 0, 6, 16, 16, "hull"]
+  ]
+}

@@ -174,10 +174,141 @@ def kon_tiki_2():
 
 
 def captain():
-    """A long pale desk along the wall, the bunk past it, tall cases on the other side."""
-    f = Fit(1, 1, 1).put('nest', 1, 1, 'left').put('counter', 1, 2, 'left').put('counter', 1, 3, 'left')
-    f.put('bunk', 1, 4, 'left').put('bunk', 1, 4, 'left', 2)
-    return f.tall('cabinet', 4, 1, 'right', up=2, both=False)
+    """A long pale desk along the wall, the bunk past it, tall cases on the other side and a couch."""
+    f = Fit(1, 1, 2).put('nest', 1, 1, 'left').put('screens', 1, 4, 'left', 2)
+    for z in (3, 4, 5, 6): f.put('counter', 1, z, 'left')
+    f.put('bunk', 1, 9, 'left').put('bunk', 1, 9, 'left', 2)
+    f.tall('cabinet', 4, 1, 'right', both=False).tall('cabinet', 4, 5, 'right', up=2, both=False).tall('cabinet', 4, 6, 'right', up=2, both=False)
+    return f.put('couch', 4, 9, 'right').put('couch', 4, 8, 'right')
+
+
+def berth_iron():
+    """Two deep bunks one over the other with drawers at their foot; past an arch, a table and strapped crates."""
+    f = Fit(1, 1, 2).put('bunk', 1, 1, 'left').put('bunk', 1, 1, 'left', 2).tall('cabinet', 1, 2, 'left', up=2, both=False).put('counter', 1, 3, 'left')
+    f.put('nest', 4, 1, 'right').tall('pillar', 1, 5).put('table', 1, 7, 'left').put('couch', 1, 8, 'left').put('couch', 1, 6, 'left')
+    return f.put('counter', 4, 7, 'right').tall('cabinet', 4, 9, 'right', up=2, both=False).put('counter', 4, 8, 'right')
+
+
+def berth_works():
+    """A kitchen along one wall under a shelf, a table across from it; past an arch, railed bunks and shelves of crates."""
+    f = Fit(1, 1, 2).put('nest', 1, 1, 'left').put('table', 1, 3, 'left').put('couch', 1, 2, 'left')
+    for z in (1, 2, 3): f.put('counter', 4, z, 'right').put('cabinet', 4, z, 'right', 3)
+    f.tall('cabinet', 4, 4, 'right', both=False).tall('pillar', 1, 5)
+    f.put('bunk', 1, 9, 'left').put('bunk', 1, 9, 'left', 2).put('rail', 1, 8, 'left').put('couch', 1, 7, 'left')
+    return f.tall('cabinet', 4, 9, 'right', both=False).put('counter', 4, 7, 'right')
+
+
+def berth_dome():
+    """A padded bench under a shelf, lockers beside it; chairs round a table under a ring of screens at the far end."""
+    f = Fit(1, 1, 2).put('nest', 4, 1, 'right').put('counter', 4, 2, 'right')
+    for z in (1, 2, 3): f.put('couch', 1, z, 'left').put('cabinet', 1, z, 'left', 3)
+    f.put('counter', 1, 4, 'left').put('cabinet', 1, 4, 'left', 2).put('counter', 1, 5, 'left').put('screens', 1, 5, 'left', 2)
+    f.put('bunk', 1, 9, 'left').put('bunk', 1, 9, 'left', 2)
+    return f.put('couch', 4, 5, 'right').put('table', 4, 6, 'right').put('table', 4, 7, 'right').put('couch', 4, 8, 'right').put('overhead', 4, 6, 'right', 3).put('overhead', 4, 7, 'right', 3)
+
+
+def living():
+    """A pale couch by the wall, a table with chairs, a silver pipe under the roof from side to side, lockers, and the bunks at the end."""
+    f = Fit(1, 1, 2).put('couch', 1, 1, 'left').put('couch', 1, 2, 'left').tall('cabinet', 4, 1, 'right', both=False).put('counter', 4, 2, 'right')
+    for x in (1, 2, 3, 4): f.put('overhead', x, 4, 'front', 3)
+    f.put('couch', 1, 5, 'left').put('table', 1, 6, 'left').put('couch', 1, 7, 'left').tall('pillar', 4, 5, both=False).put('couch', 4, 6, 'right')
+    return f.put('bunk', 4, 9, 'right').put('bunk', 4, 9, 'right', 2).put('counter', 1, 9, 'left')
+
+
+def engines_iron():
+    """A bright gangway between rails: tanks and fat pipes behind them, and a tall yellow board at the near end."""
+    f = Fit(1, 1, 3).put('engine_board', 4, 1, 'right').put('couch', 1, 1, 'left').tall('pillar', 1, 2, both=False)
+    f.tall('cabinet', 1, 4, 'left').both('rail', 1, 5, 'left').both('rail', 1, 6, 'left').tall('cabinet', 1, 9, 'left').both('rail', 1, 10, 'left').both('rail', 1, 11, 'left')
+    f.tall('pillar', 1, 14)
+    for z in (3, 7, 12): f.put('overhead', 2, z, 'front', 3).put('overhead', 3, z, 'front', 3)
+    return f
+
+
+def engines_works():
+    """A long walk between racks of bottles and pipes, floor to roof on either side, and desks at the far end."""
+    f = Fit(1, 1, 3).put('engine_board', 4, 1, 'right').tall('cabinet', 1, 1, 'left', both=False)
+    for z in (4, 5, 6): f.tall('cabinet' if z != 5 else 'pillar', 1, z, 'left')
+    f.tall('cabinet', 1, 9, 'left', up=2).tall('pillar', 1, 10).tall('cabinet', 1, 11, 'left', up=2)
+    return f.both('counter', 1, 14, 'left').both('screens', 1, 14, 'left', 2).both('rail', 1, 7, 'left').both('rail', 1, 8, 'left')
+
+
+def sick():
+    """White machines and screens on arms along one wall; across from them a bed and a trolley; lockers through an arch."""
+    f = Fit(1, 1, 2).put('medic', 1, 4, 'left').put('counter', 1, 1, 'left').put('screens', 1, 1, 'left', 2).put('counter', 1, 2, 'left').put('screens', 1, 2, 'left', 2)
+    f.tall('cabinet', 1, 3, 'left', up=2, both=False).put('table', 4, 1, 'right')
+    for z in (2, 3): f.put('couch', 4, z, 'right')
+    f.put('counter', 4, 4, 'right').tall('pillar', 1, 5).tall('cabinet', 1, 8, 'left', up=2, both=False).tall('cabinet', 1, 9, 'left', up=2, both=False)
+    return f.put('couch', 4, 9, 'right').put('overhead', 2, 3, 'front', 3).put('overhead', 3, 3, 'front', 3).put('counter', 4, 7, 'right')
+
+
+def workshop_iron():
+    """A cluttered desk with screens on one side, the great yellow bench on the other, white cupboards at the far end."""
+    f = Fit(1, 1, 2).put('counter', 1, 1, 'left').put('counter', 1, 2, 'left').put('counter', 1, 3, 'left').put('screens', 1, 1, 'left', 2).put('screens', 1, 3, 'left', 2)
+    f.put('bench', 4, 4, 'right').put('bench', 4, 5, 'right').put('counter', 4, 3, 'right').tall('cabinet', 4, 6, 'right', up=2, both=False).tall('pillar', 1, 5, both=False)
+    f.put('couch', 1, 7, 'left').both('counter', 1, 9, 'left')
+    return f.put('overhead', 3, 4, 'left', 3).put('overhead', 3, 5, 'left', 3)
+
+
+def armoury():
+    """A white table on either side with open cases on it, shelves on the walls, and caged racks at the far end."""
+    f = Fit(1, 1, 2)
+    for z in (1, 2, 3): f.both('cabinet', 1, z, 'left', 3)
+    f.put('couch', 1, 2, 'left').both('table', 1, 4, 'left').both('table', 1, 5, 'left').put('couch', 4, 6, 'right')
+    for z in (4, 5): f.both('overhead', 1, z, 'left', 3)
+    return f.tall('cabinet', 1, 9, 'left').tall('rail', 1, 8, 'front', up=2)
+
+
+def brig():
+    """A cell behind bars with two pallets in it, a way in between the bars, and a guard's corner with lockers."""
+    f = Fit(2, 1, 2)
+    for x in (1, 2, 3, 4): f.tall('pillar', x, 5, both=False)
+    for z in (6, 9): f.tall('pillar', 4, z, both=False)
+    f.put('couch', 1, 6, 'left').put('couch', 1, 9, 'left').put('counter', 1, 1, 'left').put('counter', 1, 4, 'left').put('screens', 1, 4, 'left', 2)
+    f.tall('cabinet', 9, 1, 'right', up=2, both=False).tall('cabinet', 9, 5, 'right', up=2, both=False).put('counter', 9, 6, 'right')
+    return f
+
+
+def battle():
+    """A pale island of a console in the middle with screens standing on it and chairs before it, more hung from the roof, and screens on both walls."""
+    f = Fit(2, 1, 2).put('gun_desk', 5, 6, 'front').put('counter', 4, 6, 'front').put('counter', 6, 6, 'front').put('counter', 3, 6, 'front').put('counter', 7, 6, 'front')
+    f.both('screens', 4, 6, 'front', 2).both('screens', 3, 6, 'front', 2).put('couch', 3, 4, 'front').put('couch', 7, 4, 'front')
+    for x in (4, 5, 6): f.put('overhead', x, 7, 'front', 3)
+    for z in (4, 5, 6): f.both('counter', 1, z, 'left').both('screens', 1, z, 'left', 2)
+    return f.tall('cabinet', 1, 1, 'left', up=2).tall('cabinet', 9, 9, 'right', both=False).put('counter', 1, 9, 'left')
+
+
+def cargo():
+    """A clear walk down the middle between long racks and cabinets on either wall, rails before them."""
+    f = Fit(2, 1, 2).put('bay', 1, 1, 'left').tall('cabinet', 9, 1, 'right', both=False)
+    for z in (4, 5, 6): f.tall('cabinet', 1, z, 'left', up=2 + z % 2)
+    f.both('rail', 2, 5, 'left').both('rail', 2, 6, 'left').both('counter', 1, 2, 'left').both('counter', 1, 8, 'left')
+    return f.tall('cabinet', 1, 9, 'left', up=2)
+
+
+def landing():
+    """A rack of bottles and drums on one wall, a caged shelf on the other, webbing with strapped crates at the end."""
+    f = Fit(1, 1, 1).tall('cabinet', 4, 1, 'right', both=False).put('counter', 4, 2, 'right').put('cabinet', 4, 2, 'right', 2).put('counter', 1, 1, 'left').put('cabinet', 1, 1, 'left', 2)
+    return f.put('couch', 1, 4, 'front').put('couch', 2, 4, 'front')
+
+
+def lab():
+    """A long white desk with screens, tall lockers past it, and an orange bench along the other wall."""
+    f = Fit(1, 1, 2).tall('cabinet', 1, 1, 'left', both=False).put('cabinet', 1, 2, 'left', 2).put('counter', 1, 2, 'left')
+    f.put('counter', 1, 4, 'left').put('study_bench', 1, 5, 'left').put('counter', 1, 6, 'left').put('screens', 1, 4, 'left', 2)
+    for z in (4, 5, 6): f.put('table', 4, z, 'right')
+    f.put('screens', 4, 5, 'right', 2).tall('cabinet', 4, 1, 'right', up=2, both=False).tall('cabinet', 1, 9, 'left', both=False).put('counter', 4, 9, 'right')
+    return f.put('overhead', 2, 5, 'front', 3).put('overhead', 3, 5, 'front', 3)
+
+
+def mess():
+    """Two long tables end to end with stools on both sides under strips of light, cupboards along the walls and a couch at the end."""
+    f = Fit(2, 1, 3).put('larder', 1, 1, 'left').put('stove', 9, 1, 'right')
+    for z in (4, 5, 6, 9, 10, 11): f.put('table', 5, z, 'front')
+    for z in (4, 6, 9, 11): f.both('couch', 4, z, 'right')
+    for z in (5, 10): f.put('overhead', 5, z, 'front', 3)
+    for z in (5, 6, 10): f.both('counter', 1, z, 'left')
+    f.put('screens', 1, 5, 'left', 2).tall('cabinet', 9, 11, 'right', up=2, both=False)
+    return f.put('couch', 1, 14, 'left').put('couch', 1, 13, 'left').put('counter', 9, 14, 'right')
 
 
 def workshop():
@@ -229,7 +360,10 @@ PARTS = {**{f'finch_cockpit_{i}': armstrong for i in range(1, 6)}, 'mantis_comma
          **{f'finch_bridge_{i}': overseer for i in (1, 2, 3)}, 'mantis_bridge_1': himeji, 'mantis_bridge_2': himeji,
          **{f'curlew_bridge_{i}': cabot for i in (1, 2, 3)}, 'heron_bridge_1': drake, 'heron_bridge_2': drake, **{f'kestrel_bridge_{i}': ares for i in range(1, 5)},
          'puffin_bridge_1': kon_tiki_1, 'puffin_bridge_2': kon_tiki_1, **{f'puffin_bridge_{i}': kon_tiki_2 for i in (3, 4, 5)},
-         'iron_quarters': captain, 'parlour_quarters': captain, 'works_workshop': workshop,
+         **{f'{m}_{room}': make for m in ('iron', 'parlour') for room, make in (('quarters', captain), ('berth', berth_iron), ('bunk_room', living), ('engine_room', engines_iron), ('sick_bay', sick),
+                                                                                    ('workshop', workshop_iron), ('armoury', armoury), ('pen', brig))},
+         **{f'{m}_{room}': make for m in ('works', 'lantern') for room, make in (('berth', berth_works), ('engine_room', engines_works), ('workshop', workshop), ('gunnery_room', battle), ('cargo_hall', cargo), ('stair', landing))},
+         'dome_berth': berth_dome, 'dome_lab': lab, 'dome_galley': mess,
          'long_tongue_bay_door': deimos_bay, 'drawbridge_bay_door': nova_bay, 'broad_step_bay_door': taiyo_bay, 'foreman_bay_door': hope_bay, 'velvet_bay_door': stroud_bay}
 
 

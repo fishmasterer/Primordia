@@ -158,14 +158,15 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      * @param found  how often Corsairs find the ship, in hundredths of the plain chance, or 0 for the plain one
      * @param em     how long a pip knocked out by an EM weapon stays out, in hundredths, or 0 for the plain time
      * @param lock   how long a missile takes to lock onto the ship, in hundredths, or 0 for the plain time
+     * @param aim    how long the ship's own missiles take to lock on, in hundredths, or 0 for the plain time
      */
     public record Gives(int thrust, int turn, int seats, int cargo, int pens, int hull, int energy, int make, int ring, int belt,
-                        int carry, int shield, int turret, int mend, int throwing, int spool, int refill, int stations, int found, int em, int lock) {
-        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret", "mend", "throw", "spool", "refill", "stations", "found", "em", "lock");
+                        int carry, int shield, int turret, int mend, int throwing, int spool, int refill, int stations, int found, int em, int lock, int aim) {
+        public static final List<String> KEYS = List.of("thrust", "turn", "seats", "cargo", "pens", "hull", "energy", "make", "ring", "belt", "carry", "shield", "turret", "mend", "throw", "spool", "refill", "stations", "found", "em", "lock", "aim");
 
         /** The numbers in {@link #KEYS} order. */
         public int[] values() {
-            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret, mend, throwing, spool, refill, stations, found, em, lock};
+            return new int[]{thrust, turn, seats, cargo, pens, hull, energy, make, ring, belt, carry, shield, turret, mend, throwing, spool, refill, stations, found, em, lock, aim};
         }
     }
 
@@ -204,7 +205,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                 if (shipClass.compareTo(room.least) < 0) throw bad("a " + room.title + " goes in class " + room.least + " ships or bigger");
             }
             return new ModuleVariant(kind, text(o, "name", kind.title), text(o, "description", ""), shipClass, mass, number(o, "power", 0),
-                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17], n[18], n[19], n[20]), cost, text(o, "unlock", ""),
+                    new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17], n[18], n[19], n[20], n[21]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
                     text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null, gun(o, kind), size(o),

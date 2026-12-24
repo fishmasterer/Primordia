@@ -5029,6 +5029,7 @@
   "primordia.ui.voyage.editor.gives.found": "Corsair finds",
   "primordia.ui.voyage.editor.gives.em": "EM stun time",
   "primordia.ui.voyage.editor.gives.lock": "missile lock time on you",
+  "primordia.ui.voyage.editor.gives.aim": "missile lock time",
   "primordia.ui.voyage.editor.gives.mass": "mass",
   "primordia.ui.voyage.editor.gives.power": "wants %s power",
   "primordia.ui.voyage.hangar.title": "Your hangar",
