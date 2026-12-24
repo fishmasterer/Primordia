@@ -56,7 +56,8 @@ As in Spore, where a player designs a city's buildings, a town can raise its bui
   blocks, ores, machines, and what falls, moves or holds something. Block tags: `primordia:own_plan_fittings` (let through) and
   `primordia:own_plan_never`. One that the kind's own look has is copied as often as it is there: one gold block in a Temple, not walls
   of gold. What was left out is named in a message.
-- A House needs a bed. The Unity Spire keeps its shape. Colonies on other planets and the cities a town holds use their own looks.
+- A House needs a bed. The Unity Spire keeps its shape. The cities a town holds use their own looks. A colony on another planet raises the
+  town's own single-plot plans too, and a building on one of its plots can be copied the same way (`docs/colonies.md`, "Built by hand").
 - A plan's front is its plot's street side, so copies face the street wherever they stand. Air is copied only under a block, so rooms
   are cleared and the ground outside is left alone.
 - Saved in `primordia_own_plans`. A plan never changes: its blueprint id (`primordia:town_plan/<hash>`) comes from its blocks. Plans no

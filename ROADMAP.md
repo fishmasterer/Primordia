@@ -73,6 +73,7 @@ playthrough is measured against them before anything is tuned.
 | 0.11.0 | Nest migration and raids | Built (PR 12: Migration Scent, raids on the Nest food store), passes core and game tests, not yet played |
 | 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
 | 0.13.0 | Look and editor foundation | Planned |
+| (next) | Voyage: colony buildings built by hand (`docs/colonies.md`, "Built by hand"), after No Man's Sky's bases with Spore's colony rules unchanged. A House, Workshop or other colony building you put up yourself on a plot counts, and a colony raises your town's own designs | Built, passes core and game tests, not yet seen in the client |
 | (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
 | 0.12.0 to 0.23.0 | Shared foundations, Tribe, Civilization, combat depth, bond, Nether life, onboarding | Built and merged; see the pull requests for each release. Most of it not yet played |
 | (next) | Fairer boss fights: a wild alpha, giant or apex recovers to full in 10 seconds once nobody has traded blows with it for 15 seconds, or at once when the last one fighting it dies, so it can't be worn down by respawning beside it. A pack creature downed near such a fight gets back up on its own when its clock runs out instead of dying | Built, passes core and game tests, not yet played |

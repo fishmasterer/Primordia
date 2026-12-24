@@ -107,7 +107,8 @@ public final class Outposts {
 
     // ---- finding them -----------------------------------------------------------------------------------------
 
-    static BlockPos pos(Outpost o) {
+    /** Its Outpost block, the centre of its plan. */
+    public static BlockPos pos(Outpost o) {
         return new BlockPos(o.x(), o.y(), o.z());
     }
 
@@ -325,6 +326,11 @@ public final class Outposts {
      * ({@code TownBuildings.place}), on the outpost's plan, for the buildings that mean something there.
      */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, Outpost o, TownBuilding kind, BlockPos ground) {
+        return place(p, level, o, kind, ground, 0);
+    }
+
+    /** As above, turned {@code extra} quarter turns by the leader. The town's own plan for the kind is used if it has one for a single plot. */
+    public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, Outpost o, TownBuilding kind, BlockPos ground, int extra) {
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty() || !led.get().id().equals(o.town())) {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.not_leader");
@@ -335,14 +341,9 @@ public final class Outposts {
         Optional<CityPlan.Plot> plot = TownBuildings.plotAt(core, ground, ColonyRules.RINGS);
         if (plot.isEmpty()) return refuse(p, ColonyRules.BuildRefusal.NO_PLOT, kind);
         if (o.buildings().stream().anyMatch(b -> b.plots().contains(plot.get()))) return refuse(p, ColonyRules.BuildRefusal.TAKEN, kind);
-        TerraRules.Stage stage = Climates.stage(p.server, o.planet());
-        if (!ColonyRules.room(current(p.server, o), stage)) {
-            Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.level", stage.title, stage.buildings);
-            return Optional.empty();
-        }
-        if (!dev.primordia.neoforge.civ.TownStores.affords(p, o.town(), kind.materials, kind.money()))
-            return refuse(p, ColonyRules.BuildRefusal.SHORT, kind);
-        TownBuildings.Site site = TownBuildings.site(core, plot.get(), kind, palette(p.server, o, level), ColonyRules.RINGS, q -> true, ground.getY());
+        if (!mayAdd(p, o, kind, kind.materials)) return Optional.empty();
+        TownBuildings.Site site = TownBuildings.site(core, plot.get(), kind, palette(p.server, o, level), ColonyRules.RINGS, q -> true, ground.getY(), extra,
+                dev.primordia.neoforge.civ.OwnPlans.of(p.server, o.town()));
         Optional<Blueprint> bp = Blueprints.get(site.blueprint());
         if (bp.isEmpty()) return refuse(p, ColonyRules.BuildRefusal.NO_PLOT, kind);
         for (BlockPos c : dev.primordia.neoforge.tribe.TribeHuts.footprint(bp.get(), site.origin(), site.turns()))
@@ -357,10 +358,27 @@ public final class Outposts {
         board.restore(order);
         WorkData.get(p.server).setDirty();
         dev.primordia.neoforge.civ.TownStores.spend(p, o.town(), kind.materials, kind.money(), dev.primordia.core.money.MoneyRules.BUILDING);
-        Voyage.Data.get(p.server).putOutpost(current(p.server, o).add(new TownBuilding.Placed(kind, plot.get(), order.id(), false)));
+        add(p.server, o, new TownBuilding.Placed(kind, plot.get(), order.id(), false));
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "voyage.outpost.build.planned", kind.displayName, ColonyRules.effect(kind).orElse(""));
         return Optional.of(order);
+    }
+
+    /** Whether the planet's level leaves the colony room for one more building and the town can pay for it; the player is told if not. */
+    public static boolean mayAdd(ServerPlayer p, Outpost o, TownBuilding kind, int materials) {
+        TerraRules.Stage stage = Climates.stage(p.server, o.planet());
+        if (!ColonyRules.room(current(p.server, o), stage)) {
+            Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.level", stage.title, stage.buildings);
+            return false;
+        }
+        if (dev.primordia.neoforge.civ.TownStores.affords(p, o.town(), materials, kind.money())) return true;
+        Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.short", kind.displayName, materials, dev.primordia.neoforge.money.Money.text(kind.money()));
+        return false;
+    }
+
+    /** Puts a building on the colony's books, planned or put up by hand. */
+    public static void add(MinecraftServer server, Outpost o, TownBuilding.Placed b) {
+        Voyage.Data.get(server).putOutpost(current(server, o).add(b));
     }
 
     private static Optional<WorkOrder> refuse(ServerPlayer p, ColonyRules.BuildRefusal r, TownBuilding kind) {

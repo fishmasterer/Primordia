@@ -119,7 +119,9 @@ public final class HutStakePreview {
         var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(plan.hall(), ground, dev.primordia.core.civ.CitySize.CITY.rings);
         if (plot.isEmpty()) return;
         var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
-        var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), plan::isTaken, ground.getY(),
+        // A colony's buildings fill a plot each, never a ward.
+        boolean colony = mc.level.getBlockState(plan.hall()).is(dev.primordia.neoforge.voyage.Outposts.OUTPOST.get());
+        var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), colony ? q -> true : plan::isTaken, ground.getY(),
                 dev.primordia.neoforge.civ.TownBuildings.turnOf(held), held.getOrDefault(dev.primordia.neoforge.civ.TownBuildings.OWN.get(), java.util.Map.of()));
         Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(kind.id.equals(held.get(dev.primordia.neoforge.civ.TownBuildings.PACKED.get()))
                 ? dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), dev.primordia.neoforge.civ.TownBuildings.packedLevel(held)) : site.blueprint());

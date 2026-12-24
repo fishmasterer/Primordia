@@ -10,6 +10,8 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.voyage.ColonyRules;
+import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.work.Blueprint;
 import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.Primordia;
@@ -21,6 +23,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.Outposts;
 import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.WorkData;
 import io.netty.buffer.ByteBuf;
@@ -212,16 +215,18 @@ public final class OwnPlans {
         if (led.isEmpty()) return no(p, "civ.own_plan.not_yours");
         if (!OwnPlan.may(kind)) return no(p, "civ.own_plan.spire", kind.displayName);
         Town town = led.get();
-        BlockPos hall = Towns.hallOf(town);
-        int rings = Towns.size(p.server, town).rings;
-        Optional<CityPlan.Plot> on = p.serverLevel().dimension().location().toString().equals(town.hall().dim())
+        // On a planet with the town's colony the plots are the colony's, one building to each.
+        Optional<Outpost> colony = Outposts.here(p, p.serverLevel()).filter(o -> o.town().equals(town.id()));
+        BlockPos hall = colony.map(Outposts::pos).orElseGet(() -> Towns.hallOf(town));
+        int rings = colony.isPresent() ? ColonyRules.RINGS : Towns.size(p.server, town).rings;
+        Optional<CityPlan.Plot> on = colony.isPresent() || p.serverLevel().dimension().location().toString().equals(town.hall().dim())
                 ? TownBuildings.plotAt(hall, p.blockPosition(), rings) : Optional.empty();
         if (on.isEmpty()) return no(p, "civ.own_plan.no_plot");
         CityPlan.Plot plot = on.get();
         ServerLevel level = p.serverLevel();
         Map<Block, Integer> form = form(kind);
 
-        boolean ward = TownForms.wardSized(kind) && plot.ward().isPresent() && plot.ward().get().stream().allMatch(q -> q.ex() < rings && q.ez() < rings)
+        boolean ward = colony.isEmpty() && TownForms.wardSized(kind) && plot.ward().isPresent() && plot.ward().get().stream().allMatch(q -> q.ex() < rings && q.ez() < rings)
                 && plot.ward().get().stream().filter(q -> read(level, hall, q, false, kind, form).map(Read::plan).isPresent()).count() > 1;
         Optional<Read> read = read(level, hall, plot, ward, kind, form);
         if (read.isEmpty()) return no(p, "civ.own_plan.no_plot");

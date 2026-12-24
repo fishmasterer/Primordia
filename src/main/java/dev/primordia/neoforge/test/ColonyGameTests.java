@@ -180,6 +180,82 @@ public final class ColonyGameTests {
         helper.succeed();
     }
 
+    /** A House built by hand on a colony's plot counts as the colony's, takes one of its places, and can be copied for the next ones. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aHouseBuiltByHandCountsAtAColony(GameTestHelper helper) {
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        var barracks = dev.primordia.core.civ.TownBuilding.BARRACKS;
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("hand-built", 47);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        net.minecraft.server.level.ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Farhand").orElseThrow();
+        var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        BlockPos core = new BlockPos(8, 200, 8);
+        Outpost o = Outpost.found(town.id(), id, id, core.getX(), core.getY(), core.getZ(), 1);
+        Voyage.Data.get(server).putOutpost(o);
+        try {
+            for (BlockPos b : BlockPos.betweenClosed(core.offset(-32, -1, -32), core.offset(32, -1, 32))) level.setBlock(b, Blocks.DIRT.defaultBlockState(), 18);
+            level.setBlockAndUpdate(core, Outposts.OUTPOST.get().defaultBlockState());
+            p.teleportTo(level, core.getX() + 1.5, core.getY(), core.getZ() + 0.5, 0, 0);
+            BlockPos plot = core.offset(14, 0, 7);
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.plotAt(core, plot, dev.primordia.core.voyage.ColonyRules.RINGS).isPresent(), "It is a plot");
+            for (BlockPos b : BlockPos.betweenClosed(plot.offset(-2, 0, -2), plot.offset(2, 3, 2)))
+                if (Math.abs(b.getX() - plot.getX()) == 2 || Math.abs(b.getZ() - plot.getZ()) == 2 || b.getY() == plot.getY() + 3)
+                    level.setBlockAndUpdate(b, Blocks.BRICKS.defaultBlockState());
+            BlockPos foot = plot.offset(0, 0, 1), door = plot.offset(0, 0, -2);
+            level.setBlockAndUpdate(foot, Blocks.RED_BED.defaultBlockState());
+            level.setBlockAndUpdate(foot.north(), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+            var counted = dev.primordia.neoforge.civ.HandBuilts.Result.COUNTED;
+            var refused = dev.primordia.neoforge.civ.HandBuilts.Result.REFUSED;
+            var notHere = dev.primordia.neoforge.civ.HandBuilts.Result.NOT_HERE;
+            helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, foot) == refused, "No door, no House");
+            level.setBlockAndUpdate(door, Blocks.OAK_DOOR.defaultBlockState());
+            level.setBlockAndUpdate(door.above(), Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            level.setBlockAndUpdate(plot, Blocks.SMITHING_TABLE.defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, barracks, plot) == notHere, "A Barracks has no use at a colony, so its table is furniture");
+            level.setBlockAndUpdate(plot, Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+
+            // A full colony takes no more, by hand or not.
+            var full = new ArrayList<dev.primordia.core.civ.TownBuilding.Placed>();
+            var free = dev.primordia.neoforge.civ.TownBuildings.plotAt(core, plot, dev.primordia.core.voyage.ColonyRules.RINGS).orElseThrow();
+            for (var q : free.neighbours(dev.primordia.core.voyage.ColonyRules.RINGS)) full.add(new dev.primordia.core.civ.TownBuilding.Placed(H, q, UUID.randomUUID(), true));
+            while (full.size() < Stage.BARREN.buildings) full.add(full.get(0));
+            Voyage.Data.get(server).putOutpost(o.withBuildings(full));
+            helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, foot) == refused, "A Barren planet's colony has room for only so many");
+            Voyage.Data.get(server).putOutpost(o);
+
+            long materials = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+            helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, foot) == counted, "With a door and room it counts");
+            helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == materials, "Its blocks are its materials");
+            helper.assertTrue(towns.buildings(town.id()).isEmpty(), "It is the colony's, not the home town's");
+            Outposts.forTestsTick(server);
+            Outpost now = Voyage.Data.get(server).outposts(town.id()).get(o.key());
+            helper.assertTrue(now.count(H) == 1, "And stands finished: " + now.buildings());
+            helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, foot) == notHere, "A plot counts once");
+
+            // Copied from the colony's plot, it is what the colonists raise next.
+            p.teleportTo(level, plot.getX() + 0.5, plot.getY(), plot.getZ() + 0.5, 0, 0);
+            var plan = dev.primordia.neoforge.civ.OwnPlans.copy(p, H);
+            helper.assertTrue(plan.isPresent(), "A building on a colony's plot can be copied");
+            towns.putLedger(town.id(), towns.ledger(town.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, H.materials, 0));
+            BlockPos next = core.offset(-14, 0, 7);
+            var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, next);
+            helper.assertTrue(order.isPresent() && order.get().blueprint().equals(plan.get().id()), "The next House is raised to it: " + order.map(w -> w.blueprint()));
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order.get()).stream().allMatch(b -> Math.abs(b.getX() - next.getX()) <= 3 && Math.abs(b.getZ() - next.getZ()) <= 3),
+                    "Inside its own plot");
+            order.get().retire();
+            dev.primordia.neoforge.civ.OwnPlans.drop(p, H);
+        } finally {
+            p.teleportTo(helper.getLevel(), p.getX(), 2, p.getZ(), 0, 0);
+            forget(server, recipe, o);
+        }
+        helper.succeed();
+    }
+
     /** Devices and rows raise a planet from Barren to Living, its ground turning at each level; without the rows it slides back, and its own ground returns. */
     @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
     public static void aPlanetIsRaisedToLivingAndSlidesBack(GameTestHelper helper) {

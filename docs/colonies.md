@@ -93,6 +93,13 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
 - A Works (Workshop) within 48 blocks of a vent makes 1 spice a dawn, 1 more a level and 1 more for each House beside
   it. A Hall (Temple) has +1 cheer for a House beside it and -1 for a Works. Below 0 cheer everything halves.
 - A planet has 6 to 10 vents at spots fixed by its seed, the first two a short walk from the landing zone.
+- **Built by hand** (after No Man's Sky's bases). A House, Market, Granary, Workshop, Temple or Watchtower a player builds
+  on a free plot counts as the colony's once it passes the town's own check: the kind's work block, a door and a roof
+  (`docs/in-world-actions.md`, "Hand-built buildings count"). Set the work block down last, or use the Town Blueprint
+  set to that kind on it. It takes one of the planet's 4 to 20 places and pays the kind's money, not its materials, and
+  what it does and who it is glad to stand beside are the same. Leader or steward. Buildings on a planet are never mended, by hand or not.
+- **Your own designs.** A colony raises the town's own single-plot plans (`docs/jobs-and-building.md`, "Your own designs"),
+  and *Copy this plot* works on a colony's plot. A plan for a whole ward is not used here: a colony's buildings fill one plot each.
 - A route can sell whole lots to one Trade Post each dawn at 70% of the day's price, paid into the town
   fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
