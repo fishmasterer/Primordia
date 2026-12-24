@@ -16,11 +16,11 @@ import java.util.function.Function;
  */
 public record TotemTabsPayload(boolean command, String order, String orderHint, int idle, List<Role> roles,
                                List<Hut> huts, String building, List<Rival> rivals, int won, int total, int kinTier, int nextKinDna,
-                               boolean auto, Needs needs, List<Worker> workers, int boards, boolean jobsFirst)
+                               boolean auto, Needs needs, List<Worker> workers, int boards, boolean jobsFirst, String camp)
         implements CustomPacketPayload {
     public static final Type<TotemTabsPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_tabs"));
     public static final TotemTabsPayload EMPTY = new TotemTabsPayload(false, "work", "", 0, List.of(), List.of(), "", List.of(), 0, 0, 0, -1,
-            false, Needs.NONE, List.of(), 0, false);
+            false, Needs.NONE, List.of(), 0, false, "");
 
     /** The Jobs tab's top strip (job system redesign): days of food, materials and safety, and the need that is short. */
     public record Needs(float foodDays, float materials, float safety, String pulling, int hands) {
@@ -32,7 +32,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
      * pinned or the best at its job, and its skill in each job in {@link #roles}' order (empty when it is away).
      */
     public record Worker(java.util.UUID id, String name, String job, boolean kin, float health, float maxHealth, String task,
-                         String reason, boolean pinned, boolean best, List<Float> skills, boolean here) {}
+                         String reason, boolean pinned, boolean best, List<Float> skills, boolean here, String weapon) {}
 
     /**
      * A role row: whether it is open yet (else {@code hint} says how), the target count, how many hold it, and its
@@ -104,9 +104,11 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
             b.writeUtf(w.task); b.writeUtf(w.reason); b.writeBoolean(w.pinned); b.writeBoolean(w.best);
             list(b, w.skills, b::writeFloat);
             b.writeBoolean(w.here);
+            b.writeUtf(w.weapon);
         });
         b.writeVarInt(m.boards);
         b.writeBoolean(m.jobsFirst);
+        b.writeUtf(m.camp);
     }
 
     static TotemTabsPayload read(FriendlyByteBuf b) {
@@ -125,10 +127,11 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         boolean auto = b.readBoolean();
         Needs needs = new Needs(b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(), b.readVarInt());
         List<Worker> workers = list(b, x -> new Worker(b.readUUID(), b.readUtf(), b.readUtf(), b.readBoolean(), b.readFloat(), b.readFloat(),
-                b.readUtf(), b.readUtf(), b.readBoolean(), b.readBoolean(), list(b, y -> b.readFloat()), b.readBoolean()));
+                b.readUtf(), b.readUtf(), b.readBoolean(), b.readBoolean(), list(b, y -> b.readFloat()), b.readBoolean(), b.readUtf()));
         int boards = b.readVarInt();
         boolean jobsFirst = b.readBoolean();
-        return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, won, total, kinTier, nextKin, auto, needs, workers, boards, jobsFirst);
+        String camp = b.readUtf();
+        return new TotemTabsPayload(command, order, hint, idle, roles, huts, building, rivals, won, total, kinTier, nextKin, auto, needs, workers, boards, jobsFirst, camp);
     }
 
     private static <T> void list(FriendlyByteBuf b, List<T> items, java.util.function.Consumer<T> w) {

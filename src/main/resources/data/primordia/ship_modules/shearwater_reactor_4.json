@@ -6,7 +6,7 @@
   "mass": 100,
   "line": "shearwater_reactor",
   "gives": {"hull": 21, "energy": 1, "make": 28, "mend": 196},
-  "cost": {"minecraft:iron_block": 4, "minecraft:copper_block": 4, "minecraft:blaze_rod": 9, "minecraft:diamond": 5, "minecraft:prismarine_crystals": 8},
+  "cost": {"minecraft:prismarine_crystals": 7, "minecraft:diamond": 4, "minecraft:copper_block": 12, "minecraft:copper_ingot": 6, "minecraft:iron_block": 9},
   "unlock": "rank10",
   "limit": 1,
   "size": [1, 2, 1],

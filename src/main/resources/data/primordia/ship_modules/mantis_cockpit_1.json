@@ -5,8 +5,8 @@
   "class": "A",
   "mass": 22,
   "line": "mantis_cockpit",
-  "gives": {"seats": 2, "hull": 12, "belt": 2, "stations": 2},
-  "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 8},
+  "gives": {"seats": 2, "hull": 8, "belt": 2, "stations": 2},
+  "cost": {"minecraft:glass": 8, "minecraft:iron_ingot": 7},
   "inside": "lantern",
   "fit": [
     ["helm", 2, 1, 4, "front"],

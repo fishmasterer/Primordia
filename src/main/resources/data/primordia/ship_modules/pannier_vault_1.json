@@ -3,10 +3,10 @@
   "name": "Pannier vault 1",
   "description": "Bags under grey flaps that hide them from a scanner. Corsairs find you less.",
   "class": "A",
-  "mass": 24,
+  "mass": 18,
   "line": "pannier_vault",
   "gives": {"cargo": 9, "hull": 6, "found": 90},
-  "cost": {"minecraft:iron_ingot": 2, "minecraft:leather": 1},
+  "cost": {"minecraft:iron_ingot": 3},
   "join": ["left", "up"],
   "skin": {"hull": "8A8468", "trim": "6A7078", "engine": "2E343A", "glow": "9CB0FF"},
   "boxes": [

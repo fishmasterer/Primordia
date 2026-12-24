@@ -5,7 +5,7 @@
   "class": "A",
   "mass": 20,
   "gives": {"hull": 12},
-  "cost": {"minecraft:iron_ingot": 9, "minecraft:copper_ingot": 4},
+  "cost": {"minecraft:iron_ingot": 2},
   "unlock": "rank3",
   "inside": "works",
   "limit": 1,

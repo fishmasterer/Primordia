@@ -3,10 +3,10 @@
   "name": "Barrow hold 1",
   "description": "A crate in an open frame: the lightest way to carry a load, and the thinnest wall.",
   "class": "A",
-  "mass": 11,
+  "mass": 26,
   "line": "barrow_hold",
-  "gives": {"cargo": 9, "hull": 2},
-  "cost": {"minecraft:iron_ingot": 1},
+  "gives": {"cargo": 36, "hull": 2},
+  "cost": {"minecraft:chest": 1, "minecraft:iron_ingot": 6},
   "join": ["front", "back", "left", "right", "up", "down"],
   "skin": {"hull": "BCC0C0", "trim": "C8923A", "engine": "3C3F46", "glow": "FFD88A"},
   "boxes": [
