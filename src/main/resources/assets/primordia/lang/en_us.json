@@ -3345,7 +3345,6 @@
   "primordia.msg.entity.creature_entity.wild_name": "It's wild. Befriend it before you name it.",
   "primordia.msg.entity.creature_entity.wild_lead": "It's wild. Befriend it before you lead it.",
   "primordia.msg.entity.creature_entity.named": "Your %s is now called %s.",
-  "primordia.msg.entity.creature_entity.too_small_to_ride": "%s is too small to carry you",
   "primordia.msg.entity.creature_entity.has_befriended": "%s has befriended you!",
   "primordia.msg.entity.creature_entity.signature_move": "%s's signature move: %s. It %s.",
   "primordia.msg.entity.creature_entity.msg": "%s %s",

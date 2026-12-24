@@ -50,9 +50,10 @@ Two calls were not built because they would break rules already in place:
 
 ## Gameplay ties, the Cobblemon way
 
+Riding your own creature with a saddle was built here and then taken out: you are a creature yourself, so the pack walks beside you and nobody rides it. A saddle on a pack creature does nothing. It was never stored on the creature, so no world holds one to give back. A player saved on their own creature's back in an older world gets down when they log in (`CallsTies.offOwnCreature`). Planet giants still carry riders (`docs/generated-planets.md`).
+
 | Tie | Where | Balance guard |
 | --- | --- | --- |
-| Ride your own creature: use a saddle on it (the saddle stays in your hand), steer as on a horse, sneak to get off | `CreatureEntity.mayCarry`, `getControllingPassenger`, `getRiddenSpeed` | Only a tame creature of yours at least about your height and width; speed capped at a fast horse's (0.3375), half in water unless it swims; no ridden creature flies; it fights nothing while ridden |
 | A Gatherer walking with you harvests ripe crops near you on your land, replants them and hands you the harvest | `nest/PackSkills.farm` | Land you may break on only, ripe crops only, one every 2 seconds, the yield of picking by hand less the seed replanted |
 | A Builder walking with you helps you mine stone and ores | `PackSkills.digging`, `FieldSkills.MINE` | 10% faster, under Haste I's 20%, and nothing while you have Haste |
 | A body with a glowing part (Glow Eyes, Lithic Lantern, Lantern Eyes, Mycel Lures) lights the dark air at its head | `VanillaGameplay.glow` | Light 10, under a torch's 14; one light block a player, taken up as they move, leave, change world or the server stops; only where they may build |

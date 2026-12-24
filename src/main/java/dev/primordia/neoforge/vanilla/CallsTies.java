@@ -50,6 +50,17 @@ public final class CallsTies {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) -> {
             if (e.getEntity() instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon && e.getSource().getEntity() instanceof ServerPlayer p) dragon(p);
         });
+        // Riding your own creature was taken out: a player saved on their creature's back gets down when they come in.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) offOwnCreature(p);
+        });
+    }
+
+    /** Puts {@code p} down off a pack creature of their own, left from when creatures could be ridden. A Tide Pool sucker's host, a planet giant or anything else they ride is left alone. */
+    public static boolean offOwnCreature(ServerPlayer p) {
+        if (!(p.getVehicle() instanceof dev.primordia.neoforge.entity.CreatureEntity c) || c.roams() || !c.isTame() || !c.isOwnedBy(p)) return false;
+        p.stopRiding();
+        return true;
     }
 
     // ---- milestones ------------------------------------------------------------------------------------------------
