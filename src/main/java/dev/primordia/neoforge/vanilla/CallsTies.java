@@ -56,6 +56,9 @@ public final class CallsTies {
 
     static void advancement(AdvancementEvent.AdvancementEarnEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        // Mock players earn real advancements as other game tests run (a kill, a breed): that DNA would throw off
+        // their sums. The milestone test calls milestone() directly.
+        if (dev.primordia.neoforge.util.SharedTestWorld.is(p.server)) return;
         milestone(p, e.getAdvancement().id().toString());
     }
 
