@@ -332,7 +332,7 @@ public final class CityTalk {
                                 c.name() + " is always glad of new customers. Shall we shake on a route?"));
                 boolean free = t.style() == TownStyle.MERCANTILE;
                 Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
-                        Money.fund(server, t.id()), free);
+                        Money.reach(p, t.id()), free);
                 String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
                                 ? c.name() + " won't trade yet: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + "."
                                 : "Opening a route costs " + routeCost() + " from your town's fund.")

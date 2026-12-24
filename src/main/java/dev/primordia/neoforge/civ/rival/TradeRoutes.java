@@ -136,7 +136,7 @@ public final class TradeRoutes {
 
     // ---- opening ----------------------------------------------------------------------------------------------
 
-    /** Opens a route for the player's town at this city, paying from its stockpile. Returns whether it opened. */
+    /** Opens a route for the player's town at this city, paid from its fund if they may spend it, else from their purse. Returns whether it opened. */
     public static boolean open(ServerPlayer p, UUID cityId) {
         var server = p.server;
         Optional<Town> t = RivalCities.townOf(server, p.getUUID());
@@ -144,8 +144,10 @@ public final class TradeRoutes {
         if (t.isEmpty() || c.isEmpty()) return false;
         Town town = t.get();
         boolean free = town.style() == TownStyle.MERCANTILE;
-        Optional<String> no = open(server, c.get(), town);
-        if (no.isPresent()) {
+        Optional<String> no = refusal(server, c.get(), town, Money.reach(p, town.id()));
+        if (no.isEmpty() && !free && !Money.payForTown(p, town.id(), CivTuning.money(TradeRoute.OPEN_COST), MoneyRules.TRADE)) return false;
+        if (no.isEmpty()) opened(server, c.get(), town);
+        else {
             p.displayClientMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED), true); // a refusal: the action bar
             return false;
         }
@@ -156,9 +158,13 @@ public final class TradeRoutes {
 
     /** Why a town can't open a route to a city now, if it can't. */
     public static Optional<String> refusal(MinecraftServer server, RivalCity c, Town town) {
+        return refusal(server, c, town, Money.fund(server, town.id()));
+    }
+
+    private static Optional<String> refusal(MinecraftServer server, RivalCity c, Town town, long money) {
         int relation = RivalCities.relation(server, c, town);
         return TradeRoute.openRefusal(isOpen(server, c.id(), town.id()), relation, c.trait(),
-                Money.fund(server, town.id()), town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
+                money, town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
                     case ALREADY_OPEN -> "Your route to " + c.name() + " is already open.";
                     case RELATION -> c.name() + " won't trade with you: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + ".";
                     case MONEY -> "Opening a route costs " + Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString() + " from your town's fund.";
@@ -170,9 +176,13 @@ public final class TradeRoutes {
         Optional<String> no = refusal(server, c, town);
         if (no.isPresent()) return no;
         if (town.style() != TownStyle.MERCANTILE) Money.charge(server, town.id(), CivTuning.money(TradeRoute.OPEN_COST), MoneyRules.TRADE);
+        opened(server, c, town);
+        return Optional.empty();
+    }
+
+    private static void opened(MinecraftServer server, RivalCity c, Town town) {
         put(server, c.id(), town.id(), TradeRoute.OPEN, 1);
         put(server, c.id(), town.id(), "opened", (int) online(server, town.id()));
-        return Optional.empty();
     }
 
     // ---- delivering -------------------------------------------------------------------------------------------

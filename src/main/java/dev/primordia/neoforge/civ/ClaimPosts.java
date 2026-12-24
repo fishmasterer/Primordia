@@ -306,7 +306,8 @@ public final class ClaimPosts {
                 post -> WellspringWorld.stores() && WellspringWorld.at(server, post.dim(), post.x(), post.z()).isPresent());
         if (d.upkeep() > 0) {
             int upkeep = CivTuning.money(d.upkeep());
-            if (!Money.charge(server, t.id(), upkeep, MoneyRules.UPKEEP)) {
+            int treasure = dev.primordia.core.civ.rival.RivalCityRules.worth(d.yields().getOrDefault(Resource.WEALTH, 0)); // what the posts bring today can pay for them
+            if (Money.fund(server, t.id()) + (long) treasure < upkeep) {
                 tell(server, t, Notify.text("civ.claim_posts.claim_posts_unpaid_today", Money.text(upkeep)));
                 return false;
             }
@@ -315,6 +316,7 @@ public final class ClaimPosts {
             if (e.getKey() == Resource.FOOD) Tribes.storeFood(server, t.id(), e.getValue());
             else TownStores.add(server, t.id(), e.getKey(), e.getValue(), MoneyRules.NODES);
         }
+        Money.charge(server, t.id(), CivTuning.money(d.upkeep()), MoneyRules.UPKEEP);
         return true;
     }
 

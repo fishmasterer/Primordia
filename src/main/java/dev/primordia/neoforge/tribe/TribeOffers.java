@@ -137,8 +137,10 @@ public final class TribeOffers {
             for (String k : l.getAllKeys()) d.lastOffer.put(UUID.fromString(k), l.getLong(k));
             for (Tag t : tag.getList("Offers", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
+                boolean old = e.getString("Kind").equals("wealth"); // from before a town had one money
                 d.offers.computeIfAbsent(e.getUUID("Town"), k -> new ArrayList<>()).add(new Offer(e.getUUID("Id"), e.getUUID("From"),
-                        e.getString("FromName"), TribeThanks.Kind.byId(e.getString("Kind")), e.getInt("Amount"), e.getLong("Day")));
+                        e.getString("FromName"), old ? TribeThanks.Kind.MONEY : TribeThanks.Kind.byId(e.getString("Kind")),
+                        e.getInt("Amount") * (old ? dev.primordia.core.civ.WellspringRules.MONEY_A_GOOD : 1), e.getLong("Day")));
             }
             return d;
         }

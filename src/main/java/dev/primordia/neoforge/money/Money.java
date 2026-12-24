@@ -196,6 +196,8 @@ public final class Money {
     public static boolean payOut(ServerPlayer p, ServerPlayer to, int n) {
         Town t = Voyage.town(p).orElse(null);
         if (t == null || to == null || n <= 0 || !paysOut(p, t.id()) || !RivalCities.members(p.server, t).contains(to.getUUID())) return false;
+        // What a war may cost must not be put away first.
+        if (dev.primordia.neoforge.civ.war.TownWars.wars(p.server).stream().anyMatch(w -> w.attacker().equals(t.id()) || w.defender().equals(t.id()))) return refuse(p, "money.at_war", t.name());
         String who = p.getGameProfile().getName(), whom = to.getGameProfile().getName();
         if (fund(p.server, t.id()) < n) return refuse(p, "money.fund_short", t.name(), text(fund(p.server, t.id())));
         if (!settle(p.server, bank(p.server).payOut(t.id(), rank(p, t.id()), who, to.getUUID(), whom, WorldClock.day(p.server), n), MoneyRules.PAID_OUT, to.getUUID(), t.id()))

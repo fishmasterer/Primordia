@@ -12,7 +12,7 @@ vehicles, gifts and grand acts. Numbers are in the `income` section of `data/pri
 | Founding the town | 1,000, once. Towns founded before this get nothing | Spore |
 | A finished Works | 400 a day for each House beside it, and for the Hall when it stands beside the square. A level 2 or 3 Works earns 1.5 or 2 times that | Spore; levels are ours |
 | A held city | 400 a day for each level, as if it had one such link a level: 2,000 at most, what a guide gives for a well built city. One you have planned makes what its Works earn by their links when that is more (`docs/planner.md`). A Partner pays 1.5 times, a Kindred city half, an Occupied one half for its first 3 days, and all pay a tenth less for each city over the cap | Spore, shared out by us |
-| A Merchant city, and one whose governor trades | A quarter more each | ours |
+| A Merchant city, and one whose governor trades | A quarter more each, half more with both | ours |
 | A Market by a House, a Workshop by a Market | 50 a day each, and 50 for each level above the first | ours |
 | Treasure in a Town Chest | 50 for an emerald, 25 for gold, 100 for a diamond; 50 a citizen a day, then a quarter of that | ours; the emerald's is a Trade Post's price |
 | A Partner's caravans | 100 a day while the route runs | ours |
@@ -32,6 +32,7 @@ that. A member with the rank pays from the fund, or from their own purse when it
 
 **Losing it.** A lost raid takes a fifth of the fund and 1,000 at most. A lost Tribute siege by another town takes a fifth and
 3,000 at most; a beaten attacker pays a tenth, by the same most.
+While a town is at war with another its leader can't pay money out of the fund.
 
 **Old saves.** When a world is first opened, each town's wealth goes into its fund at 50 credits each, as "The old treasury".
 A datapack's `town_goods` that still says `wealth` is read as 50 credits a point. In `civ_tuning.json` the mood numbers

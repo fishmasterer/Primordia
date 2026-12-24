@@ -401,7 +401,7 @@ public final class InfluenceRules {
 
     /** A stake asked for, held to 0..{@link #MAX_STAKE}. */
     public static int stake(int asked) {
-        return Math.max(0, Math.min(MAX_STAKE, asked));
+        return Math.max(0, Math.min(dev.primordia.core.civ.CivTuning.money(MAX_STAKE), asked));
     }
 
     /** The stake both towns actually put in: the asked stake if both can pay it, else nothing. */

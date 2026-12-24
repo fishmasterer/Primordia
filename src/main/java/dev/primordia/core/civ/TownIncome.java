@@ -65,7 +65,7 @@ public final class TownIncome {
     /** What a held city's day of money is multiplied by for being a Merchant city, and for a governor told to trade. */
     public static double ways(boolean merchant, boolean trade) {
         IncomeTuning t = IncomeTuning.now();
-        return (merchant ? t.merchant() : 1) * (trade ? t.trade() : 1);
+        return 1 + (merchant ? t.merchant() - 1 : 0) + (trade ? t.trade() - 1 : 0);
     }
 
     /** What a city pays for a crate: more for one it wants, half when it has had plenty of the same. */

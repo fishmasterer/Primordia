@@ -3168,6 +3168,7 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
             dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), null, today - dev.primordia.core.civ.TownDiplomacy.QUIET_WAR_DAYS);
             dev.primordia.neoforge.money.Money.charge(server, a.id(), dev.primordia.neoforge.money.Money.fund(server, a.id()) - 500, "debug");
+            helper.assertFalse(dev.primordia.neoforge.money.Money.payOut(p, p, 100), "The fund can't be put away in a war");
             dev.primordia.neoforge.civ.war.TownWars.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == 450 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "A quiet war costs its attacker");
 

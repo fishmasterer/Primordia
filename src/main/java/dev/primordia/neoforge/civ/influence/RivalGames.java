@@ -404,7 +404,7 @@ public final class RivalGames {
 
     static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("town").then(Commands.literal("games")
-                .then(Commands.literal("invite").then(Commands.argument("stake", IntegerArgumentType.integer(0, InfluenceRules.MAX_STAKE))
+                .then(Commands.literal("invite").then(Commands.argument("stake", IntegerArgumentType.integer(0))
                         .then(Commands.argument("town", StringArgumentType.greedyString()).executes(c -> {
                             ServerPlayer p = c.getSource().getPlayerOrException();
                             Optional<UUID> town = Diplomacy.resolve(p.server, StringArgumentType.getString(c, "town"));
