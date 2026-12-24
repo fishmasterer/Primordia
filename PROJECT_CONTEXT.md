@@ -54,7 +54,8 @@ don't: ships, vehicles, outfits and buildings a player came near.
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
-Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The Shaper's Hall comes next, on the same crew.
+Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
+crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
 

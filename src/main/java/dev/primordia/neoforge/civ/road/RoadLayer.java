@@ -4,6 +4,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.road.RoadRules;
 import dev.primordia.core.civ.road.RouteLine;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -266,6 +267,8 @@ public final class RoadLayer {
                     set(level, at, block(leg));
                 }
             }
+        } else if (cell.kind() == RoadRules.Kind.TUNNEL && i % ShapeRules.FRAME_EVERY == 0) {
+            frame(level, cols, i, cell, i % (2 * ShapeRules.FRAME_EVERY) == 0);
         } else if (RoadRules.lantern(i, tier, cell)) {
             RouteLine.Point p = RouteLine.side(cols, i, STAKE_SIDE);
             Optional<RoadRules.Ground> g = Roads.ground(level, p.x(), p.z());
@@ -278,6 +281,22 @@ public final class RoadLayer {
                 }
             }
         }
+    }
+
+    /** A timber frame in a tunnel: posts let into both walls and a beam across the roof, some with a lantern. Only natural ground gives way to it. */
+    static void frame(ServerLevel level, List<RouteLine.Point> cols, int i, RoadRules.Cell cell, boolean lamp) {
+        int roof = cell.y() + RoadRules.HEADROOM + 2, wall = RoadRules.HALF_WIDTH + 1;
+        for (int s = -wall; s <= wall; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            boolean post = Math.abs(s) == wall;
+            for (int y = post ? cell.y() + 1 : roof; y <= roof; y++) {
+                BlockPos at = new BlockPos(p.x(), y, p.z());
+                if (TownStreets.natural(id(level.getBlockState(at)))) set(level, at, block(post ? "minecraft:spruce_log" : "minecraft:spruce_planks"));
+            }
+        }
+        BlockPos at = new BlockPos(cols.get(i).x(), roof - 1, cols.get(i).z());
+        if (lamp && level.getBlockState(at).isAir() && level.getBlockState(at.above()).is(Blocks.SPRUCE_PLANKS))
+            set(level, at, Blocks.LANTERN.defaultBlockState().setValue(net.minecraft.world.level.block.LanternBlock.HANGING, true));
     }
 
     static String deck(RoadRules.Cell c, int tier) {
