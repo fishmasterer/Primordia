@@ -31,7 +31,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What the grand acts do to a siege ({@link GrandAct.Kind#SIEGE}, docs/grand-acts.md). Each strikes only a city the town
+ * What the grand acts do to a siege ({@link GrandAct#siege}, docs/grand-acts.md). Each strikes only a city the town
  * itself besieges, and only while that siege is being fought. A city another town holds is besieged only in a war for it
  * ({@link TownWars#cityWar}), and that is asked again when the act falls. Nothing here touches a player, or a block other
  * than the gates' own bars.
@@ -59,7 +59,7 @@ public final class SiegeActs {
         if (!mayStrike(server, s) || s.phase == SiegeRules.Phase.CAPTAIN || s.phase == SiegeRules.Phase.BELL) return false;
         Sieges.Geo g = Sieges.Geo.of(server, c);
         return switch (act) {
-            case STONEFALL, BROKEN_GATES -> g.walled();
+            case STONEFALL, BROKEN_GATES, DEAD_CALM -> g.walled();
             case DARK_SKY -> true;
             case FAT_PURSE -> g.walled() || !Relief.senders(server, c, s.town).isEmpty();
             default -> false;
@@ -100,6 +100,10 @@ public final class SiegeActs {
                 s.darkUntil = now + Math.round(GrandActTuning.now().get("dark_sky_seconds") * SiegeRules.SECOND);
                 halt(level, n);
                 level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.HOSTILE, 3, 0.4f);
+            }
+            case DEAD_CALM -> {
+                s.calmUntil = now + Math.round(GrandActTuning.now().get("dead_calm_seconds") * SiegeRules.SECOND);
+                halt(level, n);
             }
             case FAT_PURSE -> {
                 n.sortieDone = n.patrolDone = n.reliefDone = true;

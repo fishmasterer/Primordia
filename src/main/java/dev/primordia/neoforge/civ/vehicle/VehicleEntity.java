@@ -832,6 +832,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;
         if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (level() instanceof net.minecraft.server.level.ServerLevel l && town() != null && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && dev.primordia.neoforge.civ.act.GrandActs.hardHulls(l.getServer(), town())) return false;
         return super.hurt(source, (float) (amount * armour(source)));
     }
 

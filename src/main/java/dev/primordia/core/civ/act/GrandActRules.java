@@ -1,6 +1,7 @@
 package dev.primordia.core.civ.act;
 
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.lineage.LineageRules.Mark;
 
 import java.util.Collection;
 import java.util.EnumMap;
@@ -35,12 +36,17 @@ public final class GrandActRules {
         }
     }
 
-    public enum Need { CITIES, ROUTE, MOST }
+    public enum Need { PAST, CITIES, ROUTE, MOST }
 
-    /** What the town still lacks for an act: cities, one won by its route, or, for a last act, that route leading. */
-    public static Optional<Need> lacks(GrandAct act, Held held) {
-        if (held.all() < act.cities()) return Optional.of(Need.CITIES);
-        if (held.by(act.route) == 0) return Optional.of(Need.ROUTE);
+    /**
+     * What the town still lacks for an act: the mark that gives it, on any of its people, or enough cities. A last act
+     * needs no mark, but its route must have won the town more cities than any other. The town itself counts as a city,
+     * as a nation's first does in Spore.
+     */
+    public static Optional<Need> lacks(GrandAct act, Held held, Collection<Mark> marks) {
+        if (!act.last() && act.past.stream().noneMatch(marks::contains)) return Optional.of(Need.PAST);
+        if (held.all() + 1 < act.cities()) return Optional.of(Need.CITIES);
+        if (act.last() && held.by(act.route) == 0) return Optional.of(Need.ROUTE);
         if (act.last() && !held.most(act.route)) return Optional.of(Need.MOST);
         return Optional.empty();
     }

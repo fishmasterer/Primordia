@@ -10,11 +10,14 @@ import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.war.SiegeRules;
+import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Spire;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.Contest;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -59,7 +62,13 @@ public final class GrandActGameTests {
         BlockPos stone = p.blockPosition();
         Spire.forTestsBuilt(p.server, t.id(), p.level().dimension().location().toString(), stone);
         Money.earnFund(p.server, t.id(), money, TEST_MONEY);
+        past(p, t);
         return stone;
+    }
+
+    /** One who has played every stage in every way: the town may use every act its cities allow. */
+    private static void past(ServerPlayer p, Town t) {
+        GrandActs.forTestsPast(p.server, t.id(), p.getUUID(), LineageRules.Mark.values());
     }
 
     private static void stand(ServerPlayer p, BlockPos at) {
@@ -78,9 +87,7 @@ public final class GrandActGameTests {
                 helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.STONEFALL).isPresent(), "No city held, no act");
                 win(server, t, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.KINDRED, HeldKind.PARTNER);
                 stand(p, stone.offset(40, 0, 0));
-                helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, f.city()), "Only at the Spire Stone");
-                stand(p, stone);
-                helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, f.city()), "Called by day");
+                helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, f.city()), "Called by day, from anywhere");
                 helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.DARK_SKY, f.city()) && GrandActs.forTestsCall(p, t, GrandAct.FAT_PURSE, f.city()), "And two more");
                 helper.assertTrue(Money.fund(server, t.id()) == 100_000 - 4000 - 16000 - 4000, "Paid by the fund: " + Money.fund(server, t.id()));
                 helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, f.city()), "Not twice");
@@ -99,8 +106,7 @@ public final class GrandActGameTests {
 
                 List<CreatureEntity> guards = Sieges.forTestsDefenders(f.level(), f.city());
                 helper.assertTrue(!guards.isEmpty() && guards.stream().noneMatch(CreatureEntity::isDowned), "The garrison stands");
-                stand(p, stone);
-                helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, f.city()), "Broken Gates, in the middle of the fight");
+                helper.assertTrue(SiegeActs.fall(server, t.id(), f.city(), GrandAct.BROKEN_GATES) == SiegeActs.Fall.DONE, "Broken Gates, in the middle of a war's fight");
                 for (SiegeRules.Gate g : SiegeRules.Gate.values()) helper.assertTrue(siege.open(g), "Open: " + g);
                 helper.assertTrue(guards.stream().allMatch(g -> g.isAlive() && g.isDowned()), "The guards are down, and nobody died");
                 GrandActs.forTestsTick(server);
@@ -116,7 +122,7 @@ public final class GrandActGameTests {
                 stand(p, square);
                 f.night();
                 helper.assertTrue(Sieges.on(server, f.city()).orElseThrow().meter() > 0, "The square fills");
-                helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.BROKEN_GATES).isPresent(), "It rests");
+                helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.STONEFALL).isPresent(), "It rests");
             } finally {
                 GrandActs.forget(server, t.id());
                 Spire.Data.get(server).forget(t.id());
@@ -141,7 +147,7 @@ public final class GrandActGameTests {
             GrandActs.forTestsTick(server);
             helper.assertTrue(Money.fund(server, t.id()) == 30_000 && GrandActs.of(server, t.id()).waiting().isEmpty()
                     && !GrandActs.of(server, t.id()).ready().containsKey(GrandAct.STONEFALL), "Paid back, and ready again");
-            helper.assertTrue(GrandActs.targets(server, t, GrandAct.STONEFALL).isEmpty(), "Nothing to strike without a siege");
+            helper.assertTrue(GrandActs.targets(server, t, GrandAct.STONEFALL).isEmpty(), "Nothing to strike until a city is met");
 
             // The two that need no siege.
             var towns = TownSavedData.get(server);
@@ -166,6 +172,56 @@ public final class GrandActGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "grand_acts_free", timeoutTicks = 400)
+    public static void actsStrikeARivalCityAtAnyTime(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 14200);
+        MinecraftServer server = f.server();
+        ServerPlayer p = f.p();
+        Town t = f.town();
+        var data = RivalCityData.get(server);
+        UUID city = f.city();
+        try {
+            Sieges.forTestsForget(server, city);
+            Money.earnFund(server, t.id(), 200_000, TEST_MONEY);
+            win(server, t, HeldKind.PARTNER, HeldKind.PARTNER, HeldKind.PARTNER);
+            data.put(data.standing(city, t.id(), 0).metNow());
+            UUID other = RivalCityData.get(server).atlas(t.id()).get(5);
+            data.put(data.standing(other, t.id(), 0).metNow());
+            helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.STONEFALL).isPresent() && GrandActs.forTestsRefusal(server, t, GrandAct.GOLDEN_WEEK).isEmpty(),
+                    "Without a past, only what the town's own style gives: " + GrandActs.marks(server, t));
+            GrandActs.forTestsPast(server, t.id(), p.getUUID(), LineageRules.Mark.values());
+
+            var ship = f.vehicle(p.blockPosition(), VehiclePart.CART, VehiclePart.WHEELS);
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.HARD_HULLS, null) && !ship.hurt(f.level().damageSources().generic(), 5) && ship.getHealth() == ship.getMaxHealth(), "Nothing harms its vehicles");
+            ship.discard();
+
+            RivalCities.addRelation(server, city, t.id(), -80, "test");
+            helper.assertTrue(RivalCities.relation(server, data.get(city).orElseThrow(), t) < 0, "It dislikes the town");
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOOD_WORD, city) && RivalCities.relation(server, data.get(city).orElseThrow(), t) == 50, "A Good Word makes it a friend for a while");
+
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.FAT_PURSE, city) && GrandActs.staysIn(server, city) && !GrandActs.calm(server, city), "It sends nobody out");
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.DEAD_CALM, city) && GrandActs.calm(server, city), "Its work stops");
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.DARK_SKY, city) && GrandActs.mood(server, data.get(city).orElseThrow()) <= 20, "Its people are angry");
+
+            int guards = data.get(city).orElseThrow().guards(WorldClock.day(server));
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city) && GrandActs.of(server, t.id()).waiting().isEmpty(), "Stonefall, with no siege to wait for");
+            helper.assertTrue(CityLooks.ruins(server, city).size() == 4 && data.get(city).orElseThrow().guards(WorldClock.day(server)) == (guards + 1) / 2, "Four buildings and half its guards are down: " + CityLooks.ruins(server, city));
+            helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city), "Not again until it has rested");
+
+            int before = RivalCities.relation(server, data.get(other).orElseThrow(), t);
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.BROKEN_GATES, city), "Broken Gates");
+            helper.assertTrue(data.existing(city, t.id()).orElseThrow().held().orElseThrow().kind() == HeldKind.OCCUPIED && CityLooks.standing(server, data.get(city).orElseThrow()) == 0, "takes the city, wrecked");
+            int after = RivalCities.relation(server, data.get(other).orElseThrow(), t);
+            helper.assertTrue(after <= Math.max(-100, before - 90) + 1, "and the others think the worse of it: " + before + " to " + after);
+            helper.assertTrue(Money.fund(server, t.id()) == 200_000 - 2000 - 4000 - 4000 - 2000 - 16000 - 4000 - 16000, "All paid: " + Money.fund(server, t.id()));
+        } finally {
+            GrandActs.forget(server, t.id());
+            Contest.forTestsForget(server, t.id());
+            f.done();
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "grand_acts_war", timeoutTicks = 400)
     public static void anothersCityIsStruckOnlyInAWarForIt(GameTestHelper helper) {
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 12600);
@@ -182,7 +238,7 @@ public final class GrandActGameTests {
             data.put(data.standing(f.city(), t.id(), 0).metNow());
 
             TownWars.forTestsSwitch = true;
-            for (GrandAct a : GrandAct.values()) if (a.kind == GrandAct.Kind.SIEGE)
+            for (GrandAct a : GrandAct.values()) if (a.siege)
                 helper.assertTrue(GrandActs.targets(server, t, a).isEmpty(), "Not without a war: " + a);
             helper.assertTrue(GrandActs.targets(server, t, GrandAct.GOLDEN_WEEK).stream().noneMatch(c -> c.id().equals(f.city()))
                     && GrandActs.targets(server, t, GrandAct.LAST_MARCH).stream().noneMatch(c -> c.id().equals(f.city())), "And never by the others");
@@ -228,8 +284,8 @@ public final class GrandActGameTests {
             // Three members: 11 cities. Seven held, one another town's, one taken in by the besieged one, and two alone.
             List<UUID> atlas = RivalCities.ensureRing(server, t);
             helper.assertTrue(atlas.size() == 11, "A ring for three: " + atlas.size());
-            win(server, t, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.PARTNER);
-            helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.LAST_MARCH).isPresent(), "Five cities are too few");
+            win(server, t, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED);
+            helper.assertTrue(GrandActs.forTestsRefusal(server, t, GrandAct.LAST_MARCH).isPresent(), "Four cities and the town are too few");
             win(server, t, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.PARTNER, HeldKind.PARTNER, HeldKind.PARTNER);
             UUID theirs = atlas.get(8);
             data.addToAtlas(other.id(), theirs);
@@ -247,6 +303,7 @@ public final class GrandActGameTests {
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.LAST_MARCH, null), "Not again on the same day");
 
             GrandActs.forget(server, t.id()); // as if a day had passed
+            past(p, t);
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.LAST_MARCH, null), "Called again");
             // While they vote, another town wins one of the three.
             UUID lost = left.stream().filter(c -> !c.equals(f.city())).findFirst().orElseThrow();

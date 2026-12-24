@@ -51,7 +51,7 @@ public final class TownsMenu {
     private TownsMenu() {}
 
     /** Button ids, as {@link #act} takes them. */
-    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode",
+    public static final String INVITE = "invite", UNINVITE = "uninvite", FOCUS = "focus", MODE = "mode", ACTS = "acts",
             WAYS = "ways", WAYS_BACK = "ways_back", KEEP = "keep_look",
             TRADE = "trade", ALLY = "ally", UNALLY = "unally", DENOUNCE = "denounce", WITHDRAW = "withdraw",
             WAR = "war", WAR_CITY = "war_city", SIEGE = "siege", PEACE = "peace";
@@ -94,6 +94,9 @@ public final class TownsMenu {
                     ? (TownWars.switchOn() ? "Open towns may war with other Open towns." : "Wars between towns are off on this server, so this changes nothing for now.") + " It takes " + TownDiplomacy.MODE_DELAY_DAYS + " online days."
                     : "Peaceful towns cannot be warred on and cannot war. It takes " + TownDiplomacy.MODE_DELAY_DAYS + " online days."), no.isEmpty()));
         }
+
+        if (dev.primordia.neoforge.civ.act.GrandActs.enabled())
+            header.add(new Action(ACTS + ":list", "Grand acts", "What your town can call on a rival city, or on itself, at any time. Shown in your chat.", true));
 
         List<Entry> entries = new ArrayList<>();
         List<UUID> guests = Influence.guests(server, t.id());
@@ -275,6 +278,7 @@ public final class TownsMenu {
             open(p, "");
             return done;
         }
+        if (action.equals(ACTS)) return dev.primordia.neoforge.civ.act.GrandActs.list(p);
         UUID id;
         try {
             id = UUID.fromString(target);

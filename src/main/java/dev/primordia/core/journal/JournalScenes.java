@@ -251,9 +251,9 @@ public final class JournalScenes {
                     step("Raise the last banner.", "Your leader uses the Spire Stone.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("A star falls at nightfall.", "Take the Star Core from the crater.", you(Spot.LEFT), item("primordia:star_core", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)))),
             new Scene("grand_acts", List.of(
-                    step("Win cities, and build the Spire.", "How you win them sets what you earn.", item("minecraft:white_banner", Spot.LEFT), item("primordia:spire_stone", Spot.MID), wild(Spot.RIGHT)),
-                    step("Pick a grand act at the Spire Stone.", "Your leader or a steward calls it.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID)),
-                    step("Some wait for your siege.", "They fall once the fighting starts.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Win cities for your town.", "How you played sets what you get.", item("minecraft:white_banner", Spot.LEFT), item("primordia:spire_stone", Spot.MID), wild(Spot.RIGHT)),
+                    step("Pick a grand act on the Towns page.", "Your leader or a steward calls it.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID)),
+                    step("Strike a city at any time.", "In your siege, once the fight starts.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("A last act needs a vote.", "More than half of you must say yes.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("voyage", List.of(
                     step("Craft a Launch Pad from the Star Core.", "Place it on your town's land.", item("primordia:star_core", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),

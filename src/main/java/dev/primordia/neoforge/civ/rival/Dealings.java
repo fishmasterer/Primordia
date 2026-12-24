@@ -251,7 +251,7 @@ public final class Dealings {
         var server = p.server;
         if (!may(p, t)) return Optional.of(Notify.text("civ.dealings.rank", t.name()));
         if (!RivalActs.free(server, c.id())) return Optional.of(Notify.text("civ.dealings.not_its_own", c.name()));
-        if (CityDealings.pactChance(RivalCities.relation(server, c, t)) <= 0) return Optional.of(Notify.text("civ.dealings.not_liked", c.name()));
+        if (CityDealings.pactChance(RivalCities.trueRelation(server, c, t)) <= 0) return Optional.of(Notify.text("civ.dealings.not_liked", c.name()));
         if (CityDealings.done(get(server, c.id(), t.id(), CityDealings.PACT_DAY), online(server, t.id()))) return Optional.of(Notify.text("civ.dealings.asked_today", c.name()));
         if (targets(server, c, t, false).isEmpty()) return Optional.of(Notify.text("civ.dealings.no_target", c.name()));
         return Optional.empty();
@@ -267,7 +267,7 @@ public final class Dealings {
         if (on.isEmpty()) return Optional.empty();
         long day = online(server, t.id());
         put(server, c.id(), t.id(), CityDealings.PACT_DAY, (int) day + 1);
-        if (!CityDealings.agrees(t.id(), c.id(), day, RivalCities.relation(server, c, t))) return Optional.of(ChiefTalk.Reply.NO_PACT);
+        if (!CityDealings.agrees(t.id(), c.id(), day, RivalCities.trueRelation(server, c, t))) return Optional.of(ChiefTalk.Reply.NO_PACT);
         endPact(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), CityDealings.PACT, target.toString(), (int) day + 1);
         RivalCityData.get(server).put(standing(server, c.id(), t.id()).withTreaty(true).logged(day, 0, "a pact against " + on.get().name(), true));

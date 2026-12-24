@@ -238,6 +238,7 @@ public final class RivalActs {
         Data data = Data.get(server);
         if (!c.placed() || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
+        if (dev.primordia.neoforge.civ.act.GrandActs.staysIn(server, c.id())) return false; // paid off, or becalmed
         Optional<RivalAims.Leaning> leaning = RivalMinds.enabled() ? RivalMinds.leaning(server, c) : Optional.empty();
         // A route runs every day. One of a city that has turned from trade ends.
         if (c.trait() == RivalTrait.MERCHANT || leaning.equals(Optional.of(RivalAims.Leaning.DOVE))) trade(server, c);

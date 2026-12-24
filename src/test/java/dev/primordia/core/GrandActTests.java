@@ -9,6 +9,7 @@ import dev.primordia.core.civ.act.GrandActRules.Need;
 import dev.primordia.core.civ.act.GrandActTuning;
 import dev.primordia.core.civ.mood.MoodState;
 import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.lineage.LineageRules.Mark;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -48,10 +49,16 @@ public final class GrandActTests {
 
     static void sporesNumbers() {
         check("the first of each route", is(GrandAct.STONEFALL, 2, 4000) && is(GrandAct.QUIET_DAY, 1, 2000) && is(GrandAct.FAT_PURSE, 2, 4000));
-        check("the second of each route", is(GrandAct.BROKEN_GATES, 4, 16000) && is(GrandAct.DARK_SKY, 4, 16000) && is(GrandAct.GOLDEN_WEEK, 4, 16000));
-        boolean three = true;
-        for (Bar b : Bar.values()) three &= GrandActRules.of(b).size() == 3 && GrandActRules.of(b).stream().filter(GrandAct::last).count() == 1;
-        check("three a route, one of them a last act", three && GrandAct.values().length == 9);
+        check("the one that asks for no city but the town", is(GrandAct.HARD_HULLS, 1, 2000) && is(GrandAct.QUIET_DAY, 1, 2000) && is(GrandAct.DEAD_CALM, 1, 2000) && is(GrandAct.GOOD_WORD, 2, 4000));
+        check("the last small one of each route", is(GrandAct.BROKEN_GATES, 4, 16000) && is(GrandAct.DARK_SKY, 4, 16000) && is(GrandAct.GOLDEN_WEEK, 4, 16000));
+        boolean four = true;
+        for (Bar b : Bar.values()) four &= GrandActRules.of(b).size() == 4 && GrandActRules.of(b).stream().filter(GrandAct::last).count() == 1;
+        check("four a route, one of them a last act", four && GrandAct.values().length == 12);
+        List<Mark> given = new ArrayList<>();
+        for (GrandAct a : GrandAct.values()) given.addAll(a.past);
+        Set<Mark> before = java.util.EnumSet.allOf(Mark.class);
+        before.remove(Mark.KINDLER);
+        check("each mark of the three stages before gives one", given.size() == 10 && Set.copyOf(given).equals(before));
         check("a last act is paid by the city", is(GrandAct.LAST_MARCH, 6, 12000) && GrandActRules.lastPrice(GrandAct.LAST_MARCH, 3) == 36000);
         check("each rests for days of the town's own", GrandActRules.readyAgain(GrandAct.STONEFALL, 10) == 13 && GrandActRules.readyAgain(GrandAct.DARK_SKY, 10) == 15);
         for (GrandAct a : GrandAct.values()) check("its id finds " + a, GrandAct.byId(a.id).orElseThrow() == a);
@@ -62,11 +69,14 @@ public final class GrandActTests {
     }
 
     static void earned() {
-        check("one city by Influence earns the Quiet Day and nothing else", earns(held(0, 1, 0, 0)).equals(Set.of(GrandAct.QUIET_DAY)));
-        check("cities count together, but one must be won the act's way", lacks(GrandAct.STONEFALL, held(0, 2, 0, 0)) == Need.ROUTE
-                && lacks(GrandAct.STONEFALL, held(1, 1, 0, 0)) == null && lacks(GrandAct.STONEFALL, held(1, 0, 0, 0)) == Need.CITIES);
-        check("a city that joined unasked counts, for no route", lacks(GrandAct.FAT_PURSE, held(0, 0, 1, 1)) == null && lacks(GrandAct.FAT_PURSE, held(0, 0, 0, 2)) == Need.ROUTE);
-        check("a last act takes six, by the way that won most", lacks(GrandAct.LAST_MARCH, held(5, 0, 0, 0)) == Need.CITIES && lacks(GrandAct.LAST_MARCH, held(4, 2, 0, 0)) == null
+        Set<Mark> hunter = Set.of(Mark.GRAZER, Mark.HUNTER, Mark.AGGRESSIVE);
+        check("the first comes with the town itself, by how it ate", earns(held(0, 0, 0, 0), hunter).equals(Set.of(GrandAct.QUIET_DAY))
+                && earns(held(0, 0, 0, 0), Set.of(Mark.LANDBORN)).equals(Set.of(GrandAct.DEAD_CALM)));
+        check("one city more brings the second, and three the third, won any way", earns(held(0, 0, 1, 0), hunter).equals(Set.of(GrandAct.QUIET_DAY, GrandAct.STONEFALL))
+                && earns(held(0, 2, 0, 1), hunter).equals(Set.of(GrandAct.QUIET_DAY, GrandAct.STONEFALL, GrandAct.BROKEN_GATES)));
+        check("without the mark no number of cities is enough", GrandActRules.lacks(GrandAct.FAT_PURSE, held(3, 3, 3, 0), hunter).equals(Optional.of(Need.PAST)));
+        check("people of every past bring them all", earns(held(1, 1, 1, 0), java.util.EnumSet.allOf(Mark.class)).size() == 9);
+        check("a last act takes six, the town among them, by the way that won most", lacks(GrandAct.LAST_MARCH, held(4, 0, 0, 0)) == Need.CITIES && lacks(GrandAct.LAST_MARCH, held(3, 2, 0, 0)) == null
                 && lacks(GrandAct.GREAT_CHORUS, held(4, 2, 0, 0)) == Need.MOST && lacks(GrandAct.GRAND_BARGAIN, held(4, 2, 0, 0)) == Need.ROUTE);
         check("ways that are level both lead", lacks(GrandAct.LAST_MARCH, held(3, 3, 0, 0)) == null && lacks(GrandAct.GREAT_CHORUS, held(3, 3, 0, 0)) == null);
     }
@@ -81,12 +91,12 @@ public final class GrandActTests {
     }
 
     private static Need lacks(GrandAct a, Held h) {
-        return GrandActRules.lacks(a, h).orElse(null);
+        return GrandActRules.lacks(a, h, Set.of()).orElse(null);
     }
 
-    private static Set<GrandAct> earns(Held h) {
+    private static Set<GrandAct> earns(Held h, Set<Mark> marks) {
         Set<GrandAct> out = new java.util.HashSet<>();
-        for (GrandAct a : GrandAct.values()) if (lacks(a, h) == null) out.add(a);
+        for (GrandAct a : GrandAct.values()) if (GrandActRules.lacks(a, h, marks).isEmpty()) out.add(a);
         return out;
     }
 

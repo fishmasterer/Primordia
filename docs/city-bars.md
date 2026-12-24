@@ -40,7 +40,7 @@ One offer an online day for each town. A refusal costs no money and leaves the b
 buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third now earns a hint at the
 day's price instead of the old fixed-price buyout.
 
-The nine grand acts are in [grand-acts.md](grand-acts.md). What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
+The twelve grand acts are in [grand-acts.md](grand-acts.md). What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
 
 ## Old saves
 

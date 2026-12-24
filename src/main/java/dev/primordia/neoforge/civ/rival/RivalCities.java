@@ -313,7 +313,7 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 Optional<ServerLevel> lvl = level(server, c.dim());
                 List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
@@ -358,6 +358,7 @@ public final class RivalCities {
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
+        dev.primordia.neoforge.civ.act.GrandActs.newDay(server);
         WellspringWorld.newDay(server);
         dev.primordia.neoforge.civ.road.RivalRoads.newDay(server); // Merchants and partners pave their roads (roads design, step 5)
     }
@@ -423,6 +424,11 @@ public final class RivalCities {
 
     /** The relation shown for a town: the ledger meter plus the standing modifiers. */
     public static int relation(MinecraftServer server, RivalCity c, Town t) {
+        return dev.primordia.neoforge.civ.act.GrandActs.relation(server, c.id(), t.id(), trueRelation(server, c, t));
+    }
+
+    /** What it thinks of the town beneath a Good Word: a pact, which outlasts one, goes by this. */
+    static int trueRelation(MinecraftServer server, RivalCity c, Town t) {
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
         return RivalCityRules.relation(meter, standing(server, c, t));
     }
@@ -650,6 +656,7 @@ public final class RivalCities {
                 dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.CITY, c.name(), kind.how);
             }
         }
+        CityLooks.handedOver(server, c.id());
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);
@@ -669,6 +676,7 @@ public final class RivalCities {
             var h = best.held().get();
             data.put(best.withHeld(Optional.of(new CityStanding.Held(h.kind(), h.since(), true, h.ownWin()))));
         }
+        CityLooks.handedOver(server, c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why));
     }
 }

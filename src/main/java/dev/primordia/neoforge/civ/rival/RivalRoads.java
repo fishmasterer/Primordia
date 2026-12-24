@@ -175,6 +175,7 @@ public final class RivalRoads {
         routes.forEach((from, to) -> {
             String key = Kind.TRADE + "/" + from;
             Party was = parties.get().get(key);
+            if (dev.primordia.neoforge.civ.act.GrandActs.staysIn(server, from)) return;
             if (was != null && was.to.equals(to) || stopped.get().getOrDefault(key, -1L) == today) return;
             if (was != null) hide(was);
             parties.get().put(key, new Party(Kind.TRADE, from, to, null, from.getLeastSignificantBits() % 24000));
@@ -271,6 +272,11 @@ public final class RivalRoads {
     private static void end(String key) {
         Party p = parties.get().remove(key);
         if (p != null) hide(p);
+    }
+
+    /** A city calls back whoever it has on the road. A trader it had out goes again tomorrow. */
+    public static void recall(UUID city) {
+        for (String key : List.copyOf(parties.get().keySet())) if (parties.get().get(key).from.equals(city)) end(key);
     }
 
     /** Takes it off the road, still on its way. */

@@ -131,7 +131,7 @@ public final class Lineage {
         return "";
     }
 
-    static String stageTitle(String id) {
+    public static String stageTitle(String id) {
         return Stage.byId(id).map(Stage::title).orElse(id);
     }
 

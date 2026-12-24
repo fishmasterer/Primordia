@@ -274,6 +274,15 @@ public final class CityLooks {
         return fell.size();
     }
 
+    /** A city in ruins has a new holder, or none: what is left to rebuild goes on by their days, before anyone has gone to see it. */
+    static void handedOver(MinecraftServer server, UUID city) {
+        Data data = Data.get(server);
+        Dressed d = data.of(city).filter(x -> !x.ruins().isEmpty()).orElse(null);
+        if (d == null) return;
+        Optional<Holder> h = holder(server, city);
+        data.put(city, new Dressed(d.pieces(), day(server, h), h.map(x -> x.town().id()), false, d.ruins(), d.shown()));
+    }
+
     /** The pieces of a city still in ruins today, whether or not anyone is there to see them put up. */
     public static List<Integer> ruins(MinecraftServer server, UUID city) {
         Dressed d = Data.get(server).of(city).filter(x -> !x.ruins().isEmpty()).orElse(null);

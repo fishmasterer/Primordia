@@ -145,6 +145,8 @@ public final class Sieges {
         long declaredDay, seenDay = -1;
         /** Until when a Dark Sky keeps the guards and engines still ({@link SiegeActs}). */
         long darkUntil;
+        /** Its engines and vehicles stand still until then: a Dead Calm. */
+        long calmUntil;
         /** Begun in a war between towns, for a city the other one held. */
         boolean war;
         /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
@@ -252,6 +254,7 @@ public final class Sieges {
                 t.putLong("Seen", s.seenDay);
                 if (s.war) t.putBoolean("War", true);
                 if (s.darkUntil > 0) t.putLong("DarkUntil", s.darkUntil);
+                if (s.calmUntil > 0) t.putLong("CalmUntil", s.calmUntil);
                 ListTag engines = new ListTag();
                 s.engines.forEach((key, state) -> {
                     CompoundTag e = new CompoundTag();
@@ -292,6 +295,7 @@ public final class Sieges {
                 s.declaredDay = t.getLong("Declared");
                 s.war = t.getBoolean("War");
                 s.darkUntil = t.getLong("DarkUntil");
+                s.calmUntil = t.getLong("CalmUntil");
                 if (t.contains("Seen")) s.seenDay = t.getLong("Seen");
                 for (Tag y : t.getList("Engines", Tag.TAG_COMPOUND)) {
                     CompoundTag e = (CompoundTag) y;
@@ -836,11 +840,11 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
-        boolean dark = now < s.darkUntil;
-        if (!dark) CityEngines.tick(level, s, g, n, now);
+        boolean dark = now < s.darkUntil, still = dark || now < s.calmUntil;
+        if (!still) CityEngines.tick(level, s, g, n, now);
         Harbours.chain(level, s, g, n);
-        if (n.spawned && !dark) Sortie.tick(level, s, c, t, g, n, now);
-        if (n.spawned && !dark) Harbours.patrol(level, s, c, t, g, n, now);
+        if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
+        if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;

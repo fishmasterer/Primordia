@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.PreachRules;
+import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.influence.Influence;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -83,7 +84,7 @@ final class WellspringSermons {
                 if (!by.isEmpty()) {
                     RivalCity c = RivalCityData.get(server).get(s.who()).orElseThrow();
                     strength = PreachRules.strength(by.stream().map(v -> v.stats().voice()).toList(), Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY));
-                    ease = PreachRules.ease(PreachRules.mood(c, WorldClock.day(server)), c.trait(), Influence.lessRenowned(server, t, c));
+                    ease = PreachRules.ease(GrandActs.mood(server, c), c.trait(), Influence.lessRenowned(server, t, c));
                 }
                 WellspringRules.Claim now = was.preached(strength, ease);
                 d.putClaim(s.id(), t.id(), now);
