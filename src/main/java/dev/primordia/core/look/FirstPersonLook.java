@@ -100,7 +100,7 @@ public final class FirstPersonLook {
         Map<String, Vec3> pose = new HashMap<>();
         PartAnim.Clip clip = art.anim().clip("grip");
         if (clip != null) CreatureLook.add(pose, clip.sampleFraction(grip), 1);
-        look.pose(out, art, new CreatureLook.Frame(o, x, y, palm), pose, 0, 0, 0, b -> geo.under(b, "hand"), new Vec3(fit, fit, fit));
+        look.pose(out, art, new CreatureLook.Frame(o, x, y, palm), pose, 0, 0, b -> geo.under(b, "hand"), new Vec3(fit, fit, fit));
         return apart(out);
     }
 
@@ -149,7 +149,7 @@ public final class FirstPersonLook {
         else CreatureLook.add(pose, Map.of("jaw", new Vec3(-Math.toDegrees(0.7 * open), 0, 0)), 1);
         // Never quite shut at rest, so the line of the jaws shows.
         CreatureLook.add(pose, Map.of("jaw", new Vec3(-5 - 1.5 * breath, 0, 0)), 1 - lunge);
-        look.pose(out, art, new CreatureLook.Frame(at, x, y, z), pose, 0, 0, 0, b -> true, st);
+        look.pose(out, art, new CreatureLook.Frame(at, x, y, z), pose, 0, 0, b -> true, st);
         return apart(out);
     }
 

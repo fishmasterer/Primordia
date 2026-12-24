@@ -12,6 +12,7 @@ import dev.primordia.core.anim.TestPen;
 import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.genome.BodyBuild;
 import dev.primordia.core.genome.EditHistory;
+import dev.primordia.core.editor.PartDrag;
 import dev.primordia.core.genome.EditorGeometry;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
@@ -104,6 +105,9 @@ public class EditorScreen extends Screen {
     private boolean moved;
     private Genome dragStart;
     private double handleStartDist;
+    /** Where on screen the dragged handle measures from, and how far the mouse took hold from the dragged part's own place. */
+    private double[] handleFrom;
+    private double grabX, grabY;
     private final EditHistory history = new EditHistory();
     private Genome pressSnapshot;
     /** The guide the dragged part last clicked onto, drawn while the drag lasts. */
@@ -111,6 +115,8 @@ public class EditorScreen extends Screen {
     private long lastScrollRecord;
     // From the last frame: rig-space boxes and pose, and the rig-to-screen matrix.
     private List<OrientedBox> lastBoxes = List.of();
+    /** The same boxes with whose each is, and where each part is mounted. */
+    private BodyMesher.Built lastDrawn;
     private CreatureRig.Pose lastPose;
     private int bodyBoxes;
     private Matrix4f view;
@@ -739,6 +745,27 @@ public class EditorScreen extends Screen {
         rebuildWidgets();
     }
 
+    /**
+     * Development screenshots: where on screen to take hold of a part or (with {@code handle}) of the selected part's resize
+     * handle, or null when it isn't in sight.
+     */
+    public double[] forTestsAt(String partId, boolean handle) {
+        showHints = false;
+        if (handle) return partHandle() == null ? null : partHandle()[1];
+        for (int i = bodyBoxes; lastDrawn != null && i < lastDrawn.boxes().size(); i++) {
+            int owner = lastDrawn.owners().get(i);
+            if (owner < 0 || draft.parts().get(owner) != forTestsPart(partId)) continue;
+            double[] at = toScreen(lastDrawn.boxes().get(i).center());
+            if (ownerAt(at[0], at[1]) == owner && vertebraAt(at[0], at[1]) < 0) return at;
+        }
+        return null;
+    }
+
+    /** Development screenshots: a part as the draft has it now, the last of its kind. */
+    public PartPlacement forTestsPart(String partId) {
+        return draft.parts().stream().filter(p -> p.partId().equals(partId)).reduce((a, b) -> b).orElse(null);
+    }
+
     /** Development screenshots: the outline view on or off. */
     public void forTestsSilhouette(boolean on) {
         showHints = false;
@@ -915,6 +942,7 @@ public class EditorScreen extends Screen {
         pressY = my;
         moved = true;
         drag = Drag.PART;
+        grabX = grabY = 0;
         mouseDragged(mx, my, 0, 0, 0);
         ui(dev.primordia.neoforge.sound.PrimordiaSounds.EDITOR_PLACE.get(), 1f);
         if (def.slot().kind() == dev.primordia.core.part.PartSlot.Kind.MOUTH) callOut(def.id());
@@ -947,6 +975,7 @@ public class EditorScreen extends Screen {
 
         if (pen) return;
         if (selected >= draft.parts().size()) selected = draft.parts().size() - 1;
+        if (selected >= 0 && isBody(selected)) selected = -1; // a sculpted body is the body, not a part on it
         int before = children().size();
         if (vertebra >= 0) buildVertebraControls(x, w, INSPECT_Y);
         else if (selected >= 0) buildPartControls(x, w, INSPECT_Y);
@@ -1020,20 +1049,15 @@ public class EditorScreen extends Screen {
 
     private void buildPartControls(int x, int w, int y) {
         PartPlacement p = draft.parts().get(selected);
-        int n = draft.parts().size();
-        headerArrows(x, w, y, () -> { selected = (selected + n - 1) % n; rebuildWidgets(); }, () -> { selected = (selected + 1) % n; rebuildWidgets(); });
+        headerArrows(x, w, y, () -> stepPart(-1), () -> stepPart(1));
         partTabs(x, w, y + 16);
         int r = y + 34, half = (w - 4) / 2, x2 = x + half + 4;
         if (shapeTab) {
             buildShapeControls(x, x2, half, r, p);
         } else {
-            addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.position"), 0, 1, p.seg(),
-                    v -> v < 0.08 ? Tidepool.tr("editor.tail") : v > 0.92 ? Tidepool.tr("editor.head") : String.format(Locale.ROOT, "%.0f%%", v * 100),
-                    v -> updateSelected(GenomeEdits.withSeg(current(), v))));
-            addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.angle"), 0, 360, p.angleDeg(),
-                    v -> angleName(v), v -> updateSelected(GenomeEdits.withAngle(current(), v))));
-            addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.size"), 0.5, 1.5, p.scale(),
-                    v -> String.format(Locale.ROOT, "%.0f%%", v * 100), v -> updateSelected(GenomeEdits.withScale(current(), v))).resetTo(1));
+            buildPlaceSliders(x, w, r, p);
+            addRenderableWidget(new ValueSlider(x, r + 2 * ROW, w, 14, Tidepool.tr("editor.size"), 0.5, 1.5, inHand(p).scale(),
+                    v -> String.format(Locale.ROOT, "%.0f%%", v * 100), v -> updateSelected(GenomeEdits.withScale(inHand(current()), v))).resetTo(1));
             addRenderableWidget(Checkbox.builder(Component.literal(Tidepool.tr("editor.mirror")), font)
                     .pos(x, r + 3 * ROW).selected(p.mirror())
                     .onValueChange((cb, v) -> { updateSelected(GenomeEdits.withMirror(current(), v)); rebuildWidgets(); })
@@ -1047,6 +1071,52 @@ public class EditorScreen extends Screen {
         addRenderableWidget(tb(Component.literal(Tidepool.tr("editor.remove")), b -> removeSelected()).bounds(x2, ar, half, 14)
                 .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.remove.tip")))).build());
     }
+
+    /** Whether a placement is the sculpted body the creature wears. */
+    private boolean isBody(int part) {
+        return dev.primordia.core.look.BodyKit.is(draft.parts().get(part).partId());
+    }
+
+    /** Selects the next part, past the sculpted body. */
+    private void stepPart(int step) {
+        int n = draft.parts().size();
+        for (int tries = 0; tries < n; tries++) {
+            selected = Math.floorMod(selected + step, n);
+            if (!isBody(selected)) break;
+        }
+        rebuildWidgets(); // with nothing but a sculpted body to select, this opens the body
+    }
+
+    /**
+     * Where the part is: along the body and around it, or for an eye or a mouth across the face and up it. A slider that
+     * would do nothing (a tail's end, the side a leg hangs from) is dimmed.
+     */
+    private void buildPlaceSliders(int x, int w, int r, PartPlacement p) {
+        PartDefinition def = defOf(p);
+        var hold = PartDrag.hold(lastDrawn, selected);
+        boolean face = def != null && p.seg() >= 0.8 && (def.slot().is(PartSlot.EYES) || def.slot().is(PartSlot.MOUTH));
+        if (face || hold == dev.primordia.core.look.CreatureLook.Hold.SOCKET) {
+            double max = 0.35;
+            addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.across"), -max, max, p.offset().x(), EditorScreen::pixels,
+                    v -> { PartPlacement c = inHand(current()); updateSelected(PartDrag.withOffset(c, new Vec3(v, c.offset().y(), c.offset().z()))); }).resetTo(0));
+            addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.height"), -max, max, p.offset().y(), EditorScreen::pixels,
+                    v -> { PartPlacement c = inHand(current()); updateSelected(PartDrag.withOffset(c, new Vec3(c.offset().x(), v, c.offset().z()))); }).resetTo(0));
+            return;
+        }
+        ValueSlider along = new ValueSlider(x, r, w, 14, Tidepool.tr("editor.position"), 0, 1, p.seg(),
+                v -> v < 0.08 ? Tidepool.tr("editor.tail") : v > 0.92 ? Tidepool.tr("editor.head") : String.format(Locale.ROOT, "%.0f%%", v * 100),
+                v -> updateSelected(GenomeEdits.withSeg(current(), v)));
+        ValueSlider around = new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.angle"), 0, 360, p.angleDeg(),
+                v -> angleName(v), v -> updateSelected(GenomeEdits.withAngle(current(), v)));
+        boolean fixed = hold == dev.primordia.core.look.CreatureLook.Hold.FIXED;
+        along.active = !fixed;
+        around.active = !fixed && !(def != null && def.slot().is(PartSlot.LEG));
+        addRenderableWidget(along);
+        addRenderableWidget(around);
+    }
+
+    /** An offset in blocks, as the pixels it is on a texture. */
+    private static String pixels(double v) { return String.format(Locale.ROOT, "%+.1f px", v * 16); }
 
     /** A copy of the selected part beside it, selected (the button, or Ctrl+D). */
     private void duplicateSelected() {
@@ -1127,7 +1197,7 @@ public class EditorScreen extends Screen {
             r += ROW;
         }
         addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.vert.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS, v.radius(),
-                rr -> String.format(Locale.ROOT, "%.2f", rr), rr -> draft = GenomeEdits.sizeVertebra(draft, idx, rr)));
+                rr -> String.format(Locale.ROOT, "%.2f", rr), rr -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.sizeVertebra(draft, idx, rr))));
         addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.vert.bend"), -GenomeEdits.MAX_PITCH, GenomeEdits.MAX_PITCH, v.pitchDeg(),
                 a -> Math.abs(a) < 2 ? Tidepool.tr("editor.vert.straight")
                         : Tidepool.tr(a > 0 ? "editor.vert.up" : "editor.vert.down", String.format(Locale.ROOT, "%.0f", Math.abs(a) / 4)),
@@ -1189,10 +1259,10 @@ public class EditorScreen extends Screen {
         int r = y + 16;
         addRenderableWidget(new ValueSlider(x, r, w, 14, Tidepool.tr("editor.length"), GenomeEdits.MIN_LENGTH, GenomeEdits.MAX_LENGTH,
                 draft.spineLength(), v -> String.format(Locale.ROOT, "%.1f", v),
-                v -> draft = GenomeEdits.reshape(draft, v, draft.maxRadius())));
+                v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, v, draft.maxRadius()))));
         addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
                 draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
-                v -> draft = GenomeEdits.reshape(draft, draft.spineLength(), v)));
+                v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, draft.spineLength(), v))));
         // A sculpted body to wear (HomeBodies), stepped through with the arrows; "Classic" is the body built from the spine.
         if (!swimEditor()) {
             String worn = dev.primordia.core.part.HomeBodies.worn(draft);
@@ -1729,7 +1799,8 @@ public class EditorScreen extends Screen {
         focus = focus.add(focusTarget.sub(focus).scale(ease));
         // Hold the body still while something is being dragged, so it doesn't walk out from under the mouse.
         boolean holding = drag != Drag.NONE && drag != Drag.ORBIT;
-        if (!holding) animTime += dt;
+        boolean still = holding || aiming();
+        if (!still) animTime += dt;
         mood.update(dt, holding);
         long seed = draft.id().getMostSignificantBits() ^ draft.id().getLeastSignificantBits();
         double time = animTime;
@@ -1749,7 +1820,7 @@ public class EditorScreen extends Screen {
         } else {
             // New legs get tried out: a few steps on the spot even with Walk off.
             double stepping = walking ? 1 : mood.stepping();
-            if (stepping > 0 && !holding) walkPhase += rig.plan().frequency(1.5) * dt;
+            if (stepping > 0 && !still) walkPhase += rig.plan().frequency(1.5) * dt;
             motion = new CreatureRig.Motion(walkPhase, time, 0, stepping);
             watchCursor(dt);
         }
@@ -1760,8 +1831,9 @@ public class EditorScreen extends Screen {
         Genome shown = draft;
         if (paintSlot >= 0) for (HideChip chip : hideChips) if (chip.isMouseOver(renderMouseX, renderMouseY)) shown = GenomeEdits.withPaint(draft, chip.paint());
         var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, rig);
-        List<OrientedBox> boxes = BodyMesher.build(shown, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
+        BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
+        List<OrientedBox> boxes = drawn.boxes();
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
         double size = Math.max(draft.spineLength() + 0.6, rig.bodyHeight() + draft.maxRadius() * 2 + 0.4);
@@ -1788,6 +1860,7 @@ public class EditorScreen extends Screen {
         } else {
             view = new Matrix4f(ps.last().pose());
             lastBoxes = boxes;
+            lastDrawn = drawn;
             lastPose = pose;
             bodyBoxes = look.look() != null ? look.look().bodyBoxes() : pose.spine().size() - 1;
         }
@@ -1797,7 +1870,7 @@ public class EditorScreen extends Screen {
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else CreatureRenderer.drawLook(boxes, shown, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        if (!pen && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(boxes, pose, buffers, last);
+        if (!pen && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(drawn, buffers, last);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
@@ -1828,18 +1901,16 @@ public class EditorScreen extends Screen {
 
     /**
      * A glassy shell over the selected part (gold) and the part under the mouse (white), so you can see what a
-     * drag will grab. Each part box belongs to the part whose attachment line passes closest to its centre.
+     * drag will grab.
      */
-    private void highlightParts(List<OrientedBox> boxes, CreatureRig.Pose pose, net.minecraft.client.renderer.MultiBufferSource buffers,
-                                PoseStack.Pose last) {
+    private void highlightParts(BodyMesher.Built drawn, net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
         int sel = vertebra >= 0 ? -1 : selected;
         int hov = drag == Drag.NONE ? hovered : -2;
         if (sel < 0 && hov < 0) return;
         VertexConsumer glass = buffers.getBuffer(RenderType.entityTranslucent(CreatureRenderer.SKIN));
-        for (int i = bodyBoxes; i < boxes.size(); i++) {
-            OrientedBox b = boxes.get(i);
-            int owner = EditorGeometry.ownerOf(new EditorGeometry.Hit(i, 0, b.center()), bodyBoxes, draft, PartDataLoader.INSTANCE,
-                    pose.spine(), rig::radiusAt);
+        for (int i = bodyBoxes; i < drawn.boxes().size(); i++) {
+            OrientedBox b = drawn.boxes().get(i);
+            int owner = drawn.owners().get(i);
             int colour = owner == sel ? SELECTED_GLOW : owner == hov ? HOVER_GLOW : 0;
             if (colour == 0) continue;
             // A hair bigger than the box, so the shell sits just over its surface.
@@ -1872,12 +1943,8 @@ public class EditorScreen extends Screen {
         if (vertebra >= 0 && vertebra < draft.segments().size()) {
             mid = new BodyMesher.Spine(lastPose.spine()).pointAt(draft.segments().get(vertebra).t());
         } else if (selected >= 0 && selected < draft.parts().size()) {
-            PartPlacement p = current();
-            PartDefinition def = defOf(p);
-            if (def != null) {
-                Vec3[] at = EditorGeometry.anchorAndTip(p, p.angleDeg(), def.reach() * p.reachScale(), lastPose.spine(), rig::radiusAt, def.slot());
-                mid = at[0].add(at[1]).scale(0.5);
-            }
+            List<OrientedBox> own = copyInFront(selected);
+            for (OrientedBox b : own) mid = (mid == null ? Vec3.ZERO : mid).add(b.center().scale(1.0 / own.size()));
         }
         Vec3 target = mid == null ? Vec3.ZERO : mid.sub(bodyMiddle());
         if (mid == null || target.sub(focusTarget).length() < 0.05) {
@@ -1938,38 +2005,71 @@ public class EditorScreen extends Screen {
         return EditorGeometry.raycast(r[0], r[1], boxes);
     }
 
-    /** Index of the head among the body boxes: the one furthest toward the front, or -1. */
-    private int headBox() {
-        if (lastPose == null || lastBoxes.isEmpty()) return -1;
-        List<Vec3> sp = lastPose.spine();
-        Vec3 fwd = sp.get(sp.size() - 1).sub(sp.get(0)).normalize();
-        int best = -1;
-        double far = -Double.MAX_VALUE;
-        for (int i = 0; i < Math.min(bodyBoxes, lastBoxes.size()); i++) {
-            double f = lastBoxes.get(i).center().dot(fwd);
-            if (f > far) { far = f; best = i; }
-        }
-        return best;
-    }
-
     /** -2 nothing, -1 the body, otherwise a part index. */
     private int ownerAt(double mx, double my) {
-        EditorGeometry.Hit hit = pick(mx, my, false);
-        return EditorGeometry.ownerOf(hit, bodyBoxes, draft, PartDataLoader.INSTANCE, lastPose.spine(), rig::radiusAt);
+        int owner = lastDrawn == null ? -2 : PartDrag.ownerOf(pick(mx, my, false), lastDrawn);
+        return owner < draft.parts().size() ? owner : -1; // the last frame can still show a part just removed
     }
 
     private PartDefinition defOf(PartPlacement p) {
         return PartDataLoader.INSTANCE.get(p.partId()).orElse(null);
     }
 
-    /** Screen positions of the selected part's anchor and resize handle, or null. */
+    /** The boxes of one copy of a part as last drawn: the nearer to the viewer when it is a pair. */
+    private List<OrientedBox> copyInFront(int part) {
+        List<OrientedBox> own = new ArrayList<>();
+        if (lastDrawn == null) return own;
+        for (int i = 0; i < lastDrawn.boxes().size(); i++) if (lastDrawn.owners().get(i) == part) own.add(lastDrawn.boxes().get(i));
+        if (part >= draft.parts().size() || !draft.parts().get(part).mirror() || own.size() < 2 || own.size() % 2 != 0) return own;
+        List<OrientedBox> one = own.subList(0, own.size() / 2), two = own.subList(own.size() / 2, own.size());
+        return depth(one) >= depth(two) ? one : two;
+    }
+
+    /** How near the viewer boxes are, on average. */
+    private double depth(List<OrientedBox> boxes) {
+        double z = 0;
+        for (OrientedBox b : boxes) z += view.transformPosition(new Vector3f((float) b.center().x(), (float) b.center().y(), (float) b.center().z())).z / boxes.size();
+        return z;
+    }
+
+    /** Screen positions the selected part's resize handle measures from and sits at, or null. */
     private double[][] partHandle() {
         if (selected < 0 || selected >= draft.parts().size() || lastPose == null || view == null) return null;
-        PartPlacement p = draft.parts().get(selected);
+        int leg = selectedLeg();
+        if (leg >= 0) return new double[][]{toScreen(lastPose.legs().get(leg).hip()), toScreen(lastPose.legs().get(leg).foot())};
+        List<OrientedBox> own = copyInFront(selected);
+        if (own.isEmpty()) return null;
+        if (limbSelected()) {
+            // An arm's handle is on the box furthest from its first one, the upper arm.
+            Vec3 from = own.get(0).center(), tip = from;
+            for (OrientedBox b : own) if (b.center().distanceTo(from) > tip.distanceTo(from)) tip = b.center();
+            return new double[][]{toScreen(from), toScreen(tip)};
+        }
+        // Any other part's is at the upper right corner of what it covers on screen.
+        double x0 = Double.MAX_VALUE, y0 = Double.MAX_VALUE, x1 = -Double.MAX_VALUE, y1 = -Double.MAX_VALUE;
+        for (OrientedBox b : own) {
+            for (int c = 0; c < 8; c++) {
+                double[] at = toScreen(b.center().add(b.ax().scale((c & 1) == 0 ? b.hx() : -b.hx())).add(b.ay().scale((c & 2) == 0 ? b.hy() : -b.hy()))
+                        .add(b.az().scale((c & 4) == 0 ? b.hz() : -b.hz())));
+                x0 = Math.min(x0, at[0]);
+                x1 = Math.max(x1, at[0]);
+                y0 = Math.min(y0, at[1]);
+                y1 = Math.max(y1, at[1]);
+            }
+        }
+        return new double[][]{{(x0 + x1) / 2, (y0 + y1) / 2}, {x1 + 4, y0 - 4}};
+    }
+
+    /** Whether the creature wears a sculpted body, which gives its eyes and mouth their places and sizes. */
+    private boolean sculpted() {
+        for (PartPlacement p : draft.parts()) if (dev.primordia.core.look.BodyKit.is(p.partId())) return true;
+        return false;
+    }
+
+    /** A part ready to be moved or sized by hand (see {@link PartDrag#inHand}). */
+    private PartPlacement inHand(PartPlacement p) {
         PartDefinition def = defOf(p);
-        if (def == null) return null;
-        Vec3[] at = EditorGeometry.anchorAndTip(p, p.angleDeg(), def.reach() * p.reachScale(), lastPose.spine(), rig::radiusAt, def.slot());
-        return new double[][]{toScreen(at[0]), toScreen(at[1])};
+        return def == null ? p : PartDrag.inHand(p, def.slot(), sculpted());
     }
 
     /** Screen positions of the tail and head spine handles, just past each end of the body. */
@@ -1978,7 +2078,23 @@ public class EditorScreen extends Screen {
         List<Vec3> sp = lastPose.spine();
         Vec3 tail = sp.get(0), head = sp.get(sp.size() - 1);
         Vec3 tDir = tail.sub(sp.get(1)).normalize(), hDir = head.sub(sp.get(sp.size() - 2)).normalize();
-        return new double[][]{toScreen(tail.add(tDir.scale(rig.radiusAt(0) + 0.08))), toScreen(head.add(hDir.scale(rig.radiusAt(1) + 0.08)))};
+        return new double[][]{toScreen(tail.add(tDir.scale(rig.radiusAt(0) + 0.08))), toScreen(head.add(hDir.scale(headReach(head, hDir) + 0.2)))};
+    }
+
+    /** How far the drawn head and mouth reach past the end of the spine, so its handle stands clear of the face. */
+    private double headReach(Vec3 end, Vec3 forward) {
+        double far = rig.radiusAt(1);
+        if (lastDrawn == null || lastDrawn.mesh() == null) return far;
+        for (int i = 0; i < lastDrawn.boxes().size(); i++) {
+            int owner = lastDrawn.owners().get(i);
+            boolean head = i >= lastDrawn.mesh().headFrom() && i < lastDrawn.mesh().headTo();
+            PartDefinition def = owner < 0 || owner >= draft.parts().size() ? null : defOf(draft.parts().get(owner));
+            if (!head && (def == null || !def.slot().is(PartSlot.MOUTH))) continue;
+            OrientedBox b = lastDrawn.boxes().get(i);
+            double half = Math.abs(b.ax().dot(forward)) * b.hx() + Math.abs(b.ay().dot(forward)) * b.hy() + Math.abs(b.az().dot(forward)) * b.hz();
+            far = Math.max(far, b.center().sub(end).dot(forward) + half);
+        }
+        return far;
     }
 
     /** Screen positions of the vertebra handles: just above the back at each spine control point. */
@@ -1997,7 +2113,7 @@ public class EditorScreen extends Screen {
     private int vertebraAt(double mx, double my) {
         double[][] vh = vertebraHandles();
         if (vh == null) return -1;
-        for (int i = 0; i < vh.length; i++) if (near(vh[i], mx, my)) return i;
+        for (int i = 0; i < vh.length; i++) if (onSpine(vh[i], mx, my)) return i;
         return -1;
     }
 
@@ -2009,7 +2125,10 @@ public class EditorScreen extends Screen {
             PartPlacement p = draft.parts().get(i);
             PartDefinition def = defOf(p);
             if (def == null || !def.slot().is(PartSlot.LEG)) continue;
-            if (i == selected) return idx < lastPose.legs().size() ? idx : -1;
+            if (i == selected) {
+                for (int k = 0; k < lastPose.legs().size(); k++) if (lastPose.legs().get(k).leg().index() == idx) return k;
+                return -1;
+            }
             idx += p.instances();
         }
         return -1;
@@ -2028,7 +2147,24 @@ public class EditorScreen extends Screen {
     }
 
     private static boolean near(double[] p, double mx, double my) {
-        return p != null && Math.abs(p[0] - mx) <= 5 && Math.abs(p[1] - my) <= 5;
+        return near(p, mx, my, 5);
+    }
+
+    private static boolean near(double[] p, double mx, double my, double reach) {
+        return p != null && Math.abs(p[0] - mx) <= reach && Math.abs(p[1] - my) <= reach;
+    }
+
+    /** Whether the mouse is on a handle of the spine: anywhere near it, but over a part only on the handle itself, so the part can be taken. */
+    private boolean onSpine(double[] p, double mx, double my) {
+        return near(p, mx, my) && (near(p, mx, my, 3) || ownerAt(mx, my) < 0);
+    }
+
+    /** Whether there is a part or a handle under the mouse: the body holds still for it to be taken. */
+    private boolean aiming() {
+        double mx = renderMouseX, my = renderMouseY;
+        if (pen || view == null || lastPose == null || !inPreview(mx, my)) return false;
+        double[][] ph = vertebra >= 0 ? null : partHandle();
+        return hovered >= 0 || ph != null && near(ph[1], mx, my) || vertebra < 0 && near(kneeHandle(), mx, my) || vertebraAt(mx, my) >= 0;
     }
 
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
@@ -2039,10 +2175,10 @@ public class EditorScreen extends Screen {
         if (view == null) return;
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         double[][] sh = spineHandles();
-        if (sh != null) for (double[] h : sh) square(g, h, near(h, mouseX, mouseY) ? 0xFFFFFFFF : 0xFF60C0E0);
+        if (sh != null) for (double[] h : sh) square(g, h, onSpine(h, mouseX, mouseY) ? 0xFFFFFFFF : 0xFF60C0E0);
         double[][] vh = vertebraHandles();
         if (vh != null) for (int i = 0; i < vh.length; i++)
-            dot(g, vh[i], i == vertebra || near(vh[i], mouseX, mouseY) ? 0xFFFFFFFF : 0xFF70D870);
+            dot(g, vh[i], i == vertebra || onSpine(vh[i], mouseX, mouseY) ? 0xFFFFFFFF : 0xFF70D870);
         double[][] ph = vertebra >= 0 ? null : partHandle();
         if (ph != null) {
             square(g, ph[1], near(ph[1], mouseX, mouseY) ? 0xFFFFFFFF : 0xFFFFD040);
@@ -2059,11 +2195,11 @@ public class EditorScreen extends Screen {
         if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
             hovered = ownerAt(mouseX, mouseY);
             String label = hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : hovered == -1 ? Tidepool.tr("editor.hover.body") : null;
-            if (near(sh == null ? null : sh[0], mouseX, mouseY) || near(sh == null ? null : sh[1], mouseX, mouseY)) label = Tidepool.tr("editor.hover.stretch");
-            if (ph != null && near(ph[1], mouseX, mouseY)) label = Tidepool.tr(limbSelected() ? "editor.hover.lengthen" : "editor.hover.resize");
-            if (kh != null && near(kh, mouseX, mouseY)) label = Tidepool.tr("editor.hover.knee");
+            if (sh != null && (onSpine(sh[0], mouseX, mouseY) || onSpine(sh[1], mouseX, mouseY))) label = Tidepool.tr("editor.hover.stretch");
             int vi = vertebraAt(mouseX, mouseY);
             if (vi >= 0) label = Tidepool.tr(vi == 0 || vi == vh.length - 1 ? "editor.hover.vertebra_end" : "editor.hover.vertebra");
+            if (ph != null && near(ph[1], mouseX, mouseY)) label = Tidepool.tr(limbSelected() ? "editor.hover.lengthen" : "editor.hover.resize");
+            if (kh != null && near(kh, mouseX, mouseY)) label = Tidepool.tr("editor.hover.knee");
             if (label != null) g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFFFFE0A0, true);
         }
     }
@@ -2178,11 +2314,7 @@ public class EditorScreen extends Screen {
         lastClick = now;
         lastClickX = mx;
         lastClickY = my;
-        if (vi >= 0) {
-            if (vi != vertebra) { vertebra = vi; rebuildWidgets(); }
-            drag = Drag.VERTEBRA;
-            dragAxis = spineScreenAxes(draft.segments().get(vi).t());
-        } else if (kh != null && near(kh, mx, my)) {
+        if (kh != null && near(kh, mx, my)) {
             drag = Drag.KNEE;
             CreatureRig.LegPose leg = lastPose.legs().get(selectedLeg());
             double[] mid = toScreen(leg.hip().add(leg.foot()).scale(0.5));
@@ -2190,11 +2322,16 @@ public class EditorScreen extends Screen {
             dragAxis = len < 1e-3 ? new double[]{1, 0} : new double[]{dx / len, dy / len};
         } else if (ph != null && near(ph[1], mx, my)) {
             drag = Drag.HANDLE;
+            handleFrom = ph[0];
             handleStartDist = Math.max(4, Math.hypot(ph[1][0] - ph[0][0], ph[1][1] - ph[0][1]));
-        } else if (sh != null && near(sh[1], mx, my)) {
+        } else if (vi >= 0) {
+            if (vi != vertebra) { vertebra = vi; rebuildWidgets(); }
+            drag = Drag.VERTEBRA;
+            dragAxis = spineScreenAxes(draft.segments().get(vi).t());
+        } else if (sh != null && onSpine(sh[1], mx, my)) {
             drag = Drag.SPINE_HEAD;
             handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
-        } else if (sh != null && near(sh[0], mx, my)) {
+        } else if (sh != null && onSpine(sh[0], mx, my)) {
             drag = Drag.SPINE_TAIL;
             handleStartDist = Math.max(4, Math.hypot(sh[1][0] - sh[0][0], sh[1][1] - sh[0][1]));
         } else {
@@ -2215,6 +2352,7 @@ public class EditorScreen extends Screen {
             } else if (owner >= 0) {
                 if (owner != selected || vertebra >= 0) { selected = owner; vertebra = -1; rebuildWidgets(); }
                 drag = Drag.PART;
+                takeHold(mx, my);
             } else {
                 // Double-click empty water: the view goes back to how it started.
                 if (doubleClick && owner == -2) resetView();
@@ -2224,6 +2362,24 @@ public class EditorScreen extends Screen {
             }
         }
         return true;
+    }
+
+    /**
+     * Notes how far from its own place the selected part was taken hold of, so a long part pulled by its tip doesn't jump
+     * to put its root under the mouse. A part that can't move says so.
+     */
+    private void takeHold(double mx, double my) {
+        grabX = grabY = 0;
+        double near = Double.MAX_VALUE;
+        for (var m : PartDrag.mounts(lastDrawn, selected)) {
+            double[] at = toScreen(m.drawn());
+            double d = Math.hypot(at[0] - mx, at[1] - my);
+            if (d >= near) continue;
+            near = d;
+            grabX = at[0] - mx;
+            grabY = at[1] - my;
+        }
+        if (PartDrag.hold(lastDrawn, selected) == dev.primordia.core.look.CreatureLook.Hold.FIXED) note("editor.fixed_tail");
     }
 
     @Override
@@ -2239,39 +2395,25 @@ public class EditorScreen extends Screen {
                 if (!moved || selected < 0) break;
                 PartPlacement p = current();
                 PartDefinition def = defOf(p);
-                if (def == null) break;
+                if (def == null || lastDrawn == null || lastPose == null) break;
                 // A part that was on one side when the drag began (placed with Alt, or half of a split pair) stays
                 // single; the Mirror box pairs it again.
                 PartPlacement began = selected < dragStart.parts().size() ? dragStart.parts().get(selected) : p;
                 boolean oneSide = hasAltDown() || !began.mirror() && began.angleDeg() != 0 && began.angleDeg() != 180
                         && !def.slot().is(PartSlot.MOUTH);
-                EditorGeometry.Hit hit = pick(mx, my, true);
-                int head = headBox();
-                boolean rides = def.slot().is(PartSlot.EYES) || def.slot().is(PartSlot.DETAIL) || def.slot().is(PartSlot.BODY);
-                if (hit != null && hit.box() == head && rides) {
-                    // On the head: eyes move about the face, horns and frills over the head's own surface.
-                    EditorGeometry.Surface surf = EditorGeometry.onHead(hit.point(), lastBoxes.get(head), def.slot());
-                    PartPlacement placed = EditorGeometry.moveTo(p, def.slot(), surf, oneSide);
-                    if (def.slot().is(PartSlot.EYES)) {
-                        placed = new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !oneSide ? 360 - surf.angleDeg() : surf.angleDeg(),
-                                p.offset(), p.scale(), !oneSide, p.shape());
-                    }
-                    updateSelected(snapped(placed, def));
-                } else {
-                    // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
-                    Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(ray(mx, my)[0], ray(mx, my)[1], lastPose.spine());
-                    EditorGeometry.Surface surf = EditorGeometry.surfaceAt(point, lastPose.spine());
-                    updateSelected(snapped(EditorGeometry.moveTo(p, def.slot(), surf, oneSide), def));
-                }
+                Vec3[] ray = ray(mx + grabX, my + grabY);
+                PartPlacement placed = PartDrag.to(lastDrawn, bodyBoxes, lastPose.spine(), selected, p, def.slot(), sculpted(), ray[0], ray[1], oneSide);
+                // The guides are for places along and around the body; what a head or shoulder holds has none.
+                if (PartDrag.hold(lastDrawn, selected) == dev.primordia.core.look.CreatureLook.Hold.SURFACE) placed = snapped(placed, def);
+                updateSelected(placed);
             }
             case HANDLE -> {
-                double[][] ph = partHandle();
-                if (ph == null) break;
-                double dist = Math.hypot(mx - ph[0][0], my - ph[0][1]);
+                if (handleFrom == null || selected < 0) break;
+                double k = Math.hypot(mx - handleFrom[0], my - handleFrom[1]) / handleStartDist;
                 PartPlacement start = dragStart.parts().get(selected);
                 // Limbs lengthen (the gait follows); other parts grow.
-                if (limbSelected()) updateShape(current().shape().withLength(start.shape().length() * dist / handleStartDist));
-                else updateSelected(GenomeEdits.withScale(current(), start.scale() * dist / handleStartDist));
+                if (limbSelected()) updateShape(current().shape().withLength(start.shape().length() * k));
+                else updateSelected(GenomeEdits.withScale(inHand(current()), inHand(start).scale() * k));
             }
             case VERTEBRA -> {
                 if (vertebra < 0 || dragAxis == null) break;
@@ -2296,7 +2438,7 @@ public class EditorScreen extends Screen {
                 if (sh == null) break;
                 double[] fixed = drag == Drag.SPINE_HEAD ? sh[0] : sh[1];
                 double dist = Math.hypot(mx - fixed[0], my - fixed[1]);
-                draft = GenomeEdits.stretch(dragStart, dist / handleStartDist);
+                draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.stretch(dragStart, dist / handleStartDist));
             }
             default -> {}
         }
@@ -2387,11 +2529,11 @@ public class EditorScreen extends Screen {
         double k = sy > 0 ? 1.06 : 1 / 1.06;
         if (owner >= 0) {
             selected = owner;
-            PartPlacement p = draft.parts().get(owner);
+            PartPlacement p = inHand(draft.parts().get(owner));
             draft = GenomeEdits.setPart(draft, owner, GenomeEdits.withScale(p, p.scale() * k));
         } else if (owner == -1) {
             EditorGeometry.Hit hit = pick(mx, my, true);
-            if (hit != null) draft = GenomeEdits.scaleRadiusAt(draft, EditorGeometry.surfaceAt(hit.point(), lastPose.spine()).seg(), k);
+            if (hit != null) draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.scaleRadiusAt(draft, EditorGeometry.surfaceAt(hit.point(), lastPose.spine()).seg(), k));
         } else {
             zoomTarget = (float) Math.max(0.4, Math.min(3, zoomTarget * (sy > 0 ? 1.1 : 1 / 1.1)));
             return true;
@@ -2515,9 +2657,9 @@ public class EditorScreen extends Screen {
     public void padCycleSelection(int dir) {
         int n = draft.parts().size();
         if (pen || n == 0) return;
-        selected = selected < 0 || vertebra >= 0 ? (dir > 0 ? 0 : n - 1) : Math.floorMod(selected + dir, n);
+        if (selected < 0 || vertebra >= 0) selected = dir > 0 ? -1 : n;
         vertebra = -1;
-        rebuildWidgets();
+        stepPart(dir);
     }
 
     public void padUndo() {

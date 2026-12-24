@@ -2,7 +2,6 @@ package dev.primordia.core.genome;
 
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
-import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
 
 import java.util.List;
@@ -109,51 +108,6 @@ public final class EditorGeometry {
     }
 
     /**
-     * Which part a picked point belongs to: the part whose attachment-to-tip segment passes closest to it,
-     * or -1 for the body. {@code boxIndex < bodyBoxes} is always the body.
-     */
-    public static int ownerOf(Hit hit, int bodyBoxes, Genome g, PartLookup parts, List<Vec3> spine,
-                              java.util.function.DoubleUnaryOperator radiusAt) {
-        if (hit == null) return -2;
-        if (hit.box() < bodyBoxes) return -1;
-        int best = -1;
-        double bestDist = Double.MAX_VALUE;
-        for (int i = 0; i < g.parts().size(); i++) {
-            PartPlacement p = g.parts().get(i);
-            double reach = parts.get(p.partId()).map(d -> d.reach()).orElse(0.3) * p.reachScale();
-            for (double a : p.mirror() ? new double[]{p.angleDeg(), 360 - p.angleDeg()} : new double[]{p.angleDeg()}) {
-                Vec3[] seg = anchorAndTip(p, a, reach, spine, radiusAt, parts.get(p.partId()).map(d -> d.slot()).orElse(PartSlot.DETAIL));
-                double d = distanceToSegment(hit.point(), seg[0], seg[1]);
-                if (d < bestDist) { bestDist = d; best = i; }
-            }
-        }
-        return best;
-    }
-
-    /** Where a part attaches and roughly where it ends, for picking and the resize handle. */
-    public static Vec3[] anchorAndTip(PartPlacement p, double angleDeg, double reach, List<Vec3> spine,
-                                      java.util.function.DoubleUnaryOperator radiusAt, PartSlot slot) {
-        double s = Math.max(0, Math.min(1, p.seg()));
-        int n = spine.size() - 1;
-        double f = s * n;
-        int i = Math.min((int) Math.floor(f), n - 1);
-        Vec3 at = spine.get(i).scale(1 - (f - i)).add(spine.get(i + 1).scale(f - i));
-        Vec3 fwd = spine.get(i + 1).sub(spine.get(i)).normalize();
-        double r = radiusAt.applyAsDouble(s);
-        if (slot.is(PartSlot.MOUTH)) {
-            Vec3 base = at.add(fwd.scale(r * 0.6));
-            return new Vec3[]{base, base.add(fwd.scale(Math.max(reach, 0.12)))};
-        }
-        Vec3 up = fwd.upAcross();
-        Vec3 right = up.cross(fwd).normalize();
-        double a = Math.toRadians(angleDeg);
-        Vec3 radial = up.scale(Math.cos(a)).add(right.scale(Math.sin(a))).normalize();
-        if (slot.is(PartSlot.LEG)) radial = radial.add(new Vec3(0, -1.5, 0)).normalize();
-        Vec3 surface = at.add(radial.scale(r)).add(p.offset());
-        return new Vec3[]{surface, surface.add(radial.scale(Math.max(reach, 0.1)))};
-    }
-
-    /**
      * Where a point on the head box puts a part that rides the head. Eyes sit in the face: height on the head picks
      * the placement angle the look reads as eye height (0.25 - angle/180 * 0.9 of the half height, as
      * {@code CreatureLook.eyeCentre}), and the side picks right (angle under 180) or left. Horns, frills and other
@@ -189,11 +143,4 @@ public final class EditorGeometry {
     }
 
     private static double clamp(double v, double lo, double hi) { return Math.max(lo, Math.min(hi, v)); }
-
-    static double distanceToSegment(Vec3 p, Vec3 a, Vec3 b) {
-        Vec3 ab = b.sub(a);
-        double len2 = ab.dot(ab);
-        double t = len2 < 1e-12 ? 0 : Math.max(0, Math.min(1, p.sub(a).dot(ab) / len2));
-        return p.distanceTo(a.add(ab.scale(t)));
-    }
 }

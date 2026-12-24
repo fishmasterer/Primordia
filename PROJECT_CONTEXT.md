@@ -27,6 +27,9 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Each release looks at the real client once: `xvfb-run -a -s "-screen 0 854x480x24" ./gradlew runClient -Pshots=release` goes
   through the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log) and a ship's rooms and windows. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
+- The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
+  body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new
+  body has to keep each part's boxes its own, and Size, Shape and a drag showing on screen.
 - The owner prefers being handed a finished .jar; they don't want to run build scripts or give screen control.
   Chat can't deliver .jar files, so copy jars into ~/Projects (the desktop app's folder access).
 - Playtesters (the owner's brother) get builds automatically: after each release, run

@@ -59,6 +59,8 @@ public final class DevShots {
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
     static final boolean PARTS = "parts".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=drag}: parts in the creature editor dragged and resized with the game's own mouse, on two bodies; the log says what each did. */
+    static final boolean DRAG = "drag".equals(System.getProperty("primordia.shots"));
     static final boolean FIRST = "first".equals(System.getProperty("primordia.shots"));
     static final boolean DECK = "deck".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=walk}: Walk mode on a Dart on its pad: the dark yard, the ghost where a module goes, the plan in blue and red, the list. */
@@ -68,7 +70,7 @@ public final class DevShots {
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=civ}: the Civilization stage in a world from the last release ({@link CivShots}). */
     static final boolean CIV = "civ".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -175,6 +177,10 @@ public final class DevShots {
         }
         if (HUTS) {
             huts(mc, c);
+            return;
+        }
+        if (DRAG) {
+            drag(mc);
             return;
         }
         if (PARTS) {
@@ -1485,6 +1491,70 @@ public final class DevShots {
         if (t == 412) s.forTestsWear("primordia:kit_home_runner");
         if (t == 440) shot(mc, "parts-10-home-body-runner");
         if (t == 450) done(mc);
+    }
+
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+    private static final String[] DRAGGED = {"eyes_basic", "mouth_basic", "detail_horns", "spikes_back", "wing_feather", "arm_claw", "leg_stout"};
+    private static dev.primordia.core.genome.PartPlacement dragBefore;
+    private static double[] dragAt;
+
+    /** Each part taken hold of and dragged, then its resize handle pulled: 30 ticks a part, on the plain body and then a sculpted one. */
+    private static void drag(Minecraft mc) {
+        int t = tick - 40;
+        if (t == 0) {
+            var p = mc.getSingleplayerServer().getPlayerList().getPlayer(mc.player.getUUID());
+            mc.getSingleplayerServer().execute(() -> dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().keySet().forEach(id -> dev.primordia.neoforge.progress.Progression.unlockPart(p, id)));
+        }
+        if (t < 40) return;
+        int n = (t - 40) / 30, step = (t - 40) % 30, body = n / DRAGGED.length;
+        if (body == 2) { done(mc); return; }
+        String id = "primordia:" + DRAGGED[n % DRAGGED.length], on = body == 0 ? "plain" : "woolly";
+        if (step == 0) { // a fresh body for each part, so one drag can't hide the next part
+            var g = wearing("mouth_basic", "spikes_back", "leg_stout");
+            for (String more : new String[]{"detail_horns", "wing_feather", "arm_claw"})
+                g = dev.primordia.core.genome.GenomeEdits.addPart(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:" + more).orElseThrow());
+            mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, g));
+            ((dev.primordia.neoforge.client.editor.EditorScreen) mc.screen).forTestsWear(body == 0 ? null : "primordia:kit_home_woolly");
+            mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+            mc.getToasts().clear();
+        }
+        if (!(mc.screen instanceof dev.primordia.neoforge.client.editor.EditorScreen s)) return;
+        if (step == 4 || step == 5 || step == 16 || step == 17) { // pointed at, then pointed at again once the body holds still for it
+            dragBefore = s.forTestsPart(id);
+            dragAt = s.forTestsAt(id, step > 15);
+            if (dragAt == null) { LOG.info("DRAG {} {}: not in sight", on, id); return; }
+            mouse(mc, dragAt[0], dragAt[1]);
+        }
+        if (dragAt == null) return;
+        boolean size = step > 15;
+        int at = size ? step - 16 : step - 4;
+        if (at == 2) press(mc, true);
+        if (at >= 3 && at <= 6) mouse(mc, dragAt[0] + (size ? 3 : -3) * (at - 2), dragAt[1] - (size ? 3 : 1) * (at - 2));
+        if (at == 7) shot(mc, "drag-" + on + "-" + DRAGGED[n % DRAGGED.length] + (size ? "-size" : ""));
+        if (at == 8) {
+            press(mc, false);
+            LOG.info("DRAG {} {} {}: {} -> {}", on, id, size ? "resized" : "moved", dragBefore, s.forTestsPart(id));
+        }
+    }
+
+    /** The mouse moved to a spot on the screen, as the window reports it. */
+    private static void mouse(Minecraft mc, double x, double y) {
+        input(mc, "onMove", new Class<?>[]{long.class, double.class, double.class}, mc.getWindow().getWindow(),
+                x * mc.getWindow().getScreenWidth() / mc.getWindow().getGuiScaledWidth(), y * mc.getWindow().getScreenHeight() / mc.getWindow().getGuiScaledHeight());
+    }
+
+    private static void press(Minecraft mc, boolean down) {
+        input(mc, "onPress", new Class<?>[]{long.class, int.class, int.class, int.class}, mc.getWindow().getWindow(), 0, down ? 1 : 0, 0);
+    }
+
+    private static void input(Minecraft mc, String method, Class<?>[] types, Object... args) {
+        try {
+            var m = net.minecraft.client.MouseHandler.class.getDeclaredMethod(method, types);
+            m.setAccessible(true);
+            m.invoke(mc.mouseHandler, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** {@code -Pshots=first}: the First ship guide played step by step, then each goal's list on a Dart. */

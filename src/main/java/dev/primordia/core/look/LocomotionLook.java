@@ -53,7 +53,8 @@ final class LocomotionLook {
      * @param tailTip a frame at the end of the tail, z pointing back along it
      */
     static void attach(CreatureLook look, List<OrientedBox> out, PartLookup parts, BodyMesher.Spine spine,
-                       CreatureLook.Frame tailTip, CreatureRig.Motion motion, double attack, Set<Integer> drawn) {
+                       CreatureLook.Frame tailTip, CreatureRig.Motion motion, double attack, Set<Integer> drawn,
+                       List<Integer> owners, Map<Integer, List<CreatureLook.Mount>> mounts) {
         double t = motion == null ? 0 : motion.timeSeconds();
         double moving = motion == null ? 0 : motion.moving();
         double swim = motion == null ? 0 : motion.swim();
@@ -79,6 +80,8 @@ final class LocomotionLook {
                 double fanSway = (8 + 14 * swim) * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
                 pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * PartTiers.lookScale(p.partId(), false), CreatureLook.stretch(p.shape(), def.slot(), true));
+                mounts.put(i, List.of(new CreatureLook.Mount(CreatureLook.Hold.FIXED, tailTip, 1, 1, tailTip.o())));
+                CreatureLook.own(owners, out, i);
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.WING)) {
                 double span = span(art);
@@ -87,7 +90,10 @@ final class LocomotionLook {
                     double angle = k == 0 ? p.angleDeg() : 360 - p.angleDeg();
                     pose(out, look, art, CreatureLook.turned(wingSocket(look, spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
                             wingPose(span, t, moving, air, glide, cycle, k, motion == null ? 0 : motion.touchdown(), motion == null ? 0 : motion.descend()), size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                    CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
+                    mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
+                CreatureLook.own(owners, out, i);
                 drawn.add(i);
             } else if (def.slot().is(PartSlot.FIN)) {
                 boolean sail = art.geo().bone("fin_tip").isPresent();
@@ -108,7 +114,10 @@ final class LocomotionLook {
                     }
                     pose(out, look, art, CreatureLook.turned(look.surface(spine, p.seg(), angle), k == 0 ? p.shape() : p.shape().mirrored()),
                             pose, size(p.scale()) * PartTiers.lookScale(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), false));
+                    CreatureLook.Frame f = look.surface(spine, p.seg(), angle);
+                    mounts.computeIfAbsent(i, q -> new java.util.ArrayList<>()).add(new CreatureLook.Mount(CreatureLook.Hold.SURFACE, f, k == 0 ? 1 : -1, 1, f.o()));
                 }
+                CreatureLook.own(owners, out, i);
                 drawn.add(i);
             }
         }
