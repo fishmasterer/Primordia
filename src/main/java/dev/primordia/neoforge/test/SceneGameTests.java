@@ -123,7 +123,10 @@ public final class SceneGameTests {
             helper.assertTrue(held(w) == 0 && TownScenes.playing(w.town.id()).isEmpty(), "A protest comes first: " + held(w));
             data.putMood(w.town.id(), MoodState.of(60));
             Moods.tick(server, w.town);
-            w.kin.forEach(c -> c.setNoAi(true));
+            for (CreatureEntity c : w.kin) { // held where they stand, away from any place in the scene
+                c.setNoAi(true);
+                c.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() - 5.5);
+            }
         });
         helper.runAfterDelay(90, () -> helper.assertTrue(play(w, TALK, w.at) && held(w) == 2, "Another begins: " + held(w) + " " + w.kin.stream().map(c -> c.isAlive() + " " + c.isDowned() + " " + c.getTarget() + " " + TribeDay.doing(c, TribeSavedData.get(server).get(w.tribe.id()).orElseThrow())).toList()));
         helper.runAfterDelay(210, () -> helper.assertTrue(held(w) == 2, "They try for ten seconds: " + held(w)));
