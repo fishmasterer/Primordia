@@ -1132,6 +1132,29 @@ public final class ShipyardTests {
         }
     }
 
+    /**
+     * In first person everyone in a cockpit or at an engine station looks out over the middle of the dash, inside the cell their
+     * room is drawn in, however big a cell is and wherever the module is on the ship.
+     */
+    private static void eyesInTheCockpit() {
+        for (var e : Modules.all().entrySet()) {
+            ModuleKind kind = e.getValue().kind();
+            if (kind != ModuleKind.COCKPIT && kind != ModuleKind.STATION) continue;
+            for (int x = 0; x < 3; x += 2) {
+                Placed p = new Placed(e.getKey(), x, 1, 1);
+                ShipLayout l = ShipLayout.empty("Eyes").place(p).place(new Placed("plate", 4, 0, 0));
+                double[] c = ShipMesh.corner(l, p), cell = ShipMesh.middle(l, p);
+                check(e.getKey() + "'s room is drawn in the cell of its seats", Math.abs(c[0] + ShipLayout.ACROSS / 2 - cell[0]) < 1e-3 && Math.abs(c[2] + ShipLayout.ACROSS / 2 - cell[2]) < 1e-3);
+                for (int seat = 0; seat < e.getValue().gives().seats(); seat++) {
+                    double[] eye = ShipMesh.eye(l, seat);
+                    double off = Math.abs(eye[0] - cell[0]), up = eye[1] - c[1], ahead = c[2] + ShipMesh.dashAlong() - eye[2];
+                    check(e.getKey() + "'s seat " + seat + " looks out over the dash: " + off + ", " + up + ", " + ahead,
+                            off < (seat == 0 ? 1e-3 : 0.5) && up > 1 && up < ShipLayout.UP - 0.2 && ahead > 0.4 && ahead < 0.7 && eye[2] > c[2]);
+                }
+            }
+        }
+    }
+
     private static boolean throwsBad(String box) {
         try {
             ModuleVariant.read(com.google.gson.JsonParser.parseString("{\"kind\": \"cell\", \"mass\": 1, \"join\": [\"up\"], \"boxes\": [" + box + "]}"));
@@ -2754,6 +2777,7 @@ public final class ShipyardTests {
             check("a body of " + body + " fits its seat", k <= 1 && body * k <= SteerRules.HIGH + 1e-9 && body * 1.5 * k <= SteerRules.LONG + 1e-9);
         }
         pilotsUnderGlass();
+        eyesInTheCockpit();
         for (Hull h : Hull.values()) {
             ShipLayout l = ShipLayout.starter(h);
             ShipLayout.Placed room = ShipMesh.room(l, 0).orElseThrow();

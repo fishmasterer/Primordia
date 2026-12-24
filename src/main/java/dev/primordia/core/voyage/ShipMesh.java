@@ -844,6 +844,43 @@ public final class ShipMesh {
         return seat < 0 || seat >= all.size() ? Optional.empty() : Optional.ofNullable(all.get(seat).room());
     }
 
+    /** How high over the floor of their module everyone aboard has their eyes, whatever the size of the body, in blocks. */
+    private static final double EYE_UP = 1.32;
+    /** How far before the eyes the near edge of a dash is, in blocks. */
+    private static final double DASH_AHEAD = 0.51;
+
+    /** Whether whoever sits in a module has a dash before them: at the helm and at the engine station. */
+    public static boolean dash(Placed p) {
+        return p.variant().map(v -> v.kind() == ModuleKind.COCKPIT || v.kind() == ModuleKind.STATION).orElse(false);
+    }
+
+    /** The low corner of the cell a module's seats are in, in blocks of rig space. */
+    public static double[] corner(ShipLayout l, Placed p) {
+        float[] o = model(l).origin();
+        Placed h = p.heart();
+        return new double[]{h.x() * ShipLayout.ACROSS + o[0] / 16, h.y() * ShipLayout.UP + o[1] / 16, h.z() * ShipLayout.ACROSS + o[2] / 16};
+    }
+
+    /** How far along its cell the near edge of a dash is, in blocks: a little before the pilot's seat. */
+    public static double dashAlong() {
+        return ShipLayout.ACROSS * PILOT / 16 - 0.1 + DASH_AHEAD;
+    }
+
+    /**
+     * Where the eyes of whoever is in a seat are, in blocks of rig space. Everyone in a cockpit looks out over the middle of its
+     * dash, the crew a little to their own side of it: the gunner has to see what they shoot at.
+     */
+    public static double[] eye(ShipLayout l, int seat) {
+        List<Seat> all = seated(l, model(l).origin());
+        Seat s = all.get(Math.max(0, Math.min(seat, all.size() - 1)));
+        double[] at = s.at();
+        if (s.room() == null) return new double[]{at[0], at[1] + 0.7, at[2]};
+        double[] c = corner(l, s.room());
+        if (!dash(s.room())) return new double[]{at[0], c[1] + EYE_UP, at[2]};
+        double middle = c[0] + ShipLayout.ACROSS / 2;
+        return new double[]{middle + (at[0] - middle) * 0.4, c[1] + EYE_UP, c[2] + dashAlong() - DASH_AHEAD};
+    }
+
     /**
      * Whether someone in one seat is in the way of someone who looks out from another: they share a module, where the view stands
      * at the glass, or the one sits further forward.
