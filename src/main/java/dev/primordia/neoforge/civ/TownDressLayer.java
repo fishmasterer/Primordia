@@ -226,6 +226,8 @@ public final class TownDressLayer {
             if (!may(level, at, s, h.earlier())) continue;
             if (put(level, at, s.block())) done++;
         }
+        // The Hall Desk, once the ground floor stands (Town Hall design, step 4).
+        if (HallDesk.set(server, level, town, hall, share(level, hall, hallOf(palette, looks, CitySize.VILLAGE)))) done++;
         // A rise standing over the finished floor, beside what the plan fills or empties itself.
         for (int x = CityGrid.HALL_X0; x <= CityGrid.HALL_X1; x++)
             for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++)

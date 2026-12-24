@@ -166,6 +166,14 @@ public final class TownLookGameTests {
         helper.assertTrue(up > 0.98, "The village's Hall stands: " + up);
         for (int y = -1; y >= -4; y--) helper.assertFalse(at.level.getBlockState(at.hall.offset(-10, y, -18)).isAir(), "on a stone base over the dip");
         helper.assertTrue(at.state(0, 1, -14).isAir() && at.state(0, 2, -14).isAir(), "Its passage is open");
+        // The Hall Desk (Town Hall design, step 4): set once the ground floor stands; inside the building counts as at the Hall.
+        BlockPos desk = dev.primordia.neoforge.civ.HallDesk.deskAt(at.hall);
+        helper.assertTrue(at.level.getBlockState(desk).is(dev.primordia.neoforge.civ.HallDesk.HALL_DESK.get()), "The citizens set the Hall Desk: " + at.level.getBlockState(desk));
+        helper.assertTrue(dev.primordia.neoforge.civ.HallDesk.inside(at.hall, desk.getX() + 0.5, desk.getY(), desk.getZ() + 0.5), "The desk stands inside the Hall");
+        helper.assertFalse(dev.primordia.neoforge.civ.HallDesk.inside(at.hall, at.hall.getX() + 0.5, at.hall.getY(), at.hall.getZ() + 0.5), "The square isn't inside the Hall");
+        at.level.removeBlock(desk, false);
+        work(at, 2);
+        helper.assertTrue(at.level.getBlockState(desk).is(dev.primordia.neoforge.civ.HallDesk.HALL_DESK.get()), "A broken desk is set again");
         helper.assertTrue(at.level.getBlockState(at.hall.offset(4, -1, 4)).is(Blocks.DIAMOND_BLOCK), "Your block on the square stays");
         helper.assertTrue(Building.matches(at.level, at.hall.offset(3, -1, 3), kit.townSquare(3, 3)), "The square round it is paved");
         BlockPos wall = at.hall.offset(-10, 1, -14);

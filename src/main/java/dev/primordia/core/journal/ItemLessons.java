@@ -76,6 +76,7 @@ public final class ItemLessons {
             Map.entry("job_board", "jobs"),
             // Civilization
             Map.entry("town_hall", "town"),
+            Map.entry("hall_desk", "town"),
             Map.entry("town_chest", "goods"),
             Map.entry("town_blueprint", "building"),
             Map.entry("cheer", "building"),
