@@ -1,4 +1,14 @@
 {
+  "music.menu": {
+    "subtitle": "subtitles.primordia.music.menu",
+    "sounds": [
+      {
+        "name": "primordia:music/menu",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
   "reward.chime": {
     "subtitle": "subtitles.primordia.reward.chime",
     "sounds": [

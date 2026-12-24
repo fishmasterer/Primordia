@@ -13,6 +13,9 @@ SPREAD = (0.94, 1.0, 1.06)
 
 # CONST: (event path, subtitle, [(source, pitch, volume, weight)], options)
 EVENTS = {
+    # ---- music (streamed; Sky's own track, not rendered by synth.py) -------------------------------------
+    "MENU_MUSIC": ("music.menu", "Music plays", [("primordia:music/menu", 1, 1, 1)], {"stream": True}),
+
     # ---- progress, goals and rewards (the palette: tools/sounds/palette.py) -----------------------------
     "REWARD_CHIME": ("reward.chime", "Reward chimes", [("primordia:reward/chime", 1, 1, 1)], {}),
     "MILESTONE": ("reward.milestone", "Milestone reached", [("primordia:reward/milestone", 1, 1, 1)], {}),

@@ -5,6 +5,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
 import net.minecraft.SharedConstants;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -19,19 +20,22 @@ import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.Music;
+import net.minecraft.sounds.Musics;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import net.neoforged.neoforge.client.gui.ModListScreen;
 
 /**
  * Primordia's main menu: the Star Core logo over "the long climb", a pixel scene from tide pool to rocket that pans
  * slowly from side to side, with the title skin's cream buttons. It stands in for vanilla's title screen whenever
  * that opens (it extends it, so code that checks {@code instanceof TitleScreen} still works), and draws none of
- * vanilla's own menu. Art: {@code tools/art/make_title_screen.py}.
+ * vanilla's own menu, and Primordia's own theme plays in place of vanilla's menu music. Art: {@code tools/art/make_title_screen.py}.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public class PrimordiaTitleScreen extends TitleScreen {
@@ -54,6 +58,18 @@ public class PrimordiaTitleScreen extends TitleScreen {
         // demo buttons.
         if (e.getNewScreen() != null && e.getNewScreen().getClass() == TitleScreen.class && !Minecraft.getInstance().isDemo() && MenuSkin.on()) {
             e.setNewScreen(new PrimordiaTitleScreen());
+        }
+    }
+
+    /** Primordia's theme, streamed in the music channel. Same gaps as vanilla's menu music; it cuts in over whatever played before. */
+    private static Music menuMusic;
+
+    @SubscribeEvent
+    public static void music(SelectMusicEvent e) {
+        // Vanilla picks its menu music whenever no world is loaded: the title screen and the menus behind it.
+        if (e.getOriginalMusic() == Musics.MENU && MenuSkin.on()) {
+            if (menuMusic == null) menuMusic = new Music(PrimordiaSounds.MENU_MUSIC, 20, 600, true);
+            e.setMusic(menuMusic);
         }
     }
 
