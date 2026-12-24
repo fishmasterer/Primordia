@@ -236,7 +236,7 @@ public final class TownRaids {
             data.setDirty();
             long days = p.next - online;
             Sieges.tell(server, t, Notify.text("civ.town_raids.messenger_from_they_will", city.get().name(), t.name(), (days <= 1 ? "tomorrow" : "in " + days + " days")).withStyle(ChatFormatting.RED));
-            dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, t.id(), dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.diplomacy.ally_raided", t.name());
+            dev.primordia.neoforge.civ.Diplomacy.callAllies(server, t.id(), "civ.diplomacy.ally_raided", t.name());
             return;
         }
         if (online < p.next || !night || p.lastRaidDay == online) return;
@@ -315,7 +315,7 @@ public final class TownRaids {
         active.get().put(t.id(), r);
         level.get().playSound(null, hall(t), PrimordiaSounds.WAR_HORN.get(), SoundSource.HOSTILE, 4, 1.0f);
         Sieges.tell(server, t, Notify.text("civ.town_raids.raiders_from_come_for", count, c.name()).withStyle(ChatFormatting.RED));
-        dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, t.id(), dev.primordia.neoforge.util.Notify.Tone.DANGER, "civ.diplomacy.ally_raided", t.name());
+        dev.primordia.neoforge.civ.Diplomacy.callAllies(server, t.id(), "civ.diplomacy.ally_raided", t.name());
         return Optional.of(r);
     }
 

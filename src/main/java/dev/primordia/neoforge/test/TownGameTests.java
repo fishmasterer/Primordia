@@ -3143,6 +3143,32 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setAllyChests(p, false)
                     && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS), "And shut them again");
 
+            // An ally under attack calls for help: for the day, the town's own Signal Post leads to the ally's Hall and back.
+            BlockPos post = helper.absolutePos(new BlockPos(5, 1, 1));
+            helper.getLevel().setBlockAndUpdate(post, dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get().defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, post), "A post at home");
+            BlockPos near = helper.absolutePos(new BlockPos(1, 1, 5));
+            TownSavedData.get(server).put(new Town(b.id(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), near.getX(), near.getY(), near.getZ()),
+                    dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0));
+            p.setShiftKeyDown(true);
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, post);
+            helper.assertFalse(dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "No way to an ally at peace");
+            dev.primordia.neoforge.civ.Diplomacy.callAllies(server, b.id(), "civ.diplomacy.ally_raided", "Rivalton");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.calling(server, a.id()).size() == 1
+                    && dev.primordia.neoforge.civ.Diplomacy.calling(server, b.id()).isEmpty(), "The call reaches the ally, for today");
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, post);
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "The post rings for the ally's Hall");
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsFinish(server, p.getUUID());
+            helper.assertTrue(p.blockPosition().distManhattan(near) <= 7 && !p.blockPosition().equals(post.above()), "Arrives by the ally's Hall: " + p.blockPosition());
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.goBack(p), "The way back is open");
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsFinish(server, p.getUUID());
+            helper.assertTrue(p.blockPosition().equals(post.above()), "Back at the post they rang");
+            helper.assertFalse(dev.primordia.neoforge.civ.travel.SignalPosts.goBack(p), "Once");
+            p.setShiftKeyDown(false);
+            dev.primordia.neoforge.civ.Diplomacy.forTestsNoCalls();
+            dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).remove(a.id());
+            helper.getLevel().removeBlock(post, false);
+
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN), "Open asked");
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL, "Not yet");
             for (int i = 0; i < dev.primordia.core.civ.TownDiplomacy.MODE_DELAY_DAYS; i++) TownSavedData.get(server).tickOnlineDay(a.id());

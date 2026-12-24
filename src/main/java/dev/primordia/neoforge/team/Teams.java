@@ -77,12 +77,24 @@ public final class Teams {
         if (Net.send(p, now)) lastMates.get().put(p.getUUID(), now);
     }
 
-    /** This player's living, standing teammates in their dimension, nearest first, to the whole block. */
+    /**
+     * This player's living, standing teammates in their dimension, nearest first, to the whole block, and after them
+     * the players of towns allied with theirs (multiplayer audit, decision 2: allies get map markers; revive and Nests
+     * stay with the team).
+     */
     public static TeammatesPayload mates(ServerPlayer p) {
-        List<ServerPlayer> near = new ArrayList<>();
-        for (ServerPlayer o : p.serverLevel().players())
-            if (o != p && o.isAlive() && !o.isSpectator() && !Forms.isDowned(o) && allied(p.server, p.getUUID(), o.getUUID())) near.add(o);
-        if (near.isEmpty()) return TeammatesPayload.EMPTY;
+        List<ServerPlayer> near = new ArrayList<>(), allies = new ArrayList<>();
+        var mine = p.serverLevel().players().size() < 2 ? java.util.Optional.<dev.primordia.core.civ.Town>empty()
+                : dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
+        for (ServerPlayer o : p.serverLevel().players()) {
+            if (o == p || !o.isAlive() || o.isSpectator() || Forms.isDowned(o)) continue;
+            if (allied(p.server, p.getUUID(), o.getUUID())) near.add(o);
+            else if (mine.isPresent() && dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, o.getUUID())
+                    .filter(t -> Relations.allied(p.server, dev.primordia.core.faction.Side.town(mine.get().id()), dev.primordia.core.faction.Side.town(t.id()))).isPresent())
+                allies.add(o);
+        }
+        if (near.isEmpty() && allies.isEmpty()) return TeammatesPayload.EMPTY;
+        allies.sort(java.util.Comparator.comparingDouble(o -> o.distanceToSqr(p)));
         near.sort(java.util.Comparator.comparingDouble(o -> o.distanceToSqr(p)));
         UUID leader = scoreboardMode() ? null : roster(p.server).leaderOf(p.getUUID()).orElse(null);
         List<TeammatesPayload.Mate> out = new ArrayList<>();
@@ -90,6 +102,10 @@ public final class Teams {
             if (out.size() >= TeammatesPayload.MAX) break;
             out.add(new TeammatesPayload.Mate(o.getId(), o.getName().getString(), o.getBlockX(), o.getBlockY(), o.getBlockZ(),
                     o.getUUID().equals(leader)));
+        }
+        for (ServerPlayer o : allies) {
+            if (out.size() >= TeammatesPayload.MAX) break;
+            out.add(new TeammatesPayload.Mate(o.getId(), o.getName().getString(), o.getBlockX(), o.getBlockY(), o.getBlockZ(), false, true));
         }
         return new TeammatesPayload(out);
     }
