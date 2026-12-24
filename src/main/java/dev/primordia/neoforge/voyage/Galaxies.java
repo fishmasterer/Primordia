@@ -399,6 +399,20 @@ public final class Galaxies {
         return out;
     }
 
+    /**
+     * The nearest star to home that this player's team hasn't charted, charted for them with no credit or pay (the
+     * Ender Dragon's reward, second vanilla audit, finding 16). Empty if every star is charted.
+     */
+    public static Optional<Star> revealNearest(ServerPlayer p) {
+        Galaxy g = galaxy(p.server);
+        Star home = g.home();
+        Set<Integer> charted = Data.get(p.server).charted(team(p));
+        Optional<Star> next = g.stars().stream().filter(s -> s.role() != Star.Role.HOME && !charted.contains(s.address()))
+                .min(java.util.Comparator.comparingDouble(home::distance));
+        next.ifPresent(s -> Data.get(p.server).chart(team(p), s.address()));
+        return next;
+    }
+
     /** Charts a star for a player's team, with no credit or pay, as {@code galaxy reveal} does. */
     public static void forTestsReveal(ServerPlayer p, int star) {
         Data.get(p.server).chart(team(p), star);

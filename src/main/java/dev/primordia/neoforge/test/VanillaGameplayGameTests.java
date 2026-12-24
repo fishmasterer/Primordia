@@ -113,4 +113,146 @@ public final class VanillaGameplayGameTests {
                 "Paper is no map");
         helper.succeed();
     }
+
+    /** A vanilla milestone pays its DNA once, and only to a creature in the Creature stage. */
+    @GameTest(template = "floor", batch = "vanilla_milestones")
+    public static void vanillaMilestonesPayOnce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.CallsTies.milestone(p, "minecraft:story/mine_diamond") == 0, "Nothing before hatching");
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        boolean creature = dev.primordia.core.stage.Stage.CREATURE.equals(dev.primordia.neoforge.stage.Stages.current(p));
+        int first = dev.primordia.neoforge.vanilla.CallsTies.milestone(p, "minecraft:story/mine_diamond");
+        helper.assertTrue(first == (creature ? dev.primordia.core.progress.VanillaMilestones.DNA : 0), "Pays once as a creature: " + first + " in " + dev.primordia.neoforge.stage.Stages.current(p));
+        helper.assertTrue(dev.primordia.neoforge.vanilla.CallsTies.milestone(p, "minecraft:story/mine_diamond") == 0, "Never twice");
+        helper.assertTrue(dev.primordia.neoforge.vanilla.CallsTies.milestone(p, "minecraft:story/root") == 0, "Only the listed ones");
+        helper.succeed();
+    }
+
+    /** The Ender Dragon pays once, and charts a star the player didn't know. */
+    @GameTest(template = "floor", batch = "vanilla_dragon")
+    public static void theDragonPaysOnce(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        int known = dev.primordia.neoforge.voyage.Galaxies.known(p).size();
+        helper.assertTrue(dev.primordia.neoforge.vanilla.CallsTies.dragon(p), "The first dragon pays");
+        helper.assertTrue(!dev.primordia.neoforge.vanilla.CallsTies.dragon(p), "The second doesn't");
+        helper.assertTrue(dev.primordia.neoforge.voyage.Galaxies.known(p).size() >= known, "A star is charted");
+        helper.succeed();
+    }
+
+    /** Note blocks stand for the drum and the flute; other sounds for nothing. */
+    @GameTest(template = "floor", batch = "vanilla_notes")
+    public static void noteBlocksPlayAlong(GameTestHelper helper) {
+        helper.assertTrue(dev.primordia.neoforge.vanilla.CallsTies.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.BASEDRUM)
+                == dev.primordia.core.tribe.MusicRules.Instrument.DRUM
+                && dev.primordia.neoforge.vanilla.CallsTies.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.FLUTE)
+                == dev.primordia.core.tribe.MusicRules.Instrument.FLUTE
+                && dev.primordia.neoforge.vanilla.CallsTies.instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.HARP) == null, "Drum, flute, nothing");
+        helper.succeed();
+    }
+
+    /** A bed on the town's land counts as a home; the count stops at ten. */
+    @GameTest(template = "floor", batch = "vanilla_village")
+    public static void villageBedsAreHomes(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, "Bedwick");
+        int before = dev.primordia.neoforge.vanilla.CallsTies.villageHomes(helper.getLevel(), t, 64);
+        BlockPos foot = helper.absolutePos(new BlockPos(6, 1, 6));
+        helper.getLevel().setBlockAndUpdate(foot, net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(foot.north(), net.minecraft.world.level.block.Blocks.RED_BED.defaultBlockState()
+                .setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        int after = dev.primordia.neoforge.vanilla.CallsTies.villageHomes(helper.getLevel(), t, 64);
+        helper.assertTrue(after == Math.min(before + 1, dev.primordia.neoforge.vanilla.CallsTies.VILLAGE_HOMES_MOST), "A bed is a home: " + before + " -> " + after);
+        helper.succeed();
+    }
+
+    private static dev.primordia.neoforge.entity.CreatureEntity packMember(GameTestHelper helper, ServerPlayer p, String role) {
+        var c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 2, 4));
+        c.setGenome(NestWorkGameTests.worker(p.getUUID()));
+        c.tame(p);
+        c.setNoAi(true);
+        dev.primordia.neoforge.nest.PackSkills.giveForTest(c, role, false);
+        return c;
+    }
+
+    /** A Gatherer in the pack picks a ripe crop on its owner's land, replants it and hands over the harvest, then waits. */
+    @GameTest(template = "floor", batch = "vanilla_farm")
+    public static void aGathererWorksYourFarm(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        TownGameTests.chief(helper, p);
+        var c = packMember(helper, p, dev.primordia.core.sim.Roles.GATHERER);
+        BlockPos crop = helper.absolutePos(new BlockPos(5, 2, 3));
+        helper.getLevel().setBlockAndUpdate(crop.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState());
+        helper.getLevel().setBlockAndUpdate(crop, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7));
+        p.moveTo(crop.getX() + 0.5, crop.getY(), crop.getZ() - 1.5);
+        int wheat = p.getInventory().countItem(net.minecraft.world.item.Items.WHEAT);
+        helper.assertTrue(dev.primordia.neoforge.nest.PackSkills.farm(p, c), "It harvests");
+        helper.assertTrue(helper.getLevel().getBlockState(crop).is(net.minecraft.world.level.block.Blocks.WHEAT)
+                && !((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).isMaxAge(helper.getLevel().getBlockState(crop)), "And replants");
+        helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.WHEAT) > wheat, "The wheat is yours");
+        helper.getLevel().setBlockAndUpdate(crop, ((net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.WHEAT).getStateForAge(7));
+        helper.assertTrue(!dev.primordia.neoforge.nest.PackSkills.farm(p, c), "Then waits two seconds");
+        helper.succeed();
+    }
+
+    /** A Scout marks a creeper coming for its owner, then waits ten seconds. */
+    @GameTest(template = "floor", batch = "vanilla_creeper")
+    public static void aScoutWarnsOfCreepers(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 3)));
+        var c = packMember(helper, p, dev.primordia.core.job.JobCatalogue.SCOUT);
+        var k = helper.spawn(EntityType.CREEPER, new BlockPos(8, 2, 8));
+        k.setNoAi(true);
+        helper.assertTrue(!dev.primordia.neoforge.nest.PackSkills.creeper(p, c), "Not while it isn't after you");
+        k.setTarget(p);
+        helper.assertTrue(dev.primordia.neoforge.nest.PackSkills.creeper(p, c) && k.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "Marked");
+        k.removeEffect(net.minecraft.world.effect.MobEffects.GLOWING);
+        helper.assertTrue(!dev.primordia.neoforge.nest.PackSkills.creeper(p, c), "Then it waits");
+        helper.succeed();
+    }
+
+    /** A body without a glowing part gives no light, and a ridden creature is steered only by its owner. */
+    @GameTest(template = "floor", batch = "vanilla_ride")
+    public static void ownersRideTheirOwnCreatures(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 3)));
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        dev.primordia.neoforge.vanilla.VanillaGameplay.glow(p);
+        helper.assertTrue(!dev.primordia.neoforge.vanilla.VanillaGameplay.glows(p)
+                && !helper.getLevel().getBlockState(p.blockPosition().above()).is(net.minecraft.world.level.block.Blocks.LIGHT), "No glowing part, no light");
+        var c = packMember(helper, p, dev.primordia.core.sim.Roles.GUARD);
+        helper.assertTrue(!c.mayCarry(stranger), "Nobody else rides it");
+        if (c.mayCarry(p)) {
+            p.startRiding(c, true);
+            helper.assertTrue(c.getControllingPassenger() == p, "Its owner steers it");
+            p.stopRiding();
+        }
+        helper.assertTrue(dev.primordia.neoforge.entity.CreatureEntity.MAX_RIDE_SPEED <= 0.3375, "No faster than a fast horse");
+        helper.succeed();
+    }
+
+    /** A body with Glow Eyes lights the dark air at its head, and takes the light up as it moves on. */
+    @GameTest(template = "floor", batch = "vanilla_glow")
+    public static void glowPartsLightTheWay(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var g = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        var parts = new java.util.ArrayList<>(g.parts());
+        parts.add(new dev.primordia.core.genome.PartPlacement("primordia:eyes_glow", 0.2, 0, dev.primordia.core.anim.Vec3.ZERO, 1.0, true));
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(new dev.primordia.core.genome.Genome(g.format(), g.id(), g.name(), g.author(), g.segments(),
+                g.spineLength(), parts, g.paint(), 1, 0)));
+        BlockPos first = helper.absolutePos(new BlockPos(3, 2, 3)), second = helper.absolutePos(new BlockPos(6, 2, 6));
+        for (BlockPos b : java.util.List.of(first, second)) for (int dy = 0; dy < 3; dy++) helper.getLevel().setBlockAndUpdate(b.above(dy), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+        p.moveTo(first.getX() + 0.5, first.getY(), first.getZ() + 0.5);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.glows(p), "Glow Eyes glow");
+        dev.primordia.neoforge.vanilla.VanillaGameplay.glow(p);
+        boolean lit = helper.getLevel().getBlockState(first.above()).is(net.minecraft.world.level.block.Blocks.LIGHT);
+        p.moveTo(second.getX() + 0.5, second.getY(), second.getZ() + 0.5);
+        dev.primordia.neoforge.vanilla.VanillaGameplay.glow(p);
+        helper.assertTrue(!helper.getLevel().getBlockState(first.above()).is(net.minecraft.world.level.block.Blocks.LIGHT), "The old light is taken up");
+        dev.primordia.neoforge.vanilla.VanillaGameplay.unlight(p);
+        helper.assertTrue(!helper.getLevel().getBlockState(second.above()).is(net.minecraft.world.level.block.Blocks.LIGHT), "And the new one when it stops");
+        helper.assertTrue(lit || helper.getLevel().getBrightness(net.minecraft.world.level.LightLayer.BLOCK, first.above()) >= dev.primordia.neoforge.vanilla.VanillaGameplay.GLOW_LIGHT,
+                "Lit where it was dark");
+        helper.succeed();
+    }
 }

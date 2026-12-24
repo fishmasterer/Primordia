@@ -61,6 +61,8 @@ public final class PackSkills {
         /** When a skill that comes now and then may come again; -1 before it first walked with its owner. */
         private long next = -1;
         private Vec3 lastFind;
+        /** When this Gatherer may harvest again, and this Scout warn of a creeper again. */
+        private long farmNext, creeperNext;
         /** When it last took damage, and the creature it cares for at the Nest as a Healer. */
         long hurtAt = Long.MIN_VALUE / 2;
         CreatureEntity patient;
@@ -144,6 +146,8 @@ public final class PackSkills {
         heal(p, own, pack);
         for (CreatureEntity c : pack) {
             Skill s = skill(c);
+            if (s.is(Roles.GATHERER)) farm(p, c);
+            if (s.is(JobCatalogue.SCOUT)) creeper(p, c);
             switch (s.role()) {
                 case JobCatalogue.HAULER -> haul(p, own, c, s);
                 case Roles.GUARD, JobCatalogue.SCOUT, Roles.GATHERER -> now(p, c, s);
@@ -266,6 +270,12 @@ public final class PackSkills {
         p.displayClientMessage(Notify.text(what, c.getName().getString()), true);
     }
 
+    /** Stone and ores a Builder in the pack helps mine (second vanilla audit, finding 20). */
+    static boolean minable(BlockState s) {
+        return s.is(net.minecraft.tags.BlockTags.BASE_STONE_OVERWORLD) || s.is(net.minecraft.tags.BlockTags.BASE_STONE_NETHER)
+                || s.is(net.neoforged.neoforge.common.Tags.Blocks.ORES);
+    }
+
     static boolean isFossil(BlockState s) { return s.is(Primordia.FOSSIL.get()) || s.is(Primordia.NETHER_FOSSIL.get()); }
 
     /** A glowing copy of the block over it, seen through the rock. It is never saved and goes after a moment. */
@@ -306,6 +316,46 @@ public final class PackSkills {
         c.field.lastFind = p.position();
         level.playSound(null, at, dev.primordia.neoforge.sound.PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
         p.displayClientMessage(Notify.text("nest.pack_skills.found_food", c.getName().getString(), what), true);
+        return true;
+    }
+
+    /**
+     * Harvests one ripe crop near its owner on land the owner may farm, replants it, and hands over the harvest less
+     * the seed it planted: the same as picking by hand (second vanilla audit, finding 19). Public for tests.
+     */
+    public static boolean farm(ServerPlayer p, CreatureEntity c) {
+        long now = p.level().getGameTime();
+        if (now < c.field.farmNext) return false;
+        c.field.farmNext = now + FieldSkills.FARM_EVERY;
+        ServerLevel level = p.serverLevel();
+        BlockPos at = BlockPos.findClosestMatch(p.blockPosition(), FieldSkills.FARM_REACH, 2, b -> level.isLoaded(b)
+                && level.getBlockState(b).getBlock() instanceof net.minecraft.world.level.block.CropBlock crop && crop.isMaxAge(level.getBlockState(b))).map(BlockPos::immutable).orElse(null);
+        if (at == null) return false;
+        if (dev.primordia.neoforge.claim.Claims.ownerAt(p.server, level.dimension(), at).isEmpty()
+                || !dev.primordia.neoforge.claim.Claims.may(p, level.dimension(), at, dev.primordia.core.claim.ClaimAction.BREAK)) return false;
+        BlockState ripe = level.getBlockState(at);
+        var crop = (net.minecraft.world.level.block.CropBlock) ripe.getBlock();
+        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(ripe, level, at, null, c, ItemStack.EMPTY);
+        ItemStack seed = ripe.getBlock().getCloneItemStack(level, at, ripe);
+        for (ItemStack d : drops) if (!seed.isEmpty() && ItemStack.isSameItem(d, seed)) { d.shrink(1); seed = ItemStack.EMPTY; }
+        level.setBlock(at, crop.getStateForAge(0), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.playSound(null, at, SoundEvents.CROP_BREAK, SoundSource.NEUTRAL, 0.6f, 1.0f);
+        for (ItemStack d : drops) if (!d.isEmpty()) give(p, c, d);
+        return true;
+    }
+
+    /** Marks a creeper coming after its owner with a glow and a growl, at most once in ten seconds (finding 21). Public for tests. */
+    public static boolean creeper(ServerPlayer p, CreatureEntity c) {
+        long now = p.level().getGameTime();
+        if (now < c.field.creeperNext) return false;
+        var near = p.serverLevel().getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, p.getBoundingBox().inflate(FieldSkills.CREEPER_REACH),
+                k -> k.isAlive() && k.getTarget() == p && !k.hasEffect(MobEffects.GLOWING));
+        if (near.isEmpty()) return false;
+        var k = near.stream().min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).get();
+        k.addEffect(new MobEffectInstance(MobEffects.GLOWING, FieldSkills.SPOT_TICKS, 0, false, false));
+        p.serverLevel().playSound(null, c.blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.NEUTRAL, 0.8f, 0.9f);
+        tell(p, c, "nest.pack_skills.spotted_creeper");
+        c.field.creeperNext = now + FieldSkills.CREEPER_EVERY;
         return true;
     }
 
@@ -352,14 +402,16 @@ public final class PackSkills {
 
     /** Runs on both sides, so the crack on the block keeps time with the server. */
     private static void digging(PlayerEvent.BreakSpeed e) {
-        if (!isFossil(e.getState())) return;
+        boolean fossil = isFossil(e.getState());
         Player p = e.getEntity();
+        if (!fossil && !minable(e.getState())) return;
+        if (!fossil && p.hasEffect(MobEffects.DIG_SPEED)) return; // never on top of Haste
         Vec3 at = e.getPosition().map(Vec3::atCenterOf).orElse(p.position());
         double best = 1;
         for (CreatureEntity c : p.level().getEntitiesOfClass(CreatureEntity.class, new net.minecraft.world.phys.AABB(at, at).inflate(FieldSkills.DIG_REACH),
                 c -> p.level().isClientSide || walks(c, p))) {
             Skill s = p.level().isClientSide ? clientSkill.apply(c.getId()) : skill(c);
-            if (s.is(Roles.BUILDER)) best = Math.max(best, FieldSkills.digSpeed(s.strong()));
+            if (s.is(Roles.BUILDER)) best = Math.max(best, fossil ? FieldSkills.digSpeed(s.strong()) : FieldSkills.MINE);
         }
         if (best > 1) e.setNewSpeed((float) (e.getNewSpeed() * best));
     }
