@@ -744,6 +744,31 @@ public final class NestWorkGameTests {
         });
     }
 
+    /** The last hurt one gets well by itself while a Healer is on the way, on an odd tick and on an even one: the Healer stops (it crashed the game in 0.35.0). */
+    @GameTest(template = "floor", batch = "nestheal_well", timeoutTicks = 600)
+    public static void healerStopsWhenNobodyIsHurt(GameTestHelper helper) {
+        NestBlockEntity nest = nest(helper, 5);
+        ServerPlayer p = owner;
+        nest.setFood(100);
+        CreatureEntity c = resident(helper, nest, p, JobCatalogue.HEALER);
+        CreatureEntity hurt = pack(helper, p, Roles.GUARD);
+        hurt.setNoAi(true);
+        hurt.setHealth(1);
+        int[] well = {0};
+        helper.onEachTick(() -> {
+            if (well[0] == 4) return;
+            if (!dev.primordia.neoforge.nest.NestGoals.tendsForTest(c)) hurt.setHealth(1);
+            else if (hurt.getHealth() < hurt.getMaxHealth() && (c.tickCount + c.getId()) % 2 == well[0] % 2) {
+                hurt.setHealth(hurt.getMaxHealth());
+                well[0]++;
+            }
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(well[0] == 4, "Got well by itself: " + well[0]);
+            helper.assertFalse(dev.primordia.neoforge.nest.NestGoals.tendsForTest(c), "And the Healer let it go");
+        });
+    }
+
     /** Mending costs the Nest's food, and a Healer with none waits; an enemy close by keeps a downed one down. */
     @GameTest(template = "floor", batch = "nestheal_food", timeoutTicks = 900)
     public static void healerNeedsFoodAndSafety(GameTestHelper helper) {
