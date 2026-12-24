@@ -1226,6 +1226,8 @@ public final class Voyage {
         final Map<UUID, Map<String, dev.primordia.core.voyage.Outpost>> outposts = new LinkedHashMap<>();
         /** Where each colony's Uber Turret stands, by the colony's key in {@link Climates#landKey}. */
         final Map<String, BlockPos> turrets = new java.util.TreeMap<>();
+        /** Each colony's cargo link, by town and colony like {@link #turrets}. A colony with none isn't here. */
+        private final Map<String, dev.primordia.core.voyage.CargoLink> cargo = new java.util.TreeMap<>();
         /** The giant an Enlarger last made on each world, by dimension. */
         final Map<String, CreatureTools.Enlarged> enlarged = new java.util.TreeMap<>();
         /** Which towns have set a planet's own species down there again, by planet|species: no other town ends it. */
@@ -1276,7 +1278,18 @@ public final class Voyage {
             removeOutpost(town, planet);
         }
 
+        public dev.primordia.core.voyage.CargoLink cargo(UUID town, String colony) {
+            return cargo.getOrDefault(town + "|" + colony, dev.primordia.core.voyage.CargoLink.NONE);
+        }
+
+        void putCargo(UUID town, String colony, dev.primordia.core.voyage.CargoLink link) {
+            if (link.empty()) cargo.remove(town + "|" + colony);
+            else cargo.put(town + "|" + colony, link);
+            setDirty();
+        }
+
         void removeOutpost(UUID town, String planet) {
+            CargoLinks.gone(this, town, planet);
             Map<String, dev.primordia.core.voyage.Outpost> m = outposts.get(town);
             if (m != null && m.remove(planet) != null) setDirty();
             turrets.remove(town + "|" + planet);
@@ -1606,6 +1619,7 @@ public final class Voyage {
                 if (!m.isEmpty()) dp.put(town.toString(), e);
             });
             tag.put("Depots", dp);
+            if (!cargo.isEmpty()) tag.put("CargoLinks", CargoLinks.write(cargo));
             CompoundTag free = new CompoundTag();
             plates.forEach((town, n) -> free.putInt(town.toString(), n));
             tag.put("Plates", free);
@@ -1691,6 +1705,7 @@ public final class Voyage {
                 for (String item : dp.getCompound(k).getAllKeys()) m.put(item, dp.getCompound(k).getInt(item));
                 d.depots.put(UUID.fromString(k), m);
             }
+            CargoLinks.read(tag.getCompound("CargoLinks"), d.cargo);
             CompoundTag walkPlans = tag.getCompound("WalkPlans");
             for (String k : walkPlans.getAllKeys()) {
                 try {

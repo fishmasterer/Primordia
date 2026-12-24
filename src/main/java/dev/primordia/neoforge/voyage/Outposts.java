@@ -418,6 +418,7 @@ public final class Outposts {
             ServerLevel level = level(server, o.dim());
             if (level != null && level.isLoaded(pos(o))) {
                 PlanetNests.prune(level, o);
+                CargoLinks.tick(level, o);
                 o = current(server, o);
             }
             if (level != null && level.isLoaded(pos(o)) && o.colonists().size() < ColonyRules.colonists(o, dev.primordia.neoforge.voyage.people.PlanetPeoples.friends(server, o.dim(), o.town()))) {
@@ -456,9 +457,11 @@ public final class Outposts {
     static void dawn(MinecraftServer server, Outpost o, long today) {
         Voyage.Data d = Voyage.Data.get(server);
         String name = Climates.name(o.planet());
+        int ship = shipLots(server, o);
+        int cargo = CargoLinks.dawn(server, o, ColonyRules.carries(o, ship)); // the players' own first; the goods wait in the store
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
         ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), Climates.flooded(server, o), today - o.day(),
-                shipLots(server, o), Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, feast(server, o));
+                ship, Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, feast(server, o), cargo);
         for (int i = 0; i < day.sent(); i++) d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT);
         d.putOutpost(o.worked(day.waiting(), today));
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
@@ -730,6 +733,10 @@ public final class Outposts {
     public static void forTestsDawn(MinecraftServer server, Outpost o, int days) {
         Outpost now = current(server, o);
         dawn(server, now.worked(now.waiting(), WorldClock.day(server) - days), WorldClock.day(server));
+    }
+
+    public static boolean forTestsLink(MinecraftServer server, Outpost o, String to) {
+        return CargoLinks.link(server, o, to);
     }
 
     public static void forTestsUse(ServerPlayer p, ServerLevel level, BlockPos pos) {

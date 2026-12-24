@@ -102,6 +102,16 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   and *Copy this plot* works on a colony's plot. A plan for a whole ward is not used here: a colony's buildings fill one plot each.
 - A route can sell whole lots to one Trade Post each dawn at 70% of the day's price, paid into the town
   fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
+- **Cargo links** (after Starfield's outposts; `CargoLink`, `CargoLinks`). The Cargo tab of the Outpost block's screen points a
+  colony at another of the town's colonies, or home. **Barrels** within 8 blocks of its Outpost block send what is in them and
+  **chests** there take what comes; at home it comes to the Launch Pad's chests like any goods. It rides on the route there already
+  is: 16 items of cargo fill one of its lots, so Markets and a parked ship carry both. Cargo goes first and the colony's own goods wait.
+  - Barrels are packed while the colony is loaded, up to 16 items for each lot its store holds (128, or 512 with a Granary), so
+    the link runs at dawn with nobody there. What comes to an unloaded colony waits, up to 256 items, then its links rest.
+  - Items are kept by kind alone, so anything worn, named, enchanted or filled stays in the barrel. Spice stays too: it has its own
+    store and route, and is sold out of a ship.
+  - Any member may point it. Unlinked, what was packed goes back to the chests there. If a colony goes, what its link held goes to the pad.
+  - Saved in `primordia_voyage` under `CargoLinks`, by town and colony; older saves have none.
 - Any member of the town may collect the spice or set the route, whether or not they have finished Civilization. Only
   founding needs that, and only the leader or a steward places buildings.
 - Raids and blights are rolled once a dawn for the whole town: a chance of 1 in 8 for each of its colonies, counting 3 at most, then a calm

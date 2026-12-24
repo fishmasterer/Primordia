@@ -2027,7 +2027,9 @@ public final class DevShots {
             case 930 -> shot(mc, "colony-screen-planet");
             case 935 -> { if (mc.screen instanceof ColonyScreen s) s.showSanctuary(); }
             case 960 -> shot(mc, "colony-screen-sanctuary");
-            case 970 -> mc.stop();
+            case 965 -> { if (mc.screen instanceof ColonyScreen s) s.showCargo(); }
+            case 990 -> shot(mc, "colony-screen-cargo");
+            case 1000 -> mc.stop();
             default -> {}
         }
     }

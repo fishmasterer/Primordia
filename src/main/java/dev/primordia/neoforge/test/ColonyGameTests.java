@@ -256,6 +256,71 @@ public final class ColonyGameTests {
         helper.succeed();
     }
 
+    /** What is put in a barrel by one colony's Outpost comes to the chest by another's at dawn, on the route's own lots; worn things and spice stay. */
+    @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
+    public static void aCargoLinkCarriesABarrelToAnotherColony(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = moon("cargo", 48);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        Voyage.Data d = Voyage.Data.get(server);
+        UUID town = UUID.randomUUID(), other = UUID.randomUUID();
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        // The first is the oldest, so it is the one a Barren planet keeps awake.
+        Outpost a = Outpost.found(town, id, id, 8, 200, 8, day), b = Outpost.found(town, id, id, 40, 200, 8, day + 1).withNumber(2), theirs = colony(server, id, other, 600, day + 1);
+        d.putOutpost(a);
+        d.putOutpost(b);
+        try {
+            BlockPos barrel = new BlockPos(10, 200, 8), chest = new BlockPos(42, 200, 8), back = new BlockPos(8, 200, 10);
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+            level.setBlockAndUpdate(back, Blocks.CHEST.defaultBlockState());
+            var from = (net.minecraft.world.Container) level.getBlockEntity(barrel);
+            var to = (net.minecraft.world.Container) level.getBlockEntity(chest);
+            var worn = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE);
+            worn.setDamageValue(5);
+            from.setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 60));
+            from.setItem(1, worn);
+            from.setItem(2, new net.minecraft.world.item.ItemStack(Empires.item(dev.primordia.core.voyage.Spice.values()[0]), 4));
+            Outposts.forTestsTick(server);
+            helper.assertTrue(from.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 60, "Nothing is packed without a link");
+            helper.assertTrue(!Outposts.forTestsLink(server, a, theirs.key() + "#9") && !Outposts.forTestsLink(server, a, a.key()), "No link to nowhere known, nor to itself");
+            helper.assertTrue(Outposts.forTestsLink(server, a, b.key()), "Linked to the town's other colony");
+            Outposts.forTestsTick(server);
+            helper.assertTrue(from.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 0 && !from.getItem(1).isEmpty() && from.getItem(2).getCount() == 4,
+                    "The stone is packed; the worn pickaxe and the spice stay");
+
+            Voyage.Data again = Voyage.forTestsReload(server);
+            helper.assertTrue(again.cargo(town, a.key()).equals(d.cargo(town, a.key())) && again.cargo(town, a.key()).to().equals(b.key()), "The link and its load are saved");
+
+            Outposts.forTestsDawn(server, a, 1);
+            helper.assertTrue(d.outposts(town).get(a.key()).waiting() == 1, "Cargo filled both lots of the route, so the colony's own lot waits");
+            Outposts.forTestsTick(server);
+            helper.assertTrue(to.countItem(net.minecraft.world.item.Items.COBBLESTONE) == 32, "Two loads came: " + to.countItem(net.minecraft.world.item.Items.COBBLESTONE));
+
+            helper.assertTrue(Outposts.forTestsLink(server, a, dev.primordia.core.voyage.CargoLink.HOME), "Pointed home");
+            Outposts.forTestsDawn(server, a, 0);
+            helper.assertTrue(d.depot(town).getOrDefault("minecraft:cobblestone", 0) == 28, "The rest went to the pad: " + d.depot(town));
+
+            from.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 10));
+            Outposts.forTestsTick(server);
+            Outposts.forTestsLink(server, a, "");
+            Outposts.forTestsTick(server);
+            helper.assertTrue(((net.minecraft.world.Container) level.getBlockEntity(back)).countItem(net.minecraft.world.item.Items.DIRT) == 10, "Unlinked, what was packed is put in a chest there");
+
+            Outposts.forTestsLink(server, b, a.key());
+            d.forTestsRemoveOutpost(town, a.key());
+            helper.assertTrue(!d.cargo(town, b.key()).linked(), "A link to a colony that is gone is taken up");
+        } finally {
+            for (BlockPos x : List.of(new BlockPos(10, 200, 8), new BlockPos(42, 200, 8), new BlockPos(8, 200, 10))) {
+                net.minecraft.world.Clearable.tryClear(level.getBlockEntity(x));
+                level.setBlockAndUpdate(x, Blocks.AIR.defaultBlockState());
+            }
+            forget(server, recipe, b, theirs);
+        }
+        helper.succeed();
+    }
+
     /** Devices and rows raise a planet from Barren to Living, its ground turning at each level; without the rows it slides back, and its own ground returns. */
     @GameTest(template = "floor", batch = "colonies", timeoutTicks = 200)
     public static void aPlanetIsRaisedToLivingAndSlidesBack(GameTestHelper helper) {
