@@ -884,9 +884,12 @@ public class TotemScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, line, w - (r.won() ? 12 : 84)), x + 6, y + 16, T.cardMuted(), false);
             // Where its camp is from here: coordinates, distance and direction.
             if (!r.where().isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.rival_where", r.where()), w - 12), x + 6, y + 27, T.cardText(), false);
+            // What it hands over once won, on the right of how far you have come.
+            String prize = r.prize().isEmpty() ? "" : Tidepool.fit(font, Tidepool.tr("tribe.rival_prize", r.prize()), w / 2);
+            if (!prize.isEmpty()) g.drawString(font, prize, x + w - 6 - font.width(prize), y + 39, T.cardMuted(), false);
             if (!r.route().isEmpty() && r.target() > 0) {
                 g.drawString(font, Tidepool.tr("tribe.route." + r.route()), x + 6, y + 39, T.cardText(), false);
-                T.bar(g, x + 60, y + 40, w - 70, (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
+                T.bar(g, x + 60, y + 40, w - 70 - (prize.isEmpty() ? 0 : font.width(prize) + 6), (double) r.progress() / r.target(), r.route().equals("raid") ? Tidepool.COMBAT : Tidepool.SOCIAL);
             }
             y += 56;
             if (y + 52 > f.bottom() - 28 - HOW_TO_H) break;

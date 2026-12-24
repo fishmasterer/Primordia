@@ -151,7 +151,7 @@ public final class RivalRaids {
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
             Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
                     r -> Rivals.meter(server, r));
-            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), nightly)) continue;
+            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), level().chance(nightly))) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
             data.raided(t.id(), today);
         }
@@ -160,6 +160,10 @@ public final class RivalRaids {
     /** A fed tribe with a Scout sees raids coming, as a Nest does. */
     static boolean scouted(Tribe t) {
         return !t.starving() && t.members().stream().anyMatch(m -> m.role().equals(dev.primordia.core.job.JobCatalogue.SCOUT));
+    }
+
+    private static RivalRaidRules.Level level() {
+        return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TRIBE_RAID_LEVEL);
     }
 
     /** Players of the tribe's team, the chief counted, near enough to its Totem to fight for it. */
@@ -174,7 +178,7 @@ public final class RivalRaids {
     public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
         int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
-        count = Math.min(rival.members(), count + RivalRaidRules.teamRaiders(playersHome(server, tribe)));
+        count = Math.min(rival.members(), level().size(count) + RivalRaidRules.teamRaiders(playersHome(server, tribe)));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.get().put(tribe.id(), raid);
         TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)

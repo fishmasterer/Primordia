@@ -542,8 +542,8 @@ public final class JournalGuide {
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",
-                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering.",
-                    "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops.",
+                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering, a Stone Bead Hardiness.",
+                    "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops. Hardiness: more health.",
                     "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));

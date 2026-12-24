@@ -40,6 +40,8 @@ public final class RivalTests {
         sameDnaEveryRoute();
         boardAndGoal();
         safety();
+        thieves();
+        spoils();
         raidsAndTrialRules();
         feudsAndAlliances();
         netherCamps();
@@ -460,6 +462,66 @@ public final class RivalTests {
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
         check("bearing north is 0", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 0, -10)) < 0.01);
         check("an untouched rival has no route", RivalView.of(rival(Diet.HERBIVORE), 0).route().isEmpty());
+    }
+
+    /** A wary rival's daytime thief (ThiefRules): who sends one, when, and once a day. */
+    static void thieves() {
+        var R = rival(Diet.OMNIVORE);
+        java.util.function.IntPredicate steals = m -> dev.primordia.core.tribe.ThiefRules.steals(R, m);
+        check("thief: from a rival between -49 and -20, not a neutral, friendly or hostile one", steals.test(-20) && steals.test(-49)
+                && !steals.test(-19) && !steals.test(0) && !steals.test(40) && !steals.test(-50));
+        RivalTribe nether = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 5, "n", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem(dev.primordia.core.tribe.NetherCampRules.NETHER, 0, 64, 0), 6);
+        RivalTribe unplaced = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "u", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem("d", 0, RivalTribe.UNPLACED, 0), 6);
+        RivalTribe won = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
+        check("thief: never from the Nether, an unbuilt or empty camp or a won rival", List.of(nether, unplaced, won, R.withMembers(0)).stream()
+                .noneMatch(r -> dev.primordia.core.tribe.ThiefRules.steals(r, -30)));
+        RivalTribe cold = rival(Diet.OMNIVORE), colder = rival(Diet.OMNIVORE), hostile = rival(Diet.OMNIVORE);
+        check("thief: the coldest wary one sends it", dev.primordia.core.tribe.ThiefRules.sender(List.of(cold, colder, hostile),
+                r -> r == cold ? -25 : r == colder ? -40 : -70).orElseThrow() == colder);
+        check("thief: by day from 2,000 to 9,000", dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 2_000, true, 3, 5, 1)
+                && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 1_999, true, 3, 5, 1) && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 9_000, true, 3, 5, 1));
+        check("thief: one a day", !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, true, 3, 5, 2));
+        check("thief: not with the chief away, a tribe of two or an empty store", !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, false, 3, 5, 1)
+                && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, true, 2, 5, 1) && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, true, 3, 0, 1));
+        int days = 0;
+        boolean same = true;
+        UUID tribe = new UUID(12, 34);
+        for (long d = 0; d < 2000; d++) {
+            boolean r = dev.primordia.core.tribe.ThiefRules.rolls(tribe, d, 0.5);
+            same &= r == dev.primordia.core.tribe.ThiefRules.rolls(tribe, d, 0.5);
+            if (r) days++;
+        }
+        check("thief: half the days, the same all day (" + days + " of 2000)", same && days > 900 && days < 1100);
+    }
+
+    /** What a won rival hands over (RivalSpoils), and the server's raid setting. */
+    static void spoils() {
+        java.util.function.Predicate<dev.primordia.core.tribe.HutKind> all = k -> true;
+        for (Diet d : Diet.values()) {
+            Set<dev.primordia.core.tribe.HutKind> seen = new HashSet<>();
+            for (long s = -20; s < 20; s++) seen.add(dev.primordia.core.tribe.RivalSpoils.hut(d, s, all).orElseThrow());
+            check("spoils: a " + d + " rival has three or four huts to give, never a Den", seen.size() >= 3 && !seen.contains(dev.primordia.core.tribe.HutKind.DEN));
+        }
+        var first = dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, all).orElseThrow();
+        check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.RACK_AXE
+                && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.RACK_SPEAR);
+        check("spoils: with its own all built, any other but the Den", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0,
+                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.STAND_HORN).orElseThrow() == dev.primordia.core.tribe.HutKind.STAND_HORN);
+        check("spoils: nothing left but Dens is food", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0, k -> k == dev.primordia.core.tribe.HutKind.DEN).isEmpty());
+        check("spoils: four rivals make a set", java.util.stream.IntStream.range(0, 4).map(dev.primordia.core.tribe.RivalSpoils::piece).distinct().count() == 4
+                && dev.primordia.core.tribe.RivalSpoils.piece(4) == 0);
+        check("spoils: bead by diet", dev.primordia.core.tribe.RivalSpoils.bead(Diet.CARNIVORE) == dev.primordia.core.tribe.OutfitRules.Stat.PROWESS
+                && dev.primordia.core.tribe.RivalSpoils.bead(Diet.HERBIVORE) == dev.primordia.core.tribe.OutfitRules.Stat.GATHERING
+                && dev.primordia.core.tribe.RivalSpoils.bead(Diet.NONE) == dev.primordia.core.tribe.OutfitRules.Stat.CHARISMA);
+        check("spoils: grade by size", dev.primordia.core.tribe.RivalSpoils.grade(6) == 1 && dev.primordia.core.tribe.RivalSpoils.grade(8) == 2 && dev.primordia.core.tribe.RivalSpoils.grade(12) == 3);
+        var L = dev.primordia.core.tribe.RivalRaidRules.Level.class;
+        double file = dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE;
+        check("raid setting: a fifth, a third and a half of nights", Math.abs(L.getEnumConstants()[0].chance(file) - 0.20) < 1e-9
+                && Math.abs(L.getEnumConstants()[1].chance(file) - 0.35) < 1e-9 && Math.abs(L.getEnumConstants()[2].chance(file) - 0.50) < 1e-9);
+        check("raid setting: one fewer, as many, two more, never none", L.getEnumConstants()[0].size(5) == 4 && L.getEnumConstants()[1].size(5) == 5
+                && L.getEnumConstants()[2].size(5) == 7 && L.getEnumConstants()[0].size(1) == 1);
     }
 
     static void safety() {

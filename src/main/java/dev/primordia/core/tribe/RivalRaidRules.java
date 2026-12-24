@@ -22,6 +22,24 @@ public final class RivalRaidRules {
         return Math.max(0, Math.min(TEAM_RAIDERS_MAX, playersHome - 1));
     }
 
+    /** How hard a server lets rivals raid: its nightly chance on the built-in file, and the raiders it adds. */
+    public enum Level {
+        GENTLE(0.20, -1), NORMAL(NIGHTLY_CHANCE, 0), FIERCE(0.50, 2);
+
+        private final double nightly;
+        private final int raiders;
+
+        Level(double nightly, int raiders) {
+            this.nightly = nightly;
+            this.raiders = raiders;
+        }
+
+        /** The night's chance from the {@code tribe_raid} file's own, so a pack's number keeps its say. */
+        public double chance(double file) { return file * nightly / NIGHTLY_CHANCE; }
+
+        public int size(int normal) { return Math.max(1, normal + raiders); }
+    }
+
     /** The chief must be this close to the Totem for a raid to roll, and to keep it going. */
     public static final double CHIEF_RANGE = 128;
     /** Warning before raiders arrive (60 s once a Watch Post exists). */

@@ -192,6 +192,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.downed = msg);
     }
 
+    public static void rivalMoods(dev.primordia.neoforge.network.RivalMoodsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> ClientState.rivalMoods = msg);
+    }
+
     public static void teammates(dev.primordia.neoforge.network.TeammatesPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> ClientState.teammates = msg);
     }

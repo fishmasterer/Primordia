@@ -75,8 +75,8 @@ public final class OutfitTests {
     }
 
     static void statsAndPaths() {
-        check("each stat has its own path", Arrays.stream(Stat.values()).map(s -> s.path).distinct().count() == 3
-                && Arrays.stream(Stat.values()).noneMatch(s -> s.path == Path.NONE));
+        check("each stat has its own path", Arrays.stream(Stat.values()).map(s -> s.path).distinct().count() == Stat.values().length
+                && Arrays.stream(Stat.values()).allMatch(s -> (s.path == Path.NONE) == (s == Stat.HARDINESS)));
         check("fighting is the aggressive path", Stat.PROWESS.path == Path.AGGRESSIVE);
         for (Stat s : Stat.values()) {
             check(s.id + " parses back", Stat.parse(s.id).equals(Optional.of(s)));

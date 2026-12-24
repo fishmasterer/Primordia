@@ -1,0 +1,9 @@
+{
+  "kind": "food_thief",
+  "check_minutes": 1,
+  "chance": 0.5,
+  "duration_seconds": 300,
+  "cooldown_days": 1,
+  "time": "day",
+  "stages": ["tribe"]
+}

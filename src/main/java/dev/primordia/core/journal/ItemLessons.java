@@ -54,6 +54,7 @@ public final class ItemLessons {
             Map.entry("fang_bead", "outfits"),
             Map.entry("feather_bead", "outfits"),
             Map.entry("seed_bead", "outfits"),
+            Map.entry("stone_bead", "outfits"),
             Map.entry("tribe_basket", "jobs"),
             Map.entry("tribe_mallet", "jobs"),
             Map.entry("tribe_spear", "jobs"),

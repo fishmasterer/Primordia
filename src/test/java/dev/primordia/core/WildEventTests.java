@@ -214,7 +214,7 @@ final class WildEventTests {
     /** The 13:10 section: all nine of Spore's kinds under the director. */
     static void spore() {
         // ---- every kind has a driver ------------------------------------------------------------------------------
-        check("kinds: the tribe's two run on their own nights", WildEventKind.TRIBE_RAID.driver() == WildEventKind.Driver.TRIBE
+        check("kinds: the tribe's three run on their own clock", WildEventKind.FOOD_THIEF.driver() == WildEventKind.Driver.TRIBE && WildEventKind.TRIBE_RAID.driver() == WildEventKind.Driver.TRIBE
                 && WildEventKind.NIGHT_PROWLERS.driver() == WildEventKind.Driver.TRIBE);
         check("kinds: summoned help is a player's moment", WildEventKind.SUMMON_HELP.driver() == WildEventKind.Driver.PLAYER);
         check("kinds: storm and attack are rolled per area", WildEventKind.RAIN_STORM.driver() == WildEventKind.Driver.AREA

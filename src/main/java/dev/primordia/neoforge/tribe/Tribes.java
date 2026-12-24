@@ -857,14 +857,15 @@ public final class Tribes {
                     camps.get(i).camp().x(), camps.get(i).camp().y(), camps.get(i).camp().z()) : "";
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(r.name(), r.colour(), r.mood().name().toLowerCase(java.util.Locale.ROOT),
                     r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
-                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter()));
+                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter(),
+                    i < camps.size() ? Spoils.preview(server, camps.get(i)) : ""));
         }
         // Player tribes you've met (rival multiplayer design, tribe stage): their meter on the Rivals tab beside the AI rivals.
         for (TribeRivalry.Met m : TribeRivalry.metBy(server, t.id())) {
             var to = m.tribe().totem();
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(m.tribe().name(), 0xFFFFFF & m.tribe().id().hashCode(), "player",
                     "", 0, 0, false, m.tribe().members().size(), "a player's tribe", "",
-                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter()));
+                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter(), ""));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),

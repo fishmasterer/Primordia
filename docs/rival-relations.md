@@ -30,6 +30,13 @@ is that every choice about one rival costs or earns something with another, and 
   more music keeps warming it, and it joins the moment anything the chief does brings it to +10.
 - Hostile rivals raid on 35% of nights they may, about one raid in four nights, with one more raider for each teammate
   at home (three at most).
+  The server setting `tribeRaidLevel` makes it 20%, 35% or 50% of nights, and one raider fewer, as many or two more.
+- A wary rival at -20 or below may send a thief by day (`docs/wild-events.md`, Food thief).
+- **What a win hands over** (`RivalSpoils`, `Spoils`), on every route: one of the rival's huts as a stake that costs no
+  food, from a short list by its diet, and a beaded Hide piece (head, chest, legs and feet for the first four rivals; the
+  bead by its diet, the grade by its size). The Rivals tab names it before the win. A chief who is away gets it on their
+  return (`SpoilsOwed`); a rival won before Dec 2026 owes nothing.
+- A coloured mark over a rival's Totem says how it feels, to the tribe's team within 48 blocks (`RivalMoods`).
 
 ## Part 1: rivals care about each other (feuds)
 

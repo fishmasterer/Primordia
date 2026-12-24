@@ -82,6 +82,8 @@ public final class Rivals {
         RivalCamps.register();
         NetherCamps.register();
         RivalRaids.register();
+        FoodThieves.register();
+        RivalMoods.register();
         RivalMusic.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
@@ -198,6 +200,7 @@ public final class Rivals {
     static void check(MinecraftServer server) {
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS)) return;
         if (dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // camps would be built over other tests' arenas
+        Spoils.check(server);
         RivalSavedData data = RivalSavedData.get(server);
         long now = server.overworld().getGameTime();
         boolean tradeHour = !WorldClock.isNight(server); // Traders travel by day
@@ -1027,6 +1030,7 @@ public final class Rivals {
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());
         RivalTribe.Route route = o.rival().wonBy().orElseThrow();
         boolean pays = paysWinDna(server, tribe.get().chief(), route);
+        data.oweSpoils(before.id());
         TribeCards.check(server, tribe.get()); // after the DNA check: the last win awards the tribe's card at once
         if (chief == null) {
             if (pays) data.owe(tribe.get().chief(), o.dna());
@@ -1046,6 +1050,7 @@ public final class Rivals {
         RivalView.Board b = board(server, tribe.get().id());
         // Say where the trophy went (playtest 0.25.8: the heads on the Totem went unnoticed until the fifth).
         Notify.news(chief, Notify.Tone.NEWS, "tribe.rivals.head_on_totem", before.name());
+        Spoils.check(server);
         Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
         // Room for one more member, and the tribes still out there take note.
         Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.room_for_more", RivalRules.ROOM_PER_WIN);
