@@ -119,9 +119,7 @@ public class TownHallBlock extends BaseEntityBlock {
      * (logs, then copper, iron, redstone, diamonds) raises the town, as the Level page's bell does; with paper it hands
      * the leader or a steward a Town Blueprint, as the Planner does. Anything else opens the screen as before.
      */
-    @Override
-    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-                                                                   net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+    private static net.minecraft.world.ItemInteractionResult runByHand(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player) {
         if (!state.getValue(FOUNDED) || stack.isEmpty() || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) || hall.town().isEmpty())
             return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer p)) return net.minecraft.world.ItemInteractionResult.SUCCESS;
@@ -156,7 +154,7 @@ public class TownHallBlock extends BaseEntityBlock {
             level.playSound(null, pos, net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
             return net.minecraft.world.ItemInteractionResult.SUCCESS;
         }
-        if (!(stack.getItem() instanceof net.minecraft.world.item.BannerItem)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (!(stack.getItem() instanceof net.minecraft.world.item.BannerItem)) return runByHand(stack, state, level, pos, player);
         if (level.isClientSide) return net.minecraft.world.ItemInteractionResult.SUCCESS;
         return player instanceof ServerPlayer p && dev.primordia.neoforge.vanilla.TownTies.banner(p, stack)
                 ? net.minecraft.world.ItemInteractionResult.SUCCESS : net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
