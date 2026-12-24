@@ -639,6 +639,14 @@ tasks.register('closeSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/close.png"]
 }
 
+// ./gradlew firstPersonPreview -Pout=/tmp/fp.png [-Pslot=mouth] [-Pparts=arm_claw,arm_ape]   (what you see of your own arm or mouth, at rest and striking)
+tasks.register('firstPersonPreview', JavaExec) {
+    group = 'verification'
+    description = 'Renders every arm or mouth as seen in first person to one PNG (software rasteriser).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FirstPersonPreview'
+    args = [project.findProperty('out') ?: "${buildDir}/first-person.png", project.findProperty('slot') ?: 'arm', project.findProperty('parts') ?: '']
+}
 // ./gradlew flightPreview -Pout=/tmp/flight   (frames of flight and detail-part motion: flap, glide, bank, land, bristle, walk)
 tasks.register('flightPreview', JavaExec) {
     group = 'verification'
