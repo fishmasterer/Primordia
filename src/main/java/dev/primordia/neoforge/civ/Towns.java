@@ -572,18 +572,22 @@ public final class Towns {
             parts.add(stat("role_builder", "No buildings yet", "Buildings|Take a Blueprint to plan the first House."));
         } else {
             int built = (int) working.stream().filter(dev.primordia.core.civ.TownBuilding.Placed::done).count(), rising = working.size() - built;
+            long raised = working.stream().filter(b -> b.done() && b.level() > 1).count();
             parts.add(stat("role_builder", built + "/" + working.size() + " built",
-                    "Buildings|" + built + " finished, " + rising + " still going up.|Each finished building adds 1 Renown."));
+                    "Buildings|" + built + " finished, " + rising + " still going up"
+                            + (raised > 0 ? ", " + raised + " raised to level 2 or 3" : "") + ".|Each finished building adds 1 Renown."));
         }
         int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);
         if (extra > 0) parts.add(stat("level", "+" + extra + " citizens", "Room|Your finished buildings make room for " + extra + " more citizens."));
-        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY))
-            parts.add(stat("food", "Food x2", "Granary|The Granary doubles the food store."));
+        if (dev.primordia.core.civ.TownEffects.has(placed, dev.primordia.core.civ.TownBuilding.GRANARY)) {
+            String times = String.valueOf(dev.primordia.core.civ.TownEffects.foodFactor(placed)).replaceFirst("\\.0$", "");
+            parts.add(stat("food", "Food x" + times, "Granary|The Granary makes the food store " + times + " times as big."));
+        }
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
         int earns = dev.primordia.core.civ.TownEffects.wealth(placed, rings);
         if (cheer != 0 || earns > 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " links",
                 "Building links|How well your buildings sit with each other.|Each point adds 2 Renown and lifts the town's mood."
-                        + (earns > 0 ? "|Buildings that trade with each other earn " + earns + " wealth a day." : "")));
+                        + (earns > 0 ? "|Your buildings earn " + earns + " wealth a day." : "")));
         parts.add(stat("role_crier", Cheer.banked(server, town.id()) + " cheer", "@cheer"));
         parts.add(stat("senses", "Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()),
                 "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of building links 2|+ A joyful town 2; a riot takes 5|+ The Renown of each Kindred city you hold"

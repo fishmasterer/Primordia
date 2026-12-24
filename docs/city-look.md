@@ -22,7 +22,8 @@ steep, the town's players are told once and it waits. The citizens' own lamps an
 in the town's mood.
 
 **A third storey** goes on a standing House only when a player asks: use the Town Blueprint, set to House, on it twice,
-in a city. It costs 15 materials. It is a work order with a new blueprint id (`/s3`); a blueprint an id names never changes.
+in a city. It costs 15 materials. It is a work order with a new blueprint id (`/s3`); a blueprint an id names never changes. The same use raises any
+building to level 2 or 3, which changes what it does: `docs/building-levels.md`.
 
 ## Look and colour
 

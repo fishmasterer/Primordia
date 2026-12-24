@@ -649,6 +649,11 @@ public final class SaveFormats {
                 t.put("Moods", moods);
                 return t;
             })
+            // Version 3: each building has a level. All that stood before are at the first.
+            .step(2, t -> {
+                for (net.minecraft.nbt.Tag b : t.getList("Buildings", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((CompoundTag) b).putInt("Level", 1);
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */

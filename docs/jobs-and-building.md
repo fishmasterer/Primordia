@@ -54,7 +54,7 @@ the world every 10 seconds; nothing is saved.
 | Drum Circle | The dusk gathering moves there, and drumming gives Strength for 10 minutes. |
 | House | Its beds are slept in like a Den's, after the Dens' are taken. |
 | Granary | Takes over the dawn meal from the Larder. |
-| Watchtower | As a Watch Post: 24 blocks, 5 damage. |
+| Watchtower | As a Watch Post: 24 blocks, 5 damage. 32 and 40 blocks at levels 2 and 3 (`docs/building-levels.md`). |
 | Playhouse, Works, Fountain, Statue, Garden | Nothing by themselves: they change the town's mood and daily wealth (`docs/town-mood.md`). |
 | Market, Barracks, Workshop, Temple, Unity Spire | Already worked in the world: caravans and traders, guard posts with kits, vehicles, festivals, banners. |
 

@@ -1,6 +1,9 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.WellspringRules;
+import dev.primordia.core.civ.TownEffects;
+import dev.primordia.core.civ.LevelTuning;
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityPlan;
@@ -1569,7 +1572,7 @@ public final class CivTests {
         check("a beaten town gets weaker raids", Math.abs(TownRaidRules.strength(8, 6, 10, 0.8) - 4.8) < 1e-9);
         check("2 to 10 raiders", TownRaidRules.raiders(0.5) == 2 && TownRaidRules.raiders(5.6) == 6 && TownRaidRules.raiders(40) == 10);
         check("the next raid is 3 to 5 online days on", TownRaidRules.next(10, 0) == 13 && TownRaidRules.next(10, 0.5) == 14 && TownRaidRules.next(10, 0.99) == 15);
-        check("a Watchtower warns a dusk earlier", TownRaidRules.warning(false) == 1 && TownRaidRules.warning(true) == 2);
+        check("a Watchtower warns a dusk earlier", TownRaidRules.warning(0) == 1 && TownRaidRules.warning(1) == 2);
         check("adaptation recovers a tenth a day", Math.abs(TownRaidRules.recover(0.8, 1) - 0.9) < 1e-9 && TownRaidRules.recover(0.8, 5) == 1);
         var a = new TownRaidRules.Candidate<>("A", -30, 500, false);
         var b = new TownRaidRules.Candidate<>("B", -60, 900, false);
@@ -1807,12 +1810,110 @@ public final class CivTests {
         townWall();
         townGardens();
         townLooks();
+        buildingLevels();
         townPalettes();
         townDress();
         cityDress();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    /** Whether a number is this at levels 1, 2 and 3. */
+    private static boolean byLevel(java.util.function.IntToDoubleFunction f, double one, double two, double three) {
+        return f.applyAsDouble(1) == one && f.applyAsDouble(2) == two && f.applyAsDouble(3) == three;
+    }
+
+    private static TownBuilding.Placed standing(TownBuilding k, int ez, int level) {
+        return new TownBuilding.Placed(k, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, ez), java.util.UUID.randomUUID(), true).atLevel(level);
+    }
+
+    /** Levels 2 and 3 of a town's buildings (civ-exact-spore step 12). */
+    static void buildingLevels() {
+        java.util.function.BiFunction<TownBuilding, Integer, java.util.List<TownBuilding.Placed>> one = (k, l) -> java.util.List.of(standing(k, 0, l));
+        check("a House holds 4, 6, then 8", byLevel(l -> TownEffects.extraCitizens(one.apply(TownBuilding.HOUSE, l)), 4, 6, 8));
+        check("a Playhouse entertains half again as many each level", byLevel(l -> TownEffects.leisure(one.apply(TownBuilding.PLAYHOUSE, l)), 1, 1.5, 2));
+        check("so do a Works' jobs", byLevel(l -> TownEffects.jobs(one.apply(TownBuilding.WORKS, l)), 5, 7, 10));
+        check("a Barracks its guard posts", byLevel(l -> TownEffects.guardPosts(one.apply(TownBuilding.BARRACKS, l)), 4, 6, 8));
+        check("a Granary its store", byLevel(l -> TownEffects.foodCap(300, one.apply(TownBuilding.GRANARY, l)), 600, 750, 900));
+        check("a Market earns more by itself", byLevel(l -> TownEffects.wealth(one.apply(TownBuilding.MARKET, l), 3), 0, 1, 2));
+        check("a Watchtower shoots further, and the best sees raids sooner", byLevel(TownEffects::towerRange, 24, 32, 40)
+                && byLevel(l -> TownEffects.raidWarningDusks(one.apply(TownBuilding.WATCHTOWER, l)), 1, 1, 2) && TownEffects.raidWarningDusks(java.util.List.of()) == 0);
+        var home = standing(TownBuilding.HOUSE, 1, 1);
+        check("a Works beside a House earns more, whichever came first",
+                byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).get(0).wealth(), 1, 1.5, 2)
+                        && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).get(0).wealth(), 1, 1.5, 2));
+
+        var house = standing(TownBuilding.HOUSE, 0, 2);
+        var up = house.refit(java.util.UUID.randomUUID(), "x");
+        check("while it is raised it stays what it was", up.level() == 2 && up.done() && up.finished(3).level() == 3 && !up.finished(3).refitting());
+        check("a wrecked building does nothing, and is what it was once repaired", TownEffects.extraCitizens(java.util.List.of(house.damaged())) == 0 && house.damaged().finished().level() == 2);
+        check("decorations and the Spire have one level", !BuildingLevels.has(TownBuilding.GARDEN) && !BuildingLevels.has(TownBuilding.SPIRE) && !BuildingLevels.has(TownBuilding.SHAPER)
+                && standing(TownBuilding.GARDEN, 0, 3).level() == 1 && standing(TownBuilding.HOUSE, 0, 9).level() == 3 && standing(TownBuilding.HOUSE, 0, -1).level() == 1);
+
+        boolean ordered = true, tiers = true, said = true;
+        var order = java.util.List.of(TownBuilding.PLAYHOUSE, TownBuilding.WORKS, TownBuilding.HOUSE, TownBuilding.WATCHTOWER);
+        for (int l = 1; l < BuildingLevels.MAX; l++) for (int i = 1; i < order.size(); i++)
+            ordered &= BuildingLevels.next(order.get(i - 1), l).orElseThrow().materials() < BuildingLevels.next(order.get(i), l).orElseThrow().materials();
+        for (TownBuilding k : TownBuilding.values()) {
+            tiers &= BuildingLevels.next(k, BuildingLevels.MAX).isEmpty() && BuildingLevels.next(k, 1).isPresent() == BuildingLevels.has(k);
+            if (!BuildingLevels.has(k)) continue;
+            tiers &= BuildingLevels.next(k, 1).get().item().equals("minecraft:iron_ingot") && BuildingLevels.next(k, 2).get().item().equals("minecraft:diamond");
+            said &= !BuildingLevels.gives(k, 2).isEmpty() && !BuildingLevels.gives(k, 2).equals(BuildingLevels.gives(k, 3));
+        }
+        check("a town holds the levels it could pay for", BuildingLevels.most(TownBuilding.HOUSE, 2) == 1 && BuildingLevels.most(TownBuilding.HOUSE, 3) == 2
+                && BuildingLevels.most(TownBuilding.HOUSE, 4) == 2 && BuildingLevels.most(TownBuilding.HOUSE, 5) == 3 && BuildingLevels.most(TownBuilding.SPIRE, 5) == 1);
+        check("the prices keep Spore's order at every level", ordered);
+        check("iron, then diamond, then no more", tiers);
+        check("each level says what it gives", said);
+
+        // Every building at every level: an id that reads back, the same shape, and a look of its own.
+        java.util.Map<String, dev.primordia.core.work.Blueprint> bases = new java.util.LinkedHashMap<>(TownForms.all());
+        for (TownBuilding k : TownBuilding.values()) if (BuildingLevels.has(k)) bases.put(k.blueprint(), plain(k));
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        for (var e : bases.entrySet()) {
+            var was = e.getValue();
+            for (int l = 2; l <= BuildingLevels.MAX; l++) {
+                String id = BuildingLevels.id(e.getKey(), l);
+                if (BuildingLevels.levelOf(id) != l || !BuildingLevels.baseOf(id).equals(e.getKey()) || !BuildingLevels.id(id, 1).equals(e.getKey())) wrong.add(id + " doesn't read back");
+                var now = BuildingLevels.dress(was, l);
+                int other = 0;
+                boolean shape = now.cells().size() == was.cells().size();
+                for (int i = 0; shape && i < now.cells().size(); i++) {
+                    var a = was.cells().get(i);
+                    var b = now.cells().get(i);
+                    shape = a.x() == b.x() && a.y() == b.y() && a.z() == b.z() && a.isAir() == b.isAir();
+                    if (!a.block().equals(b.block())) other++;
+                }
+                if (!shape) wrong.add(id + " has another shape");
+                if (other < 4) wrong.add(id + " looks the same: " + other);
+                if (l == 3 && now.cells().equals(BuildingLevels.dress(was, 2).cells())) wrong.add(id + " looks like level 2");
+            }
+        }
+        check("every building keeps its shape at every level and looks different: " + wrong, wrong.isEmpty());
+        check("an ordinary id has level 1", BuildingLevels.levelOf("primordia:town_house") == 1 && BuildingLevels.levelOf("primordia:other/l2") == 1 && BuildingLevels.levelOf(null) == 1);
+        var problems = new java.util.ArrayList<String>();
+        var read = LevelTuning.read(java.util.Map.of("iron", 3.0, "sight", 500.0, "more", -1.0, "nonsense", 1.0), problems);
+        check("the level numbers are read from the file within sense, a wrong name is told", read.iron() == 3 && read.sight() == 16 && read.more() == 0
+                && read.diamonds() == LevelTuning.USUAL.diamonds() && problems.size() == 1);
+    }
+
+    /** A kind's own blueprint, for a single plot. */
+    private static dev.primordia.core.work.Blueprint plain(TownBuilding k) {
+        try (var in = new java.io.InputStreamReader(CivTests.class.getResourceAsStream("/data/primordia/blueprints/town_" + k.id + ".json"))) {
+            var o = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+            java.util.Map<String, String> palette = new java.util.LinkedHashMap<>();
+            o.getAsJsonObject("palette").entrySet().forEach(e -> palette.put(e.getKey(), e.getValue().getAsString()));
+            java.util.List<java.util.List<String>> layers = new java.util.ArrayList<>();
+            for (var l : o.getAsJsonArray("layers")) {
+                java.util.List<String> rows = new java.util.ArrayList<>();
+                l.getAsJsonArray().forEach(r -> rows.add(r.getAsString()));
+                layers.add(rows);
+            }
+            return dev.primordia.core.work.Blueprint.of(k.displayName, palette, layers, null);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** A town's look: any of the six, in its biome's wood. */
