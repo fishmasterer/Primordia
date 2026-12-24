@@ -1,0 +1,24 @@
+{
+    DataVersion: 2,
+    AbsorbedBy: {},
+    LastAct: {
+        0c2cce95-74f4-da22-0c7c-3814f7473ce3: 12L,
+        6df554db-f59b-1bca-5572-e7375f47ffab: 9L
+    },
+    Minds: {
+        0c2cce95-74f4-da22-0c7c-3814f7473ce3: {
+            Last: [I; 51, 52, 53, 54],
+            Left: 4,
+            Nemesis: [I; 1844794587, -174384182, 1433593655, 1598554027],
+            Round: 3L
+        },
+        6df554db-f59b-1bca-5572-e7375f47ffab: {
+            Left: 0,
+            Round: 0L
+        }
+    },
+    Partner: {
+        6df554db-f59b-1bca-5572-e7375f47ffab: [I; 204263061, 1962203682, 209467412, -146326301]
+    },
+    Pending: {}
+}

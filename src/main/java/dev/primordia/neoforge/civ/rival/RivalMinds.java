@@ -1,0 +1,212 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.influence.InfluenceRules;
+import dev.primordia.core.civ.rival.AimTuning;
+import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.CoastRules;
+import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.RivalActRules;
+import dev.primordia.core.civ.rival.RivalAims;
+import dev.primordia.core.civ.rival.RivalAims.Leaning;
+import dev.primordia.core.civ.rival.RivalAims.Side;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.vehicle.ErrandRules;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.influence.Influence;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Rival cities choosing whom to go for ({@link RivalAims}): the sides in reach, what the city thinks of each, its nemesis, and
+ * what a raid or a visit from its preachers then does. {@link RivalActs} says when a city acts.
+ */
+public final class RivalMinds {
+    private RivalMinds() {}
+
+    /** One place of a side: its city, or a town itself where there is none. */
+    private record Place(RivalCity city, Town town, double distance, boolean land, boolean open) {}
+
+    /** A side's id is its first city's, or the town's. */
+    private record Found(UUID id, Town town, int cities, int strength, double opinion, List<Place> places) {}
+
+    public static boolean enabled() {
+        return PrimordiaConfig.get(PrimordiaConfig.RIVAL_AIMS);
+    }
+
+    /** Nothing is done to a town while nobody from it is on. */
+    static boolean on(MinecraftServer server, Town t) {
+        return RivalCities.members(server, t).stream().anyMatch(m -> server.getPlayerList().getPlayer(m) != null);
+    }
+
+    /** What a city leans to now, or empty for a Hermit. */
+    public static Optional<Leaning> leaning(MinecraftServer server, RivalCity c) {
+        return RivalAims.leaning(c.trait(), c.id(), 1 + RivalActs.Data.get(server).absorbedInto(c.id()).size());
+    }
+
+    /** How many cities a town holds. */
+    static int held(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return (int) data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).map(CityStanding::holds).orElse(false)).count();
+    }
+
+    // ---- choosing -----------------------------------------------------------------------------------------------
+
+    /** The side a city goes for now, leaving some out, with the places there it can do this to, nearest first. */
+    private static Optional<Found> choose(MinecraftServer server, RivalCity c, Leaning how, Set<UUID> but) {
+        UUID last = RivalActs.Data.get(server).lastTarget(c.id()).orElse(null);
+        List<Side<Found>> sides = new ArrayList<>();
+        for (Found f : sides(server, c, how)) {
+            int land = (int) f.places().stream().filter(Place::land).count();
+            if (!but.contains(f.id()) && f.places().stream().anyMatch(Place::open))
+                sides.add(new Side<>(f, f.opinion(), f.strength(), f.cities(), land, f.places().size() - land, f.id().equals(last)));
+        }
+        long stock = 0;
+        for (Resource r : Resource.values()) stock += c.amount(r);
+        return RivalAims.choose(stock, sides).map(Side::who);
+    }
+
+    private static List<Found> sides(MinecraftServer server, RivalCity c, Leaning how) {
+        RivalCityData data = RivalCityData.get(server);
+        RivalActs.Data acts = RivalActs.Data.get(server);
+        Optional<ServerLevel> level = RivalCities.level(server, c.dim());
+        if (level.isEmpty()) return List.of();
+        CoastRules.Land land = RivalCities.land(level.get().getChunkSource().getGenerator(), level.get().getChunkSource().randomState(), level.get());
+        boolean raids = TownRaids.forTestsSummon || PrimordiaConfig.get(PrimordiaConfig.RAIDS) && PrimordiaConfig.hostileAllowed(server);
+        Map<UUID, List<RivalCity>> owned = new LinkedHashMap<>();
+        Map<UUID, Town> towns = new LinkedHashMap<>();
+        for (Town t : TownSavedData.get(server).all())
+            if (t.hall().dim().equals(c.dim()) && data.atlas(t.id()).contains(c.id()) && on(server, t)) {
+                towns.put(t.id(), t);
+                owned.put(t.id(), new ArrayList<>());
+            }
+        for (RivalCity o : data.all()) {
+            if (!o.placed() || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
+            Optional<Town> holder = RivalActs.holder(server, o.id());
+            UUID side = holder.map(Town::id).orElseGet(() -> acts.absorbedBy(o.id()).orElse(o.id()));
+            if (side.equals(c.id()) || holder.isPresent() && !towns.containsKey(side)) continue;
+            owned.computeIfAbsent(side, k -> new ArrayList<>()).add(o);
+        }
+        UUID nemesis = acts.nemesis(c.id()).orElse(null);
+        List<Found> out = new ArrayList<>();
+        owned.forEach((id, cities) -> {
+            Town t = towns.get(id);
+            int size = cities.size() + (t == null ? 0 : 1);
+            List<Place> places = new ArrayList<>();
+            if (t != null) {
+                double d = RivalActs.distance(c, t);
+                // Nobody preaches at a player town.
+                if (d <= AimTuning.now().reach()) places.add(new Place(null, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), t.hall().x(), t.hall().z()), how == Leaning.HAWK));
+            }
+            for (RivalCity o : cities) {
+                double d = RivalActs.distance(c, o);
+                if (d > AimTuning.now().reach()) continue;
+                // The only city a town holds is left alone.
+                boolean open = Sieges.on(server, o.id()).isEmpty() && (t == null || cities.size() > 1 && (how != Leaning.HAWK || raids));
+                places.add(new Place(o, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), o.x(), o.z()), open));
+            }
+            if (places.isEmpty() || t != null && Dealings.truce(server, c.id(), t.id())) return;
+            places.sort(Comparator.comparingDouble(Place::distance));
+            int strength = t != null ? RivalActs.townStrength(server, t) : data.get(id).map(RivalCity::strength).orElse(cities.get(0).strength());
+            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.resented(size)) + (id.equals(nemesis) ? AimTuning.now().nemesisSteps() : 0);
+            out.add(new Found(id, t, size, strength, opinion, places));
+        });
+        return out;
+    }
+
+    // ---- acting -------------------------------------------------------------------------------------------------
+
+    /** Raids the side it goes for: its nearest place, a town by a raid announced for the next dusk. Returns whether it did. */
+    static boolean raid(MinecraftServer server, RivalCity c) {
+        Set<UUID> not = new HashSet<>();
+        for (Optional<Found> f = choose(server, c, Leaning.HAWK, not); f.isPresent(); f = choose(server, c, Leaning.HAWK, not)) {
+            for (Place p : f.get().places()) {
+                if (!p.open()) continue;
+                if (p.city() == null) {
+                    if (!TownRaids.summon(server, p.town(), c)) continue; // one is coming already, or the last was too lately
+                } else RivalActs.raidCity(server, c, p.city());
+                RivalActs.Data.get(server).went(c.id(), f.get().id());
+                return true;
+            }
+            not.add(f.get().id());
+        }
+        return false;
+    }
+
+    /** Sends preachers to the side it goes for: a city a town holds grows less loyal, a free one leans less to every town. Returns whether it did. */
+    static boolean preach(MinecraftServer server, RivalCity c) {
+        Optional<Found> f = choose(server, c, Leaning.PREACHER, Set.of());
+        if (f.isEmpty()) return false;
+        Place at = f.get().places().stream().filter(Place::open).findFirst().orElseThrow();
+        RivalCity o = at.city();
+        Town holder = at.town();
+        RivalActs.Data.get(server).went(c.id(), f.get().id());
+        if (holder != null) {
+            if (covered(server, holder, o)) {
+                RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_unheard", c.name(), o.name()).withStyle(ChatFormatting.GREEN));
+                return true;
+            }
+            int by = AimTuning.now().preachHeld();
+            RivalCities.addLoyalty(server, o.id(), holder.id(), by, LoyaltySource.PUSHBACK, false);
+            RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_held", c.name(), o.name(), -by).withStyle(ChatFormatting.YELLOW));
+            return true;
+        }
+        for (CityStanding s : RivalCityData.get(server).standingsOf(o.id())) {
+            Town t = TownSavedData.get(server).get(s.town()).orElse(null);
+            int had = s.bar(Bar.SWAY), now = Math.max(0, had + AimTuning.now().preachFree());
+            if (t == null || had <= 0 || !on(server, t) || covered(server, t, o)) continue;
+            RivalCities.setBar(server, o.id(), t.id(), Bar.SWAY, now, "preachers from " + c.name());
+            RivalActs.tell(server, t, Notify.text("civ.rival_acts.preachers_free", c.name(), o.name(), had - now).withStyle(ChatFormatting.YELLOW));
+        }
+        return true;
+    }
+
+    /** Whether a town's landmarks reach a city, so that nobody there listens to others. */
+    static boolean covered(MinecraftServer server, Town t, RivalCity o) {
+        return !Influence.landmarks(server, t).isEmpty() && InfluenceRules.falloff(RivalActs.distance(o, t)) > 0;
+    }
+
+    // ---- the nemesis --------------------------------------------------------------------------------------------
+
+    /** A dawn: each city that acts for itself keeps the nemesis it has, or chooses one when its time is up. */
+    static void newDay(MinecraftServer server) {
+        if (!enabled()) return;
+        for (RivalCity c : RivalCityData.get(server).all())
+            if (c.placed() && c.trait() != RivalTrait.HERMIT && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id())) dawn(server, c);
+    }
+
+    static void dawn(MinecraftServer server, RivalCity c) {
+        RivalActs.Data acts = RivalActs.Data.get(server);
+        if (!acts.nemesisDue(c.id())) return;
+        List<RivalAims.Foe> foes = new ArrayList<>();
+        for (Found f : sides(server, c, Leaning.HAWK)) foes.add(new RivalAims.Foe(f.id(), acts.nemesis(f.id()).filter(c.id()::equals).isPresent()));
+        UUID was = acts.nemesis(c.id()).orElse(null);
+        long round = acts.round(c.id()) + 1;
+        UUID now = RivalAims.nemesis(c.id(), foes, round).orElse(null);
+        acts.putNemesis(c.id(), now, AimTuning.now().nemesisDays(), round);
+        if (now == null || now.equals(was)) return;
+        TownSavedData.get(server).get(now).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_acts.nemesis", c.name(), t.name()).withStyle(ChatFormatting.RED)));
+    }
+
+    public static void forTestsDawn(MinecraftServer server, RivalCity c) {
+        dawn(server, c);
+    }
+}

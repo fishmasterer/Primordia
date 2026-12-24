@@ -2303,35 +2303,40 @@ public final class TownGameTests {
         while (towns.onlineDays(town.id()) < 3) towns.tickOnlineDay(town.id());
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
 
-        // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
-        dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
-        boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
-        dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
-        helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
-                + " relation " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, martial, town) + " placed " + martial.placed()
-                + " strength " + martial.strength() + " town " + tribe.population());
-        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.Data.get(server).of(town.id()).announced().filter(martial.id()::equals).isPresent(),
-                "It calls a raid on the weaker town");
-        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today + 1), "Not again for 3 days");
-        // Its raid on your held city, with no guards there: a fifth of the stock and 10 loyalty.
-        dev.primordia.neoforge.civ.rival.RivalActs.raidCity(server, martial, held);
-        helper.assertTrue(data.get(held.id()).orElseThrow().amount(W) == 80, "A fifth of the held city's stock goes");
-        helper.assertTrue(data.get(martial.id()).orElseThrow().amount(W) == 120, "to the raider");
-        helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == 50, "and 10 loyalty: "
-                + data.existing(held.id(), town.id()).orElseThrow().loyalty());
+        dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(false); // by trait alone; RivalAimGameTests has the rest
+        try {
+            // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
+            dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
+            boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
+            dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
+            helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
+                    + " relation " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, martial, town) + " placed " + martial.placed()
+                    + " strength " + martial.strength() + " town " + tribe.population());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.Data.get(server).of(town.id()).announced().filter(martial.id()::equals).isPresent(),
+                    "It calls a raid on the weaker town");
+            helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today + 1), "Not again for 3 days");
+            // Its raid on your held city, with no guards there: a fifth of the stock and 10 loyalty.
+            dev.primordia.neoforge.civ.rival.RivalActs.raidCity(server, martial, held);
+            helper.assertTrue(data.get(held.id()).orElseThrow().amount(W) == 80, "A fifth of the held city's stock goes");
+            helper.assertTrue(data.get(martial.id()).orElseThrow().amount(W) == 120, "to the raider");
+            helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == 50, "and 10 loyalty: "
+                    + data.existing(held.id(), town.id()).orElseThrow().loyalty());
 
-        // Merchant: a route to the nearest free city that isn't a Hermit; its first want is filled today.
-        dev.primordia.neoforge.civ.rival.RivalActs.act(server, merchant, today);
-        var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
-        helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
-        var pc = data.get(partner.get()).orElseThrow();
-        helper.assertTrue(pc.wants().isEmpty() || data.wantFilled(pc.id(), pc.wants().get(0)) == today, "Its caravan fills a want today");
-        helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
+            // Merchant: a route to the nearest free city that isn't a Hermit; its first want is filled today.
+            dev.primordia.neoforge.civ.rival.RivalActs.act(server, merchant, today);
+            var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
+            helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
+            var pc = data.get(partner.get()).orElseThrow();
+            helper.assertTrue(pc.wants().isEmpty() || data.wantFilled(pc.id(), pc.wants().get(0)) == today, "Its caravan fills a want today");
+            helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
 
-        // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
-        int before = data.existing(held.id(), town.id()).orElseThrow().loyalty();
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, devout, today), "The Devout city holds a festival");
-        helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
+            // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
+            int before = data.existing(held.id(), town.id()).orElseThrow().loyalty();
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, devout, today), "The Devout city holds a festival");
+            helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
+        } finally {
+            dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(true);
+        }
         cleanUp(helper, tribe);
         helper.succeed();
     }

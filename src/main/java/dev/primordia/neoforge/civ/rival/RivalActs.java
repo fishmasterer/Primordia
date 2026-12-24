@@ -3,15 +3,14 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.Town;
-import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalActRules;
+import dev.primordia.core.civ.rival.RivalAims;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
-import dev.primordia.neoforge.civ.influence.Influence;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownRaids;
@@ -33,9 +32,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Rival cities acting on their own each new day (rivals-act-design.md): Martial cities raid the weakest neighbour they
- * dislike, Merchants run their own trade route (and race you to the wants), Devout cities hold festivals that pull at
- * your held cities. Builders build and Hermits keep to themselves, as before.
+ * Rival cities acting on their own each new day ({@code docs/rivals-act.md}): each raids, preaches or trades by its leaning, against
+ * the side that {@link RivalMinds} picks. A Merchant's route runs every day, and races you to the wants. Hermits keep to themselves.
  */
 public final class RivalActs {
     private RivalActs() {}
@@ -49,6 +47,53 @@ public final class RivalActs {
         final Map<UUID, UUID> absorbedBy = new HashMap<>();
         final Map<UUID, UUID> pendingTarget = new HashMap<>();
         final Map<UUID, Long> pendingDue = new HashMap<>();
+
+        /** What a city has in mind ({@link RivalMinds}): the side it went for last, and its nemesis for so many more dawns. */
+        private record Mind(@javax.annotation.Nullable UUID last, @javax.annotation.Nullable UUID nemesis, int left, long round) {
+            static final Mind NONE = new Mind(null, null, 0, 0);
+        }
+
+        private final Map<UUID, Mind> minds = new HashMap<>();
+
+        private Mind mind(UUID city) {
+            return minds.getOrDefault(city, Mind.NONE);
+        }
+
+        private void put(UUID city, Mind m) {
+            minds.put(city, m);
+            setDirty();
+        }
+
+        /** The side a city went for last: its first city, or the town. */
+        public Optional<UUID> lastTarget(UUID city) {
+            return Optional.ofNullable(mind(city).last());
+        }
+
+        void went(UUID city, UUID side) {
+            Mind m = mind(city);
+            put(city, new Mind(side, m.nemesis(), m.left(), m.round()));
+        }
+
+        /** The side a city has set itself against. */
+        public Optional<UUID> nemesis(UUID city) {
+            return Optional.ofNullable(mind(city).nemesis());
+        }
+
+        long round(UUID city) {
+            return mind(city).round();
+        }
+
+        /** One dawn less. Returns whether it is time to choose. */
+        boolean nemesisDue(UUID city) {
+            Mind m = mind(city);
+            if (m.left() <= 1) return true;
+            put(city, new Mind(m.last(), m.nemesis(), m.left() - 1, m.round()));
+            return false;
+        }
+
+        public void putNemesis(UUID city, @javax.annotation.Nullable UUID nemesis, int days, long round) {
+            put(city, new Mind(mind(city).last(), nemesis, days, round));
+        }
 
         public Optional<UUID> absorbedBy(UUID city) {
             return Optional.ofNullable(absorbedBy.get(city));
@@ -101,6 +146,8 @@ public final class RivalActs {
             partner.values().removeIf(city::equals);
             absorbedBy.remove(city);
             absorbedBy.values().removeIf(city::equals);
+            minds.remove(city);
+            minds.replaceAll((k, m) -> new Mind(city.equals(m.last()) ? null : m.last(), city.equals(m.nemesis()) ? null : m.nemesis(), m.left(), m.round()));
             pendingTarget.remove(city);
             pendingDue.remove(city);
             pendingTarget.entrySet().removeIf(e -> { if (e.getValue().equals(city)) { pendingDue.remove(e.getKey()); return true; } return false; });
@@ -121,6 +168,16 @@ public final class RivalActs {
             CompoundTag pe = new CompoundTag();
             pendingTarget.forEach((k, v) -> { CompoundTag e = new CompoundTag(); e.putUUID("Target", v); e.putLong("Due", pendingDue.getOrDefault(k, 0L)); pe.put(k.toString(), e); });
             tag.put("Pending", pe);
+            CompoundTag mi = new CompoundTag();
+            minds.forEach((k, m) -> {
+                CompoundTag e = new CompoundTag();
+                if (m.last() != null) e.putUUID("Last", m.last());
+                if (m.nemesis() != null) e.putUUID("Nemesis", m.nemesis());
+                e.putInt("Left", m.left());
+                e.putLong("Round", m.round());
+                mi.put(k.toString(), e);
+            });
+            tag.put("Minds", mi);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
@@ -137,6 +194,11 @@ public final class RivalActs {
                 d.pendingTarget.put(UUID.fromString(k), e.getUUID("Target"));
                 d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
             }
+            CompoundTag mi = tag.getCompound("Minds");
+            for (String k : mi.getAllKeys()) {
+                CompoundTag e = mi.getCompound(k);
+                d.minds.put(UUID.fromString(k), new Mind(e.hasUUID("Last") ? e.getUUID("Last") : null, e.hasUUID("Nemesis") ? e.getUUID("Nemesis") : null, e.getInt("Left"), e.getLong("Round")));
+            }
             return d;
         }
     }
@@ -145,6 +207,7 @@ public final class RivalActs {
     public static void newDay(MinecraftServer server) {
         long today = WorldClock.day(server);
         Dealings.hiredRaids(server);
+        RivalMinds.newDay(server);
         for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today);
     }
 
@@ -153,15 +216,22 @@ public final class RivalActs {
         Data data = Data.get(server);
         if (!c.placed() || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
-        if (c.trait() == RivalTrait.MERCHANT) trade(server, c); // a route runs every day
+        Optional<RivalAims.Leaning> leaning = RivalMinds.enabled() ? RivalMinds.leaning(server, c) : Optional.empty();
+        // A route runs every day. One of a city that has turned from trade ends.
+        if (c.trait() == RivalTrait.MERCHANT || leaning.equals(Optional.of(RivalAims.Leaning.DOVE))) trade(server, c);
+        else if (data.partner.remove(c.id()) != null) data.setDirty();
         if (!RivalActRules.due(data.lastAct(c.id()), today)) return false;
-        // A city at war through a pact fights that war first; otherwise it acts by its trait.
-        boolean acted = Dealings.war(server, c) || switch (c.trait()) {
+        // A city at war through a pact fights that war first; otherwise it acts by its leaning.
+        boolean acted = Dealings.war(server, c) || (leaning.isPresent() ? switch (leaning.get()) {
+            case HAWK -> RivalMinds.raid(server, c);
+            case PREACHER -> RivalMinds.preach(server, c) || c.trait() == RivalTrait.DEVOUT && festival(server, c);
+            case DOVE -> c.trait() == RivalTrait.MERCHANT && data.partner(c.id()).isPresent();
+        } : switch (c.trait()) {
             case MARTIAL -> raid(server, c);
             case DEVOUT -> festival(server, c);
             case MERCHANT -> data.partner(c.id()).isPresent();
             default -> false;
-        };
+        });
         // Otherwise a strong city looks to absorb a weak neighbour (Hermits keep to themselves).
         if (!acted && c.trait() != RivalTrait.HERMIT && !FreeCities.is(server, c.id())) acted = announceAbsorb(server, c, today);
         if (acted) data.acted(c.id(), today);
@@ -267,11 +337,11 @@ public final class RivalActs {
         Data data = Data.get(server);
         RivalCityData cities = RivalCityData.get(server);
         Optional<RivalCity> partner = data.partner(c.id()).flatMap(cities::get)
-                .filter(p -> p.placed() && free(server, p.id()));
+                .filter(p -> p.placed() && free(server, p.id()) && !Dealings.atWar(server, c, p));
         if (partner.isEmpty()) {
             List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
             for (RivalCity o : cities.all())
-                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()))
+                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o))
                     near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, !free(server, o.id()), distance(c, o)));
             partner = RivalActRules.merchantPartner(near);
             if (partner.isEmpty()) { if (data.partner.remove(c.id()) != null) data.setDirty(); return; }
@@ -294,9 +364,8 @@ public final class RivalActs {
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             Optional<Town> h = holder(server, o.id());
-            if (h.isEmpty()) continue;
-            boolean covered = !Influence.landmarks(server, h.get()).isEmpty() && InfluenceRules.falloff(distance(o, h.get())) > 0;
-            int pull = RivalActRules.festivalPull(distance(c, o), covered);
+            if (h.isEmpty() || !RivalMinds.on(server, h.get())) continue;
+            int pull = RivalActRules.festivalPull(distance(c, o), RivalMinds.covered(server, h.get(), o));
             if (pull == 0) continue;
             RivalCities.addLoyalty(server, o.id(), h.get().id(), pull, LoyaltySource.PUSHBACK, false);
             tell(server, h.get(), Notify.text("civ.rival_acts.held_festival_loses_loyalty", c.name(), o.name(), -pull).withStyle(ChatFormatting.YELLOW));

@@ -1,0 +1,55 @@
+# Rival cities acting on their own
+
+Each placed rival city that no town holds and no other city has taken in acts once every 3 days at dawn. Rules: `core/civ/rival/RivalAims`
+and `RivalActRules`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/RivalMinds` (whom it goes for) and `RivalActs`
+(when). Numbers: the `rivals` section of `civ_tuning.json`. Game tests: `RivalAimGameTests` and `TownGameTests.rivalsActOnTheirOwn`.
+
+A **side** is a city with those that answer to it, or a town with the cities it holds. The town itself counts as one of its cities.
+
+## Whom it goes for
+
+Every side it can reach within 512 blocks and isn't friendly with (relation under 20) gets a score. The highest wins.
+
+| What | Score | From |
+| --- | --- | --- |
+| Each step of opinion against it (10 relation) | +1 | Spore |
+| Each city the side has | +2 | Spore |
+| Its strength (its first city's, or the town's) | +0.5 a point | Spore |
+| Each of its cities that can be reached | +4 by land, +3 over the sea | Spore |
+| It went for this side last time | +5 | Spore |
+
+It goes only with enough in stock: `(strength + 1) / 2 x (600 x cities + 1,400)` of money, at 50 to one good, all goods counted
+together. None of it is spent.
+
+- **Nemesis.** Each city has one, chosen anew every 6 dawns: a chance from 0 to 99 for each side in reach, and 100 more for one that has
+  already set itself against it. It thinks 2 steps less of that side. A town is told when it is chosen.
+- **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first. For a town the card on the
+  Atlas shows it. This is Spore's.
+
+The reach, the friendly line, the 6 dawns and the 2 steps are ours.
+
+## What it does
+
+| Leaning | Act |
+| --- | --- |
+| Hawk | raids the nearest city of that side and carries off a fifth of its stock, or announces a raid on the town for the next dusk |
+| Preacher | sends preachers to the nearest city: one a town holds loses 6 loyalty, in a free one each town's Influence bar falls by 6. A town whose Temple is in reach loses nothing |
+| Dove | runs a trade route to its nearest free neighbour |
+
+The shares are Spore's: of small sides a quarter raid, a quarter preach and half trade; of sides with two cities half raid and half
+preach; of larger ones a third each. A city alone goes by its trait (Martial raids, Devout preaches, Merchant and Builder trade), which
+gives the first of those. As cities come to answer to it, a Merchant or Builder city may turn. Hermits keep to themselves.
+
+- A Merchant's route runs whatever it leans to. A Devout city with nobody to preach to holds a festival.
+- A city that did none of this may take in a much weaker neighbour, as before. A pact's war comes before all of it.
+- The raids and preachers are settled at dawn and told in a message; nothing is seen on the road.
+
+## What is spared
+
+- A town with nobody on, in every way.
+- The only city a town holds.
+- A town itself, from preachers. Free cities that towns founded, and towns under a treaty or that paid tribute.
+- The usual raid rules still bound raids on a town: its first days, one raid at a time, and days between them.
+
+The server setting `rivalAims` turns choosing, leanings, nemeses and the dislike of size off. Then a Martial city raids the weakest
+neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
