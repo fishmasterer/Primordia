@@ -147,6 +147,10 @@ public final class RivalMusic {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.catch_breath", r.name(), Rivals.minutesToNextTrial(p.server, r));
             return true;
         }
+        if (!RivalRules.listens(RivalRules.mood(Rivals.meter(p.server, r)), Rivals.fedToday(p.server, r))) {
+            Notify.event(p, "tribe", "tribe.rival_music.food_first", r.name());
+            return true;
+        }
         List<Instrument> wanted = r.wantedInstruments();
         java.util.Set<Instrument> stands = standsOf(p.server, r);
         // An instrument stand at home counts as bringing it: the kin carry it along (brief T2).
@@ -303,7 +307,8 @@ public final class RivalMusic {
             BlockPos camp = RivalCamps.campPos(r);
             if (level != null) level.sendParticles(ParticleTypes.HEART, camp.getX() + 0.5, camp.getY() + 2.5, camp.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
             // A win has its own line (Rivals.trialPassed).
-            if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), r.trials().passed(), RivalRules.TRIALS_TO_WIN);
+            if (r.heardEnough()) Notify.event(p, "tribe", "tribe.rival_music.not_friends_yet", r.name());
+            else if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), r.trials().passed(), RivalRules.TRIALS_TO_WIN);
             // A full band that counted once for want of Show says so, and what Show it needs.
             if (capped && !r.won()) Notify.news(p, Notify.Tone.HINT, "tribe.rival_music.show_too_low",
                     String.format(java.util.Locale.ROOT, "%.1f", show), (int) dev.primordia.core.tribe.TribeRules.SHOW_FOR_DOUBLE);

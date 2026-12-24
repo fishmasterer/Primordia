@@ -162,10 +162,19 @@ public final class RivalRaids {
         return !t.starving() && t.members().stream().anyMatch(m -> m.role().equals(dev.primordia.core.job.JobCatalogue.SCOUT));
     }
 
+    /** Players of the tribe's team, the chief counted, near enough to its Totem to fight for it. */
+    static int playersHome(MinecraftServer server, Tribe tribe) {
+        BlockPos totem = Tribes.totemPos(tribe);
+        return (int) TribeTools.side(server, tribe).stream().filter(p -> !p.isSpectator()
+                && p.level().dimension().location().toString().equals(tribe.totem().dim())
+                && p.blockPosition().distSqr(totem) <= RivalRaidRules.CHIEF_RANGE * RivalRaidRules.CHIEF_RANGE).count();
+    }
+
     /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
     public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
         int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
+        count = Math.min(rival.members(), count + RivalRaidRules.teamRaiders(playersHome(server, tribe)));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.get().put(tribe.id(), raid);
         TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)

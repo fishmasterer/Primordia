@@ -11,8 +11,8 @@ Code: `core/tribe/Weapon`, `TribeGear`, `HutKind.RACK_*`, `neoforge/tribe/TribeT
 
 | Weapon | Spore's | Ours |
 | --- | --- | --- |
-| Club | best in a close fight | +20% attack |
-| Hand Axe | best against buildings | +10% attack; a blow on a rival's Totem counts 2 |
+| Club | best against buildings | +10% attack; a blow on a rival's Totem counts 2 |
+| Hand Axe | best in a close fight | +20% attack |
 | War Spear | ranged | +15% attack (the Watch Post spear's old bonus); thrown at 3.5 to 10 blocks every 2.5 s |
 
 - Who takes one: hunters and guards (a rack set for anyone arms guards too, so they gain its attack). A rack is set by the chief using it with an empty hand: anyone, hunters only, or
@@ -20,7 +20,7 @@ Code: `core/tribe/Weapon`, `TribeGear`, `HutKind.RACK_*`, `neoforge/tribe/TribeT
 - A member with a weapon who follows the chief hacks at a rival's Totem it stands next to (chief within 16 blocks),
   only while the tribe means to attack that rival: it is hostile, one of its guards has fallen, or the chief struck
   one of its members in the last 30 seconds. A camp visited with a gift is never touched.
-  The Totem falls after 24 points of blows (club and spear 1, axe 2). Only the rival's own player tribe can do this.
+  The Totem falls after 24 points of blows (axe and spear 1, club 2). Only the rival's own player tribe can do this.
 - Tribes saved before the racks that had a Watch Post own a spear rack that needs no building (save `tribe_work` v3),
   so their hunters hit exactly as hard as before. The guard's shield stays at the Watch Post.
 

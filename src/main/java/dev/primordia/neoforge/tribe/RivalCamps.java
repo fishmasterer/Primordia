@@ -71,6 +71,27 @@ public final class RivalCamps {
     /** Players who struck a rival's member: the rival may fight back at them. rival → players */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Set<UUID>>> struckBy = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: who struck a rival lately
 
+    /** rival → the game time its camp stops holding off after a gift of food. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> fedUntil = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a minute's peace
+
+    /** The chief gave them food: a hostile camp lowers its guard for {@link RivalRules#FED_TRUCE_TICKS}, and forgives earlier blows. */
+    static void fed(MinecraftServer server, RivalTribe r) {
+        boolean was = holdsOff(server, r.id());
+        fedUntil.get().put(r.id(), server.overworld().getGameTime() + RivalRules.FED_TRUCE_TICKS);
+        struckBy.get().remove(r.id());
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
+        for (UUID id : shown.get().getOrDefault(r.id(), List.of()))
+            if (find(server, id) instanceof CreatureEntity c && c.getTarget() != null) c.setTarget(null);
+        if (!was && RivalRules.raids(Rivals.meter(server, r)))
+            tribe.map(t -> server.getPlayerList().getPlayer(t.chief())).ifPresent(p ->
+                    dev.primordia.neoforge.util.Notify.news(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.rivals.they_eat", r.name()));
+    }
+
+    /** Whether the camp is keeping the peace after a gift. */
+    public static boolean holdsOff(MinecraftServer server, UUID rival) {
+        return server.overworld().getGameTime() < fedUntil.get().getOrDefault(rival, 0L);
+    }
+
     static void register() {
         WorldClock.every(PERIOD, RivalCamps::tick);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -84,11 +105,17 @@ public final class RivalCamps {
                     struckBy.get().computeIfAbsent(id, k -> new HashSet<>()).add(p.getUUID());
                     RivalMusic.struck(p, id);
                 });
+            // A blow from the chief's side, kin included, ends the peace a gift bought.
+            if (e.getEntity() instanceof CreatureEntity c && !fedUntil.get().isEmpty()) rivalOf(c).filter(fedUntil.get()::containsKey).ifPresent(id -> {
+                var by = e.getSource().getEntity();
+                if (by instanceof ServerPlayer || by instanceof CreatureEntity k && TribeRoles.tribeOf(k).isPresent()) fedUntil.get().remove(id);
+            });
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             shown.get().clear();
             ours.get().clear();
             struckBy.get().clear();
+            fedUntil.get().clear();
             routs.get().clear();
             pairs.get().clear();
         });
@@ -285,6 +312,7 @@ public final class RivalCamps {
     static void defend(MinecraftServer server, ServerLevel level, RivalTribe r, Vec3 camp) {
         boolean hostile = !r.won() && RivalRules.raids(Rivals.meter(server, r)); // a won ally never turns on the tribe by itself
         if (RivalMusic.performing(r.id())) return; // nobody starts a fight in the middle of a performance
+        if (holdsOff(server, r.id())) return; // nor just after being fed
         if (routed(server, r.id()) || besideChampion(server, r)) return;
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.get().getOrDefault(r.id(), Set.of());

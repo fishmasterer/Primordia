@@ -9,7 +9,8 @@ import java.util.Random;
  * Befriending a rival tribe by music (Tribe playtest, Dec 2026: "two ways, befriend or defeat; you collect the
  * instruments and play the ones they ask for"). The chief starts a performance at the rival's Totem; the rival
  * chief calls for an instrument, the player plays it, and so on for {@link #CALLS} calls. A performance with at most
- * {@link #MISSES_ALLOWED} misses passes, and {@link RivalRules#TRIALS_TO_WIN} passed performances befriend the rival.
+ * {@link #MISSES_ALLOWED} misses passes, and {@link RivalRules#TRIALS_TO_WIN} passed performances befriend the rival
+ * once it is friendly. A wary or hostile one must be fed that day before it listens ({@link RivalRules#listens}).
  * Bigger tribes want to hear more kinds of instrument, so the three instruments are worth collecting.
  *
  * <p>All numbers are invented and checked at the next play-test.
@@ -48,6 +49,15 @@ public final class MusicRules {
     /** How many performances a good one counts for with this many kin playing along. */
     public static int worth(int band) {
         return band >= BAND_FULL ? 2 : 1;
+    }
+
+    /** The instrument a new chief starts with, by its own diet: plant-eaters the flute, meat-eaters the horn, others the drum. */
+    public static Instrument first(dev.primordia.core.progress.Diet diet) {
+        return switch (diet) {
+            case HERBIVORE -> Instrument.FLUTE;
+            case CARNIVORE -> Instrument.HORN;
+            default -> Instrument.DRUM;
+        };
     }
 
     /** How many kinds of instrument a rival of this starting size wants to hear: 1 for a small tribe, 3 for a big one. */

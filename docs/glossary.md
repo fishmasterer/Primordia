@@ -124,7 +124,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
 | Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
-| Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: close fights. Hand Axe: breaking a rival's Totem. War Spear: thrown | armoury, weapon hut |
+| Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: breaking a rival's Totem. Hand Axe: close fights. War Spear: thrown | armoury, weapon hut |
 | Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
 | Alarm Drum | Struck in a raid by your side or a guard: every member takes a weapon and holds the Totem until the raid ends | bell, siren |
 | Show | How rival tribes size your tribe up: racks and stands, members, dress and the staff. Never part of a fight | gear score, power, prestige |

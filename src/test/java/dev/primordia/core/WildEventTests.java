@@ -294,7 +294,7 @@ final class WildEventTests {
         check("prowlers: the file's 0.6 rolls as before", same && (int) Math.round(0.6 * 100) == dev.primordia.core.tribe.NightRules.CHANCE);
         boolean raids = true;
         for (double r = 0; r < 1; r += 0.01) for (double scale : new double[]{0.5, 1, 2})
-            raids &= dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale) == dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale, 0.1);
-        check("tribe raid: the file's 0.1 rolls as before", raids && dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE == 0.1);
+            raids &= dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale) == dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale, 0.35);
+        check("tribe raid: the file's 0.35 is the rules' own", raids && dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE == 0.35);
     }
 }

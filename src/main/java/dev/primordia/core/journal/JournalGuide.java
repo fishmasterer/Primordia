@@ -538,7 +538,7 @@ public final class JournalGuide {
                     "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
             new Page("gifts", "Gifts and barter", List.of(
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
-                    "Rival tribes are befriended by music. Use their Totem with a Hide Drum, then play each instrument their chief calls for. Bigger tribes also call for the Reed Flute and the Tusk Horn. Rally your kin along: a band of 3 counts double.",
+                    "Rival tribes are befriended by music. Feed an unfriendly one first. Use their Totem with a Hide Drum, then play what their chief calls for. Big tribes also want the Reed Flute and Tusk Horn. Rally your kin along: a band of 3 counts double.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",

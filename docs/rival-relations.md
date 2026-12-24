@@ -17,13 +17,27 @@ Today each rival is a separate checklist. Once won it is finished: a trade ally 
 rivals have no opinion of each other, and the built `Stance` (alliance, war) is used by nothing in play. The aim
 is that every choice about one rival costs or earns something with another, and that an ally stays a relationship.
 
+## How rivals start, and what moves them (24 Dec 2026, after Spore)
+- The first rival starts neutral (0) and the fifth hostile (-60). Of the three between, one is hostile (-60), picked by
+  the tribe's id, and two are wary (-30). Personality nudges the number, never the mood. Rivals past the fifth and Nether
+  ones are rolled (`RivalPersonality.startMeter`). Rivals already settled keep their meter.
+- Taking food from their store costs 15 and a fallen guard or raider 10; the Totem or the chief falling still costs 25.
+- **Music needs food first.** A friendly rival listens at once. A wary or hostile one listens only on a day it was fed (a
+  counted gift, or a load of what it trades). Being turned away costs nothing.
+- **A gift buys a minute's peace.** A hostile camp holds off for 60 seconds after a counted gift, unless the chief's side
+  strikes one of them.
+- **It joins once friendly.** Three good performances befriend a rival only if its meter is then +10 or more. Otherwise
+  more music keeps warming it, and it joins the moment anything the chief does brings it to +10.
+- Hostile rivals raid on 35% of nights they may, about one raid in four nights, with one more raider for each teammate
+  at home (three at most).
+
 ## Part 1: rivals care about each other (feuds)
 
 ### Data
 - Each pair of one tribe's rivals has a meter in the existing `RelationLedger`, between `Side.tribe(rivalA.id)`
   and `Side.tribe(rivalB.id)`. No new storage.
-- Since Dec 2026 the built-in `rivals.json` settles 5 rivals (6, 8, 10, 7 and 12 members) but a town needs only
-  `wins_needed: 3` of them. The extra two are a choice, not more work. Packs without `wins_needed` still need every rival.
+- Since Dec 2026 the built-in `rivals.json` settles 5 rivals (6, 8, 8, 10 and 12 members) and a town needs all
+  five (`wins_needed: 5`). Packs without `wins_needed` still need every rival.
 - Set when the later rival of the pair appears (`Rivals`, where `startMeter` is applied today). With three rivals
   there are three pairs. Deal the values **-60 (feud), -20 (wary), +30 (friends)** over the three pairs, shuffled
   by the player tribe's seed, so every world has exactly one feud and one friendship. With fewer or more rivals
@@ -63,7 +77,7 @@ reacts once:
 
 ### Guardrail
 No route is ever closed for good. A feud can push a rival to Hostile, which pauses Trade with it (existing rule),
-but gifts and trials still work on a Hostile rival, so the way back always exists. Add a unit test that walks the
+but a Hostile rival always takes food, and once fed that day it listens, so the way back always exists. Add a unit test that walks the
 worst case: ally the feud partner by trials, then recover the other rival to Friendly by gifts and trials.
 
 ## Part 2: living alliances

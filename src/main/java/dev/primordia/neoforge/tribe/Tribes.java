@@ -291,6 +291,7 @@ public final class Tribes {
         String start = HutKind.startingRole(tribe.copy().diet());
         Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
         Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
+        firstInstrument(p, tribe.copy().diet());
         // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
         Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
@@ -303,6 +304,20 @@ public final class Tribes {
         }));
         Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
+    }
+
+    /** A new chief's own instrument, by diet, unless it already carries one of that kind: the way of music is open from the start. */
+    static void firstInstrument(ServerPlayer p, Diet diet) {
+        var kind = dev.primordia.core.tribe.MusicRules.first(diet);
+        if (RivalMusic.owned(p).contains(kind)) return;
+        var item = new net.minecraft.world.item.ItemStack(switch (kind) {
+            case DRUM -> dev.primordia.neoforge.goods.Goods.HIDE_DRUM.get();
+            case FLUTE -> dev.primordia.neoforge.goods.Goods.REED_FLUTE.get();
+            case HORN -> dev.primordia.neoforge.goods.Goods.TUSK_HORN.get();
+        });
+        Component name = item.getHoverName();
+        p.getInventory().placeItemBackInInventory(item);
+        Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.first_instrument", name);
     }
 
     /** Why the player can't found at this Totem now, if they can't (the Found a tribe screen shows it too). */
@@ -1010,6 +1025,7 @@ public final class Tribes {
         if (paid.isEmpty()) return false;
         CreatureEntity kin = spawnKin(level, t);
         if (kin == null) return false;
+        if (dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(t.id()).isEmpty()) kin.hatchYoung(TribeRules.PAID_KIN_GROWTH_TICKS);
         Evolution.set(p, paid.get());
         data.put(t.hatchPaid(kin.getUUID(), maxMembers(p.server, t.id()), hearthbound));
         return true;

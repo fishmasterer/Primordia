@@ -144,6 +144,17 @@ public final class RivalRules {
     public enum Mood { FRIENDLY, WARY, HOSTILE }
     /** Meter changes: a delivery, a passed performance, a gift, and an attack on their camp. */
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
+    /** Meter changes for one of their guards or raiders falling, and for food taken from their store. */
+    public static final int METER_GUARD = -10, METER_THEFT = -15;
+    /** Friendly from here up, hostile from here down, wary between. A rival joins by music only once it is friendly. */
+    public static final int FRIEND_METER = 10, HOSTILE_METER = -50;
+    /** After a counted gift a hostile camp holds off this long, unless one of them is struck, so there is time to play (1 minute). */
+    public static final int FED_TRUCE_TICKS = 60 * 20;
+
+    /** Whether a rival will listen to music: a friendly one always, any other only when fed today (Spore: food first). */
+    public static boolean listens(Mood mood, boolean fedToday) {
+        return mood == Mood.FRIENDLY || fedToday;
+    }
 
     /**
      * Gifts warm a rival but can't win it (playtest: "I can just spam food at their Totem to ally with them"): only
@@ -166,8 +177,8 @@ public final class RivalRules {
     }
 
     public static Mood mood(int meter) {
-        if (meter <= -50) return Mood.HOSTILE;
-        if (meter < 10) return Mood.WARY;
+        if (meter <= HOSTILE_METER) return Mood.HOSTILE;
+        if (meter < FRIEND_METER) return Mood.WARY;
         return Mood.FRIENDLY;
     }
 

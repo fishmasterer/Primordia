@@ -362,6 +362,7 @@ public final class TribeTools {
      * teammate is the one who may conquer it ({@link Rivals#mayConquer} by hand asks the same of a player).
      */
     public static boolean attacking(MinecraftServer server, RivalTribe r) {
+        if (RivalCamps.holdsOff(server, r.id())) return false; // a gift was just given: a blow by hand ends the peace first
         boolean hostile = dev.primordia.core.tribe.RivalRules.mood(Rivals.meter(server, r)) == dev.primordia.core.tribe.RivalRules.Mood.HOSTILE;
         Long struck = STRUCK.get().get(r.id());
         boolean lately = struck != null && server.overworld().getGameTime() - struck <= TribeCombatRules.STRUCK_TICKS;

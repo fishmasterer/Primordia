@@ -740,8 +740,20 @@ public final class Rivals {
 
     public static void trialPassed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
-                r.trialPassed(server.overworld().getGameTime()),
-                "The " + r.name() + " are your friends now. Their carving joins your Totem."));
+                r.trialPassed(server.overworld().getGameTime(), meter(server, r) + Outfits.warmth(server, r.tribe(), r.personality().trialMeter())),
+                friendsLine(r)));
+    }
+
+    private static String friendsLine(RivalTribe r) {
+        return "The " + r.name() + " are your friends now. Their carving joins your Totem.";
+    }
+
+    /** A rival that has heard enough music joins as soon as it turns friendly, whatever warmed it. */
+    static void befriendIfReady(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> {
+            RivalTribe.Outcome o = r.befriendIfReady(meter(server, r));
+            if (o.won()) apply(server, r, o, friendsLine(r));
+        });
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
@@ -869,6 +881,11 @@ public final class Rivals {
         return g;
     }
 
+    /** Whether the chief has fed this rival today: a counted gift, or a load of what it trades. */
+    static boolean fedToday(MinecraftServer server, RivalTribe r) {
+        return gifts(server, r)[1] > 0 || r.trade().lastDay() == WorldClock.day(server);
+    }
+
     /** Gifts this rival will still count today. */
     public static int giftsLeft(MinecraftServer server, RivalTribe r) {
         return (int) Math.max(0, RivalRules.GIFTS_PER_DAY - gifts(server, r)[1]);
@@ -884,6 +901,7 @@ public final class Rivals {
         RivalRules.GiftTaken taken = RivalRules.giftTaken((int) g[1], meter);
         if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
         g[1]++;
+        RivalCamps.fed(server, r);
         RivalTribe.Outcome o = r.gift();
         // The chief's Charisma warms a gift too, but never past what gifts alone can reach.
         apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, Outfits.warmth(server, r.tribe(), delta)), o.dna()), "", true, false);
@@ -913,7 +931,9 @@ public final class Rivals {
         if (RivalMusic.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
         RivalRules.Ask ask = r.askToday(today);
-        if (isAsk(ask, held)) {
+        // Food short of a load is a gift to a tribe not yet fed today, so "food first" never asks for sixteen berries.
+        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < RivalRules.handLoad(ask);
+        if (isAsk(ask, held) && !firstFood) {
             // The chief's own load counts at once: the route is as quick as gathering six loads.
             int load = RivalRules.handLoad(ask), have = askCount(p, ask);
             if (have < load) {
@@ -997,7 +1017,10 @@ public final class Rivals {
         int delta = warm ? Outfits.warmth(server, before.tribe(), o.meterDelta()) : o.meterDelta();
         if (delta != 0) Relations.change(server, Side.tribe(before.tribe()), Side.tribe(before.id()), delta);
         if (deliberate) Alliances.ripple(server, before, o.meterDelta());
-        if (!o.won()) return;
+        if (!o.won()) {
+            if (delta > 0) befriendIfReady(server, before.id());
+            return;
+        }
         Alliances.onWin(server, o.rival());
         Optional<Tribe> tribe = TribeSavedData.get(server).get(before.tribe());
         if (tribe.isEmpty()) return;

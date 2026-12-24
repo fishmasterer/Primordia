@@ -48,12 +48,30 @@ public final class RivalGameTests {
         Tribe big = tribe(helper, 3);
         List<RivalTribe> all = Rivals.appear(server, big);
         helper.assertTrue(all.size() == 5 && all.get(0).members() == 6 && !all.get(0).placed(), "five rivals at founding, the first of 6, camps not built yet");
-        helper.assertTrue(all.get(2).size() == 10 && all.get(4).size() == 12, "the last of 12");
+        helper.assertTrue(all.get(2).size() == 8 && all.get(4).size() == 12, "the last of 12");
         helper.assertTrue(Rivals.appear(server, big).size() == 5, "no extra rivals on a second check");
         double d = Math.hypot(all.get(1).camp().x() - big.totem().x(), all.get(1).camp().z() - big.totem().z());
         helper.assertTrue(d >= 150 && d <= 400, "camp 150 to 400 blocks away, was " + d);
         helper.assertTrue(Rivals.board(server, big.id()).total() == 5 && Rivals.board(server, big.id()).needed() == 5
                 && Rivals.board(server, big.id()).won() == 0, "board 0 of 5 needed, 5 nearby");
+        helper.succeed();
+    }
+
+    /** Three good performances don't win a rival that isn't friendly yet; a gift that makes it friendly does. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void aRivalJoinsOnceItIsFriendly(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0);
+        RivalSavedData.get(server).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(), r.camp(),
+                r.members(), r.size(), r.food(), true, 0, 0, null, null, new RivalTribe.Trials(3, -1), null));
+        var mine = dev.primordia.core.faction.Side.tribe(r.tribe());
+        var theirs = dev.primordia.core.faction.Side.tribe(r.id());
+        dev.primordia.neoforge.faction.Relations.change(server, mine, theirs, 2 - Rivals.meter(server, r));
+        Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4);
+        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().won(), "Still wary at " + Rivals.meter(server, r));
+        Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4);
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().wonBy().filter(RivalTribe.Route.TRIALS::equals).isPresent(),
+                "Friendly, it joins by music");
         helper.succeed();
     }
 
@@ -300,6 +318,13 @@ public final class RivalGameTests {
         // The one in the inventory is a copy: adding a stack to an inventory empties the stack handed over.
         var drum = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.HIDE_DRUM.get());
         p.getInventory().add(drum.copy());
+        // A wary tribe wants food first; being turned away costs nothing.
+        var before = RivalSavedData.get(server).get(r.id()).orElseThrow();
+        helper.assertTrue(Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum), "The drum is taken as an offer to play");
+        helper.assertTrue(!dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()) && RivalSavedData.get(server).get(r.id()).orElseThrow().equals(before),
+                "Unfed, it turns away and nothing is lost");
+        Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES));
+        helper.assertTrue(Rivals.giftsLeft(server, r) == dev.primordia.core.tribe.RivalRules.GIFTS_PER_DAY - 1, "It takes a berry");
         helper.assertTrue(Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum), "The drum is taken as an offer to play");
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "but a big tribe wants the flute and horn too");
         p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.REED_FLUTE.get()));

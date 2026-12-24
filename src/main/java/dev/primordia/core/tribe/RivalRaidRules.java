@@ -6,13 +6,22 @@ import java.util.function.ToIntFunction;
 
 /**
  * Night raids on a tribe by its hostile rivals (Tribe stage spec, "Tribe raids"), on the pattern of the 0.11.0 Nest
- * raids ({@code core.nest.RaidRules}): a 10% chance a night, never two nights running, only with the chief online and
+ * raids ({@code core.nest.RaidRules}): a 35% chance a night, never two nights running, only with the chief online and
  * near the Totem. Raiders that reach the Totem take 15% of the food and leave (invented, test at checkpoint).
  */
 public final class RivalRaidRules {
     private RivalRaidRules() {}
 
-    public static final double NIGHTLY_CHANCE = 0.10;
+    /** With one hostile rival and no raid two nights running, about one raid every four nights. */
+    public static final double NIGHTLY_CHANCE = 0.35;
+    /** A raid brings one more raider for each teammate at home with the chief, up to this many. */
+    public static final int TEAM_RAIDERS_MAX = 3;
+
+    /** Extra raiders for a team of {@code playersHome} at the Totem, the chief counted. */
+    public static int teamRaiders(int playersHome) {
+        return Math.max(0, Math.min(TEAM_RAIDERS_MAX, playersHome - 1));
+    }
+
     /** The chief must be this close to the Totem for a raid to roll, and to keep it going. */
     public static final double CHIEF_RANGE = 128;
     /** Warning before raiders arrive (60 s once a Watch Post exists). */

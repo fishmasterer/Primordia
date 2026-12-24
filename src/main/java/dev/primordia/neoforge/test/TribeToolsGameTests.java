@@ -139,15 +139,15 @@ public final class TribeToolsGameTests {
         helper.succeed();
     }
 
-    /** Members' weapons fell a rival's Totem in a raid, the axe in half the blows of a club; bare jaws do nothing. */
+    /** Members' weapons fell a rival's Totem in a raid, the club in half the blows of an axe; bare jaws do nothing. */
     @GameTest(template = "floor", batch = "tribe_tools")
-    public static void axeFellsATotemFaster(GameTestHelper helper) {
+    public static void clubFellsATotemFaster(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         var level = helper.getLevel();
         List<CreatureEntity> kin = new java.util.ArrayList<>();
         Tribe t = tribe(helper, kin);
         int[] blows = new int[2];
-        Weapon[] tried = {Weapon.CLUB, Weapon.AXE};
+        Weapon[] tried = {Weapon.AXE, Weapon.CLUB};
         for (int i = 0; i < 2; i++) {
             BlockPos camp = new BlockPos(4, 1, 1 + 3 * i), abs = helper.absolutePos(camp);
             RivalTribe r = RivalTribe.appear(UUID.randomUUID(), t.id(), i, "Rival " + i, i, UUID.randomUUID(), Diet.OMNIVORE, 0,
@@ -169,8 +169,8 @@ public final class TribeToolsGameTests {
             helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().totemStanding(), "and the rival knows it");
         }
         RivalSavedData.get(server).forgetTribe(t.id());
-        helper.assertTrue(blows[0] == TribeCombatRules.blowsToFell(Optional.of(Weapon.CLUB)) && blows[1] * 2 == blows[0],
-                "club " + blows[0] + " blows, axe " + blows[1]);
+        helper.assertTrue(blows[0] == TribeCombatRules.blowsToFell(Optional.of(Weapon.AXE)) && blows[1] * 2 == blows[0],
+                "axe " + blows[0] + " blows, club " + blows[1]);
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
     }

@@ -122,8 +122,8 @@ public final class TribeTests {
         var W = dev.primordia.core.tribe.Weapon.class;
         dev.primordia.core.tribe.Weapon club = dev.primordia.core.tribe.Weapon.CLUB, axe = dev.primordia.core.tribe.Weapon.AXE,
                 spear = dev.primordia.core.tribe.Weapon.SPEAR;
-        check("tools: the club hits hardest up close, the axe least, the spear in between and the only one thrown",
-                club.attack > spear.attack && spear.attack > axe.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
+        check("tools: the axe hits hardest up close, the club least, the spear in between and the only one thrown",
+                axe.attack > spear.attack && spear.attack > club.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
         check("tools: the spear keeps the Watch Post spear's attack, so an old tribe hits as hard as before",
                 spear.attack == dev.primordia.core.tribe.TribeCombatRules.SPEAR_ATTACK);
         check("tools: each weapon has its own rack, and back", java.util.Arrays.stream(W.getEnumConstants())
@@ -133,8 +133,8 @@ public final class TribeTests {
         check("tools: a weapon shows as its own item, never the hunter's job spear", spear.tool().equals("tribe_war_spear")
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_spear").isEmpty()
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_axe").orElseThrow() == axe && dev.primordia.core.tribe.Weapon.ofTool("tribe_shield").isEmpty());
-        check("tools: the axe fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe)) * 2
-                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club))
+        check("tools: the club fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club)) * 2
+                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe))
                 && dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.empty()) == 0);
         check("tools: a spear is thrown only between 3.5 and 10 blocks",
                 dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(spear), 6)
