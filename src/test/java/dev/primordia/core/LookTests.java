@@ -50,6 +50,7 @@ final class LookTests {
         redesignedBodies();
         LocomotionTests.run();
         headParts();
+        firstPerson();
         quirks();
         sculptedParts();
         vertebraeShapeTheKit();
@@ -449,6 +450,46 @@ final class LookTests {
         boolean helmOnHead = plates.stream().anyMatch(pl -> pl.slot() == dev.primordia.core.anim.BodyMesher.ArmourSlot.HEAD
                 && pl.box().center().distanceTo(mesh.head().o()) < 1e-6);
         check("the helmet is on the drawn head", helmOnHead);
+    }
+
+    /** First person: every arm and mouth with art shows in the view, off the crosshair at rest, and strikes. */
+    static void firstPerson() {
+        try {
+            for (PartSlot slot : List.of(PartSlot.ARM, PartSlot.MOUTH)) {
+                List<String> ids = FirstPersonPreview.ids(slot);
+                check("first person: there are " + slot.id() + " parts to show", ids.size() > 5);
+                for (String id : ids) {
+                    var worn = FirstPersonPreview.wear(id, slot, Paint.DEFAULT);
+                    var arm = dev.primordia.core.look.FirstPersonLook.armOf(worn.look(), worn.parts());
+                    check("first person " + id + ": the body shows it", slot.is(PartSlot.ARM) ? worn.part().equals(arm)
+                            : arm == null && worn.part().equals(dev.primordia.core.look.FirstPersonLook.mouthOf(worn.look(), worn.parts())));
+                    List<List<OrientedBox>> frames = new java.util.ArrayList<>();
+                    for (double swing : new double[]{0, 0.35, 1})
+                        frames.add(slot.is(PartSlot.ARM) ? dev.primordia.core.look.FirstPersonLook.arm(worn.look(), worn.part(), swing, 0)
+                                : dev.primordia.core.look.FirstPersonLook.mouth(worn.look(), worn.part(), swing, 0));
+                    boolean whole = true, seen = false, clear = true, moved = false, back = true;
+                    double tan = Math.tan(Math.toRadians(35));
+                    for (var f : frames) for (OrientedBox b : f) whole &= b.skin() != null && b.hx() > 0 && b.hy() > 0 && b.hz() > 0
+                            && Double.isFinite(b.center().length()) && Math.abs(Math.abs(b.ax().dot(b.ay().cross(b.az()))) - 1) < 1e-6;
+                    for (int i = 0; i < frames.get(0).size(); i++) {
+                        Vec3 c = frames.get(0).get(i).center();
+                        double x = c.x() / (-c.z() * tan), y = c.y() / (-c.z() * tan); // -1..1 up the view
+                        if (c.z() < -0.1) {
+                            seen |= Math.abs(x) < 1.7 && Math.abs(y) < 1;
+                            clear &= Math.hypot(x, y) > 0.2;
+                        }
+                        moved |= c.distanceTo(frames.get(1).get(i).center()) > 0.05;
+                        back &= c.distanceTo(frames.get(2).get(i).center()) < 0.02;
+                    }
+                    check("first person " + id + ": whole, textured boxes", whole);
+                    check("first person " + id + ": in view", seen);
+                    check("first person " + id + ": off the crosshair at rest", clear);
+                    check("first person " + id + ": strikes and comes back to rest", moved && back);
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     /** Every head and weapon part builds, poses at rest and mid-attack, is drawn from its art, and animates. */

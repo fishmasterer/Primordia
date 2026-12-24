@@ -1013,7 +1013,7 @@ public final class CreatureLook {
      * (the bone named ik_upper_plus or ik_lower_plus, if the arm has one) ride along it at their own size, placed by
      * how far down the stretched cube they were drawn: muscle, an elbow, fur, a bracer.
      */
-    private void armLimb(List<OrientedBox> out, int[] at, GeoModel.Cube c, GeoModel.Bone plus, Vec3 top, Vec3 bottom, Vec3 lateral, Vec3 radial, double thick) {
+    void armLimb(List<OrientedBox> out, int[] at, GeoModel.Cube c, GeoModel.Bone plus, Vec3 top, Vec3 bottom, Vec3 lateral, Vec3 radial, double thick) {
         Vec3 d = top.sub(bottom);
         double len = d.length();
         if (len < 1e-6) return;
@@ -1174,6 +1174,10 @@ public final class CreatureLook {
      * convention of {@link PartAnim}), added to the bone's rest rotation and applied about its pivot, children
      * carried by their parents. Only cubes under the bone named eye take the expression frame shift (du, dv).
      */
+    void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv) {
+        pose(out, art, socket, pose, du, dv, b -> true);
+    }
+
     private void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv,
                       java.util.function.Predicate<GeoModel.Bone> which) {
         pose(out, art, socket, pose, du, dv, which, ONE);
@@ -1182,8 +1186,8 @@ public final class CreatureLook {
     private static final Vec3 ONE = new Vec3(1, 1, 1);
 
     /** As above, with the model stretched per model axis by {@code k} about the socket (the part's Shape sliders). */
-    private void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv,
-                      java.util.function.Predicate<GeoModel.Bone> which, Vec3 st) {
+    void pose(List<OrientedBox> out, PartArt art, Frame socket, Map<String, Vec3> pose, double du, double dv,
+              java.util.function.Predicate<GeoModel.Bone> which, Vec3 st) {
         int[] at = sheetOrWarn(this, art.partId());
         if (at == null) return;
         GeoModel geo = art.geo();
