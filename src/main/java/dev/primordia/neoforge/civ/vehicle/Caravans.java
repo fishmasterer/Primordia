@@ -40,9 +40,9 @@ public final class Caravans {
         return v.getPersistentData().hasUUID(ROUTE) ? Optional.of(v.getPersistentData().getUUID(ROUTE)) : Optional.empty();
     }
 
-    /** Whether a vehicle can carry a route at all: your town's, with a hold. */
+    /** Whether a vehicle can carry a route at all: your town's, with a hold, and not in the air. */
     public static boolean hauler(VehicleEntity v, UUID town) {
-        return town.equals(v.town()) && extra(v) > 0;
+        return town.equals(v.town()) && extra(v) > 0 && !v.aloft();
     }
 
     /**

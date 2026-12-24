@@ -60,6 +60,8 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
     public static final ModConfigSpec.BooleanValue SHARED_SHELF;
+    /** Whether towns may build what flies. */
+    public static final ModConfigSpec.BooleanValue CIV_AIR;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
@@ -201,6 +203,10 @@ public final class PrimordiaConfig {
                 "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
         SHARED_SHELF = b.comment("The journal's Catalogue has a shared shelf: creature, vehicle and ship designs players chose to share, for others to copy.",
                 "Off: nothing can be shared and the shelf is not shown. What is on it is kept.").define("sharedShelf", true);
+        b.push("civ");
+        CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
+                "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);
+        b.pop();
         SPEC = b.build();
     }
 

@@ -596,8 +596,7 @@ public final class Towns {
         parts.add(stat("complexity", spire.atlas() == 0 ? "Spire" : "Spire " + spire.banners() + "/" + spire.need(), "Unity Spire|" + Spire.line(server, town)
                 + "|Every city on your Atlas that you win hangs a banner there."));
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
-        int held = 0;
-        for (UUID id : rivals.citiesOf(town.id())) if (rivals.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)) held++;
+        int held = rivals.held(town.id());
         if (held > 0) parts.add(stat("role_guard", "Holds " + held, "Held cities|Your town holds " + held + " cit" + (held == 1 ? "y" : "ies")
                 + ", each with a governor.|Set a governor's focus at its Hall."));
         String raid = dev.primordia.neoforge.civ.war.TownRaids.line(server, town);

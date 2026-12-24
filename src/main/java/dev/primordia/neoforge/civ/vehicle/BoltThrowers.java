@@ -80,7 +80,7 @@ public final class BoltThrowers {
     private static Optional<LivingEntity> target(ServerLevel level, VehicleEntity v, LivingEntity by, Vec3 from) {
         double r = SiegeHooks.BOLT_RANGE;
         Vec3 look = by.getLookAngle(), eye = by.getEyePosition();
-        return level.getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(r, 24, r), e -> {
+        return level.getEntitiesOfClass(LivingEntity.class, v.getBoundingBox().inflate(r, 48, r), e -> {
             if (e == v || !Sieges.boltFoe(level, v.town(), by, e)) return false;
             Vec3 at = e.getBoundingBox().getCenter(), d = at.subtract(eye);
             double dx = e.getX() - v.getX(), dz = e.getZ() - v.getZ();
