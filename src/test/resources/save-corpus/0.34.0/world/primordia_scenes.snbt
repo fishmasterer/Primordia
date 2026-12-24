@@ -1,0 +1,11 @@
+{
+    DataVersion: 1,
+    Stands: [
+        {
+            At: "minecraft:overworld 10 64 -20",
+            Scene: "primordia:ring_game",
+            Time: "dusk",
+            Town: "398b3862-e98a-46e6-884f-b5a120031ec7"
+        }
+    ]
+}
