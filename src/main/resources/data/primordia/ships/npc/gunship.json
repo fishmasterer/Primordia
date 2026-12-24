@@ -1,7 +1,7 @@
 {
   "kind": "gunship",
-  "hull": 400,
-  "shield": 220,
+  "hull": 500,
+  "shield": 275,
   "speed": 0.7,
   "weapon": { "damage": 8,
     "every": 120,

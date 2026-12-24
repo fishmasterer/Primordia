@@ -224,6 +224,35 @@ public final class ShipToolsGameTests {
         helper.succeed();
     }
 
+    /** Two of one gun fire as one: twice the damage for twice the energy. */
+    @GameTest(template = "floor", batch = "ship_tools_weapons", timeoutTicks = 100, skyAccess = true)
+    public static void aPairOfGunsHitsTwiceAsHard(GameTestHelper helper) {
+        ShipLayout one = fitted(dart(), "longthorn_cannon_1"), two = fitted(one, "longthorn_cannon_1");
+        float[] lost = new float[2];
+        int[] paid = new int[2];
+        for (int i = 0; i < 2; i++) {
+            Rig r = new Rig(helper, i == 0 ? one : two);
+            try {
+                Mob ravager = r.spawn(EntityType.RAVAGER, 1, 2, 1);
+                int before = ShipTools.energy(r.ship);
+                r.look(r.p, ravager);
+                r.tap(r.p, ShipPart.PULSE_CANNON, true);
+                lost[i] = ravager.getMaxHealth() - ravager.getHealth();
+                paid[i] = before - ShipTools.energy(r.ship);
+                ravager.discard();
+            } finally {
+                r.cleanUp();
+            }
+        }
+        helper.assertTrue(lost[0] > 0 && Math.abs(lost[1] - 2 * lost[0]) < 0.01, "Twice the damage: " + lost[0] + ", " + lost[1]);
+        helper.assertTrue(paid[0] > 0 && paid[1] == 2 * paid[0], "For twice the energy: " + paid[0] + ", " + paid[1]);
+        helper.succeed();
+    }
+
+    private static ShipLayout fitted(ShipLayout l, String id) {
+        return l.place(dev.primordia.core.voyage.ship.Snap.best(l, id).orElseThrow());
+    }
+
     /** A ship with a turret on its top, where nothing stands over it. */
     static ShipLayout withTurret(ShipLayout d) {
         java.util.List<ShipLayout.Placed> at = new java.util.ArrayList<>(dev.primordia.core.voyage.ship.Snap.points(d, "turret", 0, false));
@@ -583,6 +612,13 @@ public final class ShipToolsGameTests {
             Diplomacy.forTestsRivalSince(server, a.id(), b.id(), WorldClock.day(server) - 1);
             helper.assertTrue(TownWars.declareTribute(r.p, b.id()), "War");
             for (LivingEntity e : List.of(q, theirs, wolf)) helper.assertTrue(ShipTools.mayHurt(r.p, r.ship, e), "At war, " + e.getType());
+            var shot = new dev.primordia.neoforge.voyage.ShipShot(r.p.damageSources().playerAttack(r.p), ShipPart.PULSE_CANNON);
+            theirs.invulnerableTime = 0;
+            theirs.hurt(shot, 4);
+            float lost = hull - theirs.getHealth(), want = (float) (4 * dev.primordia.core.voyage.ship.Combat.BETWEEN_PLAYERS * dev.primordia.core.voyage.ship.Combat.Kind.BALLISTIC.vsHull);
+            helper.assertTrue(Math.abs(lost - want) < 0.01, "Players' ships hurt each other less: " + lost + " for " + want);
+            theirs.setHealth(hull);
+            theirs.invulnerableTime = 0;
             r.look(r.p, theirs);
             r.tap(r.p, ShipPart.PULSE_CANNON, true);
             helper.assertTrue(theirs.getHealth() < hull, "The pulse hits their ship");

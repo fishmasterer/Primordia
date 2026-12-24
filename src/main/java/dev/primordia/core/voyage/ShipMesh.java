@@ -246,8 +246,49 @@ public final class ShipMesh {
     /** One box of a module as it stands on its ship: which it is on the skin, and its corners in pixels from the grid's corner. */
     private record Shown(Placed of, int at, Mat mat, boolean stays, boolean ramp, float[] box) {}
 
-    /** The boxes a module shows with what is beside it on its ship. */
+    /** What sits on a ship's hull and has no inside: it rests on what it is fitted to, however high that fills its own cell. */
+    private static final java.util.Set<ModuleKind> RESTS = java.util.EnumSet.of(ModuleKind.HARDPOINT, ModuleKind.SHIELD, ModuleKind.FITTING);
+
+    /**
+     * How far a module is drawn from its cell, in pixels: few parts fill theirs, so a gun, a shield or a small fitting that is
+     * joined to one other part moves in against it, down onto a low roof or in against a flank. Nothing for any other.
+     */
+    static float[] rest(ShipLayout l, Placed p) {
+        float[] none = new float[3];
+        if (l.vehicle() || p.variant().filter(v -> RESTS.contains(v.kind())).isEmpty()) return none;
+        List<ShipLayout.Touch> on = l.touching(p).stream().filter(t -> t.joined(p)).toList();
+        if (on.isEmpty() || on.stream().anyMatch(t -> t.side() != on.get(0).side() || !t.other().equals(on.get(0).other()))) return none;
+        Side s = on.get(0).side();
+        int along = s.x != 0 ? 0 : s.y != 0 ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
+        boolean up = s.x + s.y + s.z > 0;
+        float widest = 0, by = 0;
+        for (Shown f : unmoved(l, p)) for (Shown t : unmoved(l, on.get(0).other())) {
+            if (!f.stays() || !t.stays() || t.ramp()) continue;
+            float[] x = f.box(), y = t.box();
+            float wide = Math.min(x[a + 3], y[a + 3]) - Math.max(x[a], y[a]), high = Math.min(x[b + 3], y[b + 3]) - Math.max(x[b], y[b]);
+            float gap = up ? y[along] - x[along + 3] : x[along] - y[along + 3];
+            if (wide < 2 || high < 2 || gap < -TOUCH) continue;
+            // The nearest large faces, not a far floor that something stands in front of.
+            float worth = wide * high / (1 + gap * gap / 16);
+            if (worth <= widest) continue;
+            widest = worth;
+            by = gap;
+        }
+        if (by > 0) none[along] = up ? by : -by;
+        return none;
+    }
+
+    /** The boxes a module shows with what is beside it on its ship, where they are drawn. */
     private static List<Shown> shown(ShipLayout l, Placed p) {
+        float[] by = rest(l, p);
+        List<Shown> all = unmoved(l, p);
+        if (by[0] == 0 && by[1] == 0 && by[2] == 0) return all;
+        return all.stream().map(b -> new Shown(b.of(), b.at(), b.mat(), b.stays(), b.ramp(), new float[]{b.box()[0] + by[0], b.box()[1] + by[1], b.box()[2] + by[2],
+                b.box()[3] + by[0], b.box()[4] + by[1], b.box()[5] + by[2]})).toList();
+    }
+
+    /** The same as they stand in its own cell. */
+    private static List<Shown> unmoved(ShipLayout l, Placed p) {
         ModuleVariant v = p.variant().orElse(null);
         if (v == null) return List.of();
         Map<Side, Optional<ModuleKind>> beside = new java.util.EnumMap<>(Side.class);
@@ -301,10 +342,12 @@ public final class ShipMesh {
         for (Shown b : all) if (b.stays() && b.mat() != Mat.GLASS) walls.add(b.box());
         for (Box b : necks) walls.add(new float[]{b.x0(), b.y0(), b.z0(), b.x1(), b.y1(), b.z1()});
         List<Face> faces = new ArrayList<>();
+        Map<Placed, float[]> rests = new java.util.HashMap<>();
         for (Shown b : all) for (Face f : skin.box(b.of().id(), b.at())) {
             Face at = placed(f, b.of());
             ShipPart tool = f.box().moves() == Moves.GUN ? b.of().variant().filter(ModuleVariant::fired).map(v -> v.gun().tool()).orElse(null) : null;
             if (tool != null) at = fires(at, tool, b.of());
+            at = moved(at, rests.computeIfAbsent(b.of(), p -> rest(l, p)));
             if (!b.stays() || !covered(at, walls)) faces.add(at);
         }
         for (Box b : necks) for (Face f : neck(b, skin.neck(b.mat()))) if (!covered(f, walls)) faces.add(f);
@@ -430,6 +473,12 @@ public final class ShipMesh {
         return false;
     }
 
+    /** Whether two placed modules touch with nothing between them. */
+    public static boolean rests(ShipLayout l, Placed p, Placed q) {
+        List<float[]> of = solid(l, q);
+        return solid(l, p).stream().anyMatch(f -> of.stream().anyMatch(t -> touches(f, t)));
+    }
+
     private static boolean touches(float[] f, float[] t) {
         for (int k = 0; k < 3; k++) if (f[k] > t[k + 3] + TOUCH || t[k] > f[k + 3] + TOUCH) return false;
         return true;
@@ -528,12 +577,15 @@ public final class ShipMesh {
 
     private static List<Face> moved(List<Face> faces, float[] by) {
         List<Face> out = new ArrayList<>(faces.size());
-        for (Face f : faces) {
-            float[][] c = new float[4][];
-            for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
-            out.add(new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.moved(by)).toList()));
-        }
+        for (Face f : faces) out.add(moved(f, by));
         return List.copyOf(out);
+    }
+
+    private static Face moved(Face f, float[] by) {
+        if (by[0] == 0 && by[1] == 0 && by[2] == 0) return f;
+        float[][] c = new float[4][];
+        for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
+        return new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.moved(by)).toList());
     }
 
     /**
@@ -545,10 +597,10 @@ public final class ShipMesh {
         left.remove(ShipPart.WARD_SHIELD);
         Map<Placed, List<ShipPart>> out = new LinkedHashMap<>();
         // A weapon that is a module is where that module is.
-        for (ShipPart t : List.copyOf(left)) l.gun(t).ifPresent(p -> {
+        for (ShipPart t : List.copyOf(left)) for (Placed p : l.guns(t)) {
             out.put(p, List.of(t));
             left.remove(t);
-        });
+        }
         List<Placed> guns = new ArrayList<>(l.of(ModuleKind.HARDPOINT).stream().filter(p -> !ShipMesh.turret(p) && !built(p)).toList()), mounts = new ArrayList<>(l.of(ModuleKind.TOOL_MOUNT));
         // The World breaker takes a hardpoint before any gun does: it fires from nothing else.
         if (!guns.isEmpty() && left.remove(ShipPart.WORLD_BREAKER)) out.put(guns.remove(0), List.of(ShipPart.WORLD_BREAKER));
@@ -577,22 +629,36 @@ public final class ShipMesh {
         return mounted(l).entrySet().stream().anyMatch(e -> e.getValue().contains(tool) && e.getKey().variant().filter(v -> v.kind() == ModuleKind.HARDPOINT).isPresent());
     }
 
-    /** Where a tool works from, in blocks of rig space: the front of its hardpoint, or under its mount. */
+    /** Where a tool works from, in blocks of rig space: the front of its hardpoint, or under its mount. The first gun's, of a pair. */
     public static double[] muzzle(ShipLayout l, ShipPart tool) {
+        return muzzles(l, tool).get(0);
+    }
+
+    /** Everywhere a tool works from: one place, or two for a pair of guns. */
+    public static List<double[]> muzzles(ShipLayout l, ShipPart tool) {
+        List<double[]> out = new ArrayList<>();
         float[] o = model(l).origin();
         for (Map.Entry<Placed, List<ShipPart>> e : mounted(l).entrySet()) {
             if (!e.getValue().contains(tool)) continue;
             boolean gun = e.getKey().variant().map(v -> v.kind() == ModuleKind.HARDPOINT).orElse(false);
-            float[] s = in(e.getKey(), 8, gun ? 7 : 2, gun ? 15 : 8);
-            return new double[]{(s[0] + o[0]) / 16.0, (s[1] + o[1]) / 16.0, (s[2] + o[2]) / 16.0};
+            float[] s = in(e.getKey(), 8, gun ? 7 : 2, gun ? 15 : 8), by = rest(l, e.getKey());
+            out.add(new double[]{(s[0] + by[0] + o[0]) / 16.0, (s[1] + by[1] + o[1]) / 16.0, (s[2] + by[2] + o[2]) / 16.0});
         }
-        return new double[]{0, 0.6, 0};
+        if (out.isEmpty()) out.add(new double[]{0, 0.6, 0});
+        return out;
     }
 
     /** The middle of a module's cell on a ship (of the one its work is done in, {@link Placed#heart}), in blocks from its foot, whether the ship has the module or not. */
     public static double[] middle(ShipLayout l, Placed p) {
         float[] o = model(l).origin(), s = in(p.heart(), 8, 8, 8);
         return new double[]{(s[0] + o[0]) / 16.0, (s[1] + o[1]) / 16.0, (s[2] + o[2]) / 16.0};
+    }
+
+    /** The middle of a gun or a shield where it is drawn, against what it is fitted to ({@link #rest}). */
+    public static double[] seated(ShipLayout l, Placed p) {
+        double[] m = middle(l, p);
+        float[] by = rest(l, p);
+        return new double[]{m[0] + by[0] / 16.0, m[1] + by[1] / 16.0, m[2] + by[2] / 16.0};
     }
 
     /** Where a ship's docking collar opens, in blocks from its foot: the middle of that face, and then a point a cell farther out. Empty without one. */

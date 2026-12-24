@@ -103,6 +103,9 @@ public final class Combat {
         return new Hit(pool, (float) (amount * through * k.vsHull), true);
     }
 
+    /** What a player's ship weapon does to another player's ship, as a share: players' ships have far less hull than what else they fight, and a pair would end it before a shield could be of use. */
+    public static final float BETWEEN_PLAYERS = 0.75f;
+
     // ---- missiles ---------------------------------------------------------------------------------------------
 
     /** Ticks a target must stay near the crosshair before a missile locks and goes. */
@@ -130,6 +133,8 @@ public final class Combat {
     public static final int HURT_TICKS = 10;
     /** The farthest any gun reaches. Ships are seen well past it, so nobody is shot by what their game doesn't show. */
     public static final double FARTHEST = 64;
+    /** The most guns of one kind a ship fires together: a pair, both the same module. Each does its whole damage and costs its whole energy. */
+    public static final int MOST_ALIKE = 2;
     /** The most turrets a ship has, of all makes together. */
     public static final int MOST_TURRETS = 4;
     /** How far below its own deck a top-mounted turret can point: about 15 degrees. */
@@ -192,6 +197,11 @@ public final class Combat {
         if (k == Kind.EM) return 1;
         if (hull <= 0 || maxHull <= 0) return 0;
         return Math.min(0.5, 0.1 + 2.0 * hull / maxHull);
+    }
+
+    /** The pips an EM hit takes: one for each gun that fired, which is what its hit counts. */
+    public static int pips(float amount) {
+        return Math.max(1, Math.min(MOST_ALIKE, Math.round(amount)));
     }
 
     /** The pips a system runs on while some are knocked out: never under nothing. */

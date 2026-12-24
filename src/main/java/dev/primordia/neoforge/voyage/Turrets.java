@@ -47,7 +47,7 @@ public final class Turrets {
         List<Mount> out = new ArrayList<>();
         for (ShipLayout.Placed p : l.of(dev.primordia.core.voyage.ship.ModuleKind.HARDPOINT)) {
             if (!ShipMesh.turret(p)) continue;
-            double[] m = ShipMesh.middle(l, p);
+            double[] m = ShipMesh.seated(l, p);
             out.add(new Mount(ship.position().add(new Vec3(m[0], m[1] + 0.3, m[2]).yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)), Combat.turretGun(p.variant().orElseThrow())));
         }
         return out;

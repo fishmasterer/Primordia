@@ -493,18 +493,21 @@ public final class ShipyardTests {
 
     /**
      * A ship laid out cell for cell as one from another game, to see that its parts have counterparts that join the same way: fifty-odd
-     * parts over five cells by five by eight, with a wing on either flank, a gun over one and under the other and a missile on its back. (It had
-     * two of each gun: a ship here has one of a kind.)
+     * parts over five cells by five by eight, with a wing on either flank, a gun over and under each and a missile on its back. The guns
+     * are pairs.
      */
     static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_quarters=213;works_workshop=214;cabin=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
             + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;pearl_engine_13=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
             + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,1232,3232,232;iron_spine_2=124,324;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
-            + "farlight_lance_3=0044;hammerfall_cannon_1=424;longwing_launcher_3=242";
+            + "farlight_lance_3=0044,404;hammerfall_cannon_1=0244,424;longwing_launcher_3=242";
 
     static void copied() {
         ShipLayout l = ShipLayout.decode(COPIED).orElseThrow();
         List<FlightCheck.Issue> wrong = FlightCheck.of(l, ALL).stream().filter(i -> i.error() && i.code() != Code.LOCKED).toList();
-        check("a ship laid out as another game's flies: " + wrong, wrong.isEmpty() && l.shipClass() == ShipClass.B && l.modules().size() == 50);
+        check("a ship laid out as another game's flies: " + wrong, wrong.isEmpty() && l.shipClass() == ShipClass.B && l.modules().size() == 52 && l.paired());
+        // Nothing on the hull hangs over it on a post: every gun and shield lies right against what it is fitted to.
+        for (Placed p : l.modules()) if (Set.of(ModuleKind.HARDPOINT, ModuleKind.SHIELD).contains(p.variant().orElseThrow().kind()))
+            check("the " + p.variant().orElseThrow().name() + " sits on the hull", l.touching(p).stream().filter(t -> t.joined(p)).anyMatch(t -> ShipMesh.rests(l, p, t.other())));
     }
 
     static void classes() {
@@ -1178,8 +1181,18 @@ public final class ShipyardTests {
         check("a tool of the belt's own stays when another module goes", cannon.remove(cannon.of(ModuleKind.HOLD).get(0)).belt().contains(ShipPart.PULSE_CANNON));
         check("a gun isn't short of a find its weapon would need", !codes(FlightCheck.of(attach(bare, "cinder_lance_1"), Set.of("rank3"))).contains(Code.LOCKED));
         ShipLayout big = classC().place(new Placed("longthorn_cannon_1", 1, 1, 6)), two = big.place(new Placed("burr_cannon_2", 3, 1, 6));
-        check("one gun of a kind a ship", codes(FlightCheck.of(two, ALL)).contains(Code.TOO_MANY) && !codes(FlightCheck.of(big, ALL)).contains(Code.TOO_MANY)
+        check("guns of a kind that aren't the same gun are no pair", codes(FlightCheck.of(two, ALL)).contains(Code.TOO_MANY) && !codes(FlightCheck.of(big, ALL)).contains(Code.TOO_MANY)
                 && !codes(FlightCheck.of(big.place(new Placed("wasp_launcher_2", 3, 1, 6)), ALL)).contains(Code.TOO_MANY));
+        ShipLayout pair = big.place(new Placed("longthorn_cannon_1", 3, 1, 6));
+        BeltRules.Tool one = big.tool(ShipPart.PULSE_CANNON), both2 = pair.tool(ShipPart.PULSE_CANNON);
+        check("a pair may be fitted, and no third", !codes(FlightCheck.of(pair, ALL)).contains(Code.TOO_MANY) && codes(FlightCheck.of(attach(pair, "longthorn_cannon_1"), ALL)).contains(Code.TOO_MANY));
+        check("a pair fires as one, with the damage and the energy of both", both2.damage() == 2 * one.damage() && both2.energy() == 2 * one.energy() && both2.cooldown() == one.cooldown()
+                && both2.range() == one.range() && pair.belt().equals(big.belt()) && pair.paired() && !big.paired());
+        List<double[]> mouths = ShipMesh.muzzles(pair, ShipPart.PULSE_CANNON);
+        check("from both barrels", mouths.size() == 2 && Math.abs(mouths.get(0)[0] - mouths.get(1)[0]) > ShipLayout.ACROSS && ShipMesh.muzzles(big, ShipPart.PULSE_CANNON).size() == 1);
+        ShipStats second = ShipStats.of(pair), without = ShipStats.of(big.remove(big.at(3, 1, 6).orElseThrow()));
+        check("and the second weighs and wants power as the first does", second.mass() - without.mass() == v.mass() && second.powerWanted() - without.powerWanted() == v.power());
+        check("an EM pair takes two pips", Combat.pips(1) == 1 && Combat.pips(2) == 2);
         ShipLayout many = classC();
         List<ShipPart> held = many.belt();
         for (String id : List.of("turret", "turret", "longthorn_turret", "cinder_turret_1")) many = attach(many, id);
@@ -1219,6 +1232,13 @@ public final class ShipyardTests {
 
     /** How much more a new belt may do than the best plain one: a fight never ends sooner than four fifths of its time. */
     private static final double BELT_MOST = 1.25;
+    /** And with pairs of its guns: a pair is twice a gun, and no more. */
+    private static final double PAIRS_MOST = 2 * BELT_MOST;
+
+    private static ModuleVariant.Gun pair(ModuleVariant.Gun g) {
+        BeltRules.Tool t = g.numbers();
+        return new ModuleVariant.Gun(g.tool(), new BeltRules.Tool(t.weapon(), t.held(), t.energy() * 2, t.cooldown(), t.range(), t.damage() * 2));
+    }
 
     /**
      * Damage a second of a belt with every weapon fired as soon as it is ready and would hurt, the hardest first, and four of one ballistic turret.
@@ -1257,17 +1277,17 @@ public final class ShipyardTests {
         for (int rank : new int[]{3, 6, 10}) for (ShipClass c : ShipClass.values()) for (boolean shield : new boolean[]{true, false}) {
             List<ModuleVariant.Gun> old = new ArrayList<>();
             for (var e : opens.entrySet()) if (e.getValue() <= rank) old.add(plain(e.getKey()));
-            double was = perSecond(old, usual, shield), is = was;
+            double was = perSecond(old, usual, shield), is = was, two = 0;
             // Its guns share a trigger, so one is held; a launcher and the turrets have their own.
             List<ModuleVariant> open = weapons().stream().filter(v -> v.fired() && rank(v) <= rank && v.shipClass().compareTo(c) <= 0).toList();
             for (ModuleVariant held : open) for (ModuleVariant launcher : open) {
                 if (!held.gun().numbers().held() || launcher.gun().tool() != ShipPart.SEEKER) continue;
                 double then = Math.max(perSecond(List.of(held.gun(), launcher.gun()), usual, shield), perSecond(List.of(held.gun(), launcher.gun()), heavy, shield));
-                if (then > is) {
-                    is = then;
-                }
+                is = Math.max(is, then);
+                two = Math.max(two, perSecond(List.of(pair(held.gun()), pair(launcher.gun())), usual, shield));
             }
             check("the best belt of class " + c + " at rank " + rank + " on a " + (shield ? "shield" : "hull") + " does " + is + ", at most a quarter more than the best plain one's " + was, is <= was * BELT_MOST);
+            check("and with pairs " + two + ", at most twice that", two > is && two <= was * PAIRS_MOST);
         }
         for (ShipClass c : ShipClass.values()) for (ShipPart t : opens.keySet()) {
             List<ModuleVariant> some = weapons().stream().filter(v -> v.fired() && v.shipClass() == c && v.gun().tool() == t && t != ShipPart.SEEKER).toList();

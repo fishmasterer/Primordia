@@ -96,9 +96,13 @@ public final class FlightCheck {
         List<Placed> turrets = l.of(ModuleKind.HARDPOINT).stream().filter(p -> p.variant().orElseThrow().gives().turret() > 0).toList();
         if (turrets.size() > Combat.MOST_TURRETS && out.stream().noneMatch(i -> i.code() == Code.TOO_MANY && i.kind() == ModuleKind.HARDPOINT))
             out.add(new Issue(Code.TOO_MANY, Combat.MOST_TURRETS + " turrets a ship.", ModuleKind.HARDPOINT, turrets.get(Combat.MOST_TURRETS)));
-        Set<ShipPart> guns = new HashSet<>();
-        for (Placed p : l.modules()) p.variant().filter(v -> v.fired() && !guns.add(v.gun().tool())).ifPresent(v ->
-                out.add(new Issue(Code.TOO_MANY, "One " + v.gun().tool().title + " or its like a ship.", v.kind(), p)));
+        // Guns of one kind come alone or as a pair, and a pair is the same gun twice.
+        for (ShipPart t : ShipPart.of(ShipPart.Slot.BELT)) {
+            List<Placed> guns = l.guns(t);
+            if (guns.size() > Combat.MOST_ALIKE) out.add(new Issue(Code.TOO_MANY, "One pair of guns of a kind a ship: " + guns.get(0).variant().orElseThrow().name() + ".", ModuleKind.HARDPOINT, guns.get(Combat.MOST_ALIKE)));
+            else guns.stream().filter(p -> !p.id().equals(guns.get(0).id())).findFirst().ifPresent(p -> out.add(new Issue(Code.TOO_MANY,
+                    "The " + p.variant().orElseThrow().name() + " and the " + guns.get(0).variant().orElseThrow().name() + " don't match.", ModuleKind.HARDPOINT, p)));
+        }
         if (!l.of(ModuleKind.REACTOR).isEmpty()) {
             seen.clear();
             for (Placed p : l.modules()) {

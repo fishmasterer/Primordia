@@ -368,9 +368,26 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return Optional.empty();
     }
 
-    /** A belt tool's numbers on this ship: its gun's own, else the plain tool's. */
+    /** Every module a belt weapon comes with: one gun, or a pair that fires together. Empty for a plain tool of the belt's own. */
+    public List<Placed> guns(ShipPart tool) {
+        return modules.stream().filter(p -> p.variant().map(v -> v.fired() && v.gun().tool() == tool).orElse(false)).toList();
+    }
+
+    /** Whether any of its guns is one of a pair. */
+    public boolean paired() {
+        return belt.stream().anyMatch(t -> guns(t).size() > 1);
+    }
+
+    /**
+     * A belt tool's numbers on this ship: its gun's own, else the plain tool's. A pair of guns ({@link Combat#MOST_ALIKE})
+     * is one shot with the damage and the energy of both.
+     */
     public BeltRules.Tool tool(ShipPart tool) {
-        return gun(tool).flatMap(Placed::variant).map(v -> v.gun().numbers()).orElseGet(() -> BeltRules.tool(tool));
+        List<Placed> guns = guns(tool);
+        if (guns.isEmpty()) return BeltRules.tool(tool);
+        BeltRules.Tool one = guns.get(0).variant().orElseThrow().gun().numbers();
+        int n = Math.min(Combat.MOST_ALIKE, guns.size());
+        return n == 1 ? one : new BeltRules.Tool(one.weapon(), one.held(), one.energy() * n, one.cooldown(), one.range(), one.damage() * n);
     }
 
     /**
