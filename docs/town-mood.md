@@ -25,8 +25,9 @@ on, the mood moves a fifth of the way to it.
 | Anthem | +2 for a town with a tune of its own (`docs/anthem.md`) |
 
 Links carry wealth too: a Market by a House, and a Workshop by a Market, earn 1 wealth a day each; a Temple by a
-Workshop is one unhappy point. Spore's own three are the Works by a House (1 wealth a day), the Playhouse by a House
-(one happy point) and the Works by a Playhouse (one unhappy point). A building that fills its ward links from all four
+Workshop is one unhappy point. Spore's own are the Works by a House (1 wealth a day, and money: `docs/town-income.md`),
+the Playhouse by a House or the Hall (one happy point each), the Works by a Playhouse or a Temple (one unhappy point
+each), and one unhappy point for the Works itself. A building that fills its ward links from all four
 plots. The building ghost shows both before you place it.
 
 ## Playhouse, Works and civic objects
@@ -34,7 +35,7 @@ plots. The building ghost shows both before you place it.
 | Building | Materials | Does |
 | --- | --- | --- |
 | Playhouse | 16 | Entertains 10 citizens |
-| Works | 24 | Jobs for 5 citizens |
+| Works | 24 | Jobs for 5 citizens, and money for each House beside it and for the Hall |
 | Fountain, Statue, Garden (civic objects) | 1 each | Keeps 5 citizens content |
 
 Playhouse, Works, House (30) and Watchtower (40) keep Spore's order of 2, 3, 4 and 5. A civic object's real price is its

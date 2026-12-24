@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -176,7 +178,7 @@ public final class TradeRoutes {
     // ---- delivering -------------------------------------------------------------------------------------------
 
     /** What one delivery did, for messages and tests. */
-    public record Delivered(TradeRoute.Worth worth, int loyaltyGained) {}
+    public record Delivered(TradeRoute.Worth worth, int loyaltyGained, int paid) {}
 
     /**
      * One crate of {@code item} reaches the city for the town, if the route is open and today's deliveries aren't
@@ -212,7 +214,9 @@ public final class TradeRoutes {
         if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
         dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c.get()); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
-        return Optional.of(new Delivered(w, gained));
+        int paid = dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(dev.primordia.core.civ.TownIncome.crate(w));
+        Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
+        return Optional.of(new Delivered(w, gained, paid));
     }
 
     /** The player hands the keeper a crate from their hand. */
@@ -246,7 +250,7 @@ public final class TradeRoutes {
         if (d.worth().full()) why += ", but it has plenty now";
         var s = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id()));
         Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, s.holds() ? "loyalty" : "Trade", d.loyaltyGained(),
-                s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())));
+                s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())), Money.text(d.paid()));
     }
 
     // ---- crews ------------------------------------------------------------------------------------------------

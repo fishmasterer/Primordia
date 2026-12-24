@@ -1893,8 +1893,8 @@ public final class CivTests {
                 && byLevel(l -> TownEffects.raidWarningDusks(one.apply(TownBuilding.WATCHTOWER, l)), 1, 1, 2) && TownEffects.raidWarningDusks(java.util.List.of()) == 0);
         var home = standing(TownBuilding.HOUSE, 1, 1);
         check("a Works beside a House earns more, whichever came first",
-                byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).get(0).wealth(), 1, 1.5, 2)
-                        && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).get(0).wealth(), 1, 1.5, 2));
+                byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).stream().mapToDouble(TownEffects.Link::wealth).sum(), 1, 1.5, 2)
+                        && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).stream().mapToDouble(TownEffects.Link::wealth).sum(), 1, 1.5, 2));
 
         var house = standing(TownBuilding.HOUSE, 0, 2);
         var up = house.refit(java.util.UUID.randomUUID(), "x");

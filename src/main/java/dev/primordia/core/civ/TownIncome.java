@@ -1,0 +1,65 @@
+package dev.primordia.core.civ;
+
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.TradeRoute;
+
+import java.util.List;
+
+/**
+ * The money a town makes by itself, all of it for the town's fund: what its Works earn, what the cities it holds pay, what
+ * cities pay for its crates and what its wellsprings bring. Numbers are {@link IncomeTuning}'s.
+ */
+public final class TownIncome {
+    private TownIncome() {}
+
+    private static int money(double sum) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(sum * CivTuning.now().moneyScale()));
+    }
+
+    /** What a new town's fund holds. */
+    public static int start() {
+        return money(IncomeTuning.now().start());
+    }
+
+    /** The share of a town's Works that its citizens can staff, 0 to 1. */
+    public static double staffed(List<TownBuilding.Placed> placed, int citizens) {
+        int jobs = TownEffects.jobs(placed);
+        return jobs == 0 ? 0 : Math.min(1, Math.max(0, citizens) / (double) jobs);
+    }
+
+    /** What the town's finished Works earn a day, before its mood: for each House beside them and the Hall, as far as there are citizens to work them. */
+    public static int works(List<TownBuilding.Placed> placed, int rings, int citizens) {
+        double links = TownEffects.links(placed, rings).stream().mapToDouble(TownEffects.Link::credits).sum();
+        return money(links * staffed(placed, citizens));
+    }
+
+    /** What the town's mood makes of a day's money: held between a least and a most, so a party in a joyful town isn't both at once. */
+    public static int paid(int sum, double mood) {
+        IncomeTuning t = IncomeTuning.now();
+        return (int) Math.round(sum * Math.max(t.payLeast(), Math.min(t.payMost(), mood)));
+    }
+
+    /** What a held city pays a day, before the town's mood. Its trait and its governor change its wealth, not this. */
+    public static int city(HeldKind kind, int level, long daysHeld, int overCap) {
+        IncomeTuning t = IncomeTuning.now();
+        double n = t.cityLevel() * level * switch (kind) {
+            case PARTNER -> t.partner();
+            case KINDRED -> 0.5;
+            case OCCUPIED -> daysHeld < RivalCityRules.UNREST_DAYS ? 0.5 : 1;
+            default -> 1;
+        };
+        return money(n * Math.max(0, 1 - RivalCityRules.OVER_CAP * Math.max(0, overCap)));
+    }
+
+    /** What a city pays for a crate: more for one it wants, half when it has had plenty of the same. */
+    public static int crate(TradeRoute.Worth w) {
+        IncomeTuning t = IncomeTuning.now();
+        return money((w.wanted() ? t.crateWanted() : t.crate()) * (w.full() ? 0.5 : 1));
+    }
+
+    /** What {@code n} goods brought home from a wellspring bring besides themselves. */
+    public static int goods(int n) {
+        return money(IncomeTuning.now().good() * Math.max(0, n));
+    }
+}

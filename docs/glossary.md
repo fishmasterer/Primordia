@@ -143,7 +143,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
 | Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
 | Playhouse | The town building that entertains citizens | theatre, entertainment building |
-| Works (in a town) | The town building that gives jobs, and wealth beside a House; vehicles come from the Workshop | factory |
+| Works (in a town) | The town building that gives jobs, and earns money and wealth beside a House; vehicles come from the Workshop | factory |
 | Civic object; Fountain, Statue, Garden | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Ask (of a city) | What a rival city's chief, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |

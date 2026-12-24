@@ -24,7 +24,7 @@ public enum TownBuilding {
     /** Spore's entertainment building. */
     PLAYHOUSE("playhouse", "Playhouse", District.TEMPLE, 16, 0, "Entertains 10 citizens. Best beside a House, never beside a Works"),
     /** Spore's factory. It names a Market district, not a Works one, which would make the Houses that belong beside it unhappy. */
-    WORKS("works", "Works", District.MARKET, 24, 0, "Jobs for 5 citizens, and wealth every day beside a House"),
+    WORKS("works", "Works", District.MARKET, 24, 0, "Jobs for 5 citizens. Earns money every day for each House beside it and for the Hall"),
     FOUNTAIN("fountain", "Fountain", null, 1, 0, "A decoration: keeps 5 citizens content"),
     STATUE("statue", "Statue", null, 1, 0, "A decoration: keeps 5 citizens content"),
     GARDEN("garden", "Garden", null, 1, 0, "A decoration: keeps 5 citizens content"),
