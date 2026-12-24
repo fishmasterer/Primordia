@@ -31,6 +31,16 @@ public final class Breeding {
      * is used up here); false means it wasn't, and normal feeding goes on.
      */
     public static boolean court(CreatureEntity c, ServerPlayer owner, ItemStack food) {
+        String favourite = dev.primordia.neoforge.social.ImpressEncounter.taste(c).food();
+        boolean loved = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(food.getItem()).toString().equals(favourite);
+        return court(c, owner, food, loved ? BreedingRules.Courtship.FAVOURITE : BreedingRules.Courtship.PLAIN);
+    }
+
+    /**
+     * {@link #court(CreatureEntity, ServerPlayer, ItemStack)} with a known treat (Palworld audit, idea 5): the species'
+     * favourite food makes twins likelier and a golden carrot a mutation, when both parents had the same one.
+     */
+    public static boolean court(CreatureEntity c, ServerPlayer owner, ItemStack food, BreedingRules.Courtship with) {
         if (!owner.isShiftKeyDown() || c.isBaby() || c.isDowned()) return false;
         if (c.getAge() > 0) {
             owner.displayClientMessage(Notify.text("breeding.breeding.needs_rest_before_laying", c.getName().getString(), (c.getAge() / 20 + 1)), true);
@@ -39,7 +49,13 @@ public final class Breeding {
         if (!c.canFallInLove()) return true; // already courting
         food.consume(1, owner);
         c.setInLove(owner);
-        owner.displayClientMessage(Notify.text("breeding.breeding.ready_mate_crouch_feed", c.getName().getString()), true);
+        c.courtedWith = with;
+        String said = switch (with) {
+            case FAVOURITE -> "breeding.breeding.ready_mate_favourite";
+            case GOLDEN -> "breeding.breeding.ready_mate_golden";
+            case PLAIN -> "breeding.breeding.ready_mate_crouch_feed";
+        };
+        owner.displayClientMessage(Notify.text(said, c.getName().getString()), true);
         return true;
     }
 
@@ -56,11 +72,12 @@ public final class Breeding {
         List<ItemStack> eggs = new ArrayList<>();
         Genome ga = a.genome().orElse(null), gb = b.genome().orElse(null);
         if (ga == null || gb == null) return eggs;
-        int clutch = BreedingRules.clutch(a.getRandom().nextDouble());
+        BreedingRules.Courtship courted = BreedingRules.Courtship.pair(a.courtedWith, b.courtedWith);
+        int clutch = BreedingRules.clutch(a.getRandom().nextDouble(), courted);
         String parents = a.getName().getString() + " and " + b.getName().getString();
         for (int i = 0; i < clutch; i++) {
             var child = Inheritance.breed(ga, gb, PartDataLoader.INSTANCE,
-                    new java.util.SplittableRandom(a.getRandom().nextLong()));
+                    new java.util.SplittableRandom(a.getRandom().nextLong()), courted.mutationChance());
             ItemStack egg = EggBlockEntity.stackFor(new EggData(child.genome(), parents, child.mutations()));
             eggs.add(egg);
             a.spawnAtLocation(egg.copy());
@@ -76,6 +93,7 @@ public final class Breeding {
         b.setAge(BreedingRules.PARENT_COOLDOWN_TICKS);
         a.resetLove();
         b.resetLove();
+        a.courtedWith = b.courtedWith = BreedingRules.Courtship.PLAIN;
         level.broadcastEntityEvent(a, (byte) 18);
         a.playSound(PrimordiaSounds.EGG_LAY.get(), 1.0f, 1.0f);
         if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {

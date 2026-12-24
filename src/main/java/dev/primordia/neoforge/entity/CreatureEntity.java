@@ -137,6 +137,81 @@ public class CreatureEntity extends TamableAnimal {
             return isAlive() && !isDowned() && p.level() == level() && p.distanceToSqr(CreatureEntity.this) < 64;
         }
     };
+    /**
+     * Saddlebags (Palworld audit, idea 4): a chest it wears, shown beside its pouch. Always 18 slots so the screen is two
+     * full rows; only the first {@link #bagSlots()} take items.
+     */
+    public final net.minecraft.world.SimpleContainer bags = new net.minecraft.world.SimpleContainer(18) {
+        @Override
+        public boolean stillValid(Player p) {
+            return isAlive() && !isDowned() && p.level() == level() && p.distanceToSqr(CreatureEntity.this) < 64;
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, net.minecraft.world.item.ItemStack stack) {
+            return slot < bagSlots();
+        }
+    };
+    private boolean wearsBags;
+    /** The in-game day ({@code NestWork.mealDay}) it last moulted by a brush or into a Nest's store (idea 3). Saved. */
+    private long moultedOn = dev.primordia.core.remains.Moulting.NEVER;
+    /** What its owner last courted it with (idea 5). Only for the courtship that follows, so never saved. */
+    public dev.primordia.core.breeding.BreedingRules.Courtship courtedWith = dev.primordia.core.breeding.BreedingRules.Courtship.PLAIN;
+
+    public boolean wearsBags() { return wearsBags; }
+
+    public void setWearsBags(boolean on) { wearsBags = on; }
+
+    public long moultedOn() { return moultedOn; }
+
+    public void setMoultedOn(long day) { moultedOn = day; }
+
+    /** Its pips at Hauler, with a Seasoned one's extra pip. */
+    public int haulerPips() {
+        var r = dev.primordia.neoforge.nest.NestJobs.ratings(genome(), work.days()).get(dev.primordia.core.job.JobCatalogue.HAULER);
+        return r == null ? 0 : r.pips();
+    }
+
+    /** Slots its bags hold now: 0 without bags. */
+    public int bagSlots() {
+        return wearsBags ? dev.primordia.core.companion.Saddlebags.slots(haulerPips()) : 0;
+    }
+
+    /** Whether anything is in its bags. */
+    public boolean bagsHoldItems() {
+        return !bags.isEmpty();
+    }
+
+    /** Puts a stack in its bags, as far as their open slots go. Returns what didn't fit. */
+    public net.minecraft.world.item.ItemStack putInBags(net.minecraft.world.item.ItemStack stack) {
+        int open = bagSlots();
+        for (int i = 0; i < open && !stack.isEmpty(); i++) {
+            var in = bags.getItem(i);
+            if (!in.isEmpty() && net.minecraft.world.item.ItemStack.isSameItemSameComponents(in, stack)) {
+                int move = Math.min(stack.getCount(), in.getMaxStackSize() - in.getCount());
+                if (move > 0) { in.grow(move); stack.shrink(move); }
+            }
+        }
+        for (int i = 0; i < open && !stack.isEmpty(); i++) {
+            if (bags.getItem(i).isEmpty()) {
+                bags.setItem(i, stack.copy());
+                stack.setCount(0);
+            }
+        }
+        if (open > 0) bags.setChanged();
+        return stack;
+    }
+
+    /** Drops what is in its bags where it stands, and the chest too when {@code takeOff}. */
+    public void dropBags(boolean takeOff) {
+        if (level().isClientSide) return;
+        net.minecraft.world.Containers.dropContents(level(), this, bags);
+        if (takeOff && wearsBags) {
+            wearsBags = false;
+            spawnAtLocation(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CHEST));
+        }
+    }
+
     private int downedTicks;
     /** Knocked out by a stunning hit ({@link Stuns}); synced. {@link #isDowned} is true then too. */
     private static final EntityDataAccessor<Boolean> KNOCKED_OUT = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.BOOLEAN);
@@ -413,55 +488,6 @@ public class CreatureEntity extends TamableAnimal {
 
     @Override
     protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) { return roams || super.canAddPassenger(passenger); }
-
-    // ---- riding (second vanilla audit, finding 18) ------------------------------------------------------------------
-
-    /** A ridden creature goes no faster than a fast horse (balance guard), whatever its legs. */
-    public static final double MAX_RIDE_SPEED = 0.3375;
-
-    /** Whether {@code rider} may ride this creature: their own, tamed, up, and at least about as tall and wide as they are. */
-    public boolean mayCarry(Player rider) {
-        return !roams && isTame() && isOwnedBy(rider) && !isDowned() && genome != null && groupOwner().isEmpty()
-                && getBbHeight() >= rider.getBbHeight() * 0.9f && getBbWidth() >= Math.max(0.8f, rider.getBbWidth());
-    }
-
-    /** The owner steers their own creature from its back; a planet giant's riders never steer. */
-    @Override
-    public net.minecraft.world.entity.LivingEntity getControllingPassenger() {
-        if (!roams && isTame() && getFirstPassenger() instanceof Player p && isOwnedBy(p)) return p;
-        return super.getControllingPassenger();
-    }
-
-    @Override
-    protected void tickRidden(Player rider, net.minecraft.world.phys.Vec3 input) {
-        super.tickRidden(rider, input);
-        setRot(rider.getYRot(), rider.getXRot() * 0.5f);
-        yRotO = yBodyRot = yHeadRot = getYRot();
-    }
-
-    @Override
-    protected net.minecraft.world.phys.Vec3 getRiddenInput(Player rider, net.minecraft.world.phys.Vec3 input) {
-        float side = rider.xxa * 0.5f, forward = rider.zza <= 0 ? rider.zza * 0.25f : rider.zza;
-        return new net.minecraft.world.phys.Vec3(side, 0, forward);
-    }
-
-    /** Its own speed, capped at a fast horse's; half that in water unless its body swims. No ridden creature flies. */
-    @Override
-    protected float getRiddenSpeed(Player rider) {
-        double speed = Math.min(getAttributeValue(Attributes.MOVEMENT_SPEED), MAX_RIDE_SPEED);
-        if (isInWater() && !has(Abilities.SWIM)) speed *= 0.5;
-        return (float) speed;
-    }
-
-    /** While ridden it goes where its rider steers, and fights nothing on its own. */
-    @Override
-    protected void customServerAiStep() {
-        super.customServerAiStep();
-        if (getControllingPassenger() instanceof Player) {
-            getNavigation().stop();
-            setTarget(null);
-        }
-    }
 
     @Override
     protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.EntityDimensions size, float scale) {
@@ -1144,7 +1170,13 @@ public class CreatureEntity extends TamableAnimal {
         var reg = registryAccess();
         java.util.List<net.minecraft.world.item.ItemStack> pouchItems = new java.util.ArrayList<>();
         for (int i = 0; i < pouch.getContainerSize(); i++) if (!pouch.getItem(i).isEmpty()) pouchItems.add(pouch.getItem(i).copy());
-        var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems)) : Optional.<CreatureRecord.Bond>empty();
+        Optional<java.util.List<net.minecraft.world.item.ItemStack>> bagItems = Optional.empty();
+        if (wearsBags) {
+            java.util.List<net.minecraft.world.item.ItemStack> in = new java.util.ArrayList<>();
+            for (int i = 0; i < bags.getContainerSize(); i++) if (!bags.getItem(i).isEmpty()) in.add(bags.getItem(i).copy());
+            bagItems = Optional.of(in);
+        }
+        var bondRec = isTame() ? Optional.of(new CreatureRecord.Bond(bond.saveTimes(), bond.wantId(), bond.favourite(), pouchItems, bagItems, moultedOn)) : Optional.<CreatureRecord.Bond>empty();
         var workRec = work.job() == dev.primordia.core.work.Job.NONE && work.carriedCount() == 0 ? Optional.<CreatureRecord.Work>empty()
                 : Optional.of(new CreatureRecord.Work(work.job().id(), work.post(), work.carriedCopy()));
         return new CreatureRecord(
@@ -1207,6 +1239,12 @@ public class CreatureEntity extends TamableAnimal {
             bond.load(b.times(), b.want(), b.favourite());
             pouch.clearContent();
             for (var stack : b.pouch()) pouch.addItem(stack.copy());
+            bags.clearContent();
+            wearsBags = b.bags().isPresent();
+            // Slot by slot rather than addItem, so a creature whose pips dropped keeps what it carried.
+            int slot = 0;
+            for (var stack : b.bags().orElse(java.util.List.of())) if (slot < bags.getContainerSize()) bags.setItem(slot++, stack.copy());
+            moultedOn = b.moultedOn();
             applyBond();
         });
         impressedBy.clear();
@@ -2482,6 +2520,7 @@ public class CreatureEntity extends TamableAnimal {
             if (order == Order.NEST) NestKeeping.leave(this, keptAt);
             work.dropCarried(this);
             Bonds.dropPouch(this);
+            dropBags(true);
             if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
             if (!dead && !isTame()) dev.primordia.neoforge.wild.HerdLives.alphaFell(this, source.getEntity() instanceof LivingEntity k ? k : null);
         }
@@ -2911,6 +2950,9 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public InteractionResult mobInteract(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
+        // A brush, a chest, shears or a golden carrot on your own creature (Palworld audit, ideas 3 to 5).
+        InteractionResult gear = dev.primordia.neoforge.nest.PackGear.use(this, player, hand, stack);
+        if (gear != null) return gear;
         // A Name Tag renames a creature you keep or command. Vanilla's own naming would take anyone's, and would be lost,
         // as the shown name is rebuilt from the creature's own name and species; Handling brings the click here instead.
         if (stack.is(net.minecraft.world.item.Items.NAME_TAG) && stack.has(DataComponents.CUSTOM_NAME)) {
@@ -2926,14 +2968,6 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (roams) return hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp ? dev.primordia.neoforge.voyage.PlanetGiants.use(this, sp, stack) : InteractionResult.PASS;
-        // A saddle in hand: climb on your own creature if it is big enough (second vanilla audit, finding 18).
-        if (stack.is(net.minecraft.world.item.Items.SADDLE) && isTame() && isOwnedBy(player) && !player.isPassenger()) {
-            if (!level().isClientSide && player instanceof ServerPlayer sp) {
-                if (mayCarry(sp)) sp.startRiding(this);
-                else sp.displayClientMessage(Notify.text("entity.creature_entity.too_small_to_ride", getName().getString()), true);
-            }
-            return InteractionResult.sidedSuccess(level().isClientSide);
-        }
         if (!isTame()) remember(); // fed or handled: don't rotate it out from under the player
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {

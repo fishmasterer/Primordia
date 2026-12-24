@@ -125,6 +125,7 @@ public final class Fainting {
         level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + c.getBbHeight() / 2, c.getZ(), 20, 0.4, 0.4, 0.4, 0.03);
         level.playSound(null, c.blockPosition(), SoundEvents.FOX_TELEPORT, SoundSource.NEUTRAL, 0.7f, 0.8f);
         String name = c.getName().getString();
+        PackGear.fainting(c); // its saddlebags drop where it fell
         c.wakeForRecord();
         c.nameIfKept();
         CompoundTag tag = new CompoundTag();

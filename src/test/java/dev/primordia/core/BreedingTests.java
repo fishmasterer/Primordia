@@ -24,6 +24,9 @@ public final class BreedingTests {
         clutchSizes();
         growthAndSize();
         feedingSpeedsGrowth();
+        courtshipFoods();
+        moulting();
+        saddlebags();
         System.out.println("BreedingTests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -114,6 +117,61 @@ public final class BreedingTests {
         check("feeding takes a tenth off", fed == age + BreedingRules.GROWTH_TICKS / 10);
         check("never past adult", BreedingRules.fedAge(-5) == 0);
         check("adults unchanged", BreedingRules.fedAge(100) == 100);
+    }
+
+    /** Palworld audit, idea 5: favourite food raises twins to 25%, a golden carrot each mutation roll to 5%. */
+    static void courtshipFoods() {
+        var fav = BreedingRules.Courtship.FAVOURITE;
+        check("courted: triplets stay 2%", BreedingRules.clutch(0.01, fav) == 3 && BreedingRules.clutch(0.021, fav) == 2);
+        check("courted: twins up to 27% of rolls", BreedingRules.clutch(0.269, fav) == 2 && BreedingRules.clutch(0.27, fav) == 1);
+        check("golden carrot doesn't change twins", BreedingRules.clutch(0.2, BreedingRules.Courtship.GOLDEN) == 1);
+        check("a mixed pair is plain", BreedingRules.Courtship.pair(fav, BreedingRules.Courtship.GOLDEN) == BreedingRules.Courtship.PLAIN
+                && BreedingRules.Courtship.pair(fav, fav) == fav);
+        check("plain mutation chance unchanged", BreedingRules.Courtship.PLAIN.mutationChance() == Inheritance.MUTATION_CHANCE);
+        Genome a = wild(5);
+        int mutated = 0, n = 20000;
+        double chance = BreedingRules.Courtship.GOLDEN.mutationChance();
+        for (int i = 0; i < n; i++) if (!Inheritance.breed(a, a, PARTS, new SplittableRandom(i), chance).mutations().isEmpty()) mutated++;
+        double rate = (double) mutated / n;
+        // 1 - 0.95^3 = 14.3% for at least one mutation.
+        check("golden mutation rate near 14% (" + rate + ")", rate > 0.125 && rate < 0.16);
+        check("same seed, same child at the plain chance", Inheritance.breed(a, wild(7), PARTS, new SplittableRandom(3)).genome()
+                .equals(Inheritance.breed(a, wild(7), PARTS, new SplittableRandom(3), Inheritance.MUTATION_CHANCE).genome()));
+    }
+
+    /** Palworld audit, idea 3: one vanilla item a day from the Remains table, never more. */
+    static void moulting() {
+        Genome a = wild(9);
+        java.util.Set<String> table = new java.util.HashSet<>();
+        for (var p : a.parts()) {
+            var def = PARTS.get(p.partId()).orElseThrow();
+            for (int i = 0; i < 50; i++) for (var d : dev.primordia.core.remains.RemainsRules.drops(def, false, new SplittableRandom(i))) table.add(d.item());
+        }
+        boolean allOne = true, allFromTable = true, always = true;
+        for (int i = 0; i < 500; i++) {
+            var shed = dev.primordia.core.remains.Moulting.shed(a, PARTS, new SplittableRandom(i));
+            if (shed.isEmpty()) { always = false; continue; }
+            allOne &= shed.get().count() == 1;
+            allFromTable &= table.contains(shed.get().item());
+        }
+        check("moult: always sheds something", always);
+        check("moult: exactly one item", allOne);
+        check("moult: only items its Remains give", allFromTable);
+        check("moult: nothing from a body with no known parts", dev.primordia.core.remains.Moulting.shed(a, id -> java.util.Optional.empty(), new SplittableRandom(1)).isEmpty());
+        check("moult: once a day", dev.primordia.core.remains.Moulting.ready(5, 4) && !dev.primordia.core.remains.Moulting.ready(5, 5)
+                && dev.primordia.core.remains.Moulting.ready(5, dev.primordia.core.remains.Moulting.NEVER));
+        check("moult: one a day", dev.primordia.core.remains.Moulting.ITEMS_PER_DAY == 1);
+    }
+
+    /** Palworld audit, idea 4: a donkey's slots, three bags a pack at most. */
+    static void saddlebags() {
+        check("bags: none under two Hauler pips", dev.primordia.core.companion.Saddlebags.slots(1) == 0 && dev.primordia.core.companion.Saddlebags.slots(0) == 0);
+        check("bags: 9 at two pips, 15 at three or four", dev.primordia.core.companion.Saddlebags.slots(2) == 9
+                && dev.primordia.core.companion.Saddlebags.slots(3) == 15 && dev.primordia.core.companion.Saddlebags.slots(4) == 15);
+        check("bags: three worn at most", dev.primordia.core.companion.Saddlebags.mayWear(3, 2) && !dev.primordia.core.companion.Saddlebags.mayWear(3, 3)
+                && !dev.primordia.core.companion.Saddlebags.mayWear(1, 0));
+        check("bags: a pack carries 45 slots at most",
+                dev.primordia.core.companion.Saddlebags.MAX_WORN * dev.primordia.core.companion.Saddlebags.slots(4) == 45);
     }
 
     static void check(String name, boolean ok) {

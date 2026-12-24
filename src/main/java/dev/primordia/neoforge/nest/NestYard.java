@@ -73,6 +73,8 @@ public final class NestYard {
     int watched;
     /** Residents the last meal didn't reach. */
     final Set<UUID> unfed = new HashSet<>();
+    /** Residents that moulted into the store at the last dawn, so a brush gets nothing more from them that day ({@link Moults}). */
+    final Set<UUID> moulted = new HashSet<>();
     /** What came in since the last dawn, and what the last dawn's tally was: item id (or {@link #FOOD}) to count. */
     final Map<String, Integer> brought = new LinkedHashMap<>(), morning = new LinkedHashMap<>();
     /** Straw Beds in the ground when it was last loaded. */
@@ -157,6 +159,9 @@ public final class NestYard {
         ListTag hungry = new ListTag();
         for (UUID id : unfed) hungry.add(NbtUtils.createUUID(id));
         if (!hungry.isEmpty()) t.put("Unfed", hungry);
+        ListTag shed = new ListTag();
+        for (UUID id : moulted) shed.add(NbtUtils.createUUID(id));
+        if (!shed.isEmpty()) t.put("Moulted", shed);
         if (!brought.isEmpty()) t.put("Brought", counts(brought));
         if (!morning.isEmpty()) t.put("Morning", counts(morning));
         if (owed) t.putBoolean("Owed", true);
@@ -200,6 +205,7 @@ public final class NestYard {
         if (t.contains("MealDay")) y.mealDay = t.getLong("MealDay");
         y.watched = t.getInt("Watched");
         for (Tag id : t.getList("Unfed", Tag.TAG_INT_ARRAY)) y.unfed.add(NbtUtils.loadUUID(id));
+        for (Tag id : t.getList("Moulted", Tag.TAG_INT_ARRAY)) y.moulted.add(NbtUtils.loadUUID(id));
         y.brought.putAll(counts(t.getCompound("Brought")));
         y.morning.putAll(counts(t.getCompound("Morning")));
         y.owed = t.getBoolean("Owed");

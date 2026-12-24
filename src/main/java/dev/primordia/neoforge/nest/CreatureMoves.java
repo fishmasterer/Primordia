@@ -179,6 +179,7 @@ public final class CreatureMoves {
         if (member.isEmpty()) return "nest.creatures.away";
         if (member.get().kin()) return "nest.creatures.kin_stay";
         if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive()) return "nest.creatures.away";
+        if (to == OpenCreaturesPayload.STORAGE && c.bagsHoldItems()) return "nest.creatures.empty_bags";
         if (!dev.primordia.neoforge.tribe.Tribes.release(p, c)) return "nest.creatures.away";
         if (to == OpenCreaturesPayload.STORAGE) CreatureStorage.store(p, c, true);
         else c.setOrder(Order.FOLLOW);
@@ -254,6 +255,7 @@ public final class CreatureMoves {
                 if (!(level.getEntity(id) instanceof CreatureEntity c) || !c.isAlive()) return "nest.creatures.away";
                 if (from == OpenCreaturesPayload.PACK && !inPack(p, c)) return "nest.creatures.away";
                 if (from == OpenCreaturesPayload.NEST && (!nest.hasResident(id) || !c.isOwnedBy(p))) return "nest.creatures.away";
+                if (toStorage && c.bagsHoldItems()) return "nest.creatures.empty_bags";
                 if (toStorage) {
                     if (from == OpenCreaturesPayload.NEST) nest.removeResident(id);
                     CreatureStorage.store(p, c, false);

@@ -211,23 +211,29 @@ public final class VanillaGameplayGameTests {
         helper.succeed();
     }
 
-    /** A body without a glowing part gives no light, and a ridden creature is steered only by its owner. */
-    @GameTest(template = "floor", batch = "vanilla_ride")
-    public static void ownersRideTheirOwnCreatures(GameTestHelper helper) {
-        ServerPlayer p = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+    /** A body without a glowing part gives no light. */
+    @GameTest(template = "floor", batch = "vanilla_glow")
+    public static void noGlowPartNoLight(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
         p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 3)));
         dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
         dev.primordia.neoforge.vanilla.VanillaGameplay.glow(p);
         helper.assertTrue(!dev.primordia.neoforge.vanilla.VanillaGameplay.glows(p)
                 && !helper.getLevel().getBlockState(p.blockPosition().above()).is(net.minecraft.world.level.block.Blocks.LIGHT), "No glowing part, no light");
+        helper.succeed();
+    }
+
+    /** Nobody rides their own creature any more: a player saved on its back from an old world gets down. */
+    @GameTest(template = "floor", batch = "vanilla_ride")
+    public static void oldRidersGetDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 2, 3)));
         var c = packMember(helper, p, dev.primordia.core.sim.Roles.GUARD);
-        helper.assertTrue(!c.mayCarry(stranger), "Nobody else rides it");
-        if (c.mayCarry(p)) {
-            p.startRiding(c, true);
-            helper.assertTrue(c.getControllingPassenger() == p, "Its owner steers it");
-            p.stopRiding();
-        }
-        helper.assertTrue(dev.primordia.neoforge.entity.CreatureEntity.MAX_RIDE_SPEED <= 0.3375, "No faster than a fast horse");
+        helper.assertTrue(c.getControllingPassenger() == null, "Nobody steers it");
+        helper.assertTrue(!dev.primordia.neoforge.vanilla.CallsTies.offOwnCreature(p), "Nothing to do when on foot");
+        p.startRiding(c, true);
+        helper.assertTrue(c.getControllingPassenger() != p, "Even on its back, its owner doesn't steer it");
+        helper.assertTrue(dev.primordia.neoforge.vanilla.CallsTies.offOwnCreature(p) && !p.isPassenger(), "An old rider gets down");
         helper.succeed();
     }
 
