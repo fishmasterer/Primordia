@@ -385,6 +385,7 @@ public final class Towns {
                 carry.style(), carry.citizens(), WorldClock.day(p.server));
         TownSavedData.get(p.server).put(town);
         TownLooks.start(p.server, town, look);
+        dev.primordia.neoforge.money.Money.earnFund(p.server, town.id(), dev.primordia.core.civ.TownIncome.start(), dev.primordia.core.money.MoneyRules.FOUNDING);
 
         // The land grows around the Totem. Chunks a neighbour holds, or that cover a stranger's home, are skipped.
         Claimant land = new Claimant(Claimant.SETTLEMENT, tribe.id());
@@ -586,6 +587,11 @@ public final class Towns {
         }
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
         int earns = dev.primordia.core.civ.TownEffects.wealth(placed, rings);
+        int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
+        int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens));
+        if (money > 0) parts.add(stat("heart_social", "+" + dev.primordia.neoforge.money.Money.number(money) + " a day",
+                "Works|What your Works earn the town's fund each day, before its mood.|+ Each House beside a Works, and the Hall, earns more|Each Works needs "
+                        + dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.whole() + " citizens. Yours are " + staffed + "% staffed."));
         if (cheer != 0 || earns > 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " links",
                 "Building links|How well your buildings sit with each other.|Each point adds 2 Renown and lifts the town's mood."
                         + (earns > 0 ? "|Your buildings earn " + earns + " wealth a day." : "")));

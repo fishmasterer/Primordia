@@ -56,6 +56,8 @@ public final class MoneyGameTests {
         TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
+        helper.assertTrue(Money.fund(p.server, town.id()) == dev.primordia.core.civ.TownIncome.start(), "A new town has its first money");
+        Money.forget(p.server, p.getUUID(), town.id()); // these tests count from an empty fund
         Stages.completeCurrent(p);
         p.getInventory().clearContent();
         return town;

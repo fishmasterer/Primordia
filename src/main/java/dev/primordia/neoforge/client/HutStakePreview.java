@@ -159,8 +159,9 @@ public final class HutStakePreview {
             List<String> gives = new java.util.ArrayList<>();
             if (link.cheer() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.mood", signed(link.cheer())));
             if (link.wealth() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.wealth", signed(link.wealth())));
+            if (link.credits() > 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.money", dev.primordia.neoforge.client.ui.Tidepool.money((int) Math.round(link.credits() * dev.primordia.core.civ.CivTuning.now().moneyScale()))));
             label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), String.join(", ", gives) + ": " + link.text(),
-                    link.cheer() + link.wealth() >= 0 ? 0xFF8CE08C : 0xFFFF8060);
+                    link.cheer() + link.wealth() + link.credits() >= 0 ? 0xFF8CE08C : 0xFFFF8060);
         }
     }
 

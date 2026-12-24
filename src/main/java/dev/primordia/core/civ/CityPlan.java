@@ -74,6 +74,11 @@ public final class CityPlan {
             return !(ex == 0 && ez == 1 && !south());
         }
 
+        /** Whether it shares a side with the square, where the Hall is. */
+        public boolean besideHall() {
+            return real() && ex + ez == 1;
+        }
+
         /** The four plots of this plot's ward, its anchor (nearest the Hall) first; empty for a frame lot. */
         public Optional<List<Plot>> ward() {
             if (ring() < 2) return Optional.empty();

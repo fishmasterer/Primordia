@@ -56,6 +56,7 @@
     "link_works_house_wealth": 1,
     "link_playhouse_house_mood": 1,
     "link_works_playhouse_mood": -1,
+    "works_mood": -1,
     "food_none": -15,
     "food_low": -8,
     "food_good": 8,
@@ -111,6 +112,17 @@
     "riot_renown": -5,
     "sway_angry": 1.5,
     "sway_happy": 0.5
+  },
+  "income": {
+    "start": 1000,
+    "works_link": 400,
+    "city_level": 400,
+    "partner": 1.5,
+    "crate": 100,
+    "crate_wanted": 150,
+    "good": 50,
+    "pay_least": 0.5,
+    "pay_most": 2
   },
   "missions": {
     "every_days": 3,

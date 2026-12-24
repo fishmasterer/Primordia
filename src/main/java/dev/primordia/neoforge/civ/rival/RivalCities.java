@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.api.event.CityEvent;
@@ -326,6 +328,7 @@ public final class RivalCities {
             TradeRoutes.crews(server, t);
             dev.primordia.neoforge.civ.road.Roads.dawn(server, t); // the Earthworks crew paves on (roads design)
             long online = towns.onlineDays(t.id());
+            int money = 0;
             for (UUID id : data.citiesOf(t.id())) {
                 Optional<RivalCity> c = data.get(id);
                 Optional<CityStanding> s0 = data.existing(id, t.id());
@@ -345,8 +348,9 @@ public final class RivalCities {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
                 }
-                after.held().ifPresent(h -> payTribute(server, c.get(), t, h, online));
+                if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
             }
+            Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
             mopUp(server, t);
             Dealings.dawn(server, t);
         }
@@ -364,7 +368,8 @@ public final class RivalCities {
         if (d != 0) Relations.change(server, Side.town(t.id()), Side.city(c.id()), d);
     }
 
-    static void payTribute(MinecraftServer server, RivalCity c, Town t, CityStanding.Held h, long online) {
+    /** A held city's day: goods into the town's stores. Returns the money it pays, before the town's mood. */
+    static int payTribute(MinecraftServer server, RivalCity c, Town t, CityStanding.Held h, long online) {
         RivalCityData data = RivalCityData.get(server);
         int held = 0;
         for (UUID id : data.atlas(t.id())) if (data.existing(id, t.id()).map(CityStanding::holds).orElse(false)) held++;
@@ -381,6 +386,7 @@ public final class RivalCities {
             ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
+        return dev.primordia.core.civ.TownIncome.city(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
     }
 
     /**
