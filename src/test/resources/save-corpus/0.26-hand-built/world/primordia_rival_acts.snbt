@@ -1,0 +1,11 @@
+{
+    AbsorbedBy: {},
+    LastAct: {
+        0c2cce95-74f4-da22-0c7c-3814f7473ce3: 12L,
+        6df554db-f59b-1bca-5572-e7375f47ffab: 9L
+    },
+    Partner: {
+        6df554db-f59b-1bca-5572-e7375f47ffab: [I; 204263061, 1962203682, 209467412, -146326301]
+    },
+    Pending: {}
+}

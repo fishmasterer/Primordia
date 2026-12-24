@@ -664,7 +664,14 @@ public final class SaveFormats {
     /** World data {@code primordia_rival_acts} (RivalActs). */
     public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::rivalMinds)
             .build();
+
+    /** v2 (rival cities choose whom to go for): {@code Minds}, the side each went for last and its nemesis. Nobody has one until the next dawn. */
+    static CompoundTag rivalMinds(CompoundTag in) {
+        in.put("Minds", new CompoundTag());
+        return in;
+    }
 
     /** World data {@code primordia_rival_cities} (RivalCityData). */
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")

@@ -58,6 +58,7 @@ public final class CivTests {
         claimNodes();
         wellsprings();
         workingWellsprings();
+        rivalAims();
         cityWays();
         tribeThanks();
         rivalCities();
@@ -147,6 +148,54 @@ public final class CivTests {
         var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);
         check("city ways: a changed city keeps the look it was built in", city.founded() == RivalTrait.DEVOUT && changed.trait() == RivalTrait.MERCHANT
                 && changed.founded() == RivalTrait.DEVOUT);
+    }
+
+    static void rivalAims() {
+        var T = AimTuning.now();
+        var plain = new RivalAims.Side<>("plain", 0, 4, 1, 1, 0, false);
+        check("rival score: 2 a city, half its strength, 4 by land", RivalAims.score(plain) == 2 + 2 + 4);
+        check("rival score: 3 by sea, 5 for last time's", RivalAims.score(new RivalAims.Side<>("sea", 0, 4, 1, 0, 1, true)) == 2 + 2 + 3 + 5);
+        check("rival score: a point for each step it is disliked", RivalAims.score(new RivalAims.Side<>("foe", -3, 4, 1, 1, 0, false)) == 11);
+        check("rival stock: (strength + 1) / 2 times 600 a city and 1,400, at 50 to a good", RivalAims.needs(4, 1) == 100 && RivalAims.needs(9, 3) == 320);
+        var big = new RivalAims.Side<>("big", -1, 10, 3, 2, 0, false);
+        var liked = new RivalAims.Side<>("liked", 2, 30, 5, 5, 0, true);
+        var far = new RivalAims.Side<>("far", -10, 30, 5, 0, 0, false);
+        var all = java.util.List.of(plain, big, liked, far);
+        check("rival choice: the highest score, of those it can reach and doesn't like", RivalAims.choose(1000, all).orElseThrow().who().equals("big"));
+        check("rival choice: without the stock for that one it stays home", RivalAims.choose(RivalAims.needs(10, 3) - 1, all).isEmpty()
+                && RivalAims.choose(RivalAims.needs(10, 3), all).isPresent() && RivalAims.choose(1000, java.util.List.<RivalAims.Side<String>>of()).isEmpty());
+        check("rival size: each city past the first costs 0.4 steps", RivalAims.resentment(1) == 0 && RivalAims.resentment(2) == -4 && RivalAims.resentment(6) == -20);
+
+        java.util.function.BiFunction<RivalTrait, Integer, java.util.Map<RivalAims.Leaning, Integer>> count = (trait, cities) -> {
+            var n = new java.util.EnumMap<RivalAims.Leaning, Integer>(RivalAims.Leaning.class);
+            for (int i = 0; i < 6000; i++) RivalAims.leaning(trait, new java.util.UUID(i * 7919L, i), cities).ifPresent(l -> n.merge(l, 1, Integer::sum));
+            return n;
+        };
+        check("rival leanings: a Hermit has none, and alone each goes by its trait", count.apply(RivalTrait.HERMIT, 5).isEmpty()
+                && count.apply(RivalTrait.MARTIAL, 1).keySet().equals(java.util.Set.of(RivalAims.Leaning.HAWK)) && count.apply(RivalTrait.DEVOUT, 1).keySet().equals(java.util.Set.of(RivalAims.Leaning.PREACHER))
+                && count.apply(RivalTrait.BUILDER, 1).keySet().equals(java.util.Set.of(RivalAims.Leaning.DOVE)));
+        for (int cities : new int[]{1, 2, 3, 7}) {
+            var sum = new java.util.EnumMap<RivalAims.Leaning, Integer>(RivalAims.Leaning.class);
+            for (RivalTrait trait : RivalTrait.values()) count.apply(trait, cities).forEach((l, n) -> sum.merge(l, n, Integer::sum));
+            double[] want = cities == 1 ? new double[]{0.25, 0.25, 0.5} : cities == 2 ? new double[]{0.5, 0.5, 0} : new double[]{1 / 3.0, 1 / 3.0, 1 / 3.0};
+            boolean ok = true;
+            for (var l : RivalAims.Leaning.values()) ok &= Math.abs(sum.getOrDefault(l, 0) / 24000.0 - want[l.ordinal()]) < 0.02;
+            check("rival leanings: Spore's shares for " + cities + " cities: " + sum, ok);
+        }
+
+        var me = new java.util.UUID(1, 1);
+        var foes = new java.util.ArrayList<RivalAims.Foe>();
+        for (int i = 2; i < 10; i++) foes.add(new RivalAims.Foe(new java.util.UUID(i, i), false));
+        var chosen = new java.util.HashSet<java.util.UUID>();
+        for (int round = 0; round < 60; round++) chosen.add(RivalAims.nemesis(me, foes, round).orElseThrow());
+        check("rival nemesis: by chance, the same for the same round", chosen.size() > 4 && RivalAims.nemesis(me, foes, 3).equals(RivalAims.nemesis(me, foes, 3)) && RivalAims.nemesis(me, java.util.List.of(), 1).isEmpty());
+        foes.set(5, new RivalAims.Foe(foes.get(5).who(), true));
+        boolean mutual = true;
+        for (int round = 0; round < 60; round++) mutual &= RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(5).who());
+        check("rival nemesis: always one that has set itself against it", mutual);
+        var problems = new java.util.ArrayList<String>();
+        var read = AimTuning.read(java.util.Map.of("reach", 100.0, "nonsense", 1.0), problems);
+        check("rival numbers: read by name, the rest usual, and an unknown one is said", read.reach() == 100 && read.byLand() == T.byLand() && problems.size() == 1);
     }
 
     static void workingWellsprings() {

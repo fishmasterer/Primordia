@@ -6,6 +6,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.mood.MoodState;
 import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.job.DayRoutine;
+import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Cheer;
@@ -68,6 +69,15 @@ public final class SceneGameTests {
         return out;
     }
 
+    /** Plays a scene here with everyone out of work again: a town with nothing in store soon gives its idle citizens jobs. */
+    private static boolean play(Place w, String id, BlockPos at) {
+        TribeSavedData data = TribeSavedData.get(w.p.server);
+        Tribe t = data.get(w.tribe.id()).orElseThrow();
+        for (CreatureEntity c : w.kin) t = t.withRole(c.getUUID(), Roles.IDLE);
+        data.put(t);
+        return TownScenes.play(w.p.server, w.town.id(), id, at);
+    }
+
     private static long held(Place w) {
         return w.kin.stream().filter(c -> TownScenes.holds(c.getUUID())).count();
     }
@@ -78,9 +88,9 @@ public final class SceneGameTests {
         Place w = place(helper, "Scenehold");
         boolean[] seen = new boolean[2];
         helper.runAfterDelay(60, () -> {
-            helper.assertTrue(TownScenes.play(w.p.server, w.town.id(), TALK, w.at), "It is played");
+            helper.assertTrue(play(w, TALK, w.at), "It is played");
             helper.assertTrue(held(w) == 2, "by two: " + held(w));
-            helper.assertTrue(!TownScenes.play(w.p.server, w.town.id(), TALK, w.at.offset(3, 0, 0)), "One in each area");
+            helper.assertTrue(!play(w, TALK, w.at.offset(3, 0, 0)), "One in each area");
             seen[0] = true;
         });
         helper.onEachTick(() -> {
@@ -104,7 +114,7 @@ public final class SceneGameTests {
         TownSavedData data = TownSavedData.get(server);
         helper.onEachTick(() -> helper.getLevel().setDayTime(w.was - Math.floorMod(w.was, 24_000L) + 7_000));
         helper.runAfterDelay(60, () -> {
-            helper.assertTrue(TownScenes.play(server, w.town.id(), BIRTH, w.at) && held(w) == 4, "Everyone is in it: " + held(w));
+            helper.assertTrue(play(w, BIRTH, w.at) && held(w) == 4, "Everyone is in it: " + held(w));
             data.putMood(w.town.id(), new MoodState(30, 0, 4, TownMood.Civic.NONE, false, MoodState.Timed.NONE,
                     new MoodState.Unrest(MoodState.Kind.PROTEST, data.onlineDays(w.town.id()), 0, false, TownMood.Source.FOOD, -15), java.util.Optional.empty()));
             Moods.tick(server, w.town);
@@ -115,7 +125,7 @@ public final class SceneGameTests {
             Moods.tick(server, w.town);
             w.kin.forEach(c -> c.setNoAi(true));
         });
-        helper.runAfterDelay(90, () -> helper.assertTrue(TownScenes.play(server, w.town.id(), TALK, w.at) && held(w) == 2, "Another begins"));
+        helper.runAfterDelay(90, () -> helper.assertTrue(play(w, TALK, w.at) && held(w) == 2, "Another begins: " + held(w) + " " + w.kin.stream().map(c -> c.isAlive() + " " + c.isDowned() + " " + c.getTarget() + " " + TribeDay.doing(c, TribeSavedData.get(server).get(w.tribe.id()).orElseThrow())).toList()));
         helper.runAfterDelay(210, () -> helper.assertTrue(held(w) == 2, "They try for ten seconds: " + held(w)));
         helper.runAfterDelay(90 + Scenes.GIVE_UP + 20, () -> {
             helper.assertTrue(held(w) == 0, "and give up");
@@ -132,7 +142,7 @@ public final class SceneGameTests {
         int[] runs = {0};
         helper.onEachTick(() -> {
             w.hold(helper);
-            if (helper.getTick() > 60 && runs[0] < 2 && TownScenes.playing(w.town.id()).isEmpty() && TownScenes.play(w.p.server, w.town.id(), BIRTH, w.at)) runs[0]++;
+            if (helper.getTick() > 60 && runs[0] < 2 && TownScenes.playing(w.town.id()).isEmpty() && play(w, BIRTH, w.at)) runs[0]++;
         });
         helper.succeedWhen(() -> {
             helper.assertTrue(runs[0] == 2 && TownScenes.playing(w.town.id()).isEmpty(), "Two scenes, one after the other: " + runs[0]);

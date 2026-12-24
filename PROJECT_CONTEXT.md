@@ -105,6 +105,8 @@ recap card at each stage change.
   citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
 - Crew orders (`docs/vehicle-orders.md`, `core/civ/vehicle/ErrandRules`, `neoforge/civ/vehicle/Errands`): guards take a vehicle to a city or a
   wellspring by themselves, driving while seen and arriving in the time the road takes when not.
+- Rival cities acting (`docs/rivals-act.md`, `core/civ/rival/RivalAims`, `neoforge/civ/rival/RivalMinds`): they score the sides in reach and raid,
+  preach or trade by their leaning. Anything new a rival does to a town asks `RivalMinds.on` first, so nothing happens to one that is offline.
 - Wellsprings (`docs/wellsprings.md`, `core/civ/WellspringRules`, `WellspringDeals`, `WellspringHaul`): each has a store that vehicles
   fetch from, and a city's is bought, bribed, preached or fought for. What a vehicle has aboard is saved with the wellsprings, by vehicle.
 - Harbours (`core/civ/war/HarbourRules`, `neoforge/civ/war/Harbours`): nothing is dug or built. When a siege starts, a walled

@@ -424,7 +424,11 @@ public final class RivalCities {
         boolean near = false;
         for (var post : TownSavedData.get(server).posts(t.id()))
             if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
-        return RivalCityRules.standing(c.trait(), near, false);
+        List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near, false);
+        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = dev.primordia.core.civ.rival.RivalAims.resentment(1 + cities);
+        if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))
+            out.add(new RivalCityRules.Modifier(cities == 1 ? "You hold a city" : "You hold " + cities + " cities", resent));
+        return out;
     }
 
     /**

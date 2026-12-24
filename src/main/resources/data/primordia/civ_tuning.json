@@ -214,5 +214,25 @@
     "bribe_steps": -2,
     "sway_relation": -5,
     "people": 6
+  },
+  "rivals": {
+    "per_city": 2,
+    "per_strength": 0.5,
+    "by_land": 4,
+    "by_sea": 3,
+    "again": 5,
+    "stock_city": 600,
+    "stock_base": 1400,
+    "resent": -0.4,
+    "nemesis_steps": -2,
+    "nemesis_days": 6,
+    "friendly_from": 20,
+    "reach": 512,
+    "preach_held": -6,
+    "preach_free": -6,
+    "major_hawk": 0.5,
+    "major_preacher": 0.5,
+    "large_hawk": 0.3334,
+    "large_preacher": 0.3333
   }
 }
