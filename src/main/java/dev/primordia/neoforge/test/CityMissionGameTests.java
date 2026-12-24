@@ -161,7 +161,7 @@ public final class CityMissionGameTests {
             var robbers = TraderEscort.robbers(w.town.id(), w.ring.get(0));
             helper.assertTrue(robbers.size() >= 2 && robbers.stream().allMatch(r -> r.getTarget() == trader), "Robbers are after it: " + robbers.size());
             trader.hurt(level.damageSources().genericKill(), 100_000);
-            helper.assertTrue(w.state(0) == State.FAILED && w.relation(0) == relation - 5, "Lost: " + w.state(0));
+            helper.assertTrue(w.state(0) == State.FAILED && w.relation(0) == relation - 10, "Lost: " + w.state(0));
             helper.assertTrue(robbers.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The robbers go");
             TownGameTests.cleanUp(helper, w.tribe);
             helper.succeed();
