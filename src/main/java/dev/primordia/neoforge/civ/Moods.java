@@ -131,12 +131,12 @@ public final class Moods {
     static TownMood.Needs needs(MinecraftServer server, Town t, TownMood.Civic civic, boolean walls) {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
-        int citizens = tribe.map(Tribe::population).orElse(0), homes = 0, leisure = TownEffects.leisure(placed), builders = 0, criers = 0;
-        for (TownBuilding.Placed b : placed) if (b.done() && b.kind() == TownBuilding.HOUSE) homes++;
+        int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, builders = 0, criers = 0;
+        double leisure = TownEffects.leisure(placed);
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
                 if (!h.done()) continue;
-                if (h.kind() == HutKind.DEN) homes++;
+                if (h.kind() == HutKind.DEN) dens++;
                 if (h.kind() == HutKind.DRUM_CIRCLE) leisure++;
             }
             for (TribeMember m : tribe.get().members()) {
@@ -147,7 +147,7 @@ public final class Moods {
         boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings)),
                 tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population(), TribeRules.UPKEEP_PER_MEMBER)).orElse(0.0),
-                citizens, homes * TribeRules.POPULATION_PER_DEN, Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
+                citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls);
     }
 

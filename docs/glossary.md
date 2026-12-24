@@ -139,6 +139,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Look | The style a town or city is built in: Hearth, Merchant, Devout, Martial, Builder or Hermit | theme, skin, architecture |
 | Colour (of a town) | The one of eight that its banners, doors and awnings show. Look and colour are picked together at the Town Hall (in code, the palette) | palette, livery |
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
+| Building level, raise a building | A town building at level 1, 2 (iron) or 3 (diamond), raised with the Town Blueprint; it does more on the same plot. The town has a level of its own | tier, rank, upgrade |
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
 | Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
 | Playhouse | The town building that entertains citizens | theatre, entertainment building |

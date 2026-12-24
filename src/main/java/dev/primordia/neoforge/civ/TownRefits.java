@@ -1,10 +1,12 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.LookTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.TownLevel;
 import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.work.Blueprint;
@@ -29,14 +31,16 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Buildings that change while they stand: into the town's new palette once its leader picks one, or up to a third storey
- * for a House. Each is a new work order for the new form on the same spot, which the citizens build block by block, and
+ * Buildings that change while they stand: into the town's new palette once its leader picks one, up to a third storey
+ * for a House, or to level 2 or 3. Each is a new work order for the new form on the same spot, which the citizens build block by block, and
  * the building goes on counting. Nothing changes unasked: a town whose leader never picks a palette keeps every order it
  * has. Only the old form's own blocks make way; a player's block or a chest with something in it stays.
  */
@@ -76,26 +80,26 @@ public final class TownRefits {
             if (stands.isEmpty() || stands.get().palette().equals(palette)) continue;
             left = true;
             if (busy >= AT_ONCE) break;
-            if (start(server, t, b, stands.get().in(palette))) busy++;
+            if (start(server, t, b, BuildingLevels.id(stands.get().in(palette).id(), b.level()))) busy++;
         }
         if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), false);
     }
 
     /** The form a building stands in, or is being built in; empty for kinds with a blueprint of their own. */
     static Optional<TownForms.Form> formOf(MinecraftServer server, TownBuilding.Placed b) {
-        return WorkData.get(server).board().get(b.order()).flatMap(o -> TownForms.parse(o.blueprint()));
+        return WorkData.get(server).board().get(b.order()).flatMap(o -> TownForms.parse(BuildingLevels.baseOf(o.blueprint())));
     }
 
-    /** Has the citizens turn a finished building into {@code to}. Not while it is damaged, changing already or out of sight. */
-    static boolean start(MinecraftServer server, Town t, TownBuilding.Placed b, TownForms.Form to) {
+    /** Has the citizens turn a finished building into the blueprint {@code to}. Not while it is damaged, changing already or out of sight. */
+    static boolean start(MinecraftServer server, Town t, TownBuilding.Placed b, String to) {
         WorkOrder was = WorkData.get(server).board().get(b.order()).orElse(null);
         if (was == null || !b.done() || b.refitting() || was.status() != WorkOrder.Status.DONE) return false;
         ServerLevel level = TribeHuts.levelOf(server, was);
-        Optional<Blueprint> old = Blueprints.get(was.blueprint()), next = Blueprints.get(to.id());
+        Optional<Blueprint> old = Blueprints.get(was.blueprint()), next = Blueprints.get(to);
         if (level == null || old.isEmpty() || next.isEmpty()) return false;
         for (Blueprint bp : java.util.List.of(old.get(), next.get()))
             for (Blueprint.Placement p : Building.steps(bp, was.turns())) if (!level.isLoaded(Building.posOf(was, p))) return false;
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), was.owner(), to.id(), was.dimension(), was.x(), was.y(), was.z(), was.turns(), true);
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), was.owner(), to, was.dimension(), was.x(), was.y(), was.z(), was.turns(), true);
         if (WorkData.get(server).board().add(o, 3).isPresent()) return false;
         clearOld(level, was, old.get(), next.get());
         was.retire();
@@ -168,46 +172,95 @@ public final class TownRefits {
         return stood != null && TownWall.id(stood).equals(id);
     }
 
-    // ---- a third storey ---------------------------------------------------------------------------------------
+    // ---- raising a building -----------------------------------------------------------------------------------
 
-    private record Asked(UUID order, long at) {}
-    private static final ServerScoped<Map<UUID, Asked>> ASKED = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: which House each leader was just asked about
+    /** What a leader was just asked: to raise which building, and how. */
+    private record Asked(UUID order, String to, long at) {}
+    private static final ServerScoped<Map<UUID, Asked>> ASKED = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: which building each leader was just asked about
 
     /**
-     * Use of the Town Blueprint, set to House, on a House that stands: in a city, the first use asks and the second pays
-     * and has the citizens raise it. Returns whether it was a House to ask about.
+     * Use of the Town Blueprint on a standing building of the kind it is set to: the first use says what raising it takes
+     * and gives, the second pays and has the citizens do it. In a city a House is offered its third storey first; then,
+     * as for every kind, levels 2 and 3 ({@link BuildingLevels}). Returns whether there was such a building.
      */
-    public static boolean raiseClick(ServerPlayer p, ServerLevel level, BlockPos ground) {
-        if (!on()) return false;
+    public static boolean raiseClick(ServerPlayer p, ServerLevel level, BlockPos ground, TownBuilding kind) {
+        boolean levels = PrimordiaConfig.get(PrimordiaConfig.BUILDING_LEVELS) && BuildingLevels.has(kind), storeys = on() && kind == TownBuilding.HOUSE;
+        if (!levels && !storeys) return false;
         var at = TownBuildings.buildingAt(p, level, ground);
-        if (at.isEmpty() || at.get().getValue().kind() != TownBuilding.HOUSE || !at.get().getValue().done()) return false;
+        if (at.isEmpty() || at.get().getValue().kind() != kind || !at.get().getValue().done()) return false;
         Town town = at.get().getKey();
         TownBuilding.Placed b = at.get().getValue();
         if (b.refitting()) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.busy", b.kind().displayName);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.busy", kind.displayName);
             return true;
         }
-        Optional<TownForms.Form> form = formOf(p.server, b);
-        if (form.isEmpty()) return false; // a House from before town forms keeps its own blueprint
-        if (!form.get().mayRise()) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.tall");
+        Optional<TownForms.Form> form = formOf(p.server, b); // a House from before town forms has none, and keeps its height
+        boolean low = storeys && form.map(TownForms.Form::mayRise).orElse(false);
+        if (low && Towns.size(p.server, town) == CitySize.CITY) {
+            int cost = LookTuning.now().raiseHouse();
+            if (asked(p, b, "storey")) raise(p, town, b, form.get());
+            else Notify.bar(p, Notify.Tone.NEWS, "civ.town_refits.ask", cost);
             return true;
         }
-        if (Towns.size(p.server, town) != CitySize.CITY) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.city_only");
+        Optional<BuildingLevels.Cost> next = levels ? BuildingLevels.next(kind, b.level()) : Optional.empty();
+        if (next.isEmpty()) {
+            if (low) Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.city_only");
+            else if (!levels) Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.tall");
+            else Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.highest", kind.displayName);
             return true;
         }
-        int cost = LookTuning.now().raiseHouse();
-        Asked asked = ASKED.get().get(p.getUUID());
-        long now = level.getGameTime();
-        if (asked == null || !asked.order().equals(b.order()) || now - asked.at() > TownBuildings.CONFIRM_TICKS) {
-            ASKED.get().put(p.getUUID(), new Asked(b.order(), now));
-            Notify.bar(p, Notify.Tone.NEWS, "civ.town_refits.ask", cost);
+        BuildingLevels.Cost cost = next.get();
+        if (town.level() < cost.town()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.town_refits.town_level", kind.displayName, cost.level(), cost.town());
             return true;
         }
-        ASKED.get().remove(p.getUUID());
-        raise(p, town, b, form.get());
+        if (asked(p, b, "level " + cost.level())) improve(p, town, b, cost);
+        else Notify.bar(p, Notify.Tone.NEWS, "civ.town_refits.level_ask", kind.displayName, cost.level(), price(cost), BuildingLevels.gives(kind, cost.level()));
         return true;
+    }
+
+    /** Whether the player was asked just this within the last few seconds; if not, they are now. */
+    private static boolean asked(ServerPlayer p, TownBuilding.Placed b, String to) {
+        Asked asked = ASKED.get().remove(p.getUUID());
+        long now = p.level().getGameTime();
+        if (asked != null && asked.order().equals(b.order()) && asked.to().equals(to) && now - asked.at() <= TownBuildings.CONFIRM_TICKS) return true;
+        ASKED.get().put(p.getUUID(), new Asked(b.order(), to, now));
+        return false;
+    }
+
+    /** "30 materials, 8 iron ingots", for a building's next level. */
+    static String price(BuildingLevels.Cost c) {
+        List<String> parts = new ArrayList<>();
+        if (c.materials() > 0) parts.add(c.materials() + " materials");
+        if (c.wealth() > 0) parts.add(c.wealth() + " wealth");
+        if (c.items() > 0) parts.add(c.items() + " " + TownLevel.itemName(c.item()));
+        return parts.isEmpty() ? "nothing" : String.join(", ", parts);
+    }
+
+    /** Pays for a building's next level, iron or diamonds from the player's own pack, and sets the citizens to it. */
+    private static boolean improve(ServerPlayer p, Town town, TownBuilding.Placed b, BuildingLevels.Cost cost) {
+        TownSavedData data = TownSavedData.get(p.server);
+        var ledger = data.ledger(town.id());
+        if (ledger.amount(Resource.MATERIALS) < cost.materials() || ledger.amount(Resource.WEALTH) < cost.wealth() || Towns.countItem(p, cost.item()) < cost.items()) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.level_short", cost.level(), price(cost));
+            return false;
+        }
+        String stands = WorkData.get(p.server).board().get(b.order()).map(WorkOrder::blueprint).orElse("");
+        if (!start(p.server, town, b, BuildingLevels.id(stands, cost.level()))) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.not_now", b.kind().displayName);
+            return false;
+        }
+        if (cost.items() > 0) p.getInventory().clearOrCountMatchingItems(Towns.matcher(cost.item()), cost.items(), p.inventoryMenu.getCraftSlots());
+        data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) cost.materials(), Resource.WEALTH, (long) cost.wealth())));
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
+        Notify.news(p, Notify.Tone.NEWS, "civ.town_refits.improving", b.kind().displayName, cost.level());
+        return true;
+    }
+
+    /** Tells the town's leader that a building has reached its new level. */
+    static void raised(MinecraftServer server, Town t, TownBuilding.Placed b, int level) {
+        ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
+        if (leader != null) Notify.event(leader, "town", "civ.town_refits.improved", t.name(), b.kind().displayName, level, BuildingLevels.gives(b.kind(), level));
     }
 
     static boolean raise(ServerPlayer p, Town town, TownBuilding.Placed b, TownForms.Form form) {
@@ -218,8 +271,8 @@ public final class TownRefits {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.short", cost);
             return false;
         }
-        if (!start(p.server, town, b, form.raised())) {
-            Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.not_now");
+        if (!start(p.server, town, b, BuildingLevels.id(form.raised().id(), b.level()))) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.not_now", b.kind().displayName);
             return false;
         }
         data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) cost)));

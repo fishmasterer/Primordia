@@ -50,9 +50,9 @@ public final class TownRaidRules {
         return day + MIN_GAP + (long) Math.floor(Math.max(0, Math.min(0.999, roll)) * (MAX_GAP - MIN_GAP + 1));
     }
 
-    /** Online days ahead a raid is announced: a day, two with a Watchtower (its "a dusk earlier"). */
-    public static int warning(boolean watchtower) {
-        return watchtower ? 2 : 1;
+    /** Online days ahead a raid is announced: a day, and the dusks earlier the town's Watchtowers see it (TownEffects). */
+    public static int warning(int earlier) {
+        return 1 + earlier;
     }
 
     /** Adaptation recovers a tenth a day toward 1. */

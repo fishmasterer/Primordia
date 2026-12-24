@@ -116,6 +116,15 @@
     "change_colour": 10,
     "raise_house": 15
   },
+  "levels": {
+    "more": 0.5,
+    "price_2": 1,
+    "price_3": 1.5,
+    "iron": 8,
+    "diamonds": 4,
+    "sight": 8,
+    "earns": 1
+  },
   "vehicles": {
     "per_city": 4,
     "harvesters_per_city": 2,
