@@ -18,9 +18,9 @@ same screen a chief talks on, `CityTalkPayload`), with what this vehicle can do.
 | Trade with a city | Trader | sells the crates in its hold, up to the route's day, then home |
 | Open a trade route | Trader | from the stockpile, as at the market keeper, then home |
 | Take a gift to a city | Trader | `docs/city-dealings.md`; paid as it sets out, and paid into the town's fund if it never arrives |
-| Work a wellspring | Harvester | parks by the nearest Claim Post with no rig |
-
-Buying and bribing a wellspring come with step 5.
+| Work a wellspring | Harvester | goes back and forth between the town's nearest wellspring and home (`docs/wellsprings.md`); with none to work, parks by the nearest Claim Post with no rig |
+| Preach at a wellspring | Missionary | one a city holds, until the town has it, then home |
+| Buy a wellspring; Bribe its guards | Trader | one a city holds. The money is taken as it sets out, and what isn't spent goes to the town's fund |
 
 **Two stances**, for a bolt thrower: *Hold your place* (defensive, the usual) shoots only what comes in range. *Go for foes*
 (aggressive) drives at foes within 40 blocks of its post, up to 48 from it, stops 14 short of them and comes back.

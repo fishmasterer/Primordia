@@ -22,7 +22,7 @@ import java.util.Map;
 /**
  * Reads {@code data/primordia/civ_tuning.json}, the civilization stage's own numbers, on load and {@code /reload}. Each
  * section goes to the pure class that holds it ({@code mood}: {@link MoodTuning}; {@code vehicles}: {@link dev.primordia.core.civ.vehicle.FleetTuning};
- * {@code money_scale}, {@code bars} and {@code dealings}: {@link CivTuning}). A data pack replaces the whole file;
+ * {@code wellsprings}: {@link dev.primordia.core.civ.WellspringTuning}; {@code money_scale}, {@code bars} and {@code dealings}: {@link CivTuning}). A data pack replaces the whole file;
  * a number it leaves out keeps its usual value.
  */
 public final class CivTuningFile extends SimplePreparableReloadListener<String> {
@@ -51,13 +51,14 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             section(root, "mood", mood, problems);
             section(root, "look", look, problems);
             section(root, "levels", levels, problems);
             section(root, "vehicles", vehicles, problems);
+            section(root, "wellsprings", springs, problems);
         } catch (RuntimeException e) {
             problems.add("not a JSON object of sections");
         }
@@ -65,6 +66,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
         dev.primordia.core.civ.LookTuning.use(dev.primordia.core.civ.LookTuning.read(look, problems));
         dev.primordia.core.civ.LevelTuning.use(dev.primordia.core.civ.LevelTuning.read(levels, problems));
         dev.primordia.core.civ.vehicle.FleetTuning.use(dev.primordia.core.civ.vehicle.FleetTuning.read(vehicles, problems));
+        dev.primordia.core.civ.WellspringTuning.use(dev.primordia.core.civ.WellspringTuning.read(springs, problems));
         try {
             CivTuning.use(JsonParser.parseString(json));
         } catch (RuntimeException e) {

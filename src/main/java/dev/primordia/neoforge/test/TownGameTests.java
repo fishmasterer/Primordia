@@ -876,11 +876,21 @@ public final class TownGameTests {
             var ours = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow();
             helper.assertTrue(ours.state() == dev.primordia.core.civ.Wellsprings.State.TOWN && a.id().equals(ours.who()) && post.id().equals(ours.post())
                     && post.kind() == dev.primordia.core.civ.ClaimNodes.Kind.CROSSING, "The post holds the wellspring");
+            // It fills its store at dawn and pays nothing by itself, unless the server has that turned off.
             var W0 = dev.primordia.core.sim.Resource.WEALTH;
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsPut(server, ours.withStore(10));
             long wealth = towns.ledger(a.id()).amount(W0);
             dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
-            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
-                    dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "It pays the bonus over the post's own yield");
+            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth && dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow().store()
+                    == dev.primordia.core.civ.WellspringRules.refilled(10), "Its store fills, and it pays nothing until someone fetches it");
+            try {
+                dev.primordia.neoforge.PrimordiaConfig.WELLSPRING_STORES.set(false);
+                dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
+                helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
+                        dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "With stores off it pays the bonus over the post's own yield");
+            } finally {
+                dev.primordia.neoforge.PrimordiaConfig.WELLSPRING_STORES.set(true);
+            }
             var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
             helper.assertTrue(view.springs().stream().anyMatch(s -> s.state().equals("yours") && s.x() == site.x()), "The Atlas shows it as yours");
             towns.removePost(a.id(), post.id());

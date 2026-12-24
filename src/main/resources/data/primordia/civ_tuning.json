@@ -140,5 +140,24 @@
     "dancing_from": 60,
     "drive_off_chance": 0.5,
     "drive_off_seconds": 60
+  },
+  "wellsprings": {
+    "store": 60,
+    "refill": 12,
+    "load_least": 2,
+    "load_most": 20,
+    "cart_load": 6,
+    "loss": 0.3,
+    "load_seconds": 3,
+    "city_draws": 6,
+    "buy": 2000,
+    "bribe": 1000,
+    "merchant_price": 1.25,
+    "in_person": 1.25,
+    "deal_seconds": 30,
+    "buy_from": 0,
+    "bribe_steps": -2,
+    "sway_relation": -5,
+    "people": 6
   }
 }

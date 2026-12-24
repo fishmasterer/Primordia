@@ -110,7 +110,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved to the blueprint book or refitted | vehicle editor, garage |
 | Part (of a vehicle) | One piece of a vehicle: a bench, a wheel, a crate, a ram. Not a module, which is a ship's | module, component, chassis |
 | Preach; preacher | To win over a rival city's citizens with a parked vehicle that has a horn, drum, harp or stage; the vehicle that does | convert, missionary work, brainwash |
-| Harvester | A vehicle with a tap rig, for working Claim Posts | miner, extractor |
+| Harvester | A vehicle with a tap rig, for working Claim Posts and carrying home what a wellspring's store holds | miner, extractor |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
@@ -118,7 +118,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Balloon; Plane | The two vehicles of the air: one with a gas bag, which hovers, and one with wings, which needs a run to take off | airship, blimp, aircraft |
 | Shut sky | The air over a walled city or town that isn't yours, where you may not fly | no-fly zone, airspace |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
-| Crew order | What you tell a vehicle's guards with the whistle: go there, go home, attack, defend, preach, trade, take a gift, work a wellspring. "Hold your place" and "Go for foes" say what they do about foes | errand, mission, stance |
+| Crew order | What you tell a vehicle's guards with the whistle: go there, go home, attack, defend, preach, trade, take a gift, work, buy or bribe for a wellspring. "Hold your place" and "Go for foes" say what they do about foes | errand, mission, stance |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
 | Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |

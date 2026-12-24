@@ -469,6 +469,7 @@ public final class Vehicles {
         }
         v.setOnCity(city);
         noteJob(level, v);
+        WellspringHaul.step(level, v);
         Errands.step(level, v);
         Preaching.hear(level, v);
         ram(level, v);

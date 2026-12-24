@@ -206,9 +206,9 @@ public final class JournalScenes {
                     step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("wellsprings", List.of(
                     step("Diamonds on your Atlas.", "Rich sites between the cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("minecraft:gold_ingot", Spot.RIGHT)),
-                    step("Plant a Claim Post there.", "8 a day, however far.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
+                    step("Plant a Claim Post there.", "Then send a harvester to fetch from it.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
                     step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
-                    step("Beat the guards, or win the city.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+                    step("Buy it, bribe, preach or fight.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("travel", List.of(
                     step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Better roads, more deliveries.", "Trail 1, Road 2, Rail 3 a day.", item("minecraft:dirt_path", Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:rail", Spot.RIGHT)),

@@ -14,8 +14,8 @@ import java.util.UUID;
  * one sends its people to the nearest free wellspring and holds it a few days later unless a town's Claim Post gets
  * there first. A city's wellspring is guarded; beat the guards and it is free again, or win the city and it pays
  * your town. A town holds one with an ordinary Claim Post, so the post's own rules (the cap, upkeep, fading after
- * days unvisited, and other teams breaking it only in a war) all apply. Pure rules; the world side is
- * {@code WellspringWorld}.
+ * days unvisited, and other teams breaking it only in a war) all apply. What it gives has to be fetched from its store
+ * ({@link WellspringRules}). Pure rules; the world side is {@code WellspringWorld}.
  */
 public final class Wellsprings {
     private Wellsprings() {}
@@ -53,9 +53,9 @@ public final class Wellsprings {
         }
     }
 
-    /** A town's post on a wellspring pays this much of its good a day, however far from the Hall. */
+    /** A town's post on a wellspring pays this much of its good a day, however far from the Hall, on a server where nobody has to fetch it. */
     public static final int RICH = 8;
-    /** A city's wellspring adds this to its stock a day, or pays it to the town the city answers to. */
+    /** On such a server, a city's wellspring adds this to its stock a day, or pays it to the town the city answers to. */
     public static final int CITY_YIELD = 4;
     /** A Claim Post this close to a wellspring's centre claims it. */
     public static final int RADIUS = 12;
@@ -75,27 +75,36 @@ public final class Wellsprings {
     /**
      * One wellspring. {@code who} is the city for EYED and CITY, the town for TOWN, and for FREE the city that was
      * just driven off (or null). {@code day} is the day an EYED city arrives, the day a CITY or TOWN took it, or the
-     * last day of a FREE one's grace. {@code post} is a TOWN's Claim Post.
+     * last day of a FREE one's grace. {@code post} is a TOWN's Claim Post. {@code store} is what there is to fetch.
      */
-    public record Site(UUID id, String dim, int x, int z, Kind kind, State state, UUID who, long day, UUID post) {
+    public record Site(UUID id, String dim, int x, int z, Kind kind, State state, UUID who, long day, UUID post, int store) {
+        /** A new one, full. */
+        public Site(UUID id, String dim, int x, int z, Kind kind) {
+            this(id, dim, x, z, kind, State.FREE, null, 0, null, WellspringTuning.now().store());
+        }
+
+        public Site withStore(int n) {
+            return new Site(id, dim, x, z, kind, state, who, day, post, Math.max(0, n));
+        }
+
         public Site free() {
-            return new Site(id, dim, x, z, kind, State.FREE, null, 0, null);
+            return new Site(id, dim, x, z, kind, State.FREE, null, 0, null, store);
         }
 
         public Site drivenOff(long today) {
-            return new Site(id, dim, x, z, kind, State.FREE, who, today + GRACE_DAYS, null);
+            return new Site(id, dim, x, z, kind, State.FREE, who, today + GRACE_DAYS, null, store);
         }
 
         public Site eyedBy(UUID city, long today) {
-            return new Site(id, dim, x, z, kind, State.EYED, city, today + MOVE_DAYS, null);
+            return new Site(id, dim, x, z, kind, State.EYED, city, today + MOVE_DAYS, null, store);
         }
 
         public Site heldByCity(long today) {
-            return new Site(id, dim, x, z, kind, State.CITY, who, today, null);
+            return new Site(id, dim, x, z, kind, State.CITY, who, today, null, store);
         }
 
         public Site heldByTown(UUID town, UUID post, long today) {
-            return new Site(id, dim, x, z, kind, State.TOWN, town, today, post);
+            return new Site(id, dim, x, z, kind, State.TOWN, town, today, post, store);
         }
 
         public double distanceTo(int px, int pz) {
@@ -177,10 +186,24 @@ public final class Wellsprings {
     /** One line on a wellspring for the Atlas and the action bar. {@code whoName} names the city or town in {@code who}. */
     public static String describe(Site s, String whoName, boolean yours, long today) {
         String good = s.kind().good.name().toLowerCase();
+        String left = "It holds " + s.store() + " " + good + ". ";
         return switch (s.state()) {
-            case FREE -> "Free. A Claim Post within " + RADIUS + " blocks takes it: " + RICH + " " + good + " a day.";
+            case FREE -> "Free. " + left + "A Claim Post within " + RADIUS + " blocks takes it.";
             case EYED -> whoName + " is on its way and holds it in " + s.daysLeft(today) + " day" + (s.daysLeft(today) == 1 ? "" : "s")
                     + ". A Claim Post here first keeps it from them.";
+            case CITY -> yours ? whoName + " answers to you, and brings your town " + good + " from it each day."
+                    : whoName + " holds it. Buy it, bribe its " + GUARDS + " guards, preach here, beat the guards, or win the city.";
+            case TOWN -> yours ? "Yours. " + left + "A harvester takes it home, or drive a vehicle here."
+                    : whoName + " holds it with a Claim Post. It is theirs to sell, and only a war lets you break the post.";
+        };
+    }
+
+    /** The same on a server where nobody has to fetch it ({@code wellspringStores} off). */
+    public static String describeSimple(Site s, String whoName, boolean yours, long today) {
+        String good = s.kind().good.name().toLowerCase();
+        return switch (s.state()) {
+            case FREE -> "Free. A Claim Post within " + RADIUS + " blocks takes it: " + RICH + " " + good + " a day.";
+            case EYED -> describe(s, whoName, yours, today);
             case CITY -> yours ? whoName + " answers to you: it pays your town " + CITY_YIELD + " " + good + " a day."
                     : whoName + " holds it. Beat its " + GUARDS + " guards to free it, or win the city.";
             case TOWN -> yours ? "Yours: " + RICH + " " + good + " a day while its Claim Post is visited."

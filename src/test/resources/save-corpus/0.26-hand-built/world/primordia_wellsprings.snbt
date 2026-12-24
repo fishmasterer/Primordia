@@ -1,0 +1,37 @@
+{
+    Seeded: {
+        "00000033-0000-0034-0000-003500000036": 3
+    },
+    Sites: [
+        {
+            Day: 9L,
+            Dim: "minecraft:overworld",
+            Id: [I; 111, 22, 33, 44],
+            Kind: "gold",
+            Post: [I; 71, 72, 73, 74],
+            State: "town",
+            Who: [I; 51, 52, 53, 54],
+            X: 500,
+            Z: -340
+        },
+        {
+            Day: 7L,
+            Dim: "minecraft:overworld",
+            Id: [I; 112, 22, 33, 44],
+            Kind: "stone",
+            State: "city",
+            Who: [I; 61, 62, 63, 64],
+            X: 700,
+            Z: -340
+        },
+        {
+            Day: 0L,
+            Dim: "minecraft:overworld",
+            Id: [I; 113, 22, 33, 44],
+            Kind: "green",
+            State: "free",
+            X: 900,
+            Z: -340
+        }
+    ]
+}

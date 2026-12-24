@@ -145,13 +145,20 @@ public final class ClaimNodes {
 
     /** As above, with a tap rig parked by some of the posts. One rig a post counts. */
     public static Day day(Collection<Post> posts, long onlineDay, int hallX, int hallZ, java.util.function.Predicate<Post> rigged) {
+        return day(posts, onlineDay, hallX, hallZ, rigged, p -> false);
+    }
+
+    /** As above, with some of the posts on wellsprings: they cost their upkeep, but what they give has to be fetched. */
+    public static Day day(Collection<Post> posts, long onlineDay, int hallX, int hallZ, java.util.function.Predicate<Post> rigged,
+                          java.util.function.Predicate<Post> fetched) {
         java.util.Map<Resource, Integer> out = new java.util.EnumMap<>(Resource.class);
         int upkeep = 0;
         for (Post p : posts) {
             if (p.faded(onlineDay)) continue;
+            upkeep += UPKEEP;
+            if (fetched.test(p)) continue;
             int pays = dailyYield(p.kind(), p.distanceTo(hallX, hallZ));
             out.merge(p.kind().good, pays + (rigged.test(p) ? rigBonus(pays) : 0), Integer::sum);
-            upkeep += UPKEEP;
         }
         return new Day(out, upkeep);
     }
