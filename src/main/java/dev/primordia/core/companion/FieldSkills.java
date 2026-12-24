@@ -58,6 +58,16 @@ public final class FieldSkills {
     /** How much faster a Fossil digs out near it. */
     public static final double DIG = 1.5, DIG_STRONG = 2.0, DIG_REACH = 8;
 
+    // Vanilla gameplay ties (second vanilla audit, findings 19 to 21), each with its balance guard.
+    /** A Builder's help mining stone and ores: 10%, under Haste I's 20%, and none while the owner has Haste. */
+    public static final double MINE = 1.10;
+    /** A Gatherer harvests one ripe crop this often, in ticks, within this many blocks of its owner, on the owner's land. */
+    public static final int FARM_EVERY = 40;
+    public static final int FARM_REACH = 6;
+    /** A Scout marks a creeper after its owner within this many blocks, and waits this long, in ticks, before the next. */
+    public static final double CREEPER_REACH = 16;
+    public static final int CREEPER_EVERY = 200;
+
     /** The field skill of a creature: its role ("" for none) and whether it is the strong one. */
     public record Skill(String role, boolean strong) {
         public static final Skill NONE = new Skill("", false);

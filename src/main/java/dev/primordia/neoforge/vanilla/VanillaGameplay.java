@@ -49,6 +49,60 @@ public final class VanillaGameplay {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(VanillaGameplay::quietFeet);
         NeoForge.EVENT_BUS.addListener(VanillaGameplay::brushing);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.PlayerTickEvent.Post e) -> {
+            if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 5 == 0) glow(p);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) unlight(p);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> {
+            for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) unlight(p);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent e) -> {
+            if (e.getEntity() instanceof ServerPlayer p) unlight(p);
+        });
+    }
+
+    // ---- glow parts ------------------------------------------------------------------------------------------------
+
+    /** Parts that glow, and the light a body wearing one gives: 10, under a torch's 14, so torches still matter. */
+    public static final java.util.Set<String> GLOW_PARTS = java.util.Set.of("primordia:eyes_glow", "primordia:lithic_lantern",
+            "primordia:eyes_lantern", "primordia:mycel_lures");
+    public static final int GLOW_LIGHT = 10;
+
+    private record Lit(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, BlockPos pos) {}
+
+    /** The one light block each glowing player has put down (memory only; each is taken up as they move on). */
+    private static final ServerScoped<Map<UUID, Lit>> LIT = ServerScoped.of(HashMap::new);
+
+    /** Whether this body wears a glowing part. */
+    public static boolean glows(ServerPlayer p) {
+        return !p.isSpectator() && p.isAlive() && dev.primordia.neoforge.form.Forms.genome(p)
+                .map(g -> g.parts().stream().anyMatch(pl -> GLOW_PARTS.contains(dev.primordia.core.part.PartTiers.baseOf(pl.partId())))).orElse(false);
+    }
+
+    /** Lights the air at a glowing body's head where it is darker than the glow, and takes up the last light. Public for tests. */
+    public static void glow(ServerPlayer p) {
+        Lit was = LIT.get().get(p.getUUID());
+        BlockPos at = p.blockPosition().above();
+        ServerLevel level = p.serverLevel();
+        if (was != null && was.dim().equals(level.dimension()) && was.pos().equals(at) && glows(p)) return;
+        unlight(p);
+        if (!glows(p) || !level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.AIR) && !level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.CAVE_AIR)) return;
+        if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at) >= GLOW_LIGHT) return;
+        if (!dev.primordia.neoforge.claim.Claims.may(p, level.dimension(), at, dev.primordia.core.claim.ClaimAction.PLACE)) return;
+        level.setBlock(at, net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, GLOW_LIGHT),
+                net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        LIT.get().put(p.getUUID(), new Lit(level.dimension(), at));
+    }
+
+    /** Takes up this player's light, if it is still there. */
+    public static void unlight(ServerPlayer p) {
+        Lit was = LIT.get().remove(p.getUUID());
+        if (was == null) return;
+        ServerLevel level = p.server.getLevel(was.dim());
+        if (level != null && level.isLoaded(was.pos()) && level.getBlockState(was.pos()).is(net.minecraft.world.level.block.Blocks.LIGHT))
+            level.setBlock(was.pos(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
     }
 
     // ---- pets ------------------------------------------------------------------------------------------------------
