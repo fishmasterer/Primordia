@@ -94,7 +94,18 @@ public final class RivalAimGameTests {
             int before = RivalCities.relation(server, hawk, t);
             RivalCities.join(server, two.id(), t.id(), HeldKind.JOINED, 60);
             helper.assertTrue(RivalCities.relation(server, hawk, t) == before - 4, "Another city makes the others like the town a little less");
-            RivalCities.addRelation(server, hawk.id(), t.id(), -60, "test");
+            RivalCities.addRelation(server, hawk.id(), t.id(), 10, "test"); // a Martial city starts at -10
+            TownRaids.forTestsSummon = true;
+            try {
+                RivalActs.act(server, hawk, today);
+                RivalActs.Data.get(server).forget(hawk.id());
+                RivalActs.act(server, hawk, today);
+                helper.assertTrue(food(helper, one) == 100 && food(helper, two) == 100, "A new town is Peaceful: a city it is neutral with leaves its cities alone");
+            } finally {
+                TownRaids.forTestsSummon = false;
+            }
+            RivalCities.addRelation(server, hawk.id(), t.id(), -70, "test");
+            RivalActs.Data.get(server).forget(hawk.id());
             TownRaids.forTestsSummon = true; // the test world is Peaceful
             try {
                 helper.assertTrue(RivalActs.act(server, hawk, today + 3), "It acts again after 3 days");
@@ -105,9 +116,9 @@ public final class RivalAimGameTests {
 
             var poor = RivalCityData.get(server).get(hawk.id()).orElseThrow();
             RivalCities.takeStock(server, hawk.id(), Resource.FOOD, 1000);
-            long left = food(helper, one);
+            long left = food(helper, one), freeLeft = food(helper, free);
             RivalActs.act(server, RivalCityData.get(server).get(poor.id()).orElseThrow(), today + 6);
-            helper.assertTrue(food(helper, one) == left && food(helper, two) == 100 && food(helper, free) == 80, "With nothing in stock it raids nobody");
+            helper.assertTrue(food(helper, one) == left && food(helper, two) == 100 && food(helper, free) == freeLeft, "With nothing in stock it raids nobody");
             var saved = acts.save(new CompoundTag(), helper.getLevel().registryAccess());
             var back = RivalActs.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess());
             helper.assertTrue(back.lastTarget(hawk.id()).equals(acts.lastTarget(hawk.id())), "Whom it went for is saved");
@@ -141,6 +152,19 @@ public final class RivalAimGameTests {
             RivalCities.addRelation(server, preacher.id(), off.id(), -100, "test");
             RivalActs.act(server, preacher, today + 3);
             helper.assertTrue(data.existing(far.id(), off.id()).orElseThrow().loyalty() == 60, "A town with nobody on is left alone");
+
+            // A raid that was announced waits for a dusk when someone is on.
+            var plan = TownRaids.Data.get(server).of(off.id());
+            TownRaids.forTestsSummon = true;
+            try {
+                while (TownSavedData.get(server).onlineDays(off.id()) < 5) TownSavedData.get(server).tickOnlineDay(off.id());
+                helper.assertTrue(TownRaids.summon(server, off, data.get(preacher.id()).orElseThrow()), "A raid is announced");
+            } finally {
+                TownRaids.forTestsSummon = false;
+            }
+            TownSavedData.get(server).tickOnlineDay(off.id());
+            TownRaids.forTestsPlan(server, off, true);
+            helper.assertTrue(plan.announced().isPresent() && TownRaids.raidOn(off.id()).isEmpty(), "At dusk nobody is on, so it doesn't come");
 
             // A free city: every town's Influence there falls.
             var free = city(helper, t, "Fernhaven", RivalTrait.BUILDER, AWAY - 100, 80, 100);

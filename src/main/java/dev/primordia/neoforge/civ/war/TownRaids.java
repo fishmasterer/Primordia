@@ -238,6 +238,7 @@ public final class TownRaids {
             return;
         }
         if (online < p.next || !night || p.lastRaidDay == online) return;
+        if (!dev.primordia.neoforge.civ.rival.RivalMinds.on(server, t)) return; // it waits for a dusk when someone from the town is on
         Optional<RivalCity> city = RivalCityData.get(server).get(p.raider);
         if (city.isEmpty() || !city.get().placed() || barred(server, city.get(), t)) {
             Sieges.tell(server, t, Notify.text("civ.town_raids.raid_on_called_off", t.name()).withStyle(ChatFormatting.GRAY));
@@ -271,7 +272,7 @@ public final class TownRaids {
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty() || !c.get().placed()) continue;
-            list.add(new TownRaidRules.Candidate<>(c.get(), RivalCities.relation(server, c.get(), t),
+            list.add(new TownRaidRules.Candidate<>(c.get(), dev.primordia.neoforge.civ.rival.RivalMinds.grievance(server, c.get(), t),
                     c.get().distanceTo(t.hall().x(), t.hall().z()), barred(server, c.get(), t)));
         }
         return TownRaidRules.raider(list);

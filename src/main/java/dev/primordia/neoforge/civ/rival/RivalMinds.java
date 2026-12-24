@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownDiplomacy;
 import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.rival.AimTuning;
 import dev.primordia.core.civ.rival.Bar;
@@ -16,6 +17,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.influence.Influence;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -53,8 +55,20 @@ public final class RivalMinds {
     }
 
     /** Nothing is done to a town while nobody from it is on. */
-    static boolean on(MinecraftServer server, Town t) {
+    public static boolean on(MinecraftServer server, Town t) {
         return RivalCities.members(server, t).stream().anyMatch(m -> server.getPlayerList().getPlayer(m) != null);
+    }
+
+    /** A town set Peaceful is only gone for by a city that dislikes it for something it did: neither for being neutral nor for its size. */
+    static boolean spared(MinecraftServer server, RivalCity c, Town t) {
+        return Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.PEACEFUL && grievance(server, c, t) >= 0;
+    }
+
+    /** What a city thinks of a town when a raid is planned: a Peaceful town's size doesn't count against it. */
+    public static int grievance(MinecraftServer server, RivalCity c, Town t) {
+        int relation = RivalCities.relation(server, c, t);
+        boolean holds = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
+        return holds || !enabled() || Diplomacy.mode(server, t.id()) != TownDiplomacy.Mode.PEACEFUL ? relation : relation - RivalAims.resentment(1 + held(server, t));
     }
 
     /** What a city leans to now, or empty for a Hermit. */
@@ -123,7 +137,7 @@ public final class RivalMinds {
                 boolean open = Sieges.on(server, o.id()).isEmpty() && (t == null || cities.size() > 1 && (how != Leaning.HAWK || raids));
                 places.add(new Place(o, t, d, !ErrandRules.seaBetween(land, c.x(), c.z(), o.x(), o.z()), open));
             }
-            if (places.isEmpty() || t != null && Dealings.truce(server, c.id(), t.id())) return;
+            if (places.isEmpty() || t != null && (Dealings.truce(server, c.id(), t.id()) || spared(server, c, t))) return;
             places.sort(Comparator.comparingDouble(Place::distance));
             int strength = t != null ? RivalActs.townStrength(server, t) : data.get(id).map(RivalCity::strength).orElse(cities.get(0).strength());
             double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.resented(size)) + (id.equals(nemesis) ? AimTuning.now().nemesisSteps() : 0);

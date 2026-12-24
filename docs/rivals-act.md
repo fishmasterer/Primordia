@@ -47,9 +47,12 @@ gives the first of those. As cities come to answer to it, a Merchant or Builder 
 ## What is spared
 
 - A town with nobody on, in every way.
+- A town set Peaceful, as every new town is, unless the city dislikes it (relation under 0) for something other than its size. Only
+  Open towns are raided or preached at by a city that is merely neutral.
 - The only city a town holds.
 - A town itself, from preachers. Free cities that towns founded, and towns under a treaty or that paid tribute.
-- The usual raid rules still bound raids on a town: its first days, one raid at a time, and days between them.
+- The usual raid rules still bound raids on a town: its first days, one raid at a time, and days between them. An announced raid waits
+  for a dusk when someone from the town is on.
 
 The server setting `rivalAims` turns choosing, leanings, nemeses and the dislike of size off. Then a Martial city raids the weakest
 neighbour it dislikes, a Devout one holds festivals and a Merchant trades.
