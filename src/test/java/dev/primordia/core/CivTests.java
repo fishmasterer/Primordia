@@ -35,9 +35,35 @@ import java.util.Map;
 public final class CivTests {
     private static int passed, failed;
 
+    /** Rival vehicles on the road between two cities. */
+    private static void roadParties() {
+        var way = dev.primordia.core.civ.rival.RoadParties.Way.of(0, 0, 30, 270, 360, 70);
+        check("The way runs from one city's edge to the other's: " + way.length(), Math.abs(way.length() - 350) < 1e-6);
+        check("350 blocks at 3.5 a second take 100 seconds: " + way.ticks(), way.ticks() == 2000);
+        check("It begins and ends at the edges", Math.hypot(way.at(0).x(), way.at(0).z()) - 30 < 1e-6 && Math.abs(Math.hypot(270 - way.at(9999).x(), 360 - way.at(9999).z()) - 70) < 1e-6);
+        long wait = dev.primordia.core.civ.rival.RoadParties.WAIT;
+        check("A trader is halfway at half the time", way.shuttle(1000).equals(way.at(175)));
+        check("It waits in the city", way.shuttle(2000) == null && way.shuttle(2000 + wait - 1) == null);
+        var back = way.shuttle(2000 + wait + 500);
+        check("Then comes back, facing the other way", back.x() == way.at(262.5).x() && back.dx() == -way.dx());
+        check("And sets out again", way.shuttle(2 * (2000 + wait) + 1000).equals(way.shuttle(1000)) && way.shuttle(1000 - 2 * (2000 + wait)).equals(way.shuttle(1000)));
+        var id = new java.util.UUID(3, 9);
+        long at = dev.primordia.core.civ.rival.RoadParties.leaves(id, 5, 100_000);
+        check("Raiders leave soon after dawn, at one time", at >= 100_000 && at < 100_000 + dev.primordia.core.civ.rival.RoadParties.SETS_OUT && at == dev.primordia.core.civ.rival.RoadParties.leaves(id, 5, 100_000));
+        var none = dev.primordia.core.civ.rival.RoadParties.Way.of(5, 5, 30, 5, 5, 30);
+        check("Two cities in one place have no way between them", none.length() == 0 && none.at(10).x() == 5);
+        for (var kind : dev.primordia.core.civ.rival.RoadParties.Kind.values()) {
+            var d = dev.primordia.core.civ.rival.RoadParties.design(kind);
+            for (var g : new dev.primordia.core.civ.vehicle.VehicleRules.Ground[]{dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROAD, dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROUGH})
+                check(kind + " keeps up on " + g, dev.primordia.core.civ.vehicle.VehicleRules.speedOn(d, g) > dev.primordia.core.civ.rival.RoadParties.SPEED);
+            check(kind + " can be driven by anyone, two aboard", dev.primordia.core.civ.vehicle.VehicleRules.canDrive(d, 0.5) && dev.primordia.core.civ.vehicle.VehicleRules.stats(d).seats() >= 2);
+        }
+    }
+
     public static void main(String[] args) {
         AnthemTests.run();
         CityMissionTests.run();
+        roadParties();
         SceneTests.run();
         townChestGoods();
         townRoles();
@@ -144,6 +170,9 @@ public final class CivTests {
                         == dev.primordia.core.civ.rival.CityWays.Refusal.RESTLESS
                 && ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 40, 16L}).isEmpty()
                 && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 15L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.WEALTH);
+        check("city ways: the first choice is free, even in unrest, but not under siege",
+                ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, false, false, dev.primordia.core.civ.rival.CityWays.NEVER, 10, 0L}).isEmpty()
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, dev.primordia.core.civ.rival.CityWays.NEVER, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE);
         var city = new RivalCity(java.util.UUID.randomUUID(), "Test", java.util.UUID.randomUUID(), 0, RivalTrait.DEVOUT, "minecraft:overworld", 0, 64, 0,
                 1, 2, 8, java.util.List.of(), null, 0, 0, 0, 0, java.util.List.of(), "", 0, 0, false);
         var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);
@@ -2119,6 +2148,27 @@ public final class CivTests {
         var fresh = CityDress.plan(want, C, 7);
         mixed.forEach((x, y, z, b) -> { if (!b.equals((CityDress.pieceAt(x, z) < 8 ? fresh : old).get(x, y, z))) off[0]++; });
         check("Half way, each building is whole in one look or the other", each && off[0] == 0);
+        var all = dev.primordia.core.civ.rival.CityRuins.buildings(whole, C);
+        check("Force brings down every house and ward, never the Hall, the streets or the wall", all.size() > 12 && all.stream().allMatch(i -> i < CityDress.HALL)
+                && dev.primordia.core.civ.rival.CityRuins.buildings(whole, CitySize.VILLAGE).stream().allMatch(i -> i < CityDress.WARDS));
+        var ruin = dev.primordia.core.civ.rival.CityRuins.ruined(old, all, 7);
+        int[] left = {0, 0, 0, 0};
+        old.forEach((x, y, z, b) -> {
+            int piece = CityDress.pieceAt(x, z);
+            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { if (!b.equals(ruin.get(x, y, z))) left[0]++; return; }
+            left[1]++;
+            if (ruin.get(x, y, z) == null) return;
+            left[2]++;
+            if (y > 3 || y > 1 && ruin.get(x, y - 1, z) == null) left[3]++;
+        });
+        check("What is left is low broken walls that stand on the ground (" + left[2] + " of " + left[1] + ")", left[0] == 0 && left[3] == 0 && left[2] > 50 && left[2] < left[1] * 0.35);
+        check("Nothing in ruins is the city as it was", dev.primordia.core.civ.rival.CityRuins.ruined(old, java.util.List.of(), 7) == old);
+        check("One building goes up a day, seen or not", dev.primordia.core.civ.rival.CityRuins.after(all, 0).equals(all) && dev.primordia.core.civ.rival.CityRuins.after(all, 3).size() == all.size() - 3
+                && dev.primordia.core.civ.rival.CityRuins.after(all, 999).isEmpty());
+        var some = dev.primordia.core.civ.rival.CityRuins.fall(all, java.util.List.of(all.get(0)), 4, 7);
+        check("Some buildings can fall alone, and only ones that stand", some.size() == 4 && !some.contains(all.get(0)) && dev.primordia.core.civ.rival.CityRuins.fall(all, all, 4, 7).isEmpty());
+        check("A wrecked city pays a quarter, a half built one its share", dev.primordia.core.civ.rival.CityRuins.pay(0) == 0.25 && dev.primordia.core.civ.rival.CityRuins.pay(dev.primordia.core.civ.rival.CityRuins.standing(20, 10)) == 0.5
+                && dev.primordia.core.civ.rival.CityRuins.pay(dev.primordia.core.civ.rival.CityRuins.standing(20, 0)) == 1);
         int markets = 0;
         for (int i = 0; i < CityDress.PIECES; i++) if (CityDress.market(dev.primordia.core.civ.CityKit.Look.MERCHANT, C, i)) markets++;
         check("A Merchant city has a market a Partner keeps (" + markets + ")", markets >= 1);

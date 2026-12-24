@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalAims.Leaning;
 import dev.primordia.core.civ.rival.RivalAims.Side;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -170,14 +171,14 @@ public final class RivalMinds {
     // ---- acting -------------------------------------------------------------------------------------------------
 
     /** Raids the side it goes for: its nearest place, a town by a raid announced for the next dusk. Returns whether it did. */
-    static boolean raid(MinecraftServer server, RivalCity c) {
+    static boolean raid(MinecraftServer server, RivalCity c, boolean byRoad) {
         Set<UUID> not = new HashSet<>();
         for (Optional<Found> f = choose(server, c, Leaning.HAWK, not); f.isPresent(); f = choose(server, c, Leaning.HAWK, not)) {
             for (Place p : f.get().places()) {
                 if (!p.open()) continue;
                 if (p.city() == null) {
                     if (!TownRaids.summon(server, p.town(), c)) continue; // one is coming already, or the last was too lately
-                } else RivalActs.raidCity(server, c, p.city());
+                } else RivalActs.raidCity(server, c, p.city(), byRoad);
                 RivalActs.Data.get(server).went(c.id(), f.get().id());
                 return true;
             }
@@ -187,22 +188,28 @@ public final class RivalMinds {
     }
 
     /** Sends preachers to the side it goes for: a city a town holds grows less loyal, a free one leans less to every town. Returns whether it did. */
-    static boolean preach(MinecraftServer server, RivalCity c) {
+    static boolean preach(MinecraftServer server, RivalCity c, boolean byRoad) {
         Optional<Found> f = choose(server, c, Leaning.PREACHER, Set.of());
         if (f.isEmpty()) return false;
         Place at = f.get().places().stream().filter(Place::open).findFirst().orElseThrow();
         RivalCity o = at.city();
         Town holder = at.town();
         RivalActs.Data.get(server).went(c.id(), f.get().id());
+        if (!byRoad || !RivalRoads.send(server, RoadParties.Kind.PREACH, c, o)) preached(server, c, o, holder);
+        return true;
+    }
+
+    /** A city's preachers are at another, which {@code holder} holds, or nobody. */
+    static void preached(MinecraftServer server, RivalCity c, RivalCity o, @javax.annotation.Nullable Town holder) {
         if (holder != null) {
             if (covered(server, holder, o)) {
                 RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_unheard", c.name(), o.name()).withStyle(ChatFormatting.GREEN));
-                return true;
+                return;
             }
             int by = AimTuning.now().preachHeld();
             RivalCities.addLoyalty(server, o.id(), holder.id(), by, LoyaltySource.PUSHBACK, false);
             RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_held", c.name(), o.name(), -by).withStyle(ChatFormatting.YELLOW));
-            return true;
+            return;
         }
         for (CityStanding s : RivalCityData.get(server).standingsOf(o.id())) {
             Town t = TownSavedData.get(server).get(s.town()).orElse(null);
@@ -211,7 +218,6 @@ public final class RivalMinds {
             RivalCities.setBar(server, o.id(), t.id(), Bar.SWAY, now, "preachers from " + c.name());
             RivalActs.tell(server, t, Notify.text("civ.rival_acts.preachers_free", c.name(), o.name(), had - now).withStyle(ChatFormatting.YELLOW));
         }
-        return true;
     }
 
     /** Whether a town's landmarks reach a city, so that nobody there listens to others. */

@@ -459,6 +459,19 @@ public final class TownLookGameTests {
         helper.assertTrue(now.stream().allMatch(p -> TownForms.look(p) == CityKit.Look.DEVOUT), "In the end it is all in your look");
         helper.assertTrue(level.getBlockState(new BlockPos(laid.x(), laid.y() + 1, laid.z())).is(RivalCityWorld.RIVAL_HALL.get()), "Its bell stone is untouched");
 
+        // Force wrecks it, and its people put it up again, seen or not.
+        CityLooks.wreck(server, id);
+        int down = CityLooks.ruins(server, id).size();
+        helper.assertTrue(down > 3 && CityLooks.standing(server, laid) == 0, "Every building is down: " + down);
+        helper.assertTrue(CityLooks.dress(level, laid) && matches(level, laid, now) < 0.92, "and the world shows it: " + matches(level, laid, now));
+        helper.assertTrue(level.getBlockState(new BlockPos(laid.x(), laid.y() + 1, laid.z())).is(RivalCityWorld.RIVAL_HALL.get()), "but for the Hall");
+        helper.assertTrue(level.getBlockState(mine).is(Blocks.DIAMOND_BLOCK), "and your block");
+        towns.tickOnlineDay(town);
+        towns.tickOnlineDay(town);
+        helper.assertTrue(CityLooks.ruins(server, id).size() == down - 2 && CityLooks.dress(level, laid) && CityLooks.ruins(server, id).size() == down - 2, "Two days, two buildings");
+        for (int i = 0; i < down; i++) towns.tickOnlineDay(town);
+        helper.assertTrue(CityLooks.standing(server, laid) == 1 && CityLooks.dress(level, laid) && matches(level, laid, now) > 0.97, "In the end it stands whole: " + matches(level, laid, now));
+
         RivalCityWorld.forget(server, id);
         helper.assertTrue(CityLooks.pieces(level, laid).equals(own), "A city that is gone leaves nothing behind");
         done(helper, at);

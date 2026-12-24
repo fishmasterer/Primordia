@@ -1005,7 +1005,7 @@ public final class Sieges {
     static boolean attacker(Siege s, Entity who) {
         Night n = nights.get().get(s.city);
         if (who == null || n == null) return false;
-        if (n.attackers.contains(who.getUUID())) return true;
+        if (n.attackers.contains(who.getUUID()) || s.town.equals(dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who))) return true;
         return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
     }
 
@@ -1114,9 +1114,12 @@ public final class Sieges {
         war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
         boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
         long online = towns.onlineDays(t.id());
-        if (joined) RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+        if (joined) {
+            RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+            dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
+        }
         RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);
-        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
+        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
         endAndClear(server, level, s);
@@ -1241,6 +1244,13 @@ public final class Sieges {
         Night n = night(s.get(), c.get());
         for (SiegeRules.Gate gate : SiegeRules.Gate.values())
             if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
+    }
+
+    /** A giant charmed by a town is at a gate its town fights for: it breaks it as a ram does. */
+    public static void giantAtGate(ServerLevel level, UUID town, LivingEntity giant) {
+        String dim = level.dimension().location().toString();
+        for (Siege s : List.copyOf(Data.get(level.getServer()).all()))
+            if (s.town.equals(town) && s.dim.equals(dim) && s.fighting()) ramAtGate(level.getServer(), s.city, giant.blockPosition());
     }
 
     /** A crewed catapult sees the square: the meter doesn't drain for the next 2 seconds. */

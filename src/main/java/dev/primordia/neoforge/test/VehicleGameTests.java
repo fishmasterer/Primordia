@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.neoforge.civ.vehicle.Errands;
+import dev.primordia.neoforge.civ.vehicle.GiantSongs;
 import dev.primordia.neoforge.civ.vehicle.Preaching;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.core.civ.vehicle.FleetTuning;
@@ -921,23 +922,24 @@ public final class VehicleGameTests {
             var be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(at);
             var data = VehicleSavedData.get(server);
             VehicleDesign crate = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
-            for (int i = 0; i < 3; i++) data.addVehicle(t.id(), UUID.randomUUID(), "Parked");
+            int most = Vehicles.fleet(server, t.id()).most();
+            for (int i = 1; i < most; i++) data.addVehicle(t.id(), UUID.randomUUID(), "Parked");
             UUID rig = UUID.randomUUID();
             data.addVehicle(t.id(), rig, "Rig");
             data.setHarvester(t.id(), rig, true);
             VehicleRules.cost(crate).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
             var no = Vehicles.startBuild(p, be, t.id(), crate);
-            helper.assertTrue(no.isEmpty(), "A harvester is counted apart, so a fourth vehicle fits: " + no);
-            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == 4 && Vehicles.full(server, t.id(), crate).isPresent(), "One being built counts, so a fifth doesn't");
+            helper.assertTrue(no.isEmpty(), "A harvester is counted apart, so the last vehicle fits: " + no);
+            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most && Vehicles.full(server, t.id(), crate).isPresent(), "One being built counts, so one more doesn't");
             helper.assertTrue(Vehicles.full(server, t.id(), parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_tap_rig", 2, 1, 3))).isEmpty(), "A second harvester does");
             var saved = VehicleSavedData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
-            helper.assertTrue(saved.count(t.id(), false) == 4 && saved.count(t.id(), true) == 1, "The counts are saved");
+            helper.assertTrue(saved.count(t.id(), false) == most && saved.count(t.id(), true) == 1, "The counts are saved");
 
             helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
-            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == 3, "A Workshop that is broken builds nothing");
+            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most - 1, "A Workshop that is broken builds nothing");
             RivalCities.join(server, c.id(), t.id(), HeldKind.PARTNER, 100);
             var f = Vehicles.fleet(server, t.id());
-            helper.assertTrue(f.most() == 8 && f.mostHarvesters() == 4, "A held city makes room for 4 more and 2 harvesters");
+            helper.assertTrue(f.most() == Math.min(24, most + 6 + RivalCityData.get(server).get(c.id()).orElseThrow().count(TownBuilding.HOUSE)) && f.mostHarvesters() == 4, "A held city makes room for 6 more, 1 for each house and 2 harvesters: " + f.most());
             helper.assertTrue(f.purposes().equals(java.util.Set.of(dev.primordia.core.civ.vehicle.FrameStats.Purpose.TRADER)), "And a Merchant one is best at traders");
         } finally {
             RivalCityWorld.forget(server, c.id());
@@ -969,5 +971,48 @@ public final class VehicleGameTests {
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_giant", timeoutTicks = 600)
+    public static void aHornCharmsAGiantForItsTown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        BlockPos out = helper.absolutePos(new BlockPos(2, 1, 40));
+        VehicleEntity v = Vehicles.spawn(level, out, parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_horn", 2, 1, 1)), t.id(), 0);
+        var guard = crew(level, p, v);
+        var giant = dev.primordia.neoforge.progress.Giants.spawnAt(level, out.offset(0, 0, 9));
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            giant.moveTo(v.getX(), v.getY(), v.getZ() + 9, 180, 0);
+            p.teleportTo(level, v.getX() + 70, v.getY(), v.getZ(), 0, 0);
+            GiantSongs.second(giant, level);
+            helper.assertTrue(giant.getTarget() != v, "It leaves a crew alone whose town has nobody near");
+            p.teleportTo(level, v.getX() + 3, v.getY(), v.getZ(), 0, 0);
+            GiantSongs.second(giant, level);
+            helper.assertTrue(giant.getTarget() == v, "A wild giant goes for a vehicle that comes close: " + giant.getTarget() + ", " + giant.distanceTo(v) + " from it, " + p.distanceTo(v) + " to its town's member, " + v.getPassengers());
+        }).thenExecute(() -> {
+            v.setHealth(v.getMaxHealth());
+            Errands.act(p, guard, "crew:park");
+        }).thenWaitUntil(() -> {
+            v.setHealth(v.getMaxHealth());
+            helper.assertTrue(t.id().equals(GiantSongs.town(giant)), "Its horn charms the giant");
+        }).thenExecute(() -> {
+            helper.assertTrue(giant.isAlliedTo(v) && giant.isAlliedTo(p) && giant.getTarget() == null, "It spares the town: " + giant.getTarget());
+            v.setHealth(v.getMaxHealth());
+        }).thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(v.getHealth() == v.getMaxHealth() && t.id().equals(GiantSongs.town(giant)), "And goes on sparing it: " + v.getHealth());
+            GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 1);
+            helper.assertTrue(giant.isAlive(), "Its town's own great blow spares it");
+            giant.hurt(level.damageSources().playerAttack(p), 5);
+            helper.assertTrue(GiantSongs.town(giant) == null, "Striking it breaks the charm");
+            GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 0.6);
+            helper.assertTrue(giant.isAlive() && giant.getHealth() < giant.getMaxHealth() * 0.45, "Stonefall takes 60% of a wild one: " + giant.getHealth() + " of " + giant.getMaxHealth());
+            GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 1);
+            helper.assertTrue(!giant.isAlive(), "And Broken Gates kills it");
+            giant.discard();
+            guard.discard();
+            v.discard();
+            cleanUp(helper, t);
+        }).thenSucceed();
     }
 }

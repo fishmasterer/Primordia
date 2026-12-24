@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalAims.Leaning;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
@@ -18,6 +19,8 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
+import dev.primordia.neoforge.civ.rival.RivalRoads;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.core.BlockPos;
@@ -49,8 +52,12 @@ public final class RivalAimGameTests {
     }
 
     private static RivalCity city(GameTestHelper helper, Town t, String name, RivalTrait trait, int x, int citizens, long food) {
-        BlockPos c = helper.absolutePos(new BlockPos(2, 1, 2)).offset(x, 0, 0);
-        RivalCity city = new RivalCity(UUID.randomUUID(), name, UUID.randomUUID(), 0, trait, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, citizens,
+        return city(helper, t, name, trait, x, 0, UUID.randomUUID(), citizens, food);
+    }
+
+    private static RivalCity city(GameTestHelper helper, Town t, String name, RivalTrait trait, int x, int z, UUID species, int citizens, long food) {
+        BlockPos c = helper.absolutePos(new BlockPos(2, 1, 2)).offset(x, 0, z);
+        RivalCity city = new RivalCity(UUID.randomUUID(), name, species, 0, trait, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, citizens,
                 List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, food), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         var data = RivalCityData.get(helper.getLevel().getServer());
         data.put(city);
@@ -201,5 +208,49 @@ public final class RivalAimGameTests {
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "rival_roads", timeoutTicks = 400)
+    public static void raidersOnTheRoadCanBeStopped(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), 0);
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        UUID folk = UUID.randomUUID();
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(p.getUUID(), folk, body, body, body.name(), "TRIBAL");
+        var hawk = city(helper, t, "Ironwatch", RivalTrait.MARTIAL, -250, 16, folk, 12, 100);
+        var free = city(helper, t, "Fernhaven", RivalTrait.BUILDER, 250, 16, folk, 12, 100);
+        double half = RivalRoads.forTestsWay(hawk, free) / 2;
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 8.5, 0, 0);
+        int before = RivalCities.relation(server, hawk, t);
+        RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, half);
+        double[] from = new double[1];
+        VehicleEntity[] cart = new VehicleEntity[1];
+        helper.startSequence().thenExecute(() -> {
+            RivalRoads.forTestsTick(server);
+            VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Raiders near a player are there to be seen"));
+            helper.assertTrue(v.getPassengers().size() == 2, "With a crew of two: " + v.getPassengers().size());
+            from[0] = v.getX();
+            cart[0] = v;
+        }).thenIdle(60).thenExecute(() -> {
+            VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow();
+            helper.assertTrue(v.isAlive() && v.getX() > from[0] + 4 && v.getX() < from[0] + 30, "It drives on: " + (v.getX() - from[0]));
+            v.invulnerableTime = 0;
+            v.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
+        }).thenIdle(25).thenExecute(() -> {
+            RivalRoads.forTestsTick(server);
+            helper.assertTrue(!RivalRoads.forTestsOut(RoadParties.Kind.RAID, hawk.id()), "Knocked out, it goes no further");
+            helper.assertTrue(RivalCities.relation(server, hawk, t) == before + RoadParties.ATTACKED, "Its city holds it against the town: " + before + " to " + RivalCities.relation(server, hawk, t));
+            helper.assertTrue(food(helper, free) == 100, "And nobody is raided");
+        }).thenIdle(25).thenExecute(() -> {
+            helper.assertTrue(cart[0].isRemoved(), "Its wreck is not left behind");
+            // One that nobody stops arrives.
+            RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, 2 * half + 10);
+            RivalRoads.forTestsTick(server);
+            helper.assertTrue(food(helper, free) == 80 && !RivalRoads.forTestsOut(RoadParties.Kind.RAID, hawk.id()), "Raiders who arrive carry off a fifth: " + food(helper, free));
+            cleanUp(helper, t);
+        }).thenSucceed();
     }
 }

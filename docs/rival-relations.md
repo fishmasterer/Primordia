@@ -163,7 +163,8 @@ Each city your town holds does something for you by its trait: a Merchant city s
 Builder city half again as many materials, a Devout city keeps its own peace (+2 loyalty a day) and a Martial city
 beats off raids without your guards. A Hermit city sends its tribute and nothing more.
 
-The town's leader can change a held city's ways from its card in the Other towns menu ("Change its ways"). It costs
+The town's leader can change a held city's ways from its card in the Other towns menu ("Change its ways"). The first change after winning it is free and needs no governor, as Spore lets you
+keep a won city's type or make it yours. After that it costs
 8 wealth per city level and 15 loyalty at once, the city must have its governor and not be under siege, and its ways
 then stay for 6 online days. An Occupied city can't be changed if the loyalty cost would make it rebel. No city can
 be made a Hermit. Where several towns hold a city, only the one with its seat decides.

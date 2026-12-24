@@ -137,6 +137,8 @@ public final class TownsMenu {
                     + (c.founded() != c.trait() ? " Its streets still stand as its " + c.founded().displayName + " founders built them." : ""));
             lines.add(Governors.line(s, online) + ".");
             CityRequests.line(server, c, t).ifPresent(lines::add);
+            int ruins = dev.primordia.neoforge.civ.rival.CityLooks.ruins(server, c.id()).size();
+            if (ruins > 0) lines.add("In ruins: " + ruins + (ruins == 1 ? " building" : " buildings") + ". Its people rebuild one a day, and it pays less until they are done.");
         } else if (guest) lines.add("A guest of honour at your next festival.");
         if (!s.holds()) lines.add(dev.primordia.core.civ.rival.AtlasView.bars(s.bars()) + " of " + RivalCityRules.JOIN + ". Fill one to win it.");
         if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < c.trait().routeOpensAt()
@@ -164,9 +166,9 @@ public final class TownsMenu {
             for (RivalTrait to : CityWays.CHOICES) {
                 if (to == c.trait()) continue;
                 Optional<CityWays.Refusal> no = Governors.waysRefusal(server, p.getUUID(), t, c, to);
-                acts.add(new Action(WAYS + ":" + to.name().toLowerCase(), to.displayName + " (" + CityWays.cost(c.level()) + " wealth)",
+                acts.add(new Action(WAYS + ":" + to.name().toLowerCase(), to.displayName + (CityWays.first(rested) ? " (free)" : " (" + CityWays.cost(c.level()) + " wealth)"),
                         no.map(r -> CityWays.words(r, c.name(), rested, c.level())).orElse("It " + CityWays.gives(to) + ". The change costs "
-                                + CityWays.LOYALTY_DIP + " loyalty at once, and its ways then stay for " + CityWays.REST_DAYS + " days."), no.isEmpty()));
+                                + (CityWays.first(rested) ? "nothing the first time" : CityWays.LOYALTY_DIP + " loyalty at once") + ", and its ways then stay for " + CityWays.REST_DAYS + " days."), no.isEmpty()));
             }
             acts.add(new Action(WAYS_BACK, "Leave its ways", c.name() + " stays " + c.trait().displayName + ".", true));
             return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, held, relation,

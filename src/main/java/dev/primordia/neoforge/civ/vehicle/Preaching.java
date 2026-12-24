@@ -75,7 +75,12 @@ public final class Preaching {
 
     /** Whether a vehicle could preach where it stands: made for it, parked, and with a member or a crew at work aboard. */
     static boolean ready(VehicleEntity v) {
-        if (v.town() == null || v.stats().voice() <= 0 || v.aloft() || v.knockedOut() || v.refitting() || v.getDeltaMovement().horizontalDistanceSqr() > 0.0025) return false;
+        return v.getDeltaMovement().horizontalDistanceSqr() <= 0.0025 && works(v);
+    }
+
+    /** The same on the move. */
+    static boolean works(VehicleEntity v) {
+        if (v.town() == null || v.stats().voice() <= 0 || v.aloft() || v.knockedOut() || v.refitting()) return false;
         return v.crew().anyMatch(e -> e instanceof ServerPlayer p && !p.isSpectator() && Vehicles.mayUse(p, v))
                 || (v.crewMode() == CrewOrders.Mode.WORK || v.trip() != null && v.trip().there) && v.crew().findAny().isPresent();
     }

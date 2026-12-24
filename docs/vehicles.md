@@ -66,7 +66,8 @@ A mast and a rig count only while the vehicle is loaded, not knocked out, and no
 `FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
 else a tap rig Harvester, else a crate Trader.
 
-- **Limit.** A town may have 4 vehicles for each city it holds, its own counted, and 2 harvesters for each, counted apart. What its
+- **Limit.** For each city a town holds, its own counted, it may have 1 vehicle [Spore], 5 more for the hall [Spore, from its
+  wiki] and 1 for each finished house [ours; Spore 3], up to 24 in all [ours]. It may have 2 harvesters a city, counted apart [Spore]. What its
   Workshops and siege camps are building counts. A town over its limit keeps what it has and builds no more. `Vehicles.fleet` and
   `Vehicles.full` answer for the world; the server setting `vehicleLimits` turns it off.
 - **What a held city is best at.** Martial: Military. Devout: Missionary. Merchant: Trader. Builder: Harvester. Hermit: nothing. New

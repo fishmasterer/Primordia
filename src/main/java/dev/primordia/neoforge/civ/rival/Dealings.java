@@ -369,13 +369,13 @@ public final class Dealings {
     }
 
     /** A city at war through a pact raids the city it is at war with, if that one is the weaker. Returns whether it did. */
-    static boolean war(MinecraftServer server, RivalCity c) {
+    static boolean war(MinecraftServer server, RivalCity c, boolean byRoad) {
         if (!enabled()) return false;
         RivalCityData data = RivalCityData.get(server);
         for (RivalCity o : data.all()) {
             if (o.id().equals(c.id()) || !(sworn(server, c, o) || sworn(server, o, c))) continue;
             if (!canGo(server, c, o) || !CityDealings.canRaid(c.strength(), o.strength(), RivalActs.distance(c, o))) continue;
-            RivalActs.raidCity(server, c, o);
+            RivalActs.raidCity(server, c, o, byRoad);
             return true;
         }
         return false;

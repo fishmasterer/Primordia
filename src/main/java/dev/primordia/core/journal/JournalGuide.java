@@ -190,7 +190,7 @@ public final class JournalGuide {
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
                     "With the Trade bar full, your leader or a steward names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
-                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk, and winning it fills the bar at once. Martial cities respect it.",
+                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind the relation too. At -50 a city turns Hostile and your bars there stop at 50 until gifts and deliveries mend it.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you. A hunter also breaks off from a Spawnling that wears what it fears, such as a spark gland or spikes.",
@@ -228,7 +228,8 @@ public final class JournalGuide {
             new Page("giants", "Giants", List.of(
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
-                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.")),
+                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
+                    "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",
@@ -267,7 +268,7 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
                     "Any body can drive a light vehicle. A heavy one needs a large body or an engine. With 4 cities, its own counted, your town can build balloons and planes. Jump climbs and sprint sinks. Planes take off from a road or water.",
-                    "Each vehicle costs your town 1 wealth a day. Your town may have 4, and 2 harvesters more, for each city it holds, its own counted. Designs you save go in your town's blueprint book.",
+                    "Each vehicle costs your town 1 wealth a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Designs you save go in your town's blueprint book.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city and stay aboard, or whistle a guard crew to work it. Its citizens come over while it plays and drift back after. Several are stronger together.")),
             new Page("charters", "Charter cities", List.of(

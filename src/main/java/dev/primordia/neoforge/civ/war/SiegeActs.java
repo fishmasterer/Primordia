@@ -8,6 +8,7 @@ import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.vehicle.GiantSongs;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -80,6 +81,7 @@ public final class SiegeActs {
                 engines(level, s, c, g, now);
                 double least = Math.min(1, GrandActTuning.now().get("stonefall_gate"));
                 for (SiegeRules.Gate gate : SiegeRules.Gate.values()) s.gates[gate.ordinal()] = Math.max(s.gates[gate.ordinal()], least);
+                GiantSongs.blow(level, g.area(), town, GrandActTuning.now().get("stonefall_giant"));
             }
             case BROKEN_GATES -> {
                 engines(level, s, c, g, now);
@@ -91,6 +93,7 @@ public final class SiegeActs {
                 }
                 // Down as any beaten guard is: each gets up once, and nobody dies.
                 for (CreatureEntity e : CityGuards.standing(level, n)) e.die(level.damageSources().generic());
+                GiantSongs.blow(level, g.area(), town, 1);
             }
             case DARK_SKY -> {
                 if (!reachable(s, c, g, n)) return Fall.WAITS;

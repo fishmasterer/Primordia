@@ -218,17 +218,18 @@ public final class Vehicles {
     public static WorkshopPayloads.Fleet fleet(MinecraftServer server, UUID town) {
         VehicleSavedData data = VehicleSavedData.get(server);
         RivalCityData cities = RivalCityData.get(server);
-        int held = 0;
+        int held = 0, houses = (int) TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.HOUSE && b.done()).count();
         java.util.EnumSet<FrameStats.Purpose> best = java.util.EnumSet.noneOf(FrameStats.Purpose.class);
         for (UUID id : cities.citiesOf(town)) {
             if (!cities.existing(id, town).map(CityStanding::holds).orElse(false)) continue;
             held++;
+            houses += cities.get(id).map(c -> (int) Math.round(c.count(TownBuilding.HOUSE) * dev.primordia.neoforge.civ.rival.CityLooks.standing(server, c))).orElse(0);
             cities.get(id).flatMap(c -> FleetRules.speciality(c.trait())).ifPresent(best::add);
         }
         boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
         int camps = dev.primordia.neoforge.civ.war.Sieges.assembling(server, town);
-        return new WorkshopPayloads.Fleet(data.count(town, false) + camps, limits ? FleetRules.most(false, held) : -1,
-                data.count(town, true), limits ? FleetRules.most(true, held) : -1, best.stream().map(Enum::ordinal).toList());
+        return new WorkshopPayloads.Fleet(data.count(town, false) + camps, limits ? FleetRules.most(false, held, houses) : -1,
+                data.count(town, true), limits ? FleetRules.most(true, held, houses) : -1, best.stream().map(Enum::ordinal).toList());
     }
 
     /** Why the town can't have one more vehicle like this, if it can't. */
@@ -488,15 +489,17 @@ public final class Vehicles {
     }
 
     static void secondTick(ServerLevel level, VehicleEntity v) {
+        // Left over from a night that the world closed on, or a party that was stopped.
+        if (v.sortie() != null && !dev.primordia.neoforge.civ.war.Sieges.isSortie(v) && !dev.primordia.neoforge.voyage.people.PlanetRoads.owns(v)
+                && !dev.primordia.neoforge.civ.rival.RivalRoads.owns(v)) {
+            v.discard();
+            return;
+        }
         if (v.knockedOut()) {
             KnockOuts.lying(level, v);
             return;
         }
-        if (v.sortie() != null) {
-            // Left over from a night that the world closed on.
-            if (!dev.primordia.neoforge.civ.war.Sieges.isSortie(v) && !dev.primordia.neoforge.voyage.people.PlanetRoads.owns(v)) v.discard();
-            return;
-        }
+        if (v.sortie() != null) return;
         Skies.second(level, v);
         if (v.aloft()) return; // what it does, it does on the ground
         MinecraftServer server = level.getServer();
@@ -511,6 +514,7 @@ public final class Vehicles {
         WellspringHaul.step(level, v);
         Errands.step(level, v);
         Preaching.hear(level, v);
+        GiantSongs.sing(level, v);
         ram(level, v);
     }
 

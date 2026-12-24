@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.RivalActRules;
 import dev.primordia.core.civ.rival.RivalAims;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.GuardPosts;
@@ -125,6 +126,11 @@ public final class RivalActs {
             return lastAct.getOrDefault(city, -1L);
         }
 
+        /** Every route between two cities, by the one that runs it. */
+        Map<UUID, UUID> routes() {
+            return Map.copyOf(partner);
+        }
+
         /** Whether a route runs between these two cities, either way. */
         public boolean trades(UUID a, UUID b) {
             return b.equals(partner.get(a)) || a.equals(partner.get(b));
@@ -219,11 +225,16 @@ public final class RivalActs {
         long today = WorldClock.day(server);
         Dealings.hiredRaids(server);
         RivalMinds.newDay(server);
-        for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today);
+        for (RivalCity c : RivalCityData.get(server).all()) act(server, c, today, true);
     }
 
-    /** One city's outward act, if it is due. Returns whether it acted. */
+    /** One city's outward act, if it is due, done at once. Returns whether it acted. */
     public static boolean act(MinecraftServer server, RivalCity c, long today) {
+        return act(server, c, today, false);
+    }
+
+    /** The same, with raiders and preachers sent {@code byRoad} if they can go that way ({@link RivalRoads}). */
+    private static boolean act(MinecraftServer server, RivalCity c, long today, boolean byRoad) {
         Data data = Data.get(server);
         if (!c.placed() || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
@@ -233,12 +244,12 @@ public final class RivalActs {
         else if (data.partner.remove(c.id()) != null) data.setDirty();
         if (!RivalActRules.due(data.lastAct(c.id()), today)) return false;
         // A city at war through a pact fights that war first; otherwise it acts by its leaning.
-        boolean acted = Dealings.war(server, c) || (leaning.isPresent() ? switch (leaning.get()) {
-            case HAWK -> RivalMinds.raid(server, c);
-            case PREACHER -> RivalMinds.preach(server, c) || c.trait() == RivalTrait.DEVOUT && festival(server, c);
+        boolean acted = Dealings.war(server, c, byRoad) || (leaning.isPresent() ? switch (leaning.get()) {
+            case HAWK -> RivalMinds.raid(server, c, byRoad);
+            case PREACHER -> RivalMinds.preach(server, c, byRoad) || c.trait() == RivalTrait.DEVOUT && festival(server, c);
             case DOVE -> c.trait() == RivalTrait.MERCHANT && data.partner(c.id()).isPresent();
         } : switch (c.trait()) {
-            case MARTIAL -> raid(server, c);
+            case MARTIAL -> raid(server, c, byRoad);
             case DEVOUT -> festival(server, c);
             case MERCHANT -> data.partner(c.id()).isPresent();
             default -> false;
@@ -287,7 +298,7 @@ public final class RivalActs {
     /** A town or a city a Martial city might raid. */
     record Victim(Town town, RivalCity city) {}
 
-    static boolean raid(MinecraftServer server, RivalCity c) {
+    static boolean raid(MinecraftServer server, RivalCity c, boolean byRoad) {
         List<RivalActRules.Target<Victim>> near = new ArrayList<>();
         for (Town t : TownSavedData.get(server).all()) {
             if (!t.hall().dim().equals(c.dim())) continue;
@@ -308,8 +319,13 @@ public final class RivalActs {
         Optional<Victim> v = RivalActRules.martialTarget(c.strength(), near);
         if (v.isEmpty()) return false;
         if (v.get().town() != null) return TownRaids.summon(server, v.get().town(), c);
-        raidCity(server, c, v.get().city());
+        raidCity(server, c, v.get().city(), byRoad);
         return true;
+    }
+
+    /** Raids a city, by road if it can. */
+    static void raidCity(MinecraftServer server, RivalCity raider, RivalCity victim, boolean byRoad) {
+        if (!byRoad || !RivalRoads.send(server, RoadParties.Kind.RAID, raider, victim)) raidCity(server, raider, victim);
     }
 
     /** A Martial city's raid on another city: beaten off by a holder's guards, otherwise a fifth of its stock goes. */

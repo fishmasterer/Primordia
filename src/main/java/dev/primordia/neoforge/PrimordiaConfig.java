@@ -33,7 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS;
-    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -142,7 +142,7 @@ public final class PrimordiaConfig {
                 "WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
         PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
-        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",
+        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
         VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",
                 "Vehicles on the road or preaching with nobody near keep the chunk they are in loaded while a member of their town is on.",
@@ -151,6 +151,8 @@ public final class PrimordiaConfig {
                 "Off: a Claim Post on a wellspring pays 8 a day by itself, and only beating the guards takes one from a city.").define("wellspringStores", true);
         RIVAL_AIMS = b.comment("Rival cities weigh up whom to raid or send preachers to, keep a nemesis, and like a town less the more cities it holds.",
                 "Off: a Martial city raids the weakest neighbour it dislikes, a Devout one holds festivals and a Merchant trades.").define("rivalAims", true);
+        RIVAL_ROADS = b.comment("Rival cities' traders, preachers and raiders cross the land in vehicles you can meet and stop, and do what they were sent for when they arrive.",
+                "Off: nobody is seen on the way, and it is done at dawn.").define("rivalRoads", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",
