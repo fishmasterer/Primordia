@@ -46,6 +46,12 @@ public final class TribeView {
         return out;
     }
 
+    /** A tribe's base paint colour (0xRRGGBB), plain hide if it has no body copy yet. */
+    public static int colour(Tribe t) {
+        Paint paint = t.copy() == null || t.copy().body() == null ? null : t.copy().body().paint();
+        return paint == null ? HIDE : paint.base() & 0xFFFFFF;
+    }
+
     public static TribeViewPayload build(ServerPlayer p) {
         String dim = p.level().dimension().location().toString();
         List<TribeViewPayload.Look> looks = new ArrayList<>();

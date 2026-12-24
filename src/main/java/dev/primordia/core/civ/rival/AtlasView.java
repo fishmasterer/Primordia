@@ -100,6 +100,31 @@ public final class AtlasView {
         return out;
     }
 
+    /**
+     * The kinds of tribe the Atlas marks: one of the town's own, another chief's, and a rival camp near one of the
+     * town's tribes, by its mood ("friendly", "wary", "hostile") or "won" once a town tribe has won it.
+     */
+    public static final String TRIBE_YOURS = "yours", TRIBE_OTHER = "other", TRIBE_WON = "won";
+
+    /** A rival camp's Atlas kind: "won" once won, else its mood in lower case. */
+    public static String rivalKind(boolean won, String mood) {
+        return won ? TRIBE_WON : mood.toLowerCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * One line on a tribe for its Atlas tooltip. {@code owner} is the town tribe a rival camp belongs to (unused for
+     * a player tribe); {@code size} its members; {@code standing} whether a rival's Totem still stands.
+     */
+    public static String tribeLine(String kind, String owner, int size, boolean standing) {
+        String people = size + (size == 1 ? " member" : " members");
+        return switch (kind) {
+            case TRIBE_YOURS -> "Your town's tribe, " + people + ".";
+            case TRIBE_OTHER -> "Another chief's tribe, " + people + ".";
+            case TRIBE_WON -> "Rival camp won by " + owner + ".";
+            default -> "Rival camp of " + owner + ": " + kind + ", " + people + (standing ? "." : ", its Totem broken.");
+        };
+    }
+
     /** The three bars in one line: "Trade 40, Influence 10, Force 0". */
     public static String bars(Bars bars) {
         List<String> parts = new ArrayList<>();

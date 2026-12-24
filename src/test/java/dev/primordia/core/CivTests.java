@@ -1230,6 +1230,11 @@ public final class CivTests {
                 && AtlasView.radius(0, 0, java.util.List.of(new int[]{1150, 0})) >= 1150 + 64);
         check("compass words, north is -z", AtlasView.direction(0, -10).equals("north") && AtlasView.direction(10, 10).equals("south-east")
                 && AtlasView.direction(-10, 0).equals("west"));
+        check("a rival camp's Atlas kind is its mood until it is won", AtlasView.rivalKind(false, "HOSTILE").equals("hostile")
+                && AtlasView.rivalKind(true, "FRIENDLY").equals(AtlasView.TRIBE_WON));
+        check("tribe lines say whose tribe and how big", AtlasView.tribeLine(AtlasView.TRIBE_YOURS, "", 1, true).equals("Your town's tribe, 1 member.")
+                && AtlasView.tribeLine("wary", "Reedfolk", 4, false).equals("Rival camp of Reedfolk: wary, 4 members, its Totem broken.")
+                && AtlasView.tribeLine(AtlasView.TRIBE_WON, "Reedfolk", 4, true).equals("Rival camp won by Reedfolk."));
         check("hostile caps loyalty at 50", AtlasView.loyaltyCap(-60, false).value() == 50);
         check("held by another town: capped at 75 and the card says how to win it over", AtlasView.loyaltyCap(0, true).value() == 75
                 && AtlasView.loyaltyCap(0, true).why().contains("above their loyalty"));
