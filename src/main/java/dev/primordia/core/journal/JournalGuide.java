@@ -39,9 +39,9 @@ public final class JournalGuide {
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
-                    "Right-click with food to fill its store. Creatures that live here work for you: pick their roles on the Work tab, or leave it on Auto. Each worker eats once a day.",
+                    "Right-click with food to fill its store. Creatures that live here work for you: pick their jobs on the Work tab, or leave it on Auto. Each worker eats once a day.",
                     "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards it is Thriving: work goes faster that day.",
-                    "Work grows on a creature: after ten fed days in one role it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.",
+                    "Work grows on a creature: after ten fed days in one job it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.",
                     "On the Nests tab you can travel to another of your Nests in the same world: curl up for three seconds and wake there with your pack. It is free. A hit, an enemy near, a raid, a boss fight or a migration stops it.")),
             new Page("editor", "Evolving", List.of(
                     "Right-click your Nest to open the editor. Build shapes the body and places parts, Paint picks colours and a pattern, and Test lets you walk the new body and try its moves before you spend DNA.",
@@ -108,11 +108,11 @@ public final class JournalGuide {
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
-                    "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
+                    "Give the tribe an order: Work (they do their jobs), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
                     "Hold the Bone Whistle and open the order wheel for your two powers as chief. One comes from what you ate in the Tide Pool, one from how you played the Creature stage. Each works once a day, until you found a town.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
-                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its role.",
+                    "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Jobs tab shows who does what, or why they wait. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
                     "In a town, job boards set the counts: up to six tools on each, one seat per tool. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer in the square.")),
@@ -130,7 +130,7 @@ public final class JournalGuide {
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. Teammates may share a town or each found their own, and their towns are allied.",
-                    "Place it right beside your tribe's Totem and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
+                    "Place it right beside your tribe's Totem and use it. Your kin become citizens and keep their jobs, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
                     "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
             new Page("civ_start", "Your first days as a town", List.of(
                     "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
@@ -156,7 +156,7 @@ public final class JournalGuide {
                     "The Hall's Planner shows every plot: pick a building, see what it would earn there, click. Or take a Town Blueprint and right-click the plot itself. It plans the cities you hold too, ward by ward, or lets their governor do it.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
-                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
+                    "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
                     "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. To use your own design, build it on a plot and copy it with the Town Blueprint.")),
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",

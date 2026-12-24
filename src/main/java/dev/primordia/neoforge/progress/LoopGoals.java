@@ -91,7 +91,36 @@ public final class LoopGoals {
         return dev.primordia.neoforge.civ.Towns.ledBy(p).isEmpty() && dev.primordia.neoforge.tribe.Tribes.leadsTribe(p);
     }
 
+    /**
+     * The teammate's town, else tribe, that a player lives in while they lead none of their own and are in the Tribe
+     * or Civilization stage. Such a player moves on with it (stage.TeamStages), and the tracker says so.
+     */
+    public static java.util.Optional<String> livesIn(ServerPlayer p) {
+        String stage = dev.primordia.neoforge.stage.Stages.current(p);
+        if (!dev.primordia.core.stage.Stage.TRIBE.equals(stage) && !dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage)) return java.util.Optional.empty();
+        if (dev.primordia.neoforge.tribe.Tribes.leadsTribe(p) || dev.primordia.neoforge.civ.Towns.ledBy(p).isPresent()) return java.util.Optional.empty();
+        var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
+        if (town.isPresent()) return town.map(dev.primordia.core.civ.Town::name);
+        return dev.primordia.neoforge.tribe.Tribes.teamTribe(p).map(dev.primordia.core.tribe.Tribe::name);
+    }
+
+    /**
+     * The tracker's lines. A player living in a teammate's tribe or town reads whose goals these are first, and their
+     * own way last: a tribe of their own, which their team's is allied with (multiplayer audit, decision 3).
+     */
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
+        List<CreatureGoals.Goal> goals = stageGoals(p);
+        if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return goals;
+        java.util.Optional<String> home = livesIn(p);
+        if (home.isEmpty()) return goals;
+        List<CreatureGoals.Goal> out = new ArrayList<>();
+        out.add(new CreatureGoals.Goal(Notify.text("progress.loop_goals.follower_lives", home.get()).getString(), 0, 0));
+        out.addAll(goals);
+        out.add(new CreatureGoals.Goal(Notify.text("progress.loop_goals.follower_own").getString(), 0, 0));
+        return out;
+    }
+
+    static List<CreatureGoals.Goal> stageGoals(ServerPlayer p) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(p)) return Onboarding.goals(p);
         if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))
                 || dev.primordia.neoforge.stage.Stages.readyToEnter(p)

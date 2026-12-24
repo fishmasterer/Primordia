@@ -630,7 +630,7 @@ public final class Sieges {
         Data.get(server).put(siege);
         war.flatMap(w -> TownSavedData.get(server).get(w.defender())).ifPresent(h -> {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
-            dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, h.id(), Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", h.name(), t.name());
+            dev.primordia.neoforge.civ.Diplomacy.callAllies(server, h.id(), "civ.player_sieges.ally_besieged", h.name(), t.name());
         });
         // Declaring: the city to -40 at most, those it trades with -20, as in Spore (4.1).
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();

@@ -144,6 +144,37 @@ public final class Diplomacy {
         for (Town a : allies(server, town)) Notify.chatAll(server, RivalCities.members(server, a), tone, key, args);
     }
 
+    // ---- an ally under attack ------------------------------------------------------------------------------------------
+
+    /** town under attack → the world day the call for help was made. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> calls =
+            dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a call for help lasts the day, a restart ends it early
+
+    /**
+     * A town is raided or besieged: its allies are told, and until the next day each of them may ring one of their own
+     * Signal Posts to arrive at its Hall ({@code travel.SignalPosts}; multiplayer audit, decision 2).
+     */
+    public static void callAllies(MinecraftServer server, UUID town, String key, Object... args) {
+        calls.get().put(town, WorldClock.day(server));
+        tellAllies(server, town, Notify.Tone.DANGER, key, args);
+        for (Town a : allies(server, town)) Notify.newsAll(server, RivalCities.members(server, a), Notify.Tone.HINT, "civ.diplomacy.ally_aid",
+                TownSavedData.get(server).get(town).map(Town::name).orElse("your ally"));
+    }
+
+    /** The allies of {@code town} that called for help today. */
+    public static List<Town> calling(MinecraftServer server, UUID town) {
+        long today = WorldClock.day(server);
+        calls.get().values().removeIf(day -> day < today);
+        List<Town> out = new ArrayList<>();
+        for (Town a : allies(server, town)) if (calls.get().containsKey(a.id())) out.add(a);
+        return out;
+    }
+
+    /** For tests: forgets every call for help. */
+    public static void forTestsNoCalls() {
+        calls.get().clear();
+    }
+
     // ---- acts -------------------------------------------------------------------------------------------------------
 
     static Optional<Town> leading(ServerPlayer p) {
@@ -331,6 +362,7 @@ public final class Diplomacy {
     static void commands(RegisterCommandsEvent e) {
         var root = Commands.literal("town")
                 .then(Commands.literal("towns").executes(c -> { list(c.getSource().getPlayerOrException()); return 1; }))
+                .then(Commands.literal("return").executes(c -> dev.primordia.neoforge.civ.travel.SignalPosts.goBack(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("allychests")
                         .then(Commands.literal("on").executes(c -> setAllyChests(c.getSource().getPlayerOrException(), true) ? 1 : 0))
                         .then(Commands.literal("off").executes(c -> setAllyChests(c.getSource().getPlayerOrException(), false) ? 1 : 0)))

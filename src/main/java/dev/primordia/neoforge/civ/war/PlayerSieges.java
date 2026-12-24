@@ -182,7 +182,7 @@ public final class PlayerSieges {
         both.addAll(RivalCities.members(server, o.get()));
         Notify.alertAll(server, both, "civ.player_sieges.declared", t.get().name(), o.get().name(), aimWords(server, t.get().id(), defender),
                 p.blockPosition().getX(), p.blockPosition().getZ());
-        Diplomacy.tellAllies(server, defender, Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", o.get().name(), t.get().name());
+        Diplomacy.callAllies(server, defender, "civ.player_sieges.ally_besieged", o.get().name(), t.get().name());
         return true;
     }
 

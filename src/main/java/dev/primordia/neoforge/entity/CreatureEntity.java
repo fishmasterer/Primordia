@@ -414,6 +414,55 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     protected boolean canAddPassenger(net.minecraft.world.entity.Entity passenger) { return roams || super.canAddPassenger(passenger); }
 
+    // ---- riding (second vanilla audit, finding 18) ------------------------------------------------------------------
+
+    /** A ridden creature goes no faster than a fast horse (balance guard), whatever its legs. */
+    public static final double MAX_RIDE_SPEED = 0.3375;
+
+    /** Whether {@code rider} may ride this creature: their own, tamed, up, and at least about as tall and wide as they are. */
+    public boolean mayCarry(Player rider) {
+        return !roams && isTame() && isOwnedBy(rider) && !isDowned() && genome != null && groupOwner().isEmpty()
+                && getBbHeight() >= rider.getBbHeight() * 0.9f && getBbWidth() >= Math.max(0.8f, rider.getBbWidth());
+    }
+
+    /** The owner steers their own creature from its back; a planet giant's riders never steer. */
+    @Override
+    public net.minecraft.world.entity.LivingEntity getControllingPassenger() {
+        if (!roams && isTame() && getFirstPassenger() instanceof Player p && isOwnedBy(p)) return p;
+        return super.getControllingPassenger();
+    }
+
+    @Override
+    protected void tickRidden(Player rider, net.minecraft.world.phys.Vec3 input) {
+        super.tickRidden(rider, input);
+        setRot(rider.getYRot(), rider.getXRot() * 0.5f);
+        yRotO = yBodyRot = yHeadRot = getYRot();
+    }
+
+    @Override
+    protected net.minecraft.world.phys.Vec3 getRiddenInput(Player rider, net.minecraft.world.phys.Vec3 input) {
+        float side = rider.xxa * 0.5f, forward = rider.zza <= 0 ? rider.zza * 0.25f : rider.zza;
+        return new net.minecraft.world.phys.Vec3(side, 0, forward);
+    }
+
+    /** Its own speed, capped at a fast horse's; half that in water unless its body swims. No ridden creature flies. */
+    @Override
+    protected float getRiddenSpeed(Player rider) {
+        double speed = Math.min(getAttributeValue(Attributes.MOVEMENT_SPEED), MAX_RIDE_SPEED);
+        if (isInWater() && !has(Abilities.SWIM)) speed *= 0.5;
+        return (float) speed;
+    }
+
+    /** While ridden it goes where its rider steers, and fights nothing on its own. */
+    @Override
+    protected void customServerAiStep() {
+        super.customServerAiStep();
+        if (getControllingPassenger() instanceof Player) {
+            getNavigation().stop();
+            setTarget(null);
+        }
+    }
+
     @Override
     protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(net.minecraft.world.entity.Entity passenger, net.minecraft.world.entity.EntityDimensions size, float scale) {
         var at = super.getPassengerAttachmentPoint(passenger, size, scale);
@@ -2877,6 +2926,14 @@ public class CreatureEntity extends TamableAnimal {
             return InteractionResult.sidedSuccess(level().isClientSide);
         }
         if (roams) return hand == InteractionHand.MAIN_HAND && player instanceof ServerPlayer sp ? dev.primordia.neoforge.voyage.PlanetGiants.use(this, sp, stack) : InteractionResult.PASS;
+        // A saddle in hand: climb on your own creature if it is big enough (second vanilla audit, finding 18).
+        if (stack.is(net.minecraft.world.item.Items.SADDLE) && isTame() && isOwnedBy(player) && !player.isPassenger()) {
+            if (!level().isClientSide && player instanceof ServerPlayer sp) {
+                if (mayCarry(sp)) sp.startRiding(this);
+                else sp.displayClientMessage(Notify.text("entity.creature_entity.too_small_to_ride", getName().getString()), true);
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide);
+        }
         if (!isTame()) remember(); // fed or handled: don't rotate it out from under the player
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND && isTame() && isOwnedBy(player) && !isDowned() && genome != null) {
             if (!level().isClientSide && player instanceof ServerPlayer sp) {

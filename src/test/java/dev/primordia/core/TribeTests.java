@@ -218,7 +218,13 @@ public final class TribeTests {
                         && dev.primordia.core.tribe.TribeRivalryRules.cardNote(80, true, false, false, false, false).equals("Friends")
                         && dev.primordia.core.tribe.TribeRivalryRules.cardNote(40, false, true, false, false, false).startsWith("Offers friendship")
                         && dev.primordia.core.tribe.TribeRivalryRules.cardNote(75, false, false, false, false, false).startsWith("Can be friends")
-                        && dev.primordia.core.tribe.TribeRivalryRules.cardNote(30, false, false, false, false, false).equals("Friends at 70"));
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardNote(30, false, false, false, false, false).equals("Friends at 70")
+                        && !dev.primordia.core.tribe.TribeRivalryRules.cardNote(80, false, true, false, true, false).contains("/tribe")
+                        // The card's buttons stand in for the commands: answer a challenge first, friendship only once it can be had.
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardActs(80, false, false, true, true).equals(java.util.List.of("accept", "decline"))
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardActs(75, false, false, false, false).equals(java.util.List.of("friend", "challenge"))
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardActs(40, false, false, false, false).equals(java.util.List.of("challenge"))
+                        && dev.primordia.core.tribe.TribeRivalryRules.cardActs(90, true, false, false, true).isEmpty());
         check("rivalry: friends at 70, once met", dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, false, 70).isEmpty()
                 && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(true, false, 69).isPresent()
                 && dev.primordia.core.tribe.TribeRivalryRules.friendRefusal(false, false, 90).isPresent()

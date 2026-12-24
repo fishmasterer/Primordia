@@ -364,6 +364,10 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             Tribes.takeOut(p, t);
             return InteractionResult.SUCCESS;
         }
+        // After founding the Totem is the town's monument and opens the Hall's pages (Town Hall design, the handover).
+        var town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(t.tribe().get());
+        if (town.isPresent() && dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).filter(x -> x.id().equals(town.get().id())).isPresent()
+                && dev.primordia.neoforge.civ.HallDoors.fromTotem(p, town.get(), t.getBlockPos())) return InteractionResult.SUCCESS;
         Tribes.openScreen(p, t);
         return InteractionResult.SUCCESS;
     }

@@ -225,6 +225,8 @@ public final class SignalPosts {
         final Vec3 from;
         final long done;
         boolean hurt;
+        /** Set when the way leads to an ally that called for help: the post the player rang, to come back to. */
+        Post aidFrom;
 
         Channel(Post to, Vec3 from, long done) {
             this.to = to;
@@ -252,11 +254,15 @@ public final class SignalPosts {
         }
         List<Post> others = new ArrayList<>(net);
         others.remove(here.get());
+        // An ally that is raided or besieged today can be reached from any of the town's posts (Diplomacy.callAllies).
+        List<Post> aid = aidPosts(p.server, t.get());
+        others.addAll(aid);
         if (others.isEmpty()) {
             Notify.bar(p, Notify.Tone.HINT, "civ.signal_posts.no_other_signal_post");
             return;
         }
-        Optional<Post> current = Optional.ofNullable(chosen.get().get(p.getUUID())).flatMap(data::of).filter(others::contains);
+        UUID picked = chosen.get().get(p.getUUID());
+        Optional<Post> current = others.stream().filter(o -> o.land().equals(picked)).findFirst();
         if (!p.isShiftKeyDown() || current.isEmpty()) {
             Post next = SignalRules.next(others, current.orElse(null)).orElseThrow();
             if (p.isShiftKeyDown()) current = Optional.of(next);
@@ -267,7 +273,9 @@ public final class SignalPosts {
             }
         }
         chosen.get().put(p.getUUID(), current.get().land());
-        channels.get().put(p.getUUID(), new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
+        Channel channel = new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL);
+        if (aid.contains(current.get())) channel.aidFrom = here.get();
+        channels.get().put(p.getUUID(), channel);
         p.serverLevel().playSound(null, pos, PrimordiaSounds.SIGNAL_RING.get(), SoundSource.BLOCKS, 1.5f, 1.4f);
         SignalPostBlock.pulse(p.serverLevel(), pos);
         Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.ringing_for_stand_still", name(p.server, current.get()));
@@ -288,8 +296,68 @@ public final class SignalPosts {
             p.serverLevel().sendParticles(ParticleTypes.END_ROD, p.getX(), p.getY() + 1, p.getZ(), 2, 0.3, 0.6, 0.3, 0.01);
             if (p.serverLevel().getGameTime() < c.done) continue;
             it.remove();
-            arrive(server, p, c.to);
+            if (c.aidFrom != null) arriveToHelp(server, p, c.to, c.aidFrom);
+            else arrive(server, p, c.to);
         }
+    }
+
+    // ---- an ally's call for help -------------------------------------------------------------------------------------
+
+    /** player → the post they rang to answer an ally's call, and the world day they went. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map.Entry<Post, Long>>> wayBack =
+            dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the way back lasts the day
+
+    /** One destination for each ally of {@code t} that called for help today: its Hall, under its town's id. */
+    static List<Post> aidPosts(MinecraftServer server, Town t) {
+        List<Post> out = new ArrayList<>();
+        for (Town a : dev.primordia.neoforge.civ.Diplomacy.calling(server, t.id()))
+            out.add(new Post(a.id(), false, a.hall().dim(), new BlockPos(a.hall().x(), a.hall().y(), a.hall().z())));
+        return out;
+    }
+
+    /** Sends the player to stand by an ally's Hall, and remembers the post they came from for the day. */
+    static boolean arriveToHelp(MinecraftServer server, ServerPlayer p, Post hall, Post from) {
+        ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(hall.dim())));
+        if (level == null) return false;
+        BlockPos at = standBy(level, hall.pos());
+        p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), p.getXRot());
+        level.playSound(null, at, PrimordiaSounds.SIGNAL_LINK.get(), SoundSource.BLOCKS, 1f, 1.2f);
+        wayBack.get().put(p.getUUID(), Map.entry(from, WorldClock.day(server)));
+        Notify.chat(p, Notify.Tone.NEWS, "civ.signal_posts.aid_arrive", name(server, hall));
+        p.sendSystemMessage(Notify.text("civ.signal_posts.aid_return").withStyle(net.minecraft.network.chat.Style.EMPTY
+                .withColor(net.minecraft.ChatFormatting.AQUA)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/town return"))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Notify.text("civ.signal_posts.aid_return_hover")))));
+        return true;
+    }
+
+    /** A place to stand within 3 blocks of {@code hall}: floor under two open blocks, nearest first; else on top of it. */
+    static BlockPos standBy(ServerLevel level, BlockPos hall) {
+        for (int r = 1; r <= 3; r++)
+            for (int dy = 0; dy >= -1; dy--)
+                for (int dx = -r; dx <= r; dx++)
+                    for (int dz = -r; dz <= r; dz++) {
+                        if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                        BlockPos at = hall.offset(dx, dy, dz);
+                        if (level.getBlockState(at.below()).isSolidRender(level, at.below()) && level.getBlockState(at).getCollisionShape(level, at).isEmpty()
+                                && level.getBlockState(at.above()).getCollisionShape(level, at.above()).isEmpty()) return at;
+                    }
+        return hall.above(2);
+    }
+
+    /** {@code /town return}: the way back to the post rung to answer an ally's call, the same day, by the same channel. */
+    public static boolean goBack(ServerPlayer p) {
+        Map.Entry<Post, Long> way = wayBack.get().get(p.getUUID());
+        if (way == null || way.getValue() != WorldClock.day(p.server)) {
+            wayBack.get().remove(p.getUUID());
+            Notify.bar(p, Notify.Tone.NOTE, "civ.signal_posts.no_return");
+            return false;
+        }
+        wayBack.get().remove(p.getUUID());
+        channels.get().put(p.getUUID(), new Channel(way.getKey(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.SIGNAL_RING.get(), SoundSource.BLOCKS, 1.5f, 1.4f);
+        Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.ringing_for_stand_still", name(p.server, way.getKey()));
+        return true;
     }
 
     /** Sends the player to a post, standing on top of it or beside it. */
@@ -322,7 +390,9 @@ public final class SignalPosts {
     public static void forTestsFinish(MinecraftServer server, UUID player) {
         Channel c = channels.get().remove(player);
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (c != null && p != null) arrive(server, p, c.to);
+        if (c == null || p == null) return;
+        if (c.aidFrom != null) arriveToHelp(server, p, c.to, c.aidFrom);
+        else arrive(server, p, c.to);
     }
 
     public static void forTestsHurt(UUID player) {

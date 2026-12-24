@@ -3123,29 +3123,31 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** One rule for seats (Town Hall design): the Jobs tab always sets them, and each tool hung on a board adds one and locks it. */
     @GameTest(template = "floor", batch = "town_jobs", timeoutTicks = 100)
-    public static void jobBoardsSetTheTownsJobs(GameTestHelper helper) {
+    public static void jobBoardsAddSeatsAndTheJobsTabStillSetsThem(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
         var work = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        java.util.function.Supplier<dev.primordia.core.tribe.TribeWork> now = () -> work.of(TribeSavedData.get(server).get(tribe.id()).orElseThrow());
         BlockPos at = helper.absolutePos(new BlockPos(4, 1, 0));
         helper.setBlock(new BlockPos(4, 1, 0), dev.primordia.neoforge.civ.JobBoards.JOB_BOARD.get().defaultBlockState());
+        String G = dev.primordia.core.sim.Roles.GATHERER;
 
-        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "No board, the Totem sets jobs");
+        helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "No board yet");
         dev.primordia.neoforge.civ.JobBoards.forTestsPlaced(p, at);
-        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "A board on town land governs");
-        helper.assertTrue(!dev.primordia.neoforge.tribe.TribeRoles.setTarget(p, town.id(), dev.primordia.core.sim.Roles.GATHERER, 5),
-                "The Totem's numbers are set by the boards now");
+        helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "A board on town land counts");
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.setTarget(p, town.id(), G, 2) && now.get().target(G) == 2,
+                "The Jobs tab still sets seats with a board about");
+        var before = now.get().targets();
 
         var hoe = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HOE);
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, hoe);
         helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, p.getMainHandItem()), "The hoe hangs");
-        var tribeNow = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
-        helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 1
-                && work.of(tribeNow).target(dev.primordia.core.sim.Roles.BUILDER) == 0, "One gatherer, from the hoe: " + work.of(tribeNow).targets());
+        helper.assertTrue(now.get().target(G) == 3 && now.get().locked().contains(G), "The hoe adds a gatherer's seat and locks it: " + now.get().targets());
         helper.assertTrue(p.getMainHandItem().isEmpty(), "The hoe is on the board");
         // A board holds six tools (job system step 7): a pickaxe is a Miner now, a note block a Crier.
         for (var item : java.util.List.of(net.minecraft.world.item.Items.IRON_PICKAXE, net.minecraft.world.item.Items.NOTE_BLOCK,
@@ -3153,17 +3155,19 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(item)), "Six tools to a board: " + item);
         helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.forTestsHang(p, at, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_HOE)),
                 "but no seventh");
-        var six = work.of(TribeSavedData.get(server).get(tribe.id()).orElseThrow());
-        helper.assertTrue(six.target(dev.primordia.core.job.JobCatalogue.MINER) == 1 && six.target(dev.primordia.core.job.JobCatalogue.CRIER) == 1
-                && six.target(dev.primordia.core.sim.Roles.BUILDER) == 1 && six.target(dev.primordia.core.sim.Roles.HUNTER) == 1
-                && six.target(dev.primordia.core.sim.Roles.TRADER) == 1, "One seat per tool: " + six.targets());
+        var six = now.get();
+        for (String job : java.util.List.of(dev.primordia.core.job.JobCatalogue.MINER, dev.primordia.core.job.JobCatalogue.CRIER,
+                dev.primordia.core.sim.Roles.BUILDER, dev.primordia.core.sim.Roles.HUNTER, dev.primordia.core.sim.Roles.TRADER))
+            helper.assertTrue(six.target(job) == before.getOrDefault(job, 0) + 1 && six.locked().contains(job), "One more seat per tool, locked: " + job + " " + six.targets());
         helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.rows(server, town.id()).stream().anyMatch(r -> r.role().equals(dev.primordia.core.job.JobCatalogue.MINER) && r.unlocked()),
                 "A town shows its own jobs, open");
         for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at); // the last tools hung come down first
+        helper.assertTrue(now.get().target(dev.primordia.core.job.JobCatalogue.MINER) == before.getOrDefault(dev.primordia.core.job.JobCatalogue.MINER, 0),
+                "Taking a tool down takes its seat away");
 
         dev.primordia.neoforge.civ.JobBoards.forTestsTake(p, at);
         helper.assertTrue(p.getInventory().items.stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.DIAMOND_HOE)), "The same diamond hoe comes back");
-        helper.assertTrue(work.of(tribeNow).target(dev.primordia.core.sim.Roles.GATHERER) == 0, "No gatherer now");
+        helper.assertTrue(now.get().target(G) == 2, "Back to the two gatherers the tab set");
 
         helper.setBlock(new BlockPos(4, 1, 0), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         helper.assertTrue(!dev.primordia.neoforge.civ.JobBoards.governs(server, town.id()), "Breaking the board forgets it");
@@ -3285,6 +3289,32 @@ public final class TownGameTests {
                     && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "The leader may open the chests to allies");
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setAllyChests(p, false)
                     && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS), "And shut them again");
+
+            // An ally under attack calls for help: for the day, the town's own Signal Post leads to the ally's Hall and back.
+            BlockPos post = helper.absolutePos(new BlockPos(5, 1, 1));
+            helper.getLevel().setBlockAndUpdate(post, dev.primordia.neoforge.civ.travel.SignalPosts.SIGNAL_POST.get().defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.placed(p, post), "A post at home");
+            BlockPos near = helper.absolutePos(new BlockPos(1, 1, 5));
+            TownSavedData.get(server).put(new Town(b.id(), q.getUUID(), "Rivalton", new Town.Hall(a.hall().dim(), near.getX(), near.getY(), near.getZ()),
+                    dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0));
+            p.setShiftKeyDown(true);
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, post);
+            helper.assertFalse(dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "No way to an ally at peace");
+            dev.primordia.neoforge.civ.Diplomacy.callAllies(server, b.id(), "civ.diplomacy.ally_raided", "Rivalton");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.calling(server, a.id()).size() == 1
+                    && dev.primordia.neoforge.civ.Diplomacy.calling(server, b.id()).isEmpty(), "The call reaches the ally, for today");
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsUse(p, post);
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.forTestsChanneling(p.getUUID()), "The post rings for the ally's Hall");
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsFinish(server, p.getUUID());
+            helper.assertTrue(p.blockPosition().distManhattan(near) <= 7 && !p.blockPosition().equals(post.above()), "Arrives by the ally's Hall: " + p.blockPosition());
+            helper.assertTrue(dev.primordia.neoforge.civ.travel.SignalPosts.goBack(p), "The way back is open");
+            dev.primordia.neoforge.civ.travel.SignalPosts.forTestsFinish(server, p.getUUID());
+            helper.assertTrue(p.blockPosition().equals(post.above()), "Back at the post they rang");
+            helper.assertFalse(dev.primordia.neoforge.civ.travel.SignalPosts.goBack(p), "Once");
+            p.setShiftKeyDown(false);
+            dev.primordia.neoforge.civ.Diplomacy.forTestsNoCalls();
+            dev.primordia.neoforge.civ.travel.SignalPosts.Data.get(server).remove(a.id());
+            helper.getLevel().removeBlock(post, false);
 
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN), "Open asked");
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL, "Not yet");
@@ -5478,6 +5508,11 @@ public final class TownGameTests {
 
             p.moveTo(helper.absoluteVec(new Vec3(-30, 1, -30)));
             helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem), "Walked off: the Hall no longer reaches it");
+            // The handover: after founding, the Totem opens the Hall's pages, and they work from beside the Totem.
+            p.moveTo(helper.absoluteVec(new Vec3(4, 1, 7)));
+            helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.fromTotem(p, town, totem), "The Totem opens the Hall's Citizens page");
+            helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.covers(p, totem) && dev.primordia.neoforge.civ.HallDoors.reaches(p, hallBe.getBlockPos()),
+                    "From beside the Totem, the Hall and the Totem both answer");
         } finally {
             cleanUp(helper, tribe);
         }

@@ -29,7 +29,7 @@ public final class HallDoors {
      * The pages of the Hall's tabs (Town Hall design, Dec 2026), in the order the client shows them. The Hall screen draws
      * {@link #HALL_PAGES} itself; the rest open the Totem's, the Nest's or another screen, from beside the Hall.
      */
-    public static final String OVERVIEW = "overview", MOOD = "mood", LOOK = "look", CITIZENS = "citizens", PLAYERS = "players",
+    public static final String OVERVIEW = "overview", MOOD = "mood", LOOK = "look", CITIZENS = "citizens", TRIBE = "tribe", PLAYERS = "players",
             JOBS = "jobs", PLANNER = "planner", GOODS = "goods", ITEMS = "items", NEST = "nest", CREATURES = "creatures",
             NESTS = "nests", CITIES = "cities", TOWNS = "towns", OFFERS = "offers";
     public static final java.util.Set<String> HALL_PAGES = java.util.Set.of(OVERVIEW, MOOD, LOOK, GOODS, CITIES);
@@ -80,7 +80,7 @@ public final class HallDoors {
         }
         OPENED.get().put(p.getUUID(), new Opened(hall.getBlockPos().immutable(), totemPos.immutable(), tribe.get().totem().dim(), anchor.immutable()));
         switch (key) {
-            case CITIZENS, JOBS -> Tribes.openScreen(p, totem);
+            case CITIZENS, TRIBE, JOBS -> Tribes.openScreen(p, totem);
             case ITEMS -> {
                 if (totem.canOpen(p)) p.openMenu(totem);
             }
@@ -102,11 +102,23 @@ public final class HallDoors {
      * pages work from beside the board too. False if the town's Hall can't be reached, and the caller does as before.
      */
     public static boolean fromBoard(ServerPlayer p, Town town, BlockPos board) {
+        return from(p, town, board, JOBS);
+    }
+
+    /**
+     * After founding the Totem opens the Hall's pages (Town Hall design, the handover): its Citizens page, wearing the
+     * town's tabs, with the town's other pages working from beside the Totem. False if the Hall can't be reached.
+     */
+    public static boolean fromTotem(ServerPlayer p, Town town, BlockPos totem) {
+        return from(p, town, totem, CITIZENS);
+    }
+
+    private static boolean from(ServerPlayer p, Town town, BlockPos anchor, String page) {
         BlockPos at = Towns.hallOf(town);
         if (!town.hall().dim().equals(p.level().dimension().location().toString()) || !p.level().isLoaded(at)
                 || !(p.level().getBlockEntity(at) instanceof TownHallBlockEntity hall) || hall.town().filter(town.id()::equals).isEmpty()) return false;
-        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.TownViewPayload(at, JOBS));
-        open(p, hall, JOBS, board);
+        dev.primordia.neoforge.network.Net.send(p, new dev.primordia.neoforge.network.TownViewPayload(at, page));
+        open(p, hall, page, anchor);
         return true;
     }
 
