@@ -35,12 +35,12 @@ public record GrandActTuning(Map<String, Double> numbers) {
         m.put("stonefall_giant", 0.6);
         m.put("stonefall_buildings", 4.0);
         m.put("broken_gates_relation", 90.0);
-        m.put("hard_hulls_seconds", 120.0);
+        m.put("hard_hulls_seconds", 60.0);
         m.put("good_word_days", 2.0);
         m.put("good_word_relation", 50.0);
         m.put("dead_calm_seconds", 120.0);
         m.put("dead_calm_days", 1.0);
-        m.put("fat_purse_days", 3.0);
+        m.put("fat_purse_days", 2.0);
         m.put("dark_sky_seconds", 120.0);
         m.put("dark_sky_days", 2.0);
         m.put("dark_sky_mood", 20.0);

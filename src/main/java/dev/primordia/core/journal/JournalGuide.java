@@ -307,7 +307,7 @@ public final class JournalGuide {
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Hall's Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
-                    "Force: Hard Hulls keeps your vehicles from harm. Stonefall fells a city's buildings and guards. Broken Gates takes a city, wrecked. Influence: Quiet Day heals your town. Good Word makes a city like you. Dark Sky angers its people.",
+                    "Force: Hard Hulls keeps your vehicles from harm. Stonefall fells some of a city's buildings and guards. Broken Gates takes a city, wrecked. Influence: Quiet Day heals your town. Good Word makes a city like you. Dark Sky angers its people.",
                     "Trade: Dead Calm stops a city's work for a day. Fat Purse keeps its raiders home. Golden Week fills your Trade bar there. They reach any city you have met that no town holds. In your own siege, some fall when the fight starts.",
                     "With 6 cities, your town among them, you may call a last act: The Last March, The Great Chorus or The Grand Bargain. It takes every city on your Atlas that no town holds. A town can use only one, once ever.",
                     "A last act needs a vote. Members online get 5 minutes, and more than half must say yes. It never takes a city another town holds. Your leader still raises the last banner.")),

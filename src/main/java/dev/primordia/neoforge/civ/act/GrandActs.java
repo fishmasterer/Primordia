@@ -127,7 +127,7 @@ public final class GrandActs {
     /** The last act a town used, and the world day it did. */
     public record Used(GrandAct act, long day) {}
 
-    /** An act that is still at work, on a city or on the town itself, until a tick of the world's clock. */
+    /** An act that is still at work: on a city until a day of the world's, or, for Hard Hulls, on the town until a tick of its clock. */
     public record Running(GrandAct act, Optional<UUID> city, long until) {}
 
     /**
@@ -214,7 +214,8 @@ public final class GrandActs {
     /** The Atlas cities the town holds itself, and how each was won, as its Spire's banners show them. */
     public static GrandActRules.Held held(MinecraftServer server, Town t) {
         List<Optional<Bar>> won = new ArrayList<>();
-        for (Spire.Banner b : Spire.banners(server, t)) if (b.hook() == SpireRules.Hook.OWN) won.add(switch (b.mark()) {
+        // One that another city took in flies a banner, but is no city of its own.
+        for (Spire.Banner b : Spire.banners(server, t)) if (b.hook() == SpireRules.Hook.OWN && RivalActs.Data.get(server).absorbedBy(b.city()).isEmpty()) won.add(switch (b.mark()) {
             case COIN -> Optional.of(Bar.TRADE);
             case LANTERN -> Optional.of(Bar.SWAY);
             case BLADE -> Optional.of(Bar.FORCE);
@@ -223,13 +224,16 @@ public final class GrandActs {
         return GrandActRules.Held.of(won);
     }
 
-    /** The marks any of the town's people earned in earlier stages, and the one its style stands for. */
+    /**
+     * The marks the town's people earned in earlier stages, and the one its style stands for. The leader's count at once.
+     * Anyone else's count from the first dawn they are on as a member, so nobody lends a town their past for a minute.
+     */
     public static Set<Mark> marks(MinecraftServer server, Town t) {
         Set<Mark> out = EnumSet.of(LineageRules.townMark(t.style()));
         Map<UUID, List<Mark>> past = of(server, t.id()).past();
         for (UUID id : RivalCities.members(server, t)) {
             ServerPlayer m = server.getPlayerList().getPlayer(id);
-            if (m != null) out.addAll(marks(m));
+            if (m != null && id.equals(t.leader())) out.addAll(marks(m));
             out.addAll(past.getOrDefault(id, List.of()));
         }
         return out;
@@ -520,7 +524,8 @@ public final class GrandActs {
         switch (act) {
             case STONEFALL -> {
                 int fell = CityLooks.wreck(server, c.id(), n.whole("stonefall_buildings"));
-                RivalCities.defeated(server, c.id(), c.guards(today), today + 1);
+                // Half its guards, so a siege that opens tonight still has a fight in it, and no lasting gloom: that is the Dark Sky's.
+                RivalCityData.get(server).get(c.id()).ifPresent(x -> RivalCityData.get(server).put(x.withGuards(x.guardBonus(), today + 1, x.guards(today) / 2, x.lastDefeatDay())));
                 RivalRoads.recall(c.id());
                 area(server, c).ifPresent(a -> GiantSongs.blow(a.level(), a.box(), t.id(), n.get("stonefall_giant")));
                 RivalCities.addRelation(server, c.id(), t.id(), RoadParties.ATTACKED, "you brought Stonefall on it");
@@ -528,15 +533,15 @@ public final class GrandActs {
             }
             case BROKEN_GATES -> take(server, t, c, who, paid);
             case GOOD_WORD -> {
-                run(server, t, act, c.id(), days("good_word_days"));
+                run(server, t, act, c.id(), n.whole("good_word_days"));
                 tell(server, t, Notify.Tone.NEWS, "strikes.good_word", who, c.name(), n.whole("good_word_days"));
             }
             case DARK_SKY -> {
-                run(server, t, act, c.id(), days("dark_sky_days"));
+                run(server, t, act, c.id(), n.whole("dark_sky_days"));
                 tell(server, t, Notify.Tone.NEWS, "strikes.dark_sky", who, c.name(), n.whole("dark_sky_days"));
             }
             case DEAD_CALM, FAT_PURSE -> {
-                run(server, t, act, c.id(), days(act.id + "_days"));
+                run(server, t, act, c.id(), n.whole(act.id + "_days"));
                 RivalRoads.recall(c.id());
                 tell(server, t, Notify.Tone.NEWS, "strikes." + act.id, who, c.name(), n.whole(act.id + "_days"));
             }
@@ -577,18 +582,19 @@ public final class GrandActs {
 
     // ---- the ones that go on for a while ------------------------------------------------------------------------
 
-    private static long days(String number) {
-        return Math.round(GrandActTuning.now().get(number) * 24000);
+    /** The clock an act runs by: days, which pass as fast as its rest when people sleep, or ticks for a minute or two. */
+    private static long clock(MinecraftServer server, GrandAct act) {
+        return act == GrandAct.HARD_HULLS ? WorldClock.now(server) : WorldClock.day(server);
     }
 
-    private static void run(MinecraftServer server, Town t, GrandAct act, UUID city, long ticks) {
-        Running r = new Running(act, Optional.ofNullable(city), WorldClock.now(server) + ticks);
+    private static void run(MinecraftServer server, Town t, GrandAct act, UUID city, long lasts) {
+        Running r = new Running(act, Optional.ofNullable(city), clock(server, act) + lasts);
         change(server, t.id(), a -> a.withRunning(WorldCodecs.plus(a.running().stream().filter(x -> x.act() != act || !x.city().equals(r.city())).toList(), r)));
     }
 
     private static boolean runs(MinecraftServer server, UUID town, GrandAct act, UUID city) {
         if (!enabled()) return false;
-        for (Running r : of(server, town).running()) if (r.act() == act && r.city().equals(Optional.ofNullable(city)) && WorldClock.now(server) < r.until()) return true;
+        for (Running r : of(server, town).running()) if (r.act() == act && r.city().equals(Optional.ofNullable(city)) && clock(server, act) < r.until()) return true;
         return false;
     }
 
@@ -618,10 +624,15 @@ public final class GrandActs {
         return runs(server, GrandAct.DEAD_CALM, city);
     }
 
+    /** Whether a Dark Sky lies over a city. */
+    public static boolean dark(MinecraftServer server, UUID city) {
+        return runs(server, GrandAct.DARK_SKY, city);
+    }
+
     /** A rival city's mood, which a Dark Sky over it holds down. */
     public static double mood(MinecraftServer server, RivalCity c) {
         double mood = PreachRules.mood(c, WorldClock.day(server));
-        return runs(server, GrandAct.DARK_SKY, c.id()) ? Math.min(mood, GrandActTuning.now().get("dark_sky_mood")) : mood;
+        return dark(server, c.id()) ? Math.min(mood, GrandActTuning.now().get("dark_sky_mood")) : mood;
     }
 
     // ---- the ones that wait for a siege ------------------------------------------------------------------------
@@ -648,8 +659,8 @@ public final class GrandActs {
 
     private static void tick(MinecraftServer server) {
         for (UUID id : List.copyOf(Data.get(server).get().keySet())) {
-            if (of(server, id).running().stream().anyMatch(r -> r.until() <= WorldClock.now(server)))
-                change(server, id, a -> a.withRunning(a.running().stream().filter(r -> r.until() > WorldClock.now(server)).toList()));
+            if (of(server, id).running().stream().anyMatch(r -> r.until() <= clock(server, r.act())))
+                change(server, id, a -> a.withRunning(a.running().stream().filter(r -> r.until() > clock(server, r.act())).toList()));
             if (of(server, id).waiting().isEmpty()) continue;
             TownSavedData.get(server).get(id).ifPresent(t -> strike(server, t));
         }
@@ -663,7 +674,6 @@ public final class GrandActs {
         for (Town t : TownSavedData.get(server).all()) {
             List<ServerPlayer> on = online(server, t);
             if (on.isEmpty()) continue;
-            remember(server, t, on);
             GrandActRules.Held held = held(server, t);
             Set<Mark> marks = marks(server, t);
             TownActs acts = of(server, t.id());
@@ -677,6 +687,11 @@ public final class GrandActs {
             for (int i = 0; i < fresh.size(); i++) list.append(i == 0 ? "" : ", ").append(name(fresh.get(i)));
             tell(server, t, Notify.Tone.NEWS, "earned", t.name(), list);
         }
+    }
+
+    /** A new day: each town learns the pasts of the members who are on. */
+    public static void newDay(MinecraftServer server) {
+        if (enabled()) for (Town t : TownSavedData.get(server).all()) remember(server, t, online(server, t));
     }
 
     /** Keeps the marks of the members who are on, so the town still has them when they are not. Who has left the town is forgotten. */

@@ -203,8 +203,9 @@ public final class GrandActGameTests {
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.DEAD_CALM, city) && GrandActs.calm(server, city), "Its work stops");
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.DARK_SKY, city) && GrandActs.mood(server, data.get(city).orElseThrow()) <= 20, "Its people are angry");
 
+            int guards = data.get(city).orElseThrow().guards(WorldClock.day(server));
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city) && GrandActs.of(server, t.id()).waiting().isEmpty(), "Stonefall, with no siege to wait for");
-            helper.assertTrue(CityLooks.ruins(server, city).size() == 4 && data.get(city).orElseThrow().guards(WorldClock.day(server)) == 0, "Four buildings and its guards are down: " + CityLooks.ruins(server, city));
+            helper.assertTrue(CityLooks.ruins(server, city).size() == 4 && data.get(city).orElseThrow().guards(WorldClock.day(server)) == (guards + 1) / 2, "Four buildings and half its guards are down: " + CityLooks.ruins(server, city));
             helper.assertFalse(GrandActs.forTestsCall(p, t, GrandAct.STONEFALL, city), "Not again until it has rested");
 
             int before = RivalCities.relation(server, data.get(other).orElseThrow(), t);

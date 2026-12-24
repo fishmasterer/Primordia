@@ -214,7 +214,7 @@ public final class Preaching {
         CityStanding s = data.standing(c.id(), t.id(), online);
         double mood = GrandActs.mood(server, c);
         var crowd = PreachRules.crowd(mood);
-        if (!preachers.isEmpty() && crowd == PreachRules.Crowd.ANGRY && shoutedDown(level, t, c, s, online, preachers)) return;
+        if (!preachers.isEmpty() && crowd == PreachRules.Crowd.ANGRY && !GrandActs.dark(server, c.id()) && shoutedDown(level, t, c, s, online, preachers)) return;
         s = data.standing(c.id(), t.id(), online);
         int swayed = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
         double strength = 0, ease = 1;
