@@ -349,6 +349,64 @@ public final class TownGameTests {
     }
 
     @GameTest(template = "floor", batch = "town_blueprint")
+    public static void aHouseBuiltByHandBecomesTheTownsPlan(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Copyby").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        BlockPos hallAt = helper.absolutePos(HALL), plot = hallAt.offset(14, 0, 7);
+        p.moveTo(plot.getX() + 0.5, plot.getY(), plot.getZ() + 0.5);
+        helper.assertTrue(dev.primordia.neoforge.civ.OwnPlans.copy(p, H).isEmpty(), "Nothing is built there yet");
+
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-4, -1, -4), plot.offset(4, -1, 4))) level.setBlockAndUpdate(b, Blocks.DIRT.defaultBlockState());
+        // Four walls of brick, one block of diamond in them.
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-2, 0, -2), plot.offset(2, 2, 2)))
+            if (Math.abs(b.getX() - plot.getX()) == 2 || Math.abs(b.getZ() - plot.getZ()) == 2) level.setBlockAndUpdate(b, Blocks.BRICKS.defaultBlockState());
+        level.setBlockAndUpdate(plot.offset(2, 1, 0), Blocks.DIAMOND_BLOCK.defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.OwnPlans.copy(p, H).isEmpty(), "A House needs a bed");
+        BlockPos foot = plot.offset(0, 0, 1);
+        level.setBlockAndUpdate(foot, Blocks.RED_BED.defaultBlockState());
+        level.setBlockAndUpdate(foot.north(), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        var plan = dev.primordia.neoforge.civ.OwnPlans.copy(p, H);
+        helper.assertTrue(plan.isPresent(), "Copied");
+        var cost = plan.get().blueprint().cost();
+        helper.assertTrue(cost.getOrDefault("minecraft:bricks", 0) == 47 && cost.getOrDefault("minecraft:red_bed", 0) == 1 && !cost.containsKey("minecraft:diamond_block"),
+                "The bricks and the bed, not the diamonds: " + cost);
+
+        data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 31, 0));
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, plot).isEmpty(), "The first one stands in the way on its own plot");
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-2, 0, -2), plot.offset(2, 2, 2))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, plot);
+        helper.assertTrue(order.isPresent() && order.get().blueprint().equals(plan.get().id()), "The next House is raised to it");
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == 1, "For a House's price");
+        var bp = dev.primordia.neoforge.work.Blueprints.get(order.get().blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(level, bp, new BlockPos(order.get().x(), order.get().y(), order.get().z()), order.get().turns());
+        helper.assertTrue(level.getBlockState(plot.offset(2, 0, 2)).is(Blocks.BRICKS) && level.getBlockState(plot.offset(-2, 2, -2)).is(Blocks.BRICKS), "Its walls stand");
+        helper.assertTrue(BlockPos.betweenClosedStream(plot.offset(-3, 0, -3), plot.offset(3, 3, 3)).filter(b -> level.getBlockState(b).is(Blocks.RED_BED)).count() == 2, "With a whole bed");
+        for (var step : dev.primordia.neoforge.work.Building.steps(bp, order.get().turns()))
+            helper.assertTrue(dev.primordia.neoforge.work.Building.settled(level, order.get(), step), "Builders have nothing left to do: " + step);
+
+        // The town's own House has its doors and beds too: their halves went missing when they were set one at a time.
+        var usual = dev.primordia.neoforge.work.Blueprints.get(H.blueprint()).orElseThrow();
+        BlockPos up = plot.above(20);
+        dev.primordia.neoforge.work.Building.placeAll(level, usual, up, 0);
+        long halves = usual.cells().stream().filter(c -> c.id().endsWith("_door") || c.id().endsWith("_bed")).count();
+        helper.assertTrue(halves > 0 && BlockPos.betweenClosedStream(up.offset(-7, 0, -7), up.offset(7, 7, 7)).map(level::getBlockState)
+                .filter(b -> b.getBlock() instanceof net.minecraft.world.level.block.BedBlock || b.getBlock() instanceof net.minecraft.world.level.block.DoorBlock).count() == 2 * halves, "Doors and beds stand whole");
+        for (BlockPos b : BlockPos.betweenClosed(up.offset(-7, 0, -7), up.offset(7, 7, 7))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+
+        helper.assertTrue(dev.primordia.neoforge.civ.OwnPlans.drop(p, H) && dev.primordia.neoforge.civ.OwnPlans.of(p.server, tribe.id()).isEmpty(), "Back to the town's look");
+        helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(order.get().blueprint()).isPresent(), "What was started keeps its plan");
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 3, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_blueprint")
     public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);

@@ -488,7 +488,7 @@ public final class Towns {
                     return;
                 }
                 net.minecraft.world.item.ItemStack bp = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
-                TownBuildings.planOf(p).ifPresent(plan -> bp.set(TownBuildings.PLAN.get(), plan));
+                TownBuildings.refresh(p, bp);
                 if (!p.getInventory().add(bp)) p.drop(bp, false);
             }
             case TownHallActionPayload.RING -> {

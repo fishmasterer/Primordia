@@ -50,7 +50,7 @@ public class TownBlueprintItem extends Item {
             if (SellBack.building(sp, ctx.getClickedPos(), stack)) return InteractionResult.SUCCESS;
             // On a building: pack it up to move it, or cancel it if it is still a plan. On an empty plot: turn it.
             if (!TownBuildings.packUpClick(sp, level, ground, stack)) TownBuildings.turnClick(sp, stack);
-            TownBuildings.planOf(sp).ifPresent(p -> stack.set(TownBuildings.PLAN.get(), p));
+            TownBuildings.refresh(sp, stack);
             return InteractionResult.SUCCESS;
         }
         // On a building of this kind that stands: ask, then raise it. The block clicked may be over the street beside its plot.
@@ -61,7 +61,7 @@ public class TownBlueprintItem extends Item {
             stack.remove(TownBuildings.PACKED.get());
             stack.remove(TownBuildings.PACKED_LEVEL.get());
         }
-        TownBuildings.planOf(sp).ifPresent(p -> ctx.getItemInHand().set(TownBuildings.PLAN.get(), p));
+        TownBuildings.refresh(sp, ctx.getItemInHand());
         return InteractionResult.SUCCESS;
     }
 
@@ -69,9 +69,7 @@ public class TownBlueprintItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
         if (!selected || !(holder instanceof ServerPlayer sp) || !dev.primordia.neoforge.util.Ticks.every(sp, 20)) return;
-        var plan = TownBuildings.planOf(sp);
-        if (plan.isEmpty()) stack.remove(TownBuildings.PLAN.get());
-        else if (!plan.get().equals(stack.get(TownBuildings.PLAN.get()))) stack.set(TownBuildings.PLAN.get(), plan.get());
+        TownBuildings.refresh(sp, stack);
     }
 
     @Override

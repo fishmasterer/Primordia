@@ -944,6 +944,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_own_plans} (OwnPlans): the buildings towns have copied, and which kinds they raise to them. */
+    public static final Migrations<CompoundTag> OWN_PLANS = Versioned.nbt("own_plans")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_city_plans} (CityPlanning): what a town has had put in the wards of a city it holds. */
     public static final Migrations<CompoundTag> CITY_PLANS = Versioned.nbt("city_plans")
             .step(0, Versioned.introduced())

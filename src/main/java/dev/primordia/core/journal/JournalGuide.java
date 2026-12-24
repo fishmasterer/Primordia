@@ -156,7 +156,7 @@ public final class JournalGuide {
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks the town's look and colour on the Hall's Look page. In a city, use a House Blueprint on a House twice to raise it a storey.")),
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. To use your own design, build it on a plot and copy it with the Town Blueprint.")),
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",
                     "Scenes go by the mood, the hour, what the city is known for and what has just happened there: a festival, a raid, a new banner. Some are meant for you. A city that likes you greets you, and one that doesn't turns its back.",

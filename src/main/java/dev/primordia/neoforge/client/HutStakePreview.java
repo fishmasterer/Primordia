@@ -120,7 +120,7 @@ public final class HutStakePreview {
         if (plot.isEmpty()) return;
         var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
         var site = dev.primordia.neoforge.civ.TownBuildings.site(plan.hall(), plot.get(), kind, plan.wood(), plan.rings(), plan::isTaken, ground.getY(),
-                dev.primordia.neoforge.civ.TownBuildings.turnOf(held));
+                dev.primordia.neoforge.civ.TownBuildings.turnOf(held), held.getOrDefault(dev.primordia.neoforge.civ.TownBuildings.OWN.get(), java.util.Map.of()));
         Optional<Blueprint> bp = dev.primordia.neoforge.work.Blueprints.get(kind.id.equals(held.get(dev.primordia.neoforge.civ.TownBuildings.PACKED.get()))
                 ? dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), dev.primordia.neoforge.civ.TownBuildings.packedLevel(held)) : site.blueprint());
         var built = plan.on(plot.get());

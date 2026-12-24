@@ -205,11 +205,24 @@ public final class Building {
         }
     }
 
+    /** Whether a block comes in two halves, of which a blueprint names the first. */
+    private static boolean twoHalves(Block b) {
+        return b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock;
+    }
+
+    /**
+     * A block as it stands among its neighbours: fences join, stairs turn corners. Not for the first half of a door, bed
+     * or tall plant, which would find its other half missing and turn to air (so houses went without doors and beds).
+     */
+    private static BlockState settledShape(ServerLevel level, BlockPos pos, BlockState want) {
+        return twoHalves(want.getBlock()) ? want : Block.updateFromNeighbourShapes(want, level, pos);
+    }
+
     private static void place(ServerLevel level, BlockPos pos, BlockState want, Item cost, Entity builder) {
-        BlockState state = Block.updateFromNeighbourShapes(want, level, pos);
+        BlockState state = settledShape(level, pos, want);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         Block b = state.getBlock();
-        if (b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock) {
+        if (twoHalves(b)) {
             b.setPlacedBy(level, pos, state, null, new ItemStack(cost));
         }
         var sound = state.getSoundType(level, pos, builder);
@@ -297,10 +310,10 @@ public final class Building {
             } else {
                 Optional<BlockState> want = stateOf(p.block());
                 if (want.isEmpty()) continue;
-                BlockState state = Block.updateFromNeighbourShapes(want.get(), level, pos);
+                BlockState state = settledShape(level, pos, want.get());
                 level.setBlock(pos, state, Block.UPDATE_ALL);
                 Block b = state.getBlock();
-                if (b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock)
+                if (twoHalves(b))
                     b.setPlacedBy(level, pos, state, null, new ItemStack(costOf(state)));
             }
             changed++;

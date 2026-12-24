@@ -36,6 +36,47 @@ import java.util.Map;
 public final class CivTests {
     private static int passed, failed;
 
+    /** A hand-built building copied as a town's plan comes out the same wherever it is put. */
+    private static void ownPlans() {
+        for (int size : new int[]{CityPlan.PLOT, CityGrid.WARD}) {
+            // An L of planks two high with a stair facing the front, a door left open and a roof over the L's corner.
+            java.util.Map<String, String> want = new java.util.HashMap<>();
+            for (int i = 0; i < size; i++) for (int y = 0; y < 2; y++) {
+                want.put(i + "," + y + ",0", "minecraft:oak_planks");
+                want.put("0," + y + "," + i, "minecraft:oak_planks");
+            }
+            want.put("2,0,0", "minecraft:oak_door[facing=north,half=lower,hinge=left,open=true,powered=false]");
+            want.put("2,1,0", "minecraft:oak_door[facing=north,half=upper,hinge=left,open=true,powered=false]");
+            want.put("1,0,1", "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
+            want.put("1,3,1", "minecraft:oak_slab[type=bottom,waterlogged=false]");
+            var plan = dev.primordia.core.civ.OwnPlan.copy("Test", size, 0, 24, (x, y, z) -> want.getOrDefault(x + "," + y + "," + z, "minecraft:air")).orElseThrow();
+            var bp = plan.blueprint();
+            check("a copied " + size + " plan: rooms are cleared, the garden isn't, and the door is shut", bp.sizeY() == 4
+                    && bp.cells().stream().filter(dev.primordia.core.work.Blueprint.Placement::isAir).count() == 2
+                    && bp.cells().stream().anyMatch(c -> c.block().equals("minecraft:oak_door[facing=north,half=lower,hinge=left]"))
+                    && bp.cells().stream().anyMatch(c -> c.block().equals("minecraft:oak_stairs[facing=east,half=bottom]")));
+            boolean same = true;
+            for (int t = 0; t < 4; t++) {
+                // Put it up turned, copy that from a plot facing the same way: the very same plan.
+                java.util.Map<String, String> world = new java.util.HashMap<>();
+                int[] mid = dev.primordia.core.civ.OwnPlan.middle(size, t);
+                for (var c : bp.buildOrder(t)) {
+                    int x = c.x() + mid[0], z = c.z() + mid[1];
+                    same &= x >= 0 && z >= 0 && x < size && z < size;
+                    world.put(x + "," + c.y() + "," + z, c.block());
+                }
+                var again = dev.primordia.core.civ.OwnPlan.copy("Test", size, t, 20, (x, y, z) -> world.getOrDefault(x + "," + y + "," + z, "minecraft:air")).orElseThrow();
+                same &= again.blueprint().cost().equals(bp.cost()) && new java.util.HashSet<>(again.blueprint().cells()).containsAll(bp.cells().stream().filter(c -> !c.isAir()).toList());
+            }
+            check("it stays on its " + size + " block plot turned any way, and copies back the same", same);
+            check("the same blocks give the same id, levels work on it", plan.id().equals(new dev.primordia.core.civ.OwnPlan("Test", size, plan.palette(), plan.layers()).id())
+                    && BuildingLevels.levelOf(BuildingLevels.id(plan.id(), 2)) == 2 && BuildingLevels.baseOf(BuildingLevels.id(plan.id(), 2)).equals(plan.id()));
+        }
+        check("an empty plot has nothing to copy", dev.primordia.core.civ.OwnPlan.copy("", 7, 0, 3, (x, y, z) -> "minecraft:air").isEmpty());
+        check("the Spire keeps its shape", !dev.primordia.core.civ.OwnPlan.may(TownBuilding.SPIRE) && dev.primordia.core.civ.OwnPlan.may(TownBuilding.HOUSE));
+        check("a standing sign turns with its building", dev.primordia.core.work.Blueprint.turnStates("minecraft:oak_sign[rotation=14]", 1).equals("minecraft:oak_sign[rotation=2]"));
+    }
+
     /** Rival vehicles on the road between two cities. */
     private static void roadParties() {
         var way = dev.primordia.core.civ.rival.RoadParties.Way.of(0, 0, 30, 270, 360, 70);
@@ -64,6 +105,7 @@ public final class CivTests {
     public static void main(String[] args) {
         AnthemTests.run();
         CityMissionTests.run();
+        ownPlans();
         roadParties();
         SceneTests.run();
         townChestGoods();
