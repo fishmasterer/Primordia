@@ -45,6 +45,7 @@ public final class WorkGoals {
         goals.addGoal(PRIORITY, new GatherGoal(c));
         goals.addGoal(PRIORITY, new GuardPostGoal(c));
         dev.primordia.neoforge.nest.NestGoals.add(c, goals);
+        dev.primordia.neoforge.nest.NestChores.add(c, goals); // tending and the Crafter, when the role has nothing to do
         goals.addGoal(3, new dev.primordia.neoforge.civ.war.GuardPosts.KitGoal(c)); // above plain melee: watchers hold, wardens block
         targets.addGoal(4, new NearestAttackableTargetGoal<>(c, Monster.class, 10, true, false,
                 e -> isWorking(c, Job.GUARD) && !(e instanceof Creeper)

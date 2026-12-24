@@ -17,5 +17,6 @@
  "display": {
   "type": "primordia:flare",
   "power": 3
- }
+ },
+ "chores": ["kindle"]
 }

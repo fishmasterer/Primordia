@@ -484,6 +484,12 @@ public final class TribeWorkGameTests {
             for (BlockPos p : field)
                 helper.assertTrue(helper.getLevel().getRawBrightness(helper.absolutePos(p), 0) > 8, "Light enough for wheat at " + p);
         }).thenExecute(() -> {
+            // Ripe crops other tests left in the arenas round this one draw the gatherer off before it goes home
+            // (which arena a test gets depends on how many tests run), so they are cut back to seedlings first.
+            BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
+            for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 3, 48)))
+                if (helper.getLevel().getBlockState(q).getBlock() instanceof CropBlock crop && crop.isMaxAge(helper.getLevel().getBlockState(q)))
+                    helper.getLevel().setBlock(q, crop.getStateForAge(0), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
             for (BlockPos p : field) {
                 helper.setBlock(p.below(), Blocks.FARMLAND);
                 helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));
@@ -497,7 +503,7 @@ public final class TribeWorkGameTests {
                 helper.assertTrue(helper.getBlockState(p).is(Blocks.WHEAT) && !((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(p)),
                         "Harvested and replanted at " + p + ": " + helper.getBlockState(p) + " below " + helper.getBlockState(p.below()) + " role " + role(helper, t, kin.get(0)) + " at " + kin.get(0).blockPosition() + " job " + kin.get(0).work.job());
             Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
-            helper.assertTrue(now.food() > 0, "The harvest reached the Totem: " + now.food());
+            helper.assertTrue(now.food() > 0, "The harvest reached the Totem: " + now.food() + ", doing " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()) + " at " + helper.relativePos(kin.get(0).blockPosition()));
             cleanUp(helper, now);
         }).thenSucceed();
     }

@@ -17,5 +17,6 @@
  "unlock": {
   "type": "fossil",
   "biome_tag": "primordia:is_basalt_deltas"
- }
+ },
+ "chores": ["kindle"]
 }

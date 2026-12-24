@@ -280,7 +280,7 @@ public final class NestJobs {
      * Blocks within {@code radius} across the ground and {@code height} up and down that match, in loaded chunks only.
      * Chunk sections that hold no such block at all are skipped, so looking over a whole Nest's ground stays cheap.
      */
-    static List<BlockPos> find(ServerLevel level, BlockPos centre, int radius, int height, Predicate<BlockState> which, int limit) {
+    public static List<BlockPos> find(ServerLevel level, BlockPos centre, int radius, int height, Predicate<BlockState> which, int limit) {
         List<BlockPos> out = new ArrayList<>();
         int lowY = Math.max(level.getMinBuildHeight(), centre.getY() - height), highY = Math.min(level.getMaxBuildHeight() - 1, centre.getY() + height);
         for (int cx = SectionPos.blockToSectionCoord(centre.getX() - radius); cx <= SectionPos.blockToSectionCoord(centre.getX() + radius); cx++)
@@ -334,7 +334,7 @@ public final class NestJobs {
         return fits(nest.yard().store(), s) || chests.stream().anyMatch(c -> fits(c, s));
     }
 
-    static boolean fits(Container c, ItemStack s) {
+    public static boolean fits(Container c, ItemStack s) {
         for (int i = 0; i < c.getContainerSize(); i++) {
             ItemStack in = c.getItem(i);
             if (c.canPlaceItem(i, s) && (in.isEmpty() || ItemStack.isSameItemSameComponents(in, s) && in.getCount() < in.getMaxStackSize())) return true;
@@ -366,9 +366,17 @@ public final class NestJobs {
      * near it first; each falls back on the other. True once the load is off; with no room left it is held, and says why.
      */
     static boolean bringHome(CreatureEntity c, NestBlockEntity nest, TribeWorkRules.Progress walk, String task) {
+        return bringHome(c, nest, walk, task, c.work.role().equals(dev.primordia.core.job.JobCatalogue.HAULER));
+    }
+
+    /**
+     * As above; {@code moved} is true for goods that only moved about (a Hauler's, or what a Builder made at a Crafter
+     * from the store's own things), which go to the chests first and aren't counted as brought in.
+     */
+    static boolean bringHome(CreatureEntity c, NestBlockEntity nest, TribeWorkRules.Progress walk, String task, boolean moved) {
         ServerLevel level = (ServerLevel) c.level();
         if (c.work.carriedCount() == 0) return true;
-        boolean hauler = c.work.role().equals(dev.primordia.core.job.JobCatalogue.HAULER);
+        boolean hauler = moved;
         boolean food = nest.food() < NestBlockEntity.FOOD_CAPACITY && c.work.carries(s -> foodValue(s) > 0);
         Container store = nest.yard().store();
         List<Container> chests = food ? List.of() : chests(level, nest).stream().filter(x -> c.work.carries(s -> fits(x, s))).toList();
