@@ -1,0 +1,40 @@
+{
+  "where": "gate",
+  "weight": 3,
+  "when": {
+    "time": "night"
+  },
+  "places": [
+    {
+      "x": -1.2,
+      "z": 0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 1.2,
+      "z": 0,
+      "holds": "tribe_shield"
+    }
+  ],
+  "steps": [
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 1
+    },
+    {
+      "do": "talk",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "look_out",
+      "for": 80
+    }
+  ]
+}

@@ -22,6 +22,7 @@ on, the mood moves a fifth of the way to it.
 | Safety | A town wall +3, a raid beaten +5 for 2 days, a raid lost -10 for 3 days |
 | Festivals | +2 a star for 3 days |
 | Street party | +5 for 2 days |
+| Anthem | +2 for a town with a tune of its own (`docs/anthem.md`) |
 
 Links carry wealth too: a Market by a House, and a Workshop by a Market, earn 1 wealth a day each; a Temple by a
 Workshop is one unhappy point. Spore's own three are the Works by a House (1 wealth a day), the Playhouse by a House

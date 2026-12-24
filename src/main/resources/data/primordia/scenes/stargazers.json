@@ -1,0 +1,37 @@
+{
+  "where": "square",
+  "circle": false,
+  "weight": 3,
+  "when": {
+    "time": "night"
+  },
+  "places": [
+    {
+      "x": -1.8,
+      "z": 0
+    },
+    {
+      "x": 0.0,
+      "z": 0
+    },
+    {
+      "x": 1.8,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "look_out",
+      "for": 140
+    },
+    {
+      "do": "talk",
+      "for": 50,
+      "actor": 1
+    },
+    {
+      "do": "look_out",
+      "for": 80
+    }
+  ]
+}

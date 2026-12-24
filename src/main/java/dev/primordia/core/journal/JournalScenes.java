@@ -141,6 +141,10 @@ public final class JournalScenes {
                     step("Ring the bell for level 1.", "Carry 16 logs to the Town Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:bell", Spot.ABOVE_MID)),
                     step("Build a House.", "Take its Blueprint at the Town Hall.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("anthem", List.of(
+                    step("Write your town's tune.", "The Hall's Mood page, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
+                    step("Or play it in.", "8 to 16 note blocks by an Anthem Stand.", you(Spot.LEFT), item("minecraft:note_block", Spot.MID), item("primordia:anthem_stand", Spot.RIGHT)),
+                    step("Hear it at the bell.", "And at festivals, and when you come home.", item("minecraft:bell", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("winning", List.of(
                     step("Read the city's card.", "Your Atlas shows what it likes.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), bar(0.4, Spot.RIGHT)),
                     step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)),
@@ -150,6 +154,14 @@ public final class JournalScenes {
                     step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
                     step("Stand together.", "It goes to war beside you.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("scenes", List.of(
+                    step("Watch your citizens.", "What they act shows how they feel.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Stand in a circle.", "Three seconds, and you have joined.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
+                    step("Place a Scene Stand.", "It plays the scene you choose.", you(Spot.LEFT), item("primordia:scene_stand", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("asks", List.of(
+                    step("Hear what a chief asks.", "Hear its ask, on the chief's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
+                    step("See a trader home.", "It follows you to your Hall.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),

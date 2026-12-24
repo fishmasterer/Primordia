@@ -141,7 +141,7 @@ public final class JournalGuide {
                     "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
                     "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
                     "Materials and wealth pay for buildings and for ringing the bell to level up.",
-                    "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing. A building that loses a quarter of its blocks stops counting until your builders repair it.",
+                    "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
                     "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains and a Works gives jobs.")),
             new Page("wealth", "Wealth and Cheer", List.of(
                     "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
@@ -157,18 +157,34 @@ public final class JournalGuide {
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
                     "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks the town's look and colour on the Hall's Look page. In a city, use a House Blueprint on a House twice to raise it a storey.")),
+            new Page("scenes", "Scenes in a town", List.of(
+                    "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",
+                    "Scenes go by the mood, the hour, what the city is known for and what has just happened there: a festival, a raid, a new banner. Some are meant for you. A city that likes you greets you, and one that doesn't turns its back.",
+                    "Use someone in a scene to read what it is about. Stand in a circle for three seconds to join in. A joyful one in your own town gives you 1 cheer, once a day.",
+                    "To have one where you like, craft a Scene Stand from a lectern, a painting and a lantern and place it on your town's land. Use it to choose the scene, sneak and use it to choose the hour. Citizens play it once a day.")),
             new Page("cities", "Rival cities", List.of(
                     "Your Atlas came with your Town Hall; craft another from a map and a compass. It shows the rival cities around your town: 7 solo, 2 more for each extra member. Sneak-use it to survey for a resource node to claim.",
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
                     "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.")),
+            new Page("anthem", "Your town's anthem", List.of(
+                    "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
+                    "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
+                    "It plays at the Hall when the bell rings, a festival opens, a city joins or a member comes home after a day away, and at dawn in cities you hold. Vehicles sound its first notes when you take the helm. Having one lifts the town's mood by 2.",
+                    "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
             new Page("dealings", "Dealing with a chief", List.of(
                     "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
                     "Your leader or a steward may say a kind word or a hard one, once a day, and may stop trade with the city and start it again.",
                     "Stand together: a city that likes you may go to war with another beside you, and pays your town's fund for it. The other city takes that as your war too. Breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.")),
+            new Page("asks", "What cities ask of you", List.of(
+                    "A city that likes your town may ask something of it. Talk to its chief and choose Hear its ask. The same city asks at most once in three days, and your town can have three asks open at a time.",
+                    "It may want 16 of a good, a festival with it as guest of honour, a third city taken by force, or its trader seen safely to your Hall. Any member can take an ask on and do it. It is listed with your goals, with the days left.",
+                    "Doing it pays your town's fund and the city thinks better of you. Letting it down costs more relation than turning it down. If things change so that it can't be done, it ends and costs nothing.",
+                    "A trader walks after you and waits if you leave it behind. A city that is hostile to you may send robbers after it on the way, so don't go alone.",
+                    "A city you hold asks for what it lacks when it is unhappy, for loyalty. Your own citizens do too: put right what they ask for, and your town's mood goes up at once.")),
             new Page("winning", "Winning a city", List.of(
                     "Each city has three bars for your town: Trade, Influence and Force. They don't add up, so fill any one of them to 100. The city's card on the Atlas shows all three. Each trait likes some ways and resists others, so read the card first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
@@ -546,7 +562,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "cities", "winning", "dealings", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "anthem", "scenes", "cities", "winning", "dealings", "asks", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

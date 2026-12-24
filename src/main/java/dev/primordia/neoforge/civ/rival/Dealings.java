@@ -271,11 +271,16 @@ public final class Dealings {
         endPact(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), CityDealings.PACT, target.toString(), (int) day + 1);
         RivalCityData.get(server).put(standing(server, c.id(), t.id()).withTreaty(true).logged(day, 0, "a pact against " + on.get().name(), true));
-        Money.earnFund(server, t.id(), CityDealings.pactPays(), MoneyRules.PACT);
+        Money.earnFund(server, t.id(), pactPays(server), MoneyRules.PACT);
         declared(server, on.get(), t);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
-        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", c.name(), on.get().name(), Money.text(CityDealings.pactPays()));
+        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", c.name(), on.get().name(), Money.text(pactPays(server)));
         return Optional.of(ChiefTalk.Reply.PACT);
+    }
+
+    /** What a city pays a town for a pact on this server's difficulty. */
+    public static int pactPays(net.minecraft.server.MinecraftServer server) {
+        return dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(CityDealings.pactPays());
     }
 
     /** The leader or a steward breaks the pact: the town pays, and the city remembers a broken deal. */

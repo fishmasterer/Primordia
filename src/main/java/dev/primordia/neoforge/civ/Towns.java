@@ -503,6 +503,7 @@ public final class Towns {
                 dev.primordia.core.civ.TownDress.Choice.read(text).ifPresent(c -> TownLooks.choose(p, c));
                 openScreen(p, hall);
             }
+            case TownHallActionPayload.ANTHEM -> Anthems.open(p, pos);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
             case TownHallActionPayload.OFFERS -> dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);
@@ -599,6 +600,7 @@ public final class Towns {
         var spire = Spire.count(server, town);
         parts.add(stat("complexity", spire.atlas() == 0 ? "Spire" : "Spire " + spire.banners() + "/" + spire.need(), "Unity Spire|" + Spire.line(server, town)
                 + "|Every city on your Atlas that you win hangs a banner there."));
+        Anthems.writer(server, town.id()).ifPresent(by -> parts.add(stat("heart_social", "Anthem", "Anthem|Written by " + by + ".|It plays when the bell rings, a festival opens or a member comes home.")));
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         int held = rivals.held(town.id());
         if (held > 0) parts.add(stat("role_guard", "Holds " + held, "Held cities|Your town holds " + held + " cit" + (held == 1 ? "y" : "ies")
@@ -671,6 +673,7 @@ public final class Towns {
         p.connection.send(new ClientboundSetTitleTextPacket(Notify.text("civ.towns.reached_level", town.name(), c.level()).withStyle(ChatFormatting.GOLD)));
         p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(after != before ? "It is now a " + after.displayName.toLowerCase(java.util.Locale.ROOT)
                 : "The " + c.tier() + " age")));
+        WorldClock.later(p.server, 40, () -> Anthems.play(p.server, raised.id())); // after the bell
         Charters.giveOwed(p, raised);
         dev.primordia.neoforge.progress.BodyGrowthEvents.townRaised(p.server, raised); // each town level grows your body (0.26)
         openScreen(p, hall);

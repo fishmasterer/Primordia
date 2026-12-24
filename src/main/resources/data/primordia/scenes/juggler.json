@@ -1,0 +1,51 @@
+{
+  "where": "square",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "mood_least": 65,
+    "time": "day"
+  },
+  "places": [
+    {
+      "x": 0,
+      "z": 2.2
+    },
+    {
+      "x": -2.2,
+      "z": -1.0
+    },
+    {
+      "x": -0.8,
+      "z": -1.0
+    },
+    {
+      "x": 0.8,
+      "z": -1.0
+    },
+    {
+      "x": 2.2,
+      "z": -1.0
+    }
+  ],
+  "steps": [
+    {
+      "do": "dance",
+      "for": 80,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    },
+    {
+      "do": "dance",
+      "for": 80,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

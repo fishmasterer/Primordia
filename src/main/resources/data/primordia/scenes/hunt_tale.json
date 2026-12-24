@@ -1,0 +1,57 @@
+{
+  "where": "firepit",
+  "joy": true,
+  "weight": 3,
+  "when": {
+    "time": "dusk",
+    "stage": "tribe"
+  },
+  "places": [
+    {
+      "x": 2.6,
+      "z": 0.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 0.8,
+      "z": 2.5
+    },
+    {
+      "x": -2.1,
+      "z": 1.5
+    },
+    {
+      "x": -2.1,
+      "z": -1.5
+    },
+    {
+      "x": 0.8,
+      "z": -2.5
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "dance",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 30
+    }
+  ]
+}

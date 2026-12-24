@@ -265,6 +265,36 @@ public final class Vehicles {
         return Optional.empty();
     }
 
+    /**
+     * Sells the vehicle parked by the Workshop: it is taken apart, and whoever sold it is handed the difficulty's share of its
+     * parts ({@link dev.primordia.neoforge.civ.SellBack}) and all it carried. {@code shown} is the design they were shown.
+     */
+    public static boolean sell(ServerPlayer p, BlockPos workshop, UUID town, VehicleDesign shown) {
+        var t = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(town);
+        if (t.isEmpty() || !dev.primordia.neoforge.civ.Roles.check(p, t.get(), dev.primordia.core.civ.TownRoles.Act.BUILD)) return false;
+        Optional<VehicleEntity> found = refitCandidate((ServerLevel) p.level(), workshop, town).filter(v -> v.design().encode().equals(shown.encode()));
+        if (found.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.sell.no_vehicle", VehicleRules.REFIT_RANGE);
+            return false;
+        }
+        VehicleEntity v = found.get();
+        var parts = dev.primordia.neoforge.civ.SellBack.parts(v.design(), dev.primordia.neoforge.civ.SellBack.difficulty(p.server));
+        parts.forEach((key, n) -> {
+            Item item = representative(key);
+            for (int left = n; item != Items.AIR && left > 0; left -= item.getDefaultMaxStackSize())
+                net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(p, new ItemStack(item, Math.min(left, item.getDefaultMaxStackSize())));
+        });
+        for (int i = 0; i < v.hold().getContainerSize(); i++) {
+            ItemStack s = v.hold().removeItemNoUpdate(i);
+            if (!s.isEmpty()) net.neoforged.neoforge.items.ItemHandlerHelper.giveItemToPlayer(p, s);
+        }
+        v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
+        p.level().playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.NEUTRAL, 1f, 0.7f);
+        v.discard();
+        Notify.newsAll(p.server, RivalCities.members(p.server, t.get()), Notify.Tone.NEWS, "civ.sell.sold_vehicle", p.getGameProfile().getName(), shown.name());
+        return true;
+    }
+
     /** The species' colours as a vehicle's starting paint. */
     public static VehicleLooks speciesLooks(Player p) {
         return Forms.genome(p).map(g -> new VehicleLooks(g.paint().base(), g.paint().accent(), true, VehicleLooks.Trim.NONE))
@@ -288,6 +318,10 @@ public final class Vehicles {
         Optional<VehicleDesign> d = VehicleDesign.decode(encoded);
         if (d.isEmpty()) return;
         UUID town = RivalCities.townOf(p.server, p.getUUID()).orElseThrow().id();
+        if (action == WorkshopPayloads.Action.SELL) {
+            sell(p, pos, town, d.get());
+            return;
+        }
         List<String> problems = VehicleRules.problems(d.get(), air(p.server, town) == WorkshopPayloads.Open.AIR_OPEN);
         if (!problems.isEmpty()) {
             p.displayClientMessage(Component.literal(problems.get(0)).withStyle(ChatFormatting.RED), false);
@@ -396,6 +430,11 @@ public final class Vehicles {
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_BUILT.get(), SoundSource.BLOCKS, 0.7f, 1.2f);
         level.playSound(null, workshop, PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.BLOCKS, 0.8f, 1.0f);
         ServerPlayer p = builder == null ? null : level.getServer().getPlayerList().getPlayer(builder);
+        if (town != null && v.flies() != null) // the first thing of theirs that leaves the ground: the road to a ship
+            dev.primordia.neoforge.civ.TownSavedData.get(level.getServer()).get(town).ifPresent(t -> RivalCities.members(level.getServer(), t).forEach(m -> {
+                ServerPlayer member = level.getServer().getPlayerList().getPlayer(m);
+                if (member != null) dev.primordia.neoforge.stage.Transitions.award(member, "discover/air_vehicle");
+            }));
         if (p != null) Notify.toast(p, "civ.toast.vehicle_ready", Notify.text("civ.vehicles.ready_at_workshop", d.name()));
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
     }

@@ -1,0 +1,205 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Scene;
+import dev.primordia.core.civ.Scenes;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.mood.MoodState;
+import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.core.job.DayRoutine;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Cheer;
+import dev.primordia.neoforge.civ.Moods;
+import dev.primordia.neoforge.civ.SceneStands;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownScenes;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.tribe.TribeDay;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
+
+/** Scenes in towns (docs/scenes.md). What may be shown when is in {@code SceneTests}. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class SceneGameTests {
+    private SceneGameTests() {}
+
+    private static final String TALK = "primordia:neighbours", BIRTH = "primordia:new_arrival";
+
+    private record Place(ServerPlayer p, Tribe tribe, Town town, List<CreatureEntity> kin, BlockPos at, long was) {
+        /** The day stands still at mid-morning. */
+        void hold(GameTestHelper helper) {
+            helper.getLevel().setDayTime(was - Math.floorMod(was, 24_000L) + 3_000);
+        }
+
+        void done(GameTestHelper helper) {
+            helper.getLevel().setDayTime(was);
+            TownGameTests.cleanUp(helper, tribe);
+        }
+    }
+
+    private static Place place(GameTestHelper helper, String name) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
+        List<CreatureEntity> kin = MoodGameTests.citizens(helper, tribe, p, 4);
+        kin.forEach(c -> c.setInvulnerable(true)); // the founding's fireworks go off beside them
+        TownSavedData.get(p.server).putMood(town.id(), MoodState.of(60));
+        BlockPos at = helper.absolutePos(new BlockPos(3, 1, 9)); // clear ground of the town's own
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, 0, -3), at.offset(4, 3, 4))) helper.getLevel().setBlockAndUpdate(b, Blocks.AIR.defaultBlockState());
+        for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -1, -3), at.offset(4, -1, 4))) helper.getLevel().setBlockAndUpdate(b, Blocks.STONE.defaultBlockState());
+        Place out = new Place(p, tribe, town, kin, at, helper.getLevel().getDayTime());
+        out.hold(helper);
+        return out;
+    }
+
+    /** Plays a scene here with everyone out of work again: a town with nothing in store soon gives its idle citizens jobs. */
+    private static boolean play(Place w, String id, BlockPos at) {
+        TribeSavedData data = TribeSavedData.get(w.p.server);
+        Tribe t = data.get(w.tribe.id()).orElseThrow();
+        for (CreatureEntity c : w.kin) t = t.withRole(c.getUUID(), Roles.IDLE);
+        data.put(t);
+        return TownScenes.play(w.p.server, w.town.id(), id, at);
+    }
+
+    private static long held(Place w) {
+        return w.kin.stream().filter(c -> TownScenes.holds(c.getUUID())).count();
+    }
+
+    /** Two free citizens walk to their places, act, and go back to their day. */
+    @GameTest(template = "floor", batch = "scene_play", timeoutTicks = 700)
+    public static void twoNeighboursTalkAndGoHome(GameTestHelper helper) {
+        Place w = place(helper, "Scenehold");
+        boolean[] seen = new boolean[2];
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(play(w, TALK, w.at), "It is played");
+            helper.assertTrue(held(w) == 2, "by two: " + held(w));
+            helper.assertTrue(!play(w, TALK, w.at.offset(3, 0, 0)), "One in each area");
+            seen[0] = true;
+        });
+        helper.onEachTick(() -> {
+            w.hold(helper);
+            if (!TownScenes.playing(w.town.id()).isEmpty() && TownScenes.playing(w.town.id()).get(0).begun()) seen[1] = true;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && seen[1], "It hasn't begun");
+            helper.assertTrue(TownScenes.playing(w.town.id()).isEmpty() && held(w) == 0, "It goes on");
+            Tribe t = TribeSavedData.get(w.p.server).get(w.tribe.id()).orElseThrow();
+            for (CreatureEntity c : w.kin) helper.assertTrue(TribeDay.doing(c, t) != DayRoutine.Doing.SCENE, "Back to their day");
+            w.done(helper);
+        });
+    }
+
+    /** A protest calls its actors away at once; one who can't get to its place ends it after ten seconds. */
+    @GameTest(template = "floor", batch = "scene_ends", timeoutTicks = 500)
+    public static void aSceneEndsWhenItsActorsAreCalledOrStuck(GameTestHelper helper) {
+        Place w = place(helper, "Endhold");
+        var server = w.p.server;
+        TownSavedData data = TownSavedData.get(server);
+        helper.onEachTick(() -> helper.getLevel().setDayTime(w.was - Math.floorMod(w.was, 24_000L) + 7_000));
+        helper.runAfterDelay(60, () -> {
+            helper.assertTrue(play(w, BIRTH, w.at) && held(w) == 4, "Everyone is in it: " + held(w));
+            data.putMood(w.town.id(), new MoodState(30, 0, 4, TownMood.Civic.NONE, false, MoodState.Timed.NONE,
+                    new MoodState.Unrest(MoodState.Kind.PROTEST, data.onlineDays(w.town.id()), 0, false, TownMood.Source.FOOD, -15), java.util.Optional.empty()));
+            Moods.tick(server, w.town);
+        });
+        helper.runAfterDelay(75, () -> {
+            helper.assertTrue(held(w) == 0 && TownScenes.playing(w.town.id()).isEmpty(), "A protest comes first: " + held(w));
+            data.putMood(w.town.id(), MoodState.of(60));
+            Moods.tick(server, w.town);
+            for (CreatureEntity c : w.kin) { // held where they stand, away from any place in the scene
+                c.setNoAi(true);
+                c.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() - 5.5);
+            }
+        });
+        helper.runAfterDelay(90, () -> helper.assertTrue(play(w, TALK, w.at) && held(w) == 2, "Another begins: " + held(w) + " " + w.kin.stream().map(c -> c.isAlive() + " " + c.isDowned() + " " + c.getTarget() + " " + TribeDay.doing(c, TribeSavedData.get(server).get(w.tribe.id()).orElseThrow())).toList()));
+        helper.runAfterDelay(210, () -> helper.assertTrue(held(w) == 2, "They try for ten seconds: " + held(w)));
+        helper.runAfterDelay(90 + Scenes.GIVE_UP + 20, () -> {
+            helper.assertTrue(held(w) == 0, "and give up");
+            w.done(helper);
+            helper.succeed();
+        });
+    }
+
+    /** A member who stands in a joyful circle for three seconds is given one cheer, once a day. */
+    @GameTest(template = "floor", batch = "scene_join", timeoutTicks = 900)
+    public static void joiningACircleCheersTheTownOnceADay(GameTestHelper helper) {
+        Place w = place(helper, "Joinhold");
+        w.p.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() + 0.5);
+        int[] runs = {0};
+        helper.onEachTick(() -> {
+            w.hold(helper);
+            if (helper.getTick() > 60 && runs[0] < 2 && TownScenes.playing(w.town.id()).isEmpty() && play(w, BIRTH, w.at)) runs[0]++;
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(runs[0] == 2 && TownScenes.playing(w.town.id()).isEmpty(), "Two scenes, one after the other: " + runs[0]);
+            int cheer = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(w.at).inflate(12), e -> e.getItem().is(Cheer.CHEER.get())).stream().mapToInt(e -> e.getItem().getCount()).sum();
+            helper.assertTrue(cheer == 1, "One cheer: " + cheer);
+            w.done(helper);
+        });
+    }
+
+    /** The shipped scenes: all of them sound, and one for everything a scene can go by. */
+    @GameTest(template = "floor", batch = "scene_content")
+    public static void everythingATownCanBeHasItsScene(GameTestHelper helper) {
+        var all = TownScenes.REGISTRY.all();
+        helper.assertTrue(all.size() >= 30, "At least thirty: " + all.size());
+        Set<String> times = new HashSet<>(), specialities = new HashSet<>(), attitudes = new HashSet<>(), after = new HashSet<>();
+        for (Scene s : all.values()) {
+            times.add(s.when().time());
+            specialities.add(s.when().speciality());
+            attitudes.add(s.when().attitude());
+            after.add(s.when().after());
+        }
+        helper.assertTrue(times.equals(Scene.TIMES), "Every hour: " + times);
+        helper.assertTrue(specialities.equals(Scene.SPECIALITIES), "Every speciality: " + specialities);
+        helper.assertTrue(attitudes.containsAll(Set.of("friendly", "hostile")), "Both attitudes: " + attitudes);
+        helper.assertTrue(after.equals(Scene.AFTER), "Everything that can happen: " + new TreeSet<>(after));
+        for (double mood : new double[] {5, 30, 55, 90})
+            for (String time : List.of("dawn", "day", "dusk", "night")) {
+                var m = new Scenes.Moment(mood, time, "any", "neutral", "neutral", Set.of(), Set.of(), true, 6);
+                for (int i = 0; i < 50; i++) {
+                    var id = Scenes.pick(all, m, List.of(), i / 50.0);
+                    helper.assertTrue(id.isPresent() && all.get(id.get()).when().after().equals("none"), "Something at mood " + mood + ", " + time + ", and no protest: " + id);
+                }
+            }
+        helper.succeed();
+    }
+
+    /** A stand is set by those who may build, on their own town's land, and is forgotten once broken. */
+    @GameTest(template = "floor", batch = "scene_stand")
+    public static void aStandKeepsItsSceneAndHour(GameTestHelper helper) {
+        Place w = place(helper, "Standhold");
+        ServerPlayer stranger = TestPlayers.mock(helper);
+        var level = helper.getLevel();
+        level.setBlockAndUpdate(w.at, SceneStands.SCENE_STAND.get().defaultBlockState());
+        helper.assertTrue(!SceneStands.set(stranger, w.at, false) && SceneStands.at(level, w.at).isEmpty(), "Someone from elsewhere can't set it");
+        helper.assertTrue(SceneStands.set(w.p, w.at, false), "The leader can");
+        var first = SceneStands.at(level, w.at).orElseThrow();
+        SceneStands.set(w.p, w.at, false);
+        var second = SceneStands.at(level, w.at).orElseThrow();
+        SceneStands.set(w.p, w.at, true);
+        var later = SceneStands.at(level, w.at).orElseThrow();
+        helper.assertTrue(!second.scene().equals(first.scene()) && second.time().equals("day") && later.scene().equals(second.scene()) && later.time().equals("dusk"), "The next scene, then the next hour: " + later);
+        level.removeBlock(w.at, false);
+        helper.assertTrue(SceneStands.at(level, w.at).isEmpty(), "Broken, it is forgotten");
+        w.done(helper);
+        helper.succeed();
+    }
+}

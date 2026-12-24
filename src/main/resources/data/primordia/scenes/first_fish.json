@@ -1,0 +1,43 @@
+{
+  "where": "firepit",
+  "joy": true,
+  "weight": 2,
+  "when": {
+    "mood_least": 40,
+    "stage": "tribe"
+  },
+  "places": [
+    {
+      "x": 2.4,
+      "z": 0.0,
+      "holds": "tribe_basket"
+    },
+    {
+      "x": 0.0,
+      "z": 2.4
+    },
+    {
+      "x": -2.4,
+      "z": 0.0
+    },
+    {
+      "x": -0.0,
+      "z": -2.4
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "eat",
+      "for": 100
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

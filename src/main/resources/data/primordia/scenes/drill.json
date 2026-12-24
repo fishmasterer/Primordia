@@ -1,0 +1,60 @@
+{
+  "where": "square",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "time": "day",
+    "speciality": "war",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.6,
+      "z": 1.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 0.0,
+      "z": 1.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 1.6,
+      "z": 1.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": -1.6,
+      "z": -1.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 0.0,
+      "z": -1.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 1.6,
+      "z": -1.0,
+      "holds": "tribe_spear"
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 60
+    },
+    {
+      "do": "wait",
+      "for": 30
+    },
+    {
+      "do": "work",
+      "for": 60
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

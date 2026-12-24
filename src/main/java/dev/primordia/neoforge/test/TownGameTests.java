@@ -1606,7 +1606,7 @@ public final class TownGameTests {
             helper.assertTrue(Dealings.askPact(p, strong, town, weak.id()).isEmpty(), "One answer a day");
             towns.tickOnlineDay(town.id());
         }
-        helper.assertTrue(agreed && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + CityDealings.pactPays(), "It agrees and pays its share");
+        helper.assertTrue(agreed && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + Dealings.pactPays(server), "It agrees and pays its share");
         helper.assertTrue(data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).filter(o -> o.id().equals(weak.id())).isPresent(), "A pact against the weak city");
         helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.faction.Side.city(weak.id())).meter() <= -40, "which counts it as our war");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);

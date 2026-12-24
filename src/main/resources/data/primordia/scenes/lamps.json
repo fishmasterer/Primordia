@@ -1,0 +1,45 @@
+{
+  "where": "street",
+  "prop": "minecraft:lantern",
+  "circle": false,
+  "weight": 3,
+  "when": {
+    "time": "dusk",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -2.2,
+      "z": 0
+    },
+    {
+      "x": 0.0,
+      "z": 0
+    },
+    {
+      "x": 2.2,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 1
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 2
+    },
+    {
+      "do": "look_out",
+      "for": 60
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "where": "street",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "attitude": "hostile",
+    "greets": true,
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.6,
+      "z": 0
+    },
+    {
+      "x": 0.0,
+      "z": 0
+    },
+    {
+      "x": 1.6,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "wait",
+      "for": 120
+    },
+    {
+      "do": "argue",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "wait",
+      "for": 60
+    }
+  ]
+}

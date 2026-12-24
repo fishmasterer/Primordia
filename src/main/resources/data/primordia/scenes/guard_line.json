@@ -1,0 +1,57 @@
+{
+  "where": "square",
+  "weight": 2,
+  "when": {
+    "after": "protest",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.4,
+      "z": 1.5,
+      "holds": "tribe_shield"
+    },
+    {
+      "x": 0.0,
+      "z": 1.5,
+      "holds": "tribe_shield"
+    },
+    {
+      "x": 1.4,
+      "z": 1.5,
+      "holds": "tribe_shield"
+    },
+    {
+      "x": -1.4,
+      "z": -1.5
+    },
+    {
+      "x": 0.0,
+      "z": -1.5
+    },
+    {
+      "x": 1.4,
+      "z": -1.5
+    }
+  ],
+  "steps": [
+    {
+      "do": "argue",
+      "for": 60,
+      "actor": 3
+    },
+    {
+      "do": "wait",
+      "for": 60
+    },
+    {
+      "do": "argue",
+      "for": 60,
+      "actor": 4
+    },
+    {
+      "do": "wait",
+      "for": 40
+    }
+  ]
+}

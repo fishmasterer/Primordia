@@ -1,0 +1,45 @@
+{
+  "where": "square",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "after": "protest",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -2.4,
+      "z": 0,
+      "holds": "protest_sign"
+    },
+    {
+      "x": -0.8,
+      "z": 0,
+      "holds": "protest_sign"
+    },
+    {
+      "x": 0.8,
+      "z": 0,
+      "holds": "protest_sign"
+    },
+    {
+      "x": 2.4,
+      "z": 0,
+      "holds": "protest_sign"
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 120
+    },
+    {
+      "do": "argue",
+      "for": 60
+    },
+    {
+      "do": "work",
+      "for": 60
+    }
+  ]
+}

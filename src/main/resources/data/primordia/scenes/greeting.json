@@ -1,0 +1,39 @@
+{
+  "where": "square",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "attitude": "friendly",
+    "greets": true,
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.8,
+      "z": 0
+    },
+    {
+      "x": 0.0,
+      "z": 0
+    },
+    {
+      "x": 1.8,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "cheer",
+      "for": 60
+    },
+    {
+      "do": "bow",
+      "for": 40,
+      "actor": 1
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

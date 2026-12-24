@@ -1,0 +1,43 @@
+{
+  "where": "square",
+  "weight": 4,
+  "when": {
+    "mood_most": 45
+  },
+  "places": [
+    {
+      "x": 1.6,
+      "z": 0.0
+    },
+    {
+      "x": -0.8,
+      "z": 1.4
+    },
+    {
+      "x": -0.8,
+      "z": -1.4
+    }
+  ],
+  "steps": [
+    {
+      "do": "argue",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "argue",
+      "for": 60,
+      "actor": 1
+    },
+    {
+      "do": "wait",
+      "for": 40,
+      "actor": 2
+    },
+    {
+      "do": "argue",
+      "for": 60,
+      "actor": 0
+    }
+  ]
+}

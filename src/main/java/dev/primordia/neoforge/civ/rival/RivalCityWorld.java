@@ -831,6 +831,7 @@ public final class RivalCityWorld {
         for (int i = 0; i < want || by.keySet().stream().anyMatch(k -> k >= want); i++) {
             CreatureEntity e = by.get(i);
             if (i >= want) { if (e != null) c.goIn(e); continue; }
+            if (e != null && dev.primordia.neoforge.civ.TownScenes.holds(e.getUUID()) && !c.sheltering()) continue; // acting in a scene
             boolean hides = c.sheltering();
             if (hides && e == null) continue;
             int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
@@ -963,6 +964,14 @@ public final class RivalCityWorld {
                 }
             }
         }
+    }
+
+    /** The townsfolk shown now, those at work, the chief and the keeper aside. */
+    public static List<CreatureEntity> citizens(MinecraftServer server, UUID city) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (UUID id : shown.get().getOrDefault(city, List.of()))
+            if (find(server, id) instanceof CreatureEntity e && CITIZEN.equals(e.getPersistentData().getString(TAG_ROLE))) out.add(e);
+        return out;
     }
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */

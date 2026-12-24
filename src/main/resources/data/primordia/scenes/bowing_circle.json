@@ -1,0 +1,49 @@
+{
+  "where": "square",
+  "prop": "minecraft:candle",
+  "weight": 2,
+  "when": {
+    "speciality": "faith",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": 2.1,
+      "z": 0.0
+    },
+    {
+      "x": 0.6,
+      "z": 2.0
+    },
+    {
+      "x": -1.7,
+      "z": 1.2
+    },
+    {
+      "x": -1.7,
+      "z": -1.2
+    },
+    {
+      "x": 0.6,
+      "z": -2.0
+    }
+  ],
+  "steps": [
+    {
+      "do": "bow",
+      "for": 50
+    },
+    {
+      "do": "sing",
+      "for": 100
+    },
+    {
+      "do": "bow",
+      "for": 50
+    },
+    {
+      "do": "wait",
+      "for": 40
+    }
+  ]
+}

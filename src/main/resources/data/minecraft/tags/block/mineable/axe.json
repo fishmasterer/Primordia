@@ -7,6 +7,8 @@
     "primordia:pen_post",
     "primordia:vehicle_workshop",
     "primordia:job_board",
-    "primordia:waystation"
+    "primordia:waystation",
+    "primordia:anthem_stand",
+    "primordia:scene_stand"
   ]
 }

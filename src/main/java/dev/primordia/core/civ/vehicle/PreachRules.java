@@ -37,8 +37,13 @@ public final class PreachRules {
 
     /** A rival city's mood, 0 to 100, from what it has: food, homes, what entertains it, and whether it was beaten lately. */
     public static double mood(RivalCity c, long today) {
+        return TownMood.target(rows(c, today));
+    }
+
+    /** What makes that mood, line by line. */
+    public static List<TownMood.Row> rows(RivalCity c, long today) {
         boolean beaten = c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() < RivalCityRules.RECENT_DEFEAT;
-        return TownMood.target(TownMood.forCity((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), c.citizens(), c.housing(), beaten, entertainment(c)));
+        return TownMood.forCity((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c)), c.citizens(), c.housing(), beaten, entertainment(c));
     }
 
     /** Its buildings that entertain. */

@@ -40,7 +40,8 @@ public final class CityTalk {
 
     public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
             GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume",
-            PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change";
+            PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
+            ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -50,8 +51,14 @@ public final class CityTalk {
         List<Component> notes = new ArrayList<>();
         boolean deals = town.isPresent() && Dealings.open(p.server, c, town.get());
         if (deals) for (String l : Dealings.lines(p.server, c, town.get())) notes.add(Component.literal(l));
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        town.ifPresent(t -> {
+            acts.addAll(asks(p, c, t));
+            CityAsks.doing(p.server, c, t).ifPresent(m -> notes.add(CityAsks.line(p.server, t, m)));
+        });
         for (int i = 1; i < lines.size(); i++) notes.add(Component.literal(lines.get(i)));
-        chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, deals ? dealings(p, c, town.get()) : List.of());
+        if (deals) acts.addAll(dealings(p, c, town.get()));
+        chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, acts);
     }
 
     private static void chief(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
@@ -92,6 +99,39 @@ public final class CityTalk {
         return acts;
     }
 
+    /** The chief's own ask ({@link CityAsks}): to hear it, or to hand over what it asked for. */
+    private static List<CityTalkPayload.Action> asks(ServerPlayer p, RivalCity c, Town t) {
+        Optional<dev.primordia.core.civ.rival.CityMissions.Mission> on = CityAsks.doing(p.server, c, t);
+        if (on.isPresent()) {
+            if (on.get().kind() != dev.primordia.core.civ.rival.CityMissions.Kind.DELIVER) return List.of();
+            int have = CityAsks.carried(p, on.get());
+            String item = RivalCityWorld.itemName(on.get().target());
+            return List.of(new CityTalkPayload.Action(ASK_GIVE, "Hand over " + TradeRoute.CRATE + " " + item, have >= TradeRoute.CRATE ? "This is what it asked for." : "You carry " + have + ".", have >= TradeRoute.CRATE));
+        }
+        return CityAsks.offer(p.server, c, t).isEmpty() ? List.of() : List.of(new CityTalkPayload.Action(ASK, "Hear its ask", c.name() + " wants something of " + t.name() + ".", true));
+    }
+
+    /** A button about the chief's ask. Returns whether it was one. */
+    private static boolean askAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
+        switch (action) {
+            case ASK -> {
+                Optional<dev.primordia.core.civ.rival.CityMissions.Ask> a = CityAsks.offer(p.server, c, t);
+                if (a.isEmpty()) break;
+                Optional<Component> rank = Dealings.may(p, t) ? Optional.empty() : Optional.of(Notify.text("civ.dealings.rank", t.name()));
+                page(p, c, e, CityAsks.asks(p.server, c, t, a.get()).getString(), CityAsks.terms(p.server, c, t, a.get()).getString(), List.of(
+                        new CityTalkPayload.Action(ASK_YES, "Take it on", "For all of " + t.name() + ". Any member can do it.", true),
+                        action(ASK_NO, "Turn it down", "It asks again another day.", rank)));
+                return true;
+            }
+            case ASK_YES -> CityAsks.accept(p, c, t, e.blockPosition());
+            case ASK_NO -> CityAsks.refuse(p, c, t);
+            case ASK_GIVE -> CityAsks.handOver(p, c, t);
+            default -> { return false; }
+        }
+        RivalCityWorld.chiefUsed(p, c.id(), e);
+        return true;
+    }
+
     private static String sum(int n) {
         return Money.number(n) + " [money]";
     }
@@ -101,7 +141,9 @@ public final class CityTalk {
         List<Component> notes = new ArrayList<>();
         notes.add(Component.literal("Relation " + RivalCities.relation(p.server, c, t) + "."));
         for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
-        chief(p, c, speaker, said, notes, dealings(p, c, t));
+        List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
+        acts.addAll(dealings(p, c, t));
+        chief(p, c, speaker, said, notes, acts);
     }
 
     /** A page of choices under one dealing, with a way back. */
@@ -134,7 +176,11 @@ public final class CityTalk {
 
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
-        if (!Dealings.open(p.server, c, t)) return;
+        if (askAct(p, c, t, e, action)) return;
+        if (!Dealings.open(p.server, c, t)) {
+            if (action.equals(BACK)) RivalCityWorld.chiefUsed(p, c.id(), e);
+            return;
+        }
         Optional<ChiefTalk.Reply> r = Optional.empty();
         String other = "";
         switch (action) {
@@ -154,7 +200,7 @@ public final class CityTalk {
             case HARD -> r = Dealings.word(p, c, t, false);
             case PACT -> {
                 if (Dealings.pactRefusal(p, c, t).isEmpty()) {
-                    page(p, c, e, "Stand with " + t.name() + "? Against whom?", "If it agrees it pays your town's fund " + sum(CityDealings.pactPays())
+                    page(p, c, e, "Stand with " + t.name() + "? Against whom?", "If it agrees it pays your town's fund " + sum(Dealings.pactPays(p.server))
                             + " and goes to war with that city, which takes it as your declaration too. One answer a day.", targets(p, c, t, PACT));
                     return;
                 }

@@ -286,6 +286,7 @@ public final class ClaimPosts {
             if (online) {
                 data.tickOnlineDay(t.id());
                 Moods.dawn(server, t);
+                dev.primordia.neoforge.civ.rival.CityAsks.dawn(server, t);
             }
             pay(server, t);
         }

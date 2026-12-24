@@ -62,6 +62,7 @@ public final class TribeLife {
         goals.addGoal(GATHER_PRIORITY, new SleepGoal(c)); // the routine (ladder rung 5) comes before the job
         goals.addGoal(GATHER_PRIORITY, new MealGoal(c));
         goals.addGoal(GATHER_PRIORITY, new SquareGoal(c));
+        goals.addGoal(GATHER_PRIORITY, new SceneGoal(c));
         goals.addGoal(GATHER_PRIORITY, new MendGoal(c));
         goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
         goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
@@ -98,6 +99,11 @@ public final class TribeLife {
                 .map(BlockPos::immutable).orElse(totem);
         HEARTHS.get().put(t.id(), new Hearth(pos, now));
         return pos;
+    }
+
+    /** Where a tribe's people sit of an evening. */
+    public static BlockPos fire(ServerLevel level, Tribe t) {
+        return hearth(level, t);
     }
 
     public static Vec3 around(BlockPos centre, int index, int count, double radius) {
@@ -286,6 +292,26 @@ public final class TribeLife {
             c.setActivity(party ? Activity.CELEBRATE : wave ? Activity.WORK : Activity.NONE);
             if (!party && wave && now % 40 == i % 40) Voices.say(c, Voice.Utterance.IDLE);
             if (party) music(level, t, hall.get(), now);
+        }
+    }
+
+    /** In a scene: {@code civ.TownScenes} moves it about, and this keeps its other wishes quiet meanwhile. */
+    static final class SceneGoal extends Goal {
+        private final CreatureEntity c;
+
+        SceneGoal(CreatureEntity c) {
+            this.c = c;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return dev.primordia.neoforge.civ.TownScenes.holds(c.getUUID()) && routine(c) == DayRoutine.Doing.SCENE;
+        }
+
+        @Override
+        public void start() {
+            free(c).ifPresent(t -> report(c, t, DayRoutine.Doing.SCENE));
         }
     }
 

@@ -79,6 +79,8 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** The vehicle parked by the Workshop that could be refitted, or null; and whether that is what is being changed. */
     private VehicleDesign parked;
     private boolean refitting;
+    /** Sell was pressed once. */
+    private boolean selling;
     /** The starter on the screen while nothing was changed on it, so that another may take its place. */
     private ShipLayout untouched;
     private ShipLayout statsOf, costOf;
@@ -135,7 +137,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     /** Works on a new vehicle, and not on the one that is parked. */
     private void anew() {
-        refitting = false;
+        refitting = selling = false;
         from = ShipLayout.empty("");
         costOf = checked = null;
     }
@@ -143,6 +145,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** Works on the parked vehicle, from how it is now. */
     private void refitParked() {
         refitting = true;
+        selling = false;
         from = design = parked.layout();
         nameValue = parked.name();
         untouched = null;
@@ -522,6 +525,19 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             Tidepool.click();
             rebuildWidgets();
         }, refitting, refitting ? "vehicle.editor.refit_parked.off.tip" : "vehicle.editor.refit_parked.tip"));
+        if (refitting) row.add(hint("", Tidepool.tr(selling ? "vehicle.editor.sell_sure" : "vehicle.editor.sell"), b -> sell(), selling, "vehicle.editor.sell.tip"));
+    }
+
+    /** Sells the parked vehicle, on the second press. */
+    private void sell() {
+        Tidepool.click();
+        if (!selling) {
+            selling = true;
+            rebuildWidgets();
+            return;
+        }
+        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), WorkshopPayloads.Action.SELL, parked.encode()));
+        onClose();
     }
 
     @Override

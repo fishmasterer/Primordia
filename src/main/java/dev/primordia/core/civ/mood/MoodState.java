@@ -156,6 +156,18 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
         return unrest.kind == Kind.PROTEST ? new MoodState(mood, 0, 0, civic, walls, timed, Unrest.NONE, promise) : this;
     }
 
+    /** What the citizens asked for was put right: the mood goes up to the next band at once, and a protest ends. */
+    public MoodState lifted() {
+        double to = switch (band()) {
+            case ANGRY -> WEARY_FROM.get();
+            case WEARY -> RESTLESS_FROM.get();
+            case RESTLESS -> CONTENT_FROM.get();
+            case CONTENT, JOYFUL -> JOYFUL_FROM.get();
+        };
+        MoodState s = calmed();
+        return new MoodState(Math.max(mood, to), s.angry, s.low, civic, walls, timed, s.unrest, promise);
+    }
+
     /** A quiet day: the mood is {@code least} at worst, and a protest or a riot is over. */
     public MoodState quieted(double least) {
         return new MoodState(Math.max(mood, least), 0, 0, civic, walls, timed, Unrest.NONE, promise);
