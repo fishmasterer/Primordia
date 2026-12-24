@@ -784,6 +784,16 @@ public final class VoyageTests {
         Outpost older = Outpost.found(new UUID(0, 9), "p", "p", 0, 0, 0, 3), newer = Outpost.found(new UUID(0, 1), "p", "p", 0, 0, 0, 7);
         check("the oldest colonies stay awake", TerraRules.inOrder(List.of(newer, older)).equals(List.of(older, newer))
                 && TerraRules.awake(0, T0) && !TerraRules.awake(1, T0) && TerraRules.awake(2, TerraRules.Stage.LIVING) && !TerraRules.awake(3, TerraRules.Stage.LIVING));
+        var link = dev.primordia.core.voyage.CargoLink.NONE.withTo("scald").pack("minecraft:stone", 20).pack("minecraft:dirt", 20);
+        var sent = link.send(2, 99);
+        check("a load of cargo is 16 items and takes a lot's place", sent.lots() == 2 && dev.primordia.core.voyage.CargoLink.count(sent.items()) == 32
+                && sent.left().out().equals(java.util.Map.of("minecraft:dirt", 8)));
+        check("cargo goes no further than the room there is", link.send(9, 5).items().equals(java.util.Map.of("minecraft:stone", 5)) && link.send(9, 5).lots() == 1);
+        check("no route or no room, no cargo", link.send(0, 99).lots() == 0 && link.send(2, -3).items().isEmpty());
+        check("unlinked, what was packed goes back to the chests", link.withTo("").out().isEmpty() && link.withTo("").in().equals(link.out()));
+        check("pointed elsewhere, it stays packed", link.withTo("brumal").out().equals(link.out()));
+        check("the colony's goods get what cargo leaves of the route", ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 0, 1).sent() == 1
+                && ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 0, 2).sent() == 0 && ColonyRules.dawn(o.worked(5, 10), T0, true, false, 0, 0, 99, 0, 2).waiting() == 5);
         var asleep = ColonyRules.dawn(o.worked(3, 10), T0, false, false, 5, 0, 99);
         check("a sleeping colony makes nothing and loses nothing", asleep.made() == 0 && asleep.sent() + asleep.waiting() == 3);
         check("a second colony has its own key", o.key().equals("primordia:hush") && o.withNumber(2).key().equals("primordia:hush#2"));

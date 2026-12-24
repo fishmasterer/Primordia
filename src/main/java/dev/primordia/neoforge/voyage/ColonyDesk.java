@@ -59,7 +59,7 @@ public final class ColonyDesk {
         Net.send(p, new Show(screen(p, Outposts.current(p.server, o))));
     }
 
-    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code turret} buys an Uber Turret, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */
+    /** {@code collect} takes the spice, {@code sell} sets the post the route sells to (none for ""), {@code link} points the cargo link ("" for nowhere), {@code turret} buys an Uber Turret, {@code home} goes home, {@code tint} colours the sky and water, {@code sanctuary} makes the planet the town's sanctuary and {@code sanctuary_end} gives it up. */
     public static boolean act(ServerPlayer p, BlockPos pos, String act, String arg) {
         Optional<Outpost> found = Outposts.at(p.server, Voyage.dim(p.level()), pos);
         if (found.isEmpty() || !Outposts.friend(p, found.get()) || p.distanceToSqr(pos.getCenter()) > Voyage.REACH * Voyage.REACH * 2) return false;
@@ -69,6 +69,9 @@ public final class ColonyDesk {
             case "sell" -> {
                 if (!arg.isEmpty() && Empires.postEmpire(p.server, arg).isEmpty()) return false;
                 Voyage.Data.get(p.server).putOutpost(o.withSells(arg));
+            }
+            case "link" -> {
+                if (!CargoLinks.link(p.server, o, arg)) return false;
             }
             case "tint" -> {
                 if (!Tinting.choose(p, o, arg)) return false;
@@ -143,6 +146,7 @@ public final class ColonyDesk {
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));
         t.putInt("Kin", o.colonists().size());
+        t.put("Cargo", CargoLinks.screen(server, o));
         Climates.spice(server, o.planet()).ifPresent(s -> {
             t.putString("Spice", s.id);
             t.putInt("Stored", Empires.stored(server, o.town(), o.key()));

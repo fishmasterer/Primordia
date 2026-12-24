@@ -200,10 +200,15 @@ public final class ColonyRules {
 
     /** As above, with cheer from elsewhere. */
     public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, boolean flooded, long days, int shipLots, int homeRoom, int more) {
+        return dawn(o, stage, awake, flooded, days, shipLots, homeRoom, more, 0);
+    }
+
+    /** As above, with {@code taken} of the route's lots already filled by a cargo link ({@link CargoLink}). */
+    public static Day dawn(Outpost o, TerraRules.Stage stage, boolean awake, boolean flooded, long days, int shipLots, int homeRoom, int more, int taken) {
         long want = awake ? Math.max(0, days) * made(o, stage, flooded, more) : 0;
         int made = (int) Math.min(want, Math.max(0, store(o) - o.waiting()));
         int have = o.waiting() + made;
-        int sent = Math.max(0, Math.min(have, Math.min(carries(o, shipLots), homeRoom)));
+        int sent = Math.max(0, Math.min(have, Math.min(carries(o, shipLots) - taken, homeRoom)));
         return new Day(made, sent, have - sent);
     }
 
