@@ -147,7 +147,7 @@ public final class CreatureMoves {
 
     /** A move from the Creatures tab. Refusals are told on the action bar; the tab is sent again either way. */
     public static void move(ServerPlayer p, BlockPos pos, UUID id, int from, int to) {
-        if (from == to || p.distanceToSqr(pos.getCenter()) > USE_RANGE * USE_RANGE) return;
+        if (from == to || p.distanceToSqr(pos.getCenter()) > USE_RANGE * USE_RANGE && !dev.primordia.neoforge.civ.HallDoors.covers(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(p)) return;
         String refusal = tryMove(p, nest, id, from, to);
         if (refusal != null) Notify.bar(p, Notify.Tone.DANGER, refusal);

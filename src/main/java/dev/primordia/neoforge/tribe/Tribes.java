@@ -911,7 +911,7 @@ public final class Tribes {
     public static void action(ServerPlayer p, BlockPos pos, int action, String text) {
         // A town's Jobs screen opened from a job board (job system step 7) works from beside that board.
         if (p.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > USE_RANGE * USE_RANGE
-                && !dev.primordia.neoforge.civ.JobBoards.besideBoardFor(p, pos)) return;
+                && !dev.primordia.neoforge.civ.JobBoards.besideBoardFor(p, pos) && !dev.primordia.neoforge.civ.HallDoors.covers(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof TotemBlockEntity totem)) return;
         String name = cleanName(text);
         switch (action) {

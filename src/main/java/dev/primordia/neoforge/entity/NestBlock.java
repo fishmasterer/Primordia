@@ -293,7 +293,7 @@ public class NestBlock extends BaseEntityBlock {
 
     /** An action from the Nest screen: evolve (open the editor), the Creatures tab, call a stored creature out, or start a new generation. */
     public static void action(ServerPlayer sp, BlockPos pos, int action) {
-        if (sp.distanceToSqr(pos.getCenter()) > 8 * 8) return;
+        if (sp.distanceToSqr(pos.getCenter()) > 8 * 8 && !dev.primordia.neoforge.civ.HallDoors.covers(sp, pos)) return;
         if (!(sp.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(sp)) return;
         // Going from Stores to another tab: that one is a container, and is closed first.
         if (sp.containerMenu instanceof dev.primordia.neoforge.nest.NestStoresMenu) sp.closeContainer();
@@ -325,7 +325,9 @@ public class NestBlock extends BaseEntityBlock {
                 dev.primordia.neoforge.nest.NestUpgrades.makeHome(sp, nest);
                 openScreen(sp, nest);
             }
-            case dev.primordia.neoforge.network.NestActionPayload.SLEEP -> sleep(sp, pos);
+            case dev.primordia.neoforge.network.NestActionPayload.SLEEP -> {
+                if (sp.distanceToSqr(pos.getCenter()) <= 8 * 8) sleep(sp, pos); // not from the Town Hall's Nest tab
+            }
             case dev.primordia.neoforge.network.NestActionPayload.TRIBE -> {
                 if (sp.level().getBlockEntity(pos.above()) instanceof dev.primordia.neoforge.tribe.TotemBlockEntity t
                         && dev.primordia.neoforge.tribe.TotemBlock.mayLive(sp, t)) dev.primordia.neoforge.tribe.Tribes.openScreen(sp, t);

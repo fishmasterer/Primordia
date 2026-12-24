@@ -449,7 +449,8 @@ public final class Towns {
 
     /** One action from the Hall's screen, after the range check. */
     public static void action(ServerPlayer p, BlockPos pos, int action, String text) {
-        if (p.distanceToSqr(pos.getCenter()) > (double) TownRules.USE_RANGE * TownRules.USE_RANGE) return;
+        // Beside the Hall, or beside the Job Board its Jobs page was opened from (HallDoors).
+        if (p.distanceToSqr(pos.getCenter()) > (double) TownRules.USE_RANGE * TownRules.USE_RANGE && !HallDoors.reaches(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof TownHallBlockEntity hall)) return;
         switch (action) {
             case TownHallActionPayload.FOUND -> {
@@ -511,6 +512,7 @@ public final class Towns {
             case TownHallActionPayload.ANTHEM -> Anthems.open(p, pos);
             case TownHallActionPayload.PLANNER -> Planner.open(p, pos);
             case TownHallActionPayload.HALL -> openScreen(p, hall);
+            case TownHallActionPayload.DOOR -> HallDoors.open(p, hall, text);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
             case TownHallActionPayload.OFFERS -> dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);
