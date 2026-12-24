@@ -189,7 +189,7 @@ public final class Outposts {
         level.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.2, pos.getZ() + 0.5, 50, 2, 1, 2, 0.05);
         Notify.title(p, Notify.text("voyage.outpost.founded_title", planet.getValue().name()), Notify.text("voyage.outpost.founded_sub"));
         Notify.chatAll(p.server, RivalCities.members(p.server, t), Notify.Tone.NEWS, "voyage.outpost.founded", p.getName().getString(),
-                t.name(), planet.getValue().name(), words(ColonyRules.products(planet.getKey())));
+                t.name(), planet.getValue().name(), words(sends(p.server, o)));
         p.awardRecipesByKey(Terraform.RECIPES); // a colony teaches the climate devices
         if (Deeds.holds(p, dev.primordia.core.voyage.StagePower.COLONY_CRAZE)) { // Spore's Colony Craze: the kit for less, as iron back
             p.getInventory().placeItemBackInInventory(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, dev.primordia.core.voyage.StagePower.CRAZE_IRON));
@@ -242,6 +242,13 @@ public final class Outposts {
                 level.setBlockAndUpdate(old, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
         });
         d.setBeacon(p.getUUID(), dim, outpost);
+    }
+
+    /** What a colony sends home: its planet's goods, and a galaxy planet's own mineral. */
+    static List<String> sends(MinecraftServer server, Outpost o) {
+        List<String> out = new ArrayList<>(ColonyRules.products(o.planet()));
+        Minerals.dug(server, o.dim()).ifPresent(m -> out.add(Minerals.set(m).piece().getId().toString()));
+        return out;
     }
 
     static String words(List<String> items) {
@@ -462,7 +469,12 @@ public final class Outposts {
         int held = d.depot(o.town()).values().stream().mapToInt(Integer::intValue).sum();
         ColonyRules.Day day = ColonyRules.dawn(o, Climates.stage(server, o.planet()), Climates.awake(server, o), Climates.flooded(server, o), today - o.day(),
                 ship, Math.max(0, DEPOT_CAP - held) / ColonyRules.LOT, feast(server, o), cargo);
-        for (int i = 0; i < day.sent(); i++) d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT);
+        var mineral = Minerals.dug(server, o.dim());
+        for (int i = 0; i < day.sent(); i++) {
+            int dug = i == 0 && mineral.isPresent() ? ColonyRules.MINERAL : 0;
+            if (dug > 0) d.addDepot(o.town(), Minerals.set(mineral.get()).piece().getId().toString(), dug);
+            d.addDepot(o.town(), ColonyRules.product(o.planet(), today, i), ColonyRules.LOT - dug);
+        }
         d.putOutpost(o.worked(day.waiting(), today));
         // The spice of the days gone by is written down at the rate they had, before anything about the colony changes.
         Empires.setStored(server, o, Empires.stored(server, o.town(), o.key()));

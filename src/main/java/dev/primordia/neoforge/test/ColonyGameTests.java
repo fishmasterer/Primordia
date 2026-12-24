@@ -302,6 +302,12 @@ public final class ColonyGameTests {
             Outposts.forTestsDawn(server, a, 0);
             helper.assertTrue(d.depot(town).getOrDefault("minecraft:cobblestone", 0) == 28, "The rest went to the pad: " + d.depot(town));
 
+            // Cargo took the whole route so far. With none packed, the colony's own goods go, and one of them is the planet's mineral.
+            Outposts.forTestsDawn(server, a, 0);
+            String mineral = "primordia:" + dev.primordia.core.galaxy.PlanetMinerals.of(recipe).orElseThrow().id;
+            var goods = d.depot(town);
+            helper.assertTrue(goods.getOrDefault(mineral, 0) == 1 && goods.getOrDefault("minecraft:raw_iron", 0) == 3, "Four goods, one of them " + mineral + ": " + goods);
+
             from.setItem(3, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT, 10));
             Outposts.forTestsTick(server);
             Outposts.forTestsLink(server, a, "");

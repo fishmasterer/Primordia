@@ -4736,6 +4736,7 @@
   "primordia.ui.voyage.colony.kin": "%s colonists",
   "primordia.ui.voyage.colony.lots": "%s lots a day, %s of %s waiting",
   "primordia.ui.voyage.colony.route_tip": "The route home carries %s lots a day. Park your ship here or at the Launch Pad to carry more.",
+  "primordia.ui.voyage.colony.mineral_tip": "Each day's goods have %s %s among them, dug from this planet.",
   "primordia.ui.voyage.colony.asleep": "Asleep. This planet can only keep %s awake, the oldest first. Nothing is lost.",
   "primordia.ui.voyage.colony.no_spice": "This planet grows no spice.",
   "primordia.ui.voyage.colony.a_dawn": "%s spice a dawn",
