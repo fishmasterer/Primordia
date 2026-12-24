@@ -5,8 +5,8 @@
   "class": "B",
   "mass": 55,
   "line": "puffin_bridge",
-  "gives": {"seats": 4, "hull": 25, "belt": 2, "stations": 4},
-  "cost": {"minecraft:iron_ingot": 18, "minecraft:glass": 16, "minecraft:diamond": 2},
+  "gives": {"seats": 4, "hull": 35, "belt": 2, "stations": 3},
+  "cost": {"minecraft:diamond": 1, "minecraft:glass": 16, "minecraft:iron_ingot": 27},
   "unlock": "rank5",
   "inside": "parlour",
   "fit": [

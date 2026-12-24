@@ -5,8 +5,8 @@
   "class": "C",
   "mass": 96,
   "line": "mantis_bridge",
-  "gives": {"seats": 5, "hull": 48, "belt": 2, "stations": 5},
-  "cost": {"minecraft:iron_block": 8, "minecraft:glass": 24, "minecraft:diamond": 4},
+  "gives": {"seats": 5, "hull": 39, "belt": 2, "stations": 2},
+  "cost": {"minecraft:diamond": 1, "minecraft:glass": 24, "minecraft:iron_block": 4, "minecraft:iron_ingot": 1},
   "unlock": "rank10",
   "inside": "lantern",
   "fit": [

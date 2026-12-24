@@ -1,7 +1,7 @@
 {
   "kind": "engine",
   "name": "Marlin engine 18",
-  "description": "One big bell: strong, quick to turn and thirsty.",
+  "description": "One big bell. The heaviest of them swing a big ship round like nothing else.",
   "class": "A",
   "mass": 55,
   "line": "marlin_engine",

@@ -5,8 +5,8 @@
   "class": "A",
   "mass": 27,
   "line": "finch_cockpit",
-  "gives": {"seats": 3, "hull": 13, "belt": 2, "stations": 3},
-  "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 8},
+  "gives": {"seats": 3, "hull": 21, "belt": 2, "stations": 2},
+  "cost": {"minecraft:glass": 8, "minecraft:iron_ingot": 14},
   "unlock": "rank6",
   "inside": "works",
   "fit": [

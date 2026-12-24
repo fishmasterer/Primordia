@@ -3,9 +3,9 @@
   "name": "Barrow vault",
   "description": "A crate under a grey hood that no scanner sees into: Corsairs find you a little less.",
   "class": "A",
-  "mass": 21,
-  "gives": {"cargo": 9, "hull": 4, "found": 90},
-  "cost": {"minecraft:iron_ingot": 2},
+  "mass": 60,
+  "gives": {"cargo": 27, "hull": 4, "found": 90},
+  "cost": {"minecraft:chest": 6, "minecraft:iron_ingot": 30},
   "join": ["front", "back", "left", "right", "up", "down"],
   "skin": {"hull": "BCC0C0", "trim": "6A7078", "engine": "2E343A", "glow": "9CB0FF"},
   "boxes": [

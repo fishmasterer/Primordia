@@ -3,10 +3,10 @@
   "name": "Gourd cell 1",
   "description": "A ripe, round cell. Plain work, and light for what it holds.",
   "class": "A",
-  "mass": 13,
+  "mass": 10,
   "line": "gourd_cell",
-  "gives": {"hull": 2, "energy": 1},
-  "cost": {"minecraft:copper_ingot": 2},
+  "gives": {"hull": 4, "energy": 1},
+  "cost": {"minecraft:copper_ingot": 4, "minecraft:iron_ingot": 1},
   "join": ["left"],
   "skin": {"hull": "D8A02C", "trim": "8A8E94", "engine": "4A4640", "glow": "FFC46A"},
   "boxes": [

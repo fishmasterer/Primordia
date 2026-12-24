@@ -3,11 +3,11 @@
   "name": "Coffer vault 1",
   "description": "A strongbox no scanner sees into. Corsairs find you less.",
   "class": "A",
-  "mass": 20,
+  "mass": 16,
   "line": "coffer_vault",
   "power": 1,
   "gives": {"cargo": 9, "hull": 4, "found": 90},
-  "cost": {"minecraft:iron_ingot": 2, "minecraft:redstone": 2},
+  "cost": {"minecraft:iron_ingot": 3},
   "join": ["left"],
   "skin": {"hull": "90764A", "trim": "6A7078", "engine": "2E343A", "glow": "9CB0FF"},
   "boxes": [

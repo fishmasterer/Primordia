@@ -7,7 +7,7 @@
   "line": "coffer_hold",
   "power": 1,
   "gives": {"cargo": 9, "hull": 4},
-  "cost": {"minecraft:iron_ingot": 2, "minecraft:redstone": 2},
+  "cost": {"minecraft:iron_ingot": 2},
   "join": ["left"],
   "skin": {"hull": "90764A", "trim": "D8B45A", "engine": "4A4030", "glow": "FFD88A"},
   "boxes": [
