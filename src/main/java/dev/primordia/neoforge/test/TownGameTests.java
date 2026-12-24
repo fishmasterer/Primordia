@@ -428,7 +428,8 @@ public final class TownGameTests {
         helper.succeed();
     }
 
-    @GameTest(template = "floor", batch = "town_blueprint")
+    // A batch of its own: a third test in town_blueprint lays an arena's barrier wall across the others' plots.
+    @GameTest(template = "floor", batch = "town_hand_built")
     public static void aHouseBuiltByHandCountsAsATownBuilding(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
@@ -472,6 +473,8 @@ public final class TownGameTests {
         level.setBlockAndUpdate(plot.offset(2, 1, 0), Blocks.AIR.defaultBlockState());
         dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
         helper.assertTrue(order.status().open(), "Reopened to mend: " + order.status());
+        order.retire(); // an open order left behind would stand in the way of another test's building on this spot
+        dev.primordia.neoforge.work.WorkData.get(p.server).setDirty();
         for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 4, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
         cleanUp(helper, tribe);
         helper.succeed();
