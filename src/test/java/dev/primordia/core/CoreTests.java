@@ -126,6 +126,13 @@ public final class CoreTests {
                 && dev.primordia.core.progress.DnaRewards.fossil(java.util.List.of("primordia:fin_side"), new java.util.Random(1) {
                     @Override public double nextDouble() { return 0.45; }
                 }, dev.primordia.core.progress.DnaRewards.BRUSHED_FOSSIL_PART_CHANCE).part().isPresent());
+        check("vanilla milestones pay 180 DNA at most", dev.primordia.core.progress.VanillaMilestones.ADVANCEMENTS.size() * dev.primordia.core.progress.VanillaMilestones.DNA <= 180
+                && dev.primordia.core.progress.VanillaMilestones.ADVANCEMENTS.stream().distinct().count() == dev.primordia.core.progress.VanillaMilestones.ADVANCEMENTS.size());
+        check("a milestone pays once, only to a creature, only if it counts",
+                dev.primordia.core.progress.VanillaMilestones.pay("minecraft:story/mine_diamond", true, false) == 15
+                && dev.primordia.core.progress.VanillaMilestones.pay("minecraft:story/mine_diamond", true, true) == 0
+                && dev.primordia.core.progress.VanillaMilestones.pay("minecraft:story/mine_diamond", false, false) == 0
+                && dev.primordia.core.progress.VanillaMilestones.pay("minecraft:story/root", true, false) == 0);
         check("fishing: a sample only on a low roll", dev.primordia.core.progress.FishingParts.pick(java.util.List.of("primordia:fin_side"), 0.04, 0) == null
                 && dev.primordia.core.progress.FishingParts.pick(java.util.List.of("primordia:fin_side"), 0.02, 0) != null);
     }

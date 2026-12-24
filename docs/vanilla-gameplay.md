@@ -32,3 +32,18 @@ Guards already fight pillagers, as they fight any monster but creepers.
 | Walking on stealth feet makes no vibration, so sculk sensors and shriekers stay quiet | `VanillaGameplay.quietFeet` | Only walking and swimming: running, landing, fighting and breaking blocks still set sculk off |
 | A vanilla brush uncovers a Fossil | `VanillaGameplay.brushing`, `DnaRewards.BRUSHED_FOSSIL_PART_CHANCE` | 4 seconds of brushing (about three times mining); part chance 50% instead of 35%, never sure |
 | A filled map used on your Totem marks it and the rival camps; on your Town Hall, it and the rival cities you have met | `VanillaGameplay.markMap`, `TotemBlock`, `TownHallBlock` | Only places already met; vanilla leaves off what is past the map's edge |
+
+## The approved calls
+
+| Tie | Where | Balance guard |
+| --- | --- | --- |
+| Twelve vanilla advancements (Acquire Hardware, Diamonds!, We Need to Go Deeper, The End?, A Terrible Fortress, Monster Hunter, Sweet Dreams, What a Deal!, Hero of the Village, The Parrots and the Bats, Best Friends Forever, Smells Interesting) pay a DNA first | `core/progress/VanillaMilestones`, `vanilla/CallsTies.milestone` | 15 DNA each, once, Creature stage only: 180 DNA at most, under 4% of the 4,950 to level 5 |
+| Beds of a vanilla village on your town's land count as homes | `CallsTies.villageHomes`, `Moods.needs` | Ten at most, counted while the land is loaded; never a win route, and only on your own land |
+| A trade with a villager on your town's land pays the town | `CallsTies.trade` | 2 money a trade, 20 a day (an emerald in a Town Chest is 50) |
+| A goat horn answers a Tusk Horn call in a rival's performance; a note block (bass drum or flute) plays a drum or flute note for the player beside it | `CallsTies.goatHorn`, `CallsTies.noteBlock` | One player's note, never the band bonus; the goat horn's own 7-second cooldown keeps the Tusk Horn better |
+| The Ender Dragon's first fall pays DNA and charts the nearest star the team hasn't charted | `CallsTies.dragon`, `Galaxies.revealNearest` | 40 DNA and one star, once per player, no first-charter credit |
+
+Two calls were not built because they would break rules already in place:
+
+- **Enchanting Primordia gear (finding 14).** No Primordia tool or weapon a player uses wears out: the tribe weapons are members' rack tools, and Captain's gear grows by tiers. Outfits already take armour enchantments. There is nothing for Unbreaking or Mending to work on.
+- **Potions against planet hazards (finding 15).** `core/voyage/Hazard` keeps anti-grind rule 3: there is never a consumable to carry for a hazard. A potion is one.
