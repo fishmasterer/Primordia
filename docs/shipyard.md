@@ -468,8 +468,11 @@ has changed three times so far, the second time when every part got its true siz
 whatever no longer joins has to be put right. Hull shapes add hull and mass and nothing else. One for a flank joins to its left;
 flipping it makes the other side's. A nozzle may stand up to 3 sixteenths out behind.
 
-No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
-opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
+**Numbers and prices keep the order of the parts they answer to** (Sky, 24 Dec 2026): a stronger one there is stronger here and a dearer one dearer, on
+our scale. `price` in `parts.csv` is that price in iron ingots, and `bill` in `make.py` makes items of it. A few parts have no number to go by and keep ours. The order is
+kept inside a class for every kind; the level a star drive reaches, the ranks and the caps are ours. So some parts are plainly better than others and cost more:
+`ShipyardTests.makes` checks that no part of a class opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
+Holds are whole rows, and energy whole units, so close neighbours there tie.
 
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
 grows with the number of different looks, not of modules. It is 4,096 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or

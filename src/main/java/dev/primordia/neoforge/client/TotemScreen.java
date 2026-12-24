@@ -458,7 +458,10 @@ public class TotemScreen extends Screen {
         int top = top(f), x = f.x() + 12, w = f.w() - 24;
         T.card(g, x, top, w, memberCardBottom(f) - top);
         Tidepool.icon(g, "role_" + (m.job().isEmpty() ? "idle" : m.job()), x + 6, top + 5);
-        T.heading(g, font, m.name(), x + 18, top + 4, w - 24);
+        // A hunter's named weapon (brief T extra), right of the name.
+        int weaponW = m.weapon().isEmpty() ? 0 : Math.min(font.width(m.weapon()) + 4, w / 2);
+        T.heading(g, font, m.name(), x + 18, top + 4, w - 24 - weaponW);
+        if (weaponW > 0) g.drawString(font, Tidepool.fit(font, m.weapon(), weaponW - 4), x + w - weaponW - 2, top + 5, Tidepool.SAND, false);
         g.drawString(font, Tidepool.fit(font, activityText(m), w - 12), x + 6, top + 18, m.reason().isEmpty() ? T.cardText() : Tidepool.BAD_LIGHT, false);
         String why = m.pinned() ? Tidepool.tr("jobs.why_pinned")
                 : m.job().equals(dev.primordia.core.sim.Roles.IDLE) ? Tidepool.tr("jobs.why_idle")
@@ -959,6 +962,8 @@ public class TotemScreen extends Screen {
                     x + 37, top + 132, T.text(), false);
         String strip = tabs.building().isEmpty() ? Tidepool.tr("tribe.hut_none") : tabs.building();
         g.drawString(font, Tidepool.fit(font, strip, f.w() - 24 - 80), x, f.bottom() - 26, T.text(), false);
+        // Pinned fishing spots and the Smoke Rack (brief T extras), above the building strip.
+        if (!tabs.camp().isEmpty()) g.drawString(font, Tidepool.fit(font, tabs.camp(), f.w() - 24 - 80), x, f.bottom() - 37, T.text(), false);
     }
 
     /** Turn the player dragged into the hut preview, kept while the screen is open. */

@@ -3,10 +3,10 @@
   "name": "Creel vault 1",
   "description": "A ribbed hold under a lid no scanner sees through. Corsairs find you less.",
   "class": "A",
-  "mass": 22,
+  "mass": 21,
   "line": "creel_vault",
-  "gives": {"cargo": 9, "hull": 5, "found": 90},
-  "cost": {"minecraft:iron_ingot": 2, "minecraft:stick": 4},
+  "gives": {"cargo": 9, "hull": 7, "found": 90},
+  "cost": {"minecraft:chest": 1, "minecraft:iron_ingot": 4},
   "join": ["left"],
   "skin": {"hull": "DCD6CE", "trim": "6A7078", "engine": "2E343A", "glow": "9CB0FF"},
   "boxes": [

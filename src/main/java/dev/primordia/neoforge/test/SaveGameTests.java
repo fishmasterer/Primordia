@@ -473,6 +473,53 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /**
+     * Town roles v1 -> v2 (each town's saved member list): an older world gains an empty list, so everyone lives where
+     * the old rule puts them, and its stewards and leaders' last visits are untouched. A v2 file keeps its homes.
+     */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldTownRolesGainAnEmptyMemberList(GameTestHelper helper) {
+        var provider = helper.getLevel().registryAccess();
+        UUID town = new UUID(7, 1), steward = new UUID(7, 2), resident = new UUID(7, 3);
+        CompoundTag v1 = new CompoundTag();
+        v1.putInt(Versioned.TAG, 1);
+        net.minecraft.nbt.ListTag stewards = new net.minecraft.nbt.ListTag();
+        CompoundTag st = new CompoundTag();
+        st.putUUID("Town", town);
+        st.putUUID("Steward", steward);
+        st.putLong("Since", 42L);
+        stewards.add(st);
+        v1.put("Stewards", stewards);
+        net.minecraft.nbt.ListTag seen = new net.minecraft.nbt.ListTag();
+        CompoundTag at = new CompoundTag();
+        at.putUUID("Town", town);
+        at.putLong("At", 99L);
+        seen.add(at);
+        v1.put("LeaderSeen", seen);
+
+        CompoundTag up = Versioned.upgrade(v1.copy(), SaveFormats.TOWN_ROLES);
+        helper.assertTrue(up.contains("Residents") && up.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty(),
+                "An empty list for an old world: " + up);
+        helper.assertTrue(up.get("Stewards").equals(v1.get("Stewards")) && up.get("LeaderSeen").equals(v1.get("LeaderSeen")), "Nothing else is touched");
+        var old = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(v1.copy(), provider);
+        helper.assertTrue(old.stewards(town).equals(java.util.Map.of(steward, 42L)) && old.leaderSeen(town) == 99L
+                && old.home(resident).isEmpty() && old.residents(town).isEmpty(), "The old file loads with nobody's home saved");
+
+        CompoundTag v2 = up.copy();
+        v2.putInt(Versioned.TAG, 2); // as a save stamps it
+        CompoundTag home = new CompoundTag();
+        home.putUUID("Player", resident);
+        home.putUUID("Town", town);
+        v2.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).add(home);
+        helper.assertTrue(Versioned.upgrade(v2.copy(), SaveFormats.TOWN_ROLES).equals(v2), "Once saved, nothing is raised twice");
+        var now = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(v2.copy(), provider);
+        helper.assertTrue(now.home(resident).equals(Optional.of(town)) && now.residents(town).equals(java.util.List.of(resident)), "A saved home loads");
+        CompoundTag saved = now.save(new CompoundTag(), provider);
+        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.getInt(Versioned.TAG) == 2,
+                "And is saved again as it was: " + saved);
+        helper.succeed();
+    }
+
     /** Tribe work v1 -> v2: a tribe saved before Auto keeps its chief's counts (Auto off); new tribes start with it on. */
     @GameTest(template = "floor", batch = "save")
     public static void oldTribeWorkKeepsItsCounts(GameTestHelper helper) {

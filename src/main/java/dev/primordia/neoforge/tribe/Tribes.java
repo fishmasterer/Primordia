@@ -604,7 +604,7 @@ public final class Tribes {
             ServerLevel here = levelOf(server, t);
             if (server.getPlayerList().getPlayer(t.chief()) == null || here == null || !here.isLoaded(totemPos(t))) continue;
             TribeCards.check(server, t);
-            Tribe.Dusk d = t.dusk();
+            Tribe.Dusk d = SmokeRack.beforeMeal(server, t).dusk(); // the Smoke Rack tops up a short meal (brief T extra)
             data.put(d.tribe());
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
             Firepit.dusk(server, here, d.tribe()); // the night's logs, or the fire goes out (brief T4)
@@ -821,6 +821,12 @@ public final class Tribes {
         }
     }
 
+    /** The Huts tab's line on the Tribe extras: pinned fishing spots and the Smoke Rack's stock. */
+    static String campLine(MinecraftServer server, Tribe t) {
+        String fish = Fishers.line(server, t), smoke = SmokeRack.line(server, t);
+        return fish.isEmpty() ? smoke : smoke.isEmpty() ? fish : fish + ". " + smoke;
+    }
+
     /** What the Roles, Huts and Rivals tabs show for this player at this tribe. */
     public static dev.primordia.neoforge.network.TotemTabsPayload tabs(ServerPlayer p, Tribe t) {
         MinecraftServer server = p.server;
@@ -836,7 +842,7 @@ public final class Tribes {
         List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workers = new ArrayList<>();
         for (TribeRoles.Worker w : ws)
             workers.add(new dev.primordia.neoforge.network.TotemTabsPayload.Worker(w.id(), w.name(), w.job(), w.kin(), w.health(), w.maxHealth(),
-                    w.task(), w.reason(), w.pinned(), w.best(), w.skills(), w.here()));
+                    w.task(), w.reason(), w.pinned(), w.best(), w.skills(), w.here(), w.weapon()));
         TribeRoles.Needs n = TribeRoles.needs(server, t, ws);
         List<dev.primordia.neoforge.network.TotemTabsPayload.Hut> huts = new ArrayList<>();
         for (TribeHuts.HutCard h : TribeHuts.cards(server, t.id()))
@@ -878,7 +884,8 @@ public final class Tribes {
                 TribeUpgradeData.of(server, t.id()).kinTier(),
                 dev.primordia.core.tribe.TribeUpgrades.shownKinDna(TribeUpgradeData.of(server, t.id()), TribeUpgradeData.hasTown(server, t.id())),
                 TribeRoles.work(server, t).auto(), new dev.primordia.neoforge.network.TotemTabsPayload.Needs(n.foodDays(), n.materials(), n.safety(), n.pulling(), n.hands()),
-                workers, dev.primordia.neoforge.civ.JobBoards.Data.get(server).of(t.id()).size(), dev.primordia.neoforge.civ.JobBoards.jobsFirst(p));
+                workers, dev.primordia.neoforge.civ.JobBoards.Data.get(server).of(t.id()).size(), dev.primordia.neoforge.civ.JobBoards.jobsFirst(p),
+                campLine(server, t));
     }
 
     /** "4 oak planks, 2 cobblestone" from item ids and counts. */

@@ -7,7 +7,7 @@
   "line": "thimble_drive",
   "power": 2,
   "gives": {"hull": 4, "ring": 1, "throw": 440},
-  "cost": {"minecraft:iron_ingot": 6, "minecraft:blaze_rod": 2},
+  "cost": {"minecraft:ender_pearl": 1, "minecraft:iron_ingot": 6},
   "limit": 1,
   "join": ["front", "back", "down", "up"],
   "skin": {"hull": "F0EEE8", "trim": "5AA880", "engine": "4A5852", "glow": "9AFFC8"},

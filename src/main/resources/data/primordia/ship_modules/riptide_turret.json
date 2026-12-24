@@ -7,7 +7,7 @@
   "power": 3,
   "gives": {"hull": 3, "turret": 1},
   "gun": {"tool": "particle_beam", "energy": 4, "cooldown": 30, "range": 40, "damage": 2.0},
-  "cost": {"minecraft:iron_ingot": 18, "minecraft:diamond": 4, "minecraft:amethyst_shard": 12, "minecraft:redstone": 18, "minecraft:observer": 1},
+  "cost": {"minecraft:diamond": 1, "minecraft:amethyst_shard": 10, "minecraft:redstone": 8, "minecraft:iron_ingot": 20},
   "unlock": "rank6",
   "join": ["down"],
   "open": "up",

@@ -22,6 +22,28 @@ public final class FishingRules {
     /** Ticks between catches at skill 1: the same pace as a gatherer fishing while it forages, so a fisher never beats one by much. */
     public static final int CATCH_TICKS = 80;
 
+    /** Most spots a chief may pin for the fishers (brief T3: "the chief can pin up to 3"). */
+    public static final int PINS = 3;
+
+    /** Whether two pinned blocks fall in the same spot (same world, same {@link #CELL} square). */
+    public static boolean sameSpot(TribeGear.Spot a, TribeGear.Spot b) {
+        return a.dim().equals(b.dim()) && Math.floorDiv(a.x(), CELL) == Math.floorDiv(b.x(), CELL)
+                && Math.floorDiv(a.z(), CELL) == Math.floorDiv(b.z(), CELL);
+    }
+
+    /**
+     * Fishers Auto asks for: one per spot with water in reach, at most one per {@link #AUTO_MEMBERS_PER_FISHER}
+     * grown members, out of the hands Auto puts on food, always leaving one of those for gathering or hunting. A spot
+     * gives {@link #DAY_CATCH} a day, about four members' upkeep, so a fisher per spot is all the water can feed.
+     */
+    public static int autoFishers(int foodHands, int members, int spots) {
+        if (spots <= 0 || foodHands <= 1) return 0;
+        return Math.max(0, Math.min(Math.min(spots, members / AUTO_MEMBERS_PER_FISHER), foodHands - 1));
+    }
+
+    /** Grown members per fisher Auto spares; below this many no fisher is spared. */
+    public static final int AUTO_MEMBERS_PER_FISHER = 5;
+
     /** The spot a block of water belongs to: its {@link #CELL} square, in its world. */
     public record Spot(String dim, int cx, int cz) {
         public static Spot at(String dim, int x, int z) {

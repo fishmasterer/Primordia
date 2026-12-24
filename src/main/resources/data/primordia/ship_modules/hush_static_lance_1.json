@@ -8,7 +8,7 @@
   "power": 1,
   "gives": {"hull": 1, "belt": 1},
   "gun": {"tool": "static_lance", "energy": 30, "cooldown": 80, "range": 32, "damage": 0.0},
-  "cost": {"minecraft:iron_ingot": 8, "minecraft:copper_ingot": 10, "minecraft:lightning_rod": 2, "minecraft:amethyst_shard": 6},
+  "cost": {"minecraft:copper_ingot": 4, "minecraft:amethyst_shard": 2, "minecraft:iron_ingot": 6},
   "unlock": "rank3",
   "join": ["down", "left", "up"],
   "open": "front",

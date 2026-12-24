@@ -8,7 +8,7 @@
   "power": 1,
   "gives": {"hull": 1, "belt": 1},
   "gun": {"tool": "pulse_cannon", "energy": 3, "cooldown": 20, "range": 38, "damage": 9.4},
-  "cost": {"minecraft:iron_ingot": 8, "minecraft:blaze_rod": 4, "minecraft:redstone": 4},
+  "cost": {"minecraft:redstone": 1, "minecraft:iron_ingot": 9},
   "join": ["down", "left", "up"],
   "open": "front",
   "skin": {"hull": "D8CFC0", "trim": "A86A3C", "engine": "574A40", "glow": "FFC07A"},

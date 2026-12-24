@@ -98,6 +98,7 @@ public final class TribeTools {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(CHIEF_STAFF.get());
         });
         NeoForge.EVENT_BUS.addListener(TribeTools::onUse);
+        NeoForge.EVENT_BUS.addListener(Fishers::onRod); // pinning fishing spots (brief T3 extra)
         NeoForge.EVENT_BUS.addListener(TribeTools::onHurt);
         NeoForge.EVENT_BUS.addListener(TribeTools::onStrike);
         WorldClock.every(TICK, TribeTools::tick);

@@ -5,8 +5,8 @@
   "class": "B",
   "mass": 50,
   "line": "kestrel_bridge",
-  "gives": {"seats": 3, "hull": 34, "belt": 2, "stations": 3},
-  "cost": {"minecraft:iron_ingot": 20, "minecraft:glass": 16, "minecraft:diamond": 2},
+  "gives": {"seats": 5, "hull": 30, "belt": 2, "stations": 5},
+  "cost": {"minecraft:diamond": 2, "minecraft:glass": 16, "minecraft:iron_block": 5, "minecraft:iron_ingot": 34},
   "unlock": "rank4",
   "inside": "iron",
   "fit": [
