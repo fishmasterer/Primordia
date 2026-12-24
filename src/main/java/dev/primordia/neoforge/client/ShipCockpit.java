@@ -30,10 +30,8 @@ import org.joml.Vector3f;
 final class ShipCockpit {
     private ShipCockpit() {}
 
-    /** A module is this many blocks to a side. */
-    private static final float CELL = (float) ShipLayout.ACROSS, UP = (float) ShipLayout.UP;
-    /** Where the eyes are in the module: over the dash of a cockpit, whatever the size of the body. */
-    private static final double EYE_UP = 1.32, EYE_ALONG = 0.95;
+    /** A cell is this many blocks across and along, and this is its middle. */
+    private static final float CELL = (float) ShipLayout.ACROSS, MID = CELL / 2;
 
     private static final ResourceLocation WALL = texture("ship_console_side"), SIDE = texture("ship_dash_side"), TOP = texture("ship_dash_top");
 
@@ -45,24 +43,9 @@ final class ShipCockpit {
     private static ShipLayout.Placed without;
     private static ShipMesh.Model rest;
 
-    /** The low corner of a module's cell with the seat in, in blocks, as the ship's model has it. */
-    private static float[] corner(ShipMesh.Model m, ShipLayout.Placed of) {
-        ShipLayout.Placed p = of.heart();
-        return new float[]{p.x() * CELL + m.origin()[0] / 16, p.y() * UP + m.origin()[1] / 16, p.z() * CELL + m.origin()[2] / 16};
-    }
-
-    /** Where a viewer's eyes are on the ship. Everyone in a cockpit looks out over its dash: the gunner has to see what they shoot at. */
+    /** Where a viewer's eyes are on the ship. */
     static double[] eye(ShipEntity s, Entity viewer) {
-        int seat = Math.min(s.seatOf(viewer), s.model().seats().length - 1);
-        double[] at = s.model().seats()[seat];
-        ShipLayout.Placed room = ShipMesh.room(s.design(), seat).orElse(null);
-        if (room == null) return new double[]{at[0], at[1] + 0.7, at[2]};
-        float[] c = corner(s.model(), room);
-        return new double[]{at[0], c[1] + EYE_UP, dash(room) || station(room) ? c[2] + EYE_ALONG : at[2]};
-    }
-
-    private static boolean dash(ShipLayout.Placed p) {
-        return p.variant().map(v -> v.kind() == ModuleKind.COCKPIT).orElse(false);
+        return ShipMesh.eye(s.design(), s.seatOf(viewer));
     }
 
     private static boolean station(ShipLayout.Placed p) {
@@ -82,40 +65,50 @@ final class ShipCockpit {
             without = room;
         }
         ShipClient.ShipRenderer.draw(rest, s.design(), pose, buffers, light, overlay, paint, s.gear(partial), s.ramp(partial));
-        float[] c = corner(s.model(), room);
+        double[] c = ShipMesh.corner(s.design(), room);
         pose.pushPose();
         pose.translate(c[0], c[1], c[2]);
         // There are lamps under the dash: it is never quite dark in there.
         int lit = LightTexture.pack(Math.max(7, LightTexture.block(light)), LightTexture.sky(light));
-        frame(pose, buffers, lit);
-        if (dash(room) || station(room)) screens(s, partial, pose, buffers, lit, station(room));
+        frame(room, pose, buffers, lit);
+        if (ShipMesh.dash(room)) screens(s, partial, pose, buffers, lit, station(room));
         pose.popPose();
     }
 
-    private static void frame(PoseStack pose, MultiBufferSource buffers, int light) {
+    private static void frame(ShipLayout.Placed room, PoseStack pose, MultiBufferSource buffers, int light) {
         VertexConsumer wall = buffers.getBuffer(RenderType.entityCutoutNoCull(WALL));
-        beam(wall, pose, light, 1, 0.06f, 0, 1, 0.06f, 2, 1, 0.06f); // the floor
-        for (int side = -1; side <= 1; side += 2) {
-            float x = 1 + side * 0.9f, in = 1 + side * 0.62f;
-            beam(wall, pose, light, x, 0.5f, 0.05f, x, 0.5f, 1.95f, 0.1f, 0.42f); // the sill
-            beam(wall, pose, light, x, 0.92f, 1.88f, in, 1.88f, 1.2f, 0.045f, 0.045f); // the pillar, leaning back
-            beam(wall, pose, light, in, 1.88f, 1.24f, in, 1.88f, 0.05f, 0.045f, 0.045f); // along the roof
-            beam(wall, pose, light, in, 1.88f, 0.08f, x, 0.9f, 0.08f, 0.045f, 0.045f); // down behind
+        // The floor of all of the module, for none of it is drawn; the glass is round the cell the seats are in.
+        ShipLayout.Placed heart = room.heart();
+        for (ShipLayout.Cell c : room.cells()) if (c.y() == heart.y()) {
+            float x = (c.x() - heart.x()) * CELL + MID, z = (c.z() - heart.z()) * CELL;
+            beam(wall, pose, light, x, 0.06f, z, x, 0.06f, z + CELL, MID, 0.06f);
         }
-        beam(wall, pose, light, 0.34f, 1.88f, 1.2f, 1.66f, 1.88f, 1.2f, 0.045f, 0.045f);
-        beam(wall, pose, light, 0.34f, 1.88f, 0.08f, 1.66f, 1.88f, 0.08f, 0.045f, 0.045f);
-        beam(wall, pose, light, 1, 0.55f, 0.42f, 1, 1.5f, 0.3f, 0.34f, 0.07f); // the back of the seat
+        float front = CELL * 0.75f, back = 0.08f; // the brow is in sight from the seat, so that there is a cockpit round the picture
+        for (int side = -1; side <= 1; side += 2) {
+            float x = MID + side * (MID - 0.1f), in = MID + side * MID * 0.62f;
+            beam(wall, pose, light, x, 0.5f, 0.05f, x, 0.5f, CELL - 0.05f, 0.1f, 0.42f); // the sill
+            beam(wall, pose, light, x, 0.92f, CELL - 0.12f, in, 1.88f, front, 0.06f, 0.06f); // the pillar, leaning back
+            beam(wall, pose, light, in, 1.88f, front + 0.04f, in, 1.88f, 0.05f, 0.06f, 0.06f); // along the roof
+            beam(wall, pose, light, in, 1.88f, back, x, 0.9f, back, 0.06f, 0.06f); // down behind
+        }
+        float half = MID * 0.62f + 0.04f;
+        beam(wall, pose, light, MID - half, 1.88f, front, MID + half, 1.88f, front, 0.06f, 0.06f);
+        beam(wall, pose, light, MID - half, 1.88f, back, MID + half, 1.88f, back, 0.06f, 0.06f);
+        beam(wall, pose, light, MID, 0.55f, MID - 0.63f, MID, 1.5f, MID - 0.75f, 0.34f, 0.07f); // the back of the seat
     }
 
     private static void screens(ShipEntity s, float partial, PoseStack pose, MultiBufferSource buffers, int light, boolean station) {
         VertexConsumer side = buffers.getBuffer(RenderType.entityCutoutNoCull(SIDE));
-        beam(side, pose, light, 0.2f, 0.42f, 1.72f, 1.8f, 0.42f, 1.72f, 0.36f, 0.26f);
+        // From sill to sill, with the two screens in the middle before the pilot.
+        float along = (float) ShipMesh.dashAlong(), half = MID - 0.2f;
+        beam(side, pose, light, MID - half, 0.42f, along + 0.26f, MID + half, 0.42f, along + 0.26f, 0.36f, 0.26f);
         VertexConsumer top = buffers.getBuffer(RenderType.entityCutoutNoCull(TOP));
         // The face of the dash, sloped up and away from the pilot.
         pose.pushPose();
-        pose.translate(1, 0.78f, 1.46f);
+        pose.translate(MID, 0.78f, along);
         pose.mulPose(Axis.XP.rotationDegrees(-32));
-        quad(top, pose, light, new float[][]{{-0.8f, 0, 0}, {0.8f, 0, 0}, {0.8f, 0, 0.56f}, {-0.8f, 0, 0.56f}}, 0, 1, 0, 1.6f, 0.56f);
+        for (float[] x : new float[][]{{-half, -0.8f}, {-0.8f, 0.8f}, {0.8f, half}})
+            quad(top, pose, light, new float[][]{{x[0], 0, 0}, {x[1], 0, 0}, {x[1], 0, 0.56f}, {x[0], 0, 0.56f}}, 0, 1, 0, x[1] - x[0], 0.56f);
         VoyagePayloads.Ride r = ride(s, partial);
         RideRules.Place at = new RideRules.Place(r.x(), r.y(), r.z(), r.yaw());
         double speed = s.position().subtract(s.xo, s.yo, s.zo).length() * 20;
