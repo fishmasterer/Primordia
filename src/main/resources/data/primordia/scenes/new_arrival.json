@@ -1,0 +1,49 @@
+{
+  "where": "square",
+  "joy": true,
+  "weight": 2,
+  "when": {
+    "mood_least": 35,
+    "after": "birth"
+  },
+  "places": [
+    {
+      "x": 1.8,
+      "z": 0.0,
+      "young": true
+    },
+    {
+      "x": 0.0,
+      "z": 1.8
+    },
+    {
+      "x": -1.8,
+      "z": 0.0
+    },
+    {
+      "x": -0.0,
+      "z": -1.8
+    }
+  ],
+  "steps": [
+    {
+      "do": "cheer",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 1
+    },
+    {
+      "do": "talk",
+      "for": 40,
+      "actor": 2
+    },
+    {
+      "do": "cheer",
+      "for": 50
+    }
+  ]
+}

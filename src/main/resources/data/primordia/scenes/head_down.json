@@ -1,0 +1,34 @@
+{
+  "where": "street",
+  "circle": false,
+  "weight": 4,
+  "when": {
+    "mood_most": 40
+  },
+  "places": [
+    {
+      "x": -1.2,
+      "z": 0
+    },
+    {
+      "x": 1.2,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "sit",
+      "for": 160,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 1
+    },
+    {
+      "do": "sit",
+      "for": 100
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "where": "square",
+  "prop": "minecraft:barrel",
+  "joy": true,
+  "weight": 2,
+  "when": {
+    "mood_least": 60,
+    "time": "dusk"
+  },
+  "places": [
+    {
+      "x": 1.9,
+      "z": 0.0
+    },
+    {
+      "x": 0.0,
+      "z": 1.9
+    },
+    {
+      "x": -1.9,
+      "z": 0.0
+    },
+    {
+      "x": -0.0,
+      "z": -1.9
+    }
+  ],
+  "steps": [
+    {
+      "do": "talk",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    },
+    {
+      "do": "eat",
+      "for": 60
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

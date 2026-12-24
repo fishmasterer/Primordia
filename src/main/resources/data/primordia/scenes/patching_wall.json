@@ -1,0 +1,42 @@
+{
+  "where": "gate",
+  "prop": "minecraft:cobblestone",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "after": "siege",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.6,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 0.0,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 1.6,
+      "z": 0,
+      "holds": "tribe_mallet"
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 120
+    },
+    {
+      "do": "talk",
+      "for": 40,
+      "actor": 1
+    },
+    {
+      "do": "work",
+      "for": 80
+    }
+  ]
+}

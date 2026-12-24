@@ -1,0 +1,40 @@
+{
+  "where": "square",
+  "prop": "minecraft:white_wool",
+  "weight": 2,
+  "when": {
+    "after": "taken",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.4,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 2,
+      "z": 1.6
+    },
+    {
+      "x": 2,
+      "z": -1.6
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 120,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 50
+    },
+    {
+      "do": "work",
+      "for": 60,
+      "actor": 0
+    }
+  ]
+}

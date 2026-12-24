@@ -1,0 +1,51 @@
+{
+  "where": "street",
+  "prop": "minecraft:note_block",
+  "joy": true,
+  "weight": 2,
+  "when": {
+    "mood_least": 65
+  },
+  "places": [
+    {
+      "x": 2.2,
+      "z": 0.0
+    },
+    {
+      "x": 0.7,
+      "z": 2.1
+    },
+    {
+      "x": -1.8,
+      "z": 1.3
+    },
+    {
+      "x": -1.8,
+      "z": -1.3
+    },
+    {
+      "x": 0.7,
+      "z": -2.1
+    }
+  ],
+  "steps": [
+    {
+      "do": "sing",
+      "for": 120,
+      "actor": 0
+    },
+    {
+      "do": "dance",
+      "for": 60
+    },
+    {
+      "do": "sing",
+      "for": 80,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

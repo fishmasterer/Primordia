@@ -190,6 +190,7 @@ public final class CityMissionGameTests {
     @GameTest(template = "floor", batch = "mission_spirits")
     public static void unhappyCitizensAskForWhatTheyMiss(GameTestHelper helper) {
         Place w = place(helper, "Glumhold");
+        MoodGameTests.citizens(helper, w.tribe, w.p, 4); // and nothing to eat
         TownSavedData data = TownSavedData.get(w.server);
         data.putMood(w.town.id(), MoodState.of(60));
         CityAsks.dawn(w.server, w.town);

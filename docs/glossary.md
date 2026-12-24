@@ -148,6 +148,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Ask (of a city) | What a rival city's chief, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
 | Trader (of a city) | The one a city sends to your Hall, for you to see there safely | merchant, envoy |
+| Scene; Scene Stand | A few citizens acting something out for a moment; the block that has one played where you like | vignette, skit |
 | Anthem; Anthem Stand | A town's or city's own tune of 8 to 16 notes; the block where it is played in on note blocks | jingle, song (a Song is a festival) |
 | Horn (a vehicle's) | The first notes of its town's anthem, as it sets off; not the part that preaches | |
 | Sell | Give a packed-up building or a parked vehicle back for a share of what it cost | scrap, refund |

@@ -1,0 +1,49 @@
+{
+  "where": "square",
+  "prop": "minecraft:anvil",
+  "weight": 2,
+  "when": {
+    "time": "day",
+    "speciality": "craft",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.4,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 1.4,
+      "z": 0,
+      "holds": "tribe_mallet"
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 80,
+      "actor": 0
+    },
+    {
+      "do": "work",
+      "for": 50,
+      "actor": 1
+    },
+    {
+      "do": "talk",
+      "for": 50,
+      "actor": 0
+    },
+    {
+      "do": "work",
+      "for": 60,
+      "actor": 1
+    },
+    {
+      "do": "cheer",
+      "for": 30,
+      "actor": 0
+    }
+  ]
+}

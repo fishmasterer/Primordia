@@ -924,6 +924,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_scenes} (SceneStands): each Scene Stand, what it plays and when. */
+    public static final Migrations<CompoundTag> SCENES = Versioned.nbt("scenes")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_missions} (CityAsks): each town's answered asks, and how each stands. */
     public static final Migrations<CompoundTag> MISSIONS = Versioned.nbt("missions")
             .step(0, Versioned.introduced())

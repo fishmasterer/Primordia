@@ -1,0 +1,38 @@
+{
+  "where": "street",
+  "circle": false,
+  "weight": 3,
+  "when": {
+    "mood_least": 30,
+    "mood_most": 80,
+    "time": "day",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.2,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 1.2,
+      "z": 0,
+      "holds": "tribe_mallet"
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 100
+    },
+    {
+      "do": "wait",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "work",
+      "for": 60
+    }
+  ]
+}
