@@ -320,6 +320,20 @@ public class TotemScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, upkeep, half - 12), rx + 6, top + 66, T.cardMuted(), false);
         if (totem.starving()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.hungry"), half - 12), rx + 6, top + 78, Tidepool.BAD, false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.feed_hint"), w - 104), x, top + 104, T.muted(), false);
+        var powers = totem.powers();
+        if (!powers.held()) return;
+        T.card(g, x, top + 118, w, 30);
+        renderPower(g, powers.diet(), powers.dietReady(), x + 6, top + 123, w - 12);
+        renderPower(g, powers.path(), powers.pathReady(), x + 6, top + 135, w - 12);
+    }
+
+    /** One of the chief's two powers: its name, and what it does or that it is spent for today. */
+    private void renderPower(GuiGraphics g, String id, boolean ready, int x, int y, int w) {
+        String name = Tidepool.tr("chief_power." + id);
+        g.drawString(font, name, x, y, ready ? T.head() : T.cardMuted(), false);
+        int nw = font.width(name) + 6;
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr(ready ? "chief_power." + id + ".effect" : "chief_power.used"), w - nw), x + nw, y,
+                ready ? T.cardText() : T.cardMuted(), false);
     }
 
     // ---- Members tab ------------------------------------------------------------------------------------------

@@ -1899,12 +1899,18 @@ public class CreatureEntity extends TamableAnimal {
         else if (foe == null && getTarget() == null && distanceTo(p) > 5) getNavigation().moveTo(p, 1.2);
     }
 
+    /** Another player's pet, or a member of a player's tribe: a wild helper never fights those. */
+    private static boolean playersOwn(LivingEntity e) {
+        if (e instanceof CreatureEntity c) return c.groupOwner().isEmpty() ? c.isTame() : dev.primordia.neoforge.tribe.TribeRoles.tribeOf(c).isPresent();
+        return e instanceof net.minecraft.world.entity.OwnableEntity o && o.getOwnerUUID() != null;
+    }
+
     /** What is fighting {@code p} right now: what hit them, what they hit, or what is hunting them. */
     @Nullable private LivingEntity foeOf(Player p) {
         String mine = dev.primordia.neoforge.social.Social.species(this);
         java.util.function.Predicate<LivingEntity> ok = e -> e != null && e.isAlive() && e != this && e != p && !(e instanceof Player)
                 && !(e instanceof CreatureEntity c && (c.isOwnedBy(p) || dev.primordia.neoforge.social.Social.species(c).equals(mine)))
-                && distanceToSqr(e) < 32 * 32;
+                && !playersOwn(e) && distanceToSqr(e) < 32 * 32;
         LivingEntity hurtBy = p.getLastHurtByMob();
         if (ok.test(hurtBy) && p.tickCount - p.getLastHurtByMobTimestamp() < 200) return hurtBy;
         LivingEntity hit = p.getLastHurtMob();

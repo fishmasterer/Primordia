@@ -13,7 +13,7 @@ import java.util.Locale;
 public final class OrderWheel {
     private OrderWheel() {}
 
-    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT }
+    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT, CHIEF }
 
     public enum Entry {
         FOLLOW(Group.PACK), STAY(Group.PACK), HUNT(Group.PACK), CALL_BACK(Group.PACK),
@@ -24,7 +24,9 @@ public final class OrderWheel {
         WORK_LATE(Group.TRIBE),
         MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS),
         /** What the pack does in this fight ({@link PackPlays.Command}): only while there is one, and without a whistle too. */
-        FOCUS(Group.FIGHT), ALL_IN(Group.FIGHT), FALL_BACK(Group.FIGHT);
+        FOCUS(Group.FIGHT), ALL_IN(Group.FIGHT), FALL_BACK(Group.FIGHT),
+        /** The chief's two powers ({@link dev.primordia.core.tribe.ChiefPower}), once a day each. */
+        DIET_POWER(Group.CHIEF), PATH_POWER(Group.CHIEF);
 
         public final Group group;
 
@@ -50,7 +52,7 @@ public final class OrderWheel {
         }
         for (Entry e : Entry.values()) if (e.group == Group.PACK) out.add(e);
         out.add(Entry.CALL_TEAM);
-        if (Stage.TRIBE.equals(stage)) for (Entry e : Entry.values()) if (e.group == Group.TRIBE) out.add(e);
+        if (Stage.TRIBE.equals(stage)) for (Entry e : Entry.values()) if (e.group == Group.TRIBE || e.group == Group.CHIEF) out.add(e);
         return out;
     }
 

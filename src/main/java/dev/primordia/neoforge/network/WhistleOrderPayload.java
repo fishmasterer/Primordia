@@ -56,6 +56,8 @@ public record WhistleOrderPayload(int order) implements CustomPacketPayload {
             case WORK_LATE -> {
                 if (!TribeRoles.workLate(p)) Notify.bar(p, Notify.Tone.NOTE, "network.whistle_order_payload.no_tribe_to_order");
             }
+            case DIET_POWER -> dev.primordia.neoforge.tribe.ChiefPowers.use(p, dev.primordia.core.tribe.ChiefPower.Kind.DIET);
+            case PATH_POWER -> dev.primordia.neoforge.tribe.ChiefPowers.use(p, dev.primordia.core.tribe.ChiefPower.Kind.PATH);
             case MOVE -> WhistleOrders.give(p, WhistleRules.Order.MOVE);
             case GUARD_FOLLOW -> WhistleOrders.give(p, WhistleRules.Order.FOLLOW);
             case CHARGE -> WhistleOrders.give(p, WhistleRules.Order.CHARGE);

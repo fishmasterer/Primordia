@@ -779,7 +779,9 @@ public final class TownGameTests {
         int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
         TownSavedData.get(server).tickOnlineDay(town.id());
         dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
-        int due = dev.primordia.core.civ.TownIncome.paid(dev.primordia.core.civ.TownIncome.city(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0),
+        // The ring's traits are random, and a Merchant city pays more.
+        double ways = dev.primordia.core.civ.TownIncome.ways(near.trait() == dev.primordia.core.civ.rival.RivalTrait.MERCHANT, false);
+        int due = dev.primordia.core.civ.TownIncome.paid((int) Math.round(ways * dev.primordia.core.civ.TownIncome.city(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0)),
                 dev.primordia.neoforge.civ.Moods.payWithoutParty(server, town));
         helper.assertTrue(due > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + due, "And money into the fund: " + due);
         long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);

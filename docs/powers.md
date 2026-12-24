@@ -56,3 +56,27 @@ number we use it ("file"); the rest follow how Spore plays. Some carry an extra 
 No stage power makes one player hit another harder. Prime Specimen's hull counts in fights between players, as Spore's
 does. Haggler pays only on what colonies make, so nothing bought at a post can be sold back at a profit. The Journal's
 Deeds tab shows all four, with the stage each came from.
+
+## The chief's two powers, in the Tribe stage
+
+Spore's chief carries two active powers into the Tribe stage, one from the cell's diet and one from the creature's path
+(`core/tribe/ChiefPower`, `neoforge/tribe/ChiefPowers`). So does ours. The effects follow Spore's; every number is ours.
+
+| From | Power | Where | What it does |
+| --- | --- | --- | --- |
+| Tide Pool, Grazer | Ripening Rain | 48 blocks of your Totem | Up to 32 unripe crops, berry bushes and glow vines within 24 blocks ripen, and foraged spots are fresh again. Only on your own or unclaimed land |
+| Tide Pool, Forager | Sea's Bounty | 48 blocks of your Totem | 8 fish land ashore and 40 food goes into the store. Needs 12 open water sources within 24 blocks |
+| Tide Pool, Stalker | Pit Snare | 128 blocks of your Totem, not on anyone else's land | For a minute, the first 6 wild creatures or night prowlers within 6 blocks are held 8 seconds and take 40 damage. A giant dies at once, leaves what giants leave, and pays no DNA |
+| Creature, Kindred | Sky Blossoms | 16 blocks of an unwon rival's Totem | +20 relation, never past what gifts reach (55); counts as the day's food, so they will listen to music; a minute's peace |
+| Creature, Adaptive | Wild Kin | Anywhere | Up to 4 wild creatures within 32 blocks fight beside you for 90 seconds, and play in your band at a rival's camp |
+| Creature, Hunter | Ember Pots | A spot you look at within 16 blocks | Within 8 blocks: your unwon rivals' members and raiders, and prowlers, take 12 damage and burn (a chief 6). A rival Totem there loses 8 of its 24 points and its store 20 food. The rival takes it badly (-10) |
+
+The diet power goes by the chief's own Tide Pool mark. A chief that hatched on land or has no mark goes by what the
+tribe's body eats, so everyone has one. The path power goes by the tribe's copy of its chief's play style, as kin do.
+
+**How.** Both are on the order wheel (Bone Whistle in hand), and the Totem screen's Tribe tab says what they do. Each
+works once a day, and only a use that did something spends it. The days are saved per player, so founding again refreshes
+nothing. They end when the tribe becomes a town. The server setting is `chiefPowers`.
+
+**Many players.** Only the chief has them; a teammate who leads a tribe has their own. No power hurts a player, a pet or
+another tribe's members or rivals, and none breaks or places a block. Wild helpers never fight what belongs to a player.

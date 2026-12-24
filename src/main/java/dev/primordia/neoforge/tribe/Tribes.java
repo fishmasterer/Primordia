@@ -292,6 +292,7 @@ public final class Tribes {
         Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
         Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
         firstInstrument(p, tribe.copy().diet());
+        if (ChiefPowers.view(p).held()) Notify.news(p, Notify.Tone.HINT, "tribe.chief_powers.you_have_two");
         // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
         Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
@@ -789,7 +790,7 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, 0, List.of(), cardView(p), 0);
+                    true, 0, 0, List.of(), cardView(p), 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
@@ -807,7 +808,7 @@ public final class Tribes {
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
-                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t));
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
             if (tribe.isPresent()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));

@@ -71,6 +71,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue WILD_EVENT_TRIBE_RAID;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_PROWLERS;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_FOOD_THIEF;
+    public static final ModConfigSpec.BooleanValue CHIEF_POWERS;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.tribe.RivalRaidRules.Level> TRIBE_RAID_LEVEL;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
 
@@ -117,6 +118,8 @@ public final class PrimordiaConfig {
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
+        CHIEF_POWERS = b.comment("A tribe's chief has two powers from how they ate in the Tide Pool and played the Creature stage, each once a day",
+                "on the order wheel. Off: neither can be used.").define("chiefPowers", true);
         RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
                 "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")
                 .define("rivalCityBuilds", true);

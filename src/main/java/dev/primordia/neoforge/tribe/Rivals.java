@@ -84,6 +84,7 @@ public final class Rivals {
         RivalRaids.register();
         FoodThieves.register();
         RivalMoods.register();
+        ChiefPowers.register();
         RivalMusic.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
@@ -884,9 +885,21 @@ public final class Rivals {
         return g;
     }
 
-    /** Whether the chief has fed this rival today: a counted gift, or a load of what it trades. */
+    /** Whether the chief has fed this rival today: a counted gift, a load of what it trades, or Sky Blossoms. */
     static boolean fedToday(MinecraftServer server, RivalTribe r) {
-        return gifts(server, r)[1] > 0 || r.trade().lastDay() == WorldClock.day(server);
+        return gifts(server, r)[1] > 0 || BLOSSOMS.get().getOrDefault(r.id(), -1L) == WorldClock.day(server) || r.trade().lastDay() == WorldClock.day(server);
+    }
+
+    public static boolean forTestsFedToday(MinecraftServer server, RivalTribe r) { return fedToday(server, r); }
+
+    /** Rival → the day the chief last sent up Sky Blossoms over it. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> BLOSSOMS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a day's welcome, as the gift count
+
+    /** Sky Blossoms ({@link ChiefPowers}): warmth up to what gifts can reach, the day's welcome, and a minute's peace. */
+    static void blossoms(MinecraftServer server, RivalTribe r) {
+        BLOSSOMS.get().put(r.id(), WorldClock.day(server));
+        RivalCamps.lowerGuard(server, r, "tribe.rivals.they_watch_the_sky");
+        apply(server, r, new RivalTribe.Outcome(r, RivalRules.giftMeter(meter(server, r), dev.primordia.core.tribe.ChiefPower.BLOSSOM_METER), 0), "", true, false);
     }
 
     /** Gifts this rival will still count today. */

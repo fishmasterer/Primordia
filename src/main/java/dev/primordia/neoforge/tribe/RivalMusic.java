@@ -178,12 +178,12 @@ public final class RivalMusic {
                 .orElse(java.util.EnumSet.noneOf(Instrument.class));
     }
 
-    /** The chief's kin near this rival's Totem: the band that plays along. */
+    /** The chief's kin near this rival's Totem, and wild ones that answered its call (Wild Kin): the band that plays along. */
     static List<CreatureEntity> band(MinecraftServer server, RivalTribe r) {
         ServerLevel level = Rivals.levelOf(server, r.camp().dim());
         if (level == null) return List.of();
         return level.getEntitiesOfClass(CreatureEntity.class, new AABB(RivalCamps.campPos(r)).inflate(MusicRules.RANGE),
-                c -> c.isAlive() && TribeRoles.tribeOf(c).filter(t -> t.id().equals(r.tribe())).isPresent());
+                c -> c.isAlive() && (TribeRoles.tribeOf(c).filter(t -> t.id().equals(r.tribe())).isPresent() || ChiefPowers.helps(c, r.tribe())));
     }
 
     /**

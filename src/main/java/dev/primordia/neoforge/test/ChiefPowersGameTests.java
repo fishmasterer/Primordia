@@ -1,0 +1,252 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals.Style;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.stage.Stage;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.ChiefPower;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.data.Evolution;
+import dev.primordia.neoforge.form.Forms;
+import dev.primordia.neoforge.network.WhistleOrderPayload;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.ChiefPowers;
+import dev.primordia.neoforge.tribe.RivalCamps;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.RivalTotemBlock;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.TribeCards;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.TribeTools;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** The chief's two powers ({@link ChiefPowers}): what each does, when it is refused, and whom it leaves alone. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class ChiefPowersGameTests {
+    private ChiefPowersGameTests() {}
+
+    private static final ChiefPower.Kind DIET = ChiefPower.Kind.DIET, PATH = ChiefPower.Kind.PATH;
+
+    /** A chief in the Tribe stage, whistle in hand, with a tribe of one that eats and plays so. Its Totem spot is 1,1,1. */
+    private static Tribe led(GameTestHelper helper, ServerPlayer p, Diet diet, Style style) {
+        for (int x = 0; x < 8; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 8; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        UUID id = UUID.randomUUID();
+        CreatureEntity c = creature(helper, new BlockPos(1, 1, 5));
+        Ownership.assign(c, Owner.settlement(id));
+        Tribe t = new Tribe(id, p.getUUID(), "Power Tribe", new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new ChiefCopy(null, diet, Set.of(), style), 10, List.of(new TribeMember(c.getUUID(), TribeMember.Kind.KIN, Roles.IDLE, 1)), 0, 0, 0,
+                TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
+        TribeSavedData.get(p.server).put(t);
+        dev.primordia.neoforge.entity.NestBlock.hatch(p);
+        p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.TRIBE));
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Primordia.BONE_WHISTLE.get()));
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 3.5)));
+        return t;
+    }
+
+    private static CreatureEntity creature(GameTestHelper helper, BlockPos at) {
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), at);
+        c.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        c.setNoAi(true);
+        return c;
+    }
+
+    private static RivalTribe rival(GameTestHelper helper, Tribe t, BlockPos camp) {
+        BlockPos abs = helper.absolutePos(camp);
+        RivalTribe r = RivalTribe.appear(UUID.randomUUID(), t.id(), 0, "Ash", 3, UUID.randomUUID(), Diet.OMNIVORE, 0,
+                new Tribe.Totem(t.totem().dim(), abs.getX(), abs.getY(), abs.getZ()), 6);
+        RivalSavedData.get(helper.getLevel().getServer()).put(r);
+        RivalTotemBlock.place(helper.getLevel(), abs);
+        return r;
+    }
+
+    private static CreatureEntity guard(GameTestHelper helper, UUID rival, BlockPos at) {
+        CreatureEntity c = creature(helper, at);
+        c.getPersistentData().putUUID(RivalCamps.TAG_RIVAL, rival);
+        return c;
+    }
+
+    private static Tribe now(ServerPlayer p, Tribe t) { return TribeSavedData.get(p.server).get(t.id()).orElseThrow(); }
+
+    private static RivalTribe now(ServerPlayer p, RivalTribe r) { return RivalSavedData.get(p.server).get(r.id()).orElseThrow(); }
+
+    private static void done(GameTestHelper helper, Tribe... tribes) {
+        var server = helper.getLevel().getServer();
+        for (Tribe t : tribes) {
+            RivalSavedData.get(server).forgetTribe(t.id());
+            TribeSavedData.get(server).remove(t.id());
+        }
+        helper.getLevel().getEntitiesOfClass(CreatureEntity.class, helper.getBounds().inflate(4)).forEach(CreatureEntity::discard);
+        helper.succeed();
+    }
+
+    /** The same with its Totem spot and chief well above the arena, so the search round it finds no other test's crops or water. */
+    private static Tribe ledAloft(GameTestHelper helper, ServerPlayer p, Diet diet) {
+        Tribe t = led(helper, p, diet, Style.KINDRED);
+        BlockPos at = helper.absolutePos(new BlockPos(1, ALOFT, 1));
+        t = new Tribe(t.id(), t.chief(), t.name(), new Tribe.Totem(t.totem().dim(), at.getX(), at.getY(), at.getZ()), t.copy(), t.food(), t.members(), 0, 0, 0,
+                t.freeHatched(), t.nextFreeHatch(), 0, 0, 1);
+        TribeSavedData.get(p.server).put(t);
+        p.moveTo(helper.absoluteVec(new Vec3(3.5, ALOFT, 3.5)));
+        return t;
+    }
+
+    private static final int ALOFT = 40;
+
+    /** Unripe crops ripen once a day; with none the day is not spent, and founding again refreshes nothing. */
+    @GameTest(template = "floor", batch = "chief_rain")
+    public static void ripeningRainRipensOnceADay(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = ledAloft(helper, p, Diet.HERBIVORE);
+        helper.assertFalse(ChiefPowers.use(p, DIET), "Nothing to ripen");
+        helper.assertTrue(ChiefPowers.view(p).dietReady() && ChiefPowers.view(p).diet().equals("ripening_rain"), "so it is not spent: " + ChiefPowers.view(p));
+        BlockPos crop = new BlockPos(2, ALOFT, 1);
+        helper.setBlock(crop.below(), Blocks.FARMLAND);
+        helper.setBlock(crop, Blocks.WHEAT);
+        WhistleOrderPayload.give(p, dev.primordia.core.companion.OrderWheel.Entry.DIET_POWER);
+        helper.assertTrue(((CropBlock) Blocks.WHEAT).isMaxAge(helper.getBlockState(crop)), "The wheel's wedge ripens the wheat");
+        helper.setBlock(crop, Blocks.WHEAT);
+        helper.assertFalse(ChiefPowers.use(p, DIET), "Once a day");
+        helper.assertTrue(!ChiefPowers.view(p).dietReady() && ChiefPowers.view(p).pathReady(), "The other is still there");
+        CompoundTag saved = TribeCards.get(p.server).save(new CompoundTag(), p.server.registryAccess());
+        helper.assertTrue(saved.getList("Powers", 10).stream().map(x -> (CompoundTag) x).anyMatch(x -> x.getUUID("Player").equals(p.getUUID())
+                && x.getLong("Diet") == dev.primordia.neoforge.clock.WorldClock.day(p.server) && x.getLong("Path") == -1), "The days are saved by player: " + saved);
+        helper.setBlock(crop, Blocks.AIR);
+        helper.setBlock(crop.below(), Blocks.AIR);
+        done(helper, t);
+    }
+
+    /** The sea needs open water, and brings fish and food. */
+    @GameTest(template = "floor", batch = "chief_sea")
+    public static void seasBountyNeedsWater(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = ledAloft(helper, p, Diet.OMNIVORE);
+        helper.assertFalse(ChiefPowers.use(p, DIET), "No water, no fish");
+        for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++) helper.setBlock(new BlockPos(x, ALOFT - 1, z), Blocks.WATER);
+        helper.assertTrue(ChiefPowers.use(p, DIET), "Twelve open sources will do");
+        int fish = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(8), e -> e.getItem().is(Items.COD) || e.getItem().is(Items.SALMON))
+                .stream().mapToInt(e -> e.getItem().getCount()).sum();
+        helper.assertTrue(fish == 8 && now(p, t).food() == 50, "8 fish ashore and 40 food stored: " + fish + ", " + now(p, t).food());
+        for (int x = 2; x < 6; x++) for (int z = 2; z < 5; z++) helper.setBlock(new BlockPos(x, ALOFT - 1, z), Blocks.AIR);
+        done(helper, t);
+    }
+
+    /** The snare holds and hurts wild creatures, kills a giant for no DNA, and leaves pets, kin and players alone. */
+    @GameTest(template = "floor", batch = "chief_snare")
+    public static void pitSnareTakesOnlyTheWild(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.CARNIVORE, Style.KINDRED);
+        helper.assertTrue(ChiefPowers.use(p, DIET), "Laid at the chief's feet");
+        CreatureEntity wild = creature(helper, new BlockPos(4, 1, 3)), pet = creature(helper, new BlockPos(3, 1, 4));
+        pet.setTame(true, false);
+        pet.setOwnerUUID(UUID.randomUUID());
+        CreatureEntity kin = (CreatureEntity) helper.getLevel().getEntity(t.members().get(0).id());
+        float was = wild.getHealth(), petWas = pet.getHealth(), kinWas = kin.getHealth(), mine = p.getHealth();
+        ChiefPowers.forTestsTick(p.server);
+        helper.assertTrue(wild.getHealth() < was && (!wild.isAlive() || wild.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN)), "The wild one is caught");
+        helper.assertTrue(pet.getHealth() == petWas && kin.getHealth() == kinWas && p.getHealth() == mine, "A pet, kin and the chief are not");
+        CreatureEntity giant = dev.primordia.neoforge.progress.Giants.spawnAt(helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 4)));
+        giant.setNoAi(true);
+        int dna = Evolution.get(p).dna();
+        ChiefPowers.forTestsTick(p.server);
+        helper.assertFalse(giant.isAlive(), "A giant falls at one blow");
+        helper.assertTrue(Evolution.get(p).dna() == dna, "and pays no DNA: " + (Evolution.get(p).dna() - dna));
+        helper.assertTrue(helper.getLevel().getEntitiesOfClass(ItemEntity.class, giant.getBoundingBox().inflate(4), e -> e.getItem().is(Items.BONE)).size() > 0, "but leaves its bones");
+        done(helper, t);
+    }
+
+    /** Fireworks warm a rival and count as the day's food; not with no rival near. */
+    @GameTest(template = "floor", batch = "chief_blossoms")
+    public static void skyBlossomsWarmARival(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.KINDRED);
+        helper.assertFalse(ChiefPowers.use(p, PATH), "No rival's Totem near");
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5));
+        int before = Rivals.meter(p.server, r);
+        helper.assertTrue(ChiefPowers.use(p, PATH), "Over their Totem");
+        helper.assertTrue(Rivals.meter(p.server, r) == before + 20, "They warm by 20: " + before + " to " + Rivals.meter(p.server, r));
+        helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()) && Rivals.forTestsFedToday(p.server, r), "They keep the peace, and will listen today");
+        done(helper, t);
+    }
+
+    /** Wild creatures come to the chief's side; a tame one does not, and no player's own is ever a foe. */
+    @GameTest(template = "floor", batch = "chief_kin")
+    public static void wildKinComeToHelp(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.ADAPTIVE);
+        CreatureEntity pet = creature(helper, new BlockPos(5, 1, 3));
+        pet.setTame(true, false);
+        pet.setOwnerUUID(UUID.randomUUID());
+        helper.assertFalse(ChiefPowers.use(p, PATH), "A pet and kin are not wild");
+        CreatureEntity wild = creature(helper, new BlockPos(4, 1, 2));
+        helper.assertTrue(ChiefPowers.use(p, PATH) && wild.isHelping() && !pet.isHelping(), "The wild one helps");
+        done(helper, t);
+    }
+
+    /** Ember Pots burn the chief's own rival, its Totem and store, no blocks, and nobody else's rival. */
+    @GameTest(template = "floor", batch = "chief_embers")
+    public static void emberPotsBurnOnlyTheChiefsRivals(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.HUNTER);
+        p.setXRot(90);
+        helper.assertFalse(ChiefPowers.use(p, PATH), "Nothing of theirs here");
+        Tribe other = new Tribe(UUID.randomUUID(), UUID.randomUUID(), "Other", t.totem(), t.copy(), 0, List.of(), 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
+        TribeSavedData.get(p.server).put(other);
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5)), theirs = rival(helper, other, new BlockPos(5, 1, 1));
+        CreatureEntity guard = guard(helper, r.id(), new BlockPos(4, 1, 5)), foreign = guard(helper, theirs.id(), new BlockPos(5, 1, 3));
+        helper.setBlock(new BlockPos(2, 1, 5), Blocks.OAK_PLANKS);
+        float was = guard.getHealth(), foreignWas = foreign.getHealth();
+        int meter = Rivals.meter(p.server, r), theirMeter = Rivals.meter(p.server, theirs), food = r.food();
+        helper.assertTrue(ChiefPowers.use(p, PATH), "Thrown at the chief's feet");
+        helper.assertTrue(guard.getHealth() < was, "Their guard burns");
+        helper.assertTrue(TribeTools.blows(r.id()) == ChiefPower.EMBER_TOTEM && now(p, r).food() == Math.max(0, food - ChiefPower.EMBER_FOOD), "Their Totem and store too");
+        helper.assertTrue(Rivals.meter(p.server, r) == meter + ChiefPower.EMBER_METER, "They take it badly, once: " + meter + " to " + Rivals.meter(p.server, r));
+        helper.assertTrue(foreign.getHealth() == foreignWas && !foreign.isOnFire() && TribeTools.blows(theirs.id()) == 0
+                && Rivals.meter(p.server, theirs) == theirMeter, "Another tribe's rival is untouched");
+        helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(2, 1, 5));
+        helper.assertTrue(BlockPos.betweenClosedStream(new AABB(p.blockPosition()).inflate(8)).noneMatch(b -> helper.getLevel().getBlockState(b).is(Blocks.FIRE)), "No fire is left");
+        done(helper, t, other);
+    }
+
+    /** Only the chief has them, only in the Tribe stage, and only until the tribe is a town. */
+    @GameTest(template = "floor", batch = "chief_who")
+    public static void onlyAChiefHasPowers(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), mate = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.CARNIVORE, Style.ADAPTIVE);
+        mate.setData(Primordia.FORM, Forms.get(mate).withStage(Stage.TRIBE));
+        mate.moveTo(p.position());
+        helper.assertTrue(!ChiefPowers.view(mate).held() && !ChiefPowers.use(mate, DIET), "Not a teammate");
+        helper.assertTrue(ChiefPowers.view(p).held(), "The chief");
+        p.setData(Primordia.FORM, Forms.get(p).withStage(Stage.CIVILIZATION));
+        helper.assertTrue(!ChiefPowers.view(p).held() && !ChiefPowers.use(p, DIET), "Not past the Tribe stage");
+        done(helper, t);
+    }
+}

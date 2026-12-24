@@ -76,6 +76,11 @@ public final class RivalCamps {
 
     /** The chief gave them food: a hostile camp lowers its guard for {@link RivalRules#FED_TRUCE_TICKS}, and forgives earlier blows. */
     static void fed(MinecraftServer server, RivalTribe r) {
+        lowerGuard(server, r, "tribe.rivals.they_eat");
+    }
+
+    /** As {@link #fed}, for another reason; {@code line} tells the chief if the camp was hostile. */
+    static void lowerGuard(MinecraftServer server, RivalTribe r, String line) {
         boolean was = holdsOff(server, r.id());
         fedUntil.get().put(r.id(), server.overworld().getGameTime() + RivalRules.FED_TRUCE_TICKS);
         struckBy.get().remove(r.id());
@@ -84,8 +89,11 @@ public final class RivalCamps {
             if (find(server, id) instanceof CreatureEntity c && c.getTarget() != null) c.setTarget(null);
         if (!was && RivalRules.raids(Rivals.meter(server, r)))
             tribe.map(t -> server.getPlayerList().getPlayer(t.chief())).ifPresent(p ->
-                    dev.primordia.neoforge.util.Notify.news(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "tribe.rivals.they_eat", r.name()));
+                    dev.primordia.neoforge.util.Notify.news(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, line, r.name()));
     }
+
+    /** The chief attacked it without a blow on one of its own (its Totem set alight): a gift's peace is over. */
+    static void endTruce(UUID rival) { fedUntil.get().remove(rival); }
 
     /** Whether the camp is keeping the peace after a gift. */
     public static boolean holdsOff(MinecraftServer server, UUID rival) {
