@@ -146,7 +146,8 @@ public final class WellspringGameTests {
             helper.assertTrue(now(helper, s).store() == 0 && WellspringWorld.Data.get(server).load(v.getUUID()).orElseThrow().n() == 3, "The store went down by what it has aboard");
             helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == before, "Nothing has come in yet");
             Errands.forTestsStep(level, v, true);
-            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == before + WellspringRules.delivered(3), "Home, it unloads what wasn't lost on the way");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == before + dev.primordia.core.civ.rival.RivalCityRules.worth(WellspringRules.delivered(3))
+                    + dev.primordia.core.civ.TownIncome.goods(WellspringRules.delivered(3)), "Home, it unloads what wasn't lost on the way");
             helper.assertTrue(WellspringWorld.Data.get(server).load(v.getUUID()).isEmpty() && Errands.forTestsAt(v).startsWith("well"), "And goes back for more by itself: " + Errands.forTestsAt(v));
             WellspringWorld.forTestsForget(server, s.id());
             TownSavedData.get(server).posts(t.id()).forEach(x -> TownSavedData.get(server).removePost(t.id(), x.id()));

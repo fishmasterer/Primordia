@@ -654,6 +654,19 @@ public final class SaveFormats {
                 for (net.minecraft.nbt.Tag b : t.getList("Buildings", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((CompoundTag) b).putInt("Level", 1);
                 return t;
             })
+            // Version 4: one money. What the chests took in of wealth today counts as the money it is worth now. The stock of
+            // wealth itself is folded into the town's fund when the server starts (TownStores.fold), as that is another file.
+            .step(3, t -> {
+                for (net.minecraft.nbt.Tag l : t.getList("Ledgers", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    CompoundTag ledger = (CompoundTag) l;
+                    for (String when : new String[] {"Today", "Over"}) {
+                        if (!ledger.contains("Wealth" + when)) continue;
+                        ledger.putInt("Money" + when, dev.primordia.core.civ.rival.RivalCityRules.worth(ledger.getInt("Wealth" + when)));
+                        ledger.remove("Wealth" + when);
+                    }
+                }
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */

@@ -241,6 +241,7 @@ public final class TownLookGameTests {
         helper.assertTrue(before - dev.primordia.neoforge.money.Money.fund(server, id) == cost, "It costs the town " + cost + " credits");
         helper.assertTrue(TownBuildings.palette(server, at.town, at.level, at.hall).matches("martial:\\w+:cyan"), "New buildings take it");
         helper.assertFalse(TownLooks.choose(at.leader, martial), "Nothing to change");
+        TownGameTests.emptyFund(server, id);
         helper.assertFalse(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "red")), "No money left for another");
         helper.assertTrue(data.dress(id).redress(), "The citizens have work");
 
