@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.mixin;
 
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -16,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * or the server hesitates for a moment and its messages come together, and its pilot was thrown back. A ship is held to what it
  * can fly instead ({@link ShipEntity#reach}), and each message is charged against it ({@link ShipEntity#spend}): one that takes the
  * ship further than that is refused and the pilot's game set back, as the game does for any vehicle.
+
+ * <p>A vehicle of the air is held to the skies it may fly in the same way ({@link VehicleEntity#mayFly}).
  */
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class VehicleSpeedMixin {
@@ -30,6 +33,11 @@ public abstract class VehicleSpeedMixin {
     @Inject(method = "handleMoveVehicle", cancellable = true, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Entity;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"))
     private void primordia$spend(net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket packet, CallbackInfo ci) {
+        if (player.getRootVehicle() instanceof VehicleEntity v && v.getControllingPassenger() == player && !v.mayFly(packet.getX(), packet.getY(), packet.getZ())) {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket(v));
+            ci.cancel();
+            return;
+        }
         if (!(player.getRootVehicle() instanceof ShipEntity s) || s.getControllingPassenger() != player) return;
         if (s.spend(Math.sqrt(s.distanceToSqr(packet.getX(), packet.getY(), packet.getZ())))) return;
         player.connection.send(new net.minecraft.network.protocol.game.ClientboundMoveVehiclePacket(s));

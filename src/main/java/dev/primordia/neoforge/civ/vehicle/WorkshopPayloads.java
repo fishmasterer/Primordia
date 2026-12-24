@@ -20,10 +20,12 @@ public final class WorkshopPayloads {
     /**
      * Server → client: open the Workshop screen at {@code pos}, starting from {@code design}, with the town's
      * blueprint book, and what it is building now ({@code building} empty if idle) with ticks left. {@code refit} is
-     * the design of the town vehicle parked nearest the Workshop that could be refitted, or empty.
+     * the design of the town vehicle parked nearest the Workshop that could be refitted, or empty. {@code air} is whether
+     * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}.
      */
-    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit, Fleet fleet)
+    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit, Fleet fleet, int air)
             implements CustomPacketPayload {
+        public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
         private static final StreamCodec<ByteBuf, String> LINE = ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE);
         private static final StreamCodec<ByteBuf, List<String>> LINES = LINE.apply(ByteBufCodecs.list(64));
@@ -36,8 +38,9 @@ public final class WorkshopPayloads {
             LINE.encode(buf, m.status());
             LINE.encode(buf, m.refit());
             Fleet.STREAM_CODEC.encode(buf, m.fleet());
+            ByteBufCodecs.VAR_INT.encode(buf, m.air());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINES.decode(buf), LINE.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), LINE.decode(buf), Fleet.STREAM_CODEC.decode(buf)));
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), LINE.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
