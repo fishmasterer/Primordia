@@ -66,7 +66,9 @@ public final class DevShots {
     static final boolean FLY = java.util.Set.of("fly", "smooth", "hull").contains(System.getProperty("primordia.shots", ""));
     /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=civ}: the Civilization stage in a world from the last release ({@link CivShots}). */
+    static final boolean CIV = "civ".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = RELEASE || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -76,6 +78,10 @@ public final class DevShots {
         Minecraft mc = Minecraft.getInstance();
         if (TITLE) {
             title(mc);
+            return;
+        }
+        if (CIV) {
+            CivShots.tick(mc);
             return;
         }
         if (MENUS) {

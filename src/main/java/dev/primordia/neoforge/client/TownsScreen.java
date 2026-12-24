@@ -100,10 +100,11 @@ public class TownsScreen extends Screen {
         try {
             java.util.UUID place = java.util.UUID.fromString(e.id());
             boolean off = AnthemPlayer.muted(place);
-            var tune = TidepoolButton.of(Tidepool.tr(off ? "towns.anthem_off" : "towns.anthem_on"), b -> {
+            // Low enough to end above the line that says what the place is.
+            var tune = TidepoolButton.tide(Component.literal(Tidepool.tr(off ? "towns.anthem_off" : "towns.anthem_on")), b -> {
                 AnthemPlayer.mute(place, !off);
                 rebuildWidgets();
-            }, dx + dw - 6 - TUNE_W, f.y() + TOP + 3, TUNE_W);
+            }).bounds(dx + dw - 6 - TUNE_W, f.y() + TOP + 2, TUNE_W, 13).build();
             hints.put(tune.theme(T), Tidepool.tr("towns.anthem_tip"));
             addRenderableWidget(tune);
         } catch (IllegalArgumentException notATown) {
@@ -176,9 +177,9 @@ public class TownsScreen extends Screen {
         if (sel) T.cardSelected(g, x, y, LIST_W, ROW_H - 2);
         else T.card(g, x, y, LIST_W, ROW_H - 2);
         Tidepool.icon(g, e.city() ? "banner" : "crown", x + 5, y + 4);
-        g.drawString(font, Tidepool.fit(font, e.name(), LIST_W - 22), x + 17, y + 4, T.head(), false);
-        g.drawString(font, Tidepool.fit(font, e.state().isEmpty() ? e.sub() : e.state(), LIST_W - 12), x + 6, y + 14, e.state().isEmpty() ? T.cardMuted() : GOOD, false);
-        Tidepool.relationBar(g, x + 6, y + ROW_H - 9, LIST_W - 12, e.relation());
+        g.drawString(font, Tidepool.fit(font, e.name(), LIST_W - 22), x + 17, y + 3, T.head(), false);
+        g.drawString(font, Tidepool.fit(font, e.state().isEmpty() ? e.sub() : e.state(), LIST_W - 12), x + 6, y + 12, e.state().isEmpty() ? T.cardMuted() : GOOD, false);
+        Tidepool.relationBar(g, x + 6, y + ROW_H - 8, LIST_W - 12, e.relation());
     }
 
     /** The selected city or town: its bars, what is known of it, and (from {@link #init}) its buttons. */
