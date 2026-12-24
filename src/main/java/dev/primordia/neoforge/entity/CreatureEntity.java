@@ -716,7 +716,7 @@ public class CreatureEntity extends TamableAnimal {
         var band = bandFor(p);
         double range = band.attackRange();
         if (isGiant()) { // a giant goes for any stranger close by, but never notices one sneaking past
-            return dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
+            return dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null && dev.primordia.core.progress.GiantRules.notices(band == dev.primordia.core.social.Reputation.Band.ALLIED, p.isCrouching(), distanceTo(p));
         } else if (isApex()) { // the apex defends its lair from anyone who isn't a friend of its biome
             range = band == dev.primordia.core.social.Reputation.Band.ALLIED || band == dev.primordia.core.social.Reputation.Band.FRIENDLY ? 0 : 16;
             // A planet's apex lets anyone near who has surveyed all its species, so they can show it their light.
@@ -819,7 +819,8 @@ public class CreatureEntity extends TamableAnimal {
         // Wild meat-eaters sometimes hunt animals.
         targetSelector.addGoal(4, new NearestAttackableTargetGoal<>(this, Player.class, 20, true, false, this::attacksNow));
         targetSelector.addGoal(5, new NearestAttackableTargetGoal<>(this, Animal.class, 200, true, false,
-                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity))
+                e -> (!isTame() && !roams && (diet().eatsMeat() || isGiant()) && !(e instanceof CreatureEntity)
+                        && dev.primordia.neoforge.civ.vehicle.GiantSongs.town(this) == null)
                         || NestKeeping.guards(this, e))); // Nest order: raiders at its Nest
     }
 
@@ -2122,6 +2123,7 @@ public class CreatureEntity extends TamableAnimal {
     public boolean isAlliedTo(Entity other) {
         if (isTame() && dev.primordia.neoforge.team.Teams.allied(this, other)) return true;
         if (groupOwner != null && !level().isClientSide && dev.primordia.neoforge.ownership.Ownership.allied(this, other)) return true;
+        if (isGiant() && dev.primordia.neoforge.civ.vehicle.GiantSongs.spares(this, other)) return true;
         return super.isAlliedTo(other);
     }
 

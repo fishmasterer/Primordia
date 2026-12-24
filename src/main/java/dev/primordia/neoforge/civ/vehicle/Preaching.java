@@ -13,6 +13,7 @@ import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.act.GrandActs;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.influence.Influence;
 import dev.primordia.neoforge.civ.rival.RivalCities;
@@ -75,7 +76,12 @@ public final class Preaching {
 
     /** Whether a vehicle could preach where it stands: made for it, parked, and with a member or a crew at work aboard. */
     static boolean ready(VehicleEntity v) {
-        if (v.town() == null || v.stats().voice() <= 0 || v.aloft() || v.knockedOut() || v.refitting() || v.getDeltaMovement().horizontalDistanceSqr() > 0.0025) return false;
+        return v.getDeltaMovement().horizontalDistanceSqr() <= 0.0025 && works(v);
+    }
+
+    /** The same on the move. */
+    static boolean works(VehicleEntity v) {
+        if (v.town() == null || v.stats().voice() <= 0 || v.aloft() || v.knockedOut() || v.refitting()) return false;
         return v.crew().anyMatch(e -> e instanceof ServerPlayer p && !p.isSpectator() && Vehicles.mayUse(p, v))
                 || (v.crewMode() == CrewOrders.Mode.WORK || v.trip() != null && v.trip().there) && v.crew().findAny().isPresent();
     }
@@ -147,7 +153,7 @@ public final class Preaching {
         near.removeIf(e -> e.distanceToSqr(v) > 12 * 12);
         if (near.isEmpty() || !(near.get(level.random.nextInt(near.size())) instanceof CreatureEntity e)) return;
         e.getLookControl().setLookAt(v);
-        switch (PreachRules.crowd(PreachRules.mood(c, WorldClock.day(level.getServer())))) {
+        switch (PreachRules.crowd(GrandActs.mood(level.getServer(), c))) {
             case ANGRY -> level.sendParticles(ParticleTypes.ANGRY_VILLAGER, e.getX(), e.getEyeY() + 0.4, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
             case DANCING -> {
                 if (e.onGround()) e.getJumpControl().jump();
@@ -206,9 +212,9 @@ public final class Preaching {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         CityStanding s = data.standing(c.id(), t.id(), online);
-        double mood = PreachRules.mood(c, WorldClock.day(server));
+        double mood = GrandActs.mood(server, c);
         var crowd = PreachRules.crowd(mood);
-        if (!preachers.isEmpty() && crowd == PreachRules.Crowd.ANGRY && shoutedDown(level, t, c, s, online, preachers)) return;
+        if (!preachers.isEmpty() && crowd == PreachRules.Crowd.ANGRY && !GrandActs.dark(server, c.id()) && shoutedDown(level, t, c, s, online, preachers)) return;
         s = data.standing(c.id(), t.id(), online);
         int swayed = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
         double strength = 0, ease = 1;

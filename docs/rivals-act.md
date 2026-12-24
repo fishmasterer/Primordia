@@ -14,19 +14,22 @@ Every side it can reach within 512 blocks and isn't friendly with (relation unde
 | --- | --- | --- |
 | Each step of opinion against it (10 relation) | +1 | Spore |
 | Each city the side has | +2 | Spore |
-| Its strength (its first city's, or the town's) | +0.5 a point | Spore |
+| Each wellspring it holds | +0.5 | Spore |
 | Each of its cities that can be reached | +4 by land, +3 over the sea | Spore |
 | It went for this side last time | +5 | Spore |
 
-It goes only with enough in stock: `(strength + 1) / 2 x (600 x cities + 1,400)` of money, at 50 to one good, all goods counted
+It goes only with enough in stock: `(its strength + 1) / 2 x (600 x its cities + 1,400)` of money, at 50 to one good, all goods counted
 together. None of it is spent.
 
 - **Nemesis.** Each city has one, chosen anew every 6 dawns: a chance from 0 to 99 for each side in reach, and 100 more for one that has
-  already set itself against it. It thinks 2 steps less of that side. A town is told when it is chosen.
-- **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first. For a town the card on the
-  Atlas shows it. This is Spore's.
+  already set itself against it. A city that raids thinks 4 steps less of that side, one that preaches 3 and one that trades 2, as in Spore. A town is told when it is chosen.
+- **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first and, once it has a second
+  city, 0.2 steps (2 relation) less for each wellspring it holds. For a town this is a third as much on easy and half again as much
+  on hard (the `civDifficulty` setting), and the Atlas shows it. All Spore's. It takes 40 relation off a town at most, which is ours:
+  a city turns hostile at -50, so size alone never does it.
+- **Each other.** Rival cities think 3 steps less of each other than of a town, as in Spore.
 
-The reach, the friendly line, the 6 dawns and the 2 steps are ours.
+The reach, the friendly line, the 6 dawns and the stock it takes are ours.
 
 ## What it does
 
@@ -42,7 +45,25 @@ gives the first of those. As cities come to answer to it, a Merchant or Builder 
 
 - A Merchant's route runs whatever it leans to. A Devout city with nobody to preach to holds a festival.
 - A city that did none of this may take in a much weaker neighbour, as before. A pact's war comes before all of it.
-- The raids and preachers are settled at dawn and told in a message; nothing is seen on the road.
+- Raiders and preachers bound for another city go there by road, and it happens when they arrive.
+
+## On the road
+
+As in Spore, rival cities' vehicles cross the map. A trade route has a cart that goes back and forth all day. Raiders and preachers
+set out within 4 minutes of dawn. All drive straight from one city to the other at 3.5 blocks a second, whether or not anyone sees them;
+within 80 blocks of a player, on dry ground, one is a real vehicle with a crew of two.
+
+- Knock out the vehicle or bring down its crew and it goes no further: no raid, no preaching. A stopped trader is off the road until the
+  next day; the goods, settled at dawn, still count.
+- A city sends no second party of a kind while its last is still on the way.
+- The crew throws spears at whoever strikes it, and at nobody else.
+- The city whose party it was thinks 40 less of the town that struck it, and a trader's partner 20 less. Those are Spore's 4 steps for an
+  attack and 2 for one on a trade partner; a city the town has never met doesn't know whom to blame. Speed, times, crew and distances are ours.
+- A town is told when raiders set out for a city it holds, and when someone else stopped them.
+- If the city changed hands on the way, or its town has nobody on when they arrive, nothing happens. A siege of either city calls them
+  off, and so does a restart of the server.
+
+The server setting `rivalRoads` turns this off. Then raids and preaching happen at dawn, unseen.
 
 ## What is spared
 

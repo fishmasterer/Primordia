@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.WellspringRules;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.LevelTuning;
@@ -34,9 +35,35 @@ import java.util.Map;
 public final class CivTests {
     private static int passed, failed;
 
+    /** Rival vehicles on the road between two cities. */
+    private static void roadParties() {
+        var way = dev.primordia.core.civ.rival.RoadParties.Way.of(0, 0, 30, 270, 360, 70);
+        check("The way runs from one city's edge to the other's: " + way.length(), Math.abs(way.length() - 350) < 1e-6);
+        check("350 blocks at 3.5 a second take 100 seconds: " + way.ticks(), way.ticks() == 2000);
+        check("It begins and ends at the edges", Math.hypot(way.at(0).x(), way.at(0).z()) - 30 < 1e-6 && Math.abs(Math.hypot(270 - way.at(9999).x(), 360 - way.at(9999).z()) - 70) < 1e-6);
+        long wait = dev.primordia.core.civ.rival.RoadParties.WAIT;
+        check("A trader is halfway at half the time", way.shuttle(1000).equals(way.at(175)));
+        check("It waits in the city", way.shuttle(2000) == null && way.shuttle(2000 + wait - 1) == null);
+        var back = way.shuttle(2000 + wait + 500);
+        check("Then comes back, facing the other way", back.x() == way.at(262.5).x() && back.dx() == -way.dx());
+        check("And sets out again", way.shuttle(2 * (2000 + wait) + 1000).equals(way.shuttle(1000)) && way.shuttle(1000 - 2 * (2000 + wait)).equals(way.shuttle(1000)));
+        var id = new java.util.UUID(3, 9);
+        long at = dev.primordia.core.civ.rival.RoadParties.leaves(id, 5, 100_000);
+        check("Raiders leave soon after dawn, at one time", at >= 100_000 && at < 100_000 + dev.primordia.core.civ.rival.RoadParties.SETS_OUT && at == dev.primordia.core.civ.rival.RoadParties.leaves(id, 5, 100_000));
+        var none = dev.primordia.core.civ.rival.RoadParties.Way.of(5, 5, 30, 5, 5, 30);
+        check("Two cities in one place have no way between them", none.length() == 0 && none.at(10).x() == 5);
+        for (var kind : dev.primordia.core.civ.rival.RoadParties.Kind.values()) {
+            var d = dev.primordia.core.civ.rival.RoadParties.design(kind);
+            for (var g : new dev.primordia.core.civ.vehicle.VehicleRules.Ground[]{dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROAD, dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROUGH})
+                check(kind + " keeps up on " + g, dev.primordia.core.civ.vehicle.VehicleRules.speedOn(d, g) > dev.primordia.core.civ.rival.RoadParties.SPEED);
+            check(kind + " can be driven by anyone, two aboard", dev.primordia.core.civ.vehicle.VehicleRules.canDrive(d, 0.5) && dev.primordia.core.civ.vehicle.VehicleRules.stats(d).seats() >= 2);
+        }
+    }
+
     public static void main(String[] args) {
         AnthemTests.run();
         CityMissionTests.run();
+        roadParties();
         SceneTests.run();
         townChestGoods();
         townRoles();
@@ -143,6 +170,9 @@ public final class CivTests {
                         == dev.primordia.core.civ.rival.CityWays.Refusal.RESTLESS
                 && ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 40, 16L}).isEmpty()
                 && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 15L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.WEALTH);
+        check("city ways: the first choice is free, even in unrest, but not under siege",
+                ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, false, false, dev.primordia.core.civ.rival.CityWays.NEVER, 10, 0L}).isEmpty()
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, dev.primordia.core.civ.rival.CityWays.NEVER, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE);
         var city = new RivalCity(java.util.UUID.randomUUID(), "Test", java.util.UUID.randomUUID(), 0, RivalTrait.DEVOUT, "minecraft:overworld", 0, 64, 0,
                 1, 2, 8, java.util.List.of(), null, 0, 0, 0, 0, java.util.List.of(), "", 0, 0, false);
         var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);
@@ -152,19 +182,25 @@ public final class CivTests {
 
     static void rivalAims() {
         var T = AimTuning.now();
-        var plain = new RivalAims.Side<>("plain", 0, 4, 1, 1, 0, false);
-        check("rival score: 2 a city, half its strength, 4 by land", RivalAims.score(plain) == 2 + 2 + 4);
-        check("rival score: 3 by sea, 5 for last time's", RivalAims.score(new RivalAims.Side<>("sea", 0, 4, 1, 0, 1, true)) == 2 + 2 + 3 + 5);
-        check("rival score: a point for each step it is disliked", RivalAims.score(new RivalAims.Side<>("foe", -3, 4, 1, 1, 0, false)) == 11);
+        var plain = new RivalAims.Side<>("plain", 0, 4, 4, 1, 1, 0, false);
+        check("rival score: 2 a city, a half for each wellspring, 4 by land", RivalAims.score(plain) == 2 + 2 + 4);
+        check("rival score: 3 by sea, 5 for last time's", RivalAims.score(new RivalAims.Side<>("sea", 0, 9, 4, 1, 0, 1, true)) == 2 + 2 + 3 + 5);
+        check("rival score: a point for each step it is disliked", RivalAims.score(new RivalAims.Side<>("foe", -3, 4, 4, 1, 1, 0, false)) == 11);
         check("rival stock: (strength + 1) / 2 times 600 a city and 1,400, at 50 to a good", RivalAims.needs(4, 1) == 100 && RivalAims.needs(9, 3) == 320);
-        var big = new RivalAims.Side<>("big", -1, 10, 3, 2, 0, false);
-        var liked = new RivalAims.Side<>("liked", 2, 30, 5, 5, 0, true);
-        var far = new RivalAims.Side<>("far", -10, 30, 5, 0, 0, false);
+        var big = new RivalAims.Side<>("big", -1, 10, 2, 3, 2, 0, false);
+        var liked = new RivalAims.Side<>("liked", 2, 30, 9, 5, 5, 0, true);
+        var far = new RivalAims.Side<>("far", -10, 30, 9, 5, 0, 0, false);
         var all = java.util.List.of(plain, big, liked, far);
         check("rival choice: the highest score, of those it can reach and doesn't like", RivalAims.choose(1000, all).orElseThrow().who().equals("big"));
         check("rival choice: without the stock for that one it stays home", RivalAims.choose(RivalAims.needs(10, 3) - 1, all).isEmpty()
                 && RivalAims.choose(RivalAims.needs(10, 3), all).isPresent() && RivalAims.choose(1000, java.util.List.<RivalAims.Side<String>>of()).isEmpty());
-        check("rival size: each city past the first costs 0.4 steps", RivalAims.resentment(1) == 0 && RivalAims.resentment(2) == -4 && RivalAims.resentment(6) == -20);
+        check("rival size: each city past the first costs 0.4 steps", RivalAims.resentment(1, 5, CivDifficulty.HARD) == 0
+                && RivalAims.resentment(2, 0, CivDifficulty.NORMAL) == -4 && RivalAims.resentment(6, 0, CivDifficulty.NORMAL) == -20);
+        check("rival size: and each wellspring 0.2, a third of it all on easy and half again on hard", RivalAims.resentment(3, 2, CivDifficulty.NORMAL) == -12
+                && RivalAims.resentment(3, 2, CivDifficulty.EASY) == -4 && RivalAims.resentment(3, 2, CivDifficulty.HARD) == -18);
+        check("rival size: never enough by itself to make a city hostile", RivalAims.resentment(12, 20, CivDifficulty.HARD) == -40 && -40 > dev.primordia.core.civ.rival.RivalCityRules.HOSTILE);
+        check("rival opinion: 3 steps less between two rivals, and a nemesis by how the city leans", RivalAims.ofRival(1, 3) == -3 && Math.abs(RivalAims.ofRival(3, 2) + 4.2) < 1e-9
+                && RivalAims.nemesis(RivalAims.Leaning.HAWK) == -4 && RivalAims.nemesis(RivalAims.Leaning.PREACHER) == -3 && RivalAims.nemesis(RivalAims.Leaning.DOVE) == -2);
 
         java.util.function.BiFunction<RivalTrait, Integer, java.util.Map<RivalAims.Leaning, Integer>> count = (trait, cities) -> {
             var n = new java.util.EnumMap<RivalAims.Leaning, Integer>(RivalAims.Leaning.class);
@@ -214,10 +250,12 @@ public final class CivTests {
 
         var BUY = WellspringRules.Deal.BUY;
         var BRIBE = WellspringRules.Deal.BRIBE;
-        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 0, false) == 2000
-                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 0, false) == 2500
-                && WellspringRules.price(BUY, RivalTrait.BUILDER, 0, true) == 2500);
-        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 40, false) == 1200);
+        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 0, false) == 2000
+                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 60, 1, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 60, 1, 0, false) == 2500
+                && WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 0, true) == 2500);
+        check("wellspring deals: Spore's price, more for a buyer with more cities and half for one run dry", WellspringRules.price(60, 4) == 3800
+                && WellspringRules.price(0, 1) == 1000 && WellspringRules.price(30, 1) == 1500);
+        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 40, false) == 1200);
         check("wellspring deals: a city that dislikes you doesn't sell, but its guards can be bribed", WellspringRules.refusal(BUY, RivalTrait.BUILDER, -1).isPresent()
                 && WellspringRules.refusal(BUY, RivalTrait.BUILDER, 0).isEmpty() && WellspringRules.refusal(BRIBE, RivalTrait.BUILDER, -100).isEmpty());
         check("wellspring deals: a hostile Martial city's guards take nothing", WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -50).isPresent()
@@ -2110,6 +2148,27 @@ public final class CivTests {
         var fresh = CityDress.plan(want, C, 7);
         mixed.forEach((x, y, z, b) -> { if (!b.equals((CityDress.pieceAt(x, z) < 8 ? fresh : old).get(x, y, z))) off[0]++; });
         check("Half way, each building is whole in one look or the other", each && off[0] == 0);
+        var all = dev.primordia.core.civ.rival.CityRuins.buildings(whole, C);
+        check("Force brings down every house and ward, never the Hall, the streets or the wall", all.size() > 12 && all.stream().allMatch(i -> i < CityDress.HALL)
+                && dev.primordia.core.civ.rival.CityRuins.buildings(whole, CitySize.VILLAGE).stream().allMatch(i -> i < CityDress.WARDS));
+        var ruin = dev.primordia.core.civ.rival.CityRuins.ruined(old, all, 7);
+        int[] left = {0, 0, 0, 0};
+        old.forEach((x, y, z, b) -> {
+            int piece = CityDress.pieceAt(x, z);
+            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { if (!b.equals(ruin.get(x, y, z))) left[0]++; return; }
+            left[1]++;
+            if (ruin.get(x, y, z) == null) return;
+            left[2]++;
+            if (y > 3 || y > 1 && ruin.get(x, y - 1, z) == null) left[3]++;
+        });
+        check("What is left is low broken walls that stand on the ground (" + left[2] + " of " + left[1] + ")", left[0] == 0 && left[3] == 0 && left[2] > 50 && left[2] < left[1] * 0.35);
+        check("Nothing in ruins is the city as it was", dev.primordia.core.civ.rival.CityRuins.ruined(old, java.util.List.of(), 7) == old);
+        check("One building goes up a day, seen or not", dev.primordia.core.civ.rival.CityRuins.after(all, 0).equals(all) && dev.primordia.core.civ.rival.CityRuins.after(all, 3).size() == all.size() - 3
+                && dev.primordia.core.civ.rival.CityRuins.after(all, 999).isEmpty());
+        var some = dev.primordia.core.civ.rival.CityRuins.fall(all, java.util.List.of(all.get(0)), 4, 7);
+        check("Some buildings can fall alone, and only ones that stand", some.size() == 4 && !some.contains(all.get(0)) && dev.primordia.core.civ.rival.CityRuins.fall(all, all, 4, 7).isEmpty());
+        check("A wrecked city pays a quarter, a half built one its share", dev.primordia.core.civ.rival.CityRuins.pay(0) == 0.25 && dev.primordia.core.civ.rival.CityRuins.pay(dev.primordia.core.civ.rival.CityRuins.standing(20, 10)) == 0.5
+                && dev.primordia.core.civ.rival.CityRuins.pay(dev.primordia.core.civ.rival.CityRuins.standing(20, 0)) == 1);
         int markets = 0;
         for (int i = 0; i < CityDress.PIECES; i++) if (CityDress.market(dev.primordia.core.civ.CityKit.Look.MERCHANT, C, i)) markets++;
         check("A Merchant city has a market a Partner keeps (" + markets + ")", markets >= 1);

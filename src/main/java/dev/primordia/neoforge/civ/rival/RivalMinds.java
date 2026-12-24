@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalAims.Leaning;
 import dev.primordia.core.civ.rival.RivalAims.Side;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -48,7 +49,7 @@ public final class RivalMinds {
     private record Place(RivalCity city, Town town, double distance, boolean land, boolean open) {}
 
     /** A side's id is its first city's, or the town's. */
-    private record Found(UUID id, Town town, int cities, int strength, double opinion, List<Place> places) {}
+    private record Found(UUID id, Town town, int cities, int strength, int springs, double opinion, List<Place> places) {}
 
     public static boolean enabled() {
         return PrimordiaConfig.get(PrimordiaConfig.RIVAL_AIMS);
@@ -68,12 +69,31 @@ public final class RivalMinds {
     public static int grievance(MinecraftServer server, RivalCity c, Town t) {
         int relation = RivalCities.relation(server, c, t);
         boolean holds = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
-        return holds || !enabled() || Diplomacy.mode(server, t.id()) != TownDiplomacy.Mode.PEACEFUL ? relation : relation - RivalAims.resentment(1 + held(server, t));
+        return holds || !enabled() || Diplomacy.mode(server, t.id()) != TownDiplomacy.Mode.PEACEFUL ? relation : relation - resentment(server, t);
     }
 
     /** What a city leans to now, or empty for a Hermit. */
     public static Optional<Leaning> leaning(MinecraftServer server, RivalCity c) {
         return RivalAims.leaning(c.trait(), c.id(), 1 + RivalActs.Data.get(server).absorbedInto(c.id()).size());
+    }
+
+    /** What a town's size takes off its relation with cities it doesn't hold. */
+    static int resentment(MinecraftServer server, Town t) {
+        return enabled() ? RivalAims.resentment(1 + held(server, t), springs(server, t), dev.primordia.neoforge.civ.SellBack.difficulty(server)) : 0;
+    }
+
+    /** How many wellsprings a town holds, those of its cities included. */
+    static int springs(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return springs(server, t.id(), data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).map(CityStanding::holds).orElse(false)).toList());
+    }
+
+    private static int springs(MinecraftServer server, UUID side, List<UUID> cities) {
+        return (int) WellspringWorld.Data.get(server).all().stream().filter(s -> switch (s.state()) {
+            case TOWN -> side.equals(s.who());
+            case CITY -> cities.contains(s.who());
+            default -> false;
+        }).count();
     }
 
     /** How many cities a town holds. */
@@ -91,7 +111,7 @@ public final class RivalMinds {
         for (Found f : sides(server, c, how)) {
             int land = (int) f.places().stream().filter(Place::land).count();
             if (!but.contains(f.id()) && f.places().stream().anyMatch(Place::open))
-                sides.add(new Side<>(f, f.opinion(), f.strength(), f.cities(), land, f.places().size() - land, f.id().equals(last)));
+                sides.add(new Side<>(f, f.opinion(), f.strength(), f.springs(), f.cities(), land, f.places().size() - land, f.id().equals(last)));
         }
         long stock = 0;
         for (Resource r : Resource.values()) stock += c.amount(r);
@@ -120,6 +140,7 @@ public final class RivalMinds {
             owned.computeIfAbsent(side, k -> new ArrayList<>()).add(o);
         }
         UUID nemesis = acts.nemesis(c.id()).orElse(null);
+        Leaning leaning = leaning(server, c).orElse(how);
         List<Found> out = new ArrayList<>();
         owned.forEach((id, cities) -> {
             Town t = towns.get(id);
@@ -139,9 +160,10 @@ public final class RivalMinds {
             }
             if (places.isEmpty() || t != null && (Dealings.truce(server, c.id(), t.id()) || spared(server, c, t))) return;
             places.sort(Comparator.comparingDouble(Place::distance));
+            int springs = springs(server, id, cities.stream().map(RivalCity::id).toList());
             int strength = t != null ? RivalActs.townStrength(server, t) : data.get(id).map(RivalCity::strength).orElse(cities.get(0).strength());
-            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.resented(size)) + (id.equals(nemesis) ? AimTuning.now().nemesisSteps() : 0);
-            out.add(new Found(id, t, size, strength, opinion, places));
+            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.ofRival(size, springs)) + (id.equals(nemesis) ? RivalAims.nemesis(leaning) : 0);
+            out.add(new Found(id, t, size, strength, springs, opinion, places));
         });
         return out;
     }
@@ -149,14 +171,14 @@ public final class RivalMinds {
     // ---- acting -------------------------------------------------------------------------------------------------
 
     /** Raids the side it goes for: its nearest place, a town by a raid announced for the next dusk. Returns whether it did. */
-    static boolean raid(MinecraftServer server, RivalCity c) {
+    static boolean raid(MinecraftServer server, RivalCity c, boolean byRoad) {
         Set<UUID> not = new HashSet<>();
         for (Optional<Found> f = choose(server, c, Leaning.HAWK, not); f.isPresent(); f = choose(server, c, Leaning.HAWK, not)) {
             for (Place p : f.get().places()) {
                 if (!p.open()) continue;
                 if (p.city() == null) {
                     if (!TownRaids.summon(server, p.town(), c)) continue; // one is coming already, or the last was too lately
-                } else RivalActs.raidCity(server, c, p.city());
+                } else RivalActs.raidCity(server, c, p.city(), byRoad);
                 RivalActs.Data.get(server).went(c.id(), f.get().id());
                 return true;
             }
@@ -166,22 +188,28 @@ public final class RivalMinds {
     }
 
     /** Sends preachers to the side it goes for: a city a town holds grows less loyal, a free one leans less to every town. Returns whether it did. */
-    static boolean preach(MinecraftServer server, RivalCity c) {
+    static boolean preach(MinecraftServer server, RivalCity c, boolean byRoad) {
         Optional<Found> f = choose(server, c, Leaning.PREACHER, Set.of());
         if (f.isEmpty()) return false;
         Place at = f.get().places().stream().filter(Place::open).findFirst().orElseThrow();
         RivalCity o = at.city();
         Town holder = at.town();
         RivalActs.Data.get(server).went(c.id(), f.get().id());
+        if (!byRoad || !RivalRoads.send(server, RoadParties.Kind.PREACH, c, o)) preached(server, c, o, holder);
+        return true;
+    }
+
+    /** A city's preachers are at another, which {@code holder} holds, or nobody. */
+    static void preached(MinecraftServer server, RivalCity c, RivalCity o, @javax.annotation.Nullable Town holder) {
         if (holder != null) {
             if (covered(server, holder, o)) {
                 RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_unheard", c.name(), o.name()).withStyle(ChatFormatting.GREEN));
-                return true;
+                return;
             }
             int by = AimTuning.now().preachHeld();
             RivalCities.addLoyalty(server, o.id(), holder.id(), by, LoyaltySource.PUSHBACK, false);
             RivalActs.tell(server, holder, Notify.text("civ.rival_acts.preachers_held", c.name(), o.name(), -by).withStyle(ChatFormatting.YELLOW));
-            return true;
+            return;
         }
         for (CityStanding s : RivalCityData.get(server).standingsOf(o.id())) {
             Town t = TownSavedData.get(server).get(s.town()).orElse(null);
@@ -190,7 +218,6 @@ public final class RivalMinds {
             RivalCities.setBar(server, o.id(), t.id(), Bar.SWAY, now, "preachers from " + c.name());
             RivalActs.tell(server, t, Notify.text("civ.rival_acts.preachers_free", c.name(), o.name(), had - now).withStyle(ChatFormatting.YELLOW));
         }
-        return true;
     }
 
     /** Whether a town's landmarks reach a city, so that nobody there listens to others. */

@@ -39,6 +39,9 @@ rule. Ours: note blocks and playing it in, when it plays, the horn, the 5 minute
 
 They are the `difficulty` section of `civ_tuning.json`, from 0 to 1.
 
+It also sets how much rivals resent a town that holds many cities and wellsprings: a third as much on EASY and half as much
+again on HARD, as in Spore ([rivals-act.md](rivals-act.md)).
+
 **Selling a building**: pack it up with the Town Blueprint, then sneak-use the blueprint on the Hall, twice. Its materials
 and wealth, those of its raised levels too, come back to the stockpile by the share. The iron and diamonds do not.
 **Selling a vehicle**: park it by a Workshop, choose the parked vehicle, press Sell it twice. The parts are handed over by

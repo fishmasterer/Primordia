@@ -27,6 +27,8 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 
 - **Lists.** `shelves()`: Starters (the vehicle parked by the Workshop, the town's blueprint book, the starters), then the 13
   groups of parts. "What is it for?" lays out a starter for the job while nothing is built, and else opens the parts that help.
+- **Hull by kind.** Spore gives a sea vehicle 200 health, one on land 150 and one in the air 100. So a hull counts a third more on the
+  water and a third less in the air. Propellers are twice as fast as wheels, as there. How far its parts change that is ours.
 - **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and minutes to build. Under the name are what
   it is for and Spore's three bars.
 - **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
@@ -42,7 +44,7 @@ A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those
 `VehicleDesign.framed(layout)` is a design from parts. It saves and travels as one line, `v3|` and the layout's own code.
 A design from before, a chassis with parts on its mounts, is a `v1` or `v2` line. It has no `frame()`, and **stays as it
 was built**: same numbers, same look, same code. `layout()` gives either as parts; for an old one that is
-`LegacyVehicles.convert`, which keeps its hull, seats, hold and armour, and its speed within half a block a second. So an
+`LegacyVehicles.convert`, which keeps its parts' hull, seats, hold and armour, and its speed within half a block a second. So an
 old vehicle becomes one of parts only when its owner refits it, and pays only for what is new.
 
 The rest of the game asks a design in the old terms, and a design of parts answers them: `chassis()` is Cart or Wagon on
@@ -64,7 +66,8 @@ A mast and a rig count only while the vehicle is loaded, not knocked out, and no
 `FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
 else a tap rig Harvester, else a crate Trader.
 
-- **Limit.** A town may have 4 vehicles for each city it holds, its own counted, and 2 harvesters for each, counted apart. What its
+- **Limit.** For each city a town holds, its own counted, it may have 1 vehicle [Spore], 5 more for the hall [Spore, from its
+  wiki] and 1 for each finished house [ours; Spore 3], up to 24 in all [ours]. It may have 2 harvesters a city, counted apart [Spore]. What its
   Workshops and siege camps are building counts. A town over its limit keeps what it has and builds no more. `Vehicles.fleet` and
   `Vehicles.full` answer for the world; the server setting `vehicleLimits` turns it off.
 - **What a held city is best at.** Martial: Military. Devout: Missionary. Merchant: Trader. Builder: Harvester. Hermit: nothing. New

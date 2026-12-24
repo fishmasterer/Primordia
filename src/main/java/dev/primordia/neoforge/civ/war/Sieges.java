@@ -145,6 +145,8 @@ public final class Sieges {
         long declaredDay, seenDay = -1;
         /** Until when a Dark Sky keeps the guards and engines still ({@link SiegeActs}). */
         long darkUntil;
+        /** Its engines and vehicles stand still until then: a Dead Calm. */
+        long calmUntil;
         /** Begun in a war between towns, for a city the other one held. */
         boolean war;
         /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
@@ -252,6 +254,7 @@ public final class Sieges {
                 t.putLong("Seen", s.seenDay);
                 if (s.war) t.putBoolean("War", true);
                 if (s.darkUntil > 0) t.putLong("DarkUntil", s.darkUntil);
+                if (s.calmUntil > 0) t.putLong("CalmUntil", s.calmUntil);
                 ListTag engines = new ListTag();
                 s.engines.forEach((key, state) -> {
                     CompoundTag e = new CompoundTag();
@@ -292,6 +295,7 @@ public final class Sieges {
                 s.declaredDay = t.getLong("Declared");
                 s.war = t.getBoolean("War");
                 s.darkUntil = t.getLong("DarkUntil");
+                s.calmUntil = t.getLong("CalmUntil");
                 if (t.contains("Seen")) s.seenDay = t.getLong("Seen");
                 for (Tag y : t.getList("Engines", Tag.TAG_COMPOUND)) {
                     CompoundTag e = (CompoundTag) y;
@@ -628,11 +632,11 @@ public final class Sieges {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
             dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, h.id(), Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", h.name(), t.name());
         });
-        // Declaring: the city to -40 at most, every other rival -10 (4.1).
+        // Declaring: the city to -40 at most, those it trades with -20, as in Spore (4.1).
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
         for (UUID other2 : RivalCityData.get(server).atlas(t.id()))
-            if (!other2.equals(c.id())) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_OTHERS, "besieged a neighbour");
+            if (dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), other2)) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
         tell(server, t, Notify.text("civ.sieges.has_declared_siege_on", t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))
@@ -836,11 +840,11 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
-        boolean dark = now < s.darkUntil;
-        if (!dark) CityEngines.tick(level, s, g, n, now);
+        boolean dark = now < s.darkUntil, still = dark || now < s.calmUntil;
+        if (!still) CityEngines.tick(level, s, g, n, now);
         Harbours.chain(level, s, g, n);
-        if (n.spawned && !dark) Sortie.tick(level, s, c, t, g, n, now);
-        if (n.spawned && !dark) Harbours.patrol(level, s, c, t, g, n, now);
+        if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
+        if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
@@ -1005,7 +1009,7 @@ public final class Sieges {
     static boolean attacker(Siege s, Entity who) {
         Night n = nights.get().get(s.city);
         if (who == null || n == null) return false;
-        if (n.attackers.contains(who.getUUID())) return true;
+        if (n.attackers.contains(who.getUUID()) || s.town.equals(dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who))) return true;
         return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
     }
 
@@ -1114,9 +1118,12 @@ public final class Sieges {
         war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
         boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
         long online = towns.onlineDays(t.id());
-        if (joined) RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+        if (joined) {
+            RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+            dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
+        }
         RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);
-        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
+        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
         endAndClear(server, level, s);
@@ -1241,6 +1248,13 @@ public final class Sieges {
         Night n = night(s.get(), c.get());
         for (SiegeRules.Gate gate : SiegeRules.Gate.values())
             if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
+    }
+
+    /** A giant charmed by a town is at a gate its town fights for: it breaks it as a ram does. */
+    public static void giantAtGate(ServerLevel level, UUID town, LivingEntity giant) {
+        String dim = level.dimension().location().toString();
+        for (Siege s : List.copyOf(Data.get(level.getServer()).all()))
+            if (s.town.equals(town) && s.dim.equals(dim) && s.fighting()) ramAtGate(level.getServer(), s.city, giant.blockPosition());
     }
 
     /** A crewed catapult sees the square: the meter doesn't drain for the next 2 seconds. */

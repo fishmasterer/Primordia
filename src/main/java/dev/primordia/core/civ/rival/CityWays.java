@@ -23,6 +23,14 @@ public final class CityWays {
     /** Standing-progress keys, under the governor's route. */
     public static final String ROUTE = "gov", CHANGED = "waysDay";
 
+    /** Online days since a town last changed a city's ways, if it never did. */
+    public static final long NEVER = Integer.MAX_VALUE;
+
+    /** Whether the change is the choice a town has on winning a city, as in Spore: to keep what it is or make it its own. It costs nothing and doesn't wait. */
+    public static boolean first(long daysSince) {
+        return daysSince >= NEVER;
+    }
+
     /** The ways a holder may give a city, in menu order. No city can be made a Hermit: that is how a city is born. */
     public static final List<RivalTrait> CHOICES = List.of(RivalTrait.MERCHANT, RivalTrait.BUILDER, RivalTrait.DEVOUT, RivalTrait.MARTIAL);
 
@@ -73,6 +81,7 @@ public final class CityWays {
         if (!mayLead) return Optional.of(Refusal.ROLE);
         if (to == RivalTrait.HERMIT || !CHOICES.contains(to)) return Optional.of(Refusal.HERMIT);
         if (now == to) return Optional.of(Refusal.SAME);
+        if (first(daysSince)) return besieged ? Optional.of(Refusal.SIEGE) : Optional.empty();
         if (!governed) return Optional.of(Refusal.UNREST);
         if (besieged) return Optional.of(Refusal.SIEGE);
         if (daysSince < REST_DAYS) return Optional.of(Refusal.REST);

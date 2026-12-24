@@ -39,6 +39,7 @@ public final class VehicleTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        giantCharm();
         validation();
         stats();
         ground();
@@ -68,8 +69,9 @@ public final class VehicleTests {
         check("a crate is a trader, a ram a war vehicle and a mast a preacher, before the vehicle editor too",
                 FleetRules.purpose(d(CART, WHEELS, CARGO_CRATE)) == Purpose.TRADER && FleetRules.purpose(d(WAGON, WHEELS, RAM, CARGO_CRATE)) == Purpose.MILITARY
                         && FleetRules.purpose(d(CART, WHEELS, BANNER_MAST)) == Purpose.MISSIONARY);
-        check("4 vehicles for each city, its own counted, and 2 harvesters apart", FleetRules.most(false, 0) == 4 && FleetRules.most(false, 2) == 12 && FleetRules.most(true, 0) == 2);
-        check("the fourth fits, the fifth doesn't, and a town over its limit builds no more", FleetRules.room(false, 3, 0) && !FleetRules.room(false, 4, 0) && !FleetRules.room(false, 9, 1));
+        check("6 vehicles for each city and its hall, 1 for each house, and 2 harvesters apart", FleetRules.most(false, 0, 0) == 6 && FleetRules.most(false, 1, 5) == 17 && FleetRules.most(true, 0, 9) == 2);
+        check("never more than 24, but harvesters go on", FleetRules.most(false, 6, 30) == 24 && FleetRules.most(true, 6, 30) == 14);
+        check("the last fits, one more doesn't, and a town over its limit builds no more", FleetRules.room(false, 6, 0, 1) && !FleetRules.room(false, 7, 0, 1) && !FleetRules.room(false, 30, 1, 1));
         var crate = d(CART, WHEELS, CARGO_CRATE);
         var full = VehicleRules.cost(crate);
         var less = FleetRules.cost(crate, List.of(Purpose.TRADER));
@@ -134,7 +136,7 @@ public final class VehicleTests {
 
     static void preaching() {
         check("one horn wins 0.15 a tick", near(PreachRules.strength(List.of(1), false), 0.15));
-        check("each more vehicle makes all of them a tenth stronger", near(PreachRules.strength(List.of(1, 1), false), 0.3 * 1.1) && near(PreachRules.strength(List.of(1, 1, 1, 1), false), 0.6 * 1.1 * 1.1 * 1.1));
+        check("each more vehicle makes all of them 15% stronger", near(PreachRules.strength(List.of(1, 1), false), 0.3 * 1.15) && near(PreachRules.strength(List.of(1, 1, 1, 1), false), 0.6 * 1.45));
         check("a stage is half as strong again as a horn, and a Devout city makes either a step better", near(PreachRules.strength(List.of(2), false), 0.225) && near(PreachRules.strength(List.of(1), true), 0.225));
         check("a vehicle with no voice adds nothing, nor to the others", PreachRules.strength(List.of(0), true) == 0 && near(PreachRules.strength(List.of(1, 0), false), 0.15));
 
@@ -163,7 +165,7 @@ public final class VehicleTests {
             ticks++;
         }
         double minutes = ticks * FleetTuning.now().tickSeconds() / 60.0;
-        check("four horns win a town of 24 in 5 to 15 minutes: " + minutes, minutes >= 5 && minutes <= 15);
+        check("four horns win a town of 24 in 4 to 15 minutes: " + minutes, minutes >= 4 && minutes <= 15);
         var a = java.util.UUID.nameUUIDFromBytes(new byte[]{1});
         int days = 0;
         for (int i = 0; i < 1000; i++) {
@@ -173,7 +175,7 @@ public final class VehicleTests {
         }
         check("an angry crowd drives them off about every other day, and a day's answer stays: " + days, days > 420 && days < 580);
 
-        var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x").tallied(3, 2, "x").tallied(4, 1, "x");
+        var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x", false).tallied(3, 2, "x", false).tallied(4, 1, "x", false);
         check("little gains share a line of the log each day", s.events().size() == 2 && s.events().get(1).amount() == 3);
     }
 
@@ -583,4 +585,21 @@ public final class VehicleTests {
         check("a working catapult stays parked", dev.primordia.core.civ.vehicle.CrewOrders.work(false, false, 0).throttle() == 0);
     }
 
+
+    private static void giantCharm() {
+        var a = new java.util.UUID(0, 1);
+        var b = new java.util.UUID(0, 2);
+        dev.primordia.core.civ.vehicle.GiantCharm c = null;
+        for (int i = 0; i < 3; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, a, dev.primordia.core.civ.vehicle.GiantCharm.song(1), 100);
+        check("three songs of 10 don't charm a giant", c.points() == 30 && !c.holds(100));
+        var other = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, b, 10, 100);
+        check("another town starts from nothing", other.points() == 10);
+        c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, a, 10, 100);
+        check("the fourth does, for 90 seconds", c.holds(a, 100) && !c.holds(b, 100) && c.holds(100 + 1799) && !c.holds(100 + 1800));
+        for (int i = 0; i < 2; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, a, dev.primordia.core.civ.vehicle.GiantCharm.song(2), 1000);
+        check("singing on starts them anew", c.holds(a, 2799));
+        for (int i = 0; i < 4; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, b, 10, 1000);
+        check("another town can take it over", c.holds(b, 1000) && !c.holds(a, 1000));
+        check("no voice, no song", dev.primordia.core.civ.vehicle.GiantCharm.song(0) == 0);
+    }
 }

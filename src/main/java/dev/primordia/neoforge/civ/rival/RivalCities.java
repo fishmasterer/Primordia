@@ -313,7 +313,7 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 Optional<ServerLevel> lvl = level(server, c.dim());
                 List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
@@ -358,6 +358,7 @@ public final class RivalCities {
         Contest.newDay(server);
         dev.primordia.neoforge.civ.war.TownWars.newDay(server);
         RivalActs.newDay(server);
+        dev.primordia.neoforge.civ.act.GrandActs.newDay(server);
         WellspringWorld.newDay(server);
         dev.primordia.neoforge.civ.road.RivalRoads.newDay(server); // Merchants and partners pave their roads (roads design, step 5)
     }
@@ -378,6 +379,8 @@ public final class RivalCities {
         Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
         CityStanding s = data.existing(c.id(), t.id()).orElseThrow();
         pay = dev.primordia.core.civ.rival.CityWays.tribute(pay, c.trait());
+        double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)); // a wrecked city earns less until it is rebuilt
+        if (works < 1) { pay = new java.util.EnumMap<>(pay); pay.replaceAll((r, n) -> Math.round(n * works)); }
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
@@ -386,7 +389,7 @@ public final class RivalCities {
             ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return dev.primordia.core.civ.TownIncome.city(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
+        return (int) Math.round(works * dev.primordia.core.civ.TownIncome.city(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
     }
 
     /**
@@ -421,6 +424,11 @@ public final class RivalCities {
 
     /** The relation shown for a town: the ledger meter plus the standing modifiers. */
     public static int relation(MinecraftServer server, RivalCity c, Town t) {
+        return dev.primordia.neoforge.civ.act.GrandActs.relation(server, c.id(), t.id(), trueRelation(server, c, t));
+    }
+
+    /** What it thinks of the town beneath a Good Word: a pact, which outlasts one, goes by this. */
+    static int trueRelation(MinecraftServer server, RivalCity c, Town t) {
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
         return RivalCityRules.relation(meter, standing(server, c, t));
     }
@@ -431,9 +439,12 @@ public final class RivalCities {
         for (var post : TownSavedData.get(server).posts(t.id()))
             if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
         List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near, false);
-        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = dev.primordia.core.civ.rival.RivalAims.resentment(1 + cities);
+        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = RivalMinds.resentment(server, t);
         if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))
-            out.add(new RivalCityRules.Modifier(cities == 1 ? "You hold a city" : "You hold " + cities + " cities", resent));
+            {
+            int springs = RivalMinds.springs(server, t);
+            out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
+        }
         return out;
     }
 
@@ -483,7 +494,10 @@ public final class RivalCities {
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(),
                     s.holds() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
-        if (a.joined()) joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+        if (a.joined()) {
+            joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+            if (a.standing().held().orElseThrow().kind() == HeldKind.OCCUPIED) CityLooks.wreck(server, city);
+        }
         if (a.forSale()) Notify.eventAll(server, members(server, t.get()), "town", "civ.trade_deals.for_sale", c.get().name());
         return a.delta();
     }
@@ -509,10 +523,16 @@ public final class RivalCities {
         if (s.holds() || was == swayed) return false;
         int bar = s.bar(Bar.SWAY), now = Math.max(0, Math.min(RivalCityRules.JOIN, bar + PreachRules.points(swayed, c.citizens()) - PreachRules.points(was, c.citizens())));
         CityStanding next = s.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, swayed);
-        if (now != bar) next = next.withBar(Bar.SWAY, now).tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back");
+        if (now != bar) next = next.withBar(Bar.SWAY, now).tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back", false);
         boolean joins = now >= RivalCityRules.JOIN && !closed(server, city, town);
         if (joins) next = next.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, 0)
                 .won(new CityStanding.Held(HeldKind.KINDRED, online, seatFree(server, city), true), RivalCityRules.JOIN);
+        // Each citizen won over makes the city think less of the town, as in Spore. One that drifts back changes nothing.
+        int cost = joins ? 0 : Math.max(0, swayed / 100 - was / 100) * RivalCityRules.PREACHED;
+        if (cost != 0) {
+            Relations.change(server, Side.town(town), Side.city(city), cost);
+            next = next.tallied(online, cost, "you won its people over", true);
+        }
         data.put(next);
         if (now != bar) NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, now - bar, joins ? next.loyalty() : now, LoyaltySource.PREACHING.name(), joins ? "" : Bar.SWAY.name()));
         if (joins) joined(server, c, t, HeldKind.KINDRED);
@@ -621,15 +641,22 @@ public final class RivalCities {
         data.put(data.standing(city, town, online).withNoVisitorsUntil(onlineDay));
     }
 
+    private static boolean seatIs(MinecraftServer server, UUID city, UUID town) {
+        return RivalCityData.get(server).existing(city, town).flatMap(CityStanding::held).map(CityStanding.Held::seat).orElse(false);
+    }
+
     static void joined(MinecraftServer server, RivalCity c, Town t, HeldKind kind) {
         for (UUID m : members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(m);
             if (p != null) {
                 Notify.toast(p, "civ.toast.city_won", Notify.text("civ.rival_cities.has_joined", c.name(), t.name(), kind.how));
+                if (dev.primordia.neoforge.civ.Roles.may(server, t, m, dev.primordia.core.civ.TownRoles.Act.LEAD) && seatIs(server, c.id(), t.id()))
+                    Notify.chat(p, Notify.Tone.HINT, "civ.rival_cities.choose_ways", c.name(), c.trait().displayName);
                 dev.primordia.neoforge.stage.Transitions.award(p, "discover/city_won");
                 dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.CITY, c.name(), kind.how);
             }
         }
+        CityLooks.handedOver(server, c.id());
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);
@@ -649,6 +676,7 @@ public final class RivalCities {
             var h = best.held().get();
             data.put(best.withHeld(Optional.of(new CityStanding.Held(h.kind(), h.since(), true, h.ownWin()))));
         }
+        CityLooks.handedOver(server, c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why));
     }
 }

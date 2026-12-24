@@ -11,6 +11,7 @@ import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownWall;
+import dev.primordia.core.civ.rival.CityRuins;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -57,13 +58,26 @@ public final class CityLooks {
      * @param day    the day its last building changed, by its holder's online days (the world's while nobody holds it)
      * @param by     the town whose colour it flies
      * @param keep   its holder told it to keep its look
+     * @param ruins  the pieces that lay in ruins on that day ({@link CityRuins}); its people have put up one a day since
+     * @param shown  the pieces that stand in ruins in the world
      */
-    public record Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep) {
+    public record Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep, List<Integer> ruins, List<Integer> shown) {
+        public Dressed {
+            ruins = List.copyOf(ruins);
+            shown = List.copyOf(shown);
+        }
+
+        Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep) {
+            this(pieces, day, by, keep, List.of(), List.of());
+        }
+
         static final Codec<Dressed> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.STRING.listOf(), "Pieces", List.<String>of()).forGetter(Dressed::pieces),
                 WorldCodecs.field(Codec.LONG, "Day", 0L).forGetter(Dressed::day),
                 WorldCodecs.optional(WorldCodecs.UUID, "By").forGetter(Dressed::by),
-                WorldCodecs.flag("Keep").forGetter(Dressed::keep)
+                WorldCodecs.flag("Keep").forGetter(Dressed::keep),
+                WorldCodecs.field(Codec.INT.listOf(), "Ruins", List.<Integer>of()).forGetter(Dressed::ruins),
+                WorldCodecs.field(Codec.INT.listOf(), "Shown", List.<Integer>of()).forGetter(Dressed::shown)
         ).apply(i, Dressed::new));
     }
 
@@ -139,10 +153,10 @@ public final class CityLooks {
             if (!next.equals(now)) {
                 now = List.copyOf(next);
                 Dressed d = Data.get(server).of(c.id()).orElse(new Dressed(now, day(server, h), Optional.empty(), false));
-                Data.get(server).put(c.id(), new Dressed(now, d.day(), d.by(), d.keep()));
+                Data.get(server).put(c.id(), new Dressed(now, d.day(), d.by(), d.keep(), d.ruins(), d.shown()));
             }
         }
-        return CityDress.plan(now, size, seed(c));
+        return CityRuins.ruined(CityDress.plan(now, size, seed(c)), Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of()), seed(c));
     }
 
     private static int seed(RivalCity c) {
@@ -176,10 +190,10 @@ public final class CityLooks {
     // ---- changing ---------------------------------------------------------------------------------------------------
 
     static void tick(MinecraftServer server) {
-        if (!on()) return;
         for (RivalCity c : RivalCityData.get(server).all()) {
             if (!c.placed()) continue;
-            if (holder(server, c.id()).isEmpty() && Data.get(server).of(c.id()).isEmpty()) continue; // its own city, in its own look
+            Optional<Dressed> d = Data.get(server).of(c.id());
+            if (on() ? holder(server, c.id()).isEmpty() && d.isEmpty() : d.filter(x -> !x.ruins().isEmpty() || !x.shown().isEmpty()).isEmpty()) continue; // whole, and in its own look
             for (ServerLevel level : server.getAllLevels()) if (level.dimension().location().toString().equals(c.dim())) dress(level, c);
         }
     }
@@ -203,16 +217,85 @@ public final class CityLooks {
         Dressed was = data.of(c.id()).orElse(new Dressed(now, day, Optional.empty(), false));
         boolean keep = was.keep() && was.by().equals(by), changedHands = !was.by().equals(by);
 
-        String to = h.map(x -> palette(level, c, x.town())).orElse(own);
-        String colour = h.map(x -> TownLooks.now(server, x.town()).colour()).orElse(CityKit.nearestColour(c.colour()));
-        List<String> next = CityDress.recoloured(now, colour);
-        if (!keep && !changedHands && day != was.day()) next = CityDress.next(next, wants(own, to, colour, size, h), size);
-        boolean moved = !next.equals(now);
-        if (moved) change(level, c, CityDress.plan(now, size, seed(c)), CityDress.plan(next, size, seed(c)));
-        if (h.isEmpty() && next.equals(CityDress.whole(own))) data.remove(c.id());
-        else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep));
+        long worked = changedHands ? 0 : Math.max(0, day - was.day());
+        List<Integer> ruins = CityRuins.after(was.ruins(), worked);
+        List<String> next = now;
+        if (on()) {
+            String to = h.map(x -> palette(level, c, x.town())).orElse(own);
+            String colour = h.map(x -> TownLooks.now(server, x.town()).colour()).orElse(CityKit.nearestColour(c.colour()));
+            next = CityDress.recoloured(now, colour);
+            if (!keep && worked > 0) {
+                List<String> wants = wants(own, to, colour, size, h);
+                if (was.ruins().isEmpty()) next = CityDress.next(next, wants, size);
+                else {
+                    // What falls is put up again in the new look, so a wrecked city is done as soon as any other.
+                    List<String> up = new ArrayList<>(next);
+                    for (int i : was.ruins()) if (!ruins.contains(i)) up.set(i, wants.get(i));
+                    next = up;
+                }
+            }
+        }
+        boolean moved = !next.equals(now) || !ruins.equals(was.shown());
+        if (moved) change(level, c, CityRuins.ruined(CityDress.plan(now, size, seed(c)), was.shown(), seed(c)), CityRuins.ruined(CityDress.plan(next, size, seed(c)), ruins, seed(c)));
+        if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own))) data.remove(c.id());
+        else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep, ruins, ruins));
         if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
         return moved;
+    }
+
+    // ---- ruins --------------------------------------------------------------------------------------------------------
+
+    private static Optional<ServerLevel> level(MinecraftServer server, RivalCity c) {
+        for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(c.dim())) return Optional.of(l);
+        return Optional.empty();
+    }
+
+    /** Force took the city: every building but its Hall falls. The world shows it once the city is loaded and its siege is over. */
+    public static void wreck(MinecraftServer server, UUID city) {
+        wreck(server, city, Integer.MAX_VALUE);
+    }
+
+    /** Brings down up to {@code n} of a city's buildings. Returns how many fell. */
+    public static int wreck(MinecraftServer server, UUID city, int n) {
+        RivalCity c = RivalCityData.get(server).get(city).orElse(null);
+        ServerLevel level = c == null || !c.placed() ? null : level(server, c).orElse(null);
+        if (level == null) return 0;
+        Data data = Data.get(server);
+        Optional<Holder> h = holder(server, city);
+        long day = day(server, h);
+        List<String> now = pieces(level, c);
+        Optional<Dressed> d = data.of(city);
+        List<Integer> lie = ruins(server, city);
+        List<Integer> fell = CityRuins.fall(CityRuins.buildings(now, c.size()), lie, n, seed(c) + (int) day);
+        if (fell.isEmpty()) return 0;
+        Optional<UUID> by = h.map(x -> x.town().id());
+        boolean keep = d.filter(x -> x.by().equals(by)).map(Dressed::keep).orElse(false);
+        data.put(city, new Dressed(now, day, by, keep, CityRuins.plus(lie, fell), d.map(Dressed::shown).orElse(List.of())));
+        return fell.size();
+    }
+
+    /** A city in ruins has a new holder, or none: what is left to rebuild goes on by their days, before anyone has gone to see it. */
+    static void handedOver(MinecraftServer server, UUID city) {
+        Data data = Data.get(server);
+        Dressed d = data.of(city).filter(x -> !x.ruins().isEmpty()).orElse(null);
+        if (d == null) return;
+        Optional<Holder> h = holder(server, city);
+        data.put(city, new Dressed(d.pieces(), day(server, h), h.map(x -> x.town().id()), false, d.ruins(), d.shown()));
+    }
+
+    /** The pieces of a city still in ruins today, whether or not anyone is there to see them put up. */
+    public static List<Integer> ruins(MinecraftServer server, UUID city) {
+        Dressed d = Data.get(server).of(city).filter(x -> !x.ruins().isEmpty()).orElse(null);
+        if (d == null) return List.of();
+        Optional<Holder> h = holder(server, city);
+        return h.map(x -> x.town().id()).equals(d.by()) ? CityRuins.after(d.ruins(), day(server, h) - d.day()) : d.ruins();
+    }
+
+    /** The share of a city's buildings that stand, 0 to 1. */
+    public static double standing(MinecraftServer server, RivalCity c) {
+        List<Integer> lie = ruins(server, c.id());
+        if (lie.isEmpty()) return 1;
+        return Data.get(server).of(c.id()).map(d -> CityRuins.standing(CityRuins.buildings(d.pieces(), c.size()).size(), lie.size())).orElse(1.0);
     }
 
     /** The look each piece is headed for: the holder's, but a Partner's market stays its own. */
@@ -279,7 +362,7 @@ public final class CityLooks {
         Dressed d = data.of(city).orElse(null);
         if (d == null) d = new Dressed(pieces(level, c.get()), day, Optional.empty(), false);
         boolean keep = !d.keep();
-        data.put(city, new Dressed(d.pieces(), day, Optional.of(t.get().id()), keep)); // its colour follows on the next pass
+        data.put(city, new Dressed(d.pieces(), day, Optional.of(t.get().id()), keep, ruins(p.server, city), d.shown())); // its colour follows on the next pass
         Notify.bar(p, Notify.Tone.NEWS, keep ? "civ.city_looks.keeps" : "civ.city_looks.takes", c.get().name());
         return true;
     }

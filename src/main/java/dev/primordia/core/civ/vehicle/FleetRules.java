@@ -17,15 +17,22 @@ public final class FleetRules {
         return (d.frame() != null ? d.frame().stats() : FrameStats.of(d.layout())).purpose();
     }
 
-    /** The vehicles a town may have, or the harvesters, which are counted apart. {@code held} is the cities it holds besides itself. */
-    public static int most(boolean harvester, int held) {
+    /**
+     * The vehicles a town may have, or the harvesters, which are counted apart. As in Spore each city makes room for some, its
+     * hall for more and each house for more again; ours gives less a house, and a most.
+     *
+     * @param held   the cities it holds besides itself
+     * @param houses the finished houses in all of them, its own too
+     */
+    public static int most(boolean harvester, int held, int houses) {
         FleetTuning t = FleetTuning.now();
-        return (harvester ? t.harvesters() : t.perCity()) * (1 + Math.max(0, held));
+        int cities = 1 + Math.max(0, held);
+        return harvester ? t.harvesters() * cities : Math.min(t.most(), (t.perCity() + t.perHall()) * cities + t.perHouse() * Math.max(0, houses));
     }
 
     /** Whether one more of this kind may be started with {@code have} of it built or being built. A town over its limit keeps what it has. */
-    public static boolean room(boolean harvester, int have, int held) {
-        return have < most(harvester, held);
+    public static boolean room(boolean harvester, int have, int held, int houses) {
+        return have < most(harvester, held, houses);
     }
 
     /** What a held city is best at, by its ways. A Hermit city is best at nothing. */
