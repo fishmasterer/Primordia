@@ -73,7 +73,7 @@ public final class VanillaGameplay {
     private record Lit(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, BlockPos pos) {}
 
     /** The one light block each glowing player has put down (memory only; each is taken up as they move on). */
-    private static final ServerScoped<Map<UUID, Lit>> LIT = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<UUID, Lit>> LIT = ServerScoped.of(HashMap::new); // memory-only: each light is taken up as its player moves, leaves or the server stops
 
     /** Whether this body wears a glowing part. */
     public static boolean glows(ServerPlayer p) {

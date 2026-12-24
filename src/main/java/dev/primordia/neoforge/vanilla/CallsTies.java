@@ -149,5 +149,5 @@ public final class CallsTies {
 
     /** What village trades paid each town today: {day, money} (memory only: a restart forgives a day's count). */
     private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, int[]>> TRADES =
-            dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new);
+            dev.primordia.neoforge.util.ServerScoped.of(java.util.HashMap::new); // memory-only: a restart forgives one day of the count
 }
