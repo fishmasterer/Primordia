@@ -383,11 +383,12 @@ public final class InfluenceGameTests {
                 new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                         net.minecraft.resources.ResourceLocation.parse(l.item())), l.count());
         chest.setItem(0, stack.apply(first));
+        int had = dev.primordia.neoforge.money.Money.fund(server, town.id());
         while (s.t < InfluenceRules.LEAD_TICKS + 5) Festivals.advance(server, s, 5);
         int left = 0;
         for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(stack.apply(first).getItem())) left += chest.getItem(i).getCount();
         helper.assertTrue(s.sold == 1 && left == 0, "The first buyer takes their order (" + first + ")");
-        int paid = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        int paid = dev.primordia.neoforge.money.Money.fund(server, town.id()) - had;
         helper.assertTrue(paid == dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(first.pay()) && chest.isEmpty(), "and pays the town's fund, with nothing left in the stall (" + paid + ")");
         helper.assertTrue(s.buyer != null && level.getEntity(s.buyer) != null, "The buyer stands at the stalls");
         while (s.t < InfluenceRules.LEAD_TICKS + InfluenceRules.BUYER_TICKS + 50) Festivals.advance(server, s, 5);
