@@ -31,6 +31,8 @@ public final class TeammateMarkers {
     public static volatile boolean enabled = true;
 
     static final int TEAL = 0xFF7FE3D4, GOLD = 0xFFE8C25A;
+    /** Players of an allied town who are no teammates. */
+    static final int ALLY = 0xFFC9B6F2;
     /** Nearer than this, the vanilla name tag is enough. */
     static final double NEAR = 12;
     /** Labels farther than this are drawn at this distance along the line to the teammate. */
@@ -52,7 +54,7 @@ public final class TeammateMarkers {
             if (dist < NEAR) continue;
             Vec3 draw = dist > FAR ? cam.add(at.subtract(cam).scale(FAR / dist)) : at;
             String name = (m.leader() ? "\u2605 " : "") + m.name();
-            label(mc, pose, camera, draw, Math.min(dist, FAR), name, m.leader() ? GOLD : TEAL, 0);
+            label(mc, pose, camera, draw, Math.min(dist, FAR), name, m.ally() ? ALLY : m.leader() ? GOLD : TEAL, 0);
             label(mc, pose, camera, draw, Math.min(dist, FAR), Tidepool.tr("team.marker_distance", (int) Math.round(dist)), 0xFFE6F4EF, 1);
         }
     }

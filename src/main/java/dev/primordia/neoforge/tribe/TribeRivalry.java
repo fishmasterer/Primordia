@@ -148,7 +148,7 @@ public final class TribeRivalry {
     }
 
     /** A player tribe {@code tribe} has met, for its Totem's Rivals tab: the other tribe, the meter between them, and how things stand. */
-    public record Met(Tribe tribe, int meter, boolean friends, String note) {}
+    public record Met(Tribe tribe, int meter, boolean friends, String note, java.util.List<String> acts) {}
 
     /** Every player tribe {@code tribe} has met, by name. */
     public static java.util.List<Met> metBy(MinecraftServer server, UUID tribe) {
@@ -160,7 +160,9 @@ public final class TribeRivalry {
             Challenge toUs = challenges.get().get(tribe), fromUs = challenges.get().get(o.id());
             String note = TribeRivalryRules.cardNote(r.meter(), friends, tribe.equals(offers.get().get(o.id())), o.id().equals(offers.get().get(tribe)),
                     toUs != null && toUs.from.equals(o.id()), fromUs != null && fromUs.from.equals(tribe));
-            out.add(new Met(o, r.meter(), friends, note));
+            boolean challenged = toUs != null && toUs.from.equals(o.id());
+            out.add(new Met(o, r.meter(), friends, note, TribeRivalryRules.cardActs(r.meter(), friends, o.id().equals(offers.get().get(tribe)),
+                    challenged, busy(tribe) || busy(o.id()))));
         }
         out.sort(java.util.Comparator.comparing(m -> m.tribe().name()));
         return out;
@@ -176,7 +178,7 @@ public final class TribeRivalry {
         if (mine.isEmpty() || other.isEmpty() || mine.get().id().equals(otherTribe)) return;
         if (!met(server, mine.get().id(), otherTribe)) {
             Relations.meet(server, side(mine.get().id()), side(otherTribe));
-            Notify.chat(p, Notify.Tone.NEWS, "tribe.rivalry.met", other.get().name(), other.get().name(), other.get().name());
+            Notify.chat(p, Notify.Tone.NEWS, "tribe.rivalry.met", other.get().name());
             Notify.chatAll(server, other.get().members().stream().map(m -> m.id()).toList(), Notify.Tone.NEWS, "tribe.rivalry.they_met", mine.get().name());
         } else {
             Relation r = Relations.get(server, side(mine.get().id()), side(otherTribe));
@@ -205,7 +207,7 @@ public final class TribeRivalry {
             return true;
         }
         offers.get().put(a, other);
-        Notify.chatAll(server, o.get().members().stream().map(m -> m.id()).toList(), Notify.Tone.NEWS, "tribe.rivalry.friend_offered", mine.get().name(), mine.get().name());
+        Notify.chatAll(server, o.get().members().stream().map(m -> m.id()).toList(), Notify.Tone.NEWS, "tribe.rivalry.friend_offered", mine.get().name());
         Notify.news(p, Notify.Tone.NOTE, "tribe.rivalry.friend_sent", o.get().name());
         return true;
     }
