@@ -16,3 +16,9 @@ Each of these adds a Minecraft way in beside what Primordia already has, and non
 | On a ship, double-tapping forward (Minecraft's sprint gesture) boosts beside the boost key; sneak already gets you out on the ground or inside in the air. Sprint stays as sink | `HelmClient` |
 
 Game tests: `VanillaTieGameTests`.
+
+## Other mods
+
+| Tie | Where |
+| --- | --- |
+| Jade (optional, compile-only from Modrinth's Maven): looking at a Nest shows its owner, level, residents and food; a Totem its tribe, chief and kin; a Town Hall its town, leader, level and citizens. Each can be turned off in Jade's plugin settings | `compat/jade/PrimordiaJade` |
