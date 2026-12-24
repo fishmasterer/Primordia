@@ -3116,6 +3116,20 @@ public final class TownGameTests {
                     && dev.primordia.neoforge.civ.Diplomacy.allies(server, a.id()).stream().anyMatch(t -> t.id().equals(b.id())), "Allied");
             helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "An ally can't be named rival");
 
+            // Allies are welcome through the town's doors; its chests stay shut unless the leader opens them (audit problem 7).
+            var dim = helper.getLevel().dimension();
+            BlockPos land = new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+            helper.assertTrue(Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.USE)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "An ally uses doors, not chests");
+            helper.assertFalse(dev.primordia.neoforge.tribe.Tribes.friendly(server, q.getUUID(), new Claimant(Claimant.SETTLEMENT, a.id())),
+                    "And doesn't live there: the Hall, the Totem and the stores are the town's own");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setAllyChests(p, true)
+                    && Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "The leader may open the chests to allies");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setAllyChests(p, false)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS), "And shut them again");
+
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN), "Open asked");
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL, "Not yet");
             for (int i = 0; i < dev.primordia.core.civ.TownDiplomacy.MODE_DELAY_DAYS; i++) TownSavedData.get(server).tickOnlineDay(a.id());
@@ -3183,6 +3197,18 @@ public final class TownGameTests {
                     && dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, q.getUUID()).filter(t -> t.id().equals(b.id())).isPresent(), "And townOf agrees");
             helper.assertFalse(dev.primordia.neoforge.civ.Roles.may(server, b, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD)
                     || dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD), "One leader has no rank in the other's town");
+
+            // The team menu says where each member lives, and what leaving would cost them (audit problem 4).
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.home(server, p.getUUID()).equals("leads Oakmere")
+                    && dev.primordia.neoforge.team.Teams.home(server, q.getUUID()).equals("leads Matesby")
+                    && dev.primordia.neoforge.team.Teams.home(server, r.getUUID()).equals("lives in Oakmere"), "Where each lives: "
+                    + dev.primordia.neoforge.team.Teams.home(server, r.getUUID()));
+            var rLoses = dev.primordia.neoforge.team.Teams.loses(server, r.getUUID());
+            var qLoses = dev.primordia.neoforge.team.Teams.loses(server, q.getUUID());
+            helper.assertTrue(rLoses.size() == 2 && rLoses.get(1).startsWith("A home in Oakmere"), "A follower is warned they lose their town: " + rLoses);
+            helper.assertTrue(qLoses.size() == 2 && qLoses.get(1).startsWith("Matesby's alliance with Oakmere"), "A leader is warned of the alliance: " + qLoses);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.info(r).members().stream().allMatch(m -> !m.loses().isEmpty() && m.state().contains("Oakmere") != m.state().contains("Matesby")),
+                    "And the menu carries both");
 
             // Towns at war can't end up on one team.
             dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), c.id());

@@ -26,10 +26,24 @@ public final class PlayerProperty {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(PlayerProperty::breakBlock);
         NeoForge.EVENT_BUS.addListener(PlayerProperty::incomingDamage);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStartedEvent e) -> {
+            String line = mismatch(e.getServer());
+            if (line != null) org.slf4j.LoggerFactory.getLogger("Primordia").warn(line);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p) || !p.hasPermissions(2)) return;
+            String line = mismatch(p.server);
+            if (line != null) p.sendSystemMessage(net.minecraft.network.chat.Component.literal(line).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        });
     }
 
     static boolean pvp() {
-        return PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP);
+        return PrimordiaConfig.creaturePvp();
+    }
+
+    /** At start-up, and to each operator who joins: fighting was asked for, but the server's own PvP is off. */
+    private static String mismatch(net.minecraft.server.MinecraftServer server) {
+        return dev.primordia.core.team.Hostility.mismatch(PrimordiaConfig.creaturePvp(), PrimordiaConfig.townWar(), server.isPvpAllowed());
     }
 
     /** Whether {@code p} may harm what {@code owner} owns. */

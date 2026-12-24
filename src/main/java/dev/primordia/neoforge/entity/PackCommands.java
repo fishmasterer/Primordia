@@ -36,7 +36,7 @@ public final class PackCommands {
 
     /** The pack attacks {@code target}. Returns how many took the order (0: no pack, or it won't turn on a friend). */
     public static int attack(ServerPlayer sp, LivingEntity target) {
-        if (target instanceof Player && !dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP)) return 0;
+        if (target instanceof Player && !dev.primordia.neoforge.PrimordiaConfig.creaturePvp()) return 0;
         int n = 0;
         for (CreatureEntity c : members(sp)) {
             if (c == target || Ownership.allied(c, target) || !c.canAttack(target)) continue;

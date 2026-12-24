@@ -1992,6 +1992,17 @@ public final class CoreTests {
         bad.restore(UUID.randomUUID(), List.of(a, c, d));
         check("a player is never on two teams", bad.allied(a, b) && bad.allied(c, d) && !bad.allied(a, c));
         teamLeaders();
+        check("hostility: co-op turns both switches off, rivals the packs on, war both",
+                !dev.primordia.core.team.Hostility.CO_OP.creaturePvp && !dev.primordia.core.team.Hostility.CO_OP.townWar
+                        && dev.primordia.core.team.Hostility.RIVALS.creaturePvp && !dev.primordia.core.team.Hostility.RIVALS.townWar
+                        && dev.primordia.core.team.Hostility.WAR.creaturePvp && dev.primordia.core.team.Hostility.WAR.townWar);
+        check("hostility: an old switch still turns its part on", dev.primordia.core.team.Hostility.CO_OP.townWar(true)
+                && dev.primordia.core.team.Hostility.CO_OP.creaturePvp(true) && !dev.primordia.core.team.Hostility.CO_OP.townWar(false)
+                && dev.primordia.core.team.Hostility.WAR.townWar(false));
+        check("hostility: a line only when fighting was asked for and the server's PvP is off",
+                dev.primordia.core.team.Hostility.mismatch(false, false, false) == null && dev.primordia.core.team.Hostility.mismatch(true, true, true) == null
+                        && dev.primordia.core.team.Hostility.mismatch(true, false, false).contains("pvp is false")
+                        && dev.primordia.core.team.Hostility.mismatch(true, true, false).contains("town wars"));
     }
 
     /** Team names, the leader, passing the lead and removing members. */

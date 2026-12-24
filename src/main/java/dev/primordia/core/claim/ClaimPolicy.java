@@ -5,11 +5,19 @@ import java.util.Set;
 
 /**
  * What allies and outsiders may do on one owner's land. Members may always do everything; hostile sides may do
- * nothing. The default lets allies use doors and buttons and open containers, and outsiders nothing.
+ * nothing. The default lets allies use doors and buttons, and outsiders nothing.
  */
 public record ClaimPolicy(Set<ClaimAction> allies, Set<ClaimAction> outsiders) {
-    public static final ClaimPolicy DEFAULT = new ClaimPolicy(
-            EnumSet.of(ClaimAction.USE, ClaimAction.OPEN_CONTAINERS), EnumSet.noneOf(ClaimAction.class));
+    /**
+     * Allies use doors and the like, and nothing else: an alliance with a stranger doesn't hand over the chests
+     * (multiplayer audit, problem 7). An owner who wants that opens them ({@link #alliesOpenContainers}).
+     */
+    public static final ClaimPolicy DEFAULT = new ClaimPolicy(EnumSet.of(ClaimAction.USE), EnumSet.noneOf(ClaimAction.class));
+
+    /** This policy with chests and other containers open to allies, or shut to them. */
+    public ClaimPolicy alliesOpenContainers(boolean open) {
+        return with(Relation.ALLY, ClaimAction.OPEN_CONTAINERS, open);
+    }
 
     public ClaimPolicy {
         allies = allies.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(allies));

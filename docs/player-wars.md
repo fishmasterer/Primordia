@@ -1,6 +1,6 @@
 # Wars between player towns
 
-Off by default. The server setting `townWar` (in the mod's config) turns them on. Players can only hurt each other if the
+Off by default. The server setting `hostility = "WAR"` (in the mod's config) turns them on; the older `townWar = true` still does too. Players can only hurt each other if the
 server also allows PvP; without it a siege is still won by who stands in the square. Rules: `core/civ/TownDiplomacy`,
 `core/civ/war/PlayerSiegeRules`. Game side: `neoforge/civ/war/TownWars`, `PlayerSieges`, `Sieges`.
 

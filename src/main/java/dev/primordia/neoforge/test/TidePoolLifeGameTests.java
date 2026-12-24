@@ -121,7 +121,7 @@ public final class TidePoolLifeGameTests {
 
     @GameTest(template = "floor", batch = "tide_pool_life")
     public static void powersLeaveOtherSpawnlingsAloneWithoutPvp(GameTestHelper helper) {
-        helper.assertFalse(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP.get(), "Creature fighting is off by default");
+        helper.assertFalse(dev.primordia.neoforge.PrimordiaConfig.creaturePvp(), "Creature fighting is off by default");
         pool(helper, 5);
         ServerPlayer a = spawnling(helper, 1, new Vec3(3.5, 1.2, 3.5));
         ServerPlayer b = spawnling(helper, 4, new Vec3(4.1, 1.2, 3.5));

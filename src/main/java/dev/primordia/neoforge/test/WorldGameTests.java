@@ -158,7 +158,11 @@ public final class WorldGameTests {
         helper.assertTrue(Claims.relation(server, enemy, land) == Relation.HOSTILE, "War makes them hostile");
         helper.assertFalse(Claims.may(server, enemy, c, ClaimAction.USE), "Enemies are shut out");
         helper.assertTrue(Claims.relation(server, friend, land) == Relation.ALLY, "Alliance makes an ally: " + allied);
-        helper.assertTrue(Claims.may(server, friend, c, ClaimAction.OPEN_CONTAINERS), "Allies may open containers");
+        helper.assertTrue(Claims.may(server, friend, c, ClaimAction.USE) && !Claims.may(server, friend, c, ClaimAction.OPEN_CONTAINERS)
+                && !Claims.may(server, friend, c, ClaimAction.BREAK), "Allies use doors, not chests");
+        Claims.setPolicy(server, land, Claims.map(server).policy(land).alliesOpenContainers(true));
+        helper.assertTrue(Claims.may(server, friend, c, ClaimAction.OPEN_CONTAINERS) && !Claims.may(server, friend, c, ClaimAction.BREAK),
+                "Unless the owner opens them");
         Claims.releaseAll(server, land);
         helper.succeed();
     }

@@ -895,7 +895,7 @@ public final class ShipTools {
     }
 
     static boolean pvp(MinecraftServer server) {
-        return forTestsPvp != null ? forTestsPvp : PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && server.isPvpAllowed();
+        return forTestsPvp != null ? forTestsPvp : PrimordiaConfig.creaturePvp() && server.isPvpAllowed();
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------

@@ -711,7 +711,7 @@ public class MicroSwimmer extends CreatureEntity {
             if (!hitThisFlight.add(e.getId())) continue;
             boolean swimmer = e instanceof MicroSwimmer m && !m.isMate() && m.kind() != Kind.PEBBLESHELL;
             boolean player = e instanceof ServerPlayer o && TidePool.isSpawnling(o) && kicker != null
-                    && dev.primordia.core.tidepool.TidePoolLife.touchesPlayers(dev.primordia.neoforge.PrimordiaConfig.CREATURE_PVP.get()) && !dev.primordia.neoforge.team.Teams.allied(kicker, o);
+                    && dev.primordia.core.tidepool.TidePoolLife.touchesPlayers(dev.primordia.neoforge.PrimordiaConfig.creaturePvp()) && !dev.primordia.neoforge.team.Teams.allied(kicker, o);
             if (!swimmer && !player) continue;
             WaterPowers.hitAs(kicker, e, dev.primordia.core.tidepool.TidePoolLife.PEBBLE_DAMAGE);
         }
