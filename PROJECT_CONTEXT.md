@@ -232,6 +232,11 @@ and tribes whose leaders share a team stand allied for as long as they do (`neof
 it over the ledger, nothing is saved), can't name each other rival or go to war, and players whose towns are at war can't
 team up. Ask `RivalCities.members` for who lives in a town, never the roster, and `Teams.membersWith(server, player)` for a
 team's players, which also works on a server that follows scoreboard teams.
+Only a team's leader brings in a new player (`TeamRoster.Result.NOT_LEADER`, `ASK_LEADER`), and whoever joins is a guest
+for their first day online (`Teams.isGuest`, 24,000 ticks counted while they are on, saved with the team as `Guest`): a
+teammate in everything, but on a teammate's tribe and town land they only use doors (`Claims.guestDecision`), hold no rank
+in the town (`Roles.may`) and take nothing from the Totem's stores. The leader's Trust button on the team menu ends it early.
+Anything new that hands out a team's goods asks `Teams.isGuest` first.
 
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and
 synced only to that player. Part definitions are synced to all clients on login and /reload. Saves are checked

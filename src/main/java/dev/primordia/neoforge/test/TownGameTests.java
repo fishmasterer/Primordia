@@ -3051,6 +3051,7 @@ public final class TownGameTests {
         for (ServerPlayer x : List.of(b, c)) {
             dev.primordia.neoforge.team.Teams.offer(p, x);
             dev.primordia.neoforge.team.Teams.offer(x, p);
+            dev.primordia.neoforge.team.Teams.trust(p, x.getUUID()); // past their guest time: this is about ranks
         }
         var BUILD = dev.primordia.core.civ.TownRoles.Act.BUILD;
         var LEAD = dev.primordia.core.civ.TownRoles.Act.LEAD;
@@ -3204,6 +3205,64 @@ public final class TownGameTests {
             }
             TownSavedData.get(server).remove(b.id());
             TownSavedData.get(server).remove(c.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    /** Audit problem 6: only the leader brings in a new player, who is a guest on the team's land for a day online. */
+    @GameTest(template = "floor", batch = "team_guests", timeoutTicks = 100)
+    public static void aNewcomerIsAGuestOnTheTeamsLandForADay(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        ServerPlayer q = TestPlayers.mock(helper), r = TestPlayers.mock(helper);
+        var dim = helper.getLevel().dimension();
+        BlockPos land = new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+        try {
+            dev.primordia.neoforge.team.Teams.offer(p, q);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(q, p) == dev.primordia.core.team.TeamRoster.Result.JOINED, "A handshake with the leader");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()) && !dev.primordia.neoforge.team.Teams.isGuest(server, p.getUUID()),
+                    "The newcomer starts as a guest, the leader doesn't");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(p, q)
+                    && dev.primordia.neoforge.civ.rival.RivalCities.members(server, a).contains(q.getUUID()), "A teammate and a citizen all the same");
+            helper.assertTrue(Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.USE), "Doors open to a guest");
+            for (var act : List.of(dev.primordia.core.claim.ClaimAction.BREAK, dev.primordia.core.claim.ClaimAction.PLACE, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS))
+                helper.assertFalse(Claims.may(q, dim, land, act), "Not for a guest: " + act);
+            helper.assertTrue(Claims.may(p, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "The leader's own land is theirs");
+            helper.assertFalse(dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.FUND), "A guest holds no rank in the town");
+
+            // Only the leader brings in a new player.
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(q, r) == dev.primordia.core.team.TeamRoster.Result.NOT_LEADER
+                    && dev.primordia.neoforge.team.Teams.offer(r, q) == dev.primordia.core.team.TeamRoster.Result.ASK_LEADER
+                    && !dev.primordia.neoforge.team.Teams.allied(q, r), "A member's handshake brings nobody in");
+
+            // The guest's own online time runs out, a step at a time.
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), 2 * 1200);
+            dev.primordia.neoforge.team.Teams.guestTime(q);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()), "Still a guest with time left");
+            dev.primordia.neoforge.team.Teams.guestTime(q);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()), "A full member after a day online");
+            helper.assertTrue(Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK)
+                    && Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS)
+                    && dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.FUND), "Then the land and the town open up");
+
+            // Or the leader ends the wait.
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), dev.primordia.neoforge.team.Teams.GUEST_TICKS);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.trust(q, q.getUUID()), "A guest can't end their own wait");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.trust(p, q.getUUID()) && !dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()),
+                    "The leader's word ends it");
+
+            // Leaving forgets it.
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), dev.primordia.neoforge.team.Teams.GUEST_TICKS);
+            dev.primordia.neoforge.team.Teams.leave(q);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()), "No guest time without a team");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(q);
+            dev.primordia.neoforge.team.Teams.leave(p);
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), 0);
             cleanUp(helper, tribe);
         }
         helper.succeed();

@@ -144,7 +144,8 @@ public class TeamScreen extends Screen {
             int[][] b = miniButtons(x, y, w);
             if (inside(mx, my, b[0])) {
                 Tidepool.click();
-                PacketDistributor.sendToServer(TeamActionPayload.promote(m.id()));
+                // A guest's first button ends their guest time; the lead can be passed once they are a full member.
+                PacketDistributor.sendToServer(m.guest() ? TeamActionPayload.trust(m.id()) : TeamActionPayload.promote(m.id()));
                 return true;
             }
             if (inside(mx, my, b[1])) {
@@ -263,7 +264,7 @@ public class TeamScreen extends Screen {
             return;
         }
         int[][] b = miniButtons(x, y, w);
-        mini(g, b[0], Tidepool.tr("team.make_leader"), mouseX, mouseY, false);
+        mini(g, b[0], Tidepool.tr(m.guest() ? "team.trust" : "team.make_leader"), mouseX, mouseY, false);
         boolean armed = m.id().equals(armedKick);
         mini(g, b[1], Tidepool.tr(armed ? "team.remove_sure" : "team.remove"), mouseX, mouseY, armed);
     }

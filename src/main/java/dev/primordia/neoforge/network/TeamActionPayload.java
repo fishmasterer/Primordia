@@ -15,10 +15,11 @@ import java.util.UUID;
 
 /**
  * Client → server from the team menu: ask for the current team, leave it, or (leader only) rename the team, pass
- * the lead to {@code target} or remove {@code target}. The server checks who leads; the client only hides buttons.
+ * the lead to {@code target}, remove {@code target} or end {@code target}'s guest time. The server checks who leads;
+ * the client only hides buttons.
  */
 public record TeamActionPayload(Action action, String text, UUID target) implements CustomPacketPayload {
-    public enum Action { REFRESH, LEAVE, RENAME, PROMOTE, KICK }
+    public enum Action { REFRESH, LEAVE, RENAME, PROMOTE, KICK, TRUST }
 
     public static final Type<TeamActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "team_action"));
     private static final UUID NOBODY = new UUID(0, 0);
@@ -38,6 +39,8 @@ public record TeamActionPayload(Action action, String text, UUID target) impleme
 
     public static TeamActionPayload kick(UUID who) { return new TeamActionPayload(Action.KICK, "", who); }
 
+    public static TeamActionPayload trust(UUID who) { return new TeamActionPayload(Action.TRUST, "", who); }
+
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
@@ -50,6 +53,7 @@ public record TeamActionPayload(Action action, String text, UUID target) impleme
                 case RENAME -> Teams.rename(p, msg.text());
                 case PROMOTE -> Teams.promote(p, msg.target());
                 case KICK -> Teams.kick(p, msg.target());
+                case TRUST -> Teams.trust(p, msg.target());
             }
         });
     }

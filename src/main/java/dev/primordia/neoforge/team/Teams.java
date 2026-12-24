@@ -53,6 +53,7 @@ public final class Teams {
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post e) -> {
             if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 10 == 7) sendMates(p);
         });
+        dev.primordia.neoforge.clock.WorldClock.everyPlayer(GUEST_STEP, Teams::guestTime);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerRespawnEvent e) -> lastMates.get().remove(e.getEntity().getUUID()));
@@ -169,6 +170,63 @@ public final class Teams {
         return p.server.getPlayerList().getPlayers().stream().filter(o -> o != p && allied(p.server, p.getUUID(), o.getUUID())).toList();
     }
 
+    // ---- guests ------------------------------------------------------------------------------------------
+
+    /** How long a newcomer is a guest: one day of their own time online. */
+    public static final int GUEST_TICKS = 24000;
+    /** How often a guest's time is counted down, in ticks. */
+    static final int GUEST_STEP = 1200;
+
+    /**
+     * Whether the player joined their team less than a day of their own online time ago. A guest is a teammate in
+     * everything (revive, Nests, pack defence, the town's stages) but on a teammate's tribe and town land they only use
+     * doors and the like: no breaking, placing or opening chests, and no rank in the town
+     * ({@code Claims.may}, {@code Roles.may}). One handshake no longer hands a stranger the town.
+     */
+    public static boolean isGuest(MinecraftServer server, UUID player) {
+        return !scoreboardMode() && data(server).guests.getOrDefault(player, 0) > 0;
+    }
+
+    /** The leader's word ends a newcomer's guest time early. Returns whether anything changed. */
+    public static boolean trust(ServerPlayer leader, UUID target) {
+        var d = data(leader.server);
+        if (scoreboardMode() || target == null || !d.roster.isLeader(leader.getUUID()) || !d.roster.allied(leader.getUUID(), target)
+                || d.guests.remove(target) == null) return false;
+        d.setDirty();
+        fullMember(leader.server, target);
+        return true;
+    }
+
+    /** Counts {@link #GUEST_STEP} ticks off a guest's online time, and tells the team when it is over. Public for tests. */
+    public static void guestTime(ServerPlayer p) {
+        var d = data(p.server);
+        Integer left = d.guests.get(p.getUUID());
+        if (left == null) return;
+        d.setDirty();
+        if (left > GUEST_STEP && d.roster.teamOf(p.getUUID()).isPresent()) { d.guests.put(p.getUUID(), left - GUEST_STEP); return; }
+        d.guests.remove(p.getUUID());
+        if (d.roster.teamOf(p.getUUID()).isPresent()) fullMember(p.server, p.getUUID());
+    }
+
+    private static void fullMember(MinecraftServer server, UUID who) {
+        var d = data(server);
+        String name = d.names.getOrDefault(who, "?");
+        for (UUID id : d.roster.membersWith(who)) {
+            ServerPlayer o = server.getPlayerList().getPlayer(id);
+            if (o == null) continue;
+            if (id.equals(who)) Notify.chat(o, Notify.Tone.NEWS, "team.teams.guest_over_you");
+            else Notify.chat(o, Notify.Tone.NOTE, "team.teams.guest_over", name);
+            sendInfo(o);
+        }
+    }
+
+    /** For tests: sets how much guest time a teammate has left (0 ends it). */
+    public static void forTestsGuestTime(MinecraftServer server, UUID player, int ticks) {
+        var d = data(server);
+        if (ticks > 0) d.guests.put(player, ticks); else d.guests.remove(player);
+        d.setDirty();
+    }
+
     // ---- forming and leaving -----------------------------------------------------------------------------
 
     /** Last handshake tick per player, so holding the button doesn't repeat the offer every few ticks. */
@@ -221,6 +279,11 @@ public final class Teams {
                     Relations.joinTeam(from.server, team, to.getUUID());
                 });
                 String newcomer = fromHadTeam ? toName : fromName;
+                // Whoever didn't lead the handshake starts as a guest on the team's tribe and town land.
+                ServerPlayer guest = fromHadTeam ? to : from;
+                d.guests.put(guest.getUUID(), GUEST_TICKS);
+                Notify.chat(guest, Notify.Tone.NOTE, "team.teams.guest_you", GUEST_TICKS / 1200);
+                Notify.chat(guest == from ? to : from, Notify.Tone.NOTE, "team.teams.guest", guest.getName().getString(), GUEST_TICKS / 1200);
                 for (ServerPlayer o : onlineTeammates(from)) {
                     if (o != to) Notify.chat(o, Notify.Tone.NEWS, "team.teams.joined_team", newcomer);
                 }
@@ -234,6 +297,10 @@ public final class Teams {
             case ALREADY_TEAMMATES -> from.displayClientMessage(Notify.text("team.teams.already_on_team", toName), true);
             case BOTH_IN_TEAMS -> from.displayClientMessage(Notify.text("team.teams.re_both_on_other"), true);
             case TEAM_FULL -> from.displayClientMessage(Notify.text("team.teams.that_team_full_players", maxSize()), true);
+            case NOT_LEADER -> Notify.bar(from, Notify.Tone.NOTE, "team.teams.only_leader_invites",
+                    d.roster.leaderOf(from.getUUID()).map(l -> d.names.getOrDefault(l, "?")).orElse("?"));
+            case ASK_LEADER -> Notify.bar(from, Notify.Tone.NOTE, "team.teams.ask_their_leader", toName,
+                    d.roster.leaderOf(to.getUUID()).map(l -> d.names.getOrDefault(l, "?")).orElse("?"));
             case SELF, AT_WAR -> { }
         }
         return result;
@@ -282,7 +349,7 @@ public final class Teams {
     public static void promote(ServerPlayer leader, UUID target) {
         if (scoreboardMode() || target == null) return;
         var d = data(leader.server);
-        if (!d.roster.promote(leader.getUUID(), target)) { sendInfo(leader); return; }
+        if (d.guests.getOrDefault(target, 0) > 0 || !d.roster.promote(leader.getUUID(), target)) { sendInfo(leader); return; } // a guest doesn't lead
         d.setDirty();
         String name = d.names.getOrDefault(target, "?");
         for (UUID id : d.roster.membersWith(leader.getUUID())) {
@@ -311,6 +378,8 @@ public final class Teams {
     /** After someone leaves or is removed: drops them from relations and tells those left behind. */
     private static void departed(MinecraftServer server, @Nullable UUID team, UUID who, java.util.Set<UUID> rest, String key) {
         var d = data(server);
+        d.guests.remove(who);
+        if (team != null && !d.roster.teams().containsKey(team)) rest.forEach(d.guests::remove);
         if (team != null) {
             Relations.leaveTeam(server, team, who);
             // A team that's gone takes its relations and loyalty bars with it.
@@ -365,8 +434,10 @@ public final class Teams {
             if (o != null) remember(o);
             String state = o == null ? "Away" : Forms.isDowned(o) ? "Down!" : o.level() != p.level() ? "In " + dimensionName(o)
                     : o == p ? "You" : (int) o.distanceTo(p) + " blocks " + compass(p, o);
+            int guest = scoreboardMode() ? 0 : d.guests.getOrDefault(id, 0);
+            if (guest > 0) state += " · Guest for " + Math.max(1, guest / 1200) + " min";
             members.add(new TeamInfoPayload.Member(id, d.names.getOrDefault(id, "?"), d.levels.getOrDefault(id, 1), state,
-                    o != null && Forms.isDowned(o), id.equals(p.getUUID()), id.equals(leader)));
+                    o != null && Forms.isDowned(o), id.equals(p.getUUID()), id.equals(leader), guest > 0));
         }
         return new TeamInfoPayload(name, members, maxSize(), scoreboardMode(), p.getUUID().equals(leader));
     }

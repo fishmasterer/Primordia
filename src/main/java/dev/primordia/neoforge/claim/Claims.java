@@ -180,8 +180,20 @@ public final class Claims {
         if (bypass.get().contains(player) || !enabled(server)) return true;
         ClaimMap map = map(server);
         if (map.ownerAt(where).isEmpty()) return true;
-        ClaimRules.Decision d = ClaimRules.check(map, where, player, action, (p, o) -> buildRelation(server, p, o));
+        ClaimRules.Decision d = guestDecision(server, player, action,
+                ClaimRules.check(map, where, player, action, (p, o) -> buildRelation(server, p, o)));
         return NeoForge.EVENT_BUS.post(new ClaimEvent.Check(server, where, player, action, d)).isAllowed();
+    }
+
+    /**
+     * A newcomer in their guest time ({@link Teams#isGuest}) on a tribe's or town's land that only their team opens to
+     * them: doors and the like, and nothing else. Land they lead, and anything a policy or an alliance would give
+     * them without the team, is left as it is.
+     */
+    static ClaimRules.Decision guestDecision(MinecraftServer server, UUID player, ClaimAction action, ClaimRules.Decision d) {
+        if (d.relation() != Relation.MEMBER || d.owner().isEmpty() || !Claimant.SETTLEMENT.equals(d.owner().get().kind())
+                || !Teams.isGuest(server, player) || relation(server, player, d.owner().get()) == Relation.MEMBER) return d;
+        return new ClaimRules.Decision(action == ClaimAction.USE, d.owner(), Relation.ALLY);
     }
 
     /**
@@ -296,7 +308,13 @@ public final class Claims {
 
     private static boolean denied(ServerPlayer p, ResourceKey<Level> dim, BlockPos pos, ClaimAction action) {
         if (may(p, dim, pos, action)) return false;
-        String who = ownerAt(p.server, dim, pos).map(o -> describe(p.server, o)).orElse("someone");
+        Optional<Claimant> owner = ownerAt(p.server, dim, pos);
+        // A guest on their team's land reads why, not that it belongs to someone else.
+        if (owner.isPresent() && Teams.isGuest(p.server, p.getUUID()) && buildRelation(p.server, p.getUUID(), owner.get()) == Relation.MEMBER) {
+            Notify.bar(p, Notify.Tone.NOTE, "team.teams.guest_no");
+            return true;
+        }
+        String who = owner.map(o -> describe(p.server, o)).orElse("someone");
         Notify.bar(p, Notify.Tone.DANGER, "claim.claims.this_land_belongs", who);
         return true;
     }

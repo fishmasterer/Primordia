@@ -15,7 +15,8 @@ import java.util.UUID;
  * another player (an invite: sneak and right-click them with an empty hand), who answers with one back within {@link #INVITE_TICKS}.
  * A team needs at least two members: one left alone is dissolved. Invites are not saved, teams are.
  * <p>Each team has a name and a leader. The leader is whoever first offered the handshake; they can rename the team,
- * pass the lead to someone else and remove members. When the leader leaves, the longest-standing member leads.
+ * pass the lead to someone else and remove members, and only they bring in a new player: a handshake between a
+ * member and a player without a team does nothing ({@link Result#NOT_LEADER}, {@link Result#ASK_LEADER}). When the leader leaves, the longest-standing member leads.
  */
 public final class TeamRoster {
     /** How long an invite waits for an answer (60 seconds). */
@@ -37,6 +38,10 @@ public final class TeamRoster {
         TEAM_FULL,
         /** You can't invite yourself. */
         SELF,
+        /** You are on a team you don't lead: only its leader brings in a new player. */
+        NOT_LEADER,
+        /** They are on a team they don't lead: shake hands with its leader to join. */
+        ASK_LEADER,
         /** Towns the two of you (or your teammates) lead are at war: make peace first. Decided outside the roster. */
         AT_WAR
     }
@@ -55,6 +60,8 @@ public final class TeamRoster {
         if (allied(from, to)) return Result.ALREADY_TEAMMATES;
         UUID a = teamOf.get(from), b = teamOf.get(to);
         if (a != null && b != null) return Result.BOTH_IN_TEAMS;
+        if (a != null && !from.equals(leaders.get(a))) return Result.NOT_LEADER;
+        if (b != null && !to.equals(leaders.get(b))) return Result.ASK_LEADER;
         UUID existing = a != null ? a : b;
         if (existing != null && teams.get(existing).size() >= maxSize) return Result.TEAM_FULL;
         if (maxSize < 2) return Result.TEAM_FULL;

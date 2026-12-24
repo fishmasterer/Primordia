@@ -703,6 +703,11 @@ public final class Tribes {
      */
     public static void takeOut(ServerPlayer p, TotemBlockEntity t) {
         if (t.tribe().isEmpty() || !TotemBlock.mayLive(p, t)) return;
+        // A newcomer's guest time: they may add to a teammate's stores, not take from them.
+        if (dev.primordia.neoforge.team.Teams.isGuest(p.server, p.getUUID()) && ledBy(p).filter(own -> own.id().equals(t.tribe().get())).isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "team.teams.guest_no");
+            return;
+        }
         for (int i = 0; i < TotemBlockEntity.SIZE; i++) {
             net.minecraft.world.item.ItemStack s = t.getItem(i);
             if (s.isEmpty() || s.get(net.minecraft.core.component.DataComponents.FOOD) == null) continue;

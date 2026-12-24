@@ -19,13 +19,20 @@ public record TeamInfoPayload(String name, List<Member> members, int maxSize, bo
     public static final Type<TeamInfoPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "team_info"));
     public static final TeamInfoPayload NONE = new TeamInfoPayload("", List.of(), 8, false, false);
 
-    /** One row: who, evolution level, a short state ("Down!", "12 blocks NE", "Away"), whether downed, whether it is you, whether they lead. */
-    public record Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader) {
+    /**
+     * One row: who, evolution level, a short state ("Down!", "12 blocks NE", "Away"), whether downed, whether it is you,
+     * whether they lead, and whether they are still a guest on the team's land.
+     */
+    public record Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader, boolean guest) {
+        public Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader) {
+            this(id, name, level, state, downed, self, leader, false);
+        }
+
         public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
             @Override
             public Member decode(ByteBuf b) {
                 return new Member(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                        ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(), b.readBoolean(), b.readBoolean());
+                        ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean());
             }
 
             @Override
@@ -37,6 +44,7 @@ public record TeamInfoPayload(String name, List<Member> members, int maxSize, bo
                 b.writeBoolean(m.downed);
                 b.writeBoolean(m.self);
                 b.writeBoolean(m.leader);
+                b.writeBoolean(m.guest);
             }
         };
     }
