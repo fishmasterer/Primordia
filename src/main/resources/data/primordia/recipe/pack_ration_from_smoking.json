@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "primordia:ration_mash"
+  },
+  "result": {
+    "id": "primordia:pack_ration"
+  },
+  "experience": 0.1,
+  "cookingtime": 100
+}

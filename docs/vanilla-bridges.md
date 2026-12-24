@@ -40,3 +40,16 @@ Game tests: `CardDisplayGameTests`. The drawing is client-only and is checked in
 | The Seam Pick (iron ingot, stick and any mineral) tapped on stone names the nearest mineral seam within 32 blocks and its way, and marks it on a map held in the other hand | Immersive Engineering (core sample drill) | `vanilla/SeamPickItem` | 32 blocks, 30 seconds between taps, 64 taps before it breaks. It reads only the world you stand on. Seams are still mined by hand |
 
 Game tests: `VanillaBridgeGameTests`. Pure rules: `vanillaBridgeTests`.
+
+## The paleontologist and pack rations
+
+- **Fossil Bench** (bone block, brush, two planks; axe). It is the work site of a new villager, the
+  **Paleontologist**. Trades, all in emeralds: buys 22 bones (novice) and 8 bone blocks (journeyman); sells 2 blank
+  Species Cards (novice), a brush (apprentice), the Seam Pick (expert) and one **Lair Rumour** (master, 20 emeralds).
+  Nothing sold carries DNA, samples, parts or levels, so the fossil and sample loops stay the only source of those.
+- **Lair Rumour**: read it and it becomes the same apex lair map a fossil gives, through `Goals.giveLairMap`, under
+  the same gate (`StageGoals.LAIR_MAP_LEVEL`, no lair known, apex not dealt with). Too early, it stays in hand.
+- **Pack rations** (shapeless raw meat or fish + bone meal + a crop makes 2 Ration Mash; smoke or campfire-cook a
+  mash into a Pack Ration). Used on your own hurt tame creature that isn't downed or knocked out, it heals 4 hearts,
+  with a 1 second cooldown. No buff, no growth, no bond, no DNA. A buff waits for a playthrough.
+- Code: `vanilla/Paleontology.java`, `vanilla/PackRations.java`. Tests: `VillageBridgeGameTests`.
