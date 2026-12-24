@@ -15,7 +15,8 @@ import java.util.List;
 /**
  * The Atlas: a map of the town's world, north up, the Town Hall in the middle, scaled to the farthest rival. It shows
  * everything and orders nothing. Rumoured cities are rings with a name; met ones a size mark and two bars; click one
- * for its card, where every number has its reason beside it.
+ * for its card, where every number has its reason beside it. Tribes are tents in their own colours, edged by whose
+ * they are or, for a rival camp, its mood.
  */
 public class AtlasScreen extends Screen {
     private static final Theme T = Theme.CIV;
@@ -133,6 +134,13 @@ public class AtlasScreen extends Screen {
             for (int d = 1; d <= 3; d++) g.fill(x - (3 - d), y + d, x + (3 - d) + 1, y + d + 1, c);
             if (Math.abs(mouseX - x) <= 4 && Math.abs(mouseY - y) <= 4) spring = i;
         }
+        int tribe = -1;
+        for (int i = 0; i < atlas.tribes().size(); i++) {
+            var t = atlas.tribes().get(i);
+            int x = sx(m, t.x()), y = sy(m, t.z());
+            tent(g, x, y, 0xFF000000 | t.colour(), tribeEdge(t.kind()));
+            if (Math.abs(mouseX - x) <= 4 && mouseY >= y - 5 && mouseY <= y + 2) tribe = i;
+        }
         for (var t : atlas.towns()) {
             int c = switch (t.stance()) { case "war" -> WAR; case "allied" -> ALLIED; default -> NEUTRAL; };
             int x = sx(m, t.x()), y = sy(m, t.z());
@@ -176,7 +184,13 @@ public class AtlasScreen extends Screen {
 
         renderSide(g, s);
         write.render(g, mouseX, mouseY, partialTick);
-        if (spring >= 0 && hover < 0) {
+        if (tribe >= 0 && hover < 0) {
+            var t = atlas.tribes().get(tribe);
+            List<String> tip = new ArrayList<>();
+            tip.add(t.name() + " at " + t.x() + ", " + t.z());
+            for (var line : font.getSplitter().splitLines(t.line(), 200, net.minecraft.network.chat.Style.EMPTY)) tip.add(line.getString());
+            T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        } else if (spring >= 0 && hover < 0) {
             var w = atlas.springs().get(spring);
             List<String> tip = new ArrayList<>();
             tip.add(w.name() + " at " + w.x() + ", " + w.z());
@@ -277,12 +291,22 @@ public class AtlasScreen extends Screen {
             long held = atlas.cities().stream().filter(c -> !c.held().isEmpty()).count();
             y = wrap(g, atlas.cities().size() + " rival cities, " + met + " met, " + held + " answer to you.", x, y, w, T.cardText());
             y = wrap(g, atlas.posts().size() + " Claim Posts, " + atlas.nodes().size() + " nodes found.", x, y, w, T.cardText());
+            if (!atlas.tribes().isEmpty()) {
+                long ours = atlas.tribes().stream().filter(t -> t.kind().equals(dev.primordia.core.civ.rival.AtlasView.TRIBE_YOURS)).count();
+                long camps = atlas.tribes().stream().filter(t -> !t.kind().equals(dev.primordia.core.civ.rival.AtlasView.TRIBE_YOURS)
+                        && !t.kind().equals(dev.primordia.core.civ.rival.AtlasView.TRIBE_OTHER)).count();
+                y = wrap(g, ours + " of your tribes, " + camps + " rival camps, " + (atlas.tribes().size() - ours - camps) + " other tribes.", x, y, w, T.cardText());
+            }
             y += 6;
             y = wrap(g, "Rings are rumours: the city is somewhere inside. Come within 96 blocks to meet it.", x, y, w, T.cardMuted());
             y = wrap(g, "Sneak-use the Atlas to survey for nodes.", x, y + 4, w, T.cardMuted());
             y = legend(g, x, y + 8, GOLD, "Your Hall; gold behind a city: it answers to you");
             y = legend(g, x, y, POST, "Claim Post");
             y = legend(g, x, y, NODE, "Node found");
+            if (!atlas.tribes().isEmpty()) {
+                tent(g, x + 2, y + 6, PALE, GOLD);
+                y = wrap(g, "Tribe: gold edge yours, grey another's; a rival camp green friendly, pale wary, red hostile", x + 8, y, side().w() - 20, T.cardMuted());
+            }
             if (!atlas.springs().isEmpty()) y = legend(g, x, y, SPRING, "Wellspring: pale free, gold a city coming, red held, green yours");
             legend(g, x, y, WAR, "Another town: red at war, green allied");
             return;
@@ -360,6 +384,25 @@ public class AtlasScreen extends Screen {
                 g.fill(x - 1, y - 2, x + 2, y - 1, INK);
             }
         }
+    }
+
+    /** A rival camp's edge shows its mood; a tribe's whose it is (won camps are gold, like your own). */
+    private static int tribeEdge(String kind) {
+        return switch (kind) {
+            case dev.primordia.core.civ.rival.AtlasView.TRIBE_YOURS, dev.primordia.core.civ.rival.AtlasView.TRIBE_WON -> GOLD;
+            case "friendly" -> ALLIED;
+            case "wary" -> PALE;
+            case "hostile" -> WAR;
+            default -> NEUTRAL;
+        };
+    }
+
+    /** A tent with a pole, standing on (x, y): a triangle in the tribe's colour inside an edge, so it reads apart from towns and springs. */
+    private static void tent(GuiGraphics g, int x, int y, int colour, int edge) {
+        g.fill(x, y - 6, x + 1, y - 4, INK);
+        for (int d = 0; d <= 4; d++) g.fill(x - d - 1, y - 4 + d, x + d + 2, y - 3 + d, edge);
+        for (int d = 1; d <= 3; d++) g.fill(x - d + 1, y - 3 + d, x + d, y - 2 + d, colour);
+        g.fill(x, y - 1, x + 1, y + 1, INK);
     }
 
     /** A line a pixel wide; dashed for a stretch still to be paved. */
