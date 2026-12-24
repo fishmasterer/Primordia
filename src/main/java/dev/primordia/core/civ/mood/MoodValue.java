@@ -32,6 +32,8 @@ public enum MoodValue {
     LINK_MARKET_HOUSE_WEALTH(1), LINK_WORKSHOP_MARKET_WEALTH(1), LINK_TEMPLE_WORKSHOP_MOOD(-1),
     // Spore's own links, between a factory, a house and an entertainment building.
     LINK_WORKS_HOUSE_WEALTH(1), LINK_PLAYHOUSE_HOUSE_MOOD(1), LINK_WORKS_PLAYHOUSE_MOOD(-1),
+    /** What a Works does to the mood by itself, as Spore's factory does. */
+    WORKS_MOOD(-1),
 
     // Days of food in the store.
     FOOD_NONE(-15), FOOD_LOW(-8), FOOD_GOOD(8), FOOD_LOW_DAYS(1), FOOD_GOOD_DAYS(3),

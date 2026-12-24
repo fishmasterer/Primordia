@@ -672,8 +672,12 @@ public final class TownGameTests {
         var s = data.existing(near.id(), town.id()).orElseThrow();
         helper.assertTrue(got > 0 && s.holds() && s.held().orElseThrow().kind() == dev.primordia.core.civ.rival.HeldKind.KINDRED, "Joined as Kindred");
         long before = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
         TownSavedData.get(server).tickOnlineDay(town.id());
         dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
+        int due = dev.primordia.core.civ.TownIncome.paid(dev.primordia.core.civ.TownIncome.city(dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0),
+                dev.primordia.neoforge.civ.Moods.payWithoutParty(server, town));
+        helper.assertTrue(due > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + due, "And money into the fund: " + due);
         long after = TownSavedData.get(server).ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
         long expect = dev.primordia.core.civ.rival.CityWays.tribute(dev.primordia.core.civ.rival.RivalCityRules.tribute(
                 dev.primordia.core.civ.rival.HeldKind.KINDRED, near.level(), 1, 0), near.trait()).get(dev.primordia.core.sim.Resource.MATERIALS);
@@ -752,7 +756,9 @@ public final class TownGameTests {
         helper.assertTrue(book.get(0).startsWith("Route: ") && book.stream().anyMatch(l -> l.startsWith("Deliver: "))
                 && book.stream().anyMatch(l -> l.startsWith("Contracts kept: ")), "The Atlas's Trade page keeps the route's details: " + book);
 
+        int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
+        helper.assertTrue(d.paid() > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + d.paid(), "The city pays the town's fund for it: " + d.paid());
         helper.assertTrue(d.worth().wanted() && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
         int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
         for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
@@ -1649,6 +1655,7 @@ public final class TownGameTests {
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        dev.primordia.neoforge.money.Money.forget(p.server, p.getUUID(), town.id()); // from an empty fund
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         var towns = TownSavedData.get(server);
@@ -1710,6 +1717,7 @@ public final class TownGameTests {
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
         Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        dev.primordia.neoforge.money.Money.forget(p.server, p.getUUID(), town.id()); // from an empty fund
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         var towns = TownSavedData.get(server);
@@ -1767,7 +1775,7 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeDeals.offer(p, city, town, 4).orElseThrow().sold, "The next day the highest offer buys it");
         s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.PARTNER).orElse(false) && s.loyalty() == 100, "It joins as a Partner");
-        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == held - price && before == 0, "And the town's fund paid the price");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == held - price && before > 0, "And the town's fund, which the crates had started, paid the price");
 
         dev.primordia.neoforge.money.Money.forget(server, p.getUUID(), town.id());
         cleanUp(helper, tribe);

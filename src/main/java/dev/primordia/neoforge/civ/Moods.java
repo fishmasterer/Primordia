@@ -115,6 +115,11 @@ public final class Moods {
         return pay(server, t.id());
     }
 
+    /** The same without a street party, for the money held cities pay. */
+    public static double payWithoutParty(MinecraftServer server, Town t) {
+        return enabled() ? of(server, t.id()).payWithoutParty(online(server, t.id()), pastDusk(server)) : 1;
+    }
+
     /** The Renown the town's mood adds. */
     public static int renown(MinecraftServer server, Town t) {
         return enabled() ? of(server, t.id()).renown(online(server, t.id()), pastDusk(server)) : 0;
@@ -202,6 +207,9 @@ public final class Moods {
         MoodState s = data.mood(t.id());
         int links = TownEffects.wealth(data.buildings(t.id()), Towns.size(server, t).rings);
         if (links > 0) data.putLedger(t.id(), data.ledger(t.id()).receive(Resource.WEALTH, Math.round(links * (enabled() ? s.pay(online - 1, false) : 1))));
+        int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
+        int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens);
+        Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.WORKS);
         if (!enabled()) return;
         SQUARES.get().remove(t.id());
         MoodState.Dawn d = s.dawn(needs(server, t, scan(server, t, s.civic()), TownWallLayer.stands(server, t, s.walls())), online);

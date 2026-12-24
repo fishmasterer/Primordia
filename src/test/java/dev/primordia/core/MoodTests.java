@@ -1,5 +1,10 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.IncomeTuning;
+import dev.primordia.core.civ.TownIncome;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.LoyaltySource;
+import dev.primordia.core.civ.rival.TradeRoute;
 import com.google.gson.JsonParser;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.TownBuilding;
@@ -48,6 +53,7 @@ public final class MoodTests {
         promises();
         partiesFestivalsRaids();
         smallParts();
+        income();
         System.out.println("Mood tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -131,10 +137,12 @@ public final class MoodTests {
         check("a Temple and a House earn nothing", wealth(TownBuilding.TEMPLE, a, TownBuilding.HOUSE, b) == 0);
         check("a Temple minds a Workshop next door", TownEffects.links(town(TownBuilding.WORKSHOP, a), b, TownBuilding.TEMPLE, 3).stream().anyMatch(l -> l.cheer() == -1)
                 && TownEffects.links(town(TownBuilding.TEMPLE, a), b, TownBuilding.WORKSHOP, 3).stream().anyMatch(l -> l.cheer() == -1));
-        check("a Works and a House earn, whichever comes first, and nobody minds", wealth(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == 1 && wealth(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == 1
-                && cheer(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == 0 && cheer(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == 0);
-        check("a Playhouse and a House lift the mood", cheer(TownBuilding.PLAYHOUSE, a, TownBuilding.HOUSE, b) == 1 && cheer(TownBuilding.HOUSE, a, TownBuilding.PLAYHOUSE, b) == 1);
-        check("a Works and a Playhouse lower it", cheer(TownBuilding.WORKS, a, TownBuilding.PLAYHOUSE, b) == -1 && cheer(TownBuilding.PLAYHOUSE, a, TownBuilding.WORKS, b) == -1);
+        check("a Works and a House earn, whichever comes first, and the Works is one unhappy point by itself", wealth(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == 1 && wealth(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == 1
+                && cheer(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == -1 && cheer(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == -1);
+        CityPlan.Plot far = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 1);
+        check("a Playhouse and a House lift the mood", cheer(TownBuilding.PLAYHOUSE, far, TownBuilding.HOUSE, b) == 1 && cheer(TownBuilding.HOUSE, far, TownBuilding.PLAYHOUSE, b) == 1);
+        check("a Works and a Playhouse lower it, beside the Works' own", cheer(TownBuilding.WORKS, far, TownBuilding.PLAYHOUSE, b) == -2 && cheer(TownBuilding.PLAYHOUSE, far, TownBuilding.WORKS, b) == -2);
+        check("a Playhouse beside the Hall lifts it too", cheer(TownBuilding.PLAYHOUSE, a, TownBuilding.HOUSE, b) == 2);
         CityPlan.Plot anchor = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 0, 2), beside = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 2);
         List<TownBuilding.Placed> wide = new ArrayList<>(town(TownBuilding.HOUSE, beside));
         wide.add(new TownBuilding.Placed(TownBuilding.WORKS, anchor, UUID.randomUUID(), true, true));
@@ -150,6 +158,39 @@ public final class MoodTests {
         check("pips are the difference, five at most", new Faces(4, 1).pips() == 3 && new Faces(9, 0).pips() == 5 && new Faces(0, 9).pips() == -5);
         check("other lines give a face for every 3 mood", Faces.of(new Faces(2, 0), List.of(new Row(Source.LINKS, 6, 0, 0), new Row(Source.FOOD, 8, 0, 0), new Row(Source.HOMES, -6, 0, 0)))
                 .equals(new Faces(5, 2)));
+    }
+
+    /** The money a town makes by itself: Spore's 400 a link, with a day for its minute. */
+    static void income() throws Exception {
+        Map<String, Double> section = new LinkedHashMap<>();
+        JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/civ_tuning.json"))).getAsJsonObject()
+                .getAsJsonObject("income").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+        List<String> problems = new ArrayList<>();
+        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 9);
+        IncomeTuning bad = IncomeTuning.read(Map.of("gold", 3.0, "start", Double.NaN, "crate", -5.0), problems);
+        check("an unknown name is reported, a number that is none left out, and none is below 0", problems.size() == 1 && bad.start() == 1000 && bad.crate() == 0);
+
+        CityPlan.Plot hall = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 0), b = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1),
+                c = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 1), d = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 2);
+        check("a Works alone earns nothing", TownIncome.works(town(TownBuilding.WORKS, b), 3, 20) == 0);
+        check("beside the Hall it earns one link", TownIncome.works(town(TownBuilding.WORKS, hall), 3, 20) == 400);
+        List<TownBuilding.Placed> works = town(TownBuilding.WORKS, b);
+        List<TownBuilding.Placed> homes = new ArrayList<>(town(TownBuilding.HOUSE, c));
+        homes.addAll(town(TownBuilding.HOUSE, d));
+        List<TownBuilding.Placed> before = new ArrayList<>(works), after = new ArrayList<>(homes);
+        before.addAll(homes);
+        after.addAll(works);
+        check("each House beside it is a link, whichever came first", TownIncome.works(before, 3, 20) == 800 && TownIncome.works(after, 3, 20) == 800);
+        check("a level 2 Works earns half again", TownIncome.works(List.of(works.get(0).atLevel(2), homes.get(0)), 3, 20) == 600);
+        check("too few citizens staff it in part", TownIncome.works(before, 3, 2) == 320 && TownIncome.works(before, 3, 0) == 0);
+        check("the mood's share stays between a half and double", TownIncome.paid(800, 0.25) == 400 && TownIncome.paid(800, 1.2) == 960 && TownIncome.paid(800, 2.4) == 1600);
+
+        check("a held city pays by its level and how it joined", TownIncome.city(HeldKind.KINDRED, 2, 9, 0) == 400 && TownIncome.city(HeldKind.PARTNER, 2, 9, 0) == 1200
+                && TownIncome.city(HeldKind.OCCUPIED, 2, 0, 0) == 400 && TownIncome.city(HeldKind.OCCUPIED, 2, 9, 0) == 800);
+        check("and less for each city over the cap, never below nothing", TownIncome.city(HeldKind.OCCUPIED, 1, 9, 2) == 320 && TownIncome.city(HeldKind.OCCUPIED, 1, 9, 30) == 0);
+        check("a wanted crate pays more, one the city has plenty of half", TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], false, false)) == 100
+                && TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], true, false)) == 150 && TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], false, true)) == 50);
+        check("a full harvest brings Spore's 1,000, the smallest 100", TownIncome.goods(20) == 1000 && TownIncome.goods(2) == 100);
     }
 
     private static List<TownBuilding.Placed> town(TownBuilding k, CityPlan.Plot p) {

@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.WellspringRules;
@@ -110,9 +112,11 @@ final class WellspringHaul {
         d.putLoad(v.getUUID(), null);
         int n = WellspringRules.delivered(l.n());
         WellspringWorld.pay(server, t, l.good(), n);
+        int money = dev.primordia.core.civ.TownIncome.goods(n);
+        Money.earnFund(server, t.id(), money, MoneyRules.WELLSPRING);
         for (var id : RivalCities.members(server, t)) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
-            if (p != null && p.level() == level && p.distanceToSqr(v) <= 48 * 48) Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.unloaded", v.design().name(), n, l.good().name().toLowerCase(), l.n() - n);
+            if (p != null && p.level() == level && p.distanceToSqr(v) <= 48 * 48) Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.unloaded", v.design().name(), n, l.good().name().toLowerCase(), l.n() - n, Money.text(money));
         }
         return n;
     }

@@ -75,6 +75,11 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
         return p;
     }
 
+    /** The same with no party: what the cities a town holds make of its mood when they pay it money. */
+    public double payWithoutParty(long online, boolean pastDusk) {
+        return band().pay() * (rioting(online, pastDusk) && mood < NEUTRAL.get() ? RIOT_PAY.get() : 1);
+    }
+
     /** The Renown the mood adds. */
     public int renown(long online, boolean pastDusk) {
         return rioting(online, pastDusk) ? RIOT_RENOWN.whole() : band() == Band.JOYFUL ? JOYFUL_RENOWN.whole() : 0;
