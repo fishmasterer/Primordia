@@ -3,7 +3,8 @@
     "#minecraft:is_savanna",
     "minecraft:plains",
     "minecraft:sunflower_plains",
-    "minecraft:meadow"
+    "minecraft:meadow",
+    "#c:is_plains"
   ],
   "ground": [
     "#minecraft:animals_spawnable_on",

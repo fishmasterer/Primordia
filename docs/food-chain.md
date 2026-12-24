@@ -4,7 +4,8 @@ Wild meat-eaters hunt other wild species, and herds answer. Rules: `core/wild/Fo
 `neoforge/wild/FoodChains.java`, `HuntGoal` and `HerdFleeGoal`.
 
 - **Who takes part.** Only wildlife the spawner made, living free on land. Pets, tribe and city members, raiders,
-  giants, the apex and sea life neither hunt this way nor are hunted.
+  giants, the apex and sea life neither hunt this way nor are hunted. With the `wildVanillaLife` setting, wild vanilla
+  meat animals are prey too, and wild wolves and foxes hunt small plant-eaters (`docs/vanilla-bridges.md`).
 - **Hunger.** Only carnivores hunt. A hunter eats about once a day: a kill feeds it and the packmates beside it for
   a day, and a new hunter isn't hungry for its first quarter day or so. Hunger is not saved; a reloaded hunter that
   is past its first hunger is hungry again.

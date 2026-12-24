@@ -53,6 +53,7 @@ The journal's Catalogue tab (`docs/catalogue.md`) reads what the other systems k
 don't: ships, vehicles, outfits and buildings a player came near.
 
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
+Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: biome tags, and more as they are built): `docs/vanilla-bridges.md`.
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 

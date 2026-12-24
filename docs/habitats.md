@@ -39,7 +39,9 @@ fixes which generated species fills it.
 | niche `rhythm` | `diurnal`, `nocturnal`, `crepuscular`, `restless` | How the herd spends its day |
 | niche `body` | `diet`, `plans`, `abilities`, `move`, `scale` | Limits on the generated body |
 
-Which file wins: a file naming the biome's id beats one matching by tag, which beats a fallback. Every matching
+Which file wins: a file naming the biome's id beats one matching by tag, which beats a fallback. Shared `c:` biome
+tags (such as `#c:is_snowy`) let biomes from other mods find a habitat; name a vanilla biome by id when a new tag
+would otherwise move it. Every matching
 `"merge": true` file adds its niches on top, unless the base file is `"closed": true` (the mushroom island and
 the deep dark). A file with no niches keeps a biome empty on purpose.
 

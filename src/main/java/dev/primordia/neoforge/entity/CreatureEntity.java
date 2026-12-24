@@ -2574,6 +2574,9 @@ public class CreatureEntity extends TamableAnimal {
         if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof CreatureEntity hunter && !hunter.isTame()
                 && hunter.foodChain().prey() != null)
             dev.primordia.neoforge.wild.FoodChains.alarm(this, hunter);
+        else if (hurt && !level().isClientSide && isAlive() && source.getEntity() instanceof LivingEntity beast
+                && dev.primordia.neoforge.wild.VanillaHunters.hunter(beast)) // or by a wild wolf or fox
+            dev.primordia.neoforge.wild.FoodChains.alarm(this, beast);
         if (hurt && !level().isClientSide && !isTame() && source.getEntity() instanceof ServerPlayer p
                 && !dev.primordia.neoforge.tidepool.TidePool.isMicroSwimmer(this)) { // tiny fish aren't a species you meet
             impress.end(this);

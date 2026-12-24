@@ -7,6 +7,9 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.social.Social;
 import dev.primordia.neoforge.wild.spawn.HerdRhythmGoal;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
@@ -17,6 +20,8 @@ import java.util.Objects;
  * The wild food chain in the world (rules in {@link FoodChain}): hungry wild meat-eaters stalk other species'
  * herds, and a herd that notices calls the alarm, runs together and leaves its alpha facing the hunter. Only
  * wildlife the spawner made takes part, on both sides; pets, tribes, cities, raiders, giants and the apex don't.
+ * With the {@code wildVanillaLife} setting, wild vanilla meat animals are prey too ({@link #vanillaPrey}), and
+ * {@link VanillaHunters} sends vanilla wolves and foxes after small wild plant-eaters.
  */
 public final class FoodChains {
     private FoodChains() {}
@@ -31,13 +36,14 @@ public final class FoodChains {
         long routedAt = -100000;
         /** Game time at which this member takes over a herd that lost its alpha (0 = it isn't the heir). */
         long leadsFrom;
-        @Nullable CreatureEntity prey;
+        /** A wild creature of another species, or a wild vanilla animal ({@link #vanillaPrey}). */
+        @Nullable LivingEntity prey;
         @Nullable LivingEntity threat;
         @Nullable Vec3 fleeTo;
         long panicUntil;
 
         /** The animal it is chasing, if any. */
-        @Nullable public CreatureEntity prey() { return prey; }
+        @Nullable public LivingEntity prey() { return prey; }
 
         /** The hunter it is running from, if any. */
         @Nullable public LivingEntity threat() { return threat; }
@@ -118,16 +124,19 @@ public final class FoodChains {
         return herd(hunter, FoodChain.ALARM_RANGE).stream().filter(m -> m == hunter || (hungry(m) && m.getTarget() == null)).toList();
     }
 
-    /** The animal a hungry hunter would go for now, or null: another species' wildlife it can take on and reach. */
+    /**
+     * The animal a hungry hunter would go for now, or null: another species' wildlife it can take on and reach, or a
+     * wild vanilla animal ({@link #vanillaPrey}).
+     */
     @Nullable
-    public static CreatureEntity pickPrey(CreatureEntity hunter) {
+    public static LivingEntity pickPrey(CreatureEntity hunter) {
         String species = Social.species(hunter);
         int pack = pack(hunter).size();
-        List<CreatureEntity> around = hunter.level().getEntitiesOfClass(CreatureEntity.class,
-                hunter.getBoundingBox().inflate(FoodChain.SCAN_RANGE, 8, FoodChain.SCAN_RANGE),
+        AABB box = hunter.getBoundingBox().inflate(FoodChain.SCAN_RANGE, 8, FoodChain.SCAN_RANGE);
+        List<CreatureEntity> around = hunter.level().getEntitiesOfClass(CreatureEntity.class, box,
                 m -> m != hunter && inChain(m) && !sameHerd(hunter, m) && !species.equals(Social.species(m))
                         && FoodChain.takesOn(hunter.getMaxHealth(), pack, m.getMaxHealth()));
-        CreatureEntity best = null;
+        LivingEntity best = null;
         double bestScore = Double.NEGATIVE_INFINITY;
         for (CreatureEntity m : around) {
             double score = FoodChain.preyScore(m.isBaby(), m.getHealth() / m.getMaxHealth(), fromHerd(m, around), hunter.distanceTo(m));
@@ -136,7 +145,38 @@ public final class FoodChains {
                 bestScore = score;
             }
         }
+        if (!vanillaLife()) return best;
+        for (Animal a : hunter.level().getEntitiesOfClass(Animal.class, box,
+                a -> vanillaPrey(a) && FoodChain.takesOn(hunter.getMaxHealth(), pack, a.getMaxHealth()))) {
+            double score = FoodChain.preyScore(false, a.getHealth() / a.getMaxHealth(), 0, hunter.distanceTo(a));
+            if (score > bestScore) {
+                best = a;
+                bestScore = score;
+            }
+        }
         return best;
+    }
+
+    /** The {@code wildVanillaLife} server setting: Primordia's wild life and vanilla's share one food chain. */
+    public static boolean vanillaLife() {
+        return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.WILD_VANILLA_LIFE);
+    }
+
+    /**
+     * A vanilla animal a wild meat-eater may hunt: grown, a meat animal (cow, pig, sheep, chicken, rabbit), above the
+     * breeding floor the tribes' hunters keep, and nobody's: never tamed, named or leashed, and never on claimed
+     * land, so farms, Pens and Nest ground inside a claim are safe.
+     */
+    public static boolean vanillaPrey(Animal a) {
+        if (a instanceof CreatureEntity || a.hasCustomName() || a.isLeashed()) return false;
+        if (!dev.primordia.neoforge.tribe.TribeGoals.prey(null, a)) return false;
+        return !(a.level() instanceof net.minecraft.server.level.ServerLevel sl)
+                || dev.primordia.neoforge.claim.Claims.ownerAt(sl.getServer(), sl.dimension(), a.blockPosition()).isEmpty();
+    }
+
+    /** Whether a stalk on {@code prey} may go on: wildlife still in the chain, or a vanilla animal still free. */
+    public static boolean stillPrey(LivingEntity prey) {
+        return prey instanceof CreatureEntity c ? inChain(c) : prey instanceof Animal a && a.isAlive() && vanillaPrey(a);
     }
 
     /** How far {@code m} stands from the middle of its herd, among the creatures in {@code seen}. */
@@ -155,14 +195,14 @@ public final class FoodChains {
     }
 
     /** The stalk is over: the hunter and its hungry packmates charge. The herd sees a charge coming. */
-    static void charge(CreatureEntity hunter, CreatureEntity prey) {
+    static void charge(CreatureEntity hunter, LivingEntity prey) {
         long until = hunter.level().getGameTime() + FoodChain.CHASE_TICKS;
         for (CreatureEntity m : pack(hunter)) {
             m.foodChain().prey = prey;
             m.foodChain().chaseUntil = until;
             m.setTarget(prey);
         }
-        alarm(prey, hunter);
+        if (prey instanceof CreatureEntity c) alarm(c, hunter); // a vanilla animal bolts once it is hit, as vanilla's do
     }
 
     /** How this herd member is keeping watch right now. */
@@ -177,7 +217,9 @@ public final class FoodChains {
      *
      * @return true if the hunter was seen
      */
-    static boolean look(CreatureEntity prey, CreatureEntity hunter) {
+    static boolean look(LivingEntity target, CreatureEntity hunter) {
+        if (!(target instanceof CreatureEntity prey)) // a vanilla animal: one wary look of its own, as an awake herd member
+            return hunter.getRandom().nextDouble() < FoodChain.noticeChance(target.distanceTo(hunter), FoodChain.noticeRange(FoodChain.Watch.AWAKE, true));
         for (CreatureEntity m : herd(prey, FoodChain.ALARM_RANGE)) {
             double range = FoodChain.noticeRange(watch(m), true);
             if (m.getRandom().nextDouble() < FoodChain.noticeChance(m.distanceTo(hunter), range)) {
@@ -207,7 +249,7 @@ public final class FoodChains {
         }
         double[] to = FoodChain.fleePoint(x / herd.size(), z / herd.size(), hunter.getX(), hunter.getZ());
         // A hunter after a young one also has the grown member nearest that young one to deal with.
-        CreatureEntity after = hunter instanceof CreatureEntity h ? h.foodChain().prey : null;
+        CreatureEntity after = hunter instanceof CreatureEntity h && h.foodChain().prey instanceof CreatureEntity p ? p : null;
         CreatureEntity guardian = after != null && after.isBaby() && sameHerd(caller, after) ? HerdLives.guardian(after, FoodChain.ALARM_RANGE) : null;
         for (CreatureEntity m : herd) {
             m.setAwakeUntil(now + HerdRhythm.CALM_TICKS);
@@ -281,7 +323,7 @@ public final class FoodChains {
         }
         if (s.leadsFrom > 0 && now >= s.leadsFrom) HerdLives.succeed(c);
         if (s.carrion != null) feast(c, s, now);
-        CreatureEntity prey = s.prey;
+        LivingEntity prey = s.prey;
         if (prey == null) return;
         if (prey.isDeadOrDying()) { // caught: it eats, and the pack beside it shares the meal
             for (CreatureEntity m : herd(c, 12)) {
@@ -290,12 +332,12 @@ public final class FoodChains {
                 if (ms.prey == prey) ms.prey = null;
             }
             s.prey = null;
-            smell(prey);
+            if (prey instanceof CreatureEntity kill) smell(kill);
             c.playEat();
             dev.primordia.neoforge.voice.Voices.say(c, dev.primordia.core.voice.Voice.Utterance.EAT);
         } else if (!Objects.equals(c.getTarget(), prey)) { // something else took over (a fight, a player)
             s.prey = null;
-        } else if (now >= s.chaseUntil || !prey.isAlive() || prey.isTame()) { // outrun: try again later
+        } else if (now >= s.chaseUntil || !prey.isAlive() || (prey instanceof TamableAnimal t && t.isTame())) { // outrun: try again later
             s.prey = null;
             s.retryAt = now + FoodChain.RETRY_TICKS;
             c.setTarget(null);
