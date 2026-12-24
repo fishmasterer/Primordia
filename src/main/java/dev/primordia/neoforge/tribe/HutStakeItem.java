@@ -48,7 +48,11 @@ public class HutStakeItem extends Item {
     public net.minecraft.world.InteractionResultHolder<ItemStack> use(Level level, net.minecraft.world.entity.player.Player player, net.minecraft.world.InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        if (s == null) return net.minecraft.world.InteractionResultHolder.fail(stack);
+        if (s == null || player.isShiftKeyDown() && !s.paid()) {
+            // A crafted stake, or sneaking: choose the hut in hand, beside the Totem's Huts tab (feel audit, finding 2).
+            if (player instanceof ServerPlayer sp) pick(sp, stack, s);
+            return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
+        }
         if (player instanceof ServerPlayer sp) {
             stack.set(TribeHuts.STAKE.get(), s.flipped());
             sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 0.9f);
@@ -58,11 +62,40 @@ public class HutStakeItem extends Item {
         return net.minecraft.world.InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /**
+     * Sets the stake to the next hut the chief's tribe may plan now, after the one it is for (or the first). It is paid
+     * for when it is staked, as a stake from the Huts tab is. Returns whether one was found.
+     */
+    public static boolean pick(ServerPlayer sp, ItemStack stack, TribeHuts.Stake now) {
+        java.util.Optional<dev.primordia.core.tribe.Tribe> t = Tribes.ledBy(sp);
+        if (t.isEmpty()) {
+            Notify.bar(sp, Notify.Tone.NOTE, "tribe.hut_stake_item.chief_only");
+            return false;
+        }
+        var huts = TribeRoles.work(sp.server, t.get()).huts();
+        HutKind[] all = HutKind.values();
+        int from = now == null ? -1 : now.kind().map(Enum::ordinal).orElse(-1);
+        for (int i = 1; i <= all.length; i++) {
+            HutKind k = all[Math.floorMod(from + i, all.length)];
+            if (dev.primordia.core.tribe.HutRules.planRefusal(huts, k, t.get().food()).isPresent()
+                    || dev.primordia.neoforge.work.Blueprints.get(k.style(0).blueprint()).isEmpty()) continue;
+            stack.set(TribeHuts.STAKE.get(), new TribeHuts.Stake(k.id(), t.get().id(), now == null ? 0 : now.turns(), 0));
+            sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
+            Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.picked", k.title(), k.food());
+            return true;
+        }
+        Notify.bar(sp, Notify.Tone.NOTE, "tribe.hut_stake_item.none_to_pick");
+        return false;
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext ctx) {
         ItemStack stack = ctx.getItemInHand();
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
-        if (s == null) return InteractionResult.FAIL;
+        if (s == null) {
+            if (ctx.getPlayer() instanceof ServerPlayer sp) pick(sp, stack, null);
+            return InteractionResult.SUCCESS;
+        }
         if (!(ctx.getPlayer() instanceof ServerPlayer sp)) return InteractionResult.SUCCESS;
         if (sp.isShiftKeyDown()) {
             stack.set(TribeHuts.STAKE.get(), s.turned());
@@ -78,6 +111,10 @@ public class HutStakeItem extends Item {
     @Override
     public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity holder, int slot, boolean selected) {
         if (selected && holder instanceof ServerPlayer sp && dev.primordia.neoforge.util.Ticks.every(sp, 40)) {
+            if (stack.get(TribeHuts.STAKE.get()) == null) {
+                Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.blank");
+                return;
+            }
             String hut = kindOf(stack).map(HutKind::title).orElse("hut");
             Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.hut_stake_sneak_use", hut);
         }
@@ -102,6 +139,8 @@ public class HutStakeItem extends Item {
         TribeHuts.Stake s = stack.get(TribeHuts.STAKE.get());
         if (s != null && s.paid()) tip.summary(Notify.text("tribe.hut_stake_item.packed_up_costs_nothing"));
         else if (s != null) s.kind().ifPresent(k -> tip.summary(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food())));
+        if (s == null) tip.summary(Notify.text("tribe.hut_stake_item.blank"));
+        else if (!s.paid()) tip.summary(Notify.text("tribe.hut_stake_item.sneak_sky_pick"));
         tip.more(Notify.text("tribe.hut_stake_item.sneak_use_turn_use")).done();
     }
 }

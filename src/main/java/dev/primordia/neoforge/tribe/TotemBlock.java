@@ -268,10 +268,26 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
 
     // ---- using it ---------------------------------------------------------------------------------------------
 
+    /** Items that hatch a member when the chief uses one on the Totem: a vanilla egg. */
+    public static final net.minecraft.tags.TagKey<net.minecraft.world.item.Item> HATCH_OFFERINGS = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, "hatch_offerings"));
+
     /** Food on a founded Totem goes into the tribe's store, worth what Minecraft's hunger says ({@link Tribes#foodValue}). */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(HATCH_OFFERINGS) && state.getValue(CARVED)) {
+            // An egg laid on the Totem hatches a member, as the Hatch button does and at its price (feel audit, finding 2).
+            if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t) || t.tribe().isEmpty())
+                return ItemInteractionResult.SUCCESS;
+            if (!Tribes.ledBy(p).map(x -> x.id().equals(t.tribe().get())).orElse(false)) {
+                Notify.bar(p, Notify.Tone.NOTE, "tribe.totem_block.only_chief_hatches");
+                return ItemInteractionResult.FAIL;
+            }
+            // The egg is only the sign: it stays in hand, so the price is the button's and nothing more.
+            if (Tribes.hatchPaid(p, t.tribe().get())) Notify.bar(p, Notify.Tone.NEWS, "tribe.totem_block.egg_hatched");
+            return ItemInteractionResult.SUCCESS;
+        }
         FoodProperties food = stack.getFoodProperties(player);
         if (food == null || !state.getValue(CARVED)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t) || t.tribe().isEmpty())

@@ -219,13 +219,7 @@ public final class OwnPlans {
         if (on.isEmpty()) return no(p, "civ.own_plan.no_plot");
         CityPlan.Plot plot = on.get();
         ServerLevel level = p.serverLevel();
-        Map<Block, Integer> form = new HashMap<>(); // the most of each block one of the kind's own forms has
-        for (String id : List.of(kind.blueprint(), TownForms.id(kind, "oak", false), TownForms.id(kind, "oak", true)))
-            Blueprints.get(id).ifPresent(bp -> {
-                Map<Block, Integer> has = new HashMap<>();
-                bp.cells().forEach(c -> has.merge(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(c.id())), 1, Integer::sum));
-                has.forEach((b, n) -> form.merge(b, n, Math::max));
-            });
+        Map<Block, Integer> form = form(kind);
 
         boolean ward = TownForms.wardSized(kind) && plot.ward().isPresent() && plot.ward().get().stream().allMatch(q -> q.ex() < rings && q.ez() < rings)
                 && plot.ward().get().stream().filter(q -> read(level, hall, q, false, kind, form).map(Read::plan).isPresent()).count() > 1;
@@ -250,6 +244,14 @@ public final class OwnPlans {
         return Optional.of(kept);
     }
 
+    /** Keeps a plan that a standing building was copied from ({@link HandBuilts}) without making it the town's plan for its kind. */
+    static void keep(MinecraftServer server, OwnPlan plan) {
+        String id = plan.id();
+        Blueprints.own(plan);
+        Data.get(server).update(k -> new Kept(WorldCodecs.with(k.plans(), id, plan), k.towns()));
+        for (ServerPlayer o : server.getPlayerList().getPlayers()) Net.send(o, new Show(plan));
+    }
+
     /** Goes back to the town's look for a kind. */
     public static boolean drop(ServerPlayer p, TownBuilding kind) {
         Optional<Town> led = Roles.townFor(p, TownRoles.Act.BUILD);
@@ -264,6 +266,26 @@ public final class OwnPlans {
         prune(p.server);
         Notify.news(p, Notify.Tone.NEWS, "civ.own_plan.dropped", kind.displayName);
         return true;
+    }
+
+    /** The most of each block one of the kind's own forms has: what citizens put up for nothing in a copy. */
+    static Map<Block, Integer> form(TownBuilding kind) {
+        Map<Block, Integer> form = new HashMap<>();
+        for (String id : List.of(kind.blueprint(), TownForms.id(kind, "oak", false), TownForms.id(kind, "oak", true)))
+            Blueprints.get(id).ifPresent(bp -> {
+                Map<Block, Integer> has = new HashMap<>();
+                bp.cells().forEach(c -> has.merge(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(c.id())), 1, Integer::sum));
+                has.forEach((b, n) -> form.merge(b, n, Math::max));
+            });
+        return form;
+    }
+
+    /**
+     * What stands on one plot ({@link HandBuilt}): the copy (null for too little), the blocks left out of it, and where the
+     * plot's floor and lowest corner are. Empty while the plot isn't loaded.
+     */
+    static Optional<Read> standing(ServerLevel level, BlockPos hall, CityPlan.Plot plot, TownBuilding kind) {
+        return read(level, hall, plot, false, kind, form(kind));
     }
 
     private static Optional<OwnPlan> no(ServerPlayer p, String key, Object... args) {
@@ -285,8 +307,8 @@ public final class OwnPlans {
         return out;
     }
 
-    /** What stands on a plot: the plan, or null where too little does, and the blocks left out of it. */
-    private record Read(OwnPlan plan, Set<Block> left) {}
+    /** What stands on a plot: the plan, or null where too little does, the blocks left out of it, and its floor and lowest corner. */
+    record Read(OwnPlan plan, Set<Block> left, int base, int x0, int z0) {}
 
     private static Optional<Read> read(ServerLevel level, BlockPos hall, CityPlan.Plot plot, boolean ward, TownBuilding kind, Map<Block, Integer> form) {
         int size = ward ? CityGrid.WARD : CityPlan.PLOT;
@@ -314,7 +336,7 @@ public final class OwnPlans {
             }
             return BlockStateParser.serialize(s);
         });
-        return Optional.of(new Read(plan.orElse(null), left));
+        return Optional.of(new Read(plan.orElse(null), left, base, x0, z0));
     }
 
     /** The ground's height round a plot, as the first free block over it: a low one of those round its edge, so a tree or a wall beside it doesn't count. */

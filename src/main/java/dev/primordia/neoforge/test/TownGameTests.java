@@ -429,6 +429,55 @@ public final class TownGameTests {
     }
 
     @GameTest(template = "floor", batch = "town_blueprint")
+    public static void aHouseBuiltByHandCountsAsATownBuilding(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        TownHallBlockEntity hall = hall(helper, p);
+        helper.assertTrue(Towns.found(p, hall, "Handby").isPresent(), "Founded");
+        var data = TownSavedData.get(p.server);
+        var level = helper.getLevel();
+        var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+        BlockPos hallAt = helper.absolutePos(HALL), plot = hallAt.offset(14, 0, 7);
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-4, -1, -4), plot.offset(4, -1, 4))) level.setBlockAndUpdate(b, Blocks.DIRT.defaultBlockState());
+        helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, plot) == dev.primordia.neoforge.civ.HandBuilts.Result.NOT_HERE,
+                "Without a bed there is nothing to count, and the blueprint plans as usual");
+
+        // A box of bricks three high with a bed inside: a roof, but no door yet.
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-2, 0, -2), plot.offset(2, 3, 2)))
+            if (Math.abs(b.getX() - plot.getX()) == 2 || Math.abs(b.getZ() - plot.getZ()) == 2 || b.getY() == plot.getY() + 3)
+                level.setBlockAndUpdate(b, Blocks.BRICKS.defaultBlockState());
+        BlockPos foot = plot.offset(0, 0, 1);
+        level.setBlockAndUpdate(foot, Blocks.RED_BED.defaultBlockState());
+        level.setBlockAndUpdate(foot.north(), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.HEAD));
+        helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, plot) == dev.primordia.neoforge.civ.HandBuilts.Result.REFUSED
+                && data.buildings(tribe.id()).isEmpty(), "No door, no House");
+        BlockPos door = plot.offset(0, 0, -2);
+        level.setBlockAndUpdate(door, Blocks.OAK_DOOR.defaultBlockState());
+        level.setBlockAndUpdate(door.above(), Blocks.OAK_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        long materials = data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, foot) == dev.primordia.neoforge.civ.HandBuilts.Result.COUNTED, "With a door it counts");
+        var built = data.buildings(tribe.id());
+        helper.assertTrue(built.size() == 1 && built.get(0).kind() == H, "One House: " + built);
+        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == materials, "Its blocks are its materials: the stockpile pays none");
+        var order = dev.primordia.neoforge.work.WorkData.get(p.server).board().get(built.get(0).order()).orElseThrow();
+        helper.assertTrue(order.status() == dev.primordia.core.work.WorkOrder.Status.DONE, "Builders have nothing to do: " + order.status());
+        var blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
+        helper.assertTrue(blocks.size() > 40 && blocks.stream().noneMatch(b -> level.getBlockState(b).isAir()), "Its copy lies on its own blocks: " + blocks.size());
+        dev.primordia.neoforge.civ.TownBuildings.checkFinished(p.server);
+        helper.assertTrue(data.buildings(tribe.id()).get(0).done(), "And it stands finished");
+        helper.assertTrue(dev.primordia.neoforge.civ.HandBuilts.count(p, level, H, foot) == dev.primordia.neoforge.civ.HandBuilts.Result.NOT_HERE, "A plot counts once");
+
+        // A brick knocked out sends the builders back to put it where it was.
+        level.setBlockAndUpdate(plot.offset(2, 1, 0), Blocks.AIR.defaultBlockState());
+        dev.primordia.neoforge.civ.TownBuildings.checkIntact(p.server);
+        helper.assertTrue(order.status().open(), "Reopened to mend: " + order.status());
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 4, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "town_blueprint")
     public static void aBlueprintPlansAHouseOnAPlot(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);

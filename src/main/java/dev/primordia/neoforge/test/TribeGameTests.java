@@ -604,6 +604,25 @@ public final class TribeGameTests {
         helper.assertTrue(after.kinCount() == 1 && after.food() == 0 && Evolution.get(p).dna() == 0, "A paid hatch took food and DNA");
         Tribes.action(p, at, dev.primordia.neoforge.network.TotemActionPayload.RENAME, "Reedfolk");
         helper.assertTrue(data.get(tribe.id()).orElseThrow().name().equals("Reedfolk"), "The chief renamed the tribe");
+        // In the world: an egg used on the Totem hatches kin at the button's price, and stays in hand.
+        Tribes.storeFood(p.server, tribe.id(), TribeRules.HATCH_FOOD);
+        Evolution.set(p, Evolution.get(p).withDna(TribeRules.HATCH_DNA));
+        var egg = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EGG);
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, egg);
+        helper.getLevel().getBlockState(at).useItemOn(egg, helper.getLevel(), p, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(at.getCenter(), net.minecraft.core.Direction.NORTH, at, false));
+        Tribe egged = data.get(tribe.id()).orElseThrow();
+        helper.assertTrue(egged.kinCount() == 2 && egged.food() == 0 && Evolution.get(p).dna() == 0 && egg.getCount() == 1,
+                "The egg hatched kin for food and DNA, and is still there: " + egged.kinCount() + " kin, " + egged.food() + " food");
+        // A crafted Hut Stake picks its hut in hand, with the food to plan one.
+        Tribes.storeFood(p.server, tribe.id(), 200);
+        var stake = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.tribe.TribeHuts.HUT_STAKE.get());
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutStakeItem.pick(p, stake, null) && stake.get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()) != null,
+                "The blank stake is now for a hut");
+        var first = stake.get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get());
+        helper.assertTrue(first.tribe().equals(tribe.id()) && !first.paid(), "Of this tribe, and paid for when staked");
+        dev.primordia.neoforge.tribe.HutStakeItem.pick(p, stake, first);
+        helper.assertTrue(!stake.get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()).hut().equals(first.hut()), "Sneak-use at the sky picks another");
         cleanUp(helper, data.get(tribe.id()).orElseThrow());
         helper.succeed();
     }

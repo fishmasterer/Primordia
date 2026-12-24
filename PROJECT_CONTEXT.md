@@ -57,6 +57,8 @@ Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an 
 Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 
+In-world ways beside the Tribe and Civilization screens (an egg on the Totem, tools on kin, a crafted Hut Stake, items on the Hall, a cake for a party) and hand-built buildings that count as town buildings: `docs/in-world-actions.md`. A screen button and its in-world way go through the same code and price.
+
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
 
 Tests: the plain core suites run in `./gradlew build` (see `build.gradle` for the list), and about 400 game tests

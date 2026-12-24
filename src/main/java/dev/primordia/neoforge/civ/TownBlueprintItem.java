@@ -57,6 +57,11 @@ public class TownBlueprintItem extends Item {
         if (stack.get(TownBuildings.PACKED.get()) == null
                 && (TownRefits.raiseClick(sp, level, ctx.getClickedPos(), kind) || TownRefits.raiseClick(sp, level, ground, kind))) return InteractionResult.SUCCESS;
         boolean packed = kind.id.equals(stack.get(TownBuildings.PACKED.get()));
+        // On a free plot with a building put up by hand and this kind's work block in it: that building counts.
+        if (!packed && HandBuilts.count(sp, level, kind, ctx.getClickedPos()) != HandBuilts.Result.NOT_HERE) {
+            TownBuildings.refresh(sp, stack);
+            return InteractionResult.SUCCESS;
+        }
         if (TownBuildings.place(sp, level, kind, ground, packed, TownBuildings.turnOf(stack), TownBuildings.packedLevel(stack)).isPresent() && packed) {
             stack.remove(TownBuildings.PACKED.get());
             stack.remove(TownBuildings.PACKED_LEVEL.get());
@@ -85,6 +90,7 @@ public class TownBlueprintItem extends Item {
                 .withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Notify.text("civ.town_blueprint_item.hand_built").withStyle(ChatFormatting.DARK_GRAY));
         if (dev.primordia.core.civ.BuildingLevels.has(k)) lines.add(Notify.text("civ.town_blueprint_item.use_house_raise").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_building_move").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_turn_cancel").withStyle(ChatFormatting.DARK_GRAY));

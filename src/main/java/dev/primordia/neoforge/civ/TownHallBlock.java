@@ -114,6 +114,32 @@ public class TownHallBlock extends BaseEntityBlock {
         return super.getDestroyProgress(state, player, level, pos);
     }
 
+    /**
+     * In the world, beside the Hall's screen (feel audit, finding 2): using a founded Hall with the next level's item
+     * (logs, then copper, iron, redstone, diamonds) raises the town, as the Level page's bell does; with paper it hands
+     * the leader or a steward a Town Blueprint, as the Planner does. Anything else opens the screen as before.
+     */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                                   net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!state.getValue(FOUNDED) || stack.isEmpty() || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) || hall.town().isEmpty())
+            return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(player instanceof ServerPlayer p)) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        if (stack.is(net.minecraft.world.item.Items.PAPER)) {
+            Towns.action(p, pos, dev.primordia.neoforge.network.TownHallActionPayload.BLUEPRINT, "");
+            return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        }
+        var town = TownSavedData.get(p.server).get(hall.town().get());
+        var next = town.flatMap(t -> dev.primordia.core.civ.TownLevel.next(t.level()));
+        if (next.isPresent() && Towns.matcher(next.get().item()).test(stack)) {
+            // Only someone who may build for this town rings it; anyone else, or a ring that falls short, gets the screen as before.
+            boolean mayRing = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).filter(t -> t.id().equals(hall.town().get())).isPresent();
+            if (!mayRing || !Towns.ring(p, hall)) Towns.use(p, hall);
+            return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        }
+        return net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) Towns.use(p, hall);
