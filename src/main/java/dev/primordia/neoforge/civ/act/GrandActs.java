@@ -594,7 +594,10 @@ public final class GrandActs {
             SiegeActs.lift(server, c.id(), t.id());
             RivalActs.Data.get(server).free(c.id());
             RivalCities.join(server, c.id(), t.id(), act.route.wins, loyalty); // one that came along with a neighbour is in already
-            if (RivalCities.holder(server, c.id()).filter(t.id()::equals).isPresent()) joined.add(c);
+            if (RivalCities.holder(server, c.id()).filter(t.id()::equals).isPresent()) {
+                joined.add(c);
+                if (act.route == Bar.FORCE) dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
+            }
         }
         // A city that could not join after all is not paid for.
         int back = GrandActRules.lastPrice(act, cities.size() - joined.size());

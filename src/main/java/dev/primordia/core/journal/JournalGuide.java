@@ -190,7 +190,7 @@ public final class JournalGuide {
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
                     "With the Trade bar full, your leader or a steward names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
-                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk, and winning it fills the bar at once. Martial cities respect it.",
+                    "Force: plant a War Banner by day within 64 blocks of the city's gate. The siege opens at dusk. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind the relation too. At -50 a city turns Hostile and your bars there stop at 50 until gifts and deliveries mend it.")),
             new Page("tidepool_dangers", "Dangers and mates", List.of(
                     "Bigger fish hunt small Spawnlings. Slip into kelp, seagrass or sea pickles and a hunter loses you, unless it is right on top of you. A hunter also breaks off from a Spawnling that wears what it fears, such as a spark gland or spikes.",

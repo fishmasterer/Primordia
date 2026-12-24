@@ -378,6 +378,8 @@ public final class RivalCities {
         Map<Resource, Long> pay = RivalCityRules.tribute(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
         CityStanding s = data.existing(c.id(), t.id()).orElseThrow();
         pay = dev.primordia.core.civ.rival.CityWays.tribute(pay, c.trait());
+        double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)); // a wrecked city earns less until it is rebuilt
+        if (works < 1) { pay = new java.util.EnumMap<>(pay); pay.replaceAll((r, n) -> Math.round(n * works)); }
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
@@ -386,7 +388,7 @@ public final class RivalCities {
             ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return dev.primordia.core.civ.TownIncome.city(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over);
+        return (int) Math.round(works * dev.primordia.core.civ.TownIncome.city(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
     }
 
     /**
@@ -486,7 +488,10 @@ public final class RivalCities {
         if (a.delta() != 0)
             NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, a.delta(),
                     s.holds() ? a.standing().loyalty() : a.standing().bar(source.bar), source.name(), s.holds() ? "" : source.bar.name()));
-        if (a.joined()) joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+        if (a.joined()) {
+            joined(server, c.get(), t.get(), a.standing().held().orElseThrow().kind());
+            if (a.standing().held().orElseThrow().kind() == HeldKind.OCCUPIED) CityLooks.wreck(server, city);
+        }
         if (a.forSale()) Notify.eventAll(server, members(server, t.get()), "town", "civ.trade_deals.for_sale", c.get().name());
         return a.delta();
     }

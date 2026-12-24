@@ -137,6 +137,8 @@ public final class TownsMenu {
                     + (c.founded() != c.trait() ? " Its streets still stand as its " + c.founded().displayName + " founders built them." : ""));
             lines.add(Governors.line(s, online) + ".");
             CityRequests.line(server, c, t).ifPresent(lines::add);
+            int ruins = dev.primordia.neoforge.civ.rival.CityLooks.ruins(server, c.id()).size();
+            if (ruins > 0) lines.add("In ruins: " + ruins + (ruins == 1 ? " building" : " buildings") + ". Its people rebuild one a day, and it pays less until they are done.");
         } else if (guest) lines.add("A guest of honour at your next festival.");
         if (!s.holds()) lines.add(dev.primordia.core.civ.rival.AtlasView.bars(s.bars()) + " of " + RivalCityRules.JOIN + ". Fill one to win it.");
         if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < c.trait().routeOpensAt()

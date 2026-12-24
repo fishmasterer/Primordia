@@ -2148,6 +2148,27 @@ public final class CivTests {
         var fresh = CityDress.plan(want, C, 7);
         mixed.forEach((x, y, z, b) -> { if (!b.equals((CityDress.pieceAt(x, z) < 8 ? fresh : old).get(x, y, z))) off[0]++; });
         check("Half way, each building is whole in one look or the other", each && off[0] == 0);
+        var all = dev.primordia.core.civ.rival.CityRuins.buildings(whole, C);
+        check("Force brings down every house and ward, never the Hall, the streets or the wall", all.size() > 12 && all.stream().allMatch(i -> i < CityDress.HALL)
+                && dev.primordia.core.civ.rival.CityRuins.buildings(whole, CitySize.VILLAGE).stream().allMatch(i -> i < CityDress.WARDS));
+        var ruin = dev.primordia.core.civ.rival.CityRuins.ruined(old, all, 7);
+        int[] left = {0, 0, 0, 0};
+        old.forEach((x, y, z, b) -> {
+            int piece = CityDress.pieceAt(x, z);
+            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { if (!b.equals(ruin.get(x, y, z))) left[0]++; return; }
+            left[1]++;
+            if (ruin.get(x, y, z) == null) return;
+            left[2]++;
+            if (y > 3 || y > 1 && ruin.get(x, y - 1, z) == null) left[3]++;
+        });
+        check("What is left is low broken walls that stand on the ground (" + left[2] + " of " + left[1] + ")", left[0] == 0 && left[3] == 0 && left[2] > 50 && left[2] < left[1] * 0.35);
+        check("Nothing in ruins is the city as it was", dev.primordia.core.civ.rival.CityRuins.ruined(old, java.util.List.of(), 7) == old);
+        check("One building goes up a day, seen or not", dev.primordia.core.civ.rival.CityRuins.after(all, 0).equals(all) && dev.primordia.core.civ.rival.CityRuins.after(all, 3).size() == all.size() - 3
+                && dev.primordia.core.civ.rival.CityRuins.after(all, 999).isEmpty());
+        var some = dev.primordia.core.civ.rival.CityRuins.fall(all, java.util.List.of(all.get(0)), 4, 7);
+        check("Some buildings can fall alone, and only ones that stand", some.size() == 4 && !some.contains(all.get(0)) && dev.primordia.core.civ.rival.CityRuins.fall(all, all, 4, 7).isEmpty());
+        check("A wrecked city pays a quarter, a half built one its share", dev.primordia.core.civ.rival.CityRuins.pay(0) == 0.25 && dev.primordia.core.civ.rival.CityRuins.pay(dev.primordia.core.civ.rival.CityRuins.standing(20, 10)) == 0.5
+                && dev.primordia.core.civ.rival.CityRuins.pay(dev.primordia.core.civ.rival.CityRuins.standing(20, 0)) == 1);
         int markets = 0;
         for (int i = 0; i < CityDress.PIECES; i++) if (CityDress.market(dev.primordia.core.civ.CityKit.Look.MERCHANT, C, i)) markets++;
         check("A Merchant city has a market a Partner keeps (" + markets + ")", markets >= 1);

@@ -223,7 +223,7 @@ public final class Vehicles {
         for (UUID id : cities.citiesOf(town)) {
             if (!cities.existing(id, town).map(CityStanding::holds).orElse(false)) continue;
             held++;
-            houses += cities.get(id).map(c -> c.count(TownBuilding.HOUSE)).orElse(0);
+            houses += cities.get(id).map(c -> (int) Math.round(c.count(TownBuilding.HOUSE) * dev.primordia.neoforge.civ.rival.CityLooks.standing(server, c))).orElse(0);
             cities.get(id).flatMap(c -> FleetRules.speciality(c.trait())).ifPresent(best::add);
         }
         boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
