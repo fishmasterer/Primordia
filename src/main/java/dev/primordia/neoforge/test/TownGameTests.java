@@ -1782,8 +1782,22 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A city of this test's own, far from every other test's ring, so tests running beside it never share it. */
+    private static dev.primordia.core.civ.rival.RivalCity ownCity(GameTestHelper helper, Town town, dev.primordia.core.civ.rival.RivalCity like,
+                                                                 dev.primordia.core.civ.rival.RivalTrait trait, int i) {
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(helper.getLevel().getServer());
+        BlockPos h = helper.absolutePos(HALL);
+        var c = new dev.primordia.core.civ.rival.RivalCity(UUID.randomUUID(), like.name() + " " + i, like.species(), like.colour(), trait, like.dim(),
+                h.getX() + 40000 + i * 1000, h.getY(), h.getZ(), 1, 1, like.citizens(), like.buildings(), like.stock(), 0, 0, 0, -1,
+                like.wants(), like.speciality(), 0, 0, true);
+        data.put(c);
+        data.addToAtlas(town.id(), c.id());
+        data.put(data.standing(c.id(), town.id(), 0).metNow());
+        return c;
+    }
+
     /** A chief's favour in its city's own way, its news, and a held city's chief giving for nothing (playtest 24 Dec). */
-    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    @GameTest(template = "floor", batch = "town_favours", timeoutTicks = 200)
     public static void aChiefGrantsFavours(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
@@ -1792,15 +1806,17 @@ public final class TownGameTests {
         var server = p.server;
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         var towns = TownSavedData.get(server);
-        List<UUID> atlas = dealers(helper, town);
-        helper.assertTrue(atlas.size() >= 4, "At least four cities in the ring: " + atlas.size());
+        var like = data.get(dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0)).orElseThrow();
+        var merchant = ownCity(helper, town, like, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, 0);
+        var builder = ownCity(helper, town, like, dev.primordia.core.civ.rival.RivalTrait.BUILDER, 1);
+        var martial = ownCity(helper, town, like, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 2);
+        var hermit = ownCity(helper, town, like, dev.primordia.core.civ.rival.RivalTrait.HERMIT, 3);
+        var held = ownCity(helper, town, like, dev.primordia.core.civ.rival.RivalTrait.MERCHANT, 4);
         java.util.function.ToIntFunction<dev.primordia.core.civ.rival.RivalCity> relation = c -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, town);
         java.util.function.BiConsumer<dev.primordia.core.civ.rival.RivalCity, Integer> setRelation = (c, to) ->
                 dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, c.id(), town.id(), to - relation.applyAsInt(c), "test");
 
         // A Merchant chief lends coin, only once it thinks well of the town, and not again for three days.
-        var merchant = withTrait(data.get(atlas.get(0)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
-        data.put(merchant);
         setRelation.accept(merchant, 20);
         int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.Favours.ask(p, merchant, town) && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "No favour from a chief that isn't warm");
@@ -1813,7 +1829,6 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.refusal(server, merchant, town).isEmpty(), "Three days on, it may be asked again");
 
         // A close Builder chief sends materials, by the button on its own screen.
-        var builder = data.get(atlas.get(1)).orElseThrow();
         setRelation.accept(builder, 90);
         long materials = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
         var stand = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
@@ -1827,40 +1842,34 @@ public final class TownGameTests {
                 "A close Builder sends " + dev.primordia.core.civ.rival.ChiefFavours.masons(true) + " materials");
 
         // A Martial chief's soldiers meet the next raid on the road, once.
-        var martial = withTrait(data.get(atlas.get(2)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.MARTIAL);
-        data.put(martial);
         setRelation.accept(martial, 50);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.ask(p, martial, town), "A warm Martial chief lends soldiers");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.meetRaid(server, town, "Raiders") == dev.primordia.core.civ.rival.ChiefFavours.soldiers(false), "They stop two raiders");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.meetRaid(server, town, "Raiders") == 0, "and go home");
 
-        // A Hermit chief tells where a city is that the town hasn't found.
-        var hermit = withTrait(data.get(atlas.get(3)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.HERMIT);
-        data.put(hermit);
+        // A Hermit chief tells where the nearest city is that the town hasn't found.
         setRelation.accept(hermit, 50);
-        var hidden = data.get(atlas.get(1)).orElseThrow();
-        var known = data.standing(hidden.id(), town.id(), 0);
-        data.put(dev.primordia.core.civ.rival.CityStanding.fresh(hidden.id(), town.id(), 0));
+        data.put(dev.primordia.core.civ.rival.CityStanding.fresh(builder.id(), town.id(), 0));
         var unmet = dev.primordia.neoforge.civ.rival.Favours.unmet(server, town);
         helper.assertTrue(!unmet.isEmpty(), "A city the town hasn't found: " + dev.primordia.neoforge.civ.rival.Favours.refusal(server, hermit, town));
         var nearest = unmet.get(0);
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.ask(p, hermit, town) && data.existing(nearest.id(), town.id()).orElseThrow().met(), "The Hermit puts the nearest on the Atlas");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.refusal(server, hermit, town).isPresent(), "and then rests");
-        data.put(known);
 
         // News: an opening in the chief's voice, then what it heard.
         List<String> news = dev.primordia.neoforge.civ.rival.Favours.news(server, merchant, town);
         helper.assertTrue(news.size() >= 2 && news.get(0).equals(dev.primordia.core.civ.rival.ChiefFavours.newsOpening(dev.primordia.core.civ.rival.RivalTrait.MERCHANT)), "News: " + news);
 
         // A held city's chief gives at full strength and for nothing, however it once felt.
-        var held = data.get(atlas.get(0)).orElseThrow();
+        setRelation.accept(held, -20);
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, held.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 100);
-        for (int i = 0; i < dev.primordia.core.civ.rival.ChiefFavours.REST_DAYS; i++) towns.tickOnlineDay(town.id());
+        var heldNow = data.get(held.id()).orElseThrow();
+        var why = dev.primordia.neoforge.civ.rival.Favours.refusal(server, heldNow, town);
         fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
-        boolean asked = dev.primordia.neoforge.civ.rival.Favours.ask(p, held, town);
-        int large = dev.primordia.core.civ.rival.ChiefFavours.purse(data.get(held.id()).orElseThrow().level(), true), now = dev.primordia.neoforge.money.Money.fund(server, town.id());
-        helper.assertTrue(asked && now == fund + large, "A held Merchant pays the large sum " + large + ": " + asked + ", " + fund + " to " + now
-                + ", " + dev.primordia.neoforge.civ.rival.Favours.refusal(server, held, town));
+        int large = dev.primordia.core.civ.rival.ChiefFavours.purse(heldNow.level(), true);
+        boolean asked = dev.primordia.neoforge.civ.rival.Favours.ask(p, heldNow, town);
+        int now = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        helper.assertTrue(asked && now == fund + large, "A held " + heldNow.trait() + " pays the large sum " + large + ": " + why + ", " + fund + " to " + now);
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -2508,7 +2517,6 @@ public final class TownGameTests {
         var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         var towns = TownSavedData.get(server);
         var W = dev.primordia.core.sim.Resource.WEALTH;
-        var T = dev.primordia.core.civ.rival.RivalTrait.class;
         List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
         helper.assertTrue(atlas.size() >= 4, "A ring of at least 4: " + atlas.size());
         BlockPos h = helper.absolutePos(HALL);
