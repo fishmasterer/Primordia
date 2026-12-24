@@ -78,6 +78,18 @@ public final class RivalGameTests {
     @GameTest(template = "floor", batch = "rival_thieves", timeoutTicks = 200)
     public static void aFoodThiefStealsRunsAndDropsIt(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
+        var spawning = server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+        boolean spawned = spawning.get(); // a test world has it off, which keeps thieves home as well
+        spawning.set(true, server);
+        try {
+            foodThief(helper, server);
+        } finally {
+            spawning.set(spawned, server);
+        }
+        helper.succeed();
+    }
+
+    private static void foodThief(GameTestHelper helper, net.minecraft.server.MinecraftServer server) {
         var p = TestPlayers.mock(helper);
         Tribe t = led(helper, p, 50);
         RivalTribe r = rivalAt(helper, t, new BlockPos(5, 1, 1));
@@ -88,6 +100,9 @@ public final class RivalGameTests {
         dev.primordia.neoforge.tribe.FoodThieves.dayRoll(server, 1, morning);
         helper.assertTrue(dev.primordia.neoforge.tribe.FoodThieves.forTestsThief(t.id()) == null, "None with the chief away");
         p.moveTo(home);
+        // It sets out from beyond the arena: load that ground first, as a chief at home would have.
+        BlockPos far = helper.absolutePos(new BlockPos(1, 1, 1));
+        for (int x = 0; x <= 32; x += 16) helper.getLevel().getChunkAt(far.offset(x, 0, 0));
         dev.primordia.neoforge.tribe.FoodThieves.dayRoll(server, 1, morning + 2_000);
         var thief = dev.primordia.neoforge.tribe.FoodThieves.forTestsThief(t.id());
         helper.assertTrue(thief != null && dev.primordia.neoforge.tribe.RivalCamps.rivalOf(thief).isEmpty(), "One when the chief is back, and no member of the camp");
@@ -112,7 +127,6 @@ public final class RivalGameTests {
         helper.assertTrue(dev.primordia.neoforge.tribe.FoodThieves.forTestsThief(t.id()) == null, "One a day");
         RivalSavedData.get(server).forgetTribe(t.id());
         TribeSavedData.get(server).remove(t.id());
-        helper.succeed();
     }
 
     /** A won rival hands its chief a paid stake and a beaded piece, once; what an absent chief is owed waits and is saved. */
