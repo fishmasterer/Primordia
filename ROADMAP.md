@@ -386,7 +386,7 @@ Each has a recommendation, and the plan above assumes it.
 Kept so they are not lost. None is scheduled.
 
 - From the similar-mods research, written when the creature was a companion, so each needs rethinking for the
-  pack: riding a pack member by its parts, bond levels with pack members, an item that carries a pack member
+  pack: bond levels with pack members, an item that carries a pack member
   between dimensions, growth stages for hatched creatures.
 - A fossil revival machine that turns fossils and samples into rare parts.
 - Breeding and mutations. This needs a design for what breeding means when you are the creature.
