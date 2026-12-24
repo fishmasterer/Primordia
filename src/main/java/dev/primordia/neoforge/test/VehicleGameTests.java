@@ -981,8 +981,15 @@ public final class VehicleGameTests {
         VehicleEntity v = Vehicles.spawn(level, out, parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_horn", 2, 1, 1)), t.id(), 0);
         var guard = crew(level, p, v);
         var giant = dev.primordia.neoforge.progress.Giants.spawnAt(level, out.offset(0, 0, 9));
-        float whole = v.getHealth();
-        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(giant.getTarget() == v || v.getHealth() < whole, "A wild giant goes for a vehicle that comes close: " + giant.getTarget())).thenExecute(() -> {
+        helper.startSequence().thenIdle(5).thenExecute(() -> {
+            giant.moveTo(v.getX(), v.getY(), v.getZ() + 9, 180, 0);
+            p.teleportTo(level, v.getX() + 70, v.getY(), v.getZ(), 0, 0);
+            GiantSongs.second(giant, level);
+            helper.assertTrue(giant.getTarget() != v, "It leaves a crew alone whose town has nobody near");
+            p.teleportTo(level, v.getX() + 3, v.getY(), v.getZ(), 0, 0);
+            GiantSongs.second(giant, level);
+            helper.assertTrue(giant.getTarget() == v, "A wild giant goes for a vehicle that comes close: " + giant.getTarget() + ", " + giant.distanceTo(v) + " from it, " + p.distanceTo(v) + " to its town's member, " + v.getPassengers());
+        }).thenExecute(() -> {
             v.setHealth(v.getMaxHealth());
             Errands.act(p, guard, "crew:park");
         }).thenWaitUntil(() -> {

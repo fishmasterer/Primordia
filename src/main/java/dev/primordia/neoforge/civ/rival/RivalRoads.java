@@ -83,6 +83,7 @@ public final class RivalRoads {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
             if (parties.get().isEmpty()) return;
             Entity who = e.getSource().getEntity();
+            if (who instanceof net.minecraft.world.entity.TamableAnimal pet && pet.getOwner() instanceof ServerPlayer owner) who = owner; // companions strike for their owner
             ServerPlayer by = who instanceof ServerPlayer p && !p.gameMode.isCreative() ? p : null;
             UUID charmed = who == null ? null : dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who); // a town's giant strikes for it
             if (by == null && charmed == null) return;
@@ -123,8 +124,8 @@ public final class RivalRoads {
         Optional<Town> holder = RivalActs.holder(server, o.id());
         long leaves = RoadParties.leaves(c.id(), WorldClock.day(server), WorldClock.now(server));
         String key = kind + "/" + c.id();
-        Party was = parties.get().put(key, new Party(kind, c.id(), o.id(), holder.map(Town::id).orElse(null), leaves));
-        if (was != null) hide(was);
+        if (parties.get().containsKey(key)) return true; // the last ones are still on a long way
+        parties.get().put(key, new Party(kind, c.id(), o.id(), holder.map(Town::id).orElse(null), leaves));
         if (kind == Kind.RAID) holder.ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_roads.raid_comes", c.name(), o.name(),
                 Math.max(1, Math.round((leaves - WorldClock.now(server) + way(c, o).ticks()) / 1200.0))).withStyle(ChatFormatting.RED)));
         return true;
@@ -161,7 +162,7 @@ public final class RivalRoads {
             else if (!drive(level, p, at)) {
                 if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
                 beaten(server, p, c, o);
-                parties.get().remove(key); // the wreck lies there until its next second
+                parties.get().remove(key); // no longer ours, so the wreck goes at its next second
                 leave(p);
             }
         }
@@ -197,7 +198,7 @@ public final class RivalRoads {
         String kind = p.kind.name().toLowerCase(java.util.Locale.ROOT);
         for (UUID id : p.struckBy) {
             Town t = TownSavedData.get(server).get(id).orElse(null);
-            if (t == null) continue;
+            if (t == null || !RivalMinds.on(server, t)) continue; // nothing happens to a town with nobody on
             Set<UUID> met = Set.copyOf(RivalCityData.get(server).atlas(id));
             if (met.contains(c.id())) RivalCities.addRelation(server, c.id(), id, RoadParties.ATTACKED, "you stopped its " + switch (p.kind) {
                 case TRADE -> "traders";

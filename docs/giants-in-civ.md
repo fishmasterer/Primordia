@@ -6,7 +6,8 @@ giants (`core/progress/GiantRules`). Rules: `core/civ/vehicle/GiantCharm`, teste
 
 - They wander in near players of this stage as near those of the Creature stage, under the same server setting, `roamingGiants`.
 - A wild giant goes for any vehicle on the ground with someone aboard that comes within 12 blocks, rival cities' too. Rival drivers don't
-  go round one, as in Spore, so a giant on a road can stop their raiders. A town with nobody on is spared.
+  go round one, as in Spore, so a giant on a road can stop their raiders. A town's vehicle is spared unless one of its members is within 64 blocks,
+  so nobody can set a giant on a crew left at work.
 
 ## Charming one
 
@@ -22,7 +23,8 @@ A vehicle that can preach, with someone at work aboard, sings to the nearest gia
 
 A charmed giant follows the vehicle, spares the town's people, companions and vehicles, and fights whom the town fights: the defenders of a
 city it besieges, raiders at its Hall, and rival vehicles the town has struck. At a gate of a city its town is fighting for, it works as a
-ram does. It never goes for a player or a player's town. Striking it breaks the charm. Afterwards it stays where it is, wild again.
+ram does. It never goes for a player or a player's town. A blow from any player or their companion breaks the charm, and so does
+everyone of the town leaving the game. Afterwards it stays where it is, wild again.
 Rival cities never charm one, as in Spore.
 
 ## Grand acts

@@ -227,11 +227,13 @@ public final class RivalAimGameTests {
         int before = RivalCities.relation(server, hawk, t);
         RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, half);
         double[] from = new double[1];
+        VehicleEntity[] cart = new VehicleEntity[1];
         helper.startSequence().thenExecute(() -> {
             RivalRoads.forTestsTick(server);
             VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Raiders near a player are there to be seen"));
             helper.assertTrue(v.getPassengers().size() == 2, "With a crew of two: " + v.getPassengers().size());
             from[0] = v.getX();
+            cart[0] = v;
         }).thenIdle(60).thenExecute(() -> {
             VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow();
             helper.assertTrue(v.isAlive() && v.getX() > from[0] + 4 && v.getX() < from[0] + 30, "It drives on: " + (v.getX() - from[0]));
@@ -242,6 +244,8 @@ public final class RivalAimGameTests {
             helper.assertTrue(!RivalRoads.forTestsOut(RoadParties.Kind.RAID, hawk.id()), "Knocked out, it goes no further");
             helper.assertTrue(RivalCities.relation(server, hawk, t) == before + RoadParties.ATTACKED, "Its city holds it against the town: " + before + " to " + RivalCities.relation(server, hawk, t));
             helper.assertTrue(food(helper, free) == 100, "And nobody is raided");
+        }).thenIdle(25).thenExecute(() -> {
+            helper.assertTrue(cart[0].isRemoved(), "Its wreck is not left behind");
             // One that nobody stops arrives.
             RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, 2 * half + 10);
             RivalRoads.forTestsTick(server);

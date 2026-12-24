@@ -488,16 +488,17 @@ public final class Vehicles {
     }
 
     static void secondTick(ServerLevel level, VehicleEntity v) {
+        // Left over from a night that the world closed on, or a party that was stopped.
+        if (v.sortie() != null && !dev.primordia.neoforge.civ.war.Sieges.isSortie(v) && !dev.primordia.neoforge.voyage.people.PlanetRoads.owns(v)
+                && !dev.primordia.neoforge.civ.rival.RivalRoads.owns(v)) {
+            v.discard();
+            return;
+        }
         if (v.knockedOut()) {
             KnockOuts.lying(level, v);
             return;
         }
-        if (v.sortie() != null) {
-            // Left over from a night that the world closed on.
-            if (!dev.primordia.neoforge.civ.war.Sieges.isSortie(v) && !dev.primordia.neoforge.voyage.people.PlanetRoads.owns(v)
-                    && !dev.primordia.neoforge.civ.rival.RivalRoads.owns(v)) v.discard();
-            return;
-        }
+        if (v.sortie() != null) return;
         Skies.second(level, v);
         if (v.aloft()) return; // what it does, it does on the ground
         MinecraftServer server = level.getServer();

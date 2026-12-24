@@ -55,6 +55,7 @@ within 80 blocks of a player, on dry ground, one is a real vehicle with a crew o
 
 - Knock out the vehicle or bring down its crew and it goes no further: no raid, no preaching. A stopped trader is off the road until the
   next day; the goods, settled at dawn, still count.
+- A city sends no second party of a kind while its last is still on the way.
 - The crew throws spears at whoever strikes it, and at nobody else.
 - The city whose party it was thinks 40 less of the town that struck it, and a trader's partner 20 less. Those are Spore's 4 steps for an
   attack and 2 for one on a trade partner; a city the town has never met doesn't know whom to blame. Speed, times, crew and distances are ours.

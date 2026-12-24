@@ -49,8 +49,18 @@ public final class GiantSongs {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
-            // Its own side turning on it breaks the charm.
-            if (e.getEntity() instanceof CreatureEntity g && g.isGiant() && e.getSource().getEntity() instanceof LivingEntity by && spares(g, by)) end(g);
+            // Any player's blow breaks the charm, and so does its own side's.
+            if (e.getEntity() instanceof CreatureEntity g && g.isGiant() && town(g) != null && e.getSource().getEntity() instanceof LivingEntity by
+                    && (by instanceof ServerPlayer || by instanceof TamableAnimal a && a.getOwnerUUID() != null || spares(g, by))) end(g);
+        });
+        // A blow it had begun, or a stomp among its own side, does them nothing.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getSource().getEntity() instanceof CreatureEntity g && g.isGiant() && spares(g, e.getEntity())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent e) -> {
+            if (e.getLevel().isClientSide() || !(e.getEntity() instanceof CreatureEntity g) || !g.isGiant()) return;
+            charms.get().remove(g.getUUID());
+            singers.get().remove(g.getUUID());
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
             charms.get().clear();
@@ -122,12 +132,16 @@ public final class GiantSongs {
         GiantCharm c = charms.get().get(g.getUUID());
         if (c != null && c.whose() != null && !c.holds(WorldClock.now(level.getServer()))) {
             // It stays where it is, wild again.
-            charms.get().put(g.getUUID(), new GiantCharm(c.town(), c.points(), 0, null));
+            charms.get().remove(g.getUUID());
             singers.get().remove(g.getUUID());
             calm(g);
             TownSavedData.get(level.getServer()).get(c.whose()).ifPresent(t -> tell(level, t, g, Notify.Tone.NEWS, "civ.giant_songs.over", g.getName().getString()));
         }
         UUID town = town(g);
+        if (town != null && TownSavedData.get(level.getServer()).get(town).filter(t -> Preaching.anyoneOn(level.getServer(), t)).isEmpty()) {
+            end(g); // nobody of the town is on
+            town = null;
+        }
         if (town == null) wild(g, level);
         else charmed(g, level, town);
     }
@@ -142,8 +156,11 @@ public final class GiantSongs {
     private static boolean prey(ServerLevel level, VehicleEntity v) {
         if (!v.isAlive() || v.knockedOut() || v.aloft() || v.getPassengers().isEmpty()) return false;
         if (v.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer p && (p.isCreative() || p.isSpectator()))) return false;
-        // Nothing happens to a town with nobody on.
-        return v.town() == null || TownSavedData.get(level.getServer()).get(v.town()).filter(t -> Preaching.anyoneOn(level.getServer(), t)).isPresent();
+        if (v.town() == null) return true;
+        // A town's own only with one of its members there to do something about it: nobody can set a giant on a crew left at work.
+        MinecraftServer server = level.getServer();
+        return TownSavedData.get(server).get(v.town()).filter(t -> RivalCities.members(server, t).stream().map(server.getPlayerList()::getPlayer)
+                .anyMatch(p -> p != null && p.level() == level && p.distanceToSqr(v) <= TOLD * TOLD)).isPresent();
     }
 
     private static void charmed(CreatureEntity g, ServerLevel level, UUID town) {
