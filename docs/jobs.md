@@ -137,3 +137,18 @@ out rung, after carrying what lies about.
   Nest's pace, and carries the results to the Totem.
 - Blocked members say why with the codes jobs already use: `no_materials:minecraft:coal`, `no_materials:<item>`,
   `store_full`.
+
+## Your creatures in the Pen (Dec 2026)
+
+Palworld audit idea 10 (`tribe/Pens`, `PenPostBlockEntity.moult`, `PenRules.Kind.TAME`).
+
+- **Led in:** the tribe's chief or one of its players leads their own creature (a pack creature or a resident) into a
+  closed Pen on a lead. At the next look the Pen takes it off the lead and keeps it round the post (`CreatureEntity.penAt`):
+  it leaves its Nest and its job, and takes the Nest order with the post as where it is kept, so it is out of the pack
+  and no Nest work runs for it (`NestJobs.lives` and `NestKeeping` skip it). A wild plant-eater still joins without a lead.
+- **Each dawn** it eats from the Feeding Trough like other livestock (it doesn't graze), gives no food points, doesn't
+  breed, and a fed one moults one item from the moulting table (`nest/Moults.shed`) into the tribe's stores, else the
+  post's slots. Its saved `moulted_on` is set, so a brush gets nothing more that day. Three hungry dawns and it leaves,
+  waiting where it stands, until it is fed by hand.
+- It shares the Pen's room with the animals. The Bone Whistle, Storage or fainting take it out of the Pen
+  (`Pens.forget`).

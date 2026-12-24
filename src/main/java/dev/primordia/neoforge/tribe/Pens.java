@@ -79,6 +79,7 @@ public final class Pens {
      */
     public static Optional<PenRules.Kind> kind(Entity e) {
         if (!(e instanceof Animal a) || !a.isAlive()) return Optional.empty();
+        if (e instanceof CreatureEntity c && c.isTame()) return tame(c) ? Optional.of(PenRules.Kind.TAME) : Optional.empty();
         if (e instanceof CreatureEntity c) {
             if (c.isTame() || c.groupOwner().isPresent() || c.isGiant() || c.isApex() || c.isAlpha() || c.homeNest() != null
                     || c.keptAt() != null || c.isDowned() || c.diet().eatsMeat() || c.genome().isEmpty()
@@ -87,6 +88,37 @@ public final class Pens {
             return Optional.of(PenRules.Kind.CREATURE);
         }
         return PenRules.Kind.of(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString());
+    }
+
+    // ---- your own creatures (Palworld audit, idea 10) -------------------------------------------------------------
+
+    /**
+     * Whether a Pen keeps this tame creature: the player's own (not a tribe's or a town's), up, with a body, and either
+     * kept at its post already or led in on a lead now. Who may lead one in is the Pen's to say ({@link #mayLeadIn}).
+     */
+    static boolean tame(CreatureEntity c) {
+        if (c.groupOwner().isPresent() || c.isDowned() || c.genome().isEmpty() || c.getOwnerUUID() == null) return false;
+        BlockPos post = postOf(c);
+        return post != null ? post.equals(c.keptAt()) : c.isLeashed() && c.getLeashHolder() instanceof ServerPlayer;
+    }
+
+    /** A creature may be led into a tribe's Pen by its owner when the owner is the tribe's chief or one of its players. */
+    static boolean mayLeadIn(CreatureEntity c, dev.primordia.core.tribe.Tribe t) {
+        UUID owner = c.getOwnerUUID();
+        return owner != null && (owner.equals(t.chief()) || t.find(owner).isPresent())
+                && c.getLeashHolder() instanceof ServerPlayer p && p.getUUID().equals(owner);
+    }
+
+    /** Takes a led-in creature into the Pen: off the lead, out of the pack and its Nest, kept round the post. */
+    static void penTame(CreatureEntity c, BlockPos post, UUID tribe) {
+        c.dropLeash(true, true);
+        c.penAt(post, PenRules.MAX_REACH);
+        pen(c, post, tribe);
+    }
+
+    /** It left its Pen's keeping (a whistle, Storage, fainting): the tag goes, nothing else. Called by the creature. */
+    public static void forget(CreatureEntity c) {
+        c.getPersistentData().remove(TAG);
     }
 
     /** The post this animal belongs to, if it is in a Pen. */
@@ -128,6 +160,8 @@ public final class Pens {
     static void release(Entity e, boolean hungry) {
         e.getPersistentData().remove(TAG);
         if (hungry) e.getPersistentData().putBoolean(LEFT_TAG, true);
+        // Your own creature waits where it stands, as one whose Nest is gone does; the whistle takes it back.
+        if (e instanceof CreatureEntity c && c.isTame() && c.order() == dev.primordia.core.companion.Order.NEST) c.setOrder(dev.primordia.core.companion.Order.STAY);
     }
 
     static boolean leftHungry(Entity e) {

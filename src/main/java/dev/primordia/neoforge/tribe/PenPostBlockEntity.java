@@ -3,6 +3,7 @@ package dev.primordia.neoforge.tribe;
 import dev.primordia.core.tribe.PenRules;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.goods.FeedingTroughBlockEntity;
 import dev.primordia.neoforge.goods.Keepers;
 import dev.primordia.neoforge.util.Notify;
@@ -155,9 +156,14 @@ public class PenPostBlockEntity extends BaseContainerBlockEntity implements Worl
             } else if (post == null && tribe != null && !Pens.leftHungry(e) && inPen(e) && Pens.kind(e).isPresent()) newcomers.add(e);
         }
         if (tribe == null) return;
+        Optional<Tribe> owners = TribeSavedData.get(sl.getServer()).get(tribe);
         for (Entity e : newcomers) {
             if (inside.size() >= capacity) break;
-            Pens.pen(e, worldPosition, tribe);
+            if (e instanceof CreatureEntity c && c.isTame()) {
+                // Your own creature, led in by you: it shares the room with the animals (Palworld audit, idea 10).
+                if (owners.isEmpty() || !Pens.mayLeadIn(c, owners.get())) continue;
+                Pens.penTame(c, worldPosition, tribe);
+            } else Pens.pen(e, worldPosition, tribe);
             inside.add(e);
             ServerPlayer chief = chief(sl);
             if (chief != null) Notify.bar(chief, Notify.Tone.NEWS, "tribe.pens.joined", e.getName().getString(), inside.size(), capacity);
@@ -196,6 +202,7 @@ public class PenPostBlockEntity extends BaseContainerBlockEntity implements Worl
             Pens.release(e, true);
             if (chief != null) Notify.event(chief, "tribe", "tribe.pens.left_hungry", e.getName().getString());
         }
+        moult(sl, d);
         for (String[] pair : d.pairs()) {
             for (String key : pair) if (byKey.get(key) instanceof Animal a) a.setInLove(null);
         }
@@ -203,6 +210,43 @@ public class PenPostBlockEntity extends BaseContainerBlockEntity implements Worl
         if (chief != null && (lastFood > 0 || !d.hungry().isEmpty()))
             Notify.event(chief, "tribe", "tribe.pens.dawn", lastFood, d.fed().size(), d.hungry().size());
         return d;
+    }
+
+    /**
+     * Each fed creature of the player's own moults one item at dawn (Palworld audit, idea 10): what a brush would give,
+     * from {@code nest/Moults}, into the tribe's stores, else the post's own slots. Once a day with the brush's count.
+     */
+    private void moult(ServerLevel sl, PenRules.Dawn d) {
+        long today = dev.primordia.neoforge.nest.Moults.today(sl);
+        java.util.SplittableRandom rng = new java.util.SplittableRandom(sl.getRandom().nextLong());
+        Optional<Tribe> t = TribeSavedData.get(sl.getServer()).get(tribe);
+        List<net.minecraft.world.Container> stores = new ArrayList<>(t.map(x -> TribeHuts.stores(sl, x)).orElse(List.of()));
+        for (Entity e : inside) {
+            if (!(e instanceof CreatureEntity c) || Pens.kind(c).orElse(null) != PenRules.Kind.TAME || !d.fed().containsKey(c.getUUID().toString())) continue;
+            if (!dev.primordia.neoforge.nest.Moults.ready(c, today) || c.genome().isEmpty()) continue;
+            Optional<ItemStack> shed = dev.primordia.neoforge.nest.Moults.shed(c.genome().get(), rng);
+            if (shed.isEmpty()) continue;
+            c.setMoultedOn(today);
+            ItemStack left = shed.get();
+            for (net.minecraft.world.Container x : stores) {
+                if (left.isEmpty()) break;
+                left = net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(null, x, left, null);
+            }
+            // The post's own slots take only what the Pen gathers by itself, so it is put there directly.
+            for (int i = 0; i < SIZE && !left.isEmpty(); i++) {
+                ItemStack in = items.get(i);
+                if (in.isEmpty()) {
+                    items.set(i, left);
+                    left = ItemStack.EMPTY;
+                } else if (ItemStack.isSameItemSameComponents(in, left) && in.getCount() < in.getMaxStackSize()) {
+                    int n = Math.min(left.getCount(), in.getMaxStackSize() - in.getCount());
+                    in.grow(n);
+                    left.shrink(n);
+                }
+            }
+            setChanged();
+            if (!left.isEmpty()) c.spawnAtLocation(left);
+        }
     }
 
     /** Feeding Troughs inside the Pen, or on its fence line. */

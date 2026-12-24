@@ -119,7 +119,7 @@ public final class Fainting {
         MinecraftServer server = level.getServer();
         UUID owner = c.getOwnerUUID();
         ServerPlayer p = server.getPlayerList().getPlayer(owner);
-        boolean resident = c.order() == Order.NEST && c.keptAt() != null;
+        boolean resident = c.order() == Order.NEST && c.keptAt() != null && !dev.primordia.neoforge.tribe.Pens.penned(c);
         GlobalPos nest = resident ? GlobalPos.of(level.dimension(), c.keptAt()) : homeOf(server, owner, p, c);
         if (nest != null && !stands(server, owner, nest)) nest = null;
         level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + c.getBbHeight() / 2, c.getZ(), 20, 0.4, 0.4, 0.4, 0.03);

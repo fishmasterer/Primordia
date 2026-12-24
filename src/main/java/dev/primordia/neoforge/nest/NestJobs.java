@@ -69,7 +69,7 @@ public final class NestJobs {
 
     /** Lives at a Nest that isn't a tribe's camp: its work is the Nest's, never the job a pack creature does at a post. */
     public static boolean lives(CreatureEntity c) {
-        return c.order() == Order.NEST && c.keptAt() != null && c.isTame() && c.groupOwner().isEmpty();
+        return c.order() == Order.NEST && c.keptAt() != null && c.isTame() && c.groupOwner().isEmpty() && !dev.primordia.neoforge.tribe.Pens.penned(c);
     }
 
     /** Working at {@code role} right now: it has the role, it was fed, and the day says work. */
