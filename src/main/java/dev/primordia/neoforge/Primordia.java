@@ -568,6 +568,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTownHall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenAtlasPayload.TYPE, dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTotem(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NestActionPayload.TYPE, dev.primordia.neoforge.network.NestActionPayload.STREAM_CODEC,

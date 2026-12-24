@@ -60,7 +60,7 @@ public final class NestList {
 
     /** The team mark on the Nests tab open at {@code pos}: whether teammates may travel to the player's Nest at {@code target}. */
     public static boolean setOpen(ServerPlayer p, BlockPos pos, GlobalPos target, boolean open) {
-        if (p.distanceToSqr(pos.getCenter()) > CreatureMoves.USE_RANGE * CreatureMoves.USE_RANGE) return false;
+        if (p.distanceToSqr(pos.getCenter()) > CreatureMoves.USE_RANGE * CreatureMoves.USE_RANGE && !dev.primordia.neoforge.civ.HallDoors.covers(p, pos)) return false;
         if (!(p.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(p)) return false;
         boolean ok = NestTravels.setOpen(p, target, open);
         open(p, nest);
@@ -72,7 +72,7 @@ public final class NestList {
      * {@code p}'s home. The ledger knows it stands and whose it is, so its chunk isn't loaded.
      */
     public static boolean chooseHome(ServerPlayer p, BlockPos pos, GlobalPos target) {
-        if (p.distanceToSqr(pos.getCenter()) > CreatureMoves.USE_RANGE * CreatureMoves.USE_RANGE) return false;
+        if (p.distanceToSqr(pos.getCenter()) > CreatureMoves.USE_RANGE * CreatureMoves.USE_RANGE && !dev.primordia.neoforge.civ.HallDoors.covers(p, pos)) return false;
         if (!(p.level().getBlockEntity(pos) instanceof NestBlockEntity nest) || !nest.mayUse(p)) return false;
         List<GlobalPos> home = p.getData(Primordia.HOME);
         boolean ok = NestLedger.owned(p).containsKey(target) && (home.isEmpty() || !home.get(0).equals(target));

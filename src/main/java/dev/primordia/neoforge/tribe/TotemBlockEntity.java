@@ -123,6 +123,12 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         return new ChestMenu(Primordia.TOTEM_STORES_MENU.get(), id, inv, this, 3);
     }
 
+    /** Open from beside the Totem, or from beside the Town Hall through its Stores tab (HallDoors). */
+    @Override
+    public boolean stillValid(Player player) {
+        return super.stillValid(player) || player instanceof net.minecraft.server.level.ServerPlayer sp && dev.primordia.neoforge.civ.HallDoors.covers(sp, worldPosition);
+    }
+
     /** Only players who may live in the tribe open its store. */
     @Override
     public boolean canOpen(Player player) {

@@ -42,15 +42,20 @@ public class TownHallScreen extends Screen {
     /** Showing the looks and colours the town can be built in, and the ones picked so far (null: the town's own). */
     private boolean palette;
     private TownDress.Choice picked;
+    /** The page shown (Town Hall design: the Hall's tabs and their pages); {@link #ledger}, {@link #mood} and {@link #palette} follow it. */
+    private String page = dev.primordia.neoforge.civ.HallDoors.OVERVIEW;
     private static final int LOOK_W = 78, SWATCH = 12;
-    private static final int MOOD_ROW = 14, PARTY_W = 90;
-    private static final int ROW_H = 20, ROWS = 7;
+    /** The look buttons' rows on the Look page, short enough to leave the note room under the tab rows. */
+    private static final int LOOK_ROW = 18;
+    private static final int MOOD_ROW = 12, PARTY_W = 90;
+    private static final int ROW_H = 20;
     /** The bottom row's button widths and the gap between them; the name box takes the rest (at least 84 wide). */
     static final int CITIES_W = 64, CITIZENS_W = 56, TOWNS_W = 44, BLUEPRINT_W = 58, RENAME_W = 50, GAP = 4;
 
     public TownHallScreen(OpenTownHallPayload hall) {
         super(Component.literal("Town Hall"));
         this.hall = hall;
+        if (hall.founded()) TownTabs.at(hall.pos()); // the town's tabs open from here (HallDoors)
     }
 
     /** Set by the planner: the next Hall screen opens on its looks and colours. */
@@ -64,14 +69,46 @@ public class TownHallScreen extends Screen {
             s.rebuildWidgets();
         } else {
             TownHallScreen s = new TownHallScreen(msg);
-            s.palette = onLooks && !msg.look().isEmpty();
+            String asked = TownTabs.takeAsked(); // a page asked for from another of the town's screens
+            if (onLooks && !msg.look().isEmpty()) asked = dev.primordia.neoforge.civ.HallDoors.LOOK;
             onLooks = false;
+            if (dev.primordia.neoforge.civ.HallDoors.HALL_PAGES.contains(asked)) s.page(asked);
             mc.setScreen(s);
         }
     }
 
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
+    }
+
+    /** Sets the page, and the views that follow it. */
+    private void page(String p) {
+        page = p;
+        ledger = p.equals(dev.primordia.neoforge.civ.HallDoors.CITIES);
+        mood = p.equals(dev.primordia.neoforge.civ.HallDoors.MOOD);
+        palette = p.equals(dev.primordia.neoforge.civ.HallDoors.LOOK);
+        if (!palette) picked = null;
+    }
+
+    /** Opens one of the Hall's own pages in place. */
+    private void show(String p) {
+        page(p);
+        rebuildWidgets();
+    }
+
+    /** Where a founded town's page starts: under the tab row, and the page row when its tab has pages. */
+    private int top(Tidepool.Rect f) {
+        return f.y() + TownTabs.top(page);
+    }
+
+    /** The height of a page's cards, from {@link #top} to above the bottom row. */
+    private int bodyH(Tidepool.Rect f) {
+        return f.bottom() - 36 - top(f);
+    }
+
+    /** Held cities shown at once on the Cities page. */
+    private int ledgerRows(Tidepool.Rect f) {
+        return Math.max(1, (bodyH(f) - 28) / ROW_H);
     }
 
     private void send(int action, String text) {
@@ -106,21 +143,25 @@ public class TownHallScreen extends Screen {
         // Offers from saved tribes wait at the top right, only while there are some.
         if (hall.offers() > 0)
             addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.offers", hall.offers())), b -> send(TownHallActionPayload.OFFERS, ""))
-                    .bounds(f.right() - 12 - 72, f.y() + 5, 72, Tidepool.BUTTON_H).theme(T).primary().build());
+                    .bounds(f.right() - 12 - 72, f.y() + 4, 72, 14).theme(T).primary().build()); // short: the tab row is under it
         // The town's fund at the top left, once there is money about.
         if (MoneyClient.used())
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.fund"), b -> MoneyScreen.askFund(this), f.x() + 12, f.y() + 5, 72).theme(T));
-        // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
-        // Citizens, Towns, then the planner, the name box taking what's left, and Rename.
+            addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("town.fund")), b -> MoneyScreen.askFund(this), f.x() + 12, f.y() + 4, 72, 14).theme(T));
+        // The town's tabs (Town Hall design, Dec 2026): the Hall's own pages here, the rest through the Hall.
+        for (var b : TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, page, k -> {
+            if (!dev.primordia.neoforge.civ.HallDoors.HALL_PAGES.contains(k)) return false;
+            show(k);
+            return true;
+        })) addRenderableWidget(b);
         int bx = f.x() + 12, by = f.bottom() - 30;
         if (palette) {
             initPalette(f, bx, by);
             return;
         }
-        if (mood && hall.mood().shown()) {
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.ledger_back"), b -> { mood = false; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
+        if (mood) {
+            if (!hall.mood().shown()) return;
             if (hall.mood().rows().stream().anyMatch(r -> r.source().equals("anthem")))
-                addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.anthem"), b -> send(TownHallActionPayload.ANTHEM, ""), bx + CITIES_W + GAP, by, CITIES_W).theme(T));
+                addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.anthem"), b -> send(TownHallActionPayload.ANTHEM, ""), bx, by, CITIES_W).theme(T));
             var party = addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.party"), b -> send(TownHallActionPayload.PARTY, ""),
                     f.right() - 12 - PARTY_W, by, PARTY_W).theme(T));
             party.active = hall.mood().may() && hall.mood().partyWait() == 0 && !hall.mood().unrest().equals("riot");
@@ -131,22 +172,9 @@ public class TownHallScreen extends Screen {
             }
             return;
         }
-        if (!hall.held().isEmpty()) {
-            addRenderableWidget(TidepoolButton.of(ledger ? Tidepool.tr("town.ledger_back") : Tidepool.tr("town.ledger", hall.held().size()),
-                    b -> { ledger = !ledger; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
-            bx += CITIES_W + GAP;
-        }
-        if (!ledger) {
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.citizens_list"), b -> { send(TownHallActionPayload.CITIZENS, ""); onClose(); },
-                    bx, by, CITIZENS_W).theme(T));
-            bx += CITIZENS_W + GAP;
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.towns"), b -> { send(TownHallActionPayload.TOWNS, ""); onClose(); },
-                    bx, by, TOWNS_W).theme(T));
-            bx += TOWNS_W + GAP;
-        }
         if (ledger) {
-            int w = f.w() - 24, top = f.y() + 24;
-            for (int i = 0; i < Math.min(ROWS, hall.held().size()); i++) {
+            int w = f.w() - 24, top = top(f);
+            for (int i = 0; i < Math.min(ledgerRows(f), hall.held().size()); i++) {
                 var h = hall.held().get(i);
                 if (h.focus().isEmpty()) continue;
                 addRenderableWidget(TidepoolButton.of(h.focus(), b -> send(TownHallActionPayload.FOCUS, h.id()),
@@ -154,22 +182,20 @@ public class TownHallScreen extends Screen {
             }
             return;
         }
-        int half = (f.w() - 24 - 8) / 2;
+        if (page.equals(dev.primordia.neoforge.civ.HallDoors.GOODS)) return;
+        // The overview: the bell's button on its card, Mood and Look on the size card, and renaming along the bottom.
+        int half = (f.w() - 24 - 8) / 2, top = top(f);
         if (!hall.checks().isEmpty()) {
             var ring = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.ring")), b -> send(TownHallActionPayload.RING, ""))
-                    .bounds(f.x() + 18, f.y() + 24 + CARD_H - 24, half - 12, Tidepool.BUTTON_H).theme(T).primary().build());
+                    .bounds(f.x() + 18, top + CARD_H - 24, half - 12, Tidepool.BUTTON_H).theme(T).primary().build());
             ring.active = hall.checks().stream().allMatch(OpenTownHallPayload.Check::met);
         }
-        // How the citizens feel, on the size card beside their number.
         if (hall.mood().shown())
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.button", band()), b -> { mood = true; rebuildWidgets(); },
-                    f.right() - 12 - 6 - PARTY_W, f.y() + 24 + CARD_H - 24, PARTY_W).theme(T));
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.button", band()), b -> show(dev.primordia.neoforge.civ.HallDoors.MOOD),
+                    f.right() - 12 - 6 - PARTY_W, top + CARD_H - 24, PARTY_W).theme(T));
         if (!hall.look().isEmpty())
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.button"), b -> { palette = true; picked = null; rebuildWidgets(); },
-                    f.right() - 12 - 6 - PARTY_W - GAP - LOOK_W, f.y() + 24 + CARD_H - 24, LOOK_W).theme(T));
-        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.planner"), b -> send(TownHallActionPayload.PLANNER, ""),
-                bx, by, BLUEPRINT_W).theme(T));
-        bx += BLUEPRINT_W + GAP;
+            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.button"), b -> show(dev.primordia.neoforge.civ.HallDoors.LOOK),
+                    f.right() - 12 - 6 - PARTY_W - GAP - LOOK_W, top + CARD_H - 24, LOOK_W).theme(T));
         int renameX = f.right() - 12 - RENAME_W;
         name = addRenderableWidget(new EditBox(font, bx, f.bottom() - 28, renameX - GAP - bx, 16, Component.literal(Tidepool.tr("town.name"))));
         name.setMaxLength(TownRules.MAX_NAME);
@@ -195,16 +221,22 @@ public class TownHallScreen extends Screen {
         T.panel(g, f);
         T.titlePlate(g, font, hall.founded() ? hall.name() : Tidepool.tr("town.found_title"), f.cx(), f.y() + 4);
         boolean feeling = hall.founded() && !palette && mood && hall.mood().shown();
-        if (hall.founded() && palette) renderPalette(g, f);
+        boolean goods = hall.founded() && page.equals(dev.primordia.neoforge.civ.HallDoors.GOODS);
+        if (!hall.founded()) renderFounding(g, f);
+        else if (palette) renderPalette(g, f);
         else if (feeling) renderMood(g, f);
-        else if (hall.founded() && ledger) renderLedger(g, f);
-        else if (hall.founded()) renderTown(g, f);
-        else renderFounding(g, f);
+        else if (mood) Tidepool.centred(g, font, Tidepool.tr("town.mood.none"), f.cx(), top(f) + 30, T.muted(), false);
+        else if (ledger) renderLedger(g, f);
+        else if (goods) renderGoods(g, f);
+        else renderTown(g, f);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (feeling) {
             var tip = moodTip(f, mouseX, mouseY);
             if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
-        } else if (hall.founded() && !ledger && !palette) {
+        } else if (goods) {
+            String tip = goodAt(f, mouseX, mouseY);
+            if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
+        } else if (hall.founded() && !ledger && !palette && !mood) {
             String tip = tipAt(f, mouseX, mouseY);
             if (tip != null) T.tooltip(g, font, java.util.List.of(Tidepool.tr("town.tip." + tip).split("\\|")), mouseX, mouseY, width, height);
             else for (StatBox b : statBoxes) if (b.r().contains(mouseX, mouseY)) {
@@ -219,16 +251,21 @@ public class TownHallScreen extends Screen {
      * wealth, and what is cheer?"): a stockpile column, or a bell line that names the good.
      */
     private String tipAt(Tidepool.Rect f, int mx, int my) {
-        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
-        int gy = top + CARD_H + 6;
-        if (my >= gy + 14 && my < gy + 46 && mx >= x + 6 && !hall.goods().isEmpty()) {
-            int i = (mx - x - 6) / Math.max(1, (w - 12) / hall.goods().size());
-            if (i < hall.goods().size()) return known(hall.goods().get(i).id());
-        }
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
         int i = (my - (top + 18)) / 10;
         if (mx >= x + 6 && mx < x + half - 6 && my >= top + 18 && i < hall.checks().size()) {
             String label = hall.checks().get(i).label().toLowerCase(java.util.Locale.ROOT);
             for (String good : java.util.List.of("cheer", "money", "materials")) if (label.contains(good)) return good;
+        }
+        return null;
+    }
+
+    /** Which good's column the mouse is over on the Goods page, for its "where this comes from" tooltip. */
+    private String goodAt(Tidepool.Rect f, int mx, int my) {
+        int gy = top(f), x = f.x() + 12, w = f.w() - 24;
+        if (my >= gy + 14 && my < gy + 46 && mx >= x + 6 && !hall.goods().isEmpty()) {
+            int i = (mx - x - 6) / Math.max(1, (w - 12) / hall.goods().size());
+            if (i < hall.goods().size()) return known(hall.goods().get(i).id());
         }
         return null;
     }
@@ -292,7 +329,7 @@ public class TownHallScreen extends Screen {
     }
 
     private void renderTown(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
 
         // Left: the bell. Its cost for the next level, each line met or not; the button sits at the card's foot.
         T.card(g, x, top, half, CARD_H);
@@ -324,24 +361,10 @@ public class TownHallScreen extends Screen {
             }
         }
 
-        // The stockpile: one column per good, with today's Town Chest intake as a bar against its cap.
-        int gy = top + CARD_H + 6, gh = 48; // 48, not 54: the stats under it take two rows
-        T.card(g, x, gy, w, gh);
-        T.heading(g, font, Tidepool.tr("town.goods"), x + 6, gy + 4, w - 12);
-        int n = Math.max(1, hall.goods().size()), colW = (w - 12) / n;
-        for (int i = 0; i < hall.goods().size(); i++) {
-            var good = hall.goods().get(i);
-            int cx = x + 6 + i * colW, bw = colW - 12;
-            g.drawString(font, Tidepool.tr("town.good." + good.id(), Tidepool.number((int) Math.min(good.amount(), Integer.MAX_VALUE))), cx, gy + 17, T.head(), false);
-            g.fill(cx, gy + 29, cx + bw, gy + 33, 0x55000000);
-            int filled = good.cap() <= 0 ? 0 : (int) Math.round(bw * Math.min(1.0, good.today() / (double) good.cap()));
-            g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
-        }
-        // Between the stockpile and the button row: the town's stats, each an icon and a short value with a tooltip
-        // that explains it (playtest, Dec 2026: it was one long line that ran off the page).
+        // Under the cards: the town's stats, each an icon and a short value with a tooltip that explains it (playtest,
+        // Dec 2026: it was one long line that ran off the page). The stockpile has its own page under Stores.
         statBoxes.clear();
-        int sx = x + 2, sy = gy + gh + 3, right = x + w - 2, row = 0;
+        int sx = x + 2, sy = top + CARD_H + 6, right = x + w - 2, row = 0;
         var stats = stats();
         int gap = 10;
         while (gap > 4 && !fits(stats, right - sx, gap)) gap--; // closer together before any is folded away
@@ -368,6 +391,36 @@ public class TownHallScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, st.label(), right - sx - 11), sx + 11, sy, T.text(), false);
             statBoxes.add(new StatBox(new Tidepool.Rect(sx, sy - 1, Math.min(sw, right - sx), 10), st.tip()));
             sx += sw + gap;
+        }
+    }
+
+    /**
+     * The Goods page: one column per good with today's Town Chest intake as a bar against its cap, and under it where
+     * each comes from (the lines of its tooltip).
+     */
+    private void renderGoods(GuiGraphics g, Tidepool.Rect f) {
+        int x = f.x() + 12, w = f.w() - 24, gy = top(f), gh = 48;
+        T.card(g, x, gy, w, gh);
+        T.heading(g, font, Tidepool.tr("town.goods"), x + 6, gy + 4, w - 12);
+        int n = Math.max(1, hall.goods().size()), colW = (w - 12) / n;
+        for (int i = 0; i < hall.goods().size(); i++) {
+            var good = hall.goods().get(i);
+            int cx = x + 6 + i * colW, bw = colW - 12;
+            g.drawString(font, Tidepool.tr("town.good." + good.id(), Tidepool.number((int) Math.min(good.amount(), Integer.MAX_VALUE))), cx, gy + 17, T.head(), false);
+            g.fill(cx, gy + 29, cx + bw, gy + 33, 0x55000000);
+            int filled = good.cap() <= 0 ? 0 : (int) Math.round(bw * Math.min(1.0, good.today() / (double) good.cap()));
+            g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.today", good.today(), good.cap()), bw), cx, gy + 37, T.cardText(), false);
+        }
+        int wy = gy + gh + 6, wh = f.bottom() - 12 - wy;
+        T.card(g, x, wy, w, wh);
+        T.heading(g, font, Tidepool.tr("town.goods_from"), x + 6, wy + 4, w - 12);
+        for (int i = 0; i < hall.goods().size(); i++) {
+            String id = known(hall.goods().get(i).id());
+            if (id == null) continue;
+            String[] lines = Tidepool.tr("town.tip." + id).split("\\|");
+            int cx = x + 6 + i * colW, y = wy + 18;
+            for (int l = 1; l < lines.length && y < wy + wh - 10; l++) y = wrap(g, lines[l], cx, y, colW - 10, T.cardText());
         }
     }
 
@@ -460,15 +513,14 @@ public class TownHallScreen extends Screen {
     }
 
     private void initPalette(Tidepool.Rect f, int bx, int by) {
-        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.ledger_back"), b -> { palette = false; picked = null; rebuildWidgets(); }, bx, by, CITIES_W).theme(T));
-        int half = (f.w() - 24 - 8) / 2, bw = (half - 12 - GAP) / 2, x = f.x() + 18, y = f.y() + 24 + 18;
+        int half = (f.w() - 24 - 8) / 2, bw = (half - 12 - GAP) / 2, x = f.x() + 18, y = top(f) + 18;
         for (CityKit.Look l : CityKit.Look.values()) {
             int i = l.ordinal();
-            var button = addRenderableWidget(TidepoolButton.of(l.displayName, b -> pick(new TownDress.Choice(l, l.defaultColour)),
-                    x + (i % 2) * (bw + GAP), y + (i / 2) * (Tidepool.BUTTON_H + 3), bw).theme(T));
+            var button = addRenderableWidget(TidepoolButton.of(Component.literal(l.displayName), b -> pick(new TownDress.Choice(l, l.defaultColour)),
+                    x + (i % 2) * (bw + GAP), y + (i / 2) * LOOK_ROW, bw, LOOK_ROW - 2).theme(T));
             button.active = choice().look() != l;
         }
-        swatches(x, y + 3 * (Tidepool.BUTTON_H + 3) + 15, (half - 12) / TownForms.COLOURS.size());
+        swatches(x, y + 3 * LOOK_ROW + 15, (half - 12) / TownForms.COLOURS.size());
         int cost = own().cost(choice());
         var go = addRenderableWidget(TidepoolButton.tide(Component.literal(cost == 0 ? Tidepool.tr("town.look.rebuild_none") : Tidepool.tr("town.look.rebuild", Tidepool.number(cost))), b -> {
             send(TownHallActionPayload.PALETTE, choice().write());
@@ -483,10 +535,10 @@ public class TownHallScreen extends Screen {
 
     /** Left: the six looks, the colours, and what a change does. Right: a House in the one picked. */
     private void renderPalette(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 24, x = f.x() + 12, half = (f.w() - 24 - 8) / 2, h = f.h() - 24 - 36, rx = x + half + 8;
+        int top = top(f), x = f.x() + 12, half = (f.w() - 24 - 8) / 2, h = bodyH(f), rx = x + half + 8;
         T.card(g, x, top, half, h);
         T.heading(g, font, Tidepool.tr("town.look.title"), x + 6, top + 4, half - 12);
-        int y = top + 18 + 3 * (Tidepool.BUTTON_H + 3) + 3;
+        int y = top + 18 + 3 * LOOK_ROW + 3;
         g.drawString(font, Tidepool.tr("town.look.colour", Component.translatable("color.minecraft." + choice().colour()).getString()), x + 6, y, T.head(), false);
         int cost = own().cost(choice());
         boolean poor = cost > money();
@@ -512,7 +564,7 @@ public class TownHallScreen extends Screen {
     /** Left: the mood, where it is heading, its faces and what it does to the day's money. Right: what makes it, a line each. */
     private void renderMood(GuiGraphics g, Tidepool.Rect f) {
         var m = hall.mood();
-        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, h = f.h() - 24 - 36, tw = half - 12;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, h = bodyH(f), tw = half - 12;
         T.card(g, x, top, half, h);
         T.heading(g, font, Tidepool.tr("town.mood.title", band(), m.mood()), x + 6, top + 4, tw);
         T.bar(g, x + 6, top + 20, tw, m.mood() / 100.0, m.mood() >= 50 ? GOOD : BAD);
@@ -548,7 +600,7 @@ public class TownHallScreen extends Screen {
     /** What the mouse is over on the Mood tab, explained: a line's reason, or a button's price. */
     private java.util.List<String> moodTip(Tidepool.Rect f, int mx, int my) {
         var m = hall.mood();
-        int half = (f.w() - 24 - 8) / 2, rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (f.y() + 24 + 18), MOOD_ROW);
+        int half = (f.w() - 24 - 8) / 2, rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (top(f) + 18), MOOD_ROW);
         if (mx >= rx && mx < rx + half && i >= 0 && i < m.rows().size()) {
             var r = m.rows().get(i);
             return lines(Tidepool.tr("town.mood.tip." + r.source(), r.have(), r.need()));
@@ -569,11 +621,12 @@ public class TownHallScreen extends Screen {
 
     /** Every city the town holds: kind, level and size, loyalty, stock, and what needs attention; a button sets its governor's focus. */
     private void renderLedger(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, h = f.h() - 24 - 36;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, h = bodyH(f), rows = ledgerRows(f);
         T.card(g, x, top, w, h);
         T.heading(g, font, Tidepool.tr("town.ledger_title"), x + 6, top + 4, w - 12);
+        if (hall.held().isEmpty()) wrap(g, Tidepool.tr("town.ledger_none"), x + 6, top + 18, w - 12, T.cardMuted());
         int textW = w - 12 - 60;
-        for (int i = 0; i < Math.min(ROWS, hall.held().size()); i++) {
+        for (int i = 0; i < Math.min(rows, hall.held().size()); i++) {
             var c = hall.held().get(i);
             int y = top + 16 + i * ROW_H;
             String head = c.name() + " · " + c.kind() + " · " + c.size() + " " + c.level() + " · " + Tidepool.tr("town.ledger_loyalty", c.loyalty());
@@ -589,7 +642,7 @@ public class TownHallScreen extends Screen {
             boolean bad = !c.note().isEmpty();
             g.drawString(font, Tidepool.fit(font, bad ? c.note() : sub, textW), x + 6, y + 10, bad ? BAD : T.cardText(), false);
         }
-        if (hall.held().size() > ROWS)
-            g.drawString(font, Tidepool.tr("town.ledger_more", hall.held().size() - ROWS), x + 6, top + h - 12, T.cardMuted(), false);
+        if (hall.held().size() > rows)
+            g.drawString(font, Tidepool.tr("town.ledger_more", hall.held().size() - rows), x + 6, top + h - 12, T.cardMuted(), false);
     }
 }
