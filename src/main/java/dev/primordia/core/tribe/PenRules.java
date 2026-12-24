@@ -46,7 +46,13 @@ public final class PenRules {
         SHEEP("minecraft:sheep", 2, true, true),
         PIG("minecraft:pig", 2, false, true),
         RABBIT("minecraft:rabbit", 1, true, true),
-        CREATURE("primordia:creature", 3, true, false);
+        CREATURE("primordia:creature", 3, true, false),
+        /**
+         * The player's own creature, led in (Palworld audit, idea 10): it eats from the Feeding Trough, gives no food
+         * points and doesn't breed here; a fed one moults one item into the stores at dawn instead. {@link #of} never
+         * returns it, since it shares its entity id with {@link #CREATURE}.
+         */
+        TAME("primordia:creature", 0, false, false);
 
         public final String entityId;
         public final int food;

@@ -38,6 +38,10 @@ public final class PenGameTests {
 
     /** A fence round the edge of the 7 by 7 floor (a 5 by 5 pen inside), grass under it, and a tribe's post in the middle. */
     private static PenPostBlockEntity pen(GameTestHelper helper, int food) {
+        return pen(helper, food, UUID.randomUUID());
+    }
+
+    private static PenPostBlockEntity pen(GameTestHelper helper, int food, UUID chief) {
         for (int x = 0; x < 7; x++)
             for (int z = 0; z < 7; z++) {
                 for (int y = 1; y < 4; y++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
@@ -47,7 +51,7 @@ public final class PenGameTests {
         var level = helper.getLevel();
         BlockPos totem = helper.absolutePos(new BlockPos(0, 1, 0));
         UUID id = UUID.randomUUID();
-        Tribe t = new Tribe(id, UUID.randomUUID(), "Pen Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
+        Tribe t = new Tribe(id, chief, "Pen Tribe", new Tribe.Totem(level.dimension().location().toString(), totem.getX(), totem.getY(), totem.getZ()),
                 new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), food, List.of(), 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 0);
         TribeSavedData.get(level.getServer()).put(t);
         helper.setBlock(POST, Pens.PEN_POST.get());
@@ -146,6 +150,59 @@ public final class PenGameTests {
         helper.assertTrue(be.countItem(Items.DIRT) == 0, "Dirt isn't produce");
         helper.assertTrue(be.canTakeItemThroughFace(0, be.getItem(0), net.minecraft.core.Direction.DOWN)
                 && !be.canPlaceItemThroughFace(0, new ItemStack(Items.EGG), net.minecraft.core.Direction.UP), "Hoppers take from below and can't fill it");
+        helper.succeed();
+    }
+
+    /**
+     * Your own creature led into the Pen on a lead (Palworld audit, idea 10): it leaves the pack, eats from the trough at
+     * dawn, gives no food points and moults one item into the stores, once a day, which a brush then can't repeat.
+     */
+    @GameTest(template = "floor", batch = "pens_tame")
+    public static void yourCreatureMoultsInThePen(GameTestHelper helper) {
+        @SuppressWarnings("removal") net.minecraft.server.level.ServerPlayer chief = TestPlayers.mock(helper);
+        PenPostBlockEntity be = pen(helper, 0, chief.getUUID());
+        for (int x = 1; x < 6; x++) for (int z = 1; z < 6; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.DIRT); // no grass: the trough feeds it
+        helper.setBlock(new BlockPos(1, 1, 1), Goods.FEEDING_TROUGH.get());
+        FeedingTroughBlockEntity trough = (FeedingTroughBlockEntity) helper.getBlockEntity(new BlockPos(1, 1, 1));
+        trough.setItem(0, new ItemStack(Items.WHEAT, 4));
+        trough.setItem(1, new ItemStack(Items.APPLE, 4));
+        trough.setItem(2, new ItemStack(Items.BEEF, 4));
+        dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(4, 1, 4));
+        c.setGenome(NestWorkGameTests.worker(chief.getUUID()));
+        c.tame(chief);
+        c.setNoAi(true);
+        be.scan();
+        helper.assertFalse(Pens.penned(c), "Not led in: it isn't taken");
+        c.setLeashedTo(chief, true);
+        be.scan();
+        helper.assertTrue(Pens.penned(c) && be.livestock().contains(c), "Led in, it joins the Pen");
+        helper.assertFalse(c.order().inPack(), "Out of the pack");
+        helper.assertTrue(c.work.role().isEmpty() && c.work.job() == dev.primordia.core.work.Job.NONE, "No job");
+        helper.assertFalse(c.isLeashed(), "Off the lead");
+        helper.assertFalse(dev.primordia.neoforge.nest.NestJobs.lives(c), "Not a Nest's resident");
+        // Chests other tests left within reach of the Totem are the tribe's stores too: the moult would go there.
+        BlockPos totem = helper.absolutePos(new BlockPos(0, 1, 0));
+        for (BlockPos q : BlockPos.betweenClosed(totem.offset(-8, -4, -8), totem.offset(8, 4, 8)))
+            if (helper.getLevel().getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.ChestBlockEntity
+                    || helper.getLevel().getBlockEntity(q) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity)
+                helper.getLevel().setBlockAndUpdate(q, Blocks.AIR.defaultBlockState());
+        int before = food(helper, be);
+        long today = dev.primordia.neoforge.nest.Moults.today(helper.getLevel());
+        PenRules.Dawn d = be.dawn();
+        helper.assertTrue(d.fed().containsKey(c.getUUID().toString()), "Fed from the trough");
+        helper.assertTrue(food(helper, be) == before, "No food points from it");
+        int items = 0;
+        for (int i = 0; i < be.getContainerSize(); i++) items += be.getItem(i).getCount();
+        helper.assertTrue(items >= 1 && c.moultedOn() == today, "It moulted into the stores: " + items + ", moulted on " + c.moultedOn() + " today " + today
+                + ", sheds " + dev.primordia.neoforge.nest.Moults.shed(c.genome().orElseThrow(), new java.util.SplittableRandom(1)));
+        helper.assertFalse(dev.primordia.neoforge.nest.Moults.ready(c, today), "A brush gets nothing more today");
+        be.dawn();
+        int again = 0;
+        for (int i = 0; i < be.getContainerSize(); i++) again += be.getItem(i).getCount();
+        helper.assertTrue(again == items, "A second dawn on the same day gives nothing");
+        c.setOrder(dev.primordia.core.companion.Order.FOLLOW);
+        helper.assertFalse(Pens.penned(c), "Whistled out, it leaves the Pen");
+        TribeSavedData.get(helper.getLevel().getServer()).remove(be.tribe());
         helper.succeed();
     }
 }

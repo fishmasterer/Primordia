@@ -96,6 +96,7 @@ public final class NestKeeping {
     public static void check(CreatureEntity c) {
         BlockPos nest = c.keptAt();
         if (nest == null || !(c.level() instanceof ServerLevel level) || !level.isLoaded(nest)) return;
+        if (dev.primordia.neoforge.tribe.Pens.penned(c)) return; // kept in a tribe's Pen: its post sees to it
         NestBlockEntity at = level.getBlockEntity(nest) instanceof NestBlockEntity n ? n : null;
         boolean ours = at != null && at.owner() != null && at.owner().equals(c.getOwnerUUID());
         if (!ours) {
@@ -116,7 +117,7 @@ public final class NestKeeping {
     /** Whether a resident goes after {@code e}: monsters (not creepers) and raiders that come near its Nest. */
     public static boolean guards(CreatureEntity c, LivingEntity e) {
         BlockPos nest = c.keptAt();
-        if (nest == null || c.order() != Order.NEST || c.isDowned() || !c.isTame()) return false;
+        if (nest == null || c.order() != Order.NEST || c.isDowned() || !c.isTame() || dev.primordia.neoforge.tribe.Pens.penned(c)) return false;
         boolean intruder = (e instanceof Monster && !(e instanceof Creeper))
                 || (e instanceof CreatureEntity other && !other.isTame()
                         && other.getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG));

@@ -60,7 +60,7 @@ public final class Moults {
      */
     public static boolean ready(CreatureEntity c, long today) {
         if (!Moulting.ready(today, c.moultedOn())) return false;
-        if (c.order() == Order.NEST && c.keptAt() != null && c.level() instanceof ServerLevel level) {
+        if (c.order() == Order.NEST && c.keptAt() != null && !dev.primordia.neoforge.tribe.Pens.penned(c) && c.level() instanceof ServerLevel level) {
             NestYard yard = NestLedger.yard(level.getServer(), GlobalPos.of(level.dimension(), c.keptAt()));
             if (yard.mealDay == today && yard.moulted.contains(c.getUUID())) return false;
         }

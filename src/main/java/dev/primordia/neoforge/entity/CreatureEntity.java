@@ -2306,6 +2306,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setOrder(Order o) {
         if (order == Order.NEST && o != Order.NEST) {
             NestKeeping.leave(this, keptAt);
+            if (!level().isClientSide) dev.primordia.neoforge.tribe.Pens.forget(this); // out of a Pen too, if it was in one
             keptAt = null;
             clearRestriction();
             if (groupOwner == null) { // its Nest's work stays at the Nest; its role goes with it
@@ -2336,6 +2337,19 @@ public class CreatureEntity extends TamableAnimal {
     @Nullable private BlockPos keptAt;
 
     @Nullable public BlockPos keptAt() { return keptAt; }
+
+    /**
+     * Kept in a tribe's Pen round the post at {@code post} (Palworld audit, idea 10): it leaves its Nest and its job, and
+     * takes the Nest order so it is out of the pack, with the post as where it is kept. Only {@code tribe/Pens} calls this.
+     */
+    public void penAt(BlockPos post, int radius) {
+        if (order == Order.NEST) NestKeeping.leave(this, keptAt);
+        work.dropCarried(this);
+        work.set(this, dev.primordia.core.work.Job.NONE, null);
+        work.setRole("");
+        work.setPin("");
+        keepAt(post, radius);
+    }
 
     /** Lives around the Nest at {@code nest}: roams within {@code radius} blocks and guards it. See NestKeeping.send. */
     void keepAt(BlockPos nest, int radius) {
