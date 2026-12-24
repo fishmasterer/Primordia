@@ -1600,6 +1600,22 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), dev.primordia.neoforge.civ.rival.CityTalk.KIND);
         stand.discard();
         helper.assertTrue(relation.applyAsInt(strong) == start + 50, "A kind word: +10");
+        // By letter from the Atlas: only to a city you have met, and nothing that takes a visit.
+        int letter = dev.primordia.neoforge.civ.rival.CityTalk.LETTER, weakAt = relation.applyAsInt(weak);
+        String to = dev.primordia.neoforge.civ.rival.CityTalk.to(weak.x(), weak.z());
+        var cityData = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var stood = cityData.standing(weak.id(), town.id(), 0);
+        cityData.put(dev.primordia.core.civ.rival.CityStanding.fresh(weak.id(), town.id(), 0));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, to);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.HARD);
+        helper.assertTrue(relation.applyAsInt(weak) == weakAt, "No letters to a city you have not met");
+        cityData.put(stood.metNow());
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, to);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.PACT);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.KIND);
+        helper.assertTrue(relation.applyAsInt(weak) == weakAt + 10, "A kind word by letter: +10, now " + relation.applyAsInt(weak) + " from " + weakAt);
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, weak.id(), town.id(), -10, "test");
+        cityData.put(stood);
         helper.assertTrue(Dealings.word(p, strong, town, false).isEmpty(), "One word a day");
 
         // A pact: asked until the day it agrees. It pays the fund, a treaty stands, and the other city takes it as war.

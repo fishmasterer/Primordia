@@ -1,6 +1,8 @@
 # Dealing with a rival city
 
-Step 3 of making the Civilization stage work as Spore's does. Everything here is done at the city's chief. Rules:
+Step 3 of making the Civilization stage work as Spore's does. Everything here is done at the city's chief, and gifts, words
+and the answer to a demand also by letter from the Atlas once the town has met the city. As in Spore those need no visit. A pact, a paid raid,
+stopping trade and buying the city do. Rules:
 `core/civ/rival/CityDealings`, tested by `./gradlew civTests`. World side: `neoforge/civ/rival/Dealings`; the screen is
 `CityTalk`. Numbers: the `dealings` part of `data/primordia/civ_tuning.json`. Sums below are before the money scale.
 
