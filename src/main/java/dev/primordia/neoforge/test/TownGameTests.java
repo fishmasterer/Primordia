@@ -1782,6 +1782,89 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A chief's favour in its city's own way, its news, and a held city's chief giving for nothing (playtest 24 Dec). */
+    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    public static void aChiefGrantsFavours(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Kindmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        List<UUID> atlas = dealers(helper, town);
+        helper.assertTrue(atlas.size() >= 4, "At least four cities in the ring: " + atlas.size());
+        java.util.function.ToIntFunction<dev.primordia.core.civ.rival.RivalCity> relation = c -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, town);
+        java.util.function.BiConsumer<dev.primordia.core.civ.rival.RivalCity, Integer> setRelation = (c, to) ->
+                dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, c.id(), town.id(), to - relation.applyAsInt(c), "test");
+
+        // A Merchant chief lends coin, only once it thinks well of the town, and not again for three days.
+        var merchant = withTrait(data.get(atlas.get(0)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.MERCHANT);
+        data.put(merchant);
+        setRelation.accept(merchant, 20);
+        int fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.Favours.ask(p, merchant, town) && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund, "No favour from a chief that isn't warm");
+        setRelation.accept(merchant, 60);
+        int purse = dev.primordia.core.civ.rival.ChiefFavours.purse(merchant.level(), false);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.ask(p, merchant, town) && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + purse, "A warm Merchant pays the fund " + purse);
+        helper.assertTrue(relation.applyAsInt(merchant) == 60 - dev.primordia.core.civ.rival.ChiefFavours.COST, "Asking spends a little goodwill");
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.Favours.ask(p, merchant, town), "Not again the same day");
+        for (int i = 0; i < dev.primordia.core.civ.rival.ChiefFavours.REST_DAYS; i++) towns.tickOnlineDay(town.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.refusal(server, merchant, town).isEmpty(), "Three days on, it may be asked again");
+
+        // A close Builder chief sends materials, by the button on its own screen.
+        var builder = data.get(atlas.get(1)).orElseThrow();
+        setRelation.accept(builder, 90);
+        long materials = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        var stand = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+        helper.getLevel().addFreshEntity(stand);
+        stand.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, builder.id());
+        stand.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, "chief");
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), dev.primordia.neoforge.civ.rival.CityTalk.NEWS);
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, stand.getId(), dev.primordia.neoforge.civ.rival.CityTalk.FAVOUR);
+        stand.discard();
+        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS) == materials + dev.primordia.core.civ.rival.ChiefFavours.masons(true),
+                "A close Builder sends " + dev.primordia.core.civ.rival.ChiefFavours.masons(true) + " materials");
+
+        // A Martial chief's soldiers meet the next raid on the road, once.
+        var martial = withTrait(data.get(atlas.get(2)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.MARTIAL);
+        data.put(martial);
+        setRelation.accept(martial, 50);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.ask(p, martial, town), "A warm Martial chief lends soldiers");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.meetRaid(server, town, "Raiders") == dev.primordia.core.civ.rival.ChiefFavours.soldiers(false), "They stop two raiders");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.meetRaid(server, town, "Raiders") == 0, "and go home");
+
+        // A Hermit chief tells where a city is that the town hasn't found.
+        var hermit = withTrait(data.get(atlas.get(3)).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.HERMIT);
+        data.put(hermit);
+        setRelation.accept(hermit, 50);
+        var hidden = data.get(atlas.get(1)).orElseThrow();
+        var known = data.standing(hidden.id(), town.id(), 0);
+        data.put(dev.primordia.core.civ.rival.CityStanding.fresh(hidden.id(), town.id(), 0));
+        var unmet = dev.primordia.neoforge.civ.rival.Favours.unmet(server, town);
+        helper.assertTrue(!unmet.isEmpty(), "A city the town hasn't found: " + dev.primordia.neoforge.civ.rival.Favours.refusal(server, hermit, town));
+        var nearest = unmet.get(0);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.ask(p, hermit, town) && data.existing(nearest.id(), town.id()).orElseThrow().met(), "The Hermit puts the nearest on the Atlas");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Favours.refusal(server, hermit, town).isPresent(), "and then rests");
+        data.put(known);
+
+        // News: an opening in the chief's voice, then what it heard.
+        List<String> news = dev.primordia.neoforge.civ.rival.Favours.news(server, merchant, town);
+        helper.assertTrue(news.size() >= 2 && news.get(0).equals(dev.primordia.core.civ.rival.ChiefFavours.newsOpening(dev.primordia.core.civ.rival.RivalTrait.MERCHANT)), "News: " + news);
+
+        // A held city's chief gives at full strength and for nothing, however it once felt.
+        var held = data.get(atlas.get(0)).orElseThrow();
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, held.id(), town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 100);
+        for (int i = 0; i < dev.primordia.core.civ.rival.ChiefFavours.REST_DAYS; i++) towns.tickOnlineDay(town.id());
+        fund = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        boolean asked = dev.primordia.neoforge.civ.rival.Favours.ask(p, held, town);
+        int large = dev.primordia.core.civ.rival.ChiefFavours.purse(data.get(held.id()).orElseThrow().level(), true), now = dev.primordia.neoforge.money.Money.fund(server, town.id());
+        helper.assertTrue(asked && now == fund + large, "A held Merchant pays the large sum " + large + ": " + asked + ", " + fund + " to " + now
+                + ", " + dev.primordia.neoforge.civ.rival.Favours.refusal(server, held, town));
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A hostile, stronger city demands tribute; the last cities surrender, but for one another town stands by. */
     @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
     public static void tributeIsDemandedAndTheLastCitiesSurrender(GameTestHelper helper) {

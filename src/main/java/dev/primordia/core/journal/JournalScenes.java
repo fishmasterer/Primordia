@@ -158,6 +158,10 @@ public final class JournalScenes {
                     step("Watch your citizens.", "What they act shows how they feel.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Stand in a circle.", "Three seconds, and you have joined.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
                     step("Place a Scene Stand.", "It plays the scene you choose.", you(Spot.LEFT), item("primordia:scene_stand", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("favours", List.of(
+                    step("Ask a chief that likes you.", "Its favour, on the chief's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Each city its own way.", "Soldiers, coin, a blessing, stone, a secret.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:emerald", Spot.MID), item("minecraft:stone_bricks", Spot.RIGHT)),
+                    step("Ask for news.", "Who has your town in its sights.", you(Spot.LEFT), item("minecraft:map", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("asks", List.of(
                     step("Hear what a chief asks.", "Hear its ask, on the chief's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
