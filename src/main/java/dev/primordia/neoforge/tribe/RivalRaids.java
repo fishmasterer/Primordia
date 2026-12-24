@@ -142,6 +142,7 @@ public final class RivalRaids {
             if (active.get().containsKey(t.id()) || rolled.get().getOrDefault(t.id(), -1L) == today) continue;
             // A town is raided by rival cities instead (civ.war.TownRaids).
             if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;
+            if (t.population() < dev.primordia.core.tribe.NightRules.MIN_MEMBERS) continue; // a camp this small has nobody to defend it
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             double dist = chief == null || !chief.level().dimension().location().toString().equals(t.totem().dim()) ? Double.MAX_VALUE
                     : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
@@ -282,7 +283,7 @@ public final class RivalRaids {
     /** A raider died: the rival loses that member. */
     static void raiderDied(MinecraftServer server, CreatureEntity c) {
         raiderIds.get().remove(c.getUUID());
-        RivalCamps.rivalOf(c).ifPresent(id -> Rivals.guardDefeated(server, id));
+        RivalCamps.rivalOf(c).ifPresent(id -> Rivals.raiderDefeated(server, id));
     }
 
     static void end(MinecraftServer server, Raid r, Outcome outcome) {

@@ -22,7 +22,19 @@ public final class Spoils {
     /** The hut this rival would hand over to its tribe now, if the tribe has room for one. */
     public static Optional<HutKind> hut(MinecraftServer server, RivalTribe r) {
         var huts = TribeSavedData.get(server).get(r.tribe()).map(t -> TribeWorkData.get(server).of(t).huts()).orElse(java.util.List.of());
-        return RivalSpoils.hut(r.diet(), r.seed(), k -> huts.stream().filter(h -> h.kind() == k).count() < k.limit());
+        // A paid stake its chief still carries is a hut too, or two wins in a row could hand over the same one twice.
+        ServerPlayer chief = TribeSavedData.get(server).get(r.tribe()).map(t -> server.getPlayerList().getPlayer(t.chief())).orElse(null);
+        return RivalSpoils.hut(r.diet(), r.seed(), k -> huts.stream().filter(h -> h.kind() == k).count() + carried(chief, r.tribe(), k) < k.limit());
+    }
+
+    private static int carried(@javax.annotation.Nullable ServerPlayer chief, UUID tribe, HutKind kind) {
+        if (chief == null) return 0;
+        int n = 0;
+        for (int i = 0; i < chief.getInventory().getContainerSize(); i++) {
+            TribeHuts.Stake s = chief.getInventory().getItem(i).get(TribeHuts.STAKE.get());
+            if (s != null && s.paid() && s.tribe().equals(tribe) && s.hut().equals(kind.id())) n++;
+        }
+        return n;
     }
 
     /** The rival card's line on it, before the win: "Axe Rack, Fang Bead". */

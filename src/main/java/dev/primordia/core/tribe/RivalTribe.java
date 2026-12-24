@@ -130,12 +130,21 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /** One of the rival's guards fell. Banked goodwill spends itself as one more guard down, once. */
     public Outcome guardDefeated() {
+        return guardDefeated(RivalRules.METER_GUARD);
+    }
+
+    /** One of its raiders fell at the player's camp: the same loss, held against the tribe less. */
+    public Outcome raiderDefeated() {
+        return guardDefeated(RivalRules.METER_RAIDER);
+    }
+
+    private Outcome guardDefeated(int meter) {
         if (won() || members == 0) return new Outcome(this, 0, 0);
         int down = 1, gw = goodwill;
         if (gw >= RivalRules.GOODWILL_HELP && members > 1) { down = 2; gw -= RivalRules.GOODWILL_HELP; }
         RivalTribe r = with(members - down, food, totemStanding, chiefDownUntil, gw,
                 new Raid(raid.guardsDefeated() + down, raid.chiefDefeats()), trade, trials, wonBy);
-        return new Outcome(r, personality().attack(RivalRules.METER_GUARD), 0);
+        return new Outcome(r, personality().attack(meter), 0);
     }
 
     /** The rival Totem was broken. The chief can no longer come back once defeated. */

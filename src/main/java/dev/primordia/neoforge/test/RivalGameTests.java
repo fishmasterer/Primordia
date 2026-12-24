@@ -139,6 +139,9 @@ public final class RivalGameTests {
                 && stakes.get(0).get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()).tribe().equals(t.id()), "One stake, paid for");
         helper.assertTrue(items.stream().filter(s -> dev.primordia.neoforge.tribe.Outfits.bead(s).isPresent()).count() == 1, "One beaded piece");
         helper.assertTrue(RivalSavedData.get(server).spoilsOwed().isEmpty() || !RivalSavedData.get(server).spoilsOwed().contains(r.id()), "and nothing more is owed");
+        // A second win before that stake is placed: the first counts as a hut, so a kind at its limit is not handed over twice.
+        var kind = dev.primordia.core.tribe.HutKind.parse(stakes.get(0).get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()).hut()).orElseThrow();
+        if (kind.limit() == 1) helper.assertTrue(dev.primordia.neoforge.tribe.Spoils.hut(server, r).orElseThrow() != kind, "Not the same hut again: " + kind);
         RivalSavedData.get(server).forgetTribe(t.id());
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();

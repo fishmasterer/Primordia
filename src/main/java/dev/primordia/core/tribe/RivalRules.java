@@ -146,6 +146,8 @@ public final class RivalRules {
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
     /** Meter changes for one of their guards or raiders falling, and for food taken from their store. */
     public static final int METER_GUARD = -10, METER_THEFT = -15;
+    /** A raider killed defending the camp: they came to you, so they take it less hard than a guard killed at home. */
+    public static final int METER_RAIDER = -5;
     /** Friendly from here up, hostile from here down, wary between. A rival joins by music only once it is friendly. */
     public static final int FRIEND_METER = 10, HOSTILE_METER = -50;
     /** After a counted gift a hostile camp holds off this long, unless one of them is struck, so there is time to play (1 minute). */

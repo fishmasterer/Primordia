@@ -775,6 +775,10 @@ public final class Rivals {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.guardDefeated(), ""));
     }
 
+    static void raiderDefeated(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.raiderDefeated(), ""));
+    }
+
     public static void chiefDefeated(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
                 r.chiefDefeated(server.overworld().getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
@@ -783,8 +787,10 @@ public final class Rivals {
     /** The rival Totem was broken by {@code by} (null for anything else). */
     public static void totemBroken(ServerLevel level, BlockPos pos, ServerPlayer by) {
         String dim = level.dimension().location().toString();
-        RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r ->
-                apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
+        RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r -> {
+            RivalCamps.endTruce(r.id());
+            apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem.");
+        });
     }
 
     /**
@@ -805,6 +811,7 @@ public final class Rivals {
     static int steal(MinecraftServer server, RivalTribe r) {
         RivalTribe.Theft t = r.stealFood();
         if (t.taken() == 0) return -1;
+        RivalCamps.endTruce(r.id()); // a robbed camp fights, fed or not
         RivalSavedData.get(server).put(t.rival());
         Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
         Alliances.ripple(server, r, t.meterDelta());
@@ -832,6 +839,7 @@ public final class Rivals {
             return;
         }
         data.put(w.withGear(w.gear().withDemand(r.id(), today)));
+        RivalCamps.endTruce(r.id());
         double ours = TribeTools.show(p.server, t.get()), theirs = dev.primordia.core.tribe.TribeRules.rivalShow(r.members(), r.size());
         ServerLevel level = p.serverLevel();
         BlockPos at = RivalCamps.campPos(r);
@@ -889,6 +897,8 @@ public final class Rivals {
     static boolean fedToday(MinecraftServer server, RivalTribe r) {
         return gifts(server, r)[1] > 0 || BLOSSOMS.get().getOrDefault(r.id(), -1L) == WorldClock.day(server) || r.trade().lastDay() == WorldClock.day(server);
     }
+
+    public static int forTestsSteal(MinecraftServer server, RivalTribe r) { return steal(server, r); }
 
     public static boolean forTestsFedToday(MinecraftServer server, RivalTribe r) { return fedToday(server, r); }
 

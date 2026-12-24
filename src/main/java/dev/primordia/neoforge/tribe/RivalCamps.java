@@ -83,8 +83,10 @@ public final class RivalCamps {
     static void lowerGuard(MinecraftServer server, RivalTribe r, String line) {
         boolean was = holdsOff(server, r.id());
         fedUntil.get().put(r.id(), server.overworld().getGameTime() + RivalRules.FED_TRUCE_TICKS);
-        struckBy.get().remove(r.id());
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
+        // The gift speaks for the chief's side only: an outsider who struck them is still an enemy.
+        Set<UUID> struck = struckBy.get().get(r.id());
+        if (struck != null) tribe.ifPresent(t -> struck.removeIf(id -> id.equals(t.chief()) || dev.primordia.neoforge.team.Teams.allied(server, t.chief(), id)));
         for (UUID id : shown.get().getOrDefault(r.id(), List.of()))
             if (find(server, id) instanceof CreatureEntity c && c.getTarget() != null) c.setTarget(null);
         if (!was && RivalRules.raids(Rivals.meter(server, r)))
@@ -92,7 +94,7 @@ public final class RivalCamps {
                     dev.primordia.neoforge.util.Notify.news(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, line, r.name()));
     }
 
-    /** The chief attacked it without a blow on one of its own (its Totem set alight): a gift's peace is over. */
+    /** The chief's side robbed it, broke or burnt its Totem, or made demands: a gift's peace is over, with no blow needed. */
     static void endTruce(UUID rival) { fedUntil.get().remove(rival); }
 
     /** Whether the camp is keeping the peace after a gift. */
@@ -116,7 +118,7 @@ public final class RivalCamps {
             // A blow from the chief's side, kin included, ends the peace a gift bought.
             if (e.getEntity() instanceof CreatureEntity c && !fedUntil.get().isEmpty()) rivalOf(c).filter(fedUntil.get()::containsKey).ifPresent(id -> {
                 var by = e.getSource().getEntity();
-                if (by instanceof ServerPlayer || by instanceof CreatureEntity k && TribeRoles.tribeOf(k).isPresent()) fedUntil.get().remove(id);
+                if (by instanceof ServerPlayer p && RivalSavedData.get(p.server).get(id).filter(r -> Rivals.mayConquer(p, r)).isPresent() || by instanceof CreatureEntity k && TribeRoles.tribeOf(k).isPresent()) fedUntil.get().remove(id);
             });
         });
         NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
@@ -430,7 +432,7 @@ public final class RivalCamps {
         // Only the tribe's own side conquers: a guard or chief killed by an outside player (or their pet) doesn't count.
         var killer = e.getSource().getEntity();
         net.minecraft.server.level.ServerPlayer by = killer instanceof net.minecraft.server.level.ServerPlayer sp ? sp
-                : killer instanceof CreatureEntity ce && ce.getOwner() instanceof net.minecraft.server.level.ServerPlayer o ? o : null;
+                : killer instanceof CreatureEntity ce ? ce.getOwner() instanceof net.minecraft.server.level.ServerPlayer o ? o : ce.helped() : null;
         if (by != null && RivalSavedData.get(server).get(rival.get()).map(r -> !Rivals.mayConquer(by, r)).orElse(false)) return;
         Optional<RivalTribe> rec = RivalSavedData.get(server).get(rival.get());
         if (rec.isPresent() && rec.get().won()) { // an ally's own, killed by the tribe's side
@@ -440,6 +442,11 @@ public final class RivalCamps {
         if (isChief(c)) rout(server, rival.get());
         if (isChief(c)) Rivals.chiefDefeated(server, rival.get());
         else Rivals.guardDefeated(server, rival.get());
+    }
+
+    /** Whether a wild helper of {@code p} may fight {@code e}: not another tribe's rival, nor an ally's own. */
+    public static boolean fairGame(net.minecraft.server.level.ServerPlayer p, Entity e) {
+        return rivalOf(e).flatMap(id -> RivalSavedData.get(p.server).get(id)).map(r -> !r.won() && Rivals.mayConquer(p, r)).orElse(true);
     }
 
     /** A rival entity spawned elsewhere (a raider): let it join the world. */

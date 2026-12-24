@@ -1886,6 +1886,11 @@ public class CreatureEntity extends TamableAnimal {
     /** Fighting beside a player who called it (server). */
     public boolean isHelping() { return helping != null; }
 
+    /** The player it is helping, if they are here: its kills are theirs to answer for. */
+    @Nullable public net.minecraft.server.level.ServerPlayer helped() {
+        return helping != null && level().getPlayerByUUID(helping) instanceof net.minecraft.server.level.ServerPlayer p ? p : null;
+    }
+
     private void helpTick() {
         if (helping == null || !dev.primordia.neoforge.util.Ticks.every(this, 10)) return;
         Player p = level().getPlayerByUUID(helping);
@@ -1910,7 +1915,8 @@ public class CreatureEntity extends TamableAnimal {
         String mine = dev.primordia.neoforge.social.Social.species(this);
         java.util.function.Predicate<LivingEntity> ok = e -> e != null && e.isAlive() && e != this && e != p && !(e instanceof Player)
                 && !(e instanceof CreatureEntity c && (c.isOwnedBy(p) || dev.primordia.neoforge.social.Social.species(c).equals(mine)))
-                && !playersOwn(e) && distanceToSqr(e) < 32 * 32;
+                && !playersOwn(e) && !(p instanceof net.minecraft.server.level.ServerPlayer sp && !dev.primordia.neoforge.tribe.RivalCamps.fairGame(sp, e))
+                && distanceToSqr(e) < 32 * 32;
         LivingEntity hurtBy = p.getLastHurtByMob();
         if (ok.test(hurtBy) && p.tickCount - p.getLastHurtByMobTimestamp() < 200) return hurtBy;
         LivingEntity hit = p.getLastHurtMob();

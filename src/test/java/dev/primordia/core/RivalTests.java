@@ -41,6 +41,7 @@ public final class RivalTests {
         boardAndGoal();
         safety();
         thieves();
+        raidersHeldLess();
         spoils();
         raidsAndTrialRules();
         feudsAndAlliances();
@@ -462,6 +463,13 @@ public final class RivalTests {
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
         check("bearing north is 0", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 0, -10)) < 0.01);
         check("an untouched rival has no route", RivalView.of(rival(Diet.HERBIVORE), 0).route().isEmpty());
+    }
+
+    /** A raider killed at the player's camp costs the rival a member, and half the relation a guard at home does. */
+    private static void raidersHeldLess() {
+        var R = rival(Diet.OMNIVORE);
+        check("a raider's death is held less than a guard's", R.raiderDefeated().rival().members() == R.guardDefeated().rival().members()
+                && R.raiderDefeated().meterDelta() == R.personality().attack(-5) && R.raiderDefeated().meterDelta() > R.guardDefeated().meterDelta());
     }
 
     /** A wary rival's daytime thief (ThiefRules): who sends one, when, and once a day. */

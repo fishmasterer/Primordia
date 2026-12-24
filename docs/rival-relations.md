@@ -21,13 +21,15 @@ is that every choice about one rival costs or earns something with another, and 
 - The first rival starts neutral (0) and the fifth hostile (-60). Of the three between, one is hostile (-60), picked by
   the tribe's id, and two are wary (-30). Personality nudges the number, never the mood. Rivals past the fifth and Nether
   ones are rolled (`RivalPersonality.startMeter`). Rivals already settled keep their meter.
-- Taking food from their store costs 15 and a fallen guard or raider 10; the Totem or the chief falling still costs 25.
+- Taking food from their store costs 15, a fallen guard 10 and a raider killed at your camp 5; the Totem or the chief falling still costs 25.
 - **Music needs food first.** A friendly rival listens at once. A wary or hostile one listens only on a day it was fed (a
   counted gift, or a load of what it trades). Being turned away costs nothing.
 - **A gift buys a minute's peace.** A hostile camp holds off for 60 seconds after a counted gift, unless the chief's side
   strikes one of them.
 - **It joins once friendly.** Three good performances befriend a rival only if its meter is then +10 or more. Otherwise
   more music keeps warming it, and it joins the moment anything the chief does brings it to +10.
+- Robbing them, breaking or burning their Totem, or a demand ends the minute of peace a gift of food buys.
+- A camp of fewer than 3 is not raided.
 - Hostile rivals raid on 35% of nights they may, about one raid in four nights, with one more raider for each teammate
   at home (three at most).
   The server setting `tribeRaidLevel` makes it 20%, 35% or 50% of nights, and one raider fewer, as many or two more.

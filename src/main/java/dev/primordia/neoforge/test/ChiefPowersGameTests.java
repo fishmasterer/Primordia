@@ -194,6 +194,17 @@ public final class ChiefPowersGameTests {
         helper.assertTrue(ChiefPowers.use(p, PATH), "Over their Totem");
         helper.assertTrue(Rivals.meter(p.server, r) == before + 20, "They warm by 20: " + before + " to " + Rivals.meter(p.server, r));
         helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()) && Rivals.forTestsFedToday(p.server, r), "They keep the peace, and will listen today");
+        ServerPlayer outsider = TestPlayers.mock(helper);
+        CreatureEntity guard = guard(helper, r.id(), new BlockPos(4, 1, 5));
+        guard.hurt(helper.getLevel().damageSources().playerAttack(outsider), 1);
+        helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()), "An outsider's blow does not break the chief's peace");
+        guard.invulnerableTime = 0;
+        guard.hurt(helper.getLevel().damageSources().playerAttack(p), 1);
+        helper.assertFalse(RivalCamps.holdsOff(p.server, r.id()), "The chief's own does");
+        Rivals.giveGift(p.server, now(p, r), 1);
+        helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()), "Food buys it back");
+        Rivals.forTestsSteal(p.server, now(p, r));
+        helper.assertFalse(RivalCamps.holdsOff(p.server, r.id()), "and robbing them ends it");
         done(helper, t);
     }
 
@@ -208,7 +219,12 @@ public final class ChiefPowersGameTests {
         helper.assertFalse(ChiefPowers.use(p, PATH), "A pet and kin are not wild");
         CreatureEntity wild = creature(helper, new BlockPos(4, 1, 2));
         helper.assertTrue(ChiefPowers.use(p, PATH) && wild.isHelping() && !pet.isHelping(), "The wild one helps");
-        done(helper, t);
+        Tribe other = new Tribe(UUID.randomUUID(), UUID.randomUUID(), "Other", t.totem(), t.copy(), 0, List.of(), 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
+        TribeSavedData.get(p.server).put(other);
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5)), theirs = rival(helper, other, new BlockPos(5, 1, 1));
+        helper.assertTrue(RivalCamps.fairGame(p, guard(helper, r.id(), new BlockPos(6, 1, 5))) && !RivalCamps.fairGame(p, guard(helper, theirs.id(), new BlockPos(6, 1, 1)))
+                && wild.helped() == p, "It fights the chief's rival, not another tribe's");
+        done(helper, t, other);
     }
 
     /** Ember Pots burn the chief's own rival, its Totem and store, no blocks, and nobody else's rival. */
