@@ -73,8 +73,29 @@ public class TownBlueprintItem extends Item {
     /** Keeps the held blueprint's plan (Hall, grid size, taken plots) up to date for the client's ghost. */
     @Override
     public void inventoryTick(ItemStack stack, Level level, Entity holder, int slot, boolean selected) {
-        if (!selected || !(holder instanceof ServerPlayer sp) || !dev.primordia.neoforge.util.Ticks.every(sp, 20)) return;
+        if (!selected || !(holder instanceof ServerPlayer sp)) return;
+        hint(sp, stack);
+        if (!dev.primordia.neoforge.util.Ticks.every(sp, 20)) return;
         TownBuildings.refresh(sp, stack);
+    }
+
+    /** Ticks between two reminders while it stays in hand; taking it up again always tells. */
+    static final int HINT_EVERY = 600;
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<java.util.UUID, long[]>> HELD =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: when each player was last told and last held it
+
+    /**
+     * Says on the action bar how to pick another building (playtest 24 Dec: "not clear that the blueprint is used while
+     * looking at the sky"): when it is taken in hand, and every half minute while it stays there.
+     */
+    static void hint(ServerPlayer sp, ItemStack stack) {
+        long now = sp.server.getTickCount();
+        long[] seen = HELD.get().computeIfAbsent(sp.getUUID(), k -> new long[]{Long.MIN_VALUE / 2, Long.MIN_VALUE / 2});
+        boolean taken = now - seen[1] > 1;
+        seen[1] = now;
+        if (!taken && now - seen[0] < HINT_EVERY) return;
+        seen[0] = now;
+        Notify.bar(sp, Notify.Tone.HINT, "civ.town_blueprint_item.held", TownBuildings.kindOf(stack).displayName);
     }
 
     @Override

@@ -27,6 +27,13 @@ stores (a container), racks, the alarm drum and the chief's staff.
 Already in the world before this: promising protesters what they want (sneak-use one), job boards, guard posts, Town
 Chests, the alarm bell.
 
+## Saying how
+
+Playtest 24 Dec: it wasn't clear that the Town Blueprint picks another building when used at the sky. Taken in hand,
+and every half minute while held, it says so on the action bar (`TownBlueprintItem.hint`), and its tooltip reads "Use
+while looking at the sky: pick another building". A Hut Stake in hand already repeats its uses on the action bar; it
+now names sneak-use at the sky for another hut, and a blank stake says to use it at the sky.
+
 ## Hand-built buildings count
 
 `core/civ/HandBuilt` (the check), `neoforge/civ/HandBuilts` (the world side).
