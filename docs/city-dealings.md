@@ -50,3 +50,28 @@ city left on the Atlas is its ally (under treaty, or held by an allied town) is 
 excused, no more of them than the town has won. The leader accepts on the Towns page or with `/town unite`, asked twice. Allied
 cities nobody else holds or is allied to join the town, and the stage ends just as it does when the last banner goes up; no
 Unity Spire is needed, and the star falls near the Hall. Rules: `core/civ/UnionRules`; world side: `neoforge/civ/Union`.
+
+## Favours and news
+
+Playtest 24 Dec: "the chiefs of other towns are practically useless other than greeting". So each chief also does
+something for a town in its own city's way. Rules: `core/civ/rival/ChiefFavours`, tested by `./gradlew civTests`; world
+side: `neoforge/civ/rival/Favours`; the buttons are on the chief's screen (`CityTalk`).
+
+| Trait | Favour | Warm (relation 40 or more) | Close (75 or more), or a held city |
+| --- | --- | --- | --- |
+| Martial | Lend soldiers | the next raid on the town within 5 days comes with 2 fewer raiders (never fewer than one) | 4 fewer |
+| Merchant | A loan of coin | half the city's tribute price into the town's fund | the whole tribute price |
+| Devout | A blessing | Regeneration and Hero of the Village for 10 minutes, on every member who is on | 20 minutes, Hero of the Village II |
+| Builder | Stone and timber | 24 materials into the stockpile | 48 |
+| Hermit | What it knows | the nearest city on the Atlas the town hasn't met is met | the nearest two |
+
+- Any member may ask. A favour costs 5 relation, and the same city grants one every 3 online days. A Hermit with no
+  city left to tell of grants nothing.
+- **A city the town holds**: its chief grants the large favour for nothing, whatever the relation, and its screen
+  shows the governor and a button to move the governor to its next focus (as sneak-using the Hall does).
+- **News**: any chief that isn't hostile (and every held city's) says what it has heard, most urgent first and three
+  at most: its own city has the town as its nemesis, a raid on the town is announced, another met city has the town
+  as its nemesis, which city another has its eye on, and the weakest met city nobody holds.
+- Under siege a chief still won't talk: its answer is its last stand by the bell.
+- Kept in the town's standing with the city as `dealings` progress (`favourDay`, `soldiers`, `soldiersUntil`), so
+  the save format is unchanged.

@@ -41,7 +41,8 @@ public final class CityTalk {
     public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
             GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
-            ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give";
+            ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
+            FAVOUR = "favour", NEWS = "news", FOCUS = "focus";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -57,8 +58,91 @@ public final class CityTalk {
             CityAsks.doing(p.server, c, t).ifPresent(m -> notes.add(CityAsks.line(p.server, t, m)));
         });
         for (int i = 1; i < lines.size(); i++) notes.add(Component.literal(lines.get(i)));
+        town.ifPresent(t -> {
+            governor(p, c, t).ifPresent(notes::add);
+            acts.addAll(own(p, c, t));
+        });
         if (deals) acts.addAll(dealings(p, c, town.get()));
         chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, acts);
+    }
+
+    // ---- the chief's own: a favour, news, and a held city's governor ({@link Favours}) -------------------------------
+
+    /** What any chief does for a town, held or not: its favour, its news, and in a held city the governor's focus. */
+    private static List<CityTalkPayload.Action> own(ServerPlayer p, RivalCity c, Town t) {
+        var server = p.server;
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        if (!Favours.open(server, c)) return acts;
+        boolean held = Favours.held(server, c, t);
+        Optional<dev.primordia.core.civ.rival.ChiefFavours.Refusal> no = Favours.refusal(server, c, t);
+        acts.add(new CityTalkPayload.Action(FAVOUR, dev.primordia.core.civ.rival.ChiefFavours.kind(c.trait()).label,
+                no.map(r -> Favours.words(r, server, c, t)).orElseGet(() -> Favours.effect(server, c, t)), no.isEmpty()));
+        boolean hostile = !held && Favours.mood(server, c, t) == ChiefTalk.Mood.HOSTILE;
+        acts.add(new CityTalkPayload.Action(NEWS, "Ask for news", hostile ? c.name() + " tells a town it is hostile to nothing."
+                : "Who has your town in its sights, raids on their way, and the weakest city near you.", !hostile));
+        governed(server, c, t).ifPresent(s -> {
+            var next = Governors.focus(s).next();
+            acts.add(new CityTalkPayload.Action(FOCUS, "Governor: " + next.displayName, "Now " + Governors.focus(s).displayName + ". " + next.displayName + ": " + next.does + ".", true));
+        });
+        return acts;
+    }
+
+    /** The town's standing with a city it holds whose governor is in place. */
+    private static Optional<dev.primordia.core.civ.rival.CityStanding> governed(net.minecraft.server.MinecraftServer server, RivalCity c, Town t) {
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        return RivalCityData.get(server).existing(c.id(), t.id()).filter(s -> s.holds() && Governors.governed(s, online));
+    }
+
+    /** The governor's line, on a held city's chief's screen. */
+    private static Optional<Component> governor(ServerPlayer p, RivalCity c, Town t) {
+        long online = TownSavedData.get(p.server).onlineDays(t.id());
+        return RivalCityData.get(p.server).existing(c.id(), t.id()).filter(dev.primordia.core.civ.rival.CityStanding::holds)
+                .map(s -> Component.literal(Governors.line(s, online) + "."));
+    }
+
+    /** A button for the chief's own. Returns whether it was one. */
+    private static boolean ownAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
+        var server = p.server;
+        if (!action.equals(FAVOUR) && !action.equals(NEWS) && !action.equals(FOCUS) || !Favours.open(server, c)) return false;
+        switch (action) {
+            case FAVOUR -> {
+                boolean resting = Favours.refusal(server, c, t).filter(r -> r == dev.primordia.core.civ.rival.ChiefFavours.Refusal.RESTING).isPresent();
+                if (Favours.ask(p, c, t)) fresh(p, c, t, e, dev.primordia.core.civ.rival.ChiefFavours.granted(c.trait(), c.name(), t.name()));
+                else if (resting) fresh(p, c, t, e, dev.primordia.core.civ.rival.ChiefFavours.resting(c.trait(), c.name(), t.name()));
+                else RivalCityWorld.chiefUsed(p, c.id(), e);
+            }
+            case NEWS -> {
+                if (!Favours.held(server, c, t) && Favours.mood(server, c, t) == ChiefTalk.Mood.HOSTILE) {
+                    RivalCityWorld.chiefUsed(p, c.id(), e);
+                    return true;
+                }
+                List<String> news = Favours.news(server, c, t);
+                List<Component> notes = new ArrayList<>();
+                for (int i = 1; i < news.size(); i++) notes.add(Component.literal(news.get(i)));
+                chief(p, c, e, news.get(0), notes, List.of(new CityTalkPayload.Action(BACK, "Thank you", "Back to what you were saying.", true)));
+            }
+            case FOCUS -> {
+                if (Governors.cycleFocus(server, c.id(), t)) {
+                    var f = governed(server, c, t).map(Governors::focus).orElse(dev.primordia.core.civ.rival.GovernorRules.Focus.GROW);
+                    fresh(p, c, t, e, "As you say. " + c.name() + " will " + f.displayName.toLowerCase() + " for " + t.name() + " now.");
+                } else RivalCityWorld.chiefUsed(p, c.id(), e);
+            }
+            default -> { return false; }
+        }
+        return true;
+    }
+
+    /** The chief's screen again after something it did, opening with {@code said}. */
+    private static void fresh(ServerPlayer p, RivalCity c, Town t, Entity speaker, String said) {
+        List<Component> notes = new ArrayList<>();
+        boolean deals = Dealings.open(p.server, c, t);
+        if (!Favours.held(p.server, c, t)) notes.add(Component.literal("Relation " + RivalCities.relation(p.server, c, t) + "."));
+        governor(p, c, t).ifPresent(notes::add);
+        if (deals) for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
+        List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
+        acts.addAll(own(p, c, t));
+        if (deals) acts.addAll(dealings(p, c, t));
+        chief(p, c, speaker, said, notes, acts);
     }
 
     private static void chief(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
@@ -153,6 +237,7 @@ public final class CityTalk {
         notes.add(Component.literal("Relation " + RivalCities.relation(p.server, c, t) + "."));
         for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
+        if (speaker != null) acts.addAll(own(p, c, t));
         acts.addAll(dealings(p, c, t));
         chief(p, c, speaker, said, notes, acts);
     }
@@ -230,6 +315,7 @@ public final class CityTalk {
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
         if (e != null && askAct(p, c, t, e, action)) return;
+        if (e != null && ownAct(p, c, t, e, action)) return;
         if (!Dealings.open(p.server, c, t)) {
             if (action.equals(BACK)) RivalCityWorld.chiefUsed(p, c.id(), e);
             return;

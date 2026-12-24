@@ -140,6 +140,7 @@ public final class CivTests {
         tradeRoute();
         cityPrice();
         cityDealings();
+        chiefFavours();
         tradeContracts();
         guardRules();
         siegeRules();
@@ -1251,6 +1252,38 @@ public final class CivTests {
         check("the three bars with their cap and the log", card.stream().anyMatch(l -> l.startsWith("Trade 0, Influence 30, Force 0 of 100"))
                 && card.contains("  +12 a Feast"));
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
+    }
+
+    /** A chief's favours and news (playtest 24 Dec: chiefs did nothing but greet). */
+    static void chiefFavours() {
+        check("each trait has a favour of its own", ChiefFavours.kind(RivalTrait.MARTIAL) == ChiefFavours.Kind.SOLDIERS
+                && ChiefFavours.kind(RivalTrait.MERCHANT) == ChiefFavours.Kind.PURSE && ChiefFavours.kind(RivalTrait.DEVOUT) == ChiefFavours.Kind.BLESSING
+                && ChiefFavours.kind(RivalTrait.BUILDER) == ChiefFavours.Kind.MASONS && ChiefFavours.kind(RivalTrait.HERMIT) == ChiefFavours.Kind.SECRET);
+        check("only a warm or close chief grants one", ChiefFavours.refusal(ChiefTalk.Mood.NEUTRAL, false, 0, 5).orElse(null) == ChiefFavours.Refusal.NOT_WARM
+                && ChiefFavours.refusal(ChiefTalk.Mood.HOSTILE, false, 0, 5).isPresent()
+                && ChiefFavours.refusal(ChiefTalk.Mood.WARM, false, 0, 5).isEmpty() && ChiefFavours.refusal(ChiefTalk.Mood.CLOSE, false, 0, 5).isEmpty());
+        check("a held city's chief grants it whatever its mood", ChiefFavours.refusal(ChiefTalk.Mood.COLD, true, 0, 5).isEmpty());
+        // Asked on online day 5 (kept as 6): not again until day 8.
+        check("then it rests three days", ChiefFavours.refusal(ChiefTalk.Mood.WARM, false, 6, 7).orElse(null) == ChiefFavours.Refusal.RESTING
+                && ChiefFavours.rest(6, 5) == 3 && ChiefFavours.rest(6, 7) == 1 && ChiefFavours.refusal(ChiefTalk.Mood.WARM, false, 6, 8).isEmpty());
+        check("the large favour is a close chief's or a held city's", ChiefFavours.large(ChiefTalk.Mood.CLOSE, false) && ChiefFavours.large(ChiefTalk.Mood.COLD, true)
+                && !ChiefFavours.large(ChiefTalk.Mood.WARM, false));
+        check("a large favour is twice a small one", ChiefFavours.soldiers(true) == 2 * ChiefFavours.soldiers(false) && ChiefFavours.masons(true) == 2 * ChiefFavours.masons(false)
+                && ChiefFavours.purse(4, true) == CityDealings.tribute(4) && ChiefFavours.purse(4, false) == CityDealings.tribute(4) / 2
+                && ChiefFavours.blessingSeconds(true) == 2 * ChiefFavours.blessingSeconds(false) && ChiefFavours.secrets(true) == 2);
+        check("lent soldiers never stop a whole raid", ChiefFavours.raidersLeft(6, 4) == 2 && ChiefFavours.raidersLeft(3, 4) == 1 && ChiefFavours.raidersLeft(5, 0) == 5);
+        check("every favour says what it does", java.util.Arrays.stream(ChiefFavours.Kind.values()).allMatch(k -> !ChiefFavours.effect(k, false, "100").contains("%")
+                && !ChiefFavours.effect(k, true, "100").contains("%")));
+        List<String> news = ChiefFavours.news(RivalTrait.MARTIAL, "Oakmere", List.of(
+                new ChiefFavours.Rumour(ChiefFavours.Topic.WEAKEST, "Fen"),
+                new ChiefFavours.Rumour(ChiefFavours.Topic.AT_ODDS, "Ash", "Fen"),
+                new ChiefFavours.Rumour(ChiefFavours.Topic.AGAINST_YOU, "Ash"),
+                new ChiefFavours.Rumour(ChiefFavours.Topic.RAID_COMING, "Ash")), 3);
+        check("news comes most urgent first, three at most: " + news, news.size() == 3 && news.get(0).startsWith("Ash has Oakmere") && news.get(1).startsWith("Raiders from Ash")
+                && news.get(2).startsWith("Ash has its eye on Fen"));
+        check("a chief with nothing to tell says so in its own voice", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3).equals(List.of("Nothing. Good.")));
+        check("every trait has its words", java.util.Arrays.stream(RivalTrait.values()).allMatch(t -> !ChiefFavours.granted(t, "Ash", "Oakmere").contains("{")
+                && !ChiefFavours.resting(t, "Ash", "Oakmere").isEmpty() && !ChiefFavours.newsOpening(t).isEmpty()));
     }
 
     static void cityDealings() {

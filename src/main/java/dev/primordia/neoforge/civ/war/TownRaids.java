@@ -305,6 +305,8 @@ public final class TownRaids {
         int buildings = TownSavedData.get(server).buildings(t.id()).size();
         double adaptation = p.beatenDay < 0 ? 1 : TownRaidRules.recover(p.adaptation, online - p.beatenDay);
         int count = TownRaidRules.raiders(TownRaidRules.strength(citizens, buildings, online, adaptation));
+        // Soldiers a Martial chief lent the town meet the raiders on the road (ChiefFavours).
+        count = dev.primordia.core.civ.rival.ChiefFavours.raidersLeft(count, dev.primordia.neoforge.civ.rival.Favours.meetRaid(server, t, c.name()));
         Raid r = new Raid(t.id(), c.id(), c.name(), count);
         Optional<ServerLevel> level = level(server, t);
         if (level.isPresent() && !home(server, level.get(), t).isEmpty()) spawn(level.get(), t, c, r);
