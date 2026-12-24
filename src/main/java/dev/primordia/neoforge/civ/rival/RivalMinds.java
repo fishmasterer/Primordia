@@ -48,7 +48,7 @@ public final class RivalMinds {
     private record Place(RivalCity city, Town town, double distance, boolean land, boolean open) {}
 
     /** A side's id is its first city's, or the town's. */
-    private record Found(UUID id, Town town, int cities, int strength, double opinion, List<Place> places) {}
+    private record Found(UUID id, Town town, int cities, int strength, int springs, double opinion, List<Place> places) {}
 
     public static boolean enabled() {
         return PrimordiaConfig.get(PrimordiaConfig.RIVAL_AIMS);
@@ -68,12 +68,31 @@ public final class RivalMinds {
     public static int grievance(MinecraftServer server, RivalCity c, Town t) {
         int relation = RivalCities.relation(server, c, t);
         boolean holds = RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false);
-        return holds || !enabled() || Diplomacy.mode(server, t.id()) != TownDiplomacy.Mode.PEACEFUL ? relation : relation - RivalAims.resentment(1 + held(server, t));
+        return holds || !enabled() || Diplomacy.mode(server, t.id()) != TownDiplomacy.Mode.PEACEFUL ? relation : relation - resentment(server, t);
     }
 
     /** What a city leans to now, or empty for a Hermit. */
     public static Optional<Leaning> leaning(MinecraftServer server, RivalCity c) {
         return RivalAims.leaning(c.trait(), c.id(), 1 + RivalActs.Data.get(server).absorbedInto(c.id()).size());
+    }
+
+    /** What a town's size takes off its relation with cities it doesn't hold. */
+    static int resentment(MinecraftServer server, Town t) {
+        return enabled() ? RivalAims.resentment(1 + held(server, t), springs(server, t), dev.primordia.neoforge.civ.SellBack.difficulty(server)) : 0;
+    }
+
+    /** How many wellsprings a town holds, those of its cities included. */
+    static int springs(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        return springs(server, t.id(), data.atlas(t.id()).stream().filter(id -> data.existing(id, t.id()).map(CityStanding::holds).orElse(false)).toList());
+    }
+
+    private static int springs(MinecraftServer server, UUID side, List<UUID> cities) {
+        return (int) WellspringWorld.Data.get(server).all().stream().filter(s -> switch (s.state()) {
+            case TOWN -> side.equals(s.who());
+            case CITY -> cities.contains(s.who());
+            default -> false;
+        }).count();
     }
 
     /** How many cities a town holds. */
@@ -91,7 +110,7 @@ public final class RivalMinds {
         for (Found f : sides(server, c, how)) {
             int land = (int) f.places().stream().filter(Place::land).count();
             if (!but.contains(f.id()) && f.places().stream().anyMatch(Place::open))
-                sides.add(new Side<>(f, f.opinion(), f.strength(), f.cities(), land, f.places().size() - land, f.id().equals(last)));
+                sides.add(new Side<>(f, f.opinion(), f.strength(), f.springs(), f.cities(), land, f.places().size() - land, f.id().equals(last)));
         }
         long stock = 0;
         for (Resource r : Resource.values()) stock += c.amount(r);
@@ -120,6 +139,7 @@ public final class RivalMinds {
             owned.computeIfAbsent(side, k -> new ArrayList<>()).add(o);
         }
         UUID nemesis = acts.nemesis(c.id()).orElse(null);
+        Leaning leaning = leaning(server, c).orElse(how);
         List<Found> out = new ArrayList<>();
         owned.forEach((id, cities) -> {
             Town t = towns.get(id);
@@ -139,9 +159,10 @@ public final class RivalMinds {
             }
             if (places.isEmpty() || t != null && (Dealings.truce(server, c.id(), t.id()) || spared(server, c, t))) return;
             places.sort(Comparator.comparingDouble(Place::distance));
+            int springs = springs(server, id, cities.stream().map(RivalCity::id).toList());
             int strength = t != null ? RivalActs.townStrength(server, t) : data.get(id).map(RivalCity::strength).orElse(cities.get(0).strength());
-            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.resented(size)) + (id.equals(nemesis) ? AimTuning.now().nemesisSteps() : 0);
-            out.add(new Found(id, t, size, strength, opinion, places));
+            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.ofRival(size, springs)) + (id.equals(nemesis) ? RivalAims.nemesis(leaning) : 0);
+            out.add(new Found(id, t, size, strength, springs, opinion, places));
         });
         return out;
     }

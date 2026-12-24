@@ -431,9 +431,12 @@ public final class RivalCities {
         for (var post : TownSavedData.get(server).posts(t.id()))
             if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
         List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near, false);
-        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = dev.primordia.core.civ.rival.RivalAims.resentment(1 + cities);
+        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = RivalMinds.resentment(server, t);
         if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))
-            out.add(new RivalCityRules.Modifier(cities == 1 ? "You hold a city" : "You hold " + cities + " cities", resent));
+            {
+            int springs = RivalMinds.springs(server, t);
+            out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
+        }
         return out;
     }
 
