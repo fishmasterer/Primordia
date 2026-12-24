@@ -197,8 +197,12 @@ final class EditorDragTests {
             }
         }
         // From the front the head hides the body behind it: a leg still goes to the body, not onto the head.
-        Shown legs = s.drag(s.find("leg_stout"), s.drawn.mesh().head().o(), s.drawn.mesh().head().z().scale(-1), false);
-        check(on + ": a head in the way doesn't catch a leg", legs.g.parts().get(s.find("leg_stout")).seg() < 0.95);
+        Vec3 chest = new BodyMesher.Spine(s.spine).pointAt(0.6), in = s.drawn.mesh().head().z().scale(-1);
+        List<OrientedBox> headless = new ArrayList<>(s.drawn.boxes().subList(0, s.body));
+        headless.subList(s.drawn.mesh().headFrom(), s.drawn.mesh().headTo()).clear();
+        var behind = EditorGeometry.raycast(chest.sub(in.scale(20)), in, headless);
+        if (behind != null) check(on + ": a head in the way doesn't catch a leg", Math.abs(s.drag(s.find("leg_stout"), chest, in, false).g.parts()
+                .get(s.find("leg_stout")).seg() - EditorGeometry.surfaceAt(behind.point(), s.spine).seg()) < 1e-9);
         // Eyes over the face, from the front, and round to the side of the head.
         int eyes = s.find("eyes_basic");
         CreatureLook.Mesh mesh = s.drawn.mesh();
