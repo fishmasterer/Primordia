@@ -113,9 +113,9 @@ public final class JournalGuide {
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
                     "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
-                    "The Jobs tab shows who does what, or why they wait. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
+                    "The Jobs tab shows what each job does, what it brought in today and who holds it. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town, job boards set the counts: up to six tools on each, one seat per tool. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer in the square.")),
+                    "In a town the Hall's Jobs tab sets seats, and a job board does the same in the world: each tool on it adds a locked seat. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
@@ -130,8 +130,8 @@ public final class JournalGuide {
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. Teammates may share a town or each found their own, and their towns are allied.",
-                    "Place it right beside your tribe's Totem and use it. Your kin become citizens and keep their jobs, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
-                    "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
+                    "Place it beside your Totem and use it. Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the Hall's screen.",
+                    "The Hall has seven tabs. Town lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same screen, and every tab works anywhere inside.")),
             new Page("civ_start", "Your first days as a town", List.of(
                     "The goal of the Civilization stage is to win every rival city on your Atlas. The grey line at the top of your screen counts them, and the gold line under it is your next step.",
                     "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",

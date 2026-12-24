@@ -371,7 +371,10 @@ public class TotemScreen extends Screen {
         String upkeep = Tidepool.tr("tribe.upkeep", totem.population() * dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
         g.drawString(font, Tidepool.fit(font, upkeep, half - 12), rx + 6, top + 66, T.cardMuted(), false);
         if (totem.starving()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.hungry"), half - 12), rx + 6, top + 78, Tidepool.BAD, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.feed_hint"), w - 104), x, top + 104, T.muted(), false);
+        // Ready to found a town (Town Hall design, step 5): every rival won and the members to found one.
+        if (!town && tabs.total() > 0 && tabs.won() >= tabs.total() && totem.population() >= dev.primordia.core.tribe.TribeRules.TOWN_MEMBERS)
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.ready_town"), w - 104), x, top + 104, Tidepool.GOOD, false);
+        else g.drawString(font, Tidepool.fit(font, Tidepool.tr("tribe.feed_hint"), w - 104), x, top + 104, T.muted(), false);
         var powers = totem.powers();
         if (!powers.held()) return;
         T.card(g, x, top + 118, w, 30);
