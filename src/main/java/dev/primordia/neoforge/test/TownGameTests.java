@@ -118,6 +118,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.road.Shaping.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.act.GrandActs.forget(server, t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }

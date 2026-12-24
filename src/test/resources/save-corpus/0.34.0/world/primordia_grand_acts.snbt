@@ -1,0 +1,24 @@
+{
+    DataVersion: 1,
+    Towns: {
+        "398ae4f2-e98a-483e-884f-5e2120030bc7": {
+            Last: {
+                Act: "great_chorus",
+                Day: 41L
+            },
+            Ready: {
+                quiet_day: 12L,
+                stonefall: 14L
+            },
+            Told: ["stonefall", "quiet_day"],
+            VoteFrom: 9L,
+            Waiting: [
+                {
+                    Act: "stonefall",
+                    City: [I; 965425250, -376813850, -2008042079, 537075399],
+                    Paid: 4000
+                }
+            ]
+        }
+    }
+}

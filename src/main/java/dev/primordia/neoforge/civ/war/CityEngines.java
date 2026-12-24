@@ -213,7 +213,7 @@ public final class CityEngines {
 
     /** Whether an engine is whole, not silenced, and has its crew on their feet beside it. */
     static boolean working(ServerLevel level, Sieges.Siege s, Engine e, long now) {
-        return s.engine(e.place.key()).ready(now) && e.crew != null && level.getEntity(e.crew) instanceof CreatureEntity c
+        return now >= s.darkUntil && s.engine(e.place.key()).ready(now) && e.crew != null && level.getEntity(e.crew) instanceof CreatureEntity c
                 && c.isAlive() && !c.isDowned() && Sieges.flat(c.position(), Vec3.atBottomCenterOf(e.at)) <= CREW_REACH;
     }
 

@@ -259,6 +259,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
+| Grand act | One of nine things a town can call at its Unity Spire, three for each route, earned by the cities it holds | super weapon, power (that is a ship's) |
+| Last act | The third grand act of each route: it takes every city on the Atlas that no town holds, once ever, by a vote | finisher, ultimate |
 | Tribute (to a city) | What a hostile, stronger rival city demands of your town; paid, it leaves you be for three days | ransom, protection money |
 | Surrender | What the last cities on your Atlas do once you hold three quarters of it: they join by themselves | mop-up |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
