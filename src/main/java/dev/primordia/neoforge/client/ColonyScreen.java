@@ -380,7 +380,10 @@ public class ColonyScreen extends Screen {
         Tidepool.right(g, font, Tidepool.tr("voyage.colony.kin", data.getInt("Kin")), x + 148, ty, T.muted(), false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("voyage.colony.lots", data.getInt("Lots"), data.getInt("Waiting"), data.getInt("Store")), 142), x + 8, ty + 11, T.text(), false);
         if (over(mx, my, x, ty - 2, 156, 11)) tip = List.of(Tidepool.tr("voyage.colony.cheer_tip"), Tidepool.tr("voyage.colony.cheer_tip2"));
-        if (over(mx, my, x, ty + 9, 156, 12)) tip = List.of(Tidepool.tr("voyage.colony.route_tip", data.getInt("Carries")));
+        if (over(mx, my, x, ty + 9, 156, 12)) {
+            String carries = Tidepool.tr("voyage.colony.route_tip", data.getInt("Carries"));
+            tip = data.contains("Mineral") ? List.of(carries, Tidepool.tr("voyage.colony.mineral_tip", ColonyRules.MINERAL, Component.translatable(data.getString("Mineral")).getString())) : List.of(carries);
+        }
 
         int rx = f.x() + 178, rw = f.right() - 12 - rx, ry = f.y() + 48;
         if (!data.getBoolean("Awake")) {

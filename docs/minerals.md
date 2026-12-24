@@ -26,5 +26,6 @@ An anomaly has one of the eight, by its seed. The hidden home planet, the Kiln a
   or two besides. The first on a planet pays 15 DNA and names the mineral on the planet's page.
 - **What it makes.** Captain's gear of tier I from six pieces of any minerals, and tier II from three each of two kinds
   ([captain's gear](captains-gear.md)). Eight blocks to build with from one piece, their bricks, stairs and slabs, and a lamp.
+- **From a colony.** One on a galaxy planet sends one piece a dawn home among its goods ([colonies](colonies.md)).
 - **What it isn't.** No empire buys it, and no job asks for it: Space's money is Spore's.
 - **Rich at depth.** Under y -8 there is one more seam a chunk, of up to nine blocks ([planet depth](planet-depth.md)).

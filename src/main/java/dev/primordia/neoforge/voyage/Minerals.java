@@ -110,6 +110,14 @@ public final class Minerals {
         return Planets.entryAt(level).flatMap(e -> PlanetMinerals.ofStory(e.getValue().dimension()));
     }
 
+    /**
+     * What a colony's kin dig up beside its goods, by the dimension it stands in: a galaxy planet's own mineral. The story
+     * planets have goods of their own, so there it is only for those who go down and mine it.
+     */
+    static Optional<Mineral> dug(net.minecraft.server.MinecraftServer server, String dim) {
+        return dev.primordia.neoforge.worldgen.RuntimePlanets.recipe(server, dim).flatMap(PlanetMinerals::of);
+    }
+
     /** The first seam a captain breaks on a planet that has it goes in the journal. */
     private static void broken(BlockEvent.BreakEvent e) {
         if (!(e.getPlayer() instanceof ServerPlayer p) || p.isCreative() || !(e.getState().getBlock() instanceof SeamBlock b)) return;

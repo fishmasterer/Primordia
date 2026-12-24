@@ -146,6 +146,7 @@ public final class ColonyDesk {
         t.putInt("Store", ColonyRules.store(o));
         t.putInt("Carries", ColonyRules.carries(o, Outposts.shipLots(server, o)));
         t.putInt("Kin", o.colonists().size());
+        Minerals.dug(server, o.dim()).ifPresent(m -> t.putString("Mineral", Minerals.set(m).piece().get().getDescriptionId()));
         t.put("Cargo", CargoLinks.screen(server, o));
         Climates.spice(server, o.planet()).ifPresent(s -> {
             t.putString("Spice", s.id);

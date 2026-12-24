@@ -59,6 +59,12 @@ public final class ColonyRules {
         });
     }
 
+    /**
+     * Pieces of a galaxy planet's own mineral among a dawn's goods, in place of as many of the first lot sent. One, whatever
+     * the colony's size: six make a piece of the first captain's gear, and a seam or two gives as many at once.
+     */
+    public static final int MINERAL = 1;
+
     /** What each planet's colony sends home (plan section 5's table). Datapack planets send iron until they say. */
     private static final Map<String, List<String>> PRODUCTS = Map.of(
             "hush", List.of("minecraft:quartz", "minecraft:amethyst_shard"),

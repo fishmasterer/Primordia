@@ -102,6 +102,9 @@ does not make a chunk look used to a prune. Wild creatures still go by the plane
   and *Copy this plot* works on a colony's plot. A plan for a whole ward is not used here: a colony's buildings fill one plot each.
 - A route can sell whole lots to one Trade Post each dawn at 70% of the day's price, paid into the town
   fund (`docs/empires-and-spice.md`, "Credits"). It posts `SpiceRouteEvent`.
+- **Local minerals.** A colony on a galaxy planet sends raw iron, and one piece a dawn of its planet's own mineral
+  ([minerals](minerals.md)) in place of one of them (`ColonyRules.MINERAL`), whatever its size. Digging a seam is still far
+  quicker. The story planets' colonies send their own goods and no mineral.
 - **Cargo links** (after Starfield's outposts; `CargoLink`, `CargoLinks`). The Cargo tab of the Outpost block's screen points a
   colony at another of the town's colonies, or home. **Barrels** within 8 blocks of its Outpost block send what is in them and
   **chests** there take what comes; at home it comes to the Launch Pad's chests like any goods. It rides on the route there already

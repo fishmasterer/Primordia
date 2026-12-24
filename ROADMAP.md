@@ -73,6 +73,7 @@ playthrough is measured against them before anything is tuned.
 | 0.11.0 | Nest migration and raids | Built (PR 12: Migration Scent, raids on the Nest food store), passes core and game tests, not yet played |
 | 0.12.0 | Long-play balance pass, creature stage signed off | Planned |
 | 0.13.0 | Look and editor foundation | Planned |
+| (next) | Voyage: a colony on a galaxy planet sends home one piece a dawn of that planet's own mineral among its raw iron (`docs/colonies.md`, "Local minerals") | Built, passes core and game tests, not yet seen in the client |
 | (next) | Voyage: cargo links between a town's colonies and home (`docs/colonies.md`, "Cargo links"), after Starfield's outposts: barrels by an Outpost send, chests take, on the lots of the route there already is | Built, passes core and game tests, not yet seen in the client |
 | (next) | Voyage: colony buildings built by hand (`docs/colonies.md`, "Built by hand"), after No Man's Sky's bases with Spore's colony rules unchanged. A House, Workshop or other colony building you put up yourself on a plot counts, and a colony raises your town's own designs | Built, passes core and game tests, not yet seen in the client |
 | (next) | Tide Pool stage: Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Built (Tide Pool PRs 1 to 5), passes core and game tests, not yet played |
