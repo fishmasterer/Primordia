@@ -24,9 +24,10 @@ import java.util.UUID;
  * @param toArms    the alarm drum was struck: every grown member holds the Totem with a weapon until the raid ends
  * @param before    the order to go back to when the alarm ends
  * @param demanded  rival → the day the chief last demanded tribute from it with the staff
+ * @param fueled    the day the firepit was last fed its logs at dusk (brief T4), or -1 if never
  */
 public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
-                        TribeOrder before, Map<UUID, Long> demanded) {
+                        TribeOrder before, Map<UUID, Long> demanded, long fueled) {
     /** Whom a rack's weapon goes to. Set by the chief using the rack with an empty hand. */
     public enum Arms {
         ANY, HUNTERS, GUARDS;
@@ -53,7 +54,12 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
     /** A block in the world. */
     public record Spot(String dim, int x, int y, int z) {}
 
-    public static final TribeGear NONE = new TribeGear(Map.of(), false, false, List.of(), false, TribeOrder.WORK, Map.of());
+    public static final TribeGear NONE = new TribeGear(Map.of(), false, false, List.of(), false, TribeOrder.WORK, Map.of(), -1);
+
+    public TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
+                     TribeOrder before, Map<UUID, Long> demanded) {
+        this(arms, staff, freeSpear, drums, toArms, before, demanded, -1);
+    }
 
     public TribeGear {
         arms = arms == null || arms.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(arms));
@@ -71,45 +77,55 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
         m.putAll(arms);
         if (a == Arms.ANY) m.remove(w);
         else m.put(w, a);
-        return new TribeGear(m, staff, freeSpear, drums, toArms, before, demanded);
+        return new TribeGear(m, staff, freeSpear, drums, toArms, before, demanded, fueled);
     }
 
     public TribeGear withStaff(boolean s) {
-        return new TribeGear(arms, s, freeSpear, drums, toArms, before, demanded);
+        return new TribeGear(arms, s, freeSpear, drums, toArms, before, demanded, fueled);
     }
 
     public TribeGear withFreeSpear(boolean f) {
-        return new TribeGear(arms, staff, f, drums, toArms, before, demanded);
+        return new TribeGear(arms, staff, f, drums, toArms, before, demanded, fueled);
     }
 
     public TribeGear withDrum(Spot s) {
         if (drums.contains(s)) return this;
         List<Spot> d = new java.util.ArrayList<>(drums);
         d.add(s);
-        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded);
+        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled);
     }
 
     public TribeGear withoutDrum(Spot s) {
         if (!drums.contains(s)) return this;
         List<Spot> d = new java.util.ArrayList<>(drums);
         d.remove(s);
-        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded);
+        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled);
     }
 
     /** The alarm struck: remember the order to go back to (not if it is already ringing). */
     public TribeGear sounded(TribeOrder now) {
         if (toArms) return this;
-        return new TribeGear(arms, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded);
+        return new TribeGear(arms, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded, fueled);
     }
 
     public TribeGear stoodDown() {
-        return new TribeGear(arms, staff, freeSpear, drums, false, TribeOrder.WORK, demanded);
+        return new TribeGear(arms, staff, freeSpear, drums, false, TribeOrder.WORK, demanded, fueled);
     }
 
     public TribeGear withDemand(UUID rival, long day) {
         Map<UUID, Long> d = new HashMap<>(demanded);
         d.put(rival, day);
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, d);
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, d, fueled);
+    }
+
+    /** The firepit was fed at dusk on {@code day}. */
+    public TribeGear withFueled(long day) {
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, day);
+    }
+
+    /** Whether the firepit burns on {@code day}: fed at this dusk or the one before (it burns through the night). */
+    public boolean lit(long day) {
+        return fueled >= 0 && day - fueled <= 1;
     }
 
     /** Whether the chief may demand tribute from this rival today: once a day per rival. */

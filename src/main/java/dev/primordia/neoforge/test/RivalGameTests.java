@@ -235,7 +235,16 @@ public final class RivalGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "Two wrong instruments end it");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and nothing more counts");
-        // A full band: a good performance counts for two, which with the one before befriends the rival.
+        // A full band: a good performance counts for two, which with the one before befriends the rival, once the tribe
+        // has the Show for it (TribeRules.performanceCap): three stands, three racks and the raised staff make 8.
+        var wd = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        var work = wd.of(t);
+        for (var k : List.of(dev.primordia.core.tribe.HutKind.STAND_DRUM, dev.primordia.core.tribe.HutKind.STAND_FLUTE, dev.primordia.core.tribe.HutKind.STAND_HORN,
+                dev.primordia.core.tribe.HutKind.RACK_CLUB, dev.primordia.core.tribe.HutKind.RACK_AXE, dev.primordia.core.tribe.HutKind.RACK_SPEAR))
+            work = work.withHut(new dev.primordia.core.tribe.HutPlan(k, UUID.randomUUID(), true, false));
+        wd.put(work.withGear(work.gear().withStaff(true)));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.show(server, t) >= dev.primordia.core.tribe.TribeRules.SHOW_FOR_DOUBLE,
+                "Show enough to impress twice: " + dev.primordia.neoforge.tribe.TribeTools.show(server, t));
         RivalTribe rested = RivalSavedData.get(server).get(r.id()).orElseThrow(); // the breather after the failure is over
         RivalSavedData.get(server).put(new RivalTribe(rested.id(), rested.tribe(), rested.index(), rested.name(), rested.seed(), rested.species(),
                 rested.diet(), rested.colour(), rested.camp(), rested.members(), rested.size(), rested.food(), true, 0, 0, null, null,

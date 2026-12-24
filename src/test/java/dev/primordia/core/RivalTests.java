@@ -320,7 +320,7 @@ public final class RivalTests {
                 check("a retry is the same tune", calls.equals(MusicRules.calls(MusicRules.wanted(size), seed, (int) (seed % 3))));
             }
         RivalTribe r = rival(Diet.CARNIVORE);
-        check("the rival's next calls are its own", r.nextCalls().equals(MusicRules.calls(r.wantedInstruments(), r.seed(), 0)));
+        check("the rival's next calls are its own", r.nextCalls().equals(MusicRules.calls(r.wantedInstruments(), r.seed(), 0, r.personality().favourite())));
         var p = MusicRules.Performance.START;
         check("going until the last call", p.right().right().right().result() == MusicRules.Result.GOING);
         check("all right passes", p.right().right().right().right().result() == MusicRules.Result.PASSED);
@@ -394,7 +394,7 @@ public final class RivalTests {
         drum = drum.trialFailed(5, false).rival();
         check("without drums it needs a breather", !drum.trialOpen(5));
         check("a Mender's Hut doubles the healer", dev.primordia.core.tribe.TribeCombatRules.healAmount(true) == 2 * dev.primordia.core.tribe.TribeCombatRules.healAmount(false));
-        check("five hut kinds and three weapon racks, all but the Den optional extras", dev.primordia.core.tribe.HutKind.values().length == 8
+        check("five hut kinds, three weapon racks and three instrument stands, all but the Den optional extras", dev.primordia.core.tribe.HutKind.values().length == 11
                 && dev.primordia.core.tribe.HutKind.MENDER.limit() == 1 && dev.primordia.core.tribe.HutKind.DRUM_CIRCLE.styles().size() == 3);
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);

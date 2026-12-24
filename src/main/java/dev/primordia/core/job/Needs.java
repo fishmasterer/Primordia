@@ -23,10 +23,10 @@ public final class Needs {
     /** At most one grouped alert a minute per tribe. */
     public static final int ALERT_TICKS = 1200;
 
-    /** Does this member drop its job for food work? Guards keep watch and hunters already bring food. */
+    /** Does this member drop its job for food work? Guards keep watch, and hunters and fishers already bring food. */
     public static boolean onFood(String job, double foodDays) {
         if (foodDays >= URGENT_FOOD_DAYS) return false;
-        return !job.equals(Roles.GUARD) && !job.equals(Roles.HUNTER);
+        return !job.equals(Roles.GUARD) && !job.equals(Roles.HUNTER) && !job.equals(JobCatalogue.FISHER);
     }
 
     /** Has it been blocked long enough to show a bubble? */

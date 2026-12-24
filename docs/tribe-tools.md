@@ -1,8 +1,8 @@
 # Tribe tools (Spore parity, brief T)
 
 Spore's tribal stage gives a village twelve tool huts. Primordia's huts already cover gathering, building, healing,
-the pen and the drums; brief T adds the rest. Part T-a (this page so far): the three weapons, the chief's staff, the
-alarm drum and Show. Part T-b adds the instruments, fishing, the firepit and the food pile.
+the pen and the drums; brief T adds the rest. Part T-a: the three weapons, the chief's staff, the alarm drum and Show.
+Part T-b: the instrument stands, fishing, the firepit and the food pile.
 
 ## Weapons: Club Rack, Axe Rack, Spear Rack
 
@@ -48,11 +48,70 @@ raid ends the tribe goes back to the order it had, and the weapons go back on th
 2 for the raised staff. Shown on the Totem's Tribe tab beside the member count. Used in exactly three places:
 
 1. A rival that settles near the tribe starts up to 15 meter points warmer (1 per 2 Show).
-2. A full band's good performance counts for two only with Show 8 or more. (Rule and tests are in core; it is
-   switched on with T-b's instrument stands, so no tribe of today gets weaker.)
+2. A full band's good performance counts for two only with Show 8 or more (switched on with T-b's instrument
+   stands, which add to Show). When it counts once for want of Show, the chief is told the Show it has and needs.
 3. The staff's demand: whether a rival yields (a wild rival's Show is its members, its instruments and its chief).
 
 It never changes a fight number. Worked out on the server and sent with the Totem screen.
+
+## Instrument stands: Drum Stand, Flute Stand, Horn Stand
+
+Three small huts beside the Drum Circle, one of each, 20 food each. Spore's rival asks for instruments in turn and
+members holding the one named play it; ours already had the rival chief call for the Hide Drum, Reed Flute or Tusk
+Horn, four calls a performance. The stands add the members' part. Code: `HutKind.STAND_*`, `TribeWork.stands`,
+`MusicRules.bandAnswers`, `neoforge/tribe/RivalMusic`.
+
+- A stand at home counts as bringing its instrument: the chief no longer has to carry all three.
+- With kin playing along (the band, `MusicRules.BAND_FULL`) and a stand for the instrument called, the band answers
+  the call itself if the chief hasn't after 3 seconds. With one stand a band answers about a third of a big rival's
+  calls, with three all of them.
+- The rival's personality sets a favourite it calls more: plant-eaters the flute, meat-eaters the horn, omnivores the
+  drum, mouthless kinds none.
+- Each stand is 1 Show. Evening drums at the Drum Circle keep their Strength.
+
+## Fishing: the Fisher
+
+A tribe job opened by the Larder, which stocks its Fishing Spear. Code: `core/tribe/FishingRules`,
+`neoforge/tribe/Fishers`, `data/primordia/jobs/fisher.json`.
+
+- A fishing spot is found, not built: water at least 3 by 3 and 2 deep, open above, within 32 blocks of the Totem.
+  The fisher stands at the bank, catches 3 food per catch at skill 1 (every 4 s, the pace of a gatherer fishing while
+  it forages), carries up to 24 and brings it to the store. With no water in reach it looks again after a minute.
+- Skill comes from speed, arms, paddle legs, side fins and grasping hands.
+- Each spot (an 8 by 8 square of water) holds 24 food a day and refills at dawn, so a big tribe needs more water or
+  other food. The day's catch is one number on the server: two tribes fishing one pond share it, first come. It is
+  kept in memory only, so a server restart refills every spot early.
+- A fisher keeps fishing when food runs short (it brings food already), like a hunter.
+- Auto job counts leave the Fisher at 0; the chief sets it on the Jobs tab.
+
+## Firepit
+
+The camp's hearth campfire near the Totem is the Firepit. Code: `neoforge/tribe/Firepit`, `TribeGear.fueled`.
+
+- At dusk (with the dusk meal, while the chief is on) it takes 2 logs from the Totem's stores and is stoked through
+  the night: dawn meals cooked on it heal a quarter more. A camp with no campfire near the Totem gets one beside it at
+  the first dusk with logs.
+- Without logs it still burns as the hearth always has: members and healers light it, the dusk ring gathers round it,
+  and lit fires keep night prowlers off. Only the meal bonus needs logs, so a tribe from before the firepit loses
+  nothing. The chief hears once when a stoked fire first goes without, not every night.
+
+## Food pile
+
+The Larder shows the store as stacked bales, barrels and crops: one block per tenth of the food cap (at least one
+while any food is kept). Code: `neoforge/tribe/FoodPile`. Display entities only, rebuilt every 5 seconds and at once
+when raiders carry food off, so a raid visibly shrinks it. Nobody can pick it up. It moves with a rebuilt Larder,
+goes when the tribe is disbanded, and blocks left by a tribe that is gone are swept from loaded worlds each minute.
+
+## What Spore does and what we do (T-b)
+
+| Mechanic | Spore | Ours | Why different |
+| --- | --- | --- | --- |
+| Instruments | Horn, maraca, didgeridoo huts; rival asks for each in turn | Drum, flute and horn stands; the rival chief calls, the band answers what has a stand | The game already ships three instruments as items; keeping them keeps saves and recipes |
+| Favourite instrument | Some tribes prefer some | Set by the rival's diet trait | Players can read it from the body |
+| Fishing | Fishing hut; members fish at the shore | Fisher job at any 3x3, 2-deep water; day's catch per spot | Minecraft water is everywhere, so a daily cap keeps it from replacing farms |
+| Pinning spots | (none) | Not done | Brief's chief pins were optional; spots are found by the fisher |
+| Firepit | Centre of the village | Campfire beside the Totem, fed 2 logs a night | Gives logs a tribe use |
+| Food pile | Visible food pile, raided | Display blocks by tenths, shrinks on raids | Not real items, so no duplication and nothing to grief |
 
 ## Multiplayer
 
@@ -61,3 +120,7 @@ It never changes a fight number. Worked out on the server and sent with the Tote
 - The alarm ends only when the raid ends, and raids already need the chief at home, so nothing here acts against an
   offline tribe.
 - A rival's Totem can be felled only by members of the tribe it belongs to, as only that chief may break it by hand.
+- Stands are huts like racks. The firepit's logs come only from the tribe's own stores.
+- Fishing spots inside another side's land are never fished; unclaimed water is shared, one catch number per spot.
+- The food pile is the store made visible: display entities, not items, so nobody can take from it. Taking food is a
+  raid, under the same rules as now.

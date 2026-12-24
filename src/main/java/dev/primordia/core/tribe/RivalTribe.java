@@ -237,7 +237,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /** The calls of its next performance ({@link MusicRules#calls}). */
     public List<MusicRules.Instrument> nextCalls() {
-        return MusicRules.calls(wantedInstruments(), seed, trials.passed());
+        return MusicRules.calls(wantedInstruments(), seed, trials.passed(), personality().favourite());
     }
 
     /** Whether the chief can try a trial now: not yet won, chief home, and not catching breath after a failure. */

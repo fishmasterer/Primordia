@@ -289,6 +289,11 @@ public final class RivalRaids {
                 int food = t.map(Tribe::food).orElse(0);
                 int taken = t.isEmpty() ? 0 : Tribes.takeFood(server, r.tribe, RivalRaidRules.foodTaken(food));
                 RivalSavedData.get(server).get(r.rival).ifPresent(rv -> RivalSavedData.get(server).put(rv.gather(taken)));
+                // The raiders carry it off the Larder's food pile, so the pile shrinks at once (brief T4).
+                if (taken > 0) TribeSavedData.get(server).get(r.tribe).ifPresent(after -> {
+                    ServerLevel pileLevel = Tribes.levelOf(server, after);
+                    if (pileLevel != null) FoodPile.show(server, pileLevel, after);
+                });
                 if (chief != null) dev.primordia.neoforge.util.Notify.event(chief, "tribe", Component.literal(taken > 0
                         ? "The " + r.name + " raiders reached your Totem and carried off " + taken + " food."
                         : "The " + r.name + " raiders reached your Totem, found no food and left.").withStyle(ChatFormatting.RED));

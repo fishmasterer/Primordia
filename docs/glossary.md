@@ -128,6 +128,10 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
 | Alarm Drum | Struck in a raid by your side or a guard: every member takes a weapon and holds the Totem until the raid ends | bell, siren |
 | Show | How rival tribes size your tribe up: racks and stands, members, dress and the staff. Never part of a fight | gear score, power, prestige |
+| Instrument stand | A small hut for the Hide Drum, Reed Flute or Tusk Horn: your kin answer a rival's call for it | music hut |
+| Fisher | Tribe job opened by the Larder: fishes ponds near the camp, each holding a day's catch | fisherman |
+| Firepit | The campfire by the Totem: stoked with two logs from the stores at dusk, dawn meals at it heal more | hearth, campfire |
+| Food pile | The Larder's store shown as stacked blocks, a block per tenth; shrinks when raided | larder pile |
 | Bone Whistle | The one command tool: the order wheel, pointing, and calling your team | horn |
 | Building Plans, Town Blueprint | The blueprint tools of Tribe and Civilization; both open the same card and show a ghost | schematic |
 | Territory marker | One per stage: Scent Post (Creature), Species Banner (Tribe), Claim Post (Civilization); a raised banner takes over your Scent Posts nearby | flag, ward |

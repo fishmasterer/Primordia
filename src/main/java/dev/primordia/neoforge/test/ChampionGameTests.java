@@ -145,7 +145,8 @@ public final class ChampionGameTests {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
             var drum = MusicRules.Instrument.DRUM;
-            for (int round = 0; round < 2; round++) {
+            // One performance each, as a tribe without the Show for a full band's double (TribeRules.performanceCap) needs.
+            for (int round = 0; round < RivalRules.TRIALS_TO_WIN; round++) {
                 RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, List.of(drum, drum, drum, drum));
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);
                 for (int i = 0; i < 4; i++) {

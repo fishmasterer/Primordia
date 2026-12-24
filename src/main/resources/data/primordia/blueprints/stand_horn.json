@@ -1,0 +1,20 @@
+{
+  "name": "Horn Stand",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "F": "minecraft:spruce_fence",
+    "O": "minecraft:bone_block[axis=x]",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "LFL",
+      "..N"
+    ],
+    [
+      "LOL",
+      "   "
+    ]
+  ]
+}
