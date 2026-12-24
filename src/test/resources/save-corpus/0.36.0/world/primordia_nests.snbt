@@ -1,0 +1,315 @@
+{
+    DataVersion: 2,
+    Nests: [
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 4,
+            Form: "nest",
+            Level: 1,
+            Living: [
+                {
+                    Body: {
+                        author: "8db8085d-7cb8-4851-9a5f-065e548bf138",
+                        format: 1,
+                        id: "2b9d2512-817a-48ce-9088-8e3af3f48f82",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Days: {
+                        hauler: 1
+                    },
+                    Id: [I; 547443076, -1351726839, -1892211192, -865222666],
+                    Name: "Broum",
+                    Pinned: 1b,
+                    Role: "hauler",
+                    Working: "hauler"
+                }
+            ],
+            Owner: [I; -2134736179, -1165408784, -1502809710, 1840896514],
+            Pos: -2115861112049672251L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                Land: {
+                    builder: {
+                        "minecraft:cobblestone": 36
+                    }
+                },
+                MealDay: -1L,
+                Watched: 40
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 0,
+            Form: "nest",
+            Level: 1,
+            Living: [],
+            Owner: [I; -2134736179, -1165408784, -1502809710, 1840896514],
+            Pos: -2115864960340160571L,
+            ResidentCap: 2,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                },
+                MealDay: -1L,
+                Watched: 600
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 38,
+            Form: "nest",
+            Level: 3,
+            Living: [
+                {
+                    Body: {
+                        author: "e0608b52-2cbb-458c-84f6-bdc247dbba5b",
+                        format: 1,
+                        id: "18c2ae72-1d05-4ac1-95b1-02047d4d573f",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Days: {
+                        builder: 2
+                    },
+                    Id: [I; -160141330, 745031070, -1855559897, -924108612],
+                    Name: "Starter",
+                    Pinned: 1b,
+                    Role: "builder",
+                    Working: "builder"
+                }
+            ],
+            Owner: [I; -530543790, 750470540, -2064204350, 1205582427],
+            Pos: -2115861112049406011L,
+            ResidentCap: 4,
+            Yard: {
+                Deeds: {
+                    Beds: 1,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 1
+                },
+                MealDay: -1L,
+                Morning: {
+                    "minecraft:spider_eye": 1
+                },
+                Moulted: [
+                    [I; -160141330, 745031070, -1855559897, -924108612]
+                ],
+                Store: [
+                    {
+                        Item: {
+                            count: 1,
+                            id: "minecraft:spider_eye"
+                        },
+                        Slot: 0b
+                    }
+                ],
+                Thriving: 1b,
+                Watched: 600
+            }
+        },
+        {
+            Biome: "minecraft:plains",
+            Dim: "minecraft:overworld",
+            Food: 100,
+            Form: "nest",
+            Level: 5,
+            Living: [
+                {
+                    Body: {
+                        author: "fe9de471-50a4-41b4-bfb1-a172bef57212",
+                        format: 1,
+                        id: "218ad2e8-23cc-4b16-8eeb-68df960544e1",
+                        name: "Starter",
+                        parts: [
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.25d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:leg_stout",
+                                seg: 0.75d
+                            },
+                            {
+                                part: "primordia:mouth_basic",
+                                seg: 1.0d
+                            },
+                            {
+                                angle: 30.0d,
+                                mirror: 1b,
+                                part: "primordia:eyes_basic",
+                                seg: 0.95d
+                            },
+                            {
+                                angle: 90.0d,
+                                mirror: 1b,
+                                part: "primordia:arm_grasper",
+                                seg: 0.8d
+                            }
+                        ],
+                        spine: {
+                            length: 1.2d,
+                            segments: [
+                                {
+                                    radius: 0.25d,
+                                    t: 0.0d
+                                },
+                                {
+                                    pitch: -5.0d,
+                                    radius: 0.4d,
+                                    t: 0.5d
+                                },
+                                {
+                                    pitch: 10.0d,
+                                    radius: 0.25d,
+                                    t: 1.0d
+                                }
+                            ]
+                        }
+                    },
+                    Id: [I; -1301926455, 222576732, -1846398389, -1455967703],
+                    Name: "Starter",
+                    Pinned: 1b,
+                    Role: "healer",
+                    Working: "healer"
+                }
+            ],
+            Owner: [I; -23206799, 1352942004, -1078877838, -1091210734],
+            Pos: -2115867709119066171L,
+            ResidentCap: 6,
+            Yard: {
+                Deeds: {
+                    Beds: 0,
+                    Built: 0,
+                    GuardNights: 0,
+                    Hatched: 0,
+                    Leads: 0,
+                    RaidsHeld: 0,
+                    Thrived: 0
+                }
+            }
+        }
+    ]
+}

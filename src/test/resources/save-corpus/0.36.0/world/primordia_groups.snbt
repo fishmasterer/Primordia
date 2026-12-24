@@ -1,0 +1,63 @@
+{
+    DataVersion: 1,
+    Groups: [
+        {
+            dimension: "minecraft:overworld",
+            id: "7f4ceac8-f926-4f95-b064-6e873ec8263b",
+            last_day: 4L,
+            members: [
+                {
+                    id: "9f9408bb-d02b-2adf-dded-40ab566a84ae",
+                    role: "gatherer",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "b68aaa71-bc4d-b612-e36c-8de428ec745c",
+                    role: "builder",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "3612d854-684d-b188-c5e2-cb1380446bf5",
+                    role: "gatherer",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "2b9899ad-7d9a-2c36-b5db-6b509c4291cf",
+                    role: "hunter",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "3fac7250-d23b-be24-be6e-3da8146324e0",
+                    role: "builder",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "f8805bce-d3df-5b98-efbd-ab75a8fe7e83",
+                    role: "trader",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "859e9de2-ae18-b674-ccea-07f661d0ec7b",
+                    role: "gatherer",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                },
+                {
+                    id: "41513a2d-b01e-d1dc-5d31-c51b5397a737",
+                    role: "builder",
+                    species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe"
+                }
+            ],
+            name: "Test tribe",
+            owner: "species:0d690d68-33ac-44c5-8680-cdc3023cdcfe",
+            species: "0d690d68-33ac-44c5-8680-cdc3023cdcfe",
+            stock: {
+                amounts: {
+                    food: 80L
+                }
+            },
+            x: -7697495,
+            y: -59,
+            z: 7760698
+        }
+    ]
+}
