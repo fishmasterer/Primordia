@@ -5,8 +5,8 @@
   "class": "A",
   "mass": 27,
   "line": "puffin_cockpit",
-  "gives": {"seats": 3, "hull": 10, "belt": 2, "stations": 3},
-  "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 8},
+  "gives": {"seats": 3, "hull": 8, "belt": 2, "stations": 3},
+  "cost": {"minecraft:glass": 8, "minecraft:iron_ingot": 12},
   "inside": "parlour",
   "fit": [
     ["helm", 2, 1, 9, "front"],

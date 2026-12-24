@@ -3,10 +3,10 @@
   "name": "Creel hold 1",
   "description": "A ribbed hold, a little of everything.",
   "class": "A",
-  "mass": 14,
+  "mass": 11,
   "line": "creel_hold",
-  "gives": {"cargo": 9, "hull": 5},
-  "cost": {"minecraft:iron_ingot": 2, "minecraft:stick": 4},
+  "gives": {"cargo": 9, "hull": 9},
+  "cost": {"minecraft:iron_ingot": 2},
   "join": ["left"],
   "skin": {"hull": "8AB4AA", "trim": "5A9A88", "engine": "3A4A48", "glow": "9CFFD8"},
   "boxes": [

@@ -6,7 +6,7 @@
   "mass": 20,
   "line": "pin_gear",
   "gives": {"hull": 3, "carry": 280},
-  "cost": {"minecraft:iron_ingot": 5},
+  "cost": {"minecraft:iron_ingot": 3},
   "unlock": "rank4",
   "join": ["up"],
   "skin": {"hull": "DCE0EA", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},

@@ -4,8 +4,8 @@
   "description": "A narrow glazed spine two cells high, falling to the bow between two fat pods.",
   "class": "C",
   "mass": 66,
-  "gives": {"seats": 5, "hull": 32, "belt": 2, "stations": 5},
-  "cost": {"minecraft:iron_block": 6, "minecraft:glass": 24, "minecraft:diamond": 4},
+  "gives": {"seats": 5, "hull": 44, "belt": 2, "stations": 2},
+  "cost": {"minecraft:diamond": 2, "minecraft:glass": 24, "minecraft:iron_block": 5, "minecraft:iron_ingot": 5},
   "unlock": "rank7",
   "inside": "works",
   "fit": [

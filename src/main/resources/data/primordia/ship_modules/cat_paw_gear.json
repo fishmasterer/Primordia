@@ -5,7 +5,7 @@
   "class": "A",
   "mass": 14,
   "gives": {"hull": 2, "carry": 200},
-  "cost": {"minecraft:iron_ingot": 4},
+  "cost": {"minecraft:iron_ingot": 1},
   "join": ["up"],
   "skin": {"hull": "E8DECB", "trim": "B8863A", "engine": "4A4540", "glow": "FFE28A"},
   "boxes": [

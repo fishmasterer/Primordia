@@ -3,10 +3,10 @@
   "name": "Cistern cell 1",
   "description": "A banded tank in a thick wall: it holds the most and adds hull, and it is heavy.",
   "class": "A",
-  "mass": 41,
+  "mass": 26,
   "line": "cistern_cell",
-  "gives": {"hull": 5, "energy": 3},
-  "cost": {"minecraft:copper_ingot": 8, "minecraft:iron_ingot": 6},
+  "gives": {"hull": 5, "energy": 2},
+  "cost": {"minecraft:copper_ingot": 15, "minecraft:iron_ingot": 4},
   "join": ["front", "back", "left", "right", "up", "down"],
   "skin": {"hull": "A0603A", "trim": "5C6870", "engine": "3C424C", "glow": "7CE0FF"},
   "boxes": [

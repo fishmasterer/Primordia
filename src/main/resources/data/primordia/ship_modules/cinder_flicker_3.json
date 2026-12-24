@@ -8,7 +8,7 @@
   "power": 2,
   "gives": {"hull": 3, "belt": 1},
   "gun": {"tool": "beam", "energy": 4, "cooldown": 10, "range": 15, "damage": 5.4},
-  "cost": {"minecraft:iron_ingot": 16, "minecraft:diamond": 1, "minecraft:amethyst_shard": 12, "minecraft:redstone": 12},
+  "cost": {"minecraft:amethyst_shard": 6, "minecraft:redstone": 3, "minecraft:iron_ingot": 21},
   "unlock": "rank4",
   "join": ["down", "left", "up"],
   "open": "front",

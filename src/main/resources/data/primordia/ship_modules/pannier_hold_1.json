@@ -3,10 +3,10 @@
   "name": "Pannier hold 1",
   "description": "Bags slung on a strong frame. Heavier than most, with more hull.",
   "class": "A",
-  "mass": 16,
+  "mass": 12,
   "line": "pannier_hold",
-  "gives": {"cargo": 9, "hull": 8},
-  "cost": {"minecraft:iron_ingot": 3, "minecraft:leather": 1},
+  "gives": {"cargo": 9, "hull": 10},
+  "cost": {"minecraft:iron_ingot": 2},
   "join": ["left", "up"],
   "skin": {"hull": "8A8468", "trim": "B08A4C", "engine": "4A4638", "glow": "FFD88A"},
   "boxes": [
