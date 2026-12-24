@@ -156,6 +156,11 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
         return unrest.kind == Kind.PROTEST ? new MoodState(mood, 0, 0, civic, walls, timed, Unrest.NONE, promise) : this;
     }
 
+    /** A quiet day: the mood is {@code least} at worst, and a protest or a riot is over. */
+    public MoodState quieted(double least) {
+        return new MoodState(Math.max(mood, least), 0, 0, civic, walls, timed, Unrest.NONE, promise);
+    }
+
     public MoodState stood() {
         return unrest.held ? this : with(new Unrest(unrest.kind, unrest.since, unrest.days, true, unrest.cause, unrest.value));
     }

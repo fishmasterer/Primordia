@@ -910,6 +910,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_grand_acts} (GrandActs): each town's rests, the acts that wait for a siege, and its last act. */
+    public static final Migrations<CompoundTag> GRAND_ACTS = Versioned.nbt("grand_acts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /**
      * World data {@code primordia_vehicles} (VehicleSavedData). From v2 a design in the book may be a {@code v3} line, one
      * built from parts; older lines stay as they were written and are read as before.

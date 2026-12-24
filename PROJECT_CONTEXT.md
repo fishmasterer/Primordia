@@ -95,6 +95,8 @@ recap card at each stage change.
   the town's members in the same world) or `Deeds.topRank`. Don't scale a fight by ring, party size or ship.
 - `Climate.water()` is what a planet shows; `ownWater()` is what is saved. Only air and heat set a level.
 - Wars between player towns (setting `townWar`, off by default): `docs/player-wars.md`. Ask `TownWars.between`, never the ledger's stance.
+- Grand acts (`docs/grand-acts.md`, `core/civ/act`, `neoforge/civ/act/GrandActs`, `neoforge/civ/war/SiegeActs`): Spore's super weapons, called at the
+  Spire Stone. A siege act waits, saved, until `SiegeActs.fall` finds the siege being fought. A last act only ever takes cities no town holds.
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): three vehicles with a siege job or plating count in a siege, first
   come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
   vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a

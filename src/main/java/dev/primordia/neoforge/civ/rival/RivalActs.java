@@ -131,6 +131,12 @@ public final class RivalActs {
             setDirty();
         }
 
+        /** Makes {@code city} answer to {@code absorber} (tests). */
+        public void forTestsAbsorb(UUID absorber, UUID city) {
+            absorbedBy.put(city, absorber);
+            setDirty();
+        }
+
         public Optional<UUID> partner(UUID city) {
             return Optional.ofNullable(partner.get(city));
         }
