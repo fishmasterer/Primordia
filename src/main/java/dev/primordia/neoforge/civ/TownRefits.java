@@ -126,7 +126,7 @@ public final class TownRefits {
             boolean stubborn = level.getBlockEntity(at) != null || have.getBlock() instanceof BedBlock || have.getBlock() instanceof DoorBlock;
             if (now != null && !TownWall.id(now).equals(Blueprint.AIR) && !stubborn) continue; // the builders swap it
             if (holdsSomething(level, at)) continue;
-            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            Building.remove(level, at);
         }
     }
 

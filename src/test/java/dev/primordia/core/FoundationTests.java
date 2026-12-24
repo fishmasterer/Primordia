@@ -440,6 +440,7 @@ public final class FoundationTests {
                 var m = java.util.regex.Pattern.compile("\\.serialize\\(([\\w.]+)\\)").matcher(s);
                 while (m.find()) {
                     String codec = m.group(1);
+                    if (!codec.contains(".")) continue; // something else's serialize, such as BlockStateParser's: an attachment names its codec's class
                     if (codec.contains("GlobalPos")) continue; // the home Nest: a plain list of positions, no format of its own
                     attachments++;
                     String owner = codec.substring(0, codec.lastIndexOf('.'));
