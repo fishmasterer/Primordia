@@ -50,10 +50,10 @@ public final class CivGuide {
      * @param buildings   buildings finished or under way
      * @param temple      a Temple is finished (festivals need its stage)
      * @param nextLevel   what the next level costs, or empty at the top level
-     * @param wealth      and {@code cheer}: what the town has toward it
+     * @param money       and {@code cheer}: what the town has toward it
      */
     public record State(TownSteps.State town, int banners, int atlas, boolean spireBuilt, boolean raised, int buildings,
-                        boolean temple, Optional<TownLevel.Cost> nextLevel, long wealth, long cheer, List<City> cities) {
+                        boolean temple, Optional<TownLevel.Cost> nextLevel, long money, long cheer, List<City> cities) {
         public State {
             cities = List.copyOf(cities);
         }
@@ -128,15 +128,15 @@ public final class CivGuide {
         };
     }
 
-    /** What the next level is waiting for: the first of materials, wealth and cheer it lacks, or the bell itself. */
+    /** What the next level is waiting for: the first of materials, money and cheer it lacks, or the bell itself. */
     static Optional<Goal> level(State s) {
         if (s.nextLevel().isEmpty() || s.town().level() == 0) return Optional.empty();
         TownLevel.Cost c = s.nextLevel().get();
         String level = "Level " + c.level() + " needs ";
         if (s.town().materials() < c.materials())
             return Optional.of(new Goal(level + "materials: put logs, stone or ingots in a Town Chest", (int) s.town().materials(), c.materials()));
-        if (s.wealth() < c.wealth())
-            return Optional.of(new Goal(level + "wealth: put emeralds, gold or diamonds in a Town Chest", (int) s.wealth(), c.wealth()));
+        if (s.money() < c.money())
+            return Optional.of(new Goal(level + "money: a Works, trade, or treasure in a Town Chest", (int) Math.min(Integer.MAX_VALUE, s.money()), c.money()));
         if (s.cheer() < c.cheer())
             return Optional.of(new Goal(level + "cheer: collect the hearts citizens drop when you help", (int) s.cheer(), c.cheer()));
         return Optional.of(new Goal("Ring the Town Hall's bell for level " + c.level() + ": carry " + c.itemCount() + " "
@@ -147,13 +147,13 @@ public final class CivGuide {
 
     /**
      * One-off hints, each told the first time its moment comes ({@code primordia.msg.civ.hints.<id>}). They explain
-     * what the playtest found unclear: what to build first, where wealth and cheer come from, and how a city is won.
+     * what the playtest found unclear: what to build first, where money and cheer come from, and how a city is won.
      */
     public enum Hint {
         /** Level 1 is rung: what to build. */
         BUILD("build"),
-        /** Level 1, and nothing in the wealth store: where wealth comes from. */
-        WEALTH("wealth"),
+        /** Level 1 too: where the town's money comes from. */
+        MONEY("money"),
         /** The first building is placed: what cheer is. */
         CHEER("cheer"),
         /** The town can stand on its own: go and meet a city. */
@@ -180,7 +180,7 @@ public final class CivGuide {
         List<Hint> out = new ArrayList<>();
         if (s.raised() || s.town().level() == 0) return out;
         out.add(Hint.BUILD);
-        if (s.wealth() == 0) out.add(Hint.WEALTH);
+        out.add(Hint.MONEY);
         if (s.buildings() > 0) out.add(Hint.CHEER);
         boolean anyMet = s.cities().stream().anyMatch(City::met);
         if (s.buildings() > 0 && !anyMet && !s.cities().isEmpty()) out.add(Hint.EXPLORE);

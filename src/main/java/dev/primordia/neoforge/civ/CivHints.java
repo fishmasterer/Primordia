@@ -85,7 +85,7 @@ public final class CivHints {
     private static net.minecraft.world.level.ItemLike icon(CivGuide.Hint h) {
         return switch (h) {
             case BUILD -> TownBuildings.TOWN_BLUEPRINT.get();
-            case WEALTH -> net.minecraft.world.item.Items.EMERALD;
+            case MONEY -> net.minecraft.world.item.Items.EMERALD;
             case CHEER -> Cheer.CHEER.get();
             case EXPLORE, WAYS, LOYALTY -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
             case WON -> net.minecraft.world.item.Items.WHITE_BANNER;

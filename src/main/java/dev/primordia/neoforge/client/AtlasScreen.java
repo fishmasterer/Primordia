@@ -163,7 +163,7 @@ public class AtlasScreen extends Screen {
                 if (Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5) hover = i;
             }
             if (i == selected) ring(g, x, y, 8, YOU);
-            int w = font.width(c.name()), lx = x - w / 2, ly = labelY(labels, lx, w, y);
+            int w = font.width(c.name()), lx = Math.max(m.x() + 3, Math.min(x - w / 2, m.right() - 3 - w)), ly = labelY(labels, lx, w, y);
             labels.add(new int[]{lx, ly, lx + w, ly + font.lineHeight});
             g.drawString(font, c.name(), lx, ly, c.met() ? INK : T.cardMuted(), false);
         }
@@ -328,6 +328,7 @@ public class AtlasScreen extends Screen {
     }
 
     private int legend(GuiGraphics g, int x, int y, int colour, String text) {
+        if (colour == SPRING) g.fill(x - 1, y, x + 6, y + 7, INK); // as pale as the card without an edge
         g.fill(x, y + 1, x + 5, y + 6, colour);
         return wrap(g, text, x + 8, y, side().w() - 20, T.cardMuted());
     }

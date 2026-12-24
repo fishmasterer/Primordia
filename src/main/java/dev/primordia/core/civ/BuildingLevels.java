@@ -68,7 +68,7 @@ public final class BuildingLevels {
      * @param town  the town level it needs
      * @param item  carried by whoever asks for it, as the bell's is; the rest comes from the stockpile
      */
-    public record Cost(int level, int town, String item, int items, int materials, int wealth) {}
+    public record Cost(int level, int town, String item, int items, int materials, int money) {}
 
     /** The price of the level after {@code level}; empty at the top, and for a kind with no levels. */
     public static Optional<Cost> next(TownBuilding kind, int level) {
@@ -78,7 +78,7 @@ public final class BuildingLevels {
         int town = iron ? IRON_TOWN : DIAMOND_TOWN;
         double share = iron ? t.price2() : t.price3();
         return Optional.of(new Cost(level + 1, town, TownLevel.costOf(town).orElseThrow().item(), iron ? t.iron() : t.diamonds(),
-                (int) Math.ceil(kind.materials * share), (int) Math.ceil(kind.wealth * share)));
+                (int) Math.ceil(kind.materials * share), (int) Math.ceil(kind.money() * share)));
     }
 
     /** The highest level a building may stand at in a town of this level. */
@@ -95,9 +95,9 @@ public final class BuildingLevels {
             case GRANARY -> "Food store x" + number(1 + f);
             case WATCHTOWER -> "Shoots " + TownEffects.towerRange(level) + " blocks" + (level >= MAX ? ", and warns of raids 2 days earlier" : "");
             case BARRACKS -> TownEffects.guards(level) + " guard posts";
-            case MARKET, WORKSHOP -> "Earns " + earns + " wealth a day";
+            case MARKET, WORKSHOP -> "Earns " + CivTuning.money(earns) + " money a day";
             case TEMPLE, PLAYHOUSE -> "Entertains " + (int) (dev.primordia.core.civ.mood.MoodValue.LEISURE_CITIZENS.get() * f) + " citizens";
-            case WORKS -> "Jobs for " + (int) (dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.get() * f) + " citizens, x" + number(f) + " wealth beside a House";
+            case WORKS -> "Jobs for " + (int) (dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.get() * f) + " citizens, x" + number(f) + " pay beside a House";
             default -> "";
         };
     }

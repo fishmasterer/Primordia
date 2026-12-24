@@ -931,7 +931,7 @@ public final class Sieges {
                             long pay = SiegeRules.payoff(c.amount(Resource.WEALTH));
                             if (c.trait() == RivalTrait.MERCHANT && pay > 0 && !s.war) { // a war between towns is never bought off
                                 n.payoff = pay;
-                                tell(server, t, Notify.text("civ.sieges.offers_wealth_leave_sneak", c.name(), pay)
+                                tell(server, t, Notify.text("civ.sieges.offers_wealth_leave_sneak", c.name(), amount(Resource.WEALTH, pay))
                                         .withStyle(ChatFormatting.YELLOW));
                             }
                         }
@@ -1098,6 +1098,11 @@ public final class Sieges {
 
     // ---- the end -------------------------------------------------------------------------------------------------------
 
+    /** "12 materials", or an amount of money, for what changes hands after a fight. */
+    static String amount(Resource r, long n) {
+        return r == Resource.WEALTH ? dev.primordia.neoforge.money.Money.text(dev.primordia.core.civ.rival.RivalCityRules.worth(n)).getString() : n + " " + r.name().toLowerCase(java.util.Locale.ROOT);
+    }
+
     /** The bell rope held: the city joins as Occupied, and the town takes a fifth of its stockpile (4.6). */
     static void win(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g) {
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 1.2f);
@@ -1105,14 +1110,12 @@ public final class Sieges {
         TownSavedData towns = TownSavedData.get(server);
         StringBuilder loot = new StringBuilder();
         boolean hermit = c.trait() == RivalTrait.HERMIT;
-        var ledger = towns.ledger(t.id());
         for (Resource r : Resource.values()) {
             long take = RivalCities.takeStock(server, c.id(), r, SiegeRules.loot(c.amount(r), hermit));
             if (take <= 0) continue;
-            ledger = ledger.receive(r, take);
-            loot.append(loot.isEmpty() ? "" : ", ").append(take).append(' ').append(r.name().toLowerCase());
+            dev.primordia.neoforge.civ.TownStores.add(server, t.id(), r, take, dev.primordia.core.money.MoneyRules.LOOT);
+            loot.append(loot.isEmpty() ? "" : ", ").append(amount(r, take));
         }
-        towns.putLedger(t.id(), ledger);
         dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).free(c.id()); // a siege frees an absorbed city
         Optional<TownWars.War> war = war(server, s);
         war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
@@ -1420,7 +1423,7 @@ public final class Sieges {
         };
     }
 
-    /** Sneak-using the banner takes a Merchant city's offer: its wealth, and the siege ends (4.5). */
+    /** Sneak-using the banner takes a Merchant city's offer: its money, and the siege ends (4.5). */
     static boolean takePayoff(ServerPlayer p, BlockPos pos) {
         String dim = p.level().dimension().location().toString();
         for (Siege s : Data.get(p.server).all()) {
@@ -1430,10 +1433,9 @@ public final class Sieges {
             if (n == null || n.payoff <= 0 || s.phase != SiegeRules.Phase.OPEN || t.isEmpty()
                     || !RivalCities.members(p.server, t.get()).contains(p.getUUID())) return false;
             long take = RivalCities.takeStock(p.server, s.city, Resource.WEALTH, n.payoff);
-            TownSavedData towns = TownSavedData.get(p.server);
-            towns.putLedger(s.town, towns.ledger(s.town).receive(Resource.WEALTH, take));
+            dev.primordia.neoforge.civ.TownStores.add(p.server, s.town, Resource.WEALTH, take, dev.primordia.core.money.MoneyRules.LOOT);
             String name = RivalCityData.get(p.server).get(s.city).map(RivalCity::name).orElse("The city");
-            tell(p.server, t.get(), Notify.text("civ.sieges.pays_wealth_leaves_siege", name, take, t.get().name())
+            tell(p.server, t.get(), Notify.text("civ.sieges.pays_wealth_leaves_siege", name, amount(Resource.WEALTH, take), t.get().name())
                     .withStyle(ChatFormatting.GOLD));
             after(p.server, s);
             end(p.server, s);

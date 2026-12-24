@@ -40,6 +40,26 @@ those of allies (team, species, settlement), so species- and settlement-owned cr
 - A moved building goes up as a repair, so first-build rewards (DNA, the cheer drop) aren't paid twice. A settlement's
   finished work orders are never pruned: each is the record of where a standing building is.
 
+## Your own designs (town buildings)
+
+As in Spore, where a player designs a city's buildings, a town can raise its buildings to a design of its own
+(`core/civ/OwnPlan`, `neoforge/civ/OwnPlans`).
+
+- **Copy one:** build it by hand on a plot of the town (7 x 7), stand on the plot, open the Town Blueprint's card (right-click
+  the air), pick the kind and click *Copy this plot*. Leader or steward only. For a kind that can fill a ward, a building over two or
+  more plots of the ward is copied as the ward's (14 x 14). Up to 24 blocks high [ours]; at least 24 blocks, or 3 for a decoration [ours].
+- **From then on** every new building of that kind is raised to it, with the ghost, turning, levels, repairs and moving as for any
+  other. What already stands stays as it is. *Town's look* on the same card goes back.
+- **Price:** the kind's own, whatever it is made of [Spore]. So blocks worth taking apart are left out of the copy: metal and gem
+  blocks, ores, machines, and what falls, moves or holds something. Block tags: `primordia:own_plan_fittings` (let through) and
+  `primordia:own_plan_never`. One that the kind's own look has is copied as often as it is there: one gold block in a Temple, not walls
+  of gold. What was left out is named in a message.
+- A House needs a bed. The Unity Spire keeps its shape. Colonies on other planets and the cities a town holds use their own looks.
+- A plan's front is its plot's street side, so copies face the street wherever they stand. Air is copied only under a block, so rooms
+  are cleared and the ground outside is left alone.
+- Saved in `primordia_own_plans`. A plan never changes: its blueprint id (`primordia:town_plan/<hash>`) comes from its blocks. Plans no
+  town uses and nothing stands in are dropped. Clients are sent every plan when they join, and each new one.
+
 ## What standing buildings do (`neoforge/tribe/HutLife`)
 
 Only finished buildings are found (a wrecked or packed-up one does nothing). Places are read from the work board and
@@ -55,7 +75,7 @@ the world every 10 seconds; nothing is saved.
 | House | Its beds are slept in like a Den's, after the Dens' are taken. |
 | Granary | Takes over the dawn meal from the Larder. |
 | Watchtower | As a Watch Post: 24 blocks, 5 damage. 32 and 40 blocks at levels 2 and 3 (`docs/building-levels.md`). |
-| Playhouse, Works, Fountain, Statue, Garden | Nothing by themselves: they change the town's mood and daily wealth (`docs/town-mood.md`). |
+| Playhouse, Works, Fountain, Statue, Garden | Nothing by themselves: they change the town's mood and daily money (`docs/town-mood.md`). |
 | Market, Barracks, Workshop, Temple, Unity Spire | Already worked in the world: caravans and traders, guard posts with kits, vehicles, festivals, banners. |
 
 A post's arrows are marked and pass anyone who is not a foe (`HutLife.arrowHit`). Creepers are never shot at.

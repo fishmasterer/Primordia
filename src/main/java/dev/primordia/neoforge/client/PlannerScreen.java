@@ -12,16 +12,22 @@ import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.network.TownHallActionPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -38,6 +44,8 @@ public class PlannerScreen extends Screen {
     private int at;
     /** What the next click builds; null clears a ward or just looks. */
     private TownBuilding pick;
+    /** The buttons that pick a building, each with the picture that stands for it on the plots. */
+    private final Map<AbstractWidget, TownBuilding> marks = new LinkedHashMap<>();
 
     public PlannerScreen(CompoundTag data) {
         super(Component.literal(Tidepool.tr("planner.title")));
@@ -106,6 +114,7 @@ public class PlannerScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        marks.clear();
         Tidepool.Rect f = frame();
         int gw = CELL * CELLS, by = f.bottom() - 28;
         if (places().size() > 1) {
@@ -127,6 +136,7 @@ public class PlannerScreen extends Screen {
             var made = pick == k ? b.primary().build() : b.build();
             made.active = may;
             addRenderableWidget(made);
+            marks.put(made, k);
         }
         if (!town() && !place().getString("Focus").isEmpty()) {
             int gy = ky + 2 * step + 2;
@@ -252,6 +262,7 @@ public class PlannerScreen extends Screen {
         List<String> tip = plots(g, mx, my);
         facts(g, f);
         for (var r : renderables) r.render(g, mx, my, partialTick);
+        marks.forEach((b, k) -> picture(g, k, b.getX() + 9, b.getY() + b.getHeight() / 2, 12, false));
         if (!tip.isEmpty()) T.tooltip(g, font, tip, mx, my, width, height);
     }
 
@@ -273,7 +284,7 @@ public class PlannerScreen extends Screen {
             int x0 = gx + r[0] * CELL + 1, y0 = gy + r[1] * CELL + 1, x1 = gx + (r[2] + 1) * CELL - 1, y1 = gy + (r[3] + 1) * CELL - 1;
             if (b.placed()) g.fill(x0 - 1, y0 - 1, x1 + 1, y1 + 1, T.head());
             g.fill(x0, y0, x1, y1, ruined ? 0xFF6B6257 : (b.days() == 0 ? 0xFF000000 : 0x80000000) | colour(b.at().kind()));
-            Tidepool.centred(g, font, b.at().kind().displayName.substring(0, r[2] > r[0] ? 2 : 1), (x0 + x1) / 2, (y0 + y1) / 2 - 4, 0xFF2E261A, false);
+            picture(g, b.at().kind(), (x0 + x1) / 2, (y0 + y1) / 2, r[2] > r[0] ? 22 : 13, ruined || b.days() != 0);
         }
         if (over == null || village && over.ring() > 1) return List.of();
         List<String> tip = new ArrayList<>();
@@ -344,10 +355,10 @@ public class PlannerScreen extends Screen {
             line(g, Tidepool.tr("planner.village"), x, y + 2, w, T.cardMuted(), bottom);
             return;
         }
-        y = line(g, Tidepool.tr("planner.stock", data.getLong("Materials"), data.getLong("Wealth")), x, y, w, T.cardText(), bottom);
+        y = line(g, Tidepool.tr("planner.stock", data.getLong("Materials"), Tidepool.number((int) data.getLong("Money"))), x, y, w, T.cardText(), bottom);
         if (pick != null) {
-            y = line(g, pick.displayName + ": " + Tidepool.tr("town.cost_line", pick.materials, pick.wealth), x, y, w,
-                    data.getLong("Materials") >= pick.materials && data.getLong("Wealth") >= pick.wealth ? GOOD : BAD, bottom);
+            y = line(g, pick.displayName + ": " + Tidepool.tr("town.cost_line", pick.materials, Tidepool.number(pick.money())), x, y, w,
+                    data.getLong("Materials") >= pick.materials && data.getLong("Money") >= pick.money() ? GOOD : BAD, bottom);
             line(g, town() ? pick.effect : Tidepool.tr("planner.does." + pick.id, c.getInt("MostWorks")), x, y, w, T.cardMuted(), bottom);
         } else line(g, Tidepool.tr(town() ? "planner.help_town" : "planner.help_city"), x, y, w, T.cardMuted(), bottom);
     }
@@ -359,6 +370,38 @@ public class PlannerScreen extends Screen {
             y += 10;
         }
         return y;
+    }
+
+    /** A building's picture, {@code size} pixels wide around a middle; faint over one that is not standing. */
+    private static void picture(GuiGraphics g, TownBuilding kind, int cx, int cy, int size, boolean faint) {
+        g.pose().pushPose();
+        g.pose().translate(cx - size / 2f, cy - size / 2f, 0);
+        g.pose().scale(size / 16f, size / 16f, 1);
+        g.renderItem(new ItemStack(item(kind)), 0, 0);
+        if (faint) {
+            g.pose().translate(0, 0, 200); // over the item, which is drawn above the screen
+            g.fill(0, 0, 16, 16, 0x906B6257);
+        }
+        g.pose().popPose();
+    }
+
+    private static Item item(TownBuilding kind) {
+        return switch (kind) {
+            case HOUSE -> Items.RED_BED;
+            case GRANARY -> Items.HAY_BLOCK;
+            case WATCHTOWER -> Items.SPYGLASS;
+            case MARKET -> Items.EMERALD;
+            case BARRACKS -> Items.IRON_SWORD;
+            case WORKSHOP -> Items.CRAFTING_TABLE;
+            case TEMPLE -> Items.BELL;
+            case PLAYHOUSE -> Items.JUKEBOX;
+            case WORKS -> Items.BLAST_FURNACE;
+            case FOUNTAIN -> Items.WATER_BUCKET;
+            case STATUE -> Items.ARMOR_STAND;
+            case GARDEN -> Items.POPPY;
+            case SHAPER -> Items.IRON_SHOVEL;
+            case SPIRE -> Items.WHITE_BANNER;
+        };
     }
 
     private static int colour(TownBuilding kind) {

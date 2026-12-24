@@ -270,7 +270,7 @@ public final class Towns {
     }
 
     /**
-     * The town's goods for the screen: food (the tribe's store and its daily intake), then materials and wealth (the
+     * The town's goods for the screen: food (the tribe's store and its daily intake), then materials and money (the
      * ledger and the Town Chests' daily intake).
      */
     public static List<OpenTownHallPayload.Good> goods(MinecraftServer server, UUID town) {
@@ -285,7 +285,8 @@ public final class Towns {
         dev.primordia.core.civ.TownGoods.Ledger ledger = TownSavedData.get(server).ledger(town);
         int players = TownChests.players(server, town);
         for (dev.primordia.core.sim.Resource r : List.of(dev.primordia.core.sim.Resource.MATERIALS, dev.primordia.core.sim.Resource.WEALTH))
-            out.add(new OpenTownHallPayload.Good(r.id(), ledger.amount(r), ledger.takenToday(r, today),
+            out.add(new OpenTownHallPayload.Good(dev.primordia.core.civ.TownGoods.name(r),
+                    r == dev.primordia.core.sim.Resource.WEALTH ? dev.primordia.neoforge.money.Money.fund(server, town) : ledger.amount(r), ledger.takenToday(r, today),
                     dev.primordia.core.civ.TownGoods.dailyCap(r, TownChests.capCitizens(server, town), players, Moods.pay(server, town))));
         return out;
     }
@@ -339,7 +340,7 @@ public final class Towns {
         var count = Spire.count(server, t);
         return Optional.of(new dev.primordia.core.civ.CivGuide.State(steps, count.banners(), count.need(), Spire.built(server, t),
                 Spire.raised(server, town), buildings, temple, dev.primordia.core.civ.TownLevel.next(t.level()),
-                ledger.amount(dev.primordia.core.sim.Resource.WEALTH), Cheer.banked(server, town), cities));
+                dev.primordia.neoforge.money.Money.fund(server, town), Cheer.banked(server, town), cities));
     }
 
     /** The "Ready to found" lines on the screen, each met or not. */
@@ -487,7 +488,7 @@ public final class Towns {
                     return;
                 }
                 net.minecraft.world.item.ItemStack bp = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
-                TownBuildings.planOf(p).ifPresent(plan -> bp.set(TownBuildings.PLAN.get(), plan));
+                TownBuildings.refresh(p, bp);
                 if (!p.getInventory().add(bp)) p.drop(bp, false);
             }
             case TownHallActionPayload.RING -> {
@@ -534,7 +535,7 @@ public final class Towns {
         int items = dev.primordia.core.civ.TownLevel.next(town.level())
                 .map(c -> countItem(p, c.item())).orElse(0);
         return new dev.primordia.core.civ.TownLevel.Have(items, ledger.amount(dev.primordia.core.sim.Resource.MATERIALS),
-                ledger.amount(dev.primordia.core.sim.Resource.WEALTH), Cheer.banked(p.server, town.id()));
+                dev.primordia.neoforge.money.Money.reach(p, town.id()), Cheer.banked(p.server, town.id()));
     }
 
     /** Whether a stack is the bell's item: an item id, or {@code #namespace:tag} for any item in that tag. */
@@ -590,7 +591,7 @@ public final class Towns {
             parts.add(stat("food", "Food x" + times, "Granary|The Granary makes the food store " + times + " times as big."));
         }
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
-        int earns = dev.primordia.core.civ.TownEffects.wealth(placed, rings);
+        int earns = dev.primordia.core.civ.TownIncome.trade(placed, rings);
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
         int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens));
         if (money > 0) parts.add(stat("heart_social", "+" + dev.primordia.neoforge.money.Money.number(money) + " a day",
@@ -598,7 +599,7 @@ public final class Towns {
                         + dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.whole() + " citizens. Yours are " + staffed + "% staffed."));
         if (cheer != 0 || earns > 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " links",
                 "Building links|How well your buildings sit with each other.|Each point adds 2 Renown and lifts the town's mood."
-                        + (earns > 0 ? "|Your buildings earn " + earns + " wealth a day." : "")));
+                        + (earns > 0 ? "|Your Markets and Workshops earn " + dev.primordia.neoforge.money.Money.text(earns).getString() + " a day." : "")));
         parts.add(stat("role_crier", Cheer.banked(server, town.id()) + " cheer", "@cheer"));
         parts.add(stat("senses", "Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()),
                 "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of building links 2|+ A joyful town 2; a riot takes 5|+ The Renown of each Kindred city you hold"
@@ -606,7 +607,7 @@ public final class Towns {
         int postCap = dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
         parts.add(stat("lock", "Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/" + postCap,
                 "Claim Posts|Posts your town holds, of the " + postCap + " it may: 2, and 1 more for every 4 citizens."
-                        + "|Each costs " + dev.primordia.core.civ.ClaimNodes.UPKEEP + " wealth a day.|Sneak-use your Atlas to survey for a resource node to claim."));
+                        + "|Each costs " + dev.primordia.neoforge.money.Money.text(dev.primordia.core.civ.CivTuning.money(dev.primordia.core.civ.ClaimNodes.UPKEEP)).getString() + " a day.|Sneak-use your Atlas to survey for a resource node to claim."));
         var spire = Spire.count(server, town);
         parts.add(stat("complexity", spire.atlas() == 0 ? "Spire" : "Spire " + spire.banners() + "/" + spire.need(), "Unity Spire|" + Spire.line(server, town)
                 + "|Every city on your Atlas that you win hangs a banner there."));
@@ -666,8 +667,7 @@ public final class Towns {
         var c = cost.get();
         p.getInventory().clearOrCountMatchingItems(matcher(c.item()), c.itemCount(), p.inventoryMenu.getCraftSlots());
         TownSavedData data = TownSavedData.get(p.server);
-        data.putLedger(town.id(), data.ledger(town.id()).spend(java.util.Map.of(
-                dev.primordia.core.sim.Resource.MATERIALS, (long) c.materials(), dev.primordia.core.sim.Resource.WEALTH, (long) c.wealth())));
+        TownStores.spend(p, town.id(), c.materials(), c.money(), dev.primordia.core.money.MoneyRules.TOWN_LEVEL);
         Cheer.spend(p.server, town.id(), c.cheer());
         var before = size(p.server, town);
         Town raised = town.withLevel(c.level());

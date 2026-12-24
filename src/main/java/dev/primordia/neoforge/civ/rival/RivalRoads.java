@@ -226,7 +226,7 @@ public final class RivalRoads {
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
-        v.setDesign(RoadParties.design(p.kind), null, true);
+        v.setDesign(RoadParties.design(p.kind, c.colour()), null, true);
         v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
         v.setYBodyRot(yaw);
         v.setYHeadRot(yaw);

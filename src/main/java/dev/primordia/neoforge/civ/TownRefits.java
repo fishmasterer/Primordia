@@ -126,7 +126,7 @@ public final class TownRefits {
             boolean stubborn = level.getBlockEntity(at) != null || have.getBlock() instanceof BedBlock || have.getBlock() instanceof DoorBlock;
             if (now != null && !TownWall.id(now).equals(Blueprint.AIR) && !stubborn) continue; // the builders swap it
             if (holdsSomething(level, at)) continue;
-            level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            Building.remove(level, at);
         }
     }
 
@@ -232,7 +232,7 @@ public final class TownRefits {
     static String price(BuildingLevels.Cost c) {
         List<String> parts = new ArrayList<>();
         if (c.materials() > 0) parts.add(c.materials() + " materials");
-        if (c.wealth() > 0) parts.add(c.wealth() + " wealth");
+        if (c.money() > 0) parts.add(dev.primordia.neoforge.money.Money.text(c.money()).getString());
         if (c.items() > 0) parts.add(c.items() + " " + TownLevel.itemName(c.item()));
         return parts.isEmpty() ? "nothing" : String.join(", ", parts);
     }
@@ -240,8 +240,7 @@ public final class TownRefits {
     /** Pays for a building's next level, iron or diamonds from the player's own pack, and sets the citizens to it. */
     private static boolean improve(ServerPlayer p, Town town, TownBuilding.Placed b, BuildingLevels.Cost cost) {
         TownSavedData data = TownSavedData.get(p.server);
-        var ledger = data.ledger(town.id());
-        if (ledger.amount(Resource.MATERIALS) < cost.materials() || ledger.amount(Resource.WEALTH) < cost.wealth() || Towns.countItem(p, cost.item()) < cost.items()) {
+        if (!TownStores.affords(p, town.id(), cost.materials(), cost.money()) || Towns.countItem(p, cost.item()) < cost.items()) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_refits.level_short", cost.level(), price(cost));
             return false;
         }
@@ -251,7 +250,7 @@ public final class TownRefits {
             return false;
         }
         if (cost.items() > 0) p.getInventory().clearOrCountMatchingItems(Towns.matcher(cost.item()), cost.items(), p.inventoryMenu.getCraftSlots());
-        data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) cost.materials(), Resource.WEALTH, (long) cost.wealth())));
+        TownStores.spend(p, town.id(), cost.materials(), cost.money(), dev.primordia.core.money.MoneyRules.BUILDING);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "civ.town_refits.improving", b.kind().displayName, cost.level());
         return true;

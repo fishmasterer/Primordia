@@ -17,7 +17,7 @@ All of it is on the Town Hall's Towns screen; `/town war|siege|peace` do the sam
 
 | Aim | Fought | The attacker wins | Beaten off |
 | --- | --- | --- | --- |
-| Tribute | The square by the defender's Hall. Lay siege by day within 160 blocks of it | A fifth of each good | The attacker pays a tenth of its wealth |
+| Tribute | The square by the defender's Hall. Lay siege by day within 160 blocks of it | A fifth of each good and of the money in the fund, 3,000 credits at most | The attacker pays a tenth of its money, 3,000 at most |
 | A won city | That city, as any city siege, with a War Banner | The city, Occupied at 50. The old holder keeps 25 loyalty | The same tenth |
 
 - Either result ends the war and starts a 3-day truce. Then the same attacker waits 7 of the defender's online days, and

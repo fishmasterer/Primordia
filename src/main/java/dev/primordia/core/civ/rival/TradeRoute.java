@@ -1,5 +1,6 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.CivTuning;
 import java.util.List;
 import java.util.Optional;
 
@@ -34,8 +35,8 @@ public final class TradeRoute {
         }
     }
 
-    /** Wealth to open a route (2.1 step 1); a Mercantile town opens them free (2.3). */
-    public static final int OPEN_COST = 5;
+    /** Money to open a route (2.1 step 1); a Mercantile town opens them free (2.3). */
+    public static final int OPEN_COST = 250;
     /** Items in one delivery. */
     public static final int CRATE = 16;
     /** Loyalty a crate earns: double for a wanted good. */
@@ -44,12 +45,12 @@ public final class TradeRoute {
     public static final int FULL_AFTER = 2;
 
     /** Why a route can't open, checked in this order. */
-    public enum Refusal { ALREADY_OPEN, RELATION, WEALTH }
+    public enum Refusal { ALREADY_OPEN, RELATION, MONEY }
 
-    public static Optional<Refusal> openRefusal(boolean open, int relation, RivalTrait trait, long wealth, boolean free) {
+    public static Optional<Refusal> openRefusal(boolean open, int relation, RivalTrait trait, long money, boolean free) {
         if (open) return Optional.of(Refusal.ALREADY_OPEN);
         if (relation < trait.routeOpensAt()) return Optional.of(Refusal.RELATION);
-        if (!free && wealth < OPEN_COST) return Optional.of(Refusal.WEALTH);
+        if (!free && money < CivTuning.money(OPEN_COST)) return Optional.of(Refusal.MONEY);
         return Optional.empty();
     }
 

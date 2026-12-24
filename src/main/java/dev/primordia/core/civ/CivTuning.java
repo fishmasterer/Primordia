@@ -103,6 +103,11 @@ public record CivTuning(double moneyScale, Bars bars, Dealings dealings) {
         now = file == null ? BUNDLED : read(file, BUNDLED);
     }
 
+    /** A sum of the stage's in this world's money, whole. */
+    public static int money(double sum) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.round(sum * now().moneyScale()));
+    }
+
     /** Reads a file, taking what it leaves out from {@code otherwise}. Throws if a number is missing its sense. */
     static CivTuning read(JsonElement file, CivTuning otherwise) {
         JsonObject o = file.getAsJsonObject();

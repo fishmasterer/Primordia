@@ -259,7 +259,7 @@ public class MoneyScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame();
         T.panel(g, f);
-        T.titlePlate(g, font, getTitle().getString(), f.cx(), f.y() + 4);
+        T.titlePlate(g, font, fund ? Tidepool.tr("money.tab.fund") : getTitle().getString(), f.cx(), f.y() + 4);
         int x = left(), w = wide();
         if (data.contains("Town")) for (int i = 0; i < 2; i++) {
             int tx = x + i * (TAB_W + 3), ty = top() - 21;
@@ -285,7 +285,7 @@ public class MoneyScreen extends Screen {
 
     private void fund(GuiGraphics g, int x, int w) {
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("money.fund_has", data.getString("Town"), Tidepool.money(data.getInt("Fund"))), w), x, top() + 2, T.head(), false);
-        Tidepool.right(g, font, Tidepool.fit(font, Tidepool.tr("money.have", Tidepool.money(data.getInt("Balance"))), w - BOX_W - 106), x + w, top() + 22, T.muted(), false);
+        Tidepool.right(g, font, have(w - BOX_W - 106), x + w, top() + 22, T.muted(), false);
         if (!data.getBoolean("PaysOut")) g.drawString(font, Tidepool.fit(font, Tidepool.tr(data.getBoolean("Spends") ? "money.fund_yours" : "money.fund_theirs"), w), x, top() + 42, T.muted(), false);
         List<CompoundTag> log = list("Log");
         if (log.isEmpty()) g.drawString(font, Tidepool.tr("money.fund_empty"), x, listTop(), T.muted(), false);
@@ -298,6 +298,12 @@ public class MoneyScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, who.isEmpty() ? why : why + " · " + who, w - 100), x + 100, y, T.text(), false);
         }
         if (log.size() > rows()) Tidepool.right(g, font, Tidepool.tr("money.scroll", scroll + 1, Math.min(log.size(), scroll + rows()), log.size()), x + w, bottom() + 6, T.muted(), false);
+    }
+
+    /** What the player has, without the money's name where that wouldn't fit. */
+    private String have(int w) {
+        String full = Tidepool.tr("money.have", Tidepool.money(data.getInt("Balance")));
+        return font.width(full) <= w ? full : Tidepool.fit(font, Tidepool.tr("money.have", Tidepool.number(data.getInt("Balance"))), w);
     }
 
     /** What a move was for. An add-on's own reason shows as its id. */

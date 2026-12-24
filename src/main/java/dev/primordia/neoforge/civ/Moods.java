@@ -106,7 +106,7 @@ public final class Moods {
         return DayRoutine.time(WorldClock.dayTime(server)) >= DayRoutine.DUSK_FROM;
     }
 
-    /** What the town's daily wealth is multiplied by now: its Town Chests' cap, its links and its cities' tribute. */
+    /** What the town's daily money is multiplied by now: its Town Chests' cap, its links and its cities' tribute. */
     public static double pay(MinecraftServer server, UUID town) {
         return enabled() ? of(server, town).pay(online(server, town), pastDusk(server)) : 1;
     }
@@ -205,8 +205,8 @@ public final class Moods {
         TownSavedData data = TownSavedData.get(server);
         long online = data.onlineDays(t.id());
         MoodState s = data.mood(t.id());
-        int links = TownEffects.wealth(data.buildings(t.id()), Towns.size(server, t).rings);
-        if (links > 0) data.putLedger(t.id(), data.ledger(t.id()).receive(Resource.WEALTH, Math.round(links * (enabled() ? s.pay(online - 1, false) : 1))));
+        int trade = dev.primordia.core.civ.TownIncome.trade(data.buildings(t.id()), Towns.size(server, t).rings);
+        Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(trade, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.TRADE);
         int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
         int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens);
         Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.WORKS);

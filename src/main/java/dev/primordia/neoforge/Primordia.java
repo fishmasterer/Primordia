@@ -353,6 +353,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
         dev.primordia.neoforge.civ.Cheer.register(modBus);
         dev.primordia.neoforge.civ.Moods.register();
+        dev.primordia.neoforge.civ.TownStores.register(NeoForge.EVENT_BUS);
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.road.RoadBlocks.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();
@@ -554,6 +555,7 @@ public final class Primordia {
         r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownsActionPayload::handle);
         dev.primordia.neoforge.civ.Planner.payloads(r);
+        dev.primordia.neoforge.civ.OwnPlans.payloads(r);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.AnthemPayloads.Play.TYPE, dev.primordia.neoforge.network.AnthemPayloads.Play.STREAM_CODEC,

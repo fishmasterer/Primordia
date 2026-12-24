@@ -27,6 +27,8 @@ public final class FreeCityRules {
     public static final int HOLD_MIN = 25;
     /** A free city pays its holder this many times a joined city's tribute. */
     public static final int TRIBUTE_TIMES = 2;
+    /** Goods of treasure for each of its levels, 50 credits each. */
+    public static final int TREASURE = 4;
     /** The level a free city starts at: a palisaded town, the middle band. */
     public static final int LEVEL = 2;
 
@@ -75,11 +77,12 @@ public final class FreeCityRules {
         return loyalty.entrySet().stream().filter(e -> e.getValue() == top).map(Map.Entry::getKey).min(UUID::compareTo);
     }
 
-    /** A day's tribute to the holder: {@link #TRIBUTE_TIMES} a joined city's of the same level. */
+    /** A day's tribute to the holder: {@link #TRIBUTE_TIMES} a joined city's materials of the same level, and treasure, which is money by the time it arrives. */
     public static Map<Resource, Long> tribute(int level, long daysHeld) {
         Map<Resource, Long> base = RivalCityRules.tribute(HeldKind.JOINED, level, daysHeld, 0);
         Map<Resource, Long> out = new EnumMap<>(Resource.class);
         base.forEach((r, n) -> out.put(r, n * TRIBUTE_TIMES));
+        out.put(Resource.WEALTH, (long) TREASURE * level);
         return out;
     }
 }

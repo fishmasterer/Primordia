@@ -23,20 +23,20 @@ public final class TownLevel {
      *
      * @param item      the tier's vanilla item id, or {@code #tag} for any item in a tag, carried in the ringer's inventory
      * @param itemCount how many of it
-     * @param materials and {@code wealth} from the town's stockpile
+     * @param materials from the town's stockpile, and {@code money} from its fund
      */
-    public record Cost(int level, String tier, String item, int itemCount, int materials, int wealth, int cheer) {}
+    public record Cost(int level, String tier, String item, int itemCount, int materials, int money, int cheer) {}
 
     private static final List<Cost> COSTS = List.of(
             new Cost(1, "wood", "#minecraft:logs", 16, 20, 0, 0),
-            new Cost(2, "copper", "minecraft:copper_ingot", 16, 40, 5, 10),
-            new Cost(3, "iron", "minecraft:iron_ingot", 16, 80, 10, 25),
-            new Cost(4, "redstone", "minecraft:redstone", 32, 120, 20, 45),
-            new Cost(5, "diamond", "minecraft:diamond", 8, 160, 30, 70));
+            new Cost(2, "copper", "minecraft:copper_ingot", 16, 40, 250, 10),
+            new Cost(3, "iron", "minecraft:iron_ingot", 16, 80, 500, 25),
+            new Cost(4, "redstone", "minecraft:redstone", 32, 120, 1000, 45),
+            new Cost(5, "diamond", "minecraft:diamond", 8, 160, 1500, 70));
 
     /** The cost of reaching {@code level}, or empty past {@link #MAX}. */
     public static Optional<Cost> costOf(int level) {
-        return level >= 1 && level <= MAX ? Optional.of(COSTS.get(level - 1)) : Optional.empty();
+        return level >= 1 && level <= MAX ? Optional.of(COSTS.get(level - 1)).map(c -> new Cost(c.level, c.tier, c.item, c.itemCount, c.materials, CivTuning.money(c.money), c.cheer)) : Optional.empty();
     }
 
     /** The cost of the level after {@code current}. */
@@ -45,9 +45,9 @@ public final class TownLevel {
     }
 
     /** What the ringer and the town have now, for one ring. */
-    public record Have(int items, long materials, long wealth, long cheer) {
-        public Have(int items, long materials, long wealth) {
-            this(items, materials, wealth, 0);
+    public record Have(int items, long materials, long money, long cheer) {
+        public Have(int items, long materials, long money) {
+            this(items, materials, money, 0);
         }
     }
 
@@ -63,8 +63,8 @@ public final class TownLevel {
         out.add(new Need("Carry " + cost.itemCount() + " " + itemName(cost.item()) + " (" + Math.min(have.items(), cost.itemCount()) + ")",
                 have.items() >= cost.itemCount()));
         out.add(new Need(cost.materials() + " materials (" + Math.min(have.materials(), cost.materials()) + ")", have.materials() >= cost.materials()));
-        if (cost.wealth() > 0)
-            out.add(new Need(cost.wealth() + " wealth (" + Math.min(have.wealth(), cost.wealth()) + ")", have.wealth() >= cost.wealth()));
+        if (cost.money() > 0)
+            out.add(new Need(cost.money() + " money (" + Math.max(0, Math.min(have.money(), cost.money())) + ")", have.money() >= cost.money()));
         if (cost.cheer() > 0)
             out.add(new Need(cost.cheer() + " cheer (" + Math.min(have.cheer(), cost.cheer()) + ")", have.cheer() >= cost.cheer()));
         return out;

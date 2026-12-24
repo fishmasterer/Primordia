@@ -10,9 +10,9 @@ import java.util.Random;
 
 /**
  * Trade routes between player towns (rival-multiplayer design, step 3). A route to another team's town works like a
- * route to a city, and pays both ends, as Civ's trade routes do: the sender is paid wealth for each crate, the
- * receiver gets the goods in its Market and a little wealth, and the two towns' meter rises. War closes a route.
- * Deliveries that count are capped per route and by the receiver's size, so two friends can't print wealth by
+ * route to a city, and pays both ends, as Civ's trade routes do: the sender is paid for each crate, the
+ * receiver gets the goods in its Market and a little money, and the two towns' meter rises. War closes a route.
+ * Deliveries that count are capped per route and by the receiver's size, so two friends can't print money by
  * shuttling crates back and forth.
  */
 public final class PlayerTrade {
@@ -22,10 +22,10 @@ public final class PlayerTrade {
     public static final int CRATE = 16;
     /** Crates a route counts a day. */
     public static final int PER_ROUTE_DAY = 3;
-    /** Wealth to the sender for a crate, and the extra for a good the receiver wants. */
-    public static final int SENDER_PAY = 2, WANT_PAY = 1;
-    /** Wealth to the receiver for each crate it takes in. */
-    public static final int RECEIVER_PAY = 1;
+    /** Money to the sender for a crate, and the extra for a good the receiver wants. */
+    public static final int SENDER_PAY = 100, WANT_PAY = 50;
+    /** Money to the receiver for each crate it takes in. */
+    public static final int RECEIVER_PAY = 50;
     /** Meter between the towns for each crate, up to a cap a day. */
     public static final int METER = 1, METER_DAY_CAP = 5;
     /** Each town's Market shows two wants; automatic ones rotate every few online days. */

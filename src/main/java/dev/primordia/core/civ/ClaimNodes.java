@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * Resource nodes and Claim Posts (civilization-stage-research.md sections 5 and 9.3): a node is a real place found by
  * looking at the land where a Claim Post goes, an ore-rich cave, farmland, a river crossing or a coast. Claiming one
- * pays a little of its good every day, less the further it is from the Town Hall, and costs 1 wealth a day in upkeep.
+ * pays a little of its good every day, less the further it is from the Town Hall, and costs a little money a day in upkeep.
  * A post nobody from the town visits for 5 online days fades: it stops paying and counting, and anyone may take it.
  */
 public final class ClaimNodes {
@@ -43,8 +43,8 @@ public final class ClaimNodes {
         return 2 + Math.max(0, citizens) / 4;
     }
 
-    /** Wealth a day each post costs. */
-    public static final int UPKEEP = 1;
+    /** Money a day each post costs. */
+    public static final int UPKEEP = 50;
     /** Online days without a visit before a post fades. */
     public static final int FADE_DAYS = 5;
     /** A town member this close to a post counts as a visit. */
