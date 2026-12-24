@@ -188,13 +188,49 @@ def workshop():
     return f.put('screens', 1, 4, 'left', 2).put('overhead', 2, 5, 'left', 3).put('overhead', 3, 5, 'left', 3)
 
 
+def deimos_bay():
+    """A long low locker down one wall under a case of gas bottles, a rail over its end; pipes in a recess across from it."""
+    f = Fit(1, 1, 2).tall('pillar', 4, 6, both=False).tall('pillar', 4, 7, both=False).put('rail', 4, 5, 'right')
+    for z in (2, 3, 4): f.put('counter', 1, z, 'left')
+    for z in (3, 4): f.put('cabinet', 1, z, 'left', 2)
+    return f.put('screens', 1, 2, 'left', 2).put('rail', 1, 5, 'left').put('overhead', 1, 7, 'left', 3).put('overhead', 4, 3, 'right', 3)
+
+
+def nova_bay():
+    """Shelves between the ribs of the back wall with crates before them, and a braced girder on either side of the way out."""
+    f = Fit(1, 1, 2).tall('cabinet', 1, 1, 'back', up=2).both('couch', 1, 2, 'left').both('couch', 1, 3, 'left')
+    f.put('counter', 1, 4, 'left').put('screens', 1, 4, 'left', 2)
+    return f.tall('pillar', 1, 6).both('rail', 1, 7, 'left').both('rail', 1, 8, 'left').both('overhead', 1, 3, 'left', 3)
+
+
+def taiyo_bay():
+    """A steel bottle upright in a pale wall beside the hold's screen, a great strut at the ramp, nets under the roof."""
+    f = Fit(1, 1, 1).put('counter', 1, 1, 'left').put('screens', 1, 1, 'left', 2).tall('pillar', 1, 2, both=False).tall('pillar', 1, 4, both=False)
+    return f.tall('cabinet', 4, 1, 'right', up=2, both=False).put('overhead', 1, 3, 'left', 3).put('overhead', 4, 2, 'right', 3)
+
+
+def hope_bay():
+    """Dark cupboards from end to end, two fat bottles in a frame by the floor, a kit on the wall, thick ribs before the hatch."""
+    f = Fit(1, 1, 2).tall('cabinet', 4, 1, 'right', both=False).put('counter', 4, 2, 'right').put('screens', 4, 2, 'right', 2)
+    f.tall('cabinet', 4, 3, 'right', up=2, both=False).put('larder', 4, 5, 'right').tall('pillar', 1, 6)
+    f.tall('cabinet', 1, 1, 'left', both=False).tall('cabinet', 1, 3, 'left', up=2, both=False).put('couch', 1, 2, 'left')
+    return f.both('rail', 1, 7, 'left')
+
+
+def stroud_bay():
+    """Two boxes on the wall with a pipe up from them, a little screen by the hold's, flat cupboards round the corner."""
+    f = Fit(1, 1, 1).tall('cabinet', 1, 2, 'left', up=2, both=False).tall('cabinet', 1, 3, 'left', up=2, both=False).put('pillar', 1, 3, 'left', 3)
+    return f.put('counter', 1, 1, 'back').put('screens', 1, 1, 'back', 2).put('counter', 2, 1, 'back').put('screens', 2, 1, 'back', 2).tall('cabinet', 4, 1, 'back', both=False)
+
+
 PARTS = {**{f'finch_cockpit_{i}': armstrong for i in range(1, 6)}, 'mantis_command_bridge': commander, **{f'kestrel_cockpit_{i}': phobos for i in range(1, 7)},
          **{f'mantis_cockpit_{i}': samurai for i in range(1, 7)}, **{f'puffin_cockpit_{i}': viking for i in range(1, 6)},
          'curlew_cockpit_1': magellan_1, 'curlew_cockpit_2': magellan_1, **{f'curlew_cockpit_{i}': magellan_2 for i in (3, 4, 5)},
          **{f'finch_bridge_{i}': overseer for i in (1, 2, 3)}, 'mantis_bridge_1': himeji, 'mantis_bridge_2': himeji,
          **{f'curlew_bridge_{i}': cabot for i in (1, 2, 3)}, 'heron_bridge_1': drake, 'heron_bridge_2': drake, **{f'kestrel_bridge_{i}': ares for i in range(1, 5)},
          'puffin_bridge_1': kon_tiki_1, 'puffin_bridge_2': kon_tiki_1, **{f'puffin_bridge_{i}': kon_tiki_2 for i in (3, 4, 5)},
-         'iron_quarters': captain, 'parlour_quarters': captain, 'works_workshop': workshop}
+         'iron_quarters': captain, 'parlour_quarters': captain, 'works_workshop': workshop,
+         'long_tongue_bay_door': deimos_bay, 'drawbridge_bay_door': nova_bay, 'broad_step_bay_door': taiyo_bay, 'foreman_bay_door': hope_bay, 'velvet_bay_door': stroud_bay}
 
 
 @functools.lru_cache(None)

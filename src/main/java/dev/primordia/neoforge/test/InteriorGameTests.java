@@ -713,8 +713,10 @@ public class InteriorGameTests {
             java.util.Set<Object> seen = new java.util.HashSet<>();
             for (String id : dev.primordia.core.voyage.ship.Modules.ids()) {
                 var v = dev.primordia.core.voyage.ship.Modules.get(id).orElseThrow();
-                if (v.kind() != ModuleKind.COCKPIT || v.fit().isEmpty() || !seen.add(java.util.List.of(v.fit(), v.inside()))) continue;
-                ShipLayout l = ShipLayout.empty(id).place(new ShipLayout.Placed("cabin", 1, 1, 2)).place(new ShipLayout.Placed("bay_door", 2, 1, 2)).place(new ShipLayout.Placed(id, v.size().wide() > 2 ? 0 : 1, 1, 3));
+                boolean bay = v.kind() == ModuleKind.BAY_DOOR;
+                if (v.kind() != ModuleKind.COCKPIT && !bay || v.fit().isEmpty() || !seen.add(java.util.List.of(v.fit(), v.inside()))) continue;
+                ShipLayout l = bay ? ShipLayout.empty(id).place(new ShipLayout.Placed("cabin", 1, 1, 2)).place(new ShipLayout.Placed("cockpit", 1, 1, 3)).place(new ShipLayout.Placed(id, 1, 0, 2))
+                        : ShipLayout.empty(id).place(new ShipLayout.Placed("cabin", 1, 1, 2)).place(new ShipLayout.Placed("bay_door", 2, 1, 2)).place(new ShipLayout.Placed(id, v.size().wide() > 2 ? 0 : 1, 1, 3));
                 Interiors.forTestsRoom(w.p, plot, l);
                 Rooms.Shell shell = Rooms.of(l);
                 shell.pieces().forEach((at, piece) -> helper.assertTrue(in.getBlockState(new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())).isAir() == (piece == Rooms.Piece.FREE), id + ": " + piece + " is drawn"));
