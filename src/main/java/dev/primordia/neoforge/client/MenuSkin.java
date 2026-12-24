@@ -92,8 +92,13 @@ public final class MenuSkin {
         return ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/gui/title/" + name + ".png");
     }
 
+    /** Whether the menus wear the title look at all: the client setting {@code menuSkin}, on unless turned off. */
+    public static boolean on() {
+        return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.MENU_SKIN);
+    }
+
     static Kind kind(Screen s) {
-        if (s == null || s instanceof PrimordiaTitleScreen) return null;
+        if (s == null || !on() || s instanceof PrimordiaTitleScreen) return null;
         if (Minecraft.getInstance().level != null) {
             boolean menu = s instanceof PauseScreen || s instanceof OptionsScreen || s instanceof OptionsSubScreen
                     || s instanceof PackSelectionScreen || s instanceof ShareToLanScreen;
@@ -211,6 +216,10 @@ public final class MenuSkin {
     // ---- widgets (called from the mixins) ------------------------------------------------------------------------
 
     private static void pickPrimary(Screen s) {
+        if (!on()) {
+            PRIMARY.clear();
+            return;
+        }
         AbstractButton best = null;
         int bestRank = PRIMARY_KEYS.size();
         for (var c : s.children()) {
@@ -226,7 +235,7 @@ public final class MenuSkin {
     }
 
     public static ResourceLocation buttonSprite(AbstractButton b, ResourceLocation sprite) {
-        if (!PRIMARY.contains(b) || !"minecraft".equals(sprite.getNamespace())) return sprite;
+        if (!on() || !PRIMARY.contains(b) || !"minecraft".equals(sprite.getNamespace())) return sprite;
         return switch (sprite.getPath()) {
             case "widget/button" -> PRIMARY_SPRITE;
             case "widget/button_highlighted" -> PRIMARY_HOVER;
@@ -282,6 +291,7 @@ public final class MenuSkin {
     }
 
     public static int buttonText(AbstractButton b, int colour) {
+        if (!on()) return colour;
         int rgb = colour & 0xFFFFFF, a = colour & 0xFF000000;
         if (rgb == 0xFFFFFF) return a | ((PRIMARY.contains(b) && b.active ? INK : MAROON) & 0xFFFFFF);
         if (rgb == 0xA0A0A0) return a | (OFF_TEXT & 0xFFFFFF);
@@ -289,6 +299,7 @@ public final class MenuSkin {
     }
 
     public static int darkText(int colour) {
+        if (!on()) return colour;
         int rgb = colour & 0xFFFFFF, a = colour & 0xFF000000;
         if (rgb == 0xFFFFFF) return a | (INK & 0xFFFFFF);
         if (rgb == 0xA0A0A0) return a | (OFF_TEXT & 0xFFFFFF);
@@ -296,6 +307,7 @@ public final class MenuSkin {
     }
 
     public static void sliderFill(GuiGraphics g, AbstractSliderButton s, double value) {
+        if (!on()) return;
         int x = s.getX(), y = s.getY(), h = s.getHeight();
         int right = x + (int) (value * (s.getWidth() - 8)) + 4;
         if (right <= x + 1) return;

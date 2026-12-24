@@ -121,7 +121,7 @@ public final class ShipPowerClient {
                 hint && s.getControllingPassenger() != mc.player ? Tidepool.tr("voyage.power.keys", LEFT.getTranslatedKeyMessage().getString(), RIGHT.getTranslatedKeyMessage().getString(),
                         MORE.getTranslatedKeyMessage().getString(), LESS.getTranslatedKeyMessage().getString()) : "");
         int top = Math.max(g.guiHeight() / 5 - 12, Hud.bossBottom() + 4); // four lines, under any boss bars
-        if (hint) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.seat.inside", INSIDE.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, top + 36, TEXT);
+        if (hint) g.drawCenteredString(Tidepool.font(), Tidepool.tr("voyage.seat.inside", INSIDE.getTranslatedKeyMessage().getString(), mc.options.keyShift.getTranslatedKeyMessage().getString()), g.guiWidth() / 2, top + 36, TEXT);
         if (hint && s.getControllingPassenger() == mc.player) {
             String fly = Tidepool.tr(dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.STEER_BY_LOOKING) ? "voyage.helm.look" : "voyage.helm.keys",
                     HelmClient.LOOK.getTranslatedKeyMessage().getString(), mc.options.keyJump.getTranslatedKeyMessage().getString(), mc.options.keySprint.getTranslatedKeyMessage().getString());

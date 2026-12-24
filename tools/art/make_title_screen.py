@@ -370,10 +370,11 @@ def emblem():
 
 def menu_widgets():
     """Vanilla widget sprites in the title look, so every menu (other mods' too) matches the title screen.
-    These replace minecraft:widget/* by sitting in the minecraft namespace; a resource pack can still override them."""
+    These replace minecraft:widget/* from the built-in pack resourcepacks/menu_skin (on while the menuSkin client
+    setting is on); a resource pack can still override them."""
     from make_ui_ornate import hexc, mix
     from make_ui_themes import flat_button, build
-    W_OUT = os.path.join(ROOT, "assets", "minecraft", "textures", "gui")
+    W_OUT = os.path.join(ROOT, "resourcepacks", "menu_skin", "assets", "minecraft", "textures", "gui")
     P_OUT = os.path.join(TEX, "sprites", "widget")
 
     def put_sprite(img, folder, name, border):

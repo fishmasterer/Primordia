@@ -275,6 +275,24 @@ public final class TribeTools {
         }
     }
 
+    /** Turns a drum's redstone signal on or off where it stands ({@link AlarmDrumBlock}). */
+    static void drumSignal(MinecraftServer server, TribeGear.Spot s, boolean on) {
+        ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
+                net.minecraft.resources.ResourceLocation.parse(s.dim())));
+        if (level != null) AlarmDrumBlock.power(level, new BlockPos(s.x(), s.y(), s.z()), on);
+    }
+
+    /** Whether the drum here belongs to a tribe that is called to arms right now. */
+    static boolean toArmsAt(ServerLevel level, BlockPos pos) {
+        TribeGear.Spot s = spot(level, pos);
+        TribeWorkData data = TribeWorkData.get(level.getServer());
+        for (Tribe t : TribeSavedData.get(level.getServer()).all()) {
+            TribeWork w = data.of(t);
+            if (w.gear().toArms() && w.gear().drums().contains(s)) return true;
+        }
+        return false;
+    }
+
     static TribeGear.Spot spot(ServerLevel level, BlockPos pos) {
         return new TribeGear.Spot(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ());
     }
@@ -306,8 +324,10 @@ public final class TribeTools {
         if (w.gear().toArms()) return false;
         data.put(w.withGear(w.gear().sounded(w.order())));
         ServerLevel level = Tribes.levelOf(server, t);
-        if (level != null) for (TribeGear.Spot s : w.gear().drums())
+        if (level != null) for (TribeGear.Spot s : w.gear().drums()) {
             level.playSound(null, new BlockPos(s.x(), s.y(), s.z()), SoundEvents.NOTE_BLOCK_BASEDRUM.value(), SoundSource.BLOCKS, 2f, 0.5f);
+            drumSignal(server, s, true);
+        }
         for (ServerPlayer p : side(server, t)) Notify.alert(p, "tribe.tools.to_arms", t.name(), by);
         TribeRoles.setOrder(server, TribeSavedData.get(server).get(t.id()).orElse(t), TribeOrder.DEFEND);
         return true;
@@ -329,6 +349,7 @@ public final class TribeTools {
             if (!w.gear().toArms() || RivalRaids.raidOn(t.id()).isPresent()) continue;
             TribeOrder back = w.gear().before();
             data.put(w.withGear(w.gear().stoodDown()));
+            for (TribeGear.Spot s : w.gear().drums()) drumSignal(server, s, false);
             for (ServerPlayer p : side(server, t)) Notify.bar(p, Notify.Tone.NEWS, "tribe.tools.stand_down", t.name());
             TribeRoles.setOrder(server, t, back);
         }

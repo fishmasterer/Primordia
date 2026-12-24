@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:smelting",
+ "category": "misc",
+ "group": "cinderite",
+ "cookingtime": 200,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:cinderite_seam"
+ },
+ "result": {
+  "id": "primordia:cinderite"
+ }
+}

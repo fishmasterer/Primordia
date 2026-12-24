@@ -7,6 +7,7 @@ public final class PrimordiaClientConfig {
     private PrimordiaClientConfig() {}
 
     public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue MENU_SKIN;
     public static final ModConfigSpec.BooleanValue SHOW_ARMOUR;
     public static final ModConfigSpec.BooleanValue FIRST_PERSON_LIMB;
     public static final ModConfigSpec.BooleanValue SCREEN_SHAKE;
@@ -37,6 +38,9 @@ public final class PrimordiaClientConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
+        MENU_SKIN = b.comment("Give the title screen and Minecraft's own menus Primordia's look. Off: vanilla's title screen and menus, as other mods expect.",
+                "The title screen and menu backdrops change at once; buttons and sliders change after a resource reload (F3+T) or a restart.")
+                .define("menuSkin", true);
         SHOW_ARMOUR = b.comment("Draw worn armour on creature bodies. It still protects when hidden.").define("showArmour", true);
         FIRST_PERSON_LIMB = b.comment("Show your forelimb or jaw in first person instead of an empty view.").define("firstPersonLimb", true);
         SCREEN_SHAKE = b.comment("Shake the camera a little when your lunge lands or a roar goes off. Also scaled by vanilla's Damage Tilt setting.")

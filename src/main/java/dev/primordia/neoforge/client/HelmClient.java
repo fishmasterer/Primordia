@@ -72,6 +72,11 @@ public final class HelmClient {
 
 
     private static boolean looking, back;
+    /** Forward held last tick, and the tick count left in which a second press of it boosts (vanilla's sprint tap). */
+    private static boolean forwardWas;
+    private static int tapLeft;
+    /** As vanilla's double-tap to sprint: the second press within this many ticks. */
+    static final int TAP_TICKS = 7;
     /** The pilot's look up or down when they began to look about: the ship goes on that way. */
     private static float pitch;
     private static long frameAt;
@@ -123,8 +128,19 @@ public final class HelmClient {
         while (BOOST.consumeClick()) boost = true;
         if (!flies) {
             looking = back = false;
+            forwardWas = false;
+            tapLeft = 0;
             return;
         }
+        // Minecraft's own way to sprint, double-tapping forward, boosts too, beside the boost key.
+        boolean forward = Minecraft.getInstance().options.keyUp.isDown();
+        if (forward && !forwardWas) {
+            if (tapLeft > 0) {
+                boost = true;
+                tapLeft = 0;
+            } else tapLeft = TAP_TICKS;
+        } else if (tapLeft > 0) tapLeft--;
+        forwardWas = forward;
         ShipEntity ship = (ShipEntity) p.getVehicle();
         if (cut) ship.cut();
         if (boost && ship.boostReady() >= 1) net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.voyage.VoyagePayloads.Boost());
