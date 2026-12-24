@@ -24,7 +24,8 @@ public record Fit(Rooms.Piece piece, int x, int y, int z, Side to) {
     /** What can be put in a file: the furniture, and what makes a way between a module's own decks. */
     private static final Set<Rooms.Piece> MAY = EnumSet.of(Rooms.Piece.HELM, Rooms.Piece.DASH, Rooms.Piece.SEAT, Rooms.Piece.LADDER, Rooms.Piece.STEP, Rooms.Piece.FREE,
             Rooms.Piece.SCREENS, Rooms.Piece.OVERHEAD, Rooms.Piece.PILLAR, Rooms.Piece.RAIL, Rooms.Piece.COUNTER, Rooms.Piece.CABINET, Rooms.Piece.TABLE, Rooms.Piece.COUCH,
-            Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH);
+            Rooms.Piece.NEST, Rooms.Piece.BUNK, Rooms.Piece.LARDER, Rooms.Piece.STOVE, Rooms.Piece.BENCH, Rooms.Piece.GUN_DESK, Rooms.Piece.MEDIC, Rooms.Piece.ENGINE_BOARD,
+            Rooms.Piece.STUDY_BENCH, Rooms.Piece.CHART_TABLE, Rooms.Piece.BAY);
 
     /** Reads a module's {@code "fit"}: rows of a piece, its three numbers and a side. Empty without one. */
     static List<Fit> read(JsonObject o, ModuleKind kind, ModuleVariant.Size size) {

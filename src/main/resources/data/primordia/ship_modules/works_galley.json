@@ -1,7 +1,7 @@
 {
   "kind": "cabin",
   "name": "Works galley",
-  "description": "A mess hall two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.",
+  "description": "Between pipes and rails: a mess hall two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.",
   "class": "A",
   "mass": 22,
   "power": 1,

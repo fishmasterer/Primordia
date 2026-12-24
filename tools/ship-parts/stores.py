@@ -207,6 +207,46 @@ def gourd_two(i):  # two balls side by side, on a frame at the back
     return d.m(2.3, 0.8, 0.05, 2.45, 2.7, 0.2, 'engine').tally(i, 3.4, 2.05, 1.8)
 
 
+def gourd_line(i):  # two balls one behind the other along the flank, a gold and a silver, on a light eight-sided frame
+    d = Draw(GOURD, join=FLANK)
+    ball(d, -1.75, 1.75, 2.22, 1.7, 'trim'); ball(d, -1.75, 1.75, 5.78, 1.7, 'hull')
+    for z, mat in ((2.22, 'engine'), (5.78, 'engine')): d.b(-0.12, 1.3, z - 0.45, 0, 2.2, z + 0.45, mat)
+    for y in (0.65, 2.65): d.b(-3.98, y, 2.2, -3.8, y + 0.2, 5.8, 'engine')
+    for z in (1.1, 6.7): d.b(-3.98, 1.2, z, -3.8, 2.3, z + 0.2, 'engine')
+    for z0, z1 in ((1.2, 2.2), (5.8, 6.8)):
+        for y0, y1 in ((1.2, 0.75), (2.3, 2.75)): slant(d, (-3.89, y0 if z0 < 4 else y1, z0), (-3.89, y1 if z0 < 4 else y0, z1), 3, 0.09, 'engine', both=False)
+    for z in (2.2, 5.8):
+        for y in (0.75, 2.75): d.b(-3.9, y - 0.09, z - 0.09, -2.6, y + 0.09, z + 0.09, 'engine')
+    return d.b(-1.95, 1.65, 3.8, -1.55, 1.85, 4.2, 'engine').tally(i, 3.42, 5.6, -1.75)
+
+
+def cistern_four(i):  # four copper balls in a round cage of thin struts
+    d = Draw(('A0603A', '5C6870', '3C424C', '7CE0FF'), join=SIDES)
+    for z in (2.1, 5.9): ball(d, 1.9, 1.75, z, 1.55, 'hull', sides=(1, -1))
+    n, r = 8, 3.86
+    at = [(r * math.cos(math.pi * (2 * k + 1) / n), 4 + r * math.sin(math.pi * (2 * k + 1) / n)) for k in range(n)]
+    for k in range(n):  # an eight-sided rail above and one below, and a post at every corner of them
+        (x0, z0), (x1, z1) = at[k], at[(k + 1) % n]
+        for y in (0.75, 2.75):
+            if abs(x0 - x1) < 0.1 or abs(z0 - z1) < 0.1: d.b(min(x0, x1) - 0.09, y - 0.09, min(z0, z1) - 0.09, max(x0, x1) + 0.09, y + 0.09, max(z0, z1) + 0.09, 'engine')
+            else: slant(d, (x0, y, z0), (x1, y, z1), 6, 0.1, 'engine', both=False)
+        d.b(x0 - 0.1, 0.65, z0 - 0.1, x0 + 0.1, 2.85, z0 + 0.1, 'trim')
+        for y0, y1 in ((2.75, 3.38), (0.75, 0.12)): slant(d, (x0, y0, z0), (x0 * 0.35, y1, 4 + (z0 - 4) * 0.35), 6, 0.09, 'trim', both=False)
+    for y in (0.02, 3.3): d.b(-1.4, y, 3.88, 1.4, y + 0.18, 4.12, 'engine').b(-0.12, y, 2.6, 0.12, y + 0.18, 5.4, 'engine')
+    return d.m(3.9, 1.2, 3, 3.99, 2.3, 5, 'trim').b(-1, 1.2, 0.01, 1, 2.3, 0.1, 'trim').b(-1, 1.2, 7.9, 1, 2.3, 7.99, 'trim').tally(i, 3.47, 3.75)
+
+
+def cistern_great(i):  # one great yellow tank two cells high and two long, a pale girder along either flank
+    d = Draw(('D8AC30', 'C6C8CE', '4A4E56', '7CE0FF'), (1, 2, 2), ['left', 'right'])
+    tank(d, 0, 3.5, 3.45, 0.4, 15.6, 'hull', n=9)
+    d.m(3, 2.1, 1.2, 3.98, 4.9, 14.8, 'trim').m(2.6, 2.4, 0.9, 3.8, 4.6, 15.1, 'trim')
+    for z in (3, 5.2, 10.4, 12.6):
+        d.m(2.7, 4.9, z, 3.5, 5.5, z + 0.5, 'engine').m(2.7, 1.5, z, 3.5, 2.1, z + 0.5, 'engine')
+        d.b(-1.6, 6.86, z, 1.6, 7, z + 0.4, 'engine').m(1.5, 6.4, z, 2.6, 6.7, z + 0.4, 'engine')
+    for z in (4, 11): d.b(-1.1, 6.84, z, 1.1, 6.96, z + 1, 'engine')
+    return d.tally(i, 6.94, 7.7)
+
+
 def cistern(i):  # two cells high: a copper ball between two broken rings, caged
     d = Draw(('A0603A', '5C6870', '3C424C', '7CE0FF'), HIGH, SIDES)
     ball(d, 0, 3.5, 4, 3.35, 'hull')
@@ -222,15 +262,15 @@ def cistern(i):  # two cells high: a copper ball between two broken rings, caged
 FLASK = ('565A62', 'B9A6E0', '34363E', 'CFA8FF')
 
 
-def flask(two):  # a dark tank with a chequered waist, or a pair of them
+def flask(two, long_=7.7):  # a dark tank with a chequered waist, or a pair of them; the first two are shorter
     def draw(i):
         d = Draw(FLASK, join=FLANK)
         for x in (-2.35, 0.45) if two else (-2.35,):
-            tank(d, x, 1.75, 1.33, 0.15, 7.85, 'hull')
-            for z in (2.4, 3.9, 5.4): d.b(x - 1.37, 1.3, z, x + 1.37, 2.2, z + 0.25, 'trim').b(x - 1, 0.6, z, x + 1, 2.9, z + 0.25, 'trim').b(x - 0.5, 0.36, z, x + 0.5, 3.14, z + 0.25, 'trim')
+            tank(d, x, 1.75, 1.33, 4 - long_ / 2, 4 + long_ / 2, 'hull')
+            for z in (2.4, 3.9, 5.4) if long_ > 7 else (2.9, 3.9, 4.85): d.b(x - 1.37, 1.3, z, x + 1.37, 2.2, z + 0.25, 'trim').b(x - 1, 0.6, z, x + 1, 2.9, z + 0.25, 'trim').b(x - 0.5, 0.36, z, x + 0.5, 3.14, z + 0.25, 'trim')
             for k in range(3): d.b(x - 0.5 + 0.5 * (k % 2), 3.05, 2.8 + 0.4 * k, x + 0.5 * (k % 2), 3.12, 3.2 + 0.4 * k, 'engine')
         if two: d.b(-1.1, 1.3, 2.6, -0.8, 2.2, 2.9, 'engine').b(-1.1, 1.3, 5.1, -0.8, 2.2, 5.4, 'engine')
-        return stalks(d, -3, (1.8, 3.2, 4.8, 6.2), 0.9, 2.6).tally(i, 3.12, 4.5, -2.35)
+        return stalks(d, -3, (1.8, 3.2, 4.8, 6.2) if long_ > 7 else (3, 5), 0.9, 2.6).tally(i, 3.12, 4.5, -2.35)
     return draw
 
 
@@ -314,6 +354,19 @@ def pannier_long(vault):  # a long ribbed case held off the flank on struts
     return draw
 
 
+def pannier_wide(i):  # a broad case on the flank, ribbed, that narrows on its way out
+    d = Draw(PANNIER, join=FLANK)
+    for k in range(6):  # six slices from the hull out, each a little lower and a little shorter
+        x, t = -3.3 + 0.61 * k, max(0, k - 2) / 3
+        d.b(x, 0.45 + 0.42 * t, 0.78 + 0.5 * t, x + 0.61, 3.03 - 0.42 * t, 7.22 - 0.5 * t, 'hull')
+    d.b(-3.2, 0.36, 1.1, -1.6, 3.12, 6.9, 'hull')
+    for z in (1.8, 3.1, 4.8, 6.1): d.b(-3.25, 0.32, z, -1.5, 3.16, z + 0.14, 'engine').b(-1.5, 0.55, z, -0.75, 2.95, z + 0.14, 'engine').b(-0.8, 0.8, z, 0.4, 2.68, z + 0.14, 'engine')
+    for z in (2.3, 5.6):
+        for y in (0.7, 2.6): d.b(-3.9, y, z - 0.1, -3.2, y + 0.2, z + 0.1, 'engine').b(-4, y - 0.12, z - 0.25, -3.85, y + 0.32, z + 0.25, 'engine')
+        slant(d, (-3.9, 0.9, z), (-3.3, 1.5, z), 2, 0.08, 'engine', both=False)
+    return d.b(0.33, 1.3, 3.4, 0.42, 2.1, 4.6, 'trim').tally(i, 3.12, 3.75, -2.5)
+
+
 BARROW = ('BCC0C0', 'C8923A', '3C3F46', 'FFD88A')
 
 
@@ -330,12 +383,25 @@ def barrow(long_, vault=False):  # a deep plated crate, its lower corners cut, b
     return draw
 
 
+def barrow_shoulder(i):  # a whole cell of plates, one shoulder cut to a long slope
+    d = Draw(BARROW, join=SIDES)
+    d.b(-3.7, 0, 0.02, 4, 0.4, 7.98, 'hull').b(-3.98, 0.4, 0.02, 4, 2, 7.98, 'hull')
+    for k in range(5): d.b(-3.98, 2 + 0.29 * k, 0.02, 4 - 0.56 * (k + 1), 2.29 + 0.29 * k, 7.98, 'hull')
+    for z in (0.3, 3.8, 7.3):
+        d.b(-3.9, 3.42, z, 1.15, 3.5, z + 0.25, 'engine').b(3.95, 0.4, z, 4.03, 2, z + 0.25, 'engine').b(-4.03, 0.4, z, -3.95, 3.4, z + 0.25, 'engine')
+        for k in range(5): d.b(3.1 - 0.56 * k, 2.2 + 0.29 * k, z, 3.62 - 0.56 * k, 2.34 + 0.29 * k, z + 0.25, 'engine')
+    for z in (-0.03, 7.94):
+        d.b(-3.4, 0.5, z, 3.5, 0.62, z + 0.09, 'engine').b(-0.5, 1.5, z, 0.5, 1.7, z + 0.09, 'trim')
+        for s in (-1, 1): slant(d, (s * 0.6, 1.6, z + 0.045), (s * 3 if s < 0 else 2.3, 2.7, z + 0.045), 6, 0.06, 'engine', both=False); slant(d, (s * 0.6, 1.6, z + 0.045), (s * 3.2, 0.7, z + 0.045), 6, 0.06, 'engine', both=False)
+    return d.b(3.96, 0.9, 1.4, 4.04, 1.4, 2.9, 'trim').b(3.96, 0.9, 5, 4.04, 1.4, 6.5, 'trim').b(-2.6, 3.42, 1.6, -0.4, 3.48, 3, 'engine').tally(i, 3.5, 5.4, -1.5)
+
+
 CREEL = ('DCD6CE', '5A9A88', '3A4A48', '9CFFD8')
 
 
-def creel(wide, along, vault=False):  # crates two high and so many across, between two crossed frames
+def creel(wide, along, vault=False, skin=CREEL):  # crates two high and so many across, between two crossed frames
     def draw(i):
-        d = Draw(shut(CREEL, vault), join=SIDES if wide > 1 else FLANK)
+        d = Draw(shut(skin, vault), join=SIDES if wide > 1 else FLANK)
         w, long_ = 2.1, 1.95 * along; x0 = -w * wide / 2 if wide > 1 else -3.6; z0 = 4 - long_ / 2
         for a in range(wide):
             for y in (0.1, 1.8):
@@ -372,8 +438,51 @@ def coffer_wide(i):  # the same a whole cell wide, its keel in the middle
     return d.b(-0.1, 3.42, 0.2, 0.1, 3.54, 7.8, 'trim').m(1.6, 1.2, -0.04, 1.75, 2.8, 0.06, 'engine').m(1.6, 1.2, 7.94, 1.75, 2.8, 8.04, 'engine').tally(i, 3.48, 1.7, 1.6)
 
 
+GRAIN = ('8AB4AA', '3E5A58', '34444A', 'FFD88A')
+
+
+def crossed(d, x, z0, z1):  # a frame with a cross in it, flat on a right flank
+    for y in (0.75, 2.55): d.b(x, y, z0, x + 0.13, y + 0.2, z1, 'trim')
+    for z in (z0, z1 - 0.2): d.b(x, 0.75, z, x + 0.13, 2.75, z + 0.2, 'trim')
+    slant(d, (x + 0.06, 0.9, z0 + 0.2), (x + 0.06, 2.6, z1 - 0.2), 6, 0.08, 'trim', both=False); slant(d, (x + 0.06, 2.6, z0 + 0.2), (x + 0.06, 0.9, z1 - 0.2), 6, 0.08, 'trim', both=False)
+
+
+def granary_pair(i):  # two padded crates end to end on the flank, a crossed frame over the seam
+    d = Draw(GRAIN, join=FLANK)
+    for z0 in (0.08, 4.1): d.b(-4, 0.35, z0, -0.13, 3.15, z0 + 3.82, 'hull').b(-3.85, 0.08, z0 + 0.2, -0.3, 3.42, z0 + 3.62, 'hull')
+    d.b(-3.8, 0.4, 3.85, -0.4, 3.1, 4.15, 'engine')
+    crossed(d, -0.14, 1.7, 3.85); crossed(d, -0.14, 4.15, 6.3)
+    for z in (1.9, 5.7): d.b(-2.6, 3.4, z - 0.35, -1.5, 3.47, z + 0.35, 'engine')
+    return d.tally(i, 3.42, 2.9, -2)
+
+
+def granary_vault(i):  # a quarter of a barrel: flat behind and below, round outside, in ribbed plates
+    d = Draw(('C4C8CA', '6E7A80', '4A5258', 'FFD88A'), join=['front', 'back', 'left', 'down', 'up'])
+    n = 7
+    for k in range(n):
+        y = 3.5 * k / n; x = -0.6 + 4.6 * math.sqrt(max(0, 1 - ((y + 0.25) / 3.5) ** 2)); d.b(-4, y, 0.02, x, y + 3.5 / n, 7.98, 'hull')
+        for z in (0.25, 2.65, 5.05, 7.45): d.b(x - 0.5, y, z, x + 0.07, y + 3.5 / n + (0.03 if k == n - 1 else 0), z + 0.22, 'trim')
+    d.b(-3.9, 3.46, 3.9, 0.3, 3.53, 4.1, 'engine')
+    for z in (-0.03, 7.94):
+        slant(d, (-3.3, 0.5, z + 0.045), (0.6, 2.8, z + 0.045), 7, 0.13, 'trim', both=False); slant(d, (-3.3, 2.8, z + 0.045), (0.6, 0.5, z + 0.045), 7, 0.13, 'trim', both=False)
+    return d.tally(i, 3.52, 1.6, -2)
+
+
+def granary_cut(i):  # a whole cell of panels, its outer upper edge cut off at a slope
+    d = Draw(('A9ADAB', '6E7A78', '464C50', 'FFD88A'), join=SIDES)
+    d.b(-4, 0.02, 0.02, 4, 1.3, 7.98, 'hull')
+    for k in range(5): d.b(-4, 1.3 + 0.435 * k, 0.02, 4 - 0.38 * (k + 1), 1.735 + 0.435 * k, 7.98, 'hull')
+    for z in (0.7, 4.5):
+        for x in (-3.4, -0.6): d.b(x, 3.45, z, x + 2.3, 3.52, z + 2.8, 'trim')
+        d.b(3.95, 0.3, z, 4.03, 1.1, z + 2.8, 'engine').b(3.96, 0.45, z + 0.3, 4.05, 0.95, z + 1.1, 'trim')
+    for z in (-0.03, 7.94): d.b(-3.4, 1.9, z, -0.6, 2.9, z + 0.09, 'trim').b(0.2, 0.5, z, 2.8, 1.5, z + 0.09, 'trim').b(-3.4, 0.5, z, -1.2, 1.3, z + 0.09, 'engine')
+    for z in (0.05, 3.9, 7.75):
+        for k in range(5): d.b(3.45 - 0.38 * k, 1.35 + 0.435 * k, z, 3.72 - 0.38 * k, 1.75 + 0.435 * k, z + 0.2, 'engine')
+    return d.tally(i, 3.54, 3.8, -2)
+
+
 def granary(i):  # four padded crates in a block, a crossed frame over every seam
-    d = Draw(('8AB4AA', '3E5A58', '34444A', 'FFD88A'), join=SIDES)
+    d = Draw(GRAIN, join=SIDES)
     for x0 in (-3.95, 0.12):
         for z0 in (0.05, 4.12): d.b(x0, 0.35, z0, x0 + 3.83, 3.15, z0 + 3.83, 'hull').b(x0 + 0.2, 0.1, z0 + 0.2, x0 + 3.63, 3.4, z0 + 3.63, 'hull')
     d.b(-0.12, 0.4, 0.3, 0.12, 3.1, 7.7, 'engine').m(0.12, 0.4, 3.88, 3.7, 3.1, 4.12, 'engine')
@@ -386,17 +495,19 @@ def granary(i):  # four padded crates in a block, a crossed frame over every sea
     return d.tally(i, 3.4, 1.7, 2)
 
 
-def pantry(i):  # a painted freight box pushed into a frame that grips it at one side
-    d = Draw(('3F8A74', 'C08A3C', '4A4C50', '8AE0FF'), join=SIDES)
-    d.b(-2.9, 0.15, 0.1, 3.75, 3.25, 7.9, 'hull').b(-2.7, 0.08, 0.3, 3.55, 3.33, 7.7, 'hull')
-    for k in range(6): d.b(3.7, 0.4, 0.6 + 1.25 * k, 3.82, 3, 1.2 + 1.25 * k, 'hull')
-    for k in range(4): d.b(-0.6 + 1.1 * k, 0.4, -0.02, 0 + 1.1 * k, 3, 0.12, 'hull').b(-0.6 + 1.1 * k, 0.4, 7.88, 0 + 1.1 * k, 3, 8.02, 'hull')
-    for z in (0.02, 2.2, 4.8, 7.4): d.b(-3.98, 0, z, -3.5, 3.5, z + 0.58, 'engine')
-    for y in (0, 3.3):
-        for z in (0.02, 2.2, 4.8, 7.4): d.b(-3.98, y, z, -0.6, y + 0.2, z + 0.4, 'engine')
-        slant(d, (-3.4, y + 0.1, 0.5), (-1, y + 0.1, 3.8), 6, 0.09, 'trim', both=False); slant(d, (-1, y + 0.1, 4.2), (-3.4, y + 0.1, 7.5), 6, 0.09, 'trim', both=False)
-    for z in (0.0, 7.6): d.b(-3.98, 0.02, z, -1.2, 0.35, z + 0.4, 'trim').b(-3.98, 3.15, z, -1.2, 3.48, z + 0.4, 'trim')
-    return d.b(3.76, 2, 3.7, 3.88, 2.8, 4.3, 'trim').tally(i, 3.33, 5.7, 1.6)
+def pantry(paint):  # a painted freight box pushed into a frame that grips it at one side
+    def draw(i):
+        d = Draw((paint, 'C08A3C', '4A4C50', '8AE0FF'), join=SIDES)
+        d.b(-2.9, 0.15, 0.1, 3.75, 3.25, 7.9, 'hull').b(-2.7, 0.08, 0.3, 3.55, 3.33, 7.7, 'hull')
+        for k in range(6): d.b(3.7, 0.4, 0.6 + 1.25 * k, 3.82, 3, 1.2 + 1.25 * k, 'hull')
+        for k in range(4): d.b(-0.6 + 1.1 * k, 0.4, -0.02, 0 + 1.1 * k, 3, 0.12, 'hull').b(-0.6 + 1.1 * k, 0.4, 7.88, 0 + 1.1 * k, 3, 8.02, 'hull')
+        for z in (0.02, 2.2, 4.8, 7.4): d.b(-3.98, 0, z, -3.5, 3.5, z + 0.58, 'engine')
+        for y in (0, 3.3):
+            for z in (0.02, 2.2, 4.8, 7.4): d.b(-3.98, y, z, -0.6, y + 0.2, z + 0.4, 'engine')
+            slant(d, (-3.4, y + 0.1, 0.5), (-1, y + 0.1, 3.8), 6, 0.09, 'trim', both=False); slant(d, (-1, y + 0.1, 4.2), (-3.4, y + 0.1, 7.5), 6, 0.09, 'trim', both=False)
+        for z in (0.0, 7.6): d.b(-3.98, 0.02, z, -1.2, 0.35, z + 0.4, 'trim').b(-3.98, 3.15, z, -1.2, 3.48, z + 0.4, 'trim')
+        return d.b(3.76, 2, 3.7, 3.88, 2.8, 4.3, 'trim').tally(i, 3.33, 5.7, 1.6)
+    return draw
 
 
 # By line, or line and class, or the mark itself where marks of one line differ.
@@ -407,7 +518,12 @@ SERIES = {
     'Waterskin cell 1': waterskin_pair, 'Waterskin cell 3': waterskin_sleeve, 'Waterskin cell 5': waterskin_hood, 'Great gourd cell 2': great_gourd, 'Great gourd cell 3': great_gourd,
     'Pannier hold 1': pannier_small(False), 'Pannier vault 1': pannier_small(True), 'Pannier vault 2': pannier_long(True), 'Barrow hold 2': barrow(7.96), 'Barrow vault 1': barrow(6.5, True),
     'Creel hold 3': creel(2, 4), 'Creel vault 1': creel(1, 2, True), 'Creel vault 2': creel(1, 4, True), 'Coffer hold 5': coffer_wide, 'Coffer vault 1': coffer_side(True), 'Coffer vault 2': coffer_side(True),
-    'Granary hold 4': granary, 'Pantry hold 4': pantry,
+    'Granary hold 4': granary, 'Pantry hold 2': pantry('8A7C64'), 'Pantry hold 3': pantry('2E7496'), 'Pantry hold 4': pantry('3F8A74'), 'Pantry hold 5': pantry('9A2A2E'),
+    'Gourd cell 3': gourd_line, 'Cistern cell 1': cistern_four, 'Cistern cell 2': cistern, 'Cistern cell 4': cistern_great, 'Flask cell 1': flask(False, 5.17), 'Flask cell 2': flask(True, 5.17),
+    'Waterskin cell 2': waterskin_pair, 'Waterskin cell 4': waterskin_hood, 'Great gourd cell 1': great_gourd,
+    'Pannier hold 2': pannier_long(False), 'Pannier hold 3': pannier_wide, 'Pannier hold 4': pannier_wide, 'Barrow hold 1': barrow(6.5), 'Barrow hold 3': barrow_shoulder, 'Barrow hold 4': barrow_shoulder,
+    'Creel hold 1': creel(1, 2, skin=(GRAIN[0], *CREEL[1:])), 'Creel hold 2': creel(1, 4), 'Creel hold 4': creel(3, 4), 'Coffer hold 1': coffer_side(False), 'Coffer hold 4': coffer_wide,
+    'Granary hold 1': granary_pair, 'Granary hold 2': granary_vault, 'Granary hold 3': granary_cut,
 }
 
 

@@ -112,6 +112,7 @@ public final class ShipyardTests {
         onAController();
         collars();
         bigModules();
+        makersRooms();
         counterparts();
         equipment();
         powerIsShort();
@@ -501,7 +502,7 @@ public final class ShipyardTests {
      * parts over five cells by five by eight, with a wing on either flank, a gun over and under each and a missile on its back. The guns
      * are pairs.
      */
-    static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_quarters=213;works_workshop=214;cabin=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
+    static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_stair=213;works_workshop=214;iron_store=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
             + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;pearl_engine_13=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
             + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,124,324,1232,3232,232;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
             + "farlight_lance_3=0044,404;hammerfall_cannon_1=134,334;longwing_launcher_3=242";
@@ -513,23 +514,23 @@ public final class ShipyardTests {
                     + "longwing_launcher_1=222;longthorn_repeater_1=0224;cinder_lance_1=213;pannier_hold_1=100;glance_ward_shield_1=0214|e8eaec,96302c,"
                     + "-=113;eceef0,4c535c,-=111,122,121,101,212,211,012,011,100,021;8a9098,4a5058,-=110,022;6a7078,3a3e46,-=120;cfd3d6,96302c,-=210,010;"
                     + "d8a42c,5a6068,-=221;b4b8bd,4a5058,-=222;b4b8bd,6a4038,-=213",
-            "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_quarters=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;"
+            "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_stair=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;"
                     + "handclasp_slim_collar=121;slipstone_drive_1=120;long_tongue_bay_door=101;stilt_gear_2=202,201,0024,0014;marlin_engine_1=200,0004;"
                     + "glance_ward_shield_1=211;cinder_lance_1=123,104;longwing_launcher_1=0224;gourd_cell_1=0114|5a616c,9aa0a8,-=113,112,111,110,122,"
                     + "121,120,101;8c94a0,5a626e,-=202,201,002,001;c6cad0,4a5058,-=200,000;b8bec6,5a6068,-=211;a4a8ae,7a5a38,-=123,104;b0b4b8,4a5058,"
                     + "-=022;9aa2ac,4a5058,-=011",
-            "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_quarters=103;pulseheart_reactor_3=111;slipstone_drive_1=110;"
+            "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_stair=103;pulseheart_reactor_3=111;slipstone_drive_1=110;"
                     + "lantern_retro=104;broad_step_bay_door=1012;pin_gear_1=203,202,201,0034,0024,0014;creel_hold_3=211,0114;marlin_engine_1=210,0104;"
                     + "palisade_ward_shield_1=021;barb_launcher_1=123;crossing_hatch=122;riptide_beam_1=212,0124;waterskin_cell_1=102|8e949c,4a5058,"
                     + "-=114,112,103,111,101,122;5a5f68,3a3e46,-=110,104;9aa0a8,3a6078,-=203,202,201,003,002,001;9cc4cc,4a5a60,-=211,011;c6cad0,4a5058,"
                     + "-=210,010;d0d4d8,5a6068,-=021,102;34373d,8a5a30,-=123;a03630,c8ccd0,-=212,012",
             "m2|Greatcoat|-,-,-||puffin_cockpit_1=214;parlour_nose_5=314,1144;parlour_nose_4=304,1044;parlour_retro=205;dome_bunk_room=212;"
-                    + "parlour_cowl_2=313,1134,311;parlour_quarters=111;cabin=211,204,203,202,201,301;cat_paw_gear=303,103,101;velvet_bay_door=302;"
+                    + "parlour_cowl_2=313,1134,311;parlour_stair=111;parlour_store=211,204,301;parlour_engine_room=201;cat_paw_gear=303,103,101;velvet_bay_door=302;"
                     + "parlour_engine_brace_1=312;glance_ward_shield_1=412;crossing_hatch=221;dayfly_engine_4=310,300,1104,1004;slipstone_drive_1=210;"
                     + "pinlock_reactor_3=200;gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|eceff2,5a616a,-=214,314,114,304,104,205,"
                     + "212,313,113,204,203,202,303,103,302,200;b02a2c,7c2022,-=311,111,211,201,301,101,221;8a9098,4a5058,-=312,210;30b0a4,e4e6e6,-=412;"
                     + "dfe2e6,5a6068,-=310,300,110,100;b4b8bd,4a5058,-=112;c0c4c8,4a5058,-=224;4a4e56,b07a30,-=324,124",
-            "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_quarters=122;anvil_collar=1143;foreman_bay_door=102;"
+            "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_stair=122;anvil_collar=1143;foreman_bay_door=102;"
                     + "pulseheart_reactor_5=120;slipstone_drive_1=111;barrow_hold_2=121;truss=110;pearl_engine_1=220,210,0204,0104;"
                     + "glance_ward_shield_1=221;creel_hold_3=211,0114;waterskin_cell_1=131;longwing_launcher_1=132;riptide_beam_1=222,0224;"
                     + "anvil_walker_gear=212,0124;cat_paw_gear=101|6b7179,b06a2a,-=123;62686f,8f7a48,-=112,122,102,120,121,110,101;8a9098,4a5058,-=114;"
@@ -1748,12 +1749,12 @@ public final class ShipyardTests {
                     && s.pieces().entrySet().stream().allMatch(e -> (e.getValue() == Rooms.Piece.FREE) != s.looks().containsKey(e.getKey())));
             looks.addAll(s.looks().values());
             // Beside a cabin of another maker: the wall between is by each on its own side.
-            String other = own == Inside.IRON ? "dome_quarters" : "iron_quarters";
+            String other = own == Inside.IRON ? "dome_store" : "iron_store";
             Inside next = own == Inside.IRON ? Inside.DOME : Inside.IRON;
             Rooms.Shell two = Rooms.of(l.place(new Placed(other, 1, 1, 4)));
             check("a wall between " + own + " and " + next + " is each on its side", two.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.WALL)
                     .map(e -> two.looks().get(e.getKey())).anyMatch(k -> k.style() != k.other() && Set.of(k.style(), k.other()).equals(Set.of(own, next))));
-            if (Modules.get(other).orElseThrow().fit().isEmpty()) check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("quarters", 1, 1, 4))).pieces()));
+            check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("hold", 1, 1, 4))).pieces()));
             looks.addAll(two.looks().values());
         }
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
@@ -2164,7 +2165,11 @@ public final class ShipyardTests {
         ShipStats net = with.apply(new String[]{"grounding_mesh"});
         check("a Grounding mesh halves an EM stun, and helps any shield", net.em() == 50 && net.refill() == 110 && Combat.knockTicks(100, net.em()) == Combat.KNOCK_TICKS / 2
                 && Combat.knockTicks(100, 100) == Combat.KNOCK_TICKS);
-        check("Chaff pods slow a lock", Combat.lockTicks(with.apply(new String[]{"chaff_pods"}).lock()) == Combat.LOCK_TICKS * 3 / 2 && Combat.lockTicks(100) == Combat.LOCK_TICKS);
+        check("Chaff pods slow a lock", Combat.lockTicks(with.apply(new String[]{"chaff_pods"}).lock(), 100) == Combat.LOCK_TICKS * 3 / 2 && Combat.lockTicks(100, plain.aim()) == Combat.LOCK_TICKS);
+        ShipStats keen = with.apply(new String[]{"hunch"});
+        check("a Hunch locks on in three quarters of the time", keen.aim() == 75 && keen.lock() == 100 && Combat.lockTicks(100, keen.aim()) == Combat.LOCK_TICKS * 3 / 4);
+        check("a better Baffle hides a ship better", with.apply(new String[]{"baffle_1"}).found() == 85 && with.apply(new String[]{"baffle_3"}).found() == 50);
+        check("the great Outrigger mount is one more slot", with.apply(new String[]{"outrigger_mount_2"}).belt() == plain.belt() + 1);
         check("a Seed reactor makes 2 beside the reactor", with.apply(new String[]{"seed_reactor"}).powerMade() == plain.powerMade() + 2);
         check("an Outrigger mount is a belt slot", with.apply(new String[]{"outrigger_mount_1"}).belt() == plain.belt() + 1);
         ShipLayout two = DART;
@@ -2179,6 +2184,26 @@ public final class ShipyardTests {
         check("but a ship that has it keeps it", FlightCheck.of(has, all, has, FlightCheck.Aboard.NOTHING).stream().noneMatch(i -> i.code() == Code.LOCKED));
         check("the marks beside it leave it out", !Lines.marks("puffin_bridge_1").contains("puffin_bridge_3") && Lines.marks("puffin_bridge_3").contains("puffin_bridge_3"));
         check("one Seed reactor a ship", FlightCheck.of(two, Yards.everything()).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
+    }
+
+    /** Every maker makes every sort of room, in its own size, and each does the work of its plain one. */
+    static void makersRooms() {
+        Object[][] sorts = {{"berth", "quarters", 1, 2}, {"quarters", "quarters", 1, 2}, {"bunk_room", "bunk_room", 1, 2}, {"galley", "galley", 2, 3}, {"workshop", "workshop", 1, 2}, {"lab", "lab", 1, 2},
+                {"sick_bay", "sick_bay", 1, 2}, {"engine_room", "engine_room", 1, 3}, {"chart_room", "chart_room", 1, 2}, {"helm_room", "engine_station", 1, 2}, {"gunnery_room", "gunnery", 2, 2},
+                {"pen", "pen", 2, 2}, {"store", "hold", 1, 1}, {"cargo_hall", "deep_hold", 2, 2}, {"armoury", null, 1, 2}, {"stair", null, 1, 1}};
+        for (Inside maker : Inside.values()) if (maker != Inside.PLAIN) for (Object[] sort : sorts) {
+            String id = maker.id + "_" + sort[0];
+            ModuleVariant v = Modules.get(id).orElseThrow(() -> new AssertionError("no " + id));
+            check(id + " is as big as it should be", v.size().wide() == (int) sort[2] && v.size().length() == (int) sort[3] && v.size().high() == 1 && v.inside() == maker && !v.withheld());
+            ModuleVariant plain = Modules.get(sort[1] == null ? "cabin" : (String) sort[1]).orElseThrow();
+            check(id + " does what the plain one does", v.kind() == plain.kind() && v.room() == plain.room() && (sort[1] == null || v.gives().equals(plain.gives()) && v.power() == plain.power() && v.needs().equals(plain.needs())));
+            ShipLayout l = ShipLayout.empty(id).place(new Placed(id, 1, 1, 1)).place(new Placed("bay_door", 1, 1, 0, 2, false)).place(new Placed("cabin", 1, 2, 1));
+            Rooms.Shell r = Rooms.of(l);
+            check(id + " has all its cells, and a ladder up", r.rooms() == v.size().cells() + 2 && r.pieces().containsValue(Rooms.Piece.LADDER));
+            if (v.kind() == ModuleKind.HOLD) check(id + " opens the ship's hold", r.pieces().containsValue(Rooms.Piece.BAY));
+            if (v.kind() == ModuleKind.STATION) check(id + " has its console", r.pieces().containsValue(Rooms.Piece.CONSOLE) && r.posts().console() != null);
+        }
+        check("an armoury holds nine", Modules.get("iron_armoury").orElseThrow().gives().cargo() == 9);
     }
 
     /** The parts sized after another game's build a ship laid out cell for cell like that game's first one, and it can be walked through. */
@@ -2481,7 +2506,7 @@ public final class ShipyardTests {
     /** A cockpit's stations: the pilot and the first {@code stations - 1} of gunner, operator and engine station work. */
     static void crewStations() {
         java.util.function.BiFunction<Integer, Integer, ShipStats> ship = (seats, stations) ->
-                new ShipStats(10, 60, 0, 9, 0, seats, 3, 1, 5, 16, 60, 10, 6, 2, 400, 10, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of(), stations);
+                new ShipStats(10, 60, 0, 9, 0, seats, 3, 1, 5, 16, 60, 10, 6, 2, 400, 10, 0, 100, 480, 100, 100, 100, 100, 100, 100, java.util.Set.of(), stations);
         ShipStats open = ship.apply(5, 0), two = ship.apply(5, 2), three = ship.apply(5, 3), five = ship.apply(5, 5);
         check("no limit: every seat works", open.works(0, 4) && open.works(1, 4) && open.works(2, 4) && open.works(4, 4) && open.works(3, 4));
         check("the pilot always flies", two.works(0, 4));
@@ -2494,7 +2519,7 @@ public final class ShipyardTests {
     }
 
     private static ShipStats with(int mass, int thrust, int turn) {
-        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, 100, 100, 100, java.util.Set.of(), 0);
+        return new ShipStats(mass, 60, 0, 9, 0, 2, 3, 1, 5, 16, turn, 10, 6, 2, 400, thrust, 0, 100, 480, 100, 100, 100, 100, 100, 100, java.util.Set.of(), 0);
     }
 
     private static double off(double[] a, double[] b) {

@@ -1,7 +1,7 @@
 {
   "kind": "cabin",
   "name": "Lantern bunk room",
-  "description": "A slim, lit room with two bunks for crew. A ship may have two.",
+  "description": "Slim and brightly lit: two bunks for crew. A ship may have two.",
   "class": "A",
   "mass": 12,
   "gives": {"hull": 4},

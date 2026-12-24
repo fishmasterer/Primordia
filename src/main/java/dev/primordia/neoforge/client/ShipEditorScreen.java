@@ -772,7 +772,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     /** What a module gives, the main thing first: "+6 thrust". Nearly everything gives some hull, so that comes last. */
-    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "found", "em", "lock", "hull", "stations");
+    private static final List<String> GIVES = List.of("make", "ring", "thrust", "turn", "seats", "cargo", "pens", "energy", "turret", "belt", "carry", "shield", "refill", "mend", "throw", "spool", "found", "em", "lock", "aim", "hull", "stations");
 
     List<String> gives(Entry e) {
         ModuleVariant v = e.variant();
@@ -790,7 +790,7 @@ public class ShipEditorScreen extends Screen {
             // Against the plain part: "+30% repair speed". A drive says what mass it throws.
             if (key.equals("throw")) out.add(Tidepool.tr("voyage.editor.gives.throw", by));
             else if (key.equals("stations")) out.add(Tidepool.tr("voyage.editor.gives.stations", by - 1));
-            else if (key.equals("mend") || key.equals("spool") || key.equals("refill") || key.equals("found") || key.equals("em") || key.equals("lock")) {
+            else if (key.equals("mend") || key.equals("spool") || key.equals("refill") || key.equals("found") || key.equals("em") || key.equals("lock") || key.equals("aim")) {
                 if (by != 100) out.add((by > 100 ? "+" : "\u2212") + Math.abs(by - 100) + "% " + Tidepool.tr("voyage.editor.gives." + key));
             }
             else out.add((by > 0 ? "+" : "\u2212") + Math.abs(by) + " " + Tidepool.tr("voyage.editor.gives." + (key.equals("seats") && by == 1 ? "seat" : key)));

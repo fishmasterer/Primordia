@@ -1,7 +1,7 @@
 {
   "kind": "cabin",
   "name": "Parlour galley",
-  "description": "A dining room two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.",
+  "description": "In wood and brass: a mess hall two cells wide and three long, with a larder and a stove. Food eaten aboard fills 20% more.",
   "class": "A",
   "mass": 19,
   "power": 1,

@@ -1,7 +1,7 @@
 {
   "kind": "cabin",
   "name": "Works workshop",
-  "description": "A long room with the Fitter's bench: a crafting grid aboard, and near it the hull mends slowly from iron in the hold, out of a fight and never past 60%.",
+  "description": "Between pipes and rails: the Fitter's bench: a crafting grid aboard, and near it the hull mends slowly from iron in the hold, out of a fight and never past 60%.",
   "class": "A",
   "mass": 27,
   "power": 1,

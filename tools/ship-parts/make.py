@@ -85,9 +85,10 @@ SAYS = {
     'Creel vault': 'A ribbed hold under a lid no scanner sees through. Corsairs find you less.',
     'Baffle': 'A lidded drum with little aerials that muddle a scanner. Corsairs find you a good deal less. Only the best such part aboard counts.',
     'Grounding mesh': 'A riveted dome under a net of copper cables. What an EM weapon stuns is back in half the time, and a Ward shield refills a little faster.',
+    'Hunch': 'A hooded box that guesses where a mark will be. Your missiles lock on in three quarters of the time. Only the best such part aboard counts.',
     'Chaff pods': 'Bright seed heads that muddle missiles. Other crews need half as long again to lock onto you.',
     'Seed reactor': 'A small second reactor for a little more power. It goes beside the ship\'s own.',
-    'Outrigger mount': 'A plate on the flank with a blunt wedge on it, and an arm to whatever is hung from it. One more slot on the tool belt.',
+    'Outrigger mount': 'Something outside the hull to hang a tool from, with an arm to whatever is hung on it. One more slot on the tool belt.',
     'Creel hold': 'A ribbed hold, a little of everything.',
     'Coffer hold': 'A strongbox that packs itself. Light for its room, and it wants power.',
     'Granary hold': 'Great round bins for long hauls, with a wall to match.',
@@ -197,14 +198,14 @@ def cost(kind, line, m):
     if kind == 'fitting':
         if m.get('make'): return {iron: 6, copper: 6, blaze: 2, diamond: 1}
         if m.get('em'): return {copper: 12, amethyst: 4, diamond: 1}
-        if m.get('lock'): return {iron: 4, 'minecraft:paper': 8, 'minecraft:gunpowder': 4}
+        if m.get('lock') or m.get('aim'): return {iron: 4, 'minecraft:paper': 8, 'minecraft:gunpowder': 4}
         return {iron: 4, amethyst: 2 * int(m['rank']) // 2}
     if kind == 'structure': return {iron: 1 + m['hull'] // 2}
     raise KeyError(kind)
 
 
 GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Cockpits': 'cockpit', 'Rooms': 'cabin', 'Structure': 'structure', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar', 'Equipment': 'fitting'}
-GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill', 'stations', 'found', 'em', 'lock']
+GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill', 'stations', 'found', 'em', 'lock', 'aim']
 # Whose rooms each line with an inside has (Inside.java): the maker its real one is from. The rest are fitted out as the cockpit is.
 INSIDE = {**dict.fromkeys(('Kestrel cockpit', 'Kestrel bridge', 'Long tongue bay door', 'Handclasp slim collar'), 'iron'),
           **dict.fromkeys(('Curlew cockpit', 'Curlew bridge', 'Heron bridge', 'Drawbridge bay door', 'Handclasp collar'), 'dome'),
@@ -248,8 +249,10 @@ def parts():
             whole = whole_part(r['name'], design, r['class'], same.index(r['name'])) or SHAPES[design](i, len(marks))
             moves.animate(kind, r['name'], design, whole)
             if design == 'Outrigger mount': kind = 'tool_mount'
-            if kind == 'cabin':  # as its plain one, but for its mass
+            if kind == 'cabin':  # as its plain one, whatever kind of module that is, but for its mass
                 room = json.load(open(os.path.join(OUT, hulls.ROOMS[design][0] + '.json')))
+                kind = room['kind']
+                if design.split(' ', 1)[1] in hulls.OWN: room['gives'], room['cost'] = hulls.OWN[design.split(' ', 1)[1]]
                 m = {**room['gives'], 'mass': room['mass'] + hulls.ROOMS[design][1], 'power': room.get('power', 0)}
             elif kind == 'structure': m = hulls.weight(design, i, whole.size)
             else: m = dict(f.split('=') for f in r['numbers'].split(';'))
@@ -268,15 +271,15 @@ def parts():
             d['gives'] = {k: m[k] for k in GIVES if m.get(k) and (m[k] != 100 or k not in ('mend', 'spool', 'refill'))}
             if gun: d['gun'] = gun
             d['cost'] = room.get('cost') or cost(kind, r['line'], m)
-            if room: d['room'] = room['room']
+            if 'room' in room: d['room'] = room['room']
             if room.get('unlock'): finds.append(room['unlock'])
             elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])
             if name in WITHHELD: finds.insert(0, 'withheld')
             if finds: d['unlock'] = '+'.join(finds)
-            inside = design.split()[0].lower() if kind == 'cabin' else INSIDE.get(design)
+            inside = design.split()[0].lower() if room else INSIDE.get(design)
             if inside: d['inside'] = inside
             if insides.fit(id_): d['fit'] = insides.fit(id_)
-            if kind in SINGLE or kind == 'fitting': d['limit'] = 1
+            if kind in SINGLE or kind == 'fitting' or room.get('limit'): d['limit'] = 1
             d.update(blocks.rebuild(whole.json(), kind in CARRIED))
             out.append((id_, d))
     return out

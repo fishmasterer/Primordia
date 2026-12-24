@@ -1,7 +1,7 @@
 {
   "kind": "cabin",
   "name": "Dome bunk room",
-  "description": "A long round room with two bunks for crew. A ship may have two.",
+  "description": "In a soft white shell: two bunks for crew. A ship may have two.",
   "class": "A",
   "mass": 15,
   "gives": {"hull": 4},
