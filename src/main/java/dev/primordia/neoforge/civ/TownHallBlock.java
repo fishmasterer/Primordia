@@ -115,6 +115,27 @@ public class TownHallBlock extends BaseEntityBlock {
     }
 
     @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                                              net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof net.minecraft.world.item.BannerItem)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
+        if (level.isClientSide) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        return player instanceof ServerPlayer p && dev.primordia.neoforge.vanilla.TownTies.banner(p, stack)
+                ? net.minecraft.world.ItemInteractionResult.SUCCESS : net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    /** A comparator beside the Hall reads the town's mood (second vanilla audit, finding 11). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (level.getServer() == null || !(level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) || hall.town().isEmpty()) return 0;
+        return dev.primordia.neoforge.vanilla.TownTies.hallSignal(level.getServer(), hall.town().get());
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (player instanceof ServerPlayer p && level.getBlockEntity(pos) instanceof TownHallBlockEntity hall) Towns.use(p, hall);
         return InteractionResult.SUCCESS;

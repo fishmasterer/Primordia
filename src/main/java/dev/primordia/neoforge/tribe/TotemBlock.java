@@ -102,6 +102,24 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         return level.isClientSide ? null : createTickerHelper(type, dev.primordia.neoforge.Primordia.TOTEM_ENTITY.get(), TotemBlockEntity::serverTick);
     }
 
+    /** A comparator beside the Totem reads how full the tribe's food store is (second vanilla audit, finding 11). */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        if (level.getServer() == null || !(level.getBlockEntity(pos) instanceof TotemBlockEntity t) || t.tribe().isEmpty()) return 0;
+        return TribeSavedData.get(level.getServer()).get(t.tribe().get()).map(TotemBlock::foodSignal).orElse(0);
+    }
+
+    /** The tribe's food store as a comparator signal: 0 when empty, 15 when full, 1 for any food at all. */
+    public static int foodSignal(dev.primordia.core.tribe.Tribe t) {
+        if (t.food() <= 0 || t.foodCap() <= 0) return 0;
+        return Math.max(1, Math.min(15, (int) Math.floor(t.food() * 15.0 / t.foodCap())));
+    }
+
     /** Hoppers at either half reach the store in the lower half, so a hopper on top of the Totem feeds it. */
     @Override
     public net.minecraft.world.WorldlyContainer getContainer(BlockState state, LevelAccessor level, BlockPos pos) {
