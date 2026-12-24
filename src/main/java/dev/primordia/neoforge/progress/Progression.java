@@ -68,6 +68,7 @@ public final class Progression {
         dev.primordia.neoforge.vanilla.CardDisplays.register();
         dev.primordia.neoforge.vanilla.WaySigns.register();
         dev.primordia.neoforge.vanilla.Paleontology.register();
+        dev.primordia.neoforge.vanilla.GuardGearing.register();
         dev.primordia.neoforge.vanilla.CallsTies.register();
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);

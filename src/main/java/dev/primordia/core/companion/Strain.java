@@ -52,8 +52,13 @@ public record Strain(double heat, long coolsFrom, int coolTicks, boolean overhea
 
     /** A shot left, or was lost: either way it cost its heat. A better part cools faster, by {@code share}. */
     public Strain shot(Shot s, long now, double share) {
-        double h = Math.min(1, at(now) + 1.0 / shots(s));
-        boolean out = h > 1 - 0.5 / shots(s); // a sliver of cooling between shots doesn't buy one more
-        return new Strain(out ? 1 : h, out ? now : now + BREATH_TICKS, Math.max(1, (int) Math.round(coolTicks(s) * share)), out);
+        return shot(FireRule.of(s), now, share);
+    }
+
+    /** The same for any rule, such as the earth throw's ({@link EarthThrow}). */
+    public Strain shot(FireRule rule, long now, double share) {
+        double h = Math.min(1, at(now) + 1.0 / rule.shots());
+        boolean out = h > 1 - 0.5 / rule.shots(); // a sliver of cooling between shots doesn't buy one more
+        return new Strain(out ? 1 : h, out ? now : now + BREATH_TICKS, Math.max(1, (int) Math.round(rule.coolTicks() * share)), out);
     }
 }

@@ -2075,6 +2075,58 @@ public final class TownGameTests {
         helper.succeed();
     }
     /** Guard posts need a Barracks; the token on a post sets its guard's kit; a downed guard gets up once. */
+    /** A guard wears what its town hands it, by smaller numbers than a player's, and wears it down (vanilla bridges, idea 9). */
+    @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
+    public static void guardsWearGivenGear(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Ironmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(new BlockPos(5, 1, 1));
+        helper.setBlock(new BlockPos(5, 1, 1), dev.primordia.neoforge.civ.war.GuardPosts.GUARD_POST.get().defaultBlockState());
+        var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_WEST, 1, 0);
+        TownSavedData.get(server).addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.BARRACKS, plot, UUID.randomUUID(), true));
+        dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
+        c.setNoAi(true);
+        Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
+        List<dev.primordia.core.tribe.TribeMember> members = new java.util.ArrayList<>(now.members());
+        members.add(new dev.primordia.core.tribe.TribeMember(c.getUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, dev.primordia.core.sim.Roles.GUARD, members.size() + 1));
+        TribeSavedData.get(server).put(new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+                now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter()));
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.GuardGearing.mayGear(p, c), "Your own town's guard takes gear");
+
+        var A = net.minecraft.world.entity.ai.attributes.Attributes.ARMOR;
+        var D = net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
+        double body = c.getAttribute(A).getBaseValue(), attack = c.getAttributeValue(D);
+        dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), net.minecraft.world.entity.EquipmentSlot.HEAD);
+        dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE), net.minecraft.world.entity.EquipmentSlot.CHEST);
+        dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD), net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        double want = body + dev.primordia.core.civ.war.GuardGear.armourBonus(body, 8);
+        helper.runAfterDelay(2, () -> { // the items' own modifiers land on the guard's next tick
+        helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "Diamond counts as iron, half against the body: " + c.getAttributeValue(A) + " not " + want);
+        helper.assertTrue(c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) < 1e-6, "and no toughness");
+        helper.assertTrue(Math.abs(c.getAttributeValue(D) - (attack + 2)) < 1e-6, "A diamond sword adds 2: " + c.getAttributeValue(D) + " from " + attack);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "and a guard sweep keeps it so");
+
+        var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        zombie.setNoAi(true);
+        c.invulnerableTime = 0;
+        c.hurt(level.damageSources().mobAttack(zombie), 2);
+        helper.assertTrue(c.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getDamageValue() == 3, "Each blow wears it by 3");
+
+        ServerPlayer other = TestPlayers.mock(helper);
+        helper.assertFalse(dev.primordia.neoforge.vanilla.GuardGearing.mayGear(other, c), "Someone else's guard takes nothing from you");
+        helper.succeed();
+        });
+    }
+
     @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
     public static void guardPostsHoldKittedGuards(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
