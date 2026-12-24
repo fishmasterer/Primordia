@@ -92,7 +92,7 @@ def definition(vanilla, path, variants, opts):
                 if w != 1: e["weight"] = w
                 att = opts.get("attenuation_distance", f.get("attenuation_distance"))
                 if att: e["attenuation_distance"] = att
-                if f.get("stream"): e["stream"] = True
+                if f.get("stream") or opts.get("stream"): e["stream"] = True
                 sounds.append(e)
     return {"subtitle": "subtitles.primordia." + opts.get("subtitle_key", path), "sounds": sounds}
 

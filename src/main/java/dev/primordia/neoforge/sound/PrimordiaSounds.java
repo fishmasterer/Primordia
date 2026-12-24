@@ -19,6 +19,8 @@ public final class PrimordiaSounds {
 
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Primordia.MODID);
 
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> MENU_MUSIC = register("music.menu");
     /** Reward chimes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> REWARD_CHIME = register("reward.chime");
     /** Milestone reached. */
