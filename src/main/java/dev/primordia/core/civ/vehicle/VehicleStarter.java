@@ -36,8 +36,9 @@ public enum VehicleStarter {
         return chassis == null;
     }
 
-    private static final List<Placed> BALLOON_PARTS = List.of(new Placed("v_deck", 2, 0, 3), new Placed("v_deck", 2, 0, 2), new Placed("v_bench", 2, 0, 4),
-            new Placed("v_burner", 2, 1, 3), new Placed("v_horn", 2, 1, 2), new Placed("v_gas_bag", 2, 2, 3));
+    /** The gas bag hangs over the back of the deck and the bench is out in front of it, so no head reaches into it. */
+    private static final List<Placed> BALLOON_PARTS = List.of(new Placed("v_deck", 2, 0, 3), new Placed("v_deck", 2, 0, 2), new Placed("v_deck", 2, 0, 4),
+            new Placed("v_bench", 2, 0, 5), new Placed("v_burner", 2, 1, 3), new Placed("v_horn", 2, 1, 2), new Placed("v_gas_bag", 2, 2, 2));
     private static final List<Placed> PLANE_PARTS = List.of(new Placed("v_beam", 2, 0, 3), new Placed("v_beam", 2, 0, 4), new Placed("v_bench", 2, 1, 4),
             new Placed("v_boiler", 2, 1, 3), new Placed("v_wheel", 3, 0, 3), new Placed("v_wheel", 1, 0, 3, 0, true), new Placed("v_tail", 2, 0, 2),
             new Placed("v_propeller", 2, 0, 5), new Placed("v_wing", 3, 1, 4), new Placed("v_wing", 1, 1, 4, 0, true));

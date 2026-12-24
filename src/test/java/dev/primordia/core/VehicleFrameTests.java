@@ -75,6 +75,10 @@ public final class VehicleFrameTests {
             check(s.title + " comes back from its code", VehicleDesign.decode(VehicleDesign.framed(l).encode()).map(VehicleDesign::layout).filter(l::equals).isPresent());
             for_.add(FrameStats.of(l).purpose());
         }
+        ShipLayout balloon = VehicleStarter.BALLOON.layout(VehicleLooks.DEFAULT);
+        for (Placed bench : balloon.modules()) if (VehicleParts.spec(bench).filter(p -> p.seats() > 0).isPresent()) for (Placed bag : balloon.modules())
+            check("the balloon's rider sits clear of its gas bag", VehicleParts.spec(bag).filter(p -> p.bag() > 0).isEmpty()
+                    || bag.cells().stream().noneMatch(c -> c.x() == bench.x() && Math.abs(c.z() - bench.z()) <= 1));
         check("there is a starter for every purpose", for_.size() == FrameStats.Purpose.values().length);
         check("the crew wagon seats six", FrameStats.of(VehicleStarter.CREW_WAGON.layout(VehicleLooks.DEFAULT)).seats() == 6);
     }

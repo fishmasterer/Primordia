@@ -53,6 +53,9 @@ public class TownHallScreen extends Screen {
         this.hall = hall;
     }
 
+    /** Set by the planner: the next Hall screen opens on its looks and colours. */
+    static boolean onLooks;
+
     /** Opens the screen, or refreshes it in place if it's already open for this Hall. */
     static void open(OpenTownHallPayload msg) {
         Minecraft mc = Minecraft.getInstance();
@@ -60,7 +63,10 @@ public class TownHallScreen extends Screen {
             s.hall = msg;
             s.rebuildWidgets();
         } else {
-            mc.setScreen(new TownHallScreen(msg));
+            TownHallScreen s = new TownHallScreen(msg);
+            s.palette = onLooks && !msg.look().isEmpty();
+            onLooks = false;
+            mc.setScreen(s);
         }
     }
 
@@ -105,7 +111,7 @@ public class TownHallScreen extends Screen {
         if (MoneyClient.used())
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.fund"), b -> MoneyScreen.askFund(this), f.x() + 12, f.y() + 5, 72).theme(T));
         // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
-        // Citizens, Towns, then Blueprint, the name box taking what's left, and Rename.
+        // Citizens, Towns, then the planner, the name box taking what's left, and Rename.
         int bx = f.x() + 12, by = f.bottom() - 30;
         if (palette) {
             initPalette(f, bx, by);
@@ -161,7 +167,7 @@ public class TownHallScreen extends Screen {
         if (!hall.look().isEmpty())
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.button"), b -> { palette = true; picked = null; rebuildWidgets(); },
                     f.right() - 12 - 6 - PARTY_W - GAP - LOOK_W, f.y() + 24 + CARD_H - 24, LOOK_W).theme(T));
-        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.take_blueprint"), b -> send(TownHallActionPayload.BLUEPRINT, ""),
+        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.planner"), b -> send(TownHallActionPayload.PLANNER, ""),
                 bx, by, BLUEPRINT_W).theme(T));
         bx += BLUEPRINT_W + GAP;
         int renameX = f.right() - 12 - RENAME_W;
@@ -222,13 +228,13 @@ public class TownHallScreen extends Screen {
         int i = (my - (top + 18)) / 10;
         if (mx >= x + 6 && mx < x + half - 6 && my >= top + 18 && i < hall.checks().size()) {
             String label = hall.checks().get(i).label().toLowerCase(java.util.Locale.ROOT);
-            for (String good : java.util.List.of("cheer", "wealth", "materials")) if (label.contains(good)) return good;
+            for (String good : java.util.List.of("cheer", "money", "materials")) if (label.contains(good)) return good;
         }
         return null;
     }
 
     private static String known(String id) {
-        return java.util.List.of("food", "materials", "wealth").contains(id) ? id : null;
+        return java.util.List.of("food", "materials", "money").contains(id) ? id : null;
     }
 
     /** Draws {@code text} wrapped to {@code w}, one line per "\n" paragraph, and returns the y under it. */
@@ -326,7 +332,7 @@ public class TownHallScreen extends Screen {
         for (int i = 0; i < hall.goods().size(); i++) {
             var good = hall.goods().get(i);
             int cx = x + 6 + i * colW, bw = colW - 12;
-            g.drawString(font, Tidepool.tr("town.good." + good.id(), good.amount()), cx, gy + 17, T.head(), false);
+            g.drawString(font, Tidepool.tr("town.good." + good.id(), Tidepool.number((int) Math.min(good.amount(), Integer.MAX_VALUE))), cx, gy + 17, T.head(), false);
             g.fill(cx, gy + 29, cx + bw, gy + 33, 0x55000000);
             int filled = good.cap() <= 0 ? 0 : (int) Math.round(bw * Math.min(1.0, good.today() / (double) good.cap()));
             g.fill(cx, gy + 29, cx + filled, gy + 33, good.today() >= good.cap() && good.cap() > 0 ? BAD : GOOD);
@@ -337,6 +343,8 @@ public class TownHallScreen extends Screen {
         statBoxes.clear();
         int sx = x + 2, sy = gy + gh + 3, right = x + w - 2, row = 0;
         var stats = stats();
+        int gap = 10;
+        while (gap > 4 && !fits(stats, right - sx, gap)) gap--; // closer together before any is folded away
         for (int i = 0; i < stats.size(); i++) {
             Stat st = stats.get(i);
             int sw = 11 + font.width(st.label());
@@ -359,8 +367,22 @@ public class TownHallScreen extends Screen {
             Tidepool.icon(g, st.icon(), sx, sy - 1);
             g.drawString(font, Tidepool.fit(font, st.label(), right - sx - 11), sx + 11, sy, T.text(), false);
             statBoxes.add(new StatBox(new Tidepool.Rect(sx, sy - 1, Math.min(sw, right - sx), 10), st.tip()));
-            sx += sw + 10;
+            sx += sw + gap;
         }
+    }
+
+    /** Whether every stat finds room on the two rows, this far apart. */
+    private boolean fits(java.util.List<Stat> stats, int width, int gap) {
+        int at = 0, rows = 1;
+        for (Stat s : stats) {
+            int w = 11 + font.width(s.label());
+            if (at > 0 && at + w > width) {
+                at = 0;
+                rows++;
+            }
+            at += w + gap;
+        }
+        return rows <= 2;
     }
 
     /** One stat on the Hall's row: its icon, its short value, and the lines of its tooltip (the first is its name). */
@@ -448,15 +470,15 @@ public class TownHallScreen extends Screen {
         }
         swatches(x, y + 3 * (Tidepool.BUTTON_H + 3) + 15, (half - 12) / TownForms.COLOURS.size());
         int cost = own().cost(choice());
-        var go = addRenderableWidget(TidepoolButton.tide(Component.literal(cost == 0 ? Tidepool.tr("town.look.rebuild_none") : Tidepool.tr("town.look.rebuild", cost)), b -> {
+        var go = addRenderableWidget(TidepoolButton.tide(Component.literal(cost == 0 ? Tidepool.tr("town.look.rebuild_none") : Tidepool.tr("town.look.rebuild", Tidepool.number(cost))), b -> {
             send(TownHallActionPayload.PALETTE, choice().write());
             picked = null;
         }).bounds(f.right() - 12 - 130, by, 130, Tidepool.BUTTON_H).theme(T).primary().build());
-        go.active = hall.paints() && cost > 0 && wealth() >= cost;
+        go.active = hall.paints() && cost > 0 && money() >= cost;
     }
 
-    private long wealth() {
-        return hall.goods().stream().filter(g -> g.id().equals("wealth")).mapToLong(OpenTownHallPayload.Good::amount).findFirst().orElse(0);
+    private long money() {
+        return hall.goods().stream().filter(g -> g.id().equals("money")).mapToLong(OpenTownHallPayload.Good::amount).findFirst().orElse(0);
     }
 
     /** Left: the six looks, the colours, and what a change does. Right: a House in the one picked. */
@@ -467,8 +489,8 @@ public class TownHallScreen extends Screen {
         int y = top + 18 + 3 * (Tidepool.BUTTON_H + 3) + 3;
         g.drawString(font, Tidepool.tr("town.look.colour", Component.translatable("color.minecraft." + choice().colour()).getString()), x + 6, y, T.head(), false);
         int cost = own().cost(choice());
-        boolean poor = cost > wealth();
-        wrap(g, !hall.paints() ? Tidepool.tr("town.look.leader") : poor ? Tidepool.tr("town.look.short", cost, wealth()) : Tidepool.tr("town.look.note"),
+        boolean poor = cost > money();
+        wrap(g, !hall.paints() ? Tidepool.tr("town.look.leader") : poor ? Tidepool.tr("town.look.short", Tidepool.number(cost), Tidepool.number((int) money())) : Tidepool.tr("town.look.note"),
                 x + 6, y + 12 + SWATCH + 6, half - 12, poor && hall.paints() ? BAD : T.cardText());
         T.card(g, rx, top, half, h);
         T.heading(g, font, Tidepool.tr("town.look.house", choice().look().displayName), rx + 6, top + 4, half - 12);
@@ -487,7 +509,7 @@ public class TownHallScreen extends Screen {
         return v > 0 ? GOOD : v < 0 ? BAD : T.cardText();
     }
 
-    /** Left: the mood, where it is heading, its faces and what it does to the day's wealth. Right: what makes it, a line each. */
+    /** Left: the mood, where it is heading, its faces and what it does to the day's money. Right: what makes it, a line each. */
     private void renderMood(GuiGraphics g, Tidepool.Rect f) {
         var m = hall.mood();
         int top = f.y() + 24, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, h = f.h() - 24 - 36, tw = half - 12;
@@ -562,7 +584,7 @@ public class TownHallScreen extends Screen {
                 hx += 11;
             }
             g.drawString(font, Tidepool.fit(font, head, textW - (hx - x - 6)), hx, y, T.head(), false);
-            String sub = Tidepool.tr("town.ledger_stock", c.materials(), c.wealth())
+            String sub = Tidepool.tr("town.ledger_stock", c.materials(), Tidepool.number((int) c.money()))
                     + (c.focus().isEmpty() ? "" : " · " + Tidepool.tr("town.ledger_focus"));
             boolean bad = !c.note().isEmpty();
             g.drawString(font, Tidepool.fit(font, bad ? c.note() : sub, textW), x + 6, y + 10, bad ? BAD : T.cardText(), false);

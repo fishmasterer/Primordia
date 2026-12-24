@@ -489,10 +489,9 @@ public final class InfluenceGameTests {
         Town guest = new Town(java.util.UUID.randomUUID(), q.getUUID(), "Rivalton",
                 new Town.Hall(town.hall().dim(), town.hall().x() + 900, town.hall().y(), town.hall().z()), dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
         towns.put(guest);
-        var W = dev.primordia.core.sim.Resource.WEALTH;
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 20));
-        towns.putLedger(guest.id(), towns.ledger(guest.id()).receive(W, 20));
-        long hostBefore = towns.ledger(town.id()).amount(W), guestBefore = towns.ledger(guest.id()).amount(W);
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 1000, "debug");
+        dev.primordia.neoforge.money.Money.earnFund(server, guest.id(), 1000, "debug");
+        long hostBefore = dev.primordia.neoforge.money.Money.fund(server, town.id()), guestBefore = dev.primordia.neoforge.money.Money.fund(server, guest.id());
         RivalCity c = nearest(server, town);
         meet(p, c);
         try {
@@ -503,7 +502,7 @@ public final class InfluenceGameTests {
 
             var s = Festivals.start(p, InfluenceRules.Kind.GAMES, true).orElseThrow();
             helper.assertTrue(guest.id().equals(s.guestTown) && s.stake == 10, "Rival Games with the stake in");
-            helper.assertTrue(towns.ledger(town.id()).amount(W) == hostBefore - 10 && towns.ledger(guest.id()).amount(W) == guestBefore - 10,
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == hostBefore - 10 && dev.primordia.neoforge.money.Money.fund(server, guest.id()) == guestBefore - 10,
                     "Each town put in 10");
             Runnable next = () -> { for (int i = 0; i < 200 && s.rivals.isEmpty() && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5); };
 
@@ -538,8 +537,8 @@ public final class InfluenceGameTests {
             helper.assertTrue(s.wins == 2 && s.bout == 3, "Bout 3 to the host on the crowd's calls (" + s.wins + ", " + s.bout + ")");
             for (int i = 0; i < 400 && Festivals.running(town.id()).isPresent(); i++) Festivals.advance(server, s, 5);
             helper.assertTrue(Festivals.running(town.id()).isEmpty(), "The Games are over");
-            helper.assertTrue(towns.ledger(town.id()).amount(W) == hostBefore + 10 && towns.ledger(guest.id()).amount(W) == guestBefore - 10,
-                    "The host takes the pot (" + towns.ledger(town.id()).amount(W) + ")");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == hostBefore + 10 && dev.primordia.neoforge.money.Money.fund(server, guest.id()) == guestBefore - 10,
+                    "The host takes the pot (" + dev.primordia.neoforge.money.Money.fund(server, town.id()) + ")");
         } finally {
             Festivals.forTestsEnd(server, town.id());
             dev.primordia.neoforge.civ.influence.RivalGames.forTestsClear();

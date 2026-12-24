@@ -28,7 +28,7 @@ import java.util.UUID;
 /**
  * What a Town Chest does with its items. Food goes into the tribe's food store at its hunger value and counts toward
  * the tribe's daily food intake, exactly as on the Totem, so a town has one food value. Items in the
- * {@code primordia:town_goods} data map become materials or wealth in the town's ledger: at full value up to
+ * {@code primordia:town_goods} data map become materials in the town's ledger, or money in its fund: at full value up to
  * {@link TownGoods#dailyCap}, then at a quarter of their value up to {@link TownGoods#overflowCap}. Everything else,
  * and whatever is past both, stays in the chest.
  *
@@ -98,6 +98,7 @@ public final class TownChests {
         double pay = Moods.pay(server, id);
         TownGoods.Ledger ledger = data.ledger(id), before = ledger;
         boolean changed = false;
+        int money = 0;
         for (ItemStack stack : chest.slots()) {
             if (stack.isEmpty()) continue;
             Optional<TownGoods.Value> value = TownGoodsMap.of(stack);
@@ -106,12 +107,14 @@ public final class TownChests {
                 if (in.itemsUsed() == 0) continue;
                 stack.shrink(in.itemsUsed());
                 ledger = in.ledger();
+                money += in.money();
                 changed = true;
                 continue;
             }
             changed |= feed(server, id, stack);
         }
         if (ledger != before) data.putLedger(id, ledger);
+        dev.primordia.neoforge.money.Money.earnFund(server, id, money, dev.primordia.core.money.MoneyRules.CHEST);
         return changed;
     }
 

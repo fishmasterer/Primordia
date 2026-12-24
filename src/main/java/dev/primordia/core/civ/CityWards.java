@@ -71,6 +71,12 @@ public final class CityWards {
         return row[q * 3 + (w.kind() - 'A')];
     }
 
+    /** The same, unless its holder has had something else put there: {@code placed}, by the ward's place in {@link CityGrid#WARDS}. */
+    public static Kind kindOf(CityKit.Look look, CitySize size, CityGrid.Ward w, Map<Integer, Kind> placed) {
+        Kind own = placed.get(CityGrid.WARDS.indexOf(w));
+        return own != null ? own : kindOf(look, size, w);
+    }
+
     /** The storeys a ward's buildings get (city.py: the corner ward one lower; a town's wards one lower; Hermit lower still). */
     public static int level(CityKit.Look look, CitySize size, CityGrid.Ward w) {
         int lvl = (size == CitySize.CITY ? 3 : 2) - (look == CityKit.Look.HERMIT ? 1 : 0);
@@ -78,8 +84,8 @@ public final class CityWards {
     }
 
     /** Builds one ward. */
-    public static void build(CityBuilder.Plan p, CityKit k, CitySize size, CityGrid.Ward w, int seed) {
-        build(p, k, kindOf(k.look(), size, w), w.x0(), w.z0(), w.turn(), level(k.look(), size, w), seed + w.x0() + w.z0() * 3);
+    public static void build(CityBuilder.Plan p, CityKit k, CitySize size, CityGrid.Ward w, int seed, Map<Integer, Kind> placed) {
+        build(p, k, kindOf(k.look(), size, w, placed), w.x0(), w.z0(), w.turn(), level(k.look(), size, w), seed + w.x0() + w.z0() * 3);
     }
 
     /** Builds one kind of ward building on the 14 x 14 at (x0, z0), turned {@code turn} quarter turns. */
@@ -114,8 +120,8 @@ public final class CityWards {
     public record Job(String name, int dx, int y, int dz) {}
 
     /** The job a ward building gives, at a clear spot inside it; empty for houses, gardens with houses and groves. */
-    public static java.util.Optional<Job> job(CityKit.Look look, CitySize size, CityGrid.Ward w) {
-        Kind kind = kindOf(look, size, w);
+    public static java.util.Optional<Job> job(CityKit.Look look, CitySize size, CityGrid.Ward w, Map<Integer, Kind> placed) {
+        Kind kind = kindOf(look, size, w, placed);
         int[] at = switch (kind) {
             case WORKSHOP -> new int[] {11, 1, 2};
             case GARDENS -> new int[] {6, 1, 8};

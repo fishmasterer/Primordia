@@ -1,0 +1,27 @@
+{
+    DataVersion: 1,
+    Cities: {
+        398b3862-e98a-46e6-884f-b5a120031ec7: {
+            Orders: [
+                {
+                    Kind: "temple",
+                    Ready: 0L,
+                    Ward: 2
+                },
+                {
+                    City: 1b,
+                    Kind: "works",
+                    Ready: 7L,
+                    Ward: 5
+                }
+            ],
+            Shown: [
+                {
+                    Kind: "temple",
+                    Ready: 0L,
+                    Ward: 2
+                }
+            ]
+        }
+    }
+}

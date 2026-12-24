@@ -156,7 +156,7 @@ public final class CityLooks {
                 Data.get(server).put(c.id(), new Dressed(now, d.day(), d.by(), d.keep(), d.ruins(), d.shown()));
             }
         }
-        return CityRuins.ruined(CityDress.plan(now, size, seed(c)), Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of()), seed(c));
+        return CityRuins.ruined(CityDress.plan(now, size, seed(c), CityPlanning.shown(server, c.id())), Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of()), seed(c));
     }
 
     private static int seed(RivalCity c) {
@@ -177,6 +177,11 @@ public final class CityLooks {
         return TownSavedData.get(server).get(best.town()).map(t -> new Holder(t, kind));
     }
 
+    /** The town that decides for a city, if any holds it. */
+    static Optional<Town> decider(MinecraftServer server, UUID city) {
+        return holder(server, city).map(Holder::town);
+    }
+
     /** A town's palette as a city wears it: the town's look and colour in the wood of the city's biome. */
     private static String palette(ServerLevel level, RivalCity c, Town t) {
         TownDress.Choice choice = TownLooks.now(level.getServer(), t);
@@ -193,7 +198,7 @@ public final class CityLooks {
         for (RivalCity c : RivalCityData.get(server).all()) {
             if (!c.placed()) continue;
             Optional<Dressed> d = Data.get(server).of(c.id());
-            if (on() ? holder(server, c.id()).isEmpty() && d.isEmpty() : d.filter(x -> !x.ruins().isEmpty() || !x.shown().isEmpty()).isEmpty()) continue; // whole, and in its own look
+            if (!CityPlanning.waiting(server, c.id()) && (on() ? holder(server, c.id()).isEmpty() && d.isEmpty() : d.filter(x -> !x.ruins().isEmpty() || !x.shown().isEmpty()).isEmpty())) continue; // whole, and in its own look
             for (ServerLevel level : server.getAllLevels()) if (level.dimension().location().toString().equals(c.dim())) dress(level, c);
         }
     }
@@ -235,12 +240,15 @@ public final class CityLooks {
                 }
             }
         }
-        boolean moved = !next.equals(now) || !ruins.equals(was.shown());
-        if (moved) change(level, c, CityRuins.ruined(CityDress.plan(now, size, seed(c)), was.shown(), seed(c)), CityRuins.ruined(CityDress.plan(next, size, seed(c)), ruins, seed(c)));
+        var stood = CityPlanning.shown(server, c.id());
+        var stand = CityPlanning.standing(server, c.id());
+        boolean placed = !stood.equals(stand), moved = !next.equals(now) || !ruins.equals(was.shown());
+        if (moved || placed) change(level, c, CityRuins.ruined(CityDress.plan(now, size, seed(c), stood), was.shown(), seed(c)), CityRuins.ruined(CityDress.plan(next, size, seed(c), stand), ruins, seed(c)));
+        if (placed) CityPlanning.show(server, c.id());
         if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own))) data.remove(c.id());
         else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep, ruins, ruins));
         if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
-        return moved;
+        return moved || placed;
     }
 
     // ---- ruins --------------------------------------------------------------------------------------------------------
@@ -276,6 +284,7 @@ public final class CityLooks {
 
     /** A city in ruins has a new holder, or none: what is left to rebuild goes on by their days, before anyone has gone to see it. */
     static void handedOver(MinecraftServer server, UUID city) {
+        CityPlanning.handedOver(server, city);
         Data data = Data.get(server);
         Dressed d = data.of(city).filter(x -> !x.ruins().isEmpty()).orElse(null);
         if (d == null) return;

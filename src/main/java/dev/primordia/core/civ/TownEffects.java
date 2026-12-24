@@ -116,10 +116,10 @@ public final class TownEffects {
         return Optional.ofNullable(districts(placedInOrder).get(quarter)).or(() -> Optional.ofNullable(kind.district));
     }
 
-    /** One + or - a plot gets from a neighbour or its district (section 12's links): points of mood, wealth a day (a raised Works earns halves), and money a day. */
-    public record Link(String text, int cheer, double wealth, double credits) {
-        public Link(String text, int cheer, double wealth) {
-            this(text, cheer, wealth, 0);
+    /** One + or - a plot gets from a neighbour or its district (section 12's links): points of mood, money a day from trade, and money a day from a Works, which its workers must be there to earn. */
+    public record Link(String text, int cheer, double trade, double credits) {
+        public Link(String text, int cheer, double trade) {
+            this(text, cheer, trade, 0);
         }
 
         public Link(String text, int cheer) {
@@ -130,9 +130,9 @@ public final class TownEffects {
     /**
      * The links a building of {@code kind} on {@code plot} would have with the buildings already placed: a House next
      * to a Temple +1, a House next to a Barracks or Workshop -1 (noise), a Workshop next to a Barracks +1, a Market next
-     * to a House +1, and a House in a Works district -1. As in Spore a link carries wealth too: a Market next to a
+     * to a House +1, and a House in a Works district -1. As in Spore a link carries money too: a Market next to a
      * House and a Workshop next to a Market earn a little every day, and a Temple next to a Workshop is unhappy with it.
-     * Spore's own three: a Works next to a House earns wealth, a Playhouse next to a House +1, a Works next to a Playhouse -1.
+     * Spore's own three: a Works next to a House earns money, a Playhouse next to a House +1, a Works next to a Playhouse -1.
      * As there, a Works earns money for every House beside it and for the Hall, gives an unhappy point by itself and one for
      * every building beside it that entertains, and a Playhouse gives a happy one for every House and for the Hall.
      * Shown on the ghost before placing.
@@ -153,18 +153,15 @@ public final class TownEffects {
                                              TownBuilding kind, int level, int rings) {
         java.util.List<Link> out = new java.util.ArrayList<>();
         java.util.Set<TownBuilding> near = java.util.EnumSet.noneOf(TownBuilding.class);
-        int works = kind == TownBuilding.WORKS ? level : 1; // of the Works in the link: this one, or the best next door
         java.util.Set<TownBuilding.Placed> beside = new java.util.LinkedHashSet<>();
         for (CityPlan.Plot plot : plots) for (CityPlan.Plot n : plot.neighbours(rings))
             for (TownBuilding.Placed b : placedInOrder) if (b.plots().contains(n)) {
                 near.add(b.kind());
                 beside.add(b);
-                if (b.kind() == TownBuilding.WORKS && kind != TownBuilding.WORKS) works = Math.max(works, b.level());
             }
-        int sales = MoodValue.LINK_MARKET_HOUSE_WEALTH.whole(), wares = MoodValue.LINK_WORKSHOP_MARKET_WEALTH.whole(),
+        int sales = MoodValue.LINK_MARKET_HOUSE_MONEY.whole(), wares = MoodValue.LINK_WORKSHOP_MARKET_MONEY.whole(),
                 din = MoodValue.LINK_TEMPLE_WORKSHOP_MOOD.whole(),
                 fun = MoodValue.LINK_PLAYHOUSE_HOUSE_MOOD.whole(), smoke = MoodValue.LINK_WORKS_PLAYHOUSE_MOOD.whole();
-        double made = MoodValue.LINK_WORKS_HOUSE_WEALTH.whole() * BuildingLevels.factor(works);
         double link = IncomeTuning.now().worksLink();
         int houses = 0, playhouses = 0, worksBeside = 0, leisure = 0;
         double worked = 0; // the Works next door, a raised one for more than one
@@ -183,7 +180,7 @@ public final class TownEffects {
                 if (near.contains(TownBuilding.MARKET)) out.add(new Link("Customers for the Market", 0, sales));
                 if (near.contains(TownBuilding.TEMPLE)) out.add(new Link("Next to the Temple", 1));
                 if (near.contains(TownBuilding.PLAYHOUSE)) out.add(new Link("Next to the Playhouse", fun * playhouses));
-                if (near.contains(TownBuilding.WORKS)) out.add(new Link("Workers for the Works", 0, made, link * worked));
+                if (near.contains(TownBuilding.WORKS)) out.add(new Link("Workers for the Works", 0, 0, link * worked));
                 if (near.contains(TownBuilding.BARRACKS) || near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Noise next door", -1));
                 if (districtFor(placedInOrder, plots.get(0).quarter(), kind).filter(d -> d == TownBuilding.District.WORKS).isPresent()) out.add(new Link("In the Works district", -1));
             }
@@ -207,7 +204,7 @@ public final class TownEffects {
                 if (worksBeside > 0) out.add(new Link("Smoke from the Works", smoke * worksBeside));
             }
             case WORKS -> {
-                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Workers next door", 0, made, link * houses * BuildingLevels.factor(level)));
+                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Workers next door", 0, 0, link * houses * BuildingLevels.factor(level)));
                 if (hall) out.add(new Link("Beside the Hall", 0, 0, link * BuildingLevels.factor(level)));
                 if (leisure > 0) out.add(new Link("Smoke over those having fun", smoke * leisure));
                 out.add(new Link("Its own smoke", MoodValue.WORKS_MOOD.whole()));
@@ -233,10 +230,10 @@ public final class TownEffects {
         return links(placedInOrder, rings).stream().mapToInt(Link::cheer).sum();
     }
 
-    /** The wealth a day the town's links earn, and its raised Markets and Workshops by themselves. */
-    public static int wealth(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
+    /** The money a day the town's Markets and Workshops earn: by who they stand beside, and raised ones by themselves. {@link TownIncome#trade} is the sum. */
+    static double trade(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
         java.util.function.IntUnaryOperator raised = level -> LevelTuning.now().earns() * (level - 1);
-        return (int) links(placedInOrder, rings).stream().mapToDouble(Link::wealth).sum()
+        return links(placedInOrder, rings).stream().mapToDouble(Link::trade).sum()
                 + sum(placedInOrder, TownBuilding.MARKET, raised) + sum(placedInOrder, TownBuilding.WORKSHOP, raised);
     }
 

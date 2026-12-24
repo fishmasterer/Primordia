@@ -1,0 +1,18 @@
+{
+    DataVersion: 1,
+    Plans: {
+        "primordia:town_plan/0123456789abcdef01234567": {
+            Layers: [
+                ["ĀĀĀĀĀĀĀ", "Ā    āĀ", "Ā    āĀ", "Ā    āĀ", "Ā    āĀ", "Ā    āĀ", "ĀĀĀĀĀĀĀ"]
+            ],
+            Name: "Raidmoor House",
+            Palette: ["minecraft:bricks", "minecraft:red_bed[facing=north,part=foot]"],
+            Size: 7
+        }
+    },
+    Towns: {
+        398b3862-e98a-46e6-884f-b5a120031ec7: {
+            house: "primordia:town_plan/0123456789abcdef01234567"
+        }
+    }
+}

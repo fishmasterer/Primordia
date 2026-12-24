@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.influence;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -62,7 +64,7 @@ import java.util.UUID;
 
 /**
  * Festivals (win-routes 3.3 and 3.5): held on your Temple's stage at dusk, with you there. Prepare the feast table (the
- * town's food and wealth, plus a barrel or chest of foods by the lectern for variety), invite up to two guests of
+ * town's food and money, plus a barrel or chest of foods by the lectern for variety), invite up to two guests of
  * honour in person, then hold a Feast, a Song, the Games (three sparring bouts, see {@link Games}) or a Fair (buyers at your stalls, see {@link Fair}). In a Song the crowd asks for displays in turn and you answer with
  * Call, Dance, Flare or Glow; your body's power for each sets how long you have. A city that has sent an envoy joins
  * the night it is your only guest of honour at a festival of two stars or more.
@@ -258,8 +260,8 @@ public final class Festivals {
                 : "Guests of honour: " + String.join(", ", names)).withStyle(ChatFormatting.YELLOW));
         boolean free = free(t, plan);
         out.line(Component.literal(free ? "Your first festival is free (Hearthbound)."
-                : "The feast table takes " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food and " + InfluenceRules.FESTIVAL_WEALTH
-                + " wealth. Foods in a barrel or chest by the lectern add variety; music, banners and fireworks add more.").withStyle(ChatFormatting.GRAY));
+                : "The feast table takes " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food and " + Money.text(dev.primordia.core.civ.CivTuning.money(InfluenceRules.FESTIVAL_MONEY)).getString()
+                + ". Foods in a barrel or chest by the lectern add variety; music, banners and fireworks add more.").withStyle(ChatFormatting.GRAY));
         refusal(server, t, p, false).ifPresent(r -> out.line(Component.literal(r).withStyle(ChatFormatting.RED)));
         MutableComponent row = Component.empty();
         for (InfluenceRules.Kind k : InfluenceRules.Kind.values())
@@ -283,10 +285,10 @@ public final class Festivals {
         if (!anyTime && !InfluenceRules.dusk(WorldClock.dayTime(server))) return Optional.of("Festivals begin at dusk. Come back as the sun sets.");
         if (!free(t, plan)) {
             int food = TribeSavedData.get(server).get(t.id()).map(tr -> tr.food()).orElse(0);
-            long wealth = TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH);
-            if (food < dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD || wealth < InfluenceRules.FESTIVAL_WEALTH)
+            int money = Money.fund(server, t.id()), cost = dev.primordia.core.civ.CivTuning.money(InfluenceRules.FESTIVAL_MONEY);
+            if (food < dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD || money < cost)
                 return Optional.of("The feast table needs " + dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD + " food (you have " + food + ") and "
-                        + InfluenceRules.FESTIVAL_WEALTH + " wealth (you have " + wealth + "). A hungry town can't host.");
+                        + Money.text(cost).getString() + " in the town's fund (it has " + Money.number(money) + "). A hungry town can't host.");
         }
         return Optional.empty();
     }
@@ -323,8 +325,7 @@ public final class Festivals {
         boolean free = free(t, plan);
         if (!free) {
             Tribes.takeFood(server, t.id(), dev.primordia.core.civ.TownGoods.FESTIVAL_FOOD);
-            TownSavedData data = TownSavedData.get(server);
-            data.putLedger(t.id(), data.ledger(t.id()).spend(Map.of(Resource.WEALTH, (long) InfluenceRules.FESTIVAL_WEALTH)));
+            Money.charge(server, t.id(), dev.primordia.core.civ.CivTuning.money(InfluenceRules.FESTIVAL_MONEY), MoneyRules.FESTIVAL);
         }
         int foods = takeTable(level, stage);
         boolean music = false, banners = false;

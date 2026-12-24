@@ -1,0 +1,38 @@
+{
+    DataVersion: 1,
+    Cities: {
+        3fcc6990-45f0-e799-50e6-d96b1fdffba6: {
+            By: [I; 1558548426, -654884537, -1153594287, -480797629],
+            Day: 0L,
+            Pieces: [
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red",
+                "builder:oak:red"
+            ],
+            Ruins: [I; 0, 2, 3, 5],
+            Shown: []
+        }
+    }
+}

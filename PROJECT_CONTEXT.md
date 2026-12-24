@@ -44,7 +44,7 @@ are in the merged pull requests.
 | Tide Pool | Spawnling, Drift Food, micro-swimmers, Swim Editor, crawling ashore | Not yet |
 | Creature | 83 parts, editor, diet, abilities, social stance, standing, pack and bond, a working Nest (0.28.0: five levels with goals, residents in seven roles, needs, Stores, raids with warning, screens under five tabs; `docs/nest.md`), migration, alphas, apex, giants, Daily Instincts, play style, Nether life | Parts of it, at several releases |
 | Tribe | Totem, kin, roles, huts, food, rival tribes befriended by music (three instruments) or conquered, a carving on the Totem for each one won, tribe marks | Not yet |
-| Civilization | Town Hall, goods, streets and buildings, jobs, vehicles, rival cities won by influence, trade or force, charters, Unity Spire, Star Core | Not yet |
+| Civilization | Town Hall, goods, streets and buildings, jobs, vehicles, rival cities won by influence, trade or force, charters, Unity Spire, Star Core | Partly, at 0.35.0 (`-Pshots=civ`): screens, streets and buildings, two rival cities, vehicles standing; not sieges, grand acts, levels 2 and 3, or vehicles on the move |
 
 Shared across stages: one UI kit with a skin per stage (`docs/ui-kit.md`), one journal, one goal tracker on the HUD,
 DNA as the only currency, lineage marks carried from each stage into the next, land claims and the world clock.

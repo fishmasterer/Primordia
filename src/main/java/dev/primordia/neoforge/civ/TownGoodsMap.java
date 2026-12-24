@@ -15,27 +15,32 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.datamaps.DataMapType;
 import net.neoforged.neoforge.registries.datamaps.RegisterDataMapTypesEvent;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
  * The {@code primordia:town_goods} item data map: what each item is worth in a Town Chest. A datapack file
  * {@code data/<ns>/data_maps/item/town_goods.json} maps items or item tags to
- * {@code {"good": "materials"|"wealth", "amount": n, "per": items}} ({@code per} defaults to 1). Food items need no
+ * {@code {"good": "materials"|"money", "amount": n, "per": items}} ({@code per} defaults to 1). Food items need no
  * entry: they go to the tribe's food store at their hunger value, as on the Totem.
  */
 public final class TownGoodsMap {
     private TownGoodsMap() {}
 
-    static final Codec<Resource> GOOD = Codec.STRING.comapFlatMap(
-            s -> Resource.byId(s).filter(TownGoods::chestGood).map(DataResult::success)
-                    .orElseGet(() -> DataResult.error(() -> "A Town Chest good is materials or wealth, not " + s)),
-            Resource::id);
+    /** What {@code good} may say. {@code wealth} is from before a town had one money: one of it is {@link #OLD_WEALTH} money. */
+    static final Codec<String> GOOD = Codec.STRING.validate(s -> List.of("materials", "money", "wealth").contains(s) ? DataResult.success(s)
+            : DataResult.error(() -> "A Town Chest good is materials or money, not " + s));
+    static final int OLD_WEALTH = dev.primordia.core.civ.WellspringRules.MONEY_A_GOOD;
+
+    private static TownGoods.Value value(String good, int amount, int per) {
+        return new TownGoods.Value(good.equals("materials") ? Resource.MATERIALS : Resource.WEALTH, good.equals("wealth") ? amount * OLD_WEALTH : amount, per);
+    }
 
     public static final Codec<TownGoods.Value> CODEC = RecordCodecBuilder.create(i -> i.group(
-            GOOD.fieldOf("good").forGetter(TownGoods.Value::good),
+            GOOD.fieldOf("good").forGetter(v -> v.good() == Resource.MATERIALS ? "materials" : "money"),
             ExtraCodecs.POSITIVE_INT.fieldOf("amount").forGetter(TownGoods.Value::amount),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("per", 1).forGetter(TownGoods.Value::per)
-    ).apply(i, TownGoods.Value::new));
+    ).apply(i, TownGoodsMap::value));
 
     public static final DataMapType<Item, TownGoods.Value> TYPE = DataMapType
             .builder(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "town_goods"), Registries.ITEM, CODEC)

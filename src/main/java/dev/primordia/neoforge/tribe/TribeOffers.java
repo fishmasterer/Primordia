@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.genome.Genome;
@@ -136,8 +137,10 @@ public final class TribeOffers {
             for (String k : l.getAllKeys()) d.lastOffer.put(UUID.fromString(k), l.getLong(k));
             for (Tag t : tag.getList("Offers", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
+                boolean old = e.getString("Kind").equals("wealth"); // from before a town had one money
                 d.offers.computeIfAbsent(e.getUUID("Town"), k -> new ArrayList<>()).add(new Offer(e.getUUID("Id"), e.getUUID("From"),
-                        e.getString("FromName"), TribeThanks.Kind.byId(e.getString("Kind")), e.getInt("Amount"), e.getLong("Day")));
+                        e.getString("FromName"), old ? TribeThanks.Kind.MONEY : TribeThanks.Kind.byId(e.getString("Kind")),
+                        e.getInt("Amount") * (old ? dev.primordia.core.civ.WellspringRules.MONEY_A_GOOD : 1), e.getLong("Day")));
             }
             return d;
         }
@@ -232,10 +235,8 @@ public final class TribeOffers {
         if (no.isPresent()) { Notify.bar(p, Component.literal(no.get()).withStyle(ChatFormatting.RED)); return false; }
         switch (o.kind()) {
             case FOOD -> Tribes.storeFood(p.server, t.id(), o.amount());
-            case MATERIALS, WEALTH -> {
-                TownSavedData towns = TownSavedData.get(p.server);
-                towns.putLedger(t.id(), towns.ledger(t.id()).receive(o.kind() == TribeThanks.Kind.WEALTH ? Resource.WEALTH : Resource.MATERIALS, o.amount()));
-            }
+            case MATERIALS -> dev.primordia.neoforge.civ.TownStores.add(p.server, t.id(), Resource.MATERIALS, o.amount(), "");
+            case MONEY -> dev.primordia.neoforge.money.Money.earnFund(p.server, t.id(), CivTuning.money(o.amount()), dev.primordia.core.money.MoneyRules.TRIBUTE);
             case CHAMPION -> { if (champion(p, t, o) == null) return false; }
         }
         d.take(t.id(), offer);

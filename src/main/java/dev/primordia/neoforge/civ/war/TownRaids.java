@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ.war;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -507,7 +509,7 @@ public final class TownRaids {
         scheduleNext(server, p, online);
     }
 
-    /** A fifth of each good in the ledger and of the tribe's food goes to the raiding city. */
+    /** A fifth of each good in the ledger, of the fund up to a most, and of the tribe's food goes to the raiding city. */
     static String plunder(MinecraftServer server, Town t, UUID city) {
         TownSavedData towns = TownSavedData.get(server);
         var ledger = towns.ledger(t.id());
@@ -520,6 +522,11 @@ public final class TownRaids {
             parts.add(take + " " + res.name().toLowerCase());
         }
         towns.putLedger(t.id(), ledger);
+        int money = (int) TownRaidRules.takenMoney(Money.fund(server, t.id()));
+        if (money > 0 && Money.charge(server, t.id(), money, MoneyRules.LOOT)) {
+            RivalCities.payStock(server, city, Resource.WEALTH, dev.primordia.core.civ.rival.RivalCityRules.goods(money));
+            parts.add(Money.text(money).getString());
+        }
         int food = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
         int took = (int) TownRaidRules.taken(food);
         if (took > 0) {

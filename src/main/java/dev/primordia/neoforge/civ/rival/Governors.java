@@ -21,7 +21,7 @@ import java.util.UUID;
 public final class Governors {
     private Governors() {}
 
-    static final String ROUTE = "gov", FOCUS = "focus";
+    static final String ROUTE = "gov", FOCUS = "focus", BUILDS = "builds";
 
     public static boolean governed(CityStanding s, long online) {
         return s.held().map(h -> GovernorRules.governed(h.kind(), online - h.since())).orElse(false);
@@ -29,6 +29,11 @@ public final class Governors {
 
     public static GovernorRules.Focus focus(CityStanding s) {
         return GovernorRules.Focus.of(s.progress(ROUTE, FOCUS));
+    }
+
+    /** Whether the town lets this governor place buildings by itself, from the city's own stores. */
+    public static boolean builds(CityStanding s) {
+        return s.progress(ROUTE, BUILDS) > 0;
     }
 
     public static void setFocus(MinecraftServer server, UUID city, UUID town, GovernorRules.Focus f) {
@@ -40,6 +45,7 @@ public final class Governors {
         long online = TownSavedData.get(server).onlineDays(holder.id());
         return RivalCityData.get(server).existing(city, holder.id())
                 .map(s -> s.holds() && (GovernorRules.defends(focus(s), governed(s, online))
+                        || CityPlanning.guarded(server, city)
                         || CityWays.defends(RivalCityData.get(server).get(city).map(RivalCity::trait).orElse(null)))).orElse(false);
     }
 
@@ -60,11 +66,11 @@ public final class Governors {
                 dev.primordia.neoforge.civ.Roles.may(server, t, player, dev.primordia.core.civ.TownRoles.Act.LEAD), c.trait(), to,
                 s.map(x -> governed(x, online)).orElse(false), dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent(),
                 s.map(x -> waysRested(x, online)).orElse(0L), s.map(CityStanding::loyalty).orElse(0),
-                TownSavedData.get(server).ledger(t.id()).amount(dev.primordia.core.sim.Resource.WEALTH), c.level());
+                dev.primordia.neoforge.money.Money.fund(server, t.id()), c.level());
     }
 
     /**
-     * The town's leader gives a held city new ways: the wealth is spent, the city loses some loyalty at once, and
+     * The town's leader gives a held city new ways: the money is spent, the city loses some loyalty at once, and
      * everyone in the town hears of it. The city's streets keep the look they were built in.
      */
     public static boolean changeWays(ServerPlayer p, UUID cityId, RivalTrait to) {
@@ -81,9 +87,8 @@ public final class Governors {
             dev.primordia.neoforge.util.Notify.bar(p, Component.literal(CityWays.words(no.get(), c.name(), rested, c.level())).withStyle(ChatFormatting.RED));
             return false;
         }
-        TownSavedData towns = TownSavedData.get(server);
         boolean free = CityWays.first(RivalCityData.get(server).existing(cityId, t.id()).map(s -> waysRested(s, online)).orElse(0L));
-        if (!free) towns.putLedger(t.id(), towns.ledger(t.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.WEALTH, (long) CityWays.cost(c.level()))));
+        if (!free) dev.primordia.neoforge.money.Money.charge(server, t.id(), CityWays.cost(c.level()), dev.primordia.core.money.MoneyRules.CITY_WAYS);
         RivalTrait was = c.trait();
         RivalCityData.get(server).put(c.withTrait(to));
         CityStanding s = RivalCityData.get(server).existing(cityId, t.id()).orElseThrow();
@@ -138,7 +143,7 @@ public final class Governors {
             String focus = governed(s.get(), online) ? focus(s.get()).displayName : "";
             out.add(new dev.primordia.neoforge.network.OpenTownHallPayload.Held(id.toString(), c.get().name(), h.kind().displayName,
                     c.get().level(), c.get().size().displayName, s.get().loyalty(), focus, note(server, c.get(), t, s.get(), online),
-                    c.get().amount(dev.primordia.core.sim.Resource.MATERIALS), c.get().amount(dev.primordia.core.sim.Resource.WEALTH)));
+                    c.get().amount(dev.primordia.core.sim.Resource.MATERIALS), dev.primordia.core.civ.rival.RivalCityRules.worth(c.get().amount(dev.primordia.core.sim.Resource.WEALTH))));
         }
         return out;
     }

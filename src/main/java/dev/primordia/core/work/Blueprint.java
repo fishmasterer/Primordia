@@ -151,7 +151,7 @@ public final class Blueprint {
         return m;
     }
 
-    static String withStates(String id, Map<String, String> states) {
+    public static String withStates(String id, Map<String, String> states) {
         if (states.isEmpty()) return id;
         StringBuilder sb = new StringBuilder(id).append('[');
         boolean first = true;
@@ -215,7 +215,7 @@ public final class Blueprint {
         return new Placement(x, p.y, z, turnStates(p.block, t));
     }
 
-    static String turnStates(String block, int quarterTurns) {
+    public static String turnStates(String block, int quarterTurns) {
         int t = Math.floorMod(quarterTurns, 4);
         if (t == 0 || block.indexOf('[') < 0) return block;
         Map<String, String> s = states(block);
@@ -224,6 +224,7 @@ public final class Blueprint {
             String k = e.getKey(), v = e.getValue();
             if (k.equals("facing")) v = turnDirection(v, t);
             else if (k.equals("axis") && t % 2 == 1) v = v.equals("x") ? "z" : v.equals("z") ? "x" : v;
+            else if (k.equals("rotation") && v.matches("\\d{1,2}")) v = Integer.toString((Integer.parseInt(v) + 4 * t) % 16); // standing signs, banners and heads
             else if (indexOf(k) >= 0) k = turnDirection(k, t); // fence and wall sides: north=true ...
             out.put(k, v);
         }

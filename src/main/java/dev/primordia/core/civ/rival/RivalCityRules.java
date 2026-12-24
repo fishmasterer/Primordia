@@ -1,7 +1,9 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownLevel;
+import dev.primordia.core.civ.WellspringRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
@@ -131,6 +133,16 @@ public final class RivalCityRules {
         return Optional.empty();
     }
 
+    /** A price in money as a city's own stock pays it: a city keeps its treasure as goods worth {@link WellspringRules#MONEY_A_GOOD} each. */
+    public static long goods(int money) {
+        return (long) Math.ceil(money / (WellspringRules.MONEY_A_GOOD * CivTuning.now().moneyScale()));
+    }
+
+    /** What a number of those goods is worth in money. */
+    public static int worth(long goods) {
+        return CivTuning.money((double) goods * WellspringRules.MONEY_A_GOOD);
+    }
+
     // ---- the day ----------------------------------------------------------------------------------------------
 
     /** Food a citizen eats a day, as a tribe member does. */
@@ -170,7 +182,7 @@ public final class RivalCityRules {
         if (c.level() >= levelCap(c)) return Optional.empty();
         return TownLevel.next(c.level()).map(cost -> Map.of(
                 Resource.MATERIALS, (long) cost.materials() + (long) cost.itemCount() * ITEM_AS_MATERIALS,
-                Resource.WEALTH, (long) cost.wealth()));
+                Resource.WEALTH, goods(cost.money())));
     }
 
     /**
@@ -195,7 +207,7 @@ public final class RivalCityRules {
             return new Step(fed.grown(c.level() + 1, c.citizens(), c.buildings(), fed.stock().take(lvl.get()).orElseThrow()), Action.LEVEL_UP);
         Optional<TownBuilding> next = nextBuilding(c.buildings());
         if (next.isPresent()) {
-            Map<Resource, Long> cost = Map.of(Resource.MATERIALS, (long) next.get().materials, Resource.WEALTH, (long) next.get().wealth);
+            Map<Resource, Long> cost = Map.of(Resource.MATERIALS, (long) next.get().materials, Resource.WEALTH, goods(next.get().money()));
             if (fed.stock().has(cost)) return new Step(fed.withBuilding(next.get(), fed.stock().take(cost).orElseThrow()), Action.BUILD);
         }
         if (lvl.isPresent() && fed.stock().has(lvl.get()))
@@ -339,23 +351,16 @@ public final class RivalCityRules {
 
     // ---- tribute ----------------------------------------------------------------------------------------------
 
-    public static final int TRIBUTE_MATERIALS = 4, TRIBUTE_WEALTH = 2, UNREST_DAYS = 3;
+    public static final int TRIBUTE_MATERIALS = 4, UNREST_DAYS = 3;
     /** Won cities past the team's cap pay this much less each (13.4). */
     public static final double OVER_CAP = 0.10;
 
-    /** A held city's daily tribute, minted from its level (not taken from its stockpile), by how it was won. */
+    /** The materials a held city sends a day (its money is {@code TownIncome.city}), minted from its level (not taken from its stockpile), by how it was won. */
     public static Map<Resource, Long> tribute(HeldKind kind, int level, long daysHeld, int overCap) {
-        double m = TRIBUTE_MATERIALS * level, w = TRIBUTE_WEALTH * level;
-        switch (kind) {
-            case PARTNER -> w *= 2;
-            case KINDRED -> { m /= 2; w /= 2; }
-            case OCCUPIED -> { if (daysHeld < UNREST_DAYS) { w /= 2; } }
-            default -> {}
-        }
+        double m = TRIBUTE_MATERIALS * level * (kind == HeldKind.KINDRED ? 0.5 : 1);
         double f = Math.max(0, 1 - OVER_CAP * Math.max(0, overCap));
         Map<Resource, Long> out = new EnumMap<>(Resource.class);
         out.put(Resource.MATERIALS, Math.round(m * f));
-        out.put(Resource.WEALTH, Math.round(w * f));
         return out;
     }
 

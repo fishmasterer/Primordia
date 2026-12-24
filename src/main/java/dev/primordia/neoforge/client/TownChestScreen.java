@@ -25,7 +25,7 @@ import java.util.Optional;
 /**
  * The Town Chest (0.24.6 playtest: "the town chest should have a better ui because it's confusing what can be put
  * in"). The chest's three rows on the left; beside them a ledger page: which town it feeds, today's intake of food,
- * materials and wealth against the daily cap, what it takes (each good's items, with their worth on hover), and the
+ * materials and money against the daily cap, what it takes (each good's items, with their worth on hover), and the
  * next town level's cost. Hovering any item says what it's worth here, or that the chest won't take it; a wrong
  * item simply doesn't go in.
  *
@@ -35,11 +35,11 @@ import java.util.Optional;
  */
 public final class TownChestScreen extends AbstractContainerScreen<TownChestMenu> {
     static final int PANEL_W = 156, GAP = 6, PAD = 6;
-    private static final int MATERIALS = 0xFF9A6B3F, WEALTH = 0xFFC8A030, FOOD = 0xFF5E9A3A, BAD = 0xFFB0442F;
+    private static final int MATERIALS = 0xFF9A6B3F, TREASURE = 0xFFC8A030, FOOD = 0xFF5E9A3A, BAD = 0xFFB0442F;
     /** The items the page shows for each good; their worth comes from the data map, so a datapack's numbers show. */
     static final List<Item> MATERIAL_ITEMS = List.of(Items.OAK_LOG, Items.OAK_PLANKS, Items.COBBLESTONE, Items.STONE, Items.BRICKS,
             Items.CLAY_BALL, Items.COPPER_INGOT, Items.IRON_INGOT);
-    static final List<Item> WEALTH_ITEMS = List.of(Items.EMERALD, Items.GOLD_INGOT, Items.DIAMOND);
+    static final List<Item> TREASURE_ITEMS = List.of(Items.EMERALD, Items.GOLD_INGOT, Items.DIAMOND);
     static final List<Item> FOOD_ITEMS = List.of(Items.BREAD, Items.COOKED_BEEF, Items.CARROT, Items.APPLE, Items.BAKED_POTATO);
 
     private record Icon(ItemStack stack, int x, int y) {}
@@ -84,12 +84,12 @@ public final class TownChestScreen extends AbstractContainerScreen<TownChestMenu
         return out;
     }
 
-    /** "Worth 4 materials", "1 wealth per 4", "Food for the town: 6", or "The Town Chest won't take this". */
+    /** "Worth 4 materials", "25 money each", "Food for the town: 6", or "The Town Chest won't take this". */
     static Component worth(ItemStack stack) {
         Optional<TownGoods.Value> v = TownGoodsMap.of(stack);
         if (v.isPresent()) {
-            String good = v.get().good().id();
-            int colour = good.equals("wealth") ? WEALTH : MATERIALS;
+            String good = TownGoods.name(v.get().good());
+            int colour = good.equals("money") ? TREASURE : MATERIALS;
             String text = v.get().per() > 1 ? v.get().amount() + " " + good + " per " + v.get().per()
                     : v.get().amount() + " " + good + " each";
             return Component.literal("Town Chest: " + text).withColor(colour & 0xFFFFFF);
@@ -136,14 +136,14 @@ public final class TownChestScreen extends AbstractContainerScreen<TownChestMenu
                 y = wrapped(g, p.town(), x, y, right - x, t.head()) + 3;
             }
             if (p.tribe()) {
-                y = wrapped(g, "Before a town, food goes to the tribe's store. Materials and wealth wait for the Town Hall.", x, y, right - x, muted);
+                y = wrapped(g, "Before a town, food goes to the tribe's store. Materials and money wait for the Town Hall.", x, y, right - x, muted);
                 y += 3;
             }
             // The bars stop short of the widest number, so "110/114" never runs over its bar.
             int numW = 0;
             for (OpenTownHallPayload.Good good : p.goods()) numW = Math.max(numW, font.width(good.today() + "/" + good.cap()));
             for (OpenTownHallPayload.Good good : p.goods()) {
-                int colour = good.id().equals("food") ? FOOD : good.id().equals("wealth") ? WEALTH : MATERIALS;
+                int colour = good.id().equals("food") ? FOOD : good.id().equals("money") ? TREASURE : MATERIALS;
                 String name = Character.toUpperCase(good.id().charAt(0)) + good.id().substring(1);
                 g.drawString(font, name, x, y, ink, false);
                 int bx = x + 52, bw = Math.max(12, right - bx - numW - 4);
@@ -169,7 +169,7 @@ public final class TownChestScreen extends AbstractContainerScreen<TownChestMenu
         y += 10;
         if (!p.tribe()) {
             y = row(g, "Materials", MATERIALS, MATERIAL_ITEMS, x, y, right);
-            y = row(g, "Wealth", WEALTH, WEALTH_ITEMS, x, y, right);
+            y = row(g, "Money", TREASURE, TREASURE_ITEMS, x, y, right);
         }
         y = row(g, "Food", FOOD, FOOD_ITEMS, x, y, right);
         if (!p.next().isEmpty()) {

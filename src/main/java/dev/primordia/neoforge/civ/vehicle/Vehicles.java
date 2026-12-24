@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -223,7 +226,7 @@ public final class Vehicles {
         for (UUID id : cities.citiesOf(town)) {
             if (!cities.existing(id, town).map(CityStanding::holds).orElse(false)) continue;
             held++;
-            houses += cities.get(id).map(c -> (int) Math.round(c.count(TownBuilding.HOUSE) * dev.primordia.neoforge.civ.rival.CityLooks.standing(server, c))).orElse(0);
+            houses += cities.get(id).map(c -> (int) Math.round(Math.max(0, c.count(TownBuilding.HOUSE) + dev.primordia.neoforge.civ.rival.CityPlanning.homes(server, c)) * dev.primordia.neoforge.civ.rival.CityLooks.standing(server, c))).orElse(0);
             cities.get(id).flatMap(c -> FleetRules.speciality(c.trait())).ifPresent(best::add);
         }
         boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
@@ -249,7 +252,7 @@ public final class Vehicles {
 
     /** Refits the parked vehicle to a new design: pays the new parts, then it's off the road for half a build. */
     public static Optional<String> startRefit(ServerPlayer p, BlockPos workshop, UUID town, VehicleDesign to) {
-        if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Put wealth in the Town Chest; refits resume tomorrow.");
+        if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Your town needs money in its fund; refits resume tomorrow.");
         Optional<VehicleEntity> found = refitCandidate((ServerLevel) p.level(), workshop, town);
         if (found.isEmpty()) return Optional.of("Park a vehicle of your town within " + VehicleRules.REFIT_RANGE + " blocks of the Workshop, empty, to refit it.");
         VehicleEntity v = found.get();
@@ -309,7 +312,7 @@ public final class Vehicles {
 
     /** A Workshop screen action. Everything is checked again here. */
     public static void action(ServerPlayer p, BlockPos pos, int action, String encoded) {
-        if (p.distanceToSqr(pos.getCenter()) > REACH * REACH) return;
+        if (p.distanceToSqr(pos.getCenter()) > REACH * REACH && !dev.primordia.neoforge.civ.Planner.reaches(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be)) return;
         Optional<String> no = refusal(p);
         if (no.isPresent()) {
@@ -361,7 +364,7 @@ public final class Vehicles {
     /** Takes the materials and starts the build, or says why not. */
     public static Optional<String> startBuild(ServerPlayer p, VehicleWorkshopBlockEntity be, UUID town, VehicleDesign d) {
         if (be.building().isPresent()) return Optional.of("This Workshop is already building \"" + be.building().get().name() + "\".");
-        if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Put wealth in the Town Chest; builds resume tomorrow.");
+        if (unpaidToday(p.server, town)) return Optional.of("Vehicle upkeep was short today. Your town needs money in its fund; builds resume tomorrow.");
         Optional<net.minecraft.network.chat.MutableComponent> full = full(p.server, town, d);
         if (full.isPresent()) return Optional.of(full.get().getString());
         Map<String, Integer> cost = FleetRules.cost(d, fleet(p.server, town).purposes());
@@ -744,16 +747,14 @@ public final class Vehicles {
     public static boolean payUpkeep(MinecraftServer server, Town t, VehicleSavedData data, TownSavedData towns, long day) {
         int n = data.fleet(t.id()).size();
         if (n == 0) return true;
-        var ledger = towns.ledger(t.id());
-        var paid = ledger.spend(Map.of(Resource.WEALTH, (long) n * VehicleRules.UPKEEP_WEALTH));
-        if (paid == ledger) {
+        int upkeep = CivTuning.money(n * VehicleRules.UPKEEP_MONEY);
+        if (!Money.charge(server, t.id(), upkeep, MoneyRules.UPKEEP)) {
             unpaid.get().put(t.id(), day);
             ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());
-            if (leader != null) Notify.news(leader, Notify.Tone.NOTE, "civ.vehicles.vehicle_upkeep_unpaid_today", n, n);
+            if (leader != null) Notify.news(leader, Notify.Tone.NOTE, "civ.vehicles.vehicle_upkeep_unpaid_today", Money.text(upkeep), n);
             return false;
         }
         unpaid.get().remove(t.id());
-        towns.putLedger(t.id(), paid);
         return true;
     }
 

@@ -9,15 +9,15 @@ import java.util.Map;
  * {@code data/primordia/civ_tuning.json}. All ours: Spore adds buildings as a city grows and never raises one.
  *
  * @param more   what each level adds, as a share of what the building does at level 1
- * @param price2 materials and wealth for level 2, as a share of the building's own price, so Spore's order of prices holds
+ * @param price2 materials and money for level 2, as a share of the building's own price, so Spore's order of prices holds
  * @param price3 the same for level 3
  * @param iron   iron ingots for level 2, carried by whoever asks for it
  * @param diamonds diamonds for level 3
  * @param sight  blocks further a Watchtower shoots with each level
- * @param earns  wealth a day a Market or a Workshop earns for each level above the first
+ * @param earns  money a day a Market or a Workshop earns for each level above the first
  */
 public record LevelTuning(double more, double price2, double price3, int iron, int diamonds, int sight, int earns) {
-    public static final LevelTuning USUAL = new LevelTuning(0.5, 1, 1.5, 8, 4, 8, 1);
+    public static final LevelTuning USUAL = new LevelTuning(0.5, 1, 1.5, 8, 4, 8, 50);
     /** A tower that shot much further would aim at things in land that isn't loaded. */
     private static final int MOST_SIGHT = 16;
     private static volatile LevelTuning now = USUAL;

@@ -56,6 +56,11 @@ public final class VehicleMeshExport {
         sample("war-barge", v("War barge", BARGE, trims(RED, F, VehicleLooks.Trim.FIGUREHEAD, R, VehicleLooks.Trim.SHIELDS, B, VehicleLooks.Trim.LANTERN),
                 f(OARS, Mount.SIDES), f(BANNER_MAST, Mount.MAST), f(IRON_PLATING, Mount.FRONT), f(SPRING_ENGINE, Mount.DECK)), t, 0);
         sample("catapult-thrown", v("Catapult", CART, trims(SLATE, R, VehicleLooks.Trim.BUNTING), f(WHEELS, Mount.UNDER), f(CATAPULT, Mount.DECK)), 0, 1);
+        int[] cities = {0x3C8D93, 0x6A4C93, 0x4A5866};
+        for (var k : dev.primordia.core.civ.rival.RoadParties.Kind.values()) { // what a rival city sends over the land
+            sample("rival-plain-" + k.name().toLowerCase(), dev.primordia.core.civ.rival.RoadParties.design(k), t, 0);
+            sample("rival-" + k.name().toLowerCase(), dev.primordia.core.civ.rival.RoadParties.design(k, cities[k.ordinal()]), t, 0);
+        }
         for (var k : dev.primordia.core.civ.war.EngineRules.Kind.values()) { // the city's engines: loaded, thrown, knocked out
             dump("engine-" + k.id, dev.primordia.core.civ.war.EngineMesh.pieces(k, 0, false), PLAIN, CART);
             dump("engine-" + k.id + "-thrown", dev.primordia.core.civ.war.EngineMesh.pieces(k, 1, false), PLAIN, CART);

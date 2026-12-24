@@ -528,7 +528,7 @@ public final class Dealings {
     // ---- surrender ----------------------------------------------------------------------------------------------
 
     /** Whether another town stands by the city under a treaty: such a city doesn't surrender. */
-    static boolean hasAlly(MinecraftServer server, UUID city, UUID town) {
+    public static boolean hasAlly(MinecraftServer server, UUID city, UUID town) {
         if (!enabled()) return false;
         for (CityStanding s : RivalCityData.get(server).standingsOf(city)) if (!s.town().equals(town) && s.treaty()) return true;
         return false;

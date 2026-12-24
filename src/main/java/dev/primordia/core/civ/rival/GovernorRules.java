@@ -19,7 +19,7 @@ public final class GovernorRules {
     public enum Focus {
         GROW("Grow", "the city raises as many materials again for itself, to build"),
         DEFEND("Defend", "beats off raids on the city without your guards"),
-        TRADE("Trade", "sends half again as much wealth");
+        TRADE("Trade", "sends a quarter more money");
 
         public final String displayName, does;
 
@@ -70,7 +70,6 @@ public final class GovernorRules {
                 long m = town.getOrDefault(Resource.MATERIALS, 0L);
                 if (m > 0) city.put(Resource.MATERIALS, m);
             }
-            case TRADE -> town.computeIfPresent(Resource.WEALTH, (r, w) -> w + w / 2);
             default -> {}
         }
         return new Split(town, city);

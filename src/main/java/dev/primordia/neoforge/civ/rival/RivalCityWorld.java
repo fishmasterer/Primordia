@@ -357,8 +357,9 @@ public final class RivalCityWorld {
         for (ServerPlayer p : level.players())
             if (!p.isSpectator() && p.distanceToSqr(c.x() + 0.5, c.y(), c.z() + 0.5) <= (double) RivalCityLayout.WATCHED * RivalCityLayout.WATCHED) { watched = true; break; }
         int stop = Math.min(rows, done + RivalCityLayout.rowsPerPass(watched));
-        int x0 = c.x() - plan.half + done;
-        if (!loaded(level, x0, c.z(), 0) || !loaded(level, c.x() - plan.half + stop - 1, c.z(), plan.half)) return;
+        // Only the ground these rows stand on: asking for more left a city a few rows short until someone walked round it.
+        for (int x = c.x() - plan.half + done; x < c.x() - plan.half + stop; x++)
+            for (int z = (c.z() - plan.half) >> 4; z <= (c.z() + plan.half) >> 4; z++) if (!level.hasChunk(x >> 4, z)) return;
         if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
         stampRows(level, ground(level, c), plan, done, stop);
         if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());
@@ -916,7 +917,7 @@ public final class RivalCityWorld {
         long time = level.getDayTime();
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
-            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w);
+            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(level.getServer(), c.id()));
             if (job.isEmpty()) continue;
             int index = dev.primordia.core.civ.rival.CityRoutine.WORKER + n;
             if (n++ >= WORKERS) break;
@@ -979,7 +980,7 @@ public final class RivalCityWorld {
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
         }
         return out;
     }
@@ -1172,6 +1173,7 @@ public final class RivalCityWorld {
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);
         CityLooks.Data.get(server).remove(city);
+        CityPlanning.Data.get(server).remove(city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

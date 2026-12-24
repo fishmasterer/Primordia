@@ -56,8 +56,13 @@ public final class CityDress {
 
     /** The city with each piece in its own palette. */
     public static CityBuilder.Plan plan(List<String> pieces, CitySize size, int seed) {
+        return plan(pieces, size, seed, Map.of());
+    }
+
+    /** As above, with what its holder has had put in some of its wards. */
+    public static CityBuilder.Plan plan(List<String> pieces, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
         Map<String, CityBuilder.Plan> whole = new HashMap<>();
-        for (String p : pieces) whole.computeIfAbsent(p, k -> CityBuilder.build(TownForms.kit(k), size, seed));
+        for (String p : pieces) whole.computeIfAbsent(p, k -> CityBuilder.build(TownForms.kit(k), size, seed, placed));
         if (whole.size() == 1) return whole.values().iterator().next();
         CityBuilder.Plan out = new CityBuilder.Plan(whole.values().iterator().next().half);
         whole.forEach((palette, plan) -> plan.forEach((x, y, z, b) -> {

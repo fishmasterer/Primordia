@@ -422,6 +422,11 @@ public final class DebugTools {
         MinecraftServer server = p.server;
         Optional<Town> town = Towns.ledBy(p);
         if (town.isPresent()) {
+            if (r.get() == Resource.WEALTH) { // a town's treasure is money
+                dev.primordia.neoforge.civ.TownStores.add(server, town.get().id(), Resource.WEALTH, n, dev.primordia.core.money.MoneyRules.DEBUG);
+                c.getSource().sendSuccess(() -> dev.primordia.neoforge.money.Money.text(dev.primordia.neoforge.money.Money.fund(server, town.get().id())), true);
+                return 1;
+            }
             TownSavedData data = TownSavedData.get(server);
             var before = data.ledger(town.get().id());
             long had = before.goods().amount(r.get());

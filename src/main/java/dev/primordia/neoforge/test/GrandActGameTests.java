@@ -114,6 +114,8 @@ public final class GrandActGameTests {
                 Sieges.forTestsReload(server, f.city());
                 helper.assertTrue(SiegeActs.forTestsDark(server, f.city()), "And stays dark through a restart");
 
+                RivalCityData.get(server).get(f.city()).ifPresent(c -> { for (GrandAct a : GrandAct.values()) GrandActs.forTestsShow(server, c, a); });
+
                 // A guard on its feet in the square doesn't hold it in the dark.
                 CreatureEntity guard = guards.get(0);
                 guard.getUp(1);

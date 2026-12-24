@@ -6,7 +6,7 @@ import java.util.Optional;
  * The town's buildings, with their price and effect at level 1; {@link BuildingLevels} has levels 2 and 3 (civilization-stage-research.md section 9.4 for costs and effects, section 12 for
  * districts). Each fills one 7x7 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
  * in {@code data/primordia/blueprints/town_<id>.json}. Playhouse, Works, House and Watchtower keep Spore's order of cost
- * in materials (2 to 3 to 4 to 5 for entertainment, factory, house and turret), as the Temple and Workshop do; wealth is
+ * in materials (2 to 3 to 4 to 5 for entertainment, factory, house and turret), as the Temple and Workshop do; money is
  * our own. A civic object costs next to nothing, as in Spore: its price is the plot. It is paid up front from the stockpile. The
  * Monument comes later with the Influence route.
  *
@@ -17,10 +17,10 @@ public enum TownBuilding {
     HOUSE("house", "House", District.HEARTH, 30, 0, "+4 citizens, beds to sleep in"),
     GRANARY("granary", "Granary", District.HEARTH, 40, 0, "Doubles the food store, dawn meals that heal"),
     WATCHTOWER("watchtower", "Watchtower", District.WORKS, 40, 0, "Shoots at raiders, raids seen a dusk earlier"),
-    MARKET("market", "Market", District.MARKET, 50, 10, "Trade routes and villager traders"),
-    BARRACKS("barracks", "Barracks", District.WORKS, 60, 10, "4 guard posts"),
-    WORKSHOP("workshop", "Workshop", District.WORKS, 24, 20, "Builds vehicles"),
-    TEMPLE("temple", "Temple", District.TEMPLE, 16, 30, "Festivals"),
+    MARKET("market", "Market", District.MARKET, 50, 500, "Trade routes and villager traders"),
+    BARRACKS("barracks", "Barracks", District.WORKS, 60, 500, "4 guard posts"),
+    WORKSHOP("workshop", "Workshop", District.WORKS, 24, 1000, "Builds vehicles"),
+    TEMPLE("temple", "Temple", District.TEMPLE, 16, 1500, "Festivals"),
     /** Spore's entertainment building. */
     PLAYHOUSE("playhouse", "Playhouse", District.TEMPLE, 16, 0, "Entertains 10 citizens. Best beside a House, never beside a Works"),
     /** Spore's factory. It names a Market district, not a Works one, which would make the Houses that belong beside it unhappy. */
@@ -29,9 +29,9 @@ public enum TownBuilding {
     STATUE("statue", "Statue", null, 1, 0, "A decoration: keeps 5 citizens content"),
     GARDEN("garden", "Garden", null, 1, 0, "A decoration: keeps 5 citizens content"),
     /** The Shaper's Hall ({@link dev.primordia.core.civ.road.ShapeRules}): earthwork orders and road tunnels. */
-    SHAPER("shaper", "Shaper's Hall", District.WORKS, 120, 40, "Orders earthworks on your land, and road tunnels. Needs Town size"),
+    SHAPER("shaper", "Shaper's Hall", District.WORKS, 120, 2000, "Orders earthworks on your land, and road tunnels. Needs Town size"),
     /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
-    SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 60, "Hangs a banner for each city that joins you");
+    SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 3000, "Hangs a banner for each city that joins you");
 
     /** The four districts (section 12): each quarter is named by the first building placed in it. */
     public enum District {
@@ -46,15 +46,21 @@ public enum TownBuilding {
 
     public final String id, displayName, effect;
     public final District district;
-    public final int materials, wealth;
+    public final int materials;
+    private final int money;
 
-    TownBuilding(String id, String displayName, District district, int materials, int wealth, String effect) {
+    TownBuilding(String id, String displayName, District district, int materials, int money, String effect) {
         this.id = id;
         this.displayName = displayName;
         this.district = district;
         this.materials = materials;
-        this.wealth = wealth;
+        this.money = money;
         this.effect = effect;
+    }
+
+    /** What it costs the town in money, besides its materials. */
+    public int money() {
+        return CivTuning.money(money);
     }
 
     /** The blueprint id: {@code primordia:town_<id>}. */
@@ -165,20 +171,20 @@ public enum TownBuilding {
      * the stockpile pays.
      */
     public static Optional<Refusal> refusal(TownBuilding kind, Optional<CityPlan.Plot> plot, int rings,
-                                            java.util.Collection<Placed> placed, long materials, long wealth) {
-        return refusal(kind, plot, false, rings, placed, materials, wealth);
+                                            java.util.Collection<Placed> placed, long materials, long money) {
+        return refusal(kind, plot, false, rings, placed, materials, money);
     }
 
     /** The same, for a building filling the plot's whole ward when {@code ward}. */
     public static Optional<Refusal> refusal(TownBuilding kind, Optional<CityPlan.Plot> plot, boolean ward, int rings,
-                                            java.util.Collection<Placed> placed, long materials, long wealth) {
+                                            java.util.Collection<Placed> placed, long materials, long money) {
         if (plot.isEmpty()) return Optional.of(Refusal.NO_PLOT);
         java.util.List<CityPlan.Plot> need = ward ? plot.get().ward().orElse(java.util.List.of(plot.get())) : java.util.List.of(plot.get());
         for (CityPlan.Plot p : need) if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
         for (Placed b : placed) for (CityPlan.Plot p : need) if (b.plots().contains(p)) return Optional.of(Refusal.TAKEN);
         if (kind.unique()) for (Placed b : placed) if (b.kind() == kind) return Optional.of(Refusal.ONE_ONLY);
         if (rings < kind.minRings()) return Optional.of(Refusal.SMALL);
-        if (materials < kind.materials || wealth < kind.wealth) return Optional.of(Refusal.SHORT);
+        if (materials < kind.materials || money < kind.money()) return Optional.of(Refusal.SHORT);
         return Optional.empty();
     }
 }

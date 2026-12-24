@@ -48,6 +48,11 @@ public record TownFund(Purse purse, List<Move> log) {
         return purse.pay(price).map(p -> moved(p, day, who, reason, ""));
     }
 
+    /** The fund after the town itself paid for something at the dawn of a day or by a rule, or empty if it holds too little. */
+    public Optional<TownFund> charge(long day, String who, int price, String reason) {
+        return purse.pay(price).map(p -> moved(p, day, who, reason, ""));
+    }
+
     /** The fund after its leader paid some out to a member, or empty if their rank may not or it holds too little. */
     public Optional<TownFund> payOut(TownRoles.Rank acting, long day, String who, String to, int n) {
         if (n <= 0 || !TownRoles.may(acting, TownRoles.Act.LEAD)) return Optional.empty();
@@ -57,7 +62,12 @@ public record TownFund(Purse purse, List<Move> log) {
     private TownFund moved(Purse next, long day, String who, String reason, String to) {
         if (next.balance() == balance()) return this;
         List<Move> all = new ArrayList<>(log);
-        all.add(new Move(day, who, next.balance() - balance(), reason, to));
+        int by = next.balance() - balance();
+        Move last = all.isEmpty() ? null : all.getLast();
+        // What the town earns or spends by itself is one line a day, so a Town Chest filling up doesn't push everything else off the list.
+        if (last != null && who.isEmpty() && to.isEmpty() && last.day() == day && last.who().isEmpty() && last.to().isEmpty() && last.reason().equals(reason)
+                && last.amount() > 0 == by > 0) all.set(all.size() - 1, new Move(day, who, last.amount() + by, reason, to));
+        else all.add(new Move(day, who, by, reason, to));
         return new TownFund(next, all);
     }
 }

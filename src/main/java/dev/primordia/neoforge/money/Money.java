@@ -112,6 +112,11 @@ public final class Money {
         if (n > 0) settle(server, bank(server).earnFund(town, WorldClock.day(server), "", n, reason), reason, null, town);
     }
 
+    /** The town pays for something by itself, such as a day's upkeep. False, and nothing paid, if its fund holds too little. */
+    public static boolean charge(MinecraftServer server, UUID town, int n, String reason) {
+        return n <= 0 || settle(server, bank(server).charge(town, WorldClock.day(server), "", n, reason), reason, null, town);
+    }
+
     private static TownRoles.Rank rank(ServerPlayer p, UUID town) {
         return TownSavedData.get(p.server).get(town).filter(t -> RivalCities.members(p.server, t).contains(p.getUUID())).map(t -> Roles.acting(p.server, t, p.getUUID())).orElse(TownRoles.Rank.CITIZEN);
     }
@@ -191,6 +196,8 @@ public final class Money {
     public static boolean payOut(ServerPlayer p, ServerPlayer to, int n) {
         Town t = Voyage.town(p).orElse(null);
         if (t == null || to == null || n <= 0 || !paysOut(p, t.id()) || !RivalCities.members(p.server, t).contains(to.getUUID())) return false;
+        // What a war may cost must not be put away first.
+        if (dev.primordia.neoforge.civ.war.TownWars.wars(p.server).stream().anyMatch(w -> w.attacker().equals(t.id()) || w.defender().equals(t.id()))) return refuse(p, "money.at_war", t.name());
         String who = p.getGameProfile().getName(), whom = to.getGameProfile().getName();
         if (fund(p.server, t.id()) < n) return refuse(p, "money.fund_short", t.name(), text(fund(p.server, t.id())));
         if (!settle(p.server, bank(p.server).payOut(t.id(), rank(p, t.id()), who, to.getUUID(), whom, WorldClock.day(p.server), n), MoneyRules.PAID_OUT, to.getUUID(), t.id()))
