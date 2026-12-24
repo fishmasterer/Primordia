@@ -75,12 +75,20 @@ public final class LoopGoals {
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
             // Civilization's own line: every rival city won, then the last banner. It goes once the stage is done.
             if (dev.primordia.neoforge.stage.Stages.readyToEnter(p)) return java.util.Optional.empty();
-            var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
+            var town = ownTribeFirst(p) ? java.util.Optional.<dev.primordia.core.civ.Town>empty() : dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) return dev.primordia.neoforge.civ.Towns.stageGoal(p.server, town.get().id());
         }
         // Voyage has its own line (the Waymarks, then the Kiln), never the Tribe's, which would send a pilot back to win rival tribes.
         if (dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))) return dev.primordia.neoforge.voyage.Voyage.stageGoal(p);
         return FoundingSteps.stageGoal(p);
+    }
+
+    /**
+     * Whether the player lives in a teammate's town but leads a tribe of their own that is no town yet: their goals are
+     * that tribe's, since the town's are its leader's to chase.
+     */
+    static boolean ownTribeFirst(ServerPlayer p) {
+        return dev.primordia.neoforge.civ.Towns.ledBy(p).isEmpty() && dev.primordia.neoforge.tribe.Tribes.leadsTribe(p);
     }
 
     public static List<CreatureGoals.Goal> goals(ServerPlayer p) {
@@ -89,7 +97,7 @@ public final class LoopGoals {
                 || dev.primordia.neoforge.stage.Stages.readyToEnter(p)
                 && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p)))
             return dev.primordia.neoforge.voyage.Voyage.goals(p);
-        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
+        if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p)) && !ownTribeFirst(p)) {
             var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) {
                 List<CreatureGoals.Goal> steps = new ArrayList<>(dev.primordia.neoforge.civ.rival.CityAsks.goals(p.server, town.get().id()));

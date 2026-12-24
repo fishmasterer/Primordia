@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:blasting",
+ "category": "misc",
+ "group": "rimeglass",
+ "cookingtime": 100,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:rimeglass_seam"
+ },
+ "result": {
+  "id": "primordia:rimeglass"
+ }
+}

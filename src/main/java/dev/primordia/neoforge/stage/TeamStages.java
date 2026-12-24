@@ -14,9 +14,10 @@ import net.minecraft.server.level.ServerPlayer;
 import java.util.Optional;
 
 /**
- * A team has one tribe and one town, so only one of its players founds each. The others move on with them: a teammate
- * who has finished the Creature stage themselves enters the Tribe stage with the team's tribe, finishes it when the
- * tribe does, enters Civilization with the team's town and Voyage with its Launch Pad. Nobody skips the Creature stage,
+ * A teammate may found a tribe and a town of their own (teams and alliances, option C), and need not: one who leads
+ * none lives in a teammate's and moves on with it. A teammate who has finished the Creature stage themselves enters
+ * the Tribe stage with the team's tribe, finishes it when the tribe does, enters Civilization with the team's town
+ * and Voyage with its Launch Pad. Nobody skips the Creature stage,
  * and a chief who joined a team with a tribe of their own finishes that tribe's stage first.
  */
 public final class TeamStages {

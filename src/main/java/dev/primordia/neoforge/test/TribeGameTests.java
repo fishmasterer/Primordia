@@ -432,8 +432,8 @@ public final class TribeGameTests {
         helper.assertTrue(Stages.current(mate).equals(Stage.CREATURE), "No tribe yet, nothing to follow");
         Tribe tribe = Tribes.found(chief, totem, "Team Tribe").orElseThrow();
 
-        helper.assertTrue(Tribes.foundingRefusal(mate, totem).equals(Optional.of(dev.primordia.core.tribe.Founding.Refusal.TEAM_HAS_TRIBE)),
-                "One tribe per team: " + Tribes.foundingRefusal(mate, totem));
+        helper.assertTrue(Tribes.foundingRefusal(mate, totem).equals(Optional.of(dev.primordia.core.tribe.Founding.Refusal.CLAIM_TAKEN)),
+                "A teammate may found their own, but not on the team tribe's land: " + Tribes.foundingRefusal(mate, totem));
         dev.primordia.neoforge.stage.TeamStages.follow(mate);
         helper.assertTrue(Stages.current(mate).equals(Stage.TRIBE) && !Tribes.leadsTribe(mate), "The teammate is in the Tribe stage, leading nothing");
         helper.assertTrue(Tribes.teamTribe(mate).filter(t -> t.id().equals(tribe.id())).isPresent()
@@ -466,7 +466,6 @@ public final class TribeGameTests {
         // Alone again, a team of one: they may found their own.
         roster.leave(mate.getUUID());
         helper.assertTrue(Tribes.teamTribe(mate).isEmpty(), "No tribe of their own yet");
-        helper.assertFalse(Tribes.foundingRefusal(mate, totem).equals(Optional.of(dev.primordia.core.tribe.Founding.Refusal.TEAM_HAS_TRIBE)), "A team of one may found");
         helper.assertTrue(dev.primordia.neoforge.progress.LoopGoals.goals(mate).stream().noneMatch(g -> g.text().isBlank())
                 && !dev.primordia.neoforge.progress.LoopGoals.goals(mate).isEmpty(), "And the tracker shows how");
         helper.assertFalse(dev.primordia.neoforge.civ.Towns.readyToFound(mate), "But a town needs a tribe that met its goal");

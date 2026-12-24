@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:blasting",
+ "category": "misc",
+ "group": "mossjade",
+ "cookingtime": 100,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:mossjade_seam"
+ },
+ "result": {
+  "id": "primordia:mossjade"
+ }
+}

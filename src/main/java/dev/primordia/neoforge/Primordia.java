@@ -341,6 +341,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
+        dev.primordia.neoforge.vanilla.VanillaTies.register(modBus);
         dev.primordia.neoforge.civ.Anthems.register(modBus);
         dev.primordia.neoforge.civ.SceneStands.register(modBus);
         dev.primordia.neoforge.civ.Charters.register(modBus);
@@ -570,6 +571,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTownHall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenAtlasPayload.TYPE, dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openAtlas(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TownViewPayload.TYPE, dev.primordia.neoforge.network.TownViewPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.TownTabs.view(msg.hall(), msg.page())));
         r.playToClient(dev.primordia.neoforge.network.OpenTotemPayload.TYPE, dev.primordia.neoforge.network.OpenTotemPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTotem(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.NestActionPayload.TYPE, dev.primordia.neoforge.network.NestActionPayload.STREAM_CODEC,

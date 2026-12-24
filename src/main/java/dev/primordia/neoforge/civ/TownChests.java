@@ -75,10 +75,10 @@ public final class TownChests {
         return industrious ? (int) Math.round(c * dev.primordia.core.lineage.LineageRules.TOWN_MARK) : c;
     }
 
-    /** Players in the town leader's team, the leader included (the cap grows with co-op, {@link TownGoods#coop}). */
+    /** Players who live in the town, the leader included (the cap grows with co-op, {@link TownGoods#coop}). */
     public static int players(MinecraftServer server, UUID town) {
         return TownSavedData.get(server).get(town)
-                .map(t -> dev.primordia.neoforge.team.Teams.roster(server).membersWith(t.leader()).size()).orElse(1);
+                .map(t -> dev.primordia.neoforge.civ.rival.RivalCities.members(server, t).size()).orElse(1);
     }
 
     /** How much more of {@code good} the town's chests may take in today at full value. */

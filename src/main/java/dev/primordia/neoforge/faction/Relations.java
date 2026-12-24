@@ -52,7 +52,17 @@ public final class Relations {
 
     // ---- any two sides -------------------------------------------------------------------------------------
 
+    /**
+     * Where two sides stand. Two towns, or two tribes, whose leaders share a team stand allied for as long as they do,
+     * whatever the ledger holds short of a war ({@link dev.primordia.neoforge.civ.TeamTowns}); the meter is the ledger's.
+     */
     public static Relation get(MinecraftServer server, Side a, Side b) {
+        Relation r = ledger(server).get(a, b);
+        return r.stance() == Stance.NEUTRAL && dev.primordia.neoforge.civ.TeamTowns.bonded(server, a, b) ? r.withStance(Stance.ALLIED, r.stanceSince()) : r;
+    }
+
+    /** What the ledger itself holds between two sides, without the alliance teammates' towns and tribes have. */
+    public static Relation saved(MinecraftServer server, Side a, Side b) {
         return ledger(server).get(a, b);
     }
 

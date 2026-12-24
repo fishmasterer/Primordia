@@ -19,7 +19,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Members tabs. Esc closes it, as vanilla container screens do.
  */
 public class TotemScreen extends Screen {
-    private static final Theme T = Theme.TRIBE;
+    /** The camp's hide skin, or the town's when the screen was opened from a Town Hall tab. */
+    private static Theme T = Theme.TRIBE;
+    /** Opened from one of a Town Hall's tabs: the town's skin and tab row, showing Members and Jobs. */
+    private final boolean town;
     private static final int W = 400, H = 226, TAB_H = 16;
     private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
     private static final int ROW_H = 18;
@@ -72,7 +75,10 @@ public class TotemScreen extends Screen {
     public TotemScreen(OpenTotemPayload totem) {
         super(Component.literal("Totem"));
         this.totem = totem;
-        if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
+        this.town = TownTabs.on() && totem.founded();
+        T = town ? TownTabs.T : Theme.TRIBE;
+        if (town) tab = TownTabs.takeAsked().equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : 2;
+        else if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
     }
 
     /** Opens the screen, or refreshes it in place if it's already open for this Totem. */
@@ -88,6 +94,12 @@ public class TotemScreen extends Screen {
 
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
+    }
+
+    /** Where a tab's content starts: under the Totem's tabs, or under the town's rows (lower on People, which has pages). */
+    private int top(Tidepool.Rect f) {
+        if (!town) return f.y() + 22 + TAB_H + 6;
+        return f.y() + TownTabs.top(tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : dev.primordia.neoforge.civ.HallDoors.JOBS);
     }
 
     private void send(int action, String text) {
@@ -113,13 +125,24 @@ public class TotemScreen extends Screen {
             found.active = totem.refusal().isEmpty();
             return;
         }
+        if (town) {
+            // The town's rows: People (Citizens, Players) and Jobs are this screen's; the rest go through the Hall.
+            String on = tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : dev.primordia.neoforge.civ.HallDoors.JOBS;
+            for (var b : TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, on, k -> {
+                int to = k.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : k.equals(dev.primordia.neoforge.civ.HallDoors.JOBS) ? 2 : -1;
+                if (to < 0) return false;
+                tab = to;
+                rebuildWidgets();
+                return true;
+            })) addRenderableWidget(b);
+        }
         // Nine tabs: each as wide as its name, sharing what is left of the row.
         int names = 0, count = TABS.length + DOORS.length;
         for (String key : TABS) names += tabName(key);
         for (String key : DOORS) names += tabName(key);
         int pad = Math.max(2, Math.min(14, (f.w() - 24 - names - (count - 1) * 2) / count));
         int tx = f.x() + 12;
-        for (int i = 0; i < TABS.length; i++) {
+        for (int i = 0; i < TABS.length && !town; i++) {
             int idx = i;
             var b = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + TABS[i])), x -> {
                 tab = idx;
@@ -153,12 +176,12 @@ public class TotemScreen extends Screen {
         }
         if (tab == 0) {
             // Food comes back out too: a button, as sneaking with something in the off hand never reaches the Totem.
-            int top = f.y() + 22 + TAB_H + 6;
+            int top = top(f);
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.take_meal"), b -> send(TotemActionPayload.TAKE_MEAL, ""),
                     f.right() - 12 - 96, top + 100, 96).theme(T));
         }
         // The camp's Nest lives in the Totem now (the Nest grew into its foot): its tabs open from here.
-        for (int i = 0; i < DOORS.length; i++) {
+        for (int i = 0; i < DOORS.length && !town; i++) {
             int action = DOOR_ACTION[i];
             addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("tribe.tab." + DOORS[i])), x -> send(action, ""),
                     tx, f.y() + 22, tabName(DOORS[i]) + pad, TAB_H).theme(T));
@@ -166,7 +189,7 @@ public class TotemScreen extends Screen {
         }
         if (tab == 2) jobsWidgets(f);
         if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
-            int py = f.y() + 22 + TAB_H + 6 + 130, x = f.x() + 12;
+            int py = top(f) + 130, x = f.x() + 12;
             addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { hutPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
             addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { hutPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
         }
@@ -176,7 +199,7 @@ public class TotemScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { rivalPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
         }
         if (tab == 3 && totem.chief()) {
-            int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
+            int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
             for (int i = 0; i < shownHuts().size(); i++) {
                 var h = shownHuts().get(i);
                 var plan = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hut_plan")),
@@ -233,6 +256,7 @@ public class TotemScreen extends Screen {
             hutPreview(g, f, mouseX, mouseY);
             hutTooltip(g, f, mouseX, mouseY);
         }
+        if (totem.founded() && tab == 2) jobTooltip(g, f, mouseX, mouseY);
     }
 
     // ---- Found a tribe ----------------------------------------------------------------------------------------
@@ -286,7 +310,7 @@ public class TotemScreen extends Screen {
     // ---- Tribe tab --------------------------------------------------------------------------------------------
 
     private void renderTribe(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
         T.card(g, x, top, half, 96);
         T.heading(g, font, Tidepool.tr("tribe.trait"), x + 6, top + 4, half - 12);
         g.drawString(font, totem.style(), x + 6, top + 18, T.head(), false);
@@ -339,7 +363,7 @@ public class TotemScreen extends Screen {
     // ---- Members tab ------------------------------------------------------------------------------------------
 
     private void renderMembers(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24, colW = (w - 6) / 2;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, colW = (w - 6) / 2;
         var open = selectedMember == null ? null : member(selectedMember);
         if (open != null) {
             renderMember(g, f, open);
@@ -370,7 +394,7 @@ public class TotemScreen extends Screen {
 
     /** Member cards on one page: two columns of as many rows as fit above the footer (12 on the Totem). */
     private int membersPerPage(Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, rows = Math.max(1, (f.bottom() - 34 - top + 2) / 24);
+        int top = top(f), rows = Math.max(1, (f.bottom() - 34 - top + 2) / 24);
         return rows * 2;
     }
 
@@ -400,7 +424,7 @@ public class TotemScreen extends Screen {
 
     /** One member's page: every job skill as a bar with the best marked, why it has its job, and job buttons that pin. */
     private void renderMember(GuiGraphics g, Tidepool.Rect f, dev.primordia.neoforge.network.TotemTabsPayload.Worker m) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24;
         T.card(g, x, top, w, memberCardBottom(f) - top);
         Tidepool.icon(g, "role_" + (m.job().isEmpty() ? "idle" : m.job()), x + 6, top + 5);
         T.heading(g, font, m.name(), x + 18, top + 4, w - 24);
@@ -468,7 +492,7 @@ public class TotemScreen extends Screen {
     }
 
     private int jobsTop(Tidepool.Rect f) {
-        return f.y() + 22 + TAB_H + 6;
+        return top(f);
     }
 
     private dev.primordia.neoforge.network.TotemTabsPayload.Role selectedRole() {
@@ -515,7 +539,7 @@ public class TotemScreen extends Screen {
         int px = x + LIST_W + 6, pw = f.right() - 12 - px;
         if (sel != null && cmd) {
             // The selected job's members, each with a pin; then the best of the rest, each with "Give job".
-            int cy = y + 12;
+            int cy = panelTop(y, sel, pw);
             for (var w : workersIn(sel.role())) {
                 if (cy > f.bottom() - 72) break;
                 var pin = addRenderableWidget(TidepoolButton.of(Component.literal(w.pinned() ? "\u2691" : "\u2690"),
@@ -524,7 +548,7 @@ public class TotemScreen extends Screen {
                 cy += 20;
             }
             if (sel.unlocked()) {
-                cy = Math.max(cy, y + 12) + 12;
+                cy = Math.max(cy, panelTop(y, sel, pw)) + 12;
                 for (var w : bestOfRest(sel.role())) {
                     if (cy > f.bottom() - 52) break;
                     addRenderableWidget(TidepoolButton.of(Component.translatable("primordia.ui.jobs.give"),
@@ -564,6 +588,53 @@ public class TotemScreen extends Screen {
                         ? Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + mark.get().name().toLowerCase(java.util.Locale.ROOT)))
                         : Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
             }
+        }
+    }
+
+    /** At most this many lines of what the picked job does, under its name on the Jobs tab. */
+    private static final int DOES_LINES = 2;
+
+    /** What a job does in a few words ({@code jobs.does.<job>} without its "Name: " lead), or "" if the lang file has none. */
+    static String does(String job) {
+        String key = "primordia.ui.jobs.does." + job;
+        if (!net.minecraft.client.resources.language.I18n.exists(key)) return "";
+        String s = Component.translatable(key).getString();
+        int colon = s.indexOf(": ");
+        return colon > 0 && colon < 24 ? s.substring(colon + 2) : s;
+    }
+
+    /** The picked job's description, wrapped to the panel; past {@link #DOES_LINES} the last line ends in "..." (the row's tooltip has it all). */
+    private java.util.List<String> doesLines(String job, int w) {
+        String s = does(job);
+        if (s.isEmpty()) return java.util.List.of();
+        java.util.List<String> lines = new java.util.ArrayList<>();
+        for (var t : font.getSplitter().splitLines(s, w, net.minecraft.network.chat.Style.EMPTY)) lines.add(t.getString().strip());
+        if (lines.size() <= DOES_LINES) return lines;
+        java.util.List<String> out = new java.util.ArrayList<>(lines.subList(0, DOES_LINES - 1));
+        out.add(Tidepool.fit(font, String.join(" ", lines.subList(DOES_LINES - 1, lines.size())), w));
+        return out;
+    }
+
+    /** Where the picked job's member cards start: under its name and what it does. */
+    private int panelTop(int y, dev.primordia.neoforge.network.TotemTabsPayload.Role sel, int pw) {
+        int n = doesLines(sel.role(), pw).size();
+        return y + 12 + (n == 0 ? 0 : n * 9 + 3);
+    }
+
+    /** Over a job's row: its name and all of what it does. */
+    private void jobTooltip(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
+        int x = f.x() + 12, y = jobsTop(f) + 32;
+        for (int i = jobScroll, last = lastJob(f); i < last; i++) {
+            int ry = y + (i - jobScroll) * JOB_ROW;
+            if (mx < x || mx >= x + LIST_W - 80 || my < ry || my >= ry + JOB_ROW - 2) continue;
+            var r = tabs.roles().get(i);
+            String d = does(r.role());
+            if (d.isEmpty()) return;
+            java.util.List<String> lines = new java.util.ArrayList<>(java.util.List.of(jobName(r.role())));
+            for (var t : font.getSplitter().splitLines(d, 200, net.minecraft.network.chat.Style.EMPTY)) lines.add(t.getString().strip());
+            if (!r.unlocked() && !r.hint().isEmpty()) lines.add(r.hint());
+            T.tooltip(g, font, lines, mx, my, width, height);
+            return;
         }
     }
 
@@ -633,11 +704,11 @@ public class TotemScreen extends Screen {
         for (int i = 0; i < 3; i++) {
             int gx = x + i * (gw + 8);
             boolean pulling = key[i].equals(n.pulling());
-            g.drawString(font, Tidepool.fit(font, labels[i], gw), gx, top, pulling ? Tidepool.SAND : T.text(), false);
+            g.drawString(font, Tidepool.fit(font, labels[i], gw), gx, top, pulling ? T.head() : T.text(), false);
             T.bar(g, gx, top + 10, gw, fill[i], pulling ? Tidepool.BAD : Tidepool.GOOD);
         }
         if (!n.pulling().isEmpty())
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), w), x, top + 20, Tidepool.SAND, false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), w), x, top + 20, T.head(), false);
         // Left: the job list.
         int y = top + 32;
         for (int i = jobScroll, last = lastJob(f); i < last; i++) {
@@ -667,7 +738,13 @@ public class TotemScreen extends Screen {
         int px = x + LIST_W + 6, pw = f.right() - 12 - px;
         if (sel != null) {
             T.heading(g, font, jobName(sel.role()), px, y, pw - 82);
-            int cy = y + 12;
+            // What the job does, under its name (playtest, Dec 2026: "it's unclear what the roles actually do").
+            int dy = y + 12;
+            for (var line : doesLines(sel.role(), pw)) {
+                g.drawString(font, line, px, dy, T.text(), false);
+                dy += 9;
+            }
+            int cy = panelTop(y, sel, pw);
             var in = workersIn(sel.role());
             for (var wk : in) {
                 if (cy > f.bottom() - 72) break;
@@ -676,7 +753,7 @@ public class TotemScreen extends Screen {
             }
             if (in.isEmpty()) g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.nobody"), pw), px, cy + 2, T.muted(), false);
             if (sel.unlocked()) {
-                cy = Math.max(cy, y + 12) + (in.isEmpty() ? 12 : 0);
+                cy = Math.max(cy, panelTop(y, sel, pw)) + (in.isEmpty() ? 12 : 0);
                 g.drawString(font, Tidepool.tr("jobs.best_of_rest"), px, cy + 2, T.muted(), false);
                 cy += 12;
                 for (var wk : bestOfRest(sel.role())) {
@@ -737,7 +814,7 @@ public class TotemScreen extends Screen {
             }
         }
         if (tab == 1 && selectedMember == null) {
-            int top = f.y() + 22 + TAB_H + 6, w = f.w() - 24, colW = (w - 6) / 2, i = 0;
+            int top = top(f), w = f.w() - 24, colW = (w - 6) / 2, i = 0;
             for (var m : shownMembers(f)) {
                 int cx = x + (i % 2) * (colW + 6), cy = top + (i / 2) * 24;
                 if (mx >= cx && mx < cx + colW && my >= cy && my < cy + 22) {
@@ -752,7 +829,7 @@ public class TotemScreen extends Screen {
     }
 
     private void membersWidgets(Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24, colW = (w - 6) / 2;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24, colW = (w - 6) / 2;
         var open = selectedMember == null ? null : member(selectedMember);
         if (open == null) {
             selectedMember = null;
@@ -789,7 +866,7 @@ public class TotemScreen extends Screen {
     }
 
     private void renderHuts(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
+        int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
         for (int i = 0; i < shownHuts().size(); i++) {
             var h = shownHuts().get(i);
             int cx = x + i * (cw + 6);
@@ -833,7 +910,7 @@ public class TotemScreen extends Screen {
      * beside the card (Sky: "show a preview of how the actual building will look like first"). It turns slowly.
      */
     private void hutPreview(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
+        int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
         if (my < top || my > top + 62) return;
         for (int i = 0; i < shownHuts().size(); i++) {
             int cx = x + i * (cw + 6);
@@ -856,7 +933,7 @@ public class TotemScreen extends Screen {
 
     /** Hovering a hut card's food and stores lines lists every material of the picked style: in stores / needed. */
     private void hutTooltip(GuiGraphics g, Tidepool.Rect f, int mx, int my) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
+        int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
         if (my < top + 62 || my > top + 100) return;
         for (int i = 0; i < shownHuts().size(); i++) {
             int cx = x + i * (cw + 6);
@@ -881,7 +958,7 @@ public class TotemScreen extends Screen {
     private static final int HOW_TO_H = 32;
 
     private void renderRivals(GuiGraphics g, Tidepool.Rect f) {
-        int top = f.y() + 22 + TAB_H + 6, x = f.x() + 12, w = f.w() - 24;
+        int top = top(f), x = f.x() + 12, w = f.w() - 24;
         if (tabs.rivals().isEmpty()) Tidepool.centred(g, font, Tidepool.tr("tribe.no_rivals"), f.cx(), top + 30, T.muted(), false);
         int y = top;
         for (var r : shownRivals()) {

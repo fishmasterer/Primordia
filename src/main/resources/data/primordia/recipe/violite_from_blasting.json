@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:blasting",
+ "category": "misc",
+ "group": "violite",
+ "cookingtime": 100,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:violite_seam"
+ },
+ "result": {
+  "id": "primordia:violite"
+ }
+}

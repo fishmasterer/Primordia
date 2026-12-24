@@ -14,17 +14,59 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** A Signal Post: use it to pick where to go, sneak-use to ring it and go there (research 13.2). */
+/**
+ * A Signal Post: use it to pick where to go, sneak-use to ring it and go there (research 13.2). It gives a redstone
+ * pulse when someone rings it and when someone arrives at it, so a door, lamp or bell can be wired to it.
+ */
 public class SignalPostBlock extends Block {
     public static final MapCodec<SignalPostBlock> CODEC = simpleCodec(SignalPostBlock::new);
+    public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
+    /** How long a pulse lasts, ticks. */
+    static final int PULSE = 30;
 
     public SignalPostBlock(Properties props) {
         super(props);
+        registerDefaultState(stateDefinition.any().setValue(POWERED, false));
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) {
+        b.add(POWERED);
+    }
+
+    @Override
+    protected boolean isSignalSource(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+        return state.getValue(POWERED) ? 15 : 0;
+    }
+
+    /** A pulse of {@link #PULSE} ticks from the post at {@code pos}, if one stands there. */
+    public static void pulse(ServerLevel level, BlockPos pos) {
+        BlockState s = level.getBlockState(pos);
+        if (!(s.getBlock() instanceof SignalPostBlock)) return;
+        if (!s.getValue(POWERED)) level.setBlock(pos, s.setValue(POWERED, true), Block.UPDATE_ALL);
+        level.scheduleTick(pos, s.getBlock(), PULSE);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (state.getValue(POWERED)) level.setBlock(pos, state.setValue(POWERED, false), Block.UPDATE_ALL);
     }
 
     @Override

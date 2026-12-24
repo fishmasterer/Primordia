@@ -267,6 +267,10 @@ public final class JobBoards {
             describe(p, pos);
             return;
         }
+        // A town with its Hall standing: the town's Jobs page, with the town's other tabs (Town Hall design).
+        Optional<dev.primordia.core.civ.Town> town = TownSavedData.get(p.server).get(b.town());
+        if (town.isPresent() && dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID()).filter(x -> x.id().equals(b.town())).isPresent()
+                && HallDoors.fromBoard(p, town.get(), pos)) return;
         OPENED.get().put(p.getUUID(), new Opened(pos.immutable(), totem, true));
         Tribes.openScreen(p, te);
     }

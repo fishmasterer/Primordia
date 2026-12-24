@@ -111,9 +111,9 @@ public final class Combat {
     /** Ticks a target must stay near the crosshair before a missile locks and goes. */
     public static final int LOCK_TICKS = 40;
 
-    /** As above on a ship that takes this many hundredths of the time to lock onto. */
-    public static int lockTicks(int lock) {
-        return LOCK_TICKS * Math.max(100, lock) / 100;
+    /** As above on a ship that takes this many hundredths of the time to lock onto, from one that takes {@code aim} hundredths to lock on. */
+    public static int lockTicks(int lock, int aim) {
+        return LOCK_TICKS * Math.max(100, lock) * Math.clamp(aim, 50, 100) / 10_000;
     }
 
     // ---- turrets ----------------------------------------------------------------------------------------------

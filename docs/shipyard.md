@@ -449,13 +449,22 @@ from part to part, and `ShipMesh.shaded` darkens corners and gaps as the game do
 | `iron_and_dome.py`, `parlour_lantern_works.py` | the hull shapes of those makers |
 | `from_pictures.py` | parts that no model shows, drawn from pictures and measured against the builder's own grid in them |
 | `the_rest.py` | the first gears, the equipment, and the great bows and noses |
-| `plates.py`, `hulls.py` | the words for every hull shape, cockpit and room |
+| `plates.py`, `hulls.py` | the words for every hull shape, cockpit and room, and which rooms each maker makes, with their cells (`KINDS`) |
 
 Eight parts are held back, because nothing shows what their counterparts look like (`WITHHELD` in `make.py`): their find,
 `withheld`, is never given, so no list shows them and no pad builds them, while a ship that has one keeps it.
 
+Twenty-five rows of `parts.csv` are not built at all (their phase isn't 1), for the same reason: four Coffer and three Pantry holds, the five great
+rooms, the three Lofts, the Dome frontier cabin, and all the equipment but the Baffles, the Hunch, the Grounding mesh, the Chaff pods, the Seed
+reactor and the Outrigger mounts.
+
+**Rooms**: the five makers each make the same sixteen, in the same sizes, and each does the work of the plain module it is copied from
+(`hulls.ROOMS`). An armoury holds nine slots, and a stair is an empty landing: a ladder leads up or down from any room that is
+joined to one over or under it. `insides.py` lays out what stands in a room only where there is a picture to go by; the
+others have their maker's walls and floor and the pieces every such room has.
+
 A part half a cell high still takes a whole one. A size or a joining side should not change once a part has been in a release. It
-has changed twice so far, the second time when every part got its true size: ships built before fly on, and at their next refit
+has changed three times so far, the second time when every part got its true size and the last when the makers' quarters became two cells long: ships built before fly on, and at their next refit
 whatever no longer joins has to be put right. Hull shapes add hull and mass and nothing else. One for a flank joins to its left;
 flipping it makes the other side's. A nozzle may stand up to 3 sixteenths out behind.
 
@@ -476,8 +485,8 @@ whole range, plain 480) and `spool` (how long it charges), and a shield's `refil
 the crew stations are, in order, the gunner's seat, the operator's and the engine station's, and the first `stations - 1`
 of them work (`ShipStats.works`). A seat past that still carries someone, but its belt and the engine station's power do nothing.
 A vault or a Baffle has `found` (how often Corsairs find the ship on a planet), a Grounding mesh `em` (how long what an EM weapon
-stunned stays out) and its own `refill`, which adds to any shield's, and Chaff pods have `lock` (how long a Seeker takes to lock onto the ship).
-Of each of those three only the best part aboard counts. All but `throw` are in hundredths of the
+stunned stays out) and its own `refill`, which adds to any shield's, and Chaff pods have `lock` (how long a Seeker takes to lock onto the ship), and a Hunch has `aim` (how long the ship's own Seekers take to lock on).
+Of each of those only the best part aboard counts. All but `throw` are in hundredths of the
 plain part's, and one left out is plain. `unlock` is a find, such as `ring2`, `corsair` or `rank4`, or several that are all
 needed: `corsair+rank9`. Any module of kind `shield` puts the Ward shield on the belt. `boxes` are sixteenths of the cell, then a `ShipMesh.Mat`, then `gear`, `ramp` or `gun` for one that moves (`gun`: a barrel, which turns after the pilot's eye and jumps back as it fires). A file that is wrong is
 skipped with the reason in the log. A ship with a module nobody has any more keeps it: the flight check names it.

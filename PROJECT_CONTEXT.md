@@ -52,6 +52,8 @@ DNA as the only currency, lineage marks carried from each stage into the next, l
 The journal's Catalogue tab (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
+Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.
+
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
 Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
@@ -227,6 +229,14 @@ Sample a player gets before they hatch, which unlocks a part later (`Samples`). 
 keeps old saves loading. Ship and wreck parts from Space (`SpaceParts`) are a different thing and stay.
 
 ## Multiplayer model
+Teams and settlements (Sky's decision, 24 Dec 2026, audit https://claude.ai/artifact/Js8ZFbAQE5YevXP1ZSoN6b, option C): a team
+is the co-op party (revive, Nests, pack defence, ship crew) and no longer owns the settlement. Any teammate may found their
+own tribe and town; one who leads none lives in the oldest town a teammate leads (`RivalCities.townOf`, `members`). Towns
+and tribes whose leaders share a team stand allied for as long as they do (`neoforge/civ/TeamTowns`; `Relations.get` shows
+it over the ledger, nothing is saved), can't name each other rival or go to war, and players whose towns are at war can't
+team up. Ask `RivalCities.members` for who lives in a town, never the roster, and `Teams.membersWith(server, player)` for a
+team's players, which also works on a server that follows scoreboard teams.
+
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and
 synced only to that player. Part definitions are synced to all clients on login and /reload. Saves are checked
 for ownership, distance (16 blocks), unlocks, complexity cap, size and DNA. Sends skip clients without the mod.

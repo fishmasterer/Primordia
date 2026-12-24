@@ -67,7 +67,48 @@ public final class MobParts {
             Map.entry("minecraft:ghast", List.of(p("mouth_spitter"), p("eyes_basic"))),
             Map.entry("minecraft:ravager", List.of(p("horn_single"), p("head_jowls"), p("leg_armored"))),
             Map.entry("minecraft:sniffer", List.of(p("snout_barb"), p("torso_ruff"), p("arm_claw"))),
-            Map.entry("minecraft:warden", List.of(p("ear_plates"), p("torso_ruff"), p("head_dome"))));
+            Map.entry("minecraft:warden", List.of(p("ear_plates"), p("torso_ruff"), p("head_dome"))),
+            // Newer and other-dimension mobs (second vanilla audit, finding 2).
+            Map.entry("minecraft:breeze", List.of(p("fin_jet"), p("hollow_bones"))),
+            Map.entry("minecraft:shulker", List.of(p("torso_shell"), p("body_shell"))),
+            Map.entry("minecraft:piglin", List.of(p("snout_barb"), p("brow_ridges"))),
+            Map.entry("minecraft:piglin_brute", List.of(p("mouth_tusks"), p("snout_barb"), p("brow_ridges"))),
+            Map.entry("minecraft:zombified_piglin", List.of(p("snout_barb"), p("head_jowls"))),
+            Map.entry("minecraft:zoglin", List.of(p("mouth_tusks"), p("torso_hump"))),
+            Map.entry("minecraft:wither_skeleton", List.of(p("hollow_bones"), p("spikes_back"))),
+            Map.entry("minecraft:bogged", List.of(p("hollow_bones"))),
+            Map.entry("minecraft:drowned", List.of(p("fin_side"), p("arm_grasper"))),
+            Map.entry("minecraft:husk", List.of(p("arm_grasper"), p("head_jowls"))),
+            Map.entry("minecraft:witch", List.of(p("brow_ridges"))),
+            Map.entry("minecraft:pillager", List.of(p("brow_ridges"), p("arm_grasper"))),
+            Map.entry("minecraft:vindicator", List.of(p("brow_ridges"), p("head_jowls"))),
+            Map.entry("minecraft:evoker", List.of(p("brow_ridges"), p("head_dome"))),
+            Map.entry("minecraft:vex", List.of(p("wing_membrane"), p("wing_feather"))),
+            Map.entry("minecraft:iron_golem", List.of(p("brow_ridges"), p("arm_grasper"))),
+            Map.entry("minecraft:snow_golem", List.of(p("head_dome"))),
+            Map.entry("minecraft:tadpole", List.of(p("fin_tail"))),
+            Map.entry("minecraft:mule", List.of(p("torso_hump"), p("leg_fast"))),
+            Map.entry("minecraft:skeleton_horse", List.of(p("hollow_bones"), p("leg_fast"))),
+            Map.entry("minecraft:zombie_horse", List.of(p("leg_fast"))),
+            Map.entry("minecraft:trader_llama", List.of(p("mouth_spitter"), p("body_fur"))),
+            Map.entry("minecraft:ender_dragon", List.of(p("wing_membrane"), p("horn_single"), p("tail_blade"), p("spikes_back"))),
+            Map.entry("minecraft:wither", List.of(p("hollow_bones"), p("spikes_back"), p("head_dome"))));
+
+    /**
+     * The two vanilla bosses: the first one a player brings down always leaves a sample of a part they lack, once per
+     * boss per player (balance guard: one sure sample, never more).
+     */
+    public static final java.util.Set<String> BOSSES = java.util.Set.of("minecraft:ender_dragon", "minecraft:wither");
+
+    /** The journal tally that remembers a boss already gave its sure sample. */
+    public static String bossTally(String entityId) {
+        return "boss_sample:" + entityId.substring(entityId.indexOf(':') + 1);
+    }
+
+    /** The chance a kill leaves a sample: sure for a boss not yet taken from, else {@link #SAMPLE_CHANCE}. */
+    public static double chance(String entityId, boolean bossTaken) {
+        return BOSSES.contains(entityId) && !bossTaken ? 1.0 : SAMPLE_CHANCE;
+    }
 
     /** The parts this mob is known for (empty for mobs with none). */
     public static List<String> of(String entityId) {
@@ -81,7 +122,12 @@ public final class MobParts {
 
     /** The part to drop, or null: on a roll under {@link #SAMPLE_CHANCE}, the first of {@code missing} by {@code pick}. */
     public static String pick(List<String> missing, double roll, int pick) {
-        if (missing.isEmpty() || roll >= SAMPLE_CHANCE) return null;
+        return pick(missing, roll, pick, SAMPLE_CHANCE);
+    }
+
+    /** As {@link #pick(List, double, int)} with its own chance (see {@link #chance}). */
+    public static String pick(List<String> missing, double roll, int pick, double chance) {
+        if (missing.isEmpty() || roll >= chance) return null;
         return missing.get(Math.floorMod(pick, missing.size()));
     }
 }

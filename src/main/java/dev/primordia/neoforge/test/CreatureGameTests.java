@@ -490,6 +490,27 @@ public final class CreatureGameTests {
         });
     }
 
+    /**
+     * Playtest, Dec 2026: creatures based at the camp kept teleporting to their old owner, even on a job or under
+     * Defend. A companion that joins a tribe keeps its owner, and the pet follow used to run whenever its tribe goals
+     * paused. A member never follows or teleports to its owner by itself; a pet still does.
+     */
+    @GameTest(template = "floor", batch = "companions")
+    public static void tribeMembersDontTeleportToTheirOldOwner(GameTestHelper helper) {
+        ServerPlayer owner = playerNear(helper);
+        CreatureEntity c = starterFor(helper, owner);
+        owner.moveTo(owner.getX() + 20, owner.getY(), owner.getZ());
+        helper.assertTrue(c.followsOwner() && c.shouldTryTeleportToOwner(), "A pet 20 blocks from its owner should catch up");
+        c.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(UUID.randomUUID()));
+        helper.assertTrue(owner.getUUID().equals(c.getOwnerUUID()), "Joining keeps the old owner, as Ownership.assign does");
+        helper.assertFalse(c.followsOwner() || c.shouldTryTeleportToOwner(), "A tribe's member should stay at its camp");
+        net.minecraft.world.phys.Vec3 at = c.position();
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(c.position().distanceTo(at) < 4, "The member moved " + c.position().distanceTo(at) + " blocks towards its old owner");
+            helper.succeed();
+        });
+    }
+
     /** A companion caught inside a block steps out to open ground instead of suffocating. */
     @GameTest(template = "floor")
     public static void companionStepsOutOfAWall(GameTestHelper helper) {

@@ -1,5 +1,6 @@
 {
   "variants": {
-    "": { "model": "primordia:block/alarm_drum" }
+    "powered=false": { "model": "primordia:block/alarm_drum" },
+    "powered=true": { "model": "primordia:block/alarm_drum" }
   }
 }

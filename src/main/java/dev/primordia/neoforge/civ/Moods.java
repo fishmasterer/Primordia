@@ -153,7 +153,8 @@ public final class Moods {
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings)),
                 tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population(), TribeRules.UPKEEP_PER_MEMBER)).orElse(0.0),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
-                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()));
+                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
+                dev.primordia.neoforge.vanilla.TownTies.golems(server, t));
     }
 
     private static TownMood.Needs needs(MinecraftServer server, Town t) {

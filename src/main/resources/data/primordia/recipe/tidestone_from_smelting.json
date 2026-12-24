@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:smelting",
+ "category": "misc",
+ "group": "tidestone",
+ "cookingtime": 200,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:tidestone_seam"
+ },
+ "result": {
+  "id": "primordia:tidestone"
+ }
+}

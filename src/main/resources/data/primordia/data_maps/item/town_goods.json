@@ -12,6 +12,14 @@
     "minecraft:iron_ingot": { "good": "materials", "amount": 8 },
     "minecraft:emerald": { "good": "money", "amount": 50 },
     "minecraft:gold_ingot": { "good": "money", "amount": 25 },
-    "minecraft:diamond": { "good": "money", "amount": 100 }
+    "minecraft:diamond": { "good": "money", "amount": 100 },
+    "minecraft:quartz": { "good": "materials", "amount": 2 },
+    "minecraft:blackstone": { "good": "materials", "amount": 1 },
+    "minecraft:end_stone": { "good": "materials", "amount": 1 },
+    "minecraft:purpur_block": { "good": "materials", "amount": 2 },
+    "minecraft:blaze_rod": { "good": "money", "amount": 15 },
+    "minecraft:ghast_tear": { "good": "money", "amount": 30 },
+    "minecraft:shulker_shell": { "good": "money", "amount": 40 },
+    "minecraft:netherite_scrap": { "good": "money", "amount": 150 }
   }
 }

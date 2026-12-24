@@ -151,6 +151,19 @@ public final class Teams {
         return roster(server).allied(a, b);
     }
 
+    /**
+     * The player and their teammates, in both modes: the roster's list in join order, or on a server that follows the
+     * scoreboard every player seen here who is on their scoreboard team (the same check as {@link #allied}).
+     */
+    public static List<UUID> membersWith(MinecraftServer server, UUID player) {
+        if (!scoreboardMode()) return roster(server).membersWith(player);
+        java.util.LinkedHashSet<UUID> out = new java.util.LinkedHashSet<>();
+        out.add(player);
+        for (ServerPlayer o : server.getPlayerList().getPlayers()) if (allied(server, player, o.getUUID())) out.add(o.getUUID());
+        for (UUID id : data(server).names.keySet()) if (allied(server, player, id)) out.add(id);
+        return List.copyOf(out);
+    }
+
     /** Online teammates of this player, not counting them. */
     public static List<ServerPlayer> onlineTeammates(ServerPlayer p) {
         return p.server.getPlayerList().getPlayers().stream().filter(o -> o != p && allied(p.server, p.getUUID(), o.getUUID())).toList();
@@ -187,6 +200,13 @@ public final class Teams {
         remember(to);
         var d = data(from.server);
         boolean fromHadTeam = d.roster.teamOf(from.getUUID()).isPresent();
+        // Teammates' towns are allied, so towns at war can't end up on one team: peace comes first.
+        var war = d.roster.allied(from.getUUID(), to.getUUID()) ? java.util.Optional.<String>empty()
+                : dev.primordia.neoforge.civ.TeamTowns.warBetween(from.server, d.roster.membersWith(from.getUUID()), d.roster.membersWith(to.getUUID()));
+        if (war.isPresent()) {
+            Notify.bar(from, Notify.Tone.NOTE, "team.teams.towns_at_war", war.get());
+            return TeamRoster.Result.AT_WAR;
+        }
         var result = d.roster.invite(from.getUUID(), to.getUUID(), dev.primordia.neoforge.clock.WorldClock.now(from.server), maxSize());
         String fromName = from.getName().getString(), toName = to.getName().getString();
         switch (result) {
@@ -208,12 +228,13 @@ public final class Teams {
                 dev.primordia.neoforge.stage.Transitions.award(to, "discover/kinship");
                 Notify.chat(from, Notify.Tone.NEWS, "team.teams.are_now_team", toName);
                 Notify.chat(to, Notify.Tone.NEWS, "team.teams.are_now_team", fromName);
+                dev.primordia.neoforge.civ.TeamTowns.joined(from.server, (fromHadTeam ? to : from).getUUID());
                 broadcast(from.server, from.getUUID());
             }
             case ALREADY_TEAMMATES -> from.displayClientMessage(Notify.text("team.teams.already_on_team", toName), true);
             case BOTH_IN_TEAMS -> from.displayClientMessage(Notify.text("team.teams.re_both_on_other"), true);
             case TEAM_FULL -> from.displayClientMessage(Notify.text("team.teams.that_team_full_players", maxSize()), true);
-            case SELF -> { }
+            case SELF, AT_WAR -> { }
         }
         return result;
     }
@@ -295,6 +316,7 @@ public final class Teams {
             // A team that's gone takes its relations and loyalty bars with it.
             if (!d.roster.teams().containsKey(team)) Relations.forget(server, dev.primordia.core.faction.Side.team(team));
         }
+        dev.primordia.neoforge.civ.TeamTowns.parted(server, who, rest);
         if (rest.isEmpty()) return;
         d.setDirty();
         String name = d.names.getOrDefault(who, "?");
@@ -377,7 +399,7 @@ public final class Teams {
 
     /** Refreshes the team screen of every online member of this player's team. */
     public static void broadcast(MinecraftServer server, UUID player) {
-        for (UUID id : roster(server).membersWith(player)) {
+        for (UUID id : membersWith(server, player)) {
             ServerPlayer o = server.getPlayerList().getPlayer(id);
             if (o != null) sendInfo(o);
         }

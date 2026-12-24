@@ -83,7 +83,15 @@ public final class DnaRewards {
      * @param candidates parts this fossil's biome can hold that the player hasn't unlocked
      */
     public static FossilFind fossil(List<String> candidates, RandomGenerator random) {
-        if (!candidates.isEmpty() && random.nextDouble() < FOSSIL_PART_CHANCE) {
+        return fossil(candidates, random, FOSSIL_PART_CHANCE);
+    }
+
+    /** A Fossil uncovered with a brush (second vanilla audit, finding 5): slower, and a better chance of a part. */
+    public static final double BRUSHED_FOSSIL_PART_CHANCE = 0.5;
+
+    /** As {@link #fossil(List, RandomGenerator)} with its own chance of a part. */
+    public static FossilFind fossil(List<String> candidates, RandomGenerator random, double partChance) {
+        if (!candidates.isEmpty() && random.nextDouble() < partChance) {
             return new FossilFind(Optional.of(candidates.get(random.nextInt(candidates.size()))), 0);
         }
         return new FossilFind(Optional.empty(), FOSSIL_MIN + random.nextInt(FOSSIL_MAX - FOSSIL_MIN + 1));

@@ -320,23 +320,23 @@ Star drives,Thimble,Thimble drive 9,1,C,8,ring=3;throw=645;spool=96;hull=13;mass
 Star drives,Thimble,Thimble drive 10,1,C,10,ring=3;throw=680;spool=92;hull=15;mass=55;power=4;needs=ring3
 Energy cells,Gourd,Gourd cell 1,1,A,1,energy=1;mass=13;hull=2;power=0
 Energy cells,Gourd,Gourd cell 2,1,A,3,energy=2;mass=24;hull=3;power=0
-Energy cells,Gourd,Gourd cell 3,4,A,4,energy=3;mass=34;hull=3;power=0
+Energy cells,Gourd,Gourd cell 3,1,A,4,energy=3;mass=36;hull=3;power=0
 Energy cells,Gourd,Gourd cell 4,1,A,6,energy=4;mass=42;hull=4;power=0
-Energy cells,Cistern,Cistern cell 1,4,A,1,energy=3;mass=41;hull=5;power=0
-Energy cells,Cistern,Cistern cell 2,4,A,2,energy=4;mass=51;hull=6;power=0
+Energy cells,Cistern,Cistern cell 1,1,A,1,energy=3;mass=41;hull=5;power=0
+Energy cells,Cistern,Cistern cell 2,1,A,2,energy=4;mass=51;hull=6;power=0
 Energy cells,Cistern,Cistern cell 3,1,A,4,energy=4;mass=49;hull=8;power=0
-Energy cells,Cistern,Cistern cell 4,4,A,5,energy=5;mass=58;hull=9;power=0
+Energy cells,Cistern,Cistern cell 4,1,A,5,energy=5;mass=58;hull=9;power=0
 Energy cells,Cistern,Cistern cell 5,1,A,6,energy=6;mass=66;hull=10;power=0
-Energy cells,Flask,Flask cell 1,4,A,1,energy=1;mass=10;hull=1;power=1
-Energy cells,Flask,Flask cell 2,4,A,3,energy=2;mass=18;hull=1;power=1
+Energy cells,Flask,Flask cell 1,1,A,1,energy=1;mass=4;hull=1;power=1
+Energy cells,Flask,Flask cell 2,1,A,3,energy=2;mass=18;hull=1;power=1
 Energy cells,Flask,Flask cell 3,1,A,4,energy=2;mass=17;hull=2;power=1
 Energy cells,Flask,Flask cell 4,1,A,6,energy=3;mass=24;hull=2;power=1
 Energy cells,Waterskin,Waterskin cell 1,1,A,1,energy=1;mass=12;hull=1;power=0
-Energy cells,Waterskin,Waterskin cell 2,4,A,2,energy=2;mass=24;hull=1;power=0
+Energy cells,Waterskin,Waterskin cell 2,1,A,2,energy=2;mass=24;hull=1;power=0
 Energy cells,Waterskin,Waterskin cell 3,1,A,4,energy=3;mass=34;hull=2;power=0
-Energy cells,Waterskin,Waterskin cell 4,4,A,5,energy=4;mass=43;hull=2;power=0
+Energy cells,Waterskin,Waterskin cell 4,1,A,5,energy=4;mass=43;hull=2;power=0
 Energy cells,Waterskin,Waterskin cell 5,1,A,6,energy=5;mass=50;hull=2;power=0
-Energy cells,Great gourd,Great gourd cell 1,4,A,1,energy=2;mass=24;hull=4;power=1
+Energy cells,Great gourd,Great gourd cell 1,1,A,1,energy=2;mass=24;hull=4;power=1
 Energy cells,Great gourd,Great gourd cell 2,1,A,4,energy=3;mass=32;hull=6;power=1
 Energy cells,Great gourd,Great gourd cell 3,1,A,6,energy=4;mass=39;hull=8;power=1
 Ward shields,Palisade,Palisade ward shield 1,1,A,1,shield=44;refill=106;hull=0;mass=4;power=2;needs=corsair
@@ -367,29 +367,29 @@ Ward shields,Palisade,Palisade ward shield 9,1,B,6,shield=55;refill=110;hull=0;m
 Ward shields,Palisade,Palisade ward shield 10,1,B,8,shield=58;refill=106;hull=0;mass=26;power=3;needs=corsair
 Ward shields,Palisade,Palisade ward shield 11,1,B,9,shield=60;refill=108;hull=0;mass=30;power=3;needs=corsair
 Ward shields,Greenshell,Greenshell ward shield 2,1,B,4,shield=50;refill=100;hull=10;mass=18;power=3;needs=corsair
-Ward shields,Greenshell,Greenshell ward shield 3,3,B,9,shield=60;refill=108;hull=10;mass=39;power=3;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 6,3,B,4,shield=53;refill=80;hull=0;mass=17;power=3;needs=corsair
+Ward shields,Greenshell,Greenshell ward shield 3,1,B,9,shield=60;refill=108;hull=10;mass=39;power=3;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 6,1,B,4,shield=56;refill=80;hull=0;mass=17;power=3;needs=corsair
 Ward shields,Tortoise,Tortoise ward shield 7,1,B,6,shield=58;refill=83;hull=0;mass=26;power=3;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 8,3,B,9,shield=63;refill=86;hull=0;mass=36;power=3;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 8,1,B,9,shield=63;refill=86;hull=0;mass=36;power=3;needs=corsair
 Ward shields,Vigil,Vigil ward shield 1,1,B,4,shield=58;refill=104;hull=0;mass=33;power=4;needs=corsair
-Ward shields,Glance,Glance ward shield 7,3,B,4,shield=46;refill=125;hull=0;mass=12;power=3;needs=corsair
-Ward shields,Glance,Glance ward shield 8,3,B,6,shield=49;refill=128;hull=0;mass=16;power=3;needs=corsair
+Ward shields,Glance,Glance ward shield 7,1,B,4,shield=49;refill=127;hull=0;mass=12;power=3;needs=corsair
+Ward shields,Glance,Glance ward shield 8,1,B,6,shield=52;refill=131;hull=0;mass=16;power=3;needs=corsair
 Ward shields,Glance,Glance ward shield 9,1,B,7,shield=53;refill=132;hull=0;mass=21;power=3;needs=corsair
-Ward shields,Glance,Glance ward shield 10,3,B,9,shield=56;refill=135;hull=0;mass=26;power=3;needs=corsair
-Ward shields,Palisade,Palisade ward shield 12,3,C,7,shield=54;refill=100;hull=0;mass=28;power=4;needs=corsair
-Ward shields,Palisade,Palisade ward shield 13,3,C,8,shield=57;refill=103;hull=0;mass=35;power=4;needs=corsair
-Ward shields,Palisade,Palisade ward shield 14,3,C,9,shield=59;refill=105;hull=0;mass=43;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 10,1,B,9,shield=56;refill=135;hull=0;mass=26;power=3;needs=corsair
+Ward shields,Palisade,Palisade ward shield 12,1,C,7,shield=59;refill=101;hull=0;mass=30;power=4;needs=corsair
+Ward shields,Palisade,Palisade ward shield 13,1,C,8,shield=60;refill=104;hull=0;mass=35;power=4;needs=corsair
+Ward shields,Palisade,Palisade ward shield 14,1,C,9,shield=61;refill=106;hull=0;mass=43;power=4;needs=corsair
 Ward shields,Palisade,Palisade ward shield 15,1,C,10,shield=62;refill=108;hull=0;mass=50;power=4;needs=corsair
-Ward shields,Glance,Glance ward shield 11,3,C,7,shield=50;refill=125;hull=0;mass=24;power=4;needs=corsair
-Ward shields,Glance,Glance ward shield 12,3,C,8,shield=53;refill=128;hull=0;mass=30;power=4;needs=corsair
-Ward shields,Glance,Glance ward shield 13,3,C,9,shield=55;refill=132;hull=0;mass=36;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 11,1,C,7,shield=54;refill=128;hull=0;mass=24;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 12,1,C,8,shield=55;refill=131;hull=0;mass=30;power=4;needs=corsair
+Ward shields,Glance,Glance ward shield 13,1,C,9,shield=57;refill=134;hull=0;mass=36;power=4;needs=corsair
 Ward shields,Glance,Glance ward shield 14,1,C,10,shield=58;refill=135;hull=0;mass=42;power=4;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 9,3,C,7,shield=57;refill=80;hull=0;mass=34;power=4;needs=corsair
-Ward shields,Tortoise,Tortoise ward shield 10,3,C,8,shield=61;refill=83;hull=0;mass=47;power=4;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 9,1,C,7,shield=60;refill=80;hull=0;mass=34;power=4;needs=corsair
+Ward shields,Tortoise,Tortoise ward shield 10,1,C,8,shield=61;refill=83;hull=0;mass=47;power=4;needs=corsair
 Ward shields,Tortoise,Tortoise ward shield 11,1,C,10,shield=65;refill=86;hull=0;mass=60;power=4;needs=corsair
 Ward shields,Moonshell,Moonshell ward shield 5,1,C,7,shield=56;refill=100;hull=0;mass=28;power=5;needs=corsair
-Ward shields,Moonshell,Moonshell ward shield 6,3,C,8,shield=60;refill=104;hull=0;mass=39;power=5;needs=corsair
-Ward shields,Moonshell,Moonshell ward shield 7,3,C,10,shield=64;refill=108;hull=0;mass=50;power=5;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 6,1,C,8,shield=62;refill=104;hull=0;mass=39;power=5;needs=corsair
+Ward shields,Moonshell,Moonshell ward shield 7,1,C,10,shield=64;refill=108;hull=0;mass=50;power=5;needs=corsair
 Cockpits,Finch,Finch cockpit 1,1,A,1,seats=2;hull=8;belt=2;mass=17;cargo=0
 Cockpits,Finch,Finch cockpit 2,1,A,2,seats=2;hull=9;belt=2;mass=20;cargo=0
 Cockpits,Finch,Finch cockpit 3,1,A,4,seats=2;hull=10;belt=2;mass=22;cargo=0
@@ -438,33 +438,33 @@ Cockpits,Mantis,Mantis command bridge 1,1,C,7,seats=5;hull=32;belt=2;mass=66;car
 Cockpits,Heron,Heron bridge 1,1,C,7,seats=4;hull=26;belt=2;mass=56;cargo=0
 Cockpits,Heron,Heron bridge 2,1,C,10,seats=5;hull=42;belt=2;mass=90;cargo=0
 Holds,Pannier,Pannier hold 1,1,A,1,cargo=9;mass=16;hull=8;power=0
-Holds,Pannier,Pannier hold 2,4,A,3,cargo=18;mass=27;hull=8;power=0
-Holds,Pannier,Pannier hold 3,4,A,4,cargo=27;mass=38;hull=8;power=0
-Holds,Pannier,Pannier hold 4,4,A,6,cargo=36;mass=50;hull=8;power=0
-Holds,Barrow,Barrow hold 1,4,A,1,cargo=9;mass=13;hull=2;power=0
+Holds,Pannier,Pannier hold 2,1,A,3,cargo=18;mass=27;hull=8;power=0
+Holds,Pannier,Pannier hold 3,1,A,4,cargo=27;mass=38;hull=8;power=0
+Holds,Pannier,Pannier hold 4,1,A,6,cargo=36;mass=50;hull=8;power=0
+Holds,Barrow,Barrow hold 1,1,A,1,cargo=9;mass=11;hull=2;power=0
 Holds,Barrow,Barrow hold 2,1,A,3,cargo=18;mass=24;hull=2;power=0
-Holds,Barrow,Barrow hold 3,4,A,4,cargo=27;mass=34;hull=2;power=0
-Holds,Barrow,Barrow hold 4,4,A,6,cargo=36;mass=45;hull=2;power=0
-Holds,Creel,Creel hold 1,4,A,1,cargo=9;mass=14;hull=5;power=0
-Holds,Creel,Creel hold 2,4,A,3,cargo=18;mass=25;hull=5;power=0
+Holds,Barrow,Barrow hold 3,1,A,4,cargo=27;mass=34;hull=2;power=0
+Holds,Barrow,Barrow hold 4,1,A,6,cargo=36;mass=45;hull=2;power=0
+Holds,Creel,Creel hold 1,1,A,1,cargo=9;mass=14;hull=5;power=0
+Holds,Creel,Creel hold 2,1,A,3,cargo=18;mass=25;hull=5;power=0
 Holds,Creel,Creel hold 3,1,A,4,cargo=27;mass=36;hull=5;power=0
-Holds,Creel,Creel hold 4,4,A,6,cargo=36;mass=48;hull=5;power=0
-Holds,Coffer,Coffer hold 1,4,A,1,cargo=9;mass=12;hull=4;power=1
+Holds,Creel,Creel hold 4,1,A,6,cargo=36;mass=45;hull=5;power=0
+Holds,Coffer,Coffer hold 1,1,A,1,cargo=9;mass=10;hull=4;power=1
 Holds,Coffer,Coffer hold 2,4,A,4,cargo=18;mass=22;hull=4;power=1
 Holds,Coffer,Coffer hold 3,4,A,6,cargo=27;mass=32;hull=4;power=1
-Holds,Granary,Granary hold 1,4,B,4,cargo=27;mass=33;hull=8;power=0
-Holds,Granary,Granary hold 2,4,B,6,cargo=36;mass=44;hull=8;power=0
-Holds,Granary,Granary hold 3,4,B,7,cargo=45;mass=56;hull=8;power=0
+Holds,Granary,Granary hold 1,1,B,4,cargo=27;mass=33;hull=8;power=0
+Holds,Granary,Granary hold 2,1,B,6,cargo=36;mass=44;hull=8;power=0
+Holds,Granary,Granary hold 3,1,B,7,cargo=45;mass=56;hull=8;power=0
 Holds,Granary,Granary hold 4,1,B,9,cargo=54;mass=70;hull=8;power=0
-Holds,Coffer,Coffer hold 4,4,B,4,cargo=27;mass=31;hull=4;power=1
+Holds,Coffer,Coffer hold 4,1,B,4,cargo=27;mass=31;hull=4;power=1
 Holds,Coffer,Coffer hold 5,1,B,6,cargo=36;mass=41;hull=4;power=1
 Holds,Coffer,Coffer hold 6,4,B,7,cargo=45;mass=52;hull=4;power=1
 Holds,Coffer,Coffer hold 7,4,B,9,cargo=54;mass=65;hull=4;power=1
 Holds,Pantry,Pantry hold 1,4,A,1,cargo=9;mass=15;hull=6;power=0
-Holds,Pantry,Pantry hold 2,4,A,2,cargo=9;mass=14;hull=6;power=0
-Holds,Pantry,Pantry hold 3,4,A,4,cargo=18;mass=24;hull=6;power=0
+Holds,Pantry,Pantry hold 2,1,A,2,cargo=9;mass=14;hull=6;power=0
+Holds,Pantry,Pantry hold 3,1,A,4,cargo=18;mass=24;hull=6;power=0
 Holds,Pantry,Pantry hold 4,1,A,5,cargo=27;mass=35;hull=6;power=0
-Holds,Pantry,Pantry hold 5,4,A,6,cargo=36;mass=46;hull=6;power=0
+Holds,Pantry,Pantry hold 5,1,A,6,cargo=36;mass=46;hull=6;power=0
 Holds,Pantry,Pantry hold 6,4,B,4,cargo=36;mass=42;hull=6;power=0
 Holds,Pantry,Pantry hold 7,4,B,9,cargo=54;mass=63;hull=6;power=0
 Holds,Pannier,Pannier vault 1,1,A,1,cargo=9;mass=24;hull=6;power=0;found=90
@@ -500,10 +500,10 @@ Landing gear,Sandpiper,Sandpiper gear 4,1,B,6,carry=420;mass=33;hull=6
 Landing gear,Pin,Pin gear 1,1,A,1,carry=140;mass=8;hull=1
 Landing gear,Pin,Pin gear 2,1,B,4,carry=280;mass=20;hull=3
 Landing gear,Pin,Pin gear 3,1,C,7,carry=460;mass=35;hull=5
-Equipment,Equipment,Baffle 1,4,A,2,found=85;mass=5;hull=3
+Equipment,Equipment,Baffle 1,1,A,2,found=85;mass=5;hull=3
 Equipment,Equipment,Baffle 2,1,A,4,found=70;mass=6;hull=4
-Equipment,Equipment,Baffle 3,4,A,7,found=50;mass=7;hull=5
-Equipment,Equipment,Hunch,4,A,6,lock=-25% lock time;mass=4
+Equipment,Equipment,Baffle 3,1,A,7,found=50;mass=7;hull=5
+Equipment,Equipment,Hunch,1,A,6,aim=75;hull=3;mass=4
 Equipment,Equipment,Grounding mesh,1,A,6,em=50;refill=110;mass=8;power=1
 Equipment,Equipment,Quiet bell,4,A,8,"use=drops raised AI shields within 24 blocks by a quarter, every 90 s;mass=16;power=2"
 Equipment,Equipment,Chaff pods,1,A,5,lock=150;mass=8
@@ -517,91 +517,91 @@ Equipment,Equipment,Wide ear,4,A,5,scan=+20% scanner range;mass=7
 Equipment,Equipment,Small ear,4,A,2,scan=+10% scanner range;mass=4
 Equipment,Equipment,Star ear,4,A,7,"scan=+20% scanner range, +10% survey DNA;mass=10"
 Equipment,Equipment,Outrigger mount 1,1,A,1,belt=1;mass=5;hull=2
-Equipment,Equipment,Outrigger mount 2,4,A,3,belt=1;mass=7;hull=5
-Rooms,Iron,Iron berth,5,A,2,"does=quarters;mass=as plain +/-3;look=armoured, dark"
+Equipment,Equipment,Outrigger mount 2,1,A,3,belt=1;mass=7;hull=5
+Rooms,Iron,Iron berth,1,A,2,"does=quarters;mass=as plain +/-3;look=armoured, dark"
 Rooms,Iron,Iron quarters,1,A,2,"does=quarters;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron bunk room,5,A,2,"does=bunk room;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron galley,5,A,2,"does=galley;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron workshop,5,A,2,"does=workshop;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron lab,5,A,2,"does=lab (R2);mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron sick bay,5,A,2,"does=sick bay (R2);mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron engine room,5,A,2,"does=engine room (R2);mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron chart room,5,A,2,"does=chart room (R2);mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron helm room,5,A,2,"does=engine station;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron gunnery room,5,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron armoury,5,A,2,"does=armoury (F2);mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron pen,5,A,2,"does=specimen pen;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron store,5,A,2,"does=hold you walk in;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron cargo hall,5,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=armoured, dark"
-Rooms,Iron,Iron stair,5,A,2,"does=ladder well;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron bunk room,1,A,2,"does=bunk room;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron galley,1,A,2,"does=galley;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron workshop,1,A,2,"does=workshop;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron lab,1,A,2,"does=lab (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron sick bay,1,A,2,"does=sick bay (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron engine room,1,A,2,"does=engine room (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron chart room,1,A,2,"does=chart room (R2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron helm room,1,A,2,"does=engine station;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron gunnery room,1,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron armoury,1,A,2,"does=armoury (F2);mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron pen,1,A,2,"does=specimen pen;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron store,1,A,2,"does=hold you walk in;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron cargo hall,1,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=armoured, dark"
+Rooms,Iron,Iron stair,1,A,2,"does=ladder well;mass=as plain +/-3;look=armoured, dark"
 Rooms,Iron,Iron great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=armoured, dark"
-Rooms,Works,Works berth,5,A,2,does=quarters;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works quarters,5,A,2,does=quarters;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works bunk room,5,A,2,does=bunk room;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works berth,1,A,2,does=quarters;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works quarters,1,A,2,does=quarters;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works bunk room,1,A,2,does=bunk room;mass=as plain +/-3;look=pipes and rails
 Rooms,Works,Works galley,1,A,2,does=galley;mass=as plain +/-3;look=pipes and rails
 Rooms,Works,Works workshop,1,A,2,does=workshop;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works lab,5,A,2,does=lab (R2);mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works sick bay,5,A,2,does=sick bay (R2);mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works engine room,5,A,2,does=engine room (R2);mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works chart room,5,A,2,does=chart room (R2);mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works helm room,5,A,2,does=engine station;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works gunnery room,5,A,2,does=gunner station (P4b);mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works armoury,5,A,2,does=armoury (F2);mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works pen,5,A,2,does=specimen pen;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works store,5,A,2,does=hold you walk in;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works cargo hall,5,A,2,does=deep hold you walk in;mass=as plain +/-3;look=pipes and rails
-Rooms,Works,Works stair,5,A,2,does=ladder well;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works lab,1,A,2,does=lab (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works sick bay,1,A,2,does=sick bay (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works engine room,1,A,2,does=engine room (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works chart room,1,A,2,does=chart room (R2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works helm room,1,A,2,does=engine station;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works gunnery room,1,A,2,does=gunner station (P4b);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works armoury,1,A,2,does=armoury (F2);mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works pen,1,A,2,does=specimen pen;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works store,1,A,2,does=hold you walk in;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works cargo hall,1,A,2,does=deep hold you walk in;mass=as plain +/-3;look=pipes and rails
+Rooms,Works,Works stair,1,A,2,does=ladder well;mass=as plain +/-3;look=pipes and rails
 Rooms,Works,Works great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=pipes and rails"
-Rooms,Dome,Dome berth,5,A,2,"does=quarters;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome berth,1,A,2,"does=quarters;mass=as plain +/-3;look=round, white"
 Rooms,Dome,Dome quarters,1,A,2,"does=quarters;mass=as plain +/-3;look=round, white"
 Rooms,Dome,Dome bunk room,1,A,2,"does=bunk room;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome galley,5,A,2,"does=galley;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome workshop,5,A,2,"does=workshop;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome lab,5,A,2,"does=lab (R2);mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome sick bay,5,A,2,"does=sick bay (R2);mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome engine room,5,A,2,"does=engine room (R2);mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome chart room,5,A,2,"does=chart room (R2);mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome helm room,5,A,2,"does=engine station;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome gunnery room,5,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome armoury,5,A,2,"does=armoury (F2);mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome pen,5,A,2,"does=specimen pen;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome store,5,A,2,"does=hold you walk in;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome cargo hall,5,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=round, white"
-Rooms,Dome,Dome stair,5,A,2,"does=ladder well;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome galley,1,A,2,"does=galley;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome workshop,1,A,2,"does=workshop;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome lab,1,A,2,"does=lab (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome sick bay,1,A,2,"does=sick bay (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome engine room,1,A,2,"does=engine room (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome chart room,1,A,2,"does=chart room (R2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome helm room,1,A,2,"does=engine station;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome gunnery room,1,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome armoury,1,A,2,"does=armoury (F2);mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome pen,1,A,2,"does=specimen pen;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome store,1,A,2,"does=hold you walk in;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome cargo hall,1,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=round, white"
+Rooms,Dome,Dome stair,1,A,2,"does=ladder well;mass=as plain +/-3;look=round, white"
 Rooms,Dome,Dome great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=round, white"
-Rooms,Parlour,Parlour berth,5,A,2,does=quarters;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour berth,1,A,2,does=quarters;mass=as plain +/-3;look=wood and brass
 Rooms,Parlour,Parlour quarters,1,A,2,does=quarters;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour bunk room,5,A,2,does=bunk room;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour bunk room,1,A,2,does=bunk room;mass=as plain +/-3;look=wood and brass
 Rooms,Parlour,Parlour galley,1,A,2,does=galley;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour workshop,5,A,2,does=workshop;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour lab,5,A,2,does=lab (R2);mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour sick bay,5,A,2,does=sick bay (R2);mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour engine room,5,A,2,does=engine room (R2);mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour chart room,5,A,2,does=chart room (R2);mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour helm room,5,A,2,does=engine station;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour gunnery room,5,A,2,does=gunner station (P4b);mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour armoury,5,A,2,does=armoury (F2);mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour pen,5,A,2,does=specimen pen;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour store,5,A,2,does=hold you walk in;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour cargo hall,5,A,2,does=deep hold you walk in;mass=as plain +/-3;look=wood and brass
-Rooms,Parlour,Parlour stair,5,A,2,does=ladder well;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour workshop,1,A,2,does=workshop;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour lab,1,A,2,does=lab (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour sick bay,1,A,2,does=sick bay (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour engine room,1,A,2,does=engine room (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour chart room,1,A,2,does=chart room (R2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour helm room,1,A,2,does=engine station;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour gunnery room,1,A,2,does=gunner station (P4b);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour armoury,1,A,2,does=armoury (F2);mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour pen,1,A,2,does=specimen pen;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour store,1,A,2,does=hold you walk in;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour cargo hall,1,A,2,does=deep hold you walk in;mass=as plain +/-3;look=wood and brass
+Rooms,Parlour,Parlour stair,1,A,2,does=ladder well;mass=as plain +/-3;look=wood and brass
 Rooms,Parlour,Parlour great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=wood and brass"
-Rooms,Lantern,Lantern berth,5,A,2,"does=quarters;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern quarters,5,A,2,"does=quarters;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern berth,1,A,2,"does=quarters;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern quarters,1,A,2,"does=quarters;mass=as plain +/-3;look=slim, lit panels"
 Rooms,Lantern,Lantern bunk room,1,A,2,"does=bunk room;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern galley,5,A,2,"does=galley;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern workshop,5,A,2,"does=workshop;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern lab,5,A,2,"does=lab (R2);mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern sick bay,5,A,2,"does=sick bay (R2);mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern engine room,5,A,2,"does=engine room (R2);mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern chart room,5,A,2,"does=chart room (R2);mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern helm room,5,A,2,"does=engine station;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern gunnery room,5,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern armoury,5,A,2,"does=armoury (F2);mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern pen,5,A,2,"does=specimen pen;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern store,5,A,2,"does=hold you walk in;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern cargo hall,5,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=slim, lit panels"
-Rooms,Lantern,Lantern stair,5,A,2,"does=ladder well;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern galley,1,A,2,"does=galley;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern workshop,1,A,2,"does=workshop;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern lab,1,A,2,"does=lab (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern sick bay,1,A,2,"does=sick bay (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern engine room,1,A,2,"does=engine room (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern chart room,1,A,2,"does=chart room (R2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern helm room,1,A,2,"does=engine station;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern gunnery room,1,A,2,"does=gunner station (P4b);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern armoury,1,A,2,"does=armoury (F2);mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern pen,1,A,2,"does=specimen pen;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern store,1,A,2,"does=hold you walk in;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern cargo hall,1,A,2,"does=deep hold you walk in;mass=as plain +/-3;look=slim, lit panels"
+Rooms,Lantern,Lantern stair,1,A,2,"does=ladder well;mass=as plain +/-3;look=slim, lit panels"
 Rooms,Lantern,Lantern great room,5,C,7,"does=open cabin, joins wide;mass=as plain +/-3;look=slim, lit panels"
 Rooms,Loft,Loft 2x2,5,B,5,"does=cabin, two floors in one"
 Rooms,Loft,Loft 3x1,5,B,5,"does=cabin, two floors in one"

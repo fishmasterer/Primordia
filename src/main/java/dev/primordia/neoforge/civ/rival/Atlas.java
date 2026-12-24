@@ -149,9 +149,47 @@ public final class Atlas {
         List<OpenAtlasPayload.Road> roads = dev.primordia.neoforge.civ.road.Roads.atlas(server, t);
         boolean here = p.level().dimension().location().toString().equals(dim);
         if (here) points.add(new int[]{p.getBlockX(), p.getBlockZ()});
+        List<OpenAtlasPayload.TribeMark> tribes = new ArrayList<>();
+        List<OpenAtlasPayload.TribeMark> strangers = tribes(server, t, p.getUUID(), dim, tribes, points);
         int radius = AtlasView.radius(hx, hz, points);
+        // Other chiefs' tribes don't stretch the map: they show only when they fall inside it.
+        for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads));
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes));
+    }
+
+    /**
+     * The tribes on this world: the town's own (a tribe whose chief is in the town, or the viewer's own) and the rival
+     * camps near them go into {@code out} and stretch the map through {@code points}; other chiefs' tribes are
+     * returned, to be shown only if they fall inside the map.
+     */
+    static List<OpenAtlasPayload.TribeMark> tribes(net.minecraft.server.MinecraftServer server, Town t, UUID viewer, String dim,
+                                                   List<OpenAtlasPayload.TribeMark> out, List<int[]> points) {
+        List<OpenAtlasPayload.TribeMark> strangers = new ArrayList<>();
+        var rivals = dev.primordia.neoforge.tribe.RivalSavedData.get(server);
+        for (dev.primordia.core.tribe.Tribe tribe : dev.primordia.neoforge.tribe.TribeSavedData.get(server).all()) {
+            if (!tribe.totem().dim().equals(dim)) continue;
+            boolean ours = tribe.has(viewer) || tribe.chief().equals(t.leader())
+                    || dev.primordia.neoforge.team.Teams.allied(server, t.leader(), tribe.chief());
+            String kind = ours ? AtlasView.TRIBE_YOURS : AtlasView.TRIBE_OTHER;
+            var mark = new OpenAtlasPayload.TribeMark(tribe.name(), tribe.totem().x(), tribe.totem().z(),
+                    dev.primordia.neoforge.tribe.TribeView.colour(tribe), kind, AtlasView.tribeLine(kind, "", tribe.population(), true));
+            if (!ours) {
+                strangers.add(mark);
+                continue;
+            }
+            out.add(mark);
+            points.add(new int[]{mark.x(), mark.z()});
+            for (dev.primordia.core.tribe.RivalTribe r : rivals.of(tribe.id())) {
+                if (!r.camp().dim().equals(dim)) continue;
+                String mood = dev.primordia.core.tribe.RivalRules.mood(dev.primordia.neoforge.tribe.Rivals.meter(server, r)).name();
+                String rk = AtlasView.rivalKind(r.won(), mood);
+                out.add(new OpenAtlasPayload.TribeMark(r.name(), r.camp().x(), r.camp().z(), r.colour() & 0xFFFFFF, rk,
+                        AtlasView.tribeLine(rk, tribe.name(), r.members() + 1, r.totemStanding())));
+                points.add(new int[]{r.camp().x(), r.camp().z()});
+            }
+        }
+        return strangers;
     }
 
     /** Open routes first, then the rest, each by name. */

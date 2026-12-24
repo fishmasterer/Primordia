@@ -62,6 +62,8 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent e) ->
                 recentKills.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
+        NeoForge.EVENT_BUS.addListener(Progression::onFished);
+        dev.primordia.neoforge.vanilla.VanillaGameplay.register();
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
         Samples.register();
@@ -163,21 +165,40 @@ public final class Progression {
         return Character.toUpperCase(s.charAt(0)) + s.substring(1) + (tier > 1 ? " " + dev.primordia.core.part.PartTiers.numeral(tier) : "");
     }
 
-    /** Ordinary animals and monsters teach parts too (0.25.6): now and then one leaves a sample of a part it's known for. */
-    static void mobSample(ServerPlayer player, LivingEntity victim) {
-        String mob = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
-        List<String> known = dev.primordia.core.progress.MobParts.of(mob);
-        if (known.isEmpty()) return;
+    /** A catch on a fishing line may bring up a sea part's sample (second vanilla audit, finding 6). */
+    private static void onFished(net.neoforged.neoforge.event.entity.player.ItemFishedEvent e) {
+        if (e.isCanceled() || !(e.getEntity() instanceof ServerPlayer player) || !dev.primordia.neoforge.form.Forms.isEvolved(player)) return;
+        List<String> missing = findable(player, dev.primordia.core.progress.FishingParts.PARTS);
+        String part = dev.primordia.core.progress.FishingParts.pick(missing, player.getRandom().nextDouble(), player.getRandom().nextInt(Math.max(1, missing.size())));
+        if (part != null) Samples.give(player, part, null);
+    }
+
+    /** Of {@code ids}, the parts this player could find next: known, not secret or apex-only, and not yet theirs. */
+    static List<String> findable(ServerPlayer player, List<String> ids) {
         var have = Evolution.get(player).unlockedParts();
         List<String> missing = new ArrayList<>();
-        for (String id : known) {
+        for (String id : ids) {
             var def = PartDataLoader.INSTANCE.get(id);
             if (def.isEmpty() || dev.primordia.core.voyage.SurveyRules.apexOnly(def.get())) continue;
             if (def.get().unlock().type() == UnlockRule.Type.STARTER || def.get().unlock().secret() || !Goals.nextFind(id, have)) continue;
             missing.add(id);
         }
-        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())));
-        if (part != null) Samples.give(player, part, victim);
+        return missing;
+    }
+
+    /** Ordinary animals and monsters teach parts too (0.25.6): now and then one leaves a sample of a part it's known for. */
+    static void mobSample(ServerPlayer player, LivingEntity victim) {
+        String mob = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).toString();
+        List<String> known = dev.primordia.core.progress.MobParts.of(mob);
+        if (known.isEmpty()) return;
+        List<String> missing = findable(player, known);
+        String tally = dev.primordia.core.progress.MobParts.bossTally(mob);
+        boolean boss = dev.primordia.core.progress.MobParts.BOSSES.contains(mob);
+        double chance = dev.primordia.core.progress.MobParts.chance(mob, boss && dev.primordia.neoforge.data.Journals.get(player).extras().tally(tally) > 0);
+        String part = dev.primordia.core.progress.MobParts.pick(missing, victim.getRandom().nextDouble(), victim.getRandom().nextInt(Math.max(1, missing.size())), chance);
+        if (part == null) return;
+        Samples.give(player, part, victim);
+        if (boss) dev.primordia.neoforge.data.Journals.tally(player, tally);
     }
 
     private static void onDeath(LivingDeathEvent e) {
@@ -302,9 +323,14 @@ public final class Progression {
 
     /** Called when a player breaks a Fossil block. */
     public static void openFossil(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        openFossil(player, level, pos, DnaRewards.FOSSIL_PART_CHANCE);
+    }
+
+    /** As {@link #openFossil(ServerPlayer, ServerLevel, BlockPos)} with its own chance of a part (a brushed Fossil's is higher). */
+    public static void openFossil(ServerPlayer player, ServerLevel level, BlockPos pos, double partChance) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return; // only a creature can read a fossil's parts
         List<String> candidates = fossilCandidates(player, level, pos);
-        DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()));
+        DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()), partChance);
         if (find.part().isPresent()) {
             unlockPart(player, find.part().get(), dev.primordia.core.journal.PartFind.FOSSIL);
         } else {

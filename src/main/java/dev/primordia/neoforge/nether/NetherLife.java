@@ -94,6 +94,9 @@ public final class NetherLife {
         if (!nether) return;
         List<UUID> pack = new ArrayList<>();
         for (CreatureEntity c : packNear(p)) pack.add(c.getUUID());
+        // Tamed vanilla pets that are following, as the pack does (second vanilla audit, finding 1).
+        for (var pet : dev.primordia.neoforge.vanilla.VanillaGameplay.pets(p, NetherRules.PACK_PORTAL_RANGE))
+            if (!pet.isOrderedToSit()) pack.add(pet.getUUID());
         // A tribe's hunting party follows the same way (Nether design, "Your own tribe").
         for (CreatureEntity c : dev.primordia.neoforge.tribe.Party.of(p))
             if (c.distanceTo(p) <= NetherRules.PACK_PORTAL_RANGE && !pack.contains(c.getUUID())) pack.add(c.getUUID());
@@ -118,6 +121,9 @@ public final class NetherLife {
         for (UUID id : pack) {
             if (from.getEntity(id) instanceof CreatureEntity c && c.isAlive()) {
                 c.rejoin(p);
+                n++;
+            } else if (from.getEntity(id) instanceof net.minecraft.world.entity.TamableAnimal pet && pet.isAlive()) {
+                pet.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), java.util.Set.of(), pet.getYRot(), pet.getXRot());
                 n++;
             }
         }

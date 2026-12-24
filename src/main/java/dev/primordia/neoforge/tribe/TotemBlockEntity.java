@@ -123,6 +123,12 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
         return new ChestMenu(Primordia.TOTEM_STORES_MENU.get(), id, inv, this, 3);
     }
 
+    /** Open from beside the Totem, or from beside the Town Hall through its Stores tab (HallDoors). */
+    @Override
+    public boolean stillValid(Player player) {
+        return super.stillValid(player) || player instanceof net.minecraft.server.level.ServerPlayer sp && dev.primordia.neoforge.civ.HallDoors.covers(sp, worldPosition);
+    }
+
     /** Only players who may live in the tribe open its store. */
     @Override
     public boolean canOpen(Player player) {
@@ -132,6 +138,7 @@ public class TotemBlockEntity extends BaseContainerBlockEntity implements net.mi
     /** Moves food from the store into the tribe's food, as far as its cap allows. */
     public static void serverTick(Level level, BlockPos pos, BlockState state, TotemBlockEntity t) {
         if (t.tribe == null || level.getGameTime() % FOOD_SWEEP != 0 || !(level instanceof ServerLevel server)) return;
+        level.updateNeighbourForOutputSignal(pos, state.getBlock()); // the food signal follows the store
         // The pole wears one carving for each rival tribe won (and catches up in worlds saved before carvings).
         if (level.getGameTime() % TROPHY_SWEEP == 0) TotemBlock.setTrophies(level, pos, Rivals.board(server.getServer(), t.tribe).won());
         for (int i = 0; i < SIZE; i++) {

@@ -1,7 +1,7 @@
 {
   "kind": "tool_mount",
-  "name": "Outrigger mount",
-  "description": "A plate on the flank with a blunt wedge on it, and an arm to whatever is hung from it. One more slot on the tool belt.",
+  "name": "Outrigger mount 1",
+  "description": "Something outside the hull to hang a tool from, with an arm to whatever is hung on it. One more slot on the tool belt.",
   "class": "A",
   "mass": 5,
   "line": "outrigger_mount",

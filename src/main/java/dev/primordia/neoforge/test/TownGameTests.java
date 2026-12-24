@@ -3183,6 +3183,117 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** Teams and alliances, option C: teammates may each lead a town, and those towns are allied while they share a team. */
+    @GameTest(template = "floor", batch = "team_towns", timeoutTicks = 100)
+    public static void teammatesTownsAreAlliedFromTheStart(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        ServerPlayer q = TestPlayers.mock(helper), r = TestPlayers.mock(helper), s = TestPlayers.mock(helper);
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Matesby", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, a.foundedDay() + 1);
+        Town c = new Town(UUID.randomUUID(), s.getUUID(), "Farwar", new Town.Hall(a.hall().dim(), a.hall().x() + 800, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, a.foundedDay() + 2);
+        TownSavedData.get(server).put(b);
+        TownSavedData.get(server).put(c);
+        var sideA = dev.primordia.core.faction.Side.town(a.id());
+        var sideB = dev.primordia.core.faction.Side.town(b.id());
+        var sideC = dev.primordia.core.faction.Side.town(c.id());
+        var allied = dev.primordia.core.faction.Stance.ALLIED;
+        try {
+            // Rivals first, so the handshake has something to settle.
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "Strangers' towns can be named rival");
+            helper.assertFalse(dev.primordia.neoforge.civ.TeamTowns.bonded(server, a.id(), b.id()), "No team, no bond");
+
+            dev.primordia.neoforge.team.Teams.offer(p, q);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(q, p) == dev.primordia.core.team.TeamRoster.Result.JOINED, "Two leaders team up");
+            dev.primordia.neoforge.team.Teams.offer(p, r);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(r, p) == dev.primordia.core.team.TeamRoster.Result.JOINED, "And a teammate who leads nothing");
+
+            helper.assertTrue(TownSavedData.get(server).ledBy(p.getUUID()).isPresent() && TownSavedData.get(server).ledBy(q.getUUID()).isPresent(),
+                    "Both keep their towns");
+            helper.assertTrue(dev.primordia.neoforge.civ.TeamTowns.bonded(server, a.id(), b.id())
+                    && dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).stance() == allied
+                    && dev.primordia.neoforge.civ.Diplomacy.allies(server, b.id()).stream().anyMatch(t -> t.id().equals(a.id())), "Teammates' towns are allied");
+            helper.assertTrue(dev.primordia.neoforge.faction.Relations.saved(server, sideA, sideB).stance() == dev.primordia.core.faction.Stance.NEUTRAL,
+                    "Nothing is written to the ledger");
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounced(server, a.id(), b.id()), "The old rivalry is dropped");
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "A teammate's town can't be named rival");
+            helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.endAlliance(q, a.id()), "Nor can the alliance be ended");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.refusal(server, a, b).filter(x -> x.contains("team")).isPresent(),
+                    "Nor war declared: " + dev.primordia.neoforge.civ.war.TownWars.refusal(server, a, b));
+
+            // Each leader lives in their own town; the teammate who leads none lives in the oldest.
+            var inA = dev.primordia.neoforge.civ.rival.RivalCities.members(server, a);
+            var inB = dev.primordia.neoforge.civ.rival.RivalCities.members(server, b);
+            helper.assertTrue(inA.equals(List.of(p.getUUID(), r.getUUID())) && inB.equals(List.of(q.getUUID())), "Who lives where: " + inA + " and " + inB);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, r.getUUID()).filter(t -> t.id().equals(a.id())).isPresent()
+                    && dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, q.getUUID()).filter(t -> t.id().equals(b.id())).isPresent(), "And townOf agrees");
+            helper.assertFalse(dev.primordia.neoforge.civ.Roles.may(server, b, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD)
+                    || dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD), "One leader has no rank in the other's town");
+
+            // Towns at war can't end up on one team.
+            dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), c.id());
+            dev.primordia.neoforge.faction.Relations.restore(server, sideA, sideC, new dev.primordia.core.faction.Relation(-40, dev.primordia.core.faction.Stance.WAR, 0, 0, 0));
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(q, s) == dev.primordia.core.team.TeamRoster.Result.AT_WAR
+                    && dev.primordia.neoforge.team.Teams.offer(s, r) == dev.primordia.core.team.TeamRoster.Result.AT_WAR, "No handshake across a war");
+
+            // The bond lasts as long as the team does.
+            dev.primordia.neoforge.team.Teams.leave(q);
+            helper.assertFalse(dev.primordia.neoforge.civ.TeamTowns.bonded(server, a.id(), b.id())
+                    || dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).stance() == allied, "Parted, the towns stand as the ledger has them");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.members(server, a).equals(List.of(p.getUUID(), r.getUUID())), "The rest stay in their town");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(q);
+            dev.primordia.neoforge.team.Teams.leave(r);
+            dev.primordia.neoforge.team.Teams.leave(p);
+            for (Town t : List.of(a, b, c)) {
+                dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(t.id());
+                dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(t.id()));
+            }
+            TownSavedData.get(server).remove(b.id());
+            TownSavedData.get(server).remove(c.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    // Vanilla scoreboard teams are shared by every mock player (they all have one name), so this runs alone.
+    @GameTest(template = "floor", batch = "team_scoreboard_town", timeoutTicks = 100)
+    public static void scoreboardTeammatesLiveInTheTown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town founded = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        // Every mock player is on the one scoreboard team, other tests' town leaders too: make this the team's oldest town.
+        Town a = new Town(founded.id(), founded.leader(), founded.name(), founded.hall(), founded.style(), founded.citizensAtFounding(), Long.MIN_VALUE, founded.level());
+        TownSavedData.get(server).put(a);
+        ServerPlayer r = TestPlayers.mock(helper);
+        var board = helper.getLevel().getScoreboard();
+        var team = board.getPlayerTeam("primordia_town_test") != null ? board.getPlayerTeam("primordia_town_test") : board.addPlayerTeam("primordia_town_test");
+        dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(true);
+        try {
+            helper.assertFalse(dev.primordia.neoforge.civ.rival.RivalCities.members(server, a).contains(r.getUUID()), "No scoreboard team yet");
+            board.addPlayerToTeam(p.getScoreboardName(), team);
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, r.getUUID()).filter(t -> t.id().equals(a.id())).isPresent(),
+                    "A scoreboard teammate is shown the town");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.members(server, a).contains(r.getUUID()), "And lives in it");
+            // Every mock player has the one name, so earlier tests' players count too: name them a steward rather than lean on a town of two.
+            helper.assertTrue(dev.primordia.neoforge.civ.Roles.toggleSteward(p, r.getUUID())
+                    && dev.primordia.neoforge.civ.Roles.may(server, a, r.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD), "So the leader can name them a steward, and the town's acts are open to them");
+        } finally {
+            dev.primordia.neoforge.team.Teams.setScoreboardModeForTest(null);
+            board.removePlayerTeam(team);
+            dev.primordia.neoforge.civ.Roles.Data.get(server).forget(a.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "tribe_rivalry", timeoutTicks = 100)
     public static void twoPlayerTribesMeetBefriendAndChallenge(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -5139,5 +5250,48 @@ public final class TownGameTests {
     /** The stars on a player's map, by address. */
     private static Map<Integer, dev.primordia.core.galaxy.StarChart.Row> stars(ServerPlayer p) {
         return dev.primordia.neoforge.voyage.Galaxies.forTestsStars(p);
+    }
+
+    /**
+     * The Town Hall runs the town (Town Hall design, Dec 2026): from beside the Hall, out of the Totem's reach, its Jobs
+     * page works on the town tribe's Totem, and stops working once the player walks off.
+     */
+    @GameTest(template = "floor", batch = "town_hall_doors", timeoutTicks = 100)
+    public static void theHallsJobsPageWorksTheTotemFromBesideTheHall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var hallBe = hall(helper, p);
+        Town town = Towns.found(p, hallBe, "Hallmere").orElseThrow();
+        var server = p.server;
+        BlockPos totem = helper.absolutePos(TOTEM);
+        try {
+            Tribe t = TribeSavedData.get(server).get(town.id()).orElseThrow();
+            helper.setBlock(TOTEM, Primordia.TOTEM.get());
+            helper.setBlock(TOTEM.above(), Primordia.TOTEM.get().defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            ((dev.primordia.neoforge.tribe.TotemBlockEntity) helper.getBlockEntity(TOTEM)).setTribe(t.id());
+            boolean auto = dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto();
+            String flip = auto ? "off" : "on";
+            // By the Hall, more than 8 blocks from the Totem.
+            p.moveTo(helper.absoluteVec(new Vec3(-3, 1, -3)));
+            helper.assertTrue(p.distanceToSqr(totem.getCenter()) > 64 && p.distanceToSqr(hallBe.getBlockPos().getCenter()) <= 64, "Beside the Hall, out of the Totem's reach");
+            helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem), "Not yet opened from the Hall");
+            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.AUTO, flip);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto() == auto, "Too far to set Auto at the Totem");
+
+            Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.DOOR, dev.primordia.neoforge.civ.HallDoors.JOBS);
+            helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.covers(p, totem) && dev.primordia.neoforge.civ.HallDoors.covers(p, totem.below()),
+                    "The Hall's Jobs page reaches the Totem and its Nest");
+            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.AUTO, flip);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto() != auto, "Auto set from beside the Hall");
+            helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem.east(3)), "Only that Totem and its Nest");
+
+            p.moveTo(helper.absoluteVec(new Vec3(-30, 1, -30)));
+            helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem), "Walked off: the Hall no longer reaches it");
+        } finally {
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
     }
 }

@@ -71,6 +71,12 @@ public class BoneWhistleItem extends Item {
                         && c.groupOwner().isEmpty()
                         // Creatures living at your Nest are only called back one at a time, by clicking them.
                         && c.order().inPack());
+        int pets = dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(sp, order != null ? order
+                : mine.isEmpty() ? Order.FOLLOW : mine.get(0).order().groupNext(), RANGE);
+        if (mine.isEmpty() && pets > 0) {
+            announce(sp, pets == 1 ? Notify.text("progress.bone_whistle_item.your_pet").getString() : pets + " animals", order != null ? order : Order.FOLLOW, "");
+            return;
+        }
         if (mine.isEmpty()) {
             if (dev.primordia.neoforge.entity.CompanionRecall.recall(sp) == 0)
                 sp.displayClientMessage(Notify.text("progress.bone_whistle_item.none_creatures_can_hear"), true);

@@ -125,6 +125,7 @@ public final class TownWars {
     /** Why this town can't declare war on the other now, or empty. */
     public static Optional<String> refusal(MinecraftServer server, Town t, Town o) {
         boolean bothOpen = Diplomacy.mode(server, t.id()) == TownDiplomacy.Mode.OPEN && Diplomacy.mode(server, o.id()) == TownDiplomacy.Mode.OPEN;
+        if (dev.primordia.neoforge.civ.TeamTowns.bonded(server, t.id(), o.id())) return Optional.of("Your leaders share a team. Teammates' towns can't go to war.");
         return TownDiplomacy.warRefusal(switchOn(), Diplomacy.met(server, t.id(), o.id()), Diplomacy.relation(server, t.id(), o.id()).stance(),
                         Diplomacy.inTruce(server, t.id(), o.id()), bothOpen, Diplomacy.rivalSince(server, t.id(), o.id()), WorldClock.day(server), t.level(), o.level())
                 .or(() -> PlayerSieges.safe(server, t.id(), o.id()));
