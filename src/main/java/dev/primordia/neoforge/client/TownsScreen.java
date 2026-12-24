@@ -127,6 +127,7 @@ public class TownsScreen extends Screen {
 
     private void send(String target, String action) {
         PacketDistributor.sendToServer(new TownsActionPayload(target, action));
+        if (action.equals("acts")) onClose(); // the answer is in the chat
     }
 
     @Override

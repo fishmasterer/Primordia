@@ -1,41 +1,51 @@
 # Grand acts
 
-Step 7 of making the Civilization stage work as Spore's does: its nine super weapons, under our own names. A town calls
-them at the Spire Stone of a finished Unity Spire. Rules: `core/civ/act`, tested by `./gradlew actTests`. World side:
-`neoforge/civ/act/GrandActs`, and `neoforge/civ/war/SiegeActs` for the four that strike a siege. Numbers: the `acts` part
+Spore's super weapons, under our own names. A town's leader or a steward calls them from anywhere: the Grand acts button on
+the Hall's Towns page, `/town act`, or the Spire Stone. Rules: `core/civ/act`, tested by `./gradlew actTests`. World side:
+`neoforge/civ/act/GrandActs`, and `neoforge/civ/war/SiegeActs` for what they do to a siege. Numbers: the `acts` part
 of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `grandActs`.
 
-| Act | Route | Cities | Price | Rest | What it does |
-| --- | --- | --- | --- | --- | --- |
-| Stonefall | Force | 2 | 4,000 | 3 days | Every engine of a walled city you besiege is out, and each gate is at least 75% broken. A giant there loses 60% of its health |
-| Broken Gates | Force | 4 | 16,000 | 5 days | Every outer gate opens, engines are out, guards go down (each gets up once, as usual). A giant there dies |
-| The Last March | Force | 6 | 12,000 a city | once ever | Takes every city left; they join as Occupied, loyalty 50 |
-| Quiet Day | Influence | 1 | 2,000 | 3 days | Your town's mood is 60 at least, a protest or riot ends, members and citizens within 64 blocks of the Hall are healed |
-| Dark Sky | Influence | 4 | 16,000 | 5 days | For 120 seconds a besieged city's guards and engines stop, and guards don't hold the square |
-| The Great Chorus | Influence | 6 | 12,000 a city | once ever | Takes every city left; they join as Befriended, loyalty 100 |
-| Fat Purse | Trade | 2 | 4,000 | 3 days | For one night of siege the war wagon and skiffs stay in and no relief comes |
-| Golden Week | Trade | 4 | 16,000 | 5 days | Fills the Trade bar (+100) of a city you have met that no town holds (a Hermit city: half) |
-| The Grand Bargain | Trade | 6 | 12,000 a city | once ever | Takes every city left; they join as Partners, loyalty 100 |
+| Act | Given by | Cities | Price | Rest | On a city no town holds, or on your town | In your own siege |
+| --- | --- | --- | --- | --- | --- | --- |
+| Hard Hulls | Stalker | 1 | 2,000 | 3 days | For 120 seconds nothing harms your town's vehicles | the same |
+| Stonefall | Hunter | 2 | 4,000 | 3 days | 4 buildings fall, the guards are down until tomorrow, whoever it has on the road is called back. A giant there loses 60% of its health | Every engine is out and each gate is at least 75% broken |
+| Broken Gates | Aggressive | 4 | 16,000 | 5 days | Takes the city: Occupied, in unrest, wrecked. A giant there dies. Every other free city you have met thinks 90 worse of you | In a war for another town's city: gates open, engines out, guards down |
+| Quiet Day | Grazer | 1 | 2,000 | 3 days | Your town's mood is 60 at least, a protest or riot ends, people near the Hall are healed, your vehicles are mended | the same |
+| Good Word | Kindred | 2 | 4,000 | 3 days | For 2 days the city's opinion of you is 50 at least | |
+| Dark Sky | Welcoming | 4 | 16,000 | 5 days | For 2 days its mood is 20 at most | For 120 seconds guards and engines stop, and guards don't hold the square |
+| Dead Calm | Forager, Landborn | 1 | 2,000 | 3 days | For 1 day it earns, builds and sends nothing | Engines and vehicles stop for 120 seconds; guards fight on |
+| Fat Purse | Adaptive | 2 | 4,000 | 3 days | For 3 days it sends out no raiders, preachers or traders | For one night the war wagon and skiffs stay in and no relief comes |
+| Golden Week | Industrious | 4 | 16,000 | 5 days | Fills the Trade bar (+100; a Hermit city: half) | |
+| The Last March | most cities won by Force | 6 | 12,000 a city | once ever | Takes every city left: Occupied, loyalty 50, wrecked | |
+| The Great Chorus | by Influence | 6 | 12,000 a city | once ever | Takes every city left: Befriended, loyalty 100 | |
+| The Grand Bargain | by Trade | 6 | 12,000 a city | once ever | Takes every city left: Partners, loyalty 100 | |
 
-## Where the numbers come from
+## Whose rules these are
 
-Cities needed, prices, and "one last act for a side, ever" are Spore's, read from a public reconstruction of its code. How long each rests is
-from Sky's copy of the game: 3 and 5 minutes, and one of our days stands in for a minute. Its list also gives the Dark Sky's 120 and the
-Golden Week's 100, which no label explains; a guide says the first lasts a while and the second fills the bar. The other strengths, the
-vote and the loyalty a last act leaves are ours.
+The owner's choice (24 Dec 2026): super weapons follow the rules a rival has in the SporeCoop mod, which are Spore's own, but
+for one: they can't be aimed at another player's home. So there is no Spire or siege to wait for.
 
-- **Which act a town has earned.** Spore counts all of a side's cities and gives the last act of the side's own speciality.
-  Ours counts Atlas cities the town holds itself (never free or Charter cities, nor an ally's). At least one must have been won
-  by the act's route, and for a last act no other route may have won more. A town here has no fixed speciality, so how it won its cities stands in for one.
-- **Sieges.** Spore's weapons strike any city at any time. Ours strike only a city the town besieges itself, because a
-  city here fights only in a siege. An act called by day waits, saved, until the night's fighting has begun and besiegers are there. If
-  the siege ends first the fund gets the price back, even if a member paid it, and the act is ready again.
-- **Dark Sky** also waits until an outer gate is open (and a Builder city's inner one), so it isn't spent on a shut wall.
-- **Fat Purse.** Spore's bribe takes over a city's vehicles. Ours sends them in for the night, with the relief.
+- **Spore's:** which earlier stage gives which, the cities needed (a nation's first city counts, so the town does here), the
+  prices, that a last one works once, and the rests of 3 and 5 minutes, with one of our days for a minute. Also the Dark Sky's 120
+  seconds (2 days on the map), the Good Word's 90 (rounded up to 2 days), the 90 that Broken Gates costs with everyone, and a full
+  bar for the Golden Week. Its files give no label for those four numbers: the reading is from what a guide says each does.
+- **Ours:** the rests of Hard Hulls and Dead Calm (we couldn't read them; they have the rest of the others at their price), how
+  long those two and the Fat Purse last, how many buildings Stonefall brings down, the mood and opinion numbers, and the vote.
+- **Different on purpose.** Spore's bribe makes a city's vehicles fight each other. A city here has few, so ours keeps them in.
+- **Marks.** Any member's lineage marks count for the whole town, kept while that member is away and forgotten when they leave the
+  town. Someone who hatched on land has the mixed eater's act. The town's style always gives its Tribe act.
+- **Last acts** have no mark. Spore gives the last one of a nation's speciality. A town here has none, so the way it won most cities stands in.
+
+## In a siege
+
+A city that the town besieges is struck in the way of the last column, when the night's fighting has begun and besiegers are there. An
+act called by day waits, saved. If the siege ends first the fund gets the price back, even if a member paid it, and the act is ready again.
+Dark Sky also waits until an outer gate is open (and a Builder city's inner one), so it isn't spent on a shut wall. Broken Gates doesn't wait
+if no town holds the city: it takes it, and the siege is over.
 
 ## The vote
 
-The leader or a steward calls a last act at the stone. Every member online gets the cities it would take, the price, and
+The leader or a steward calls a last act. Every member online gets the cities it would take, the price, and
 Yes and No; `/town vote` shows the card again. It passes once more than half of the members who were online at the call have
 said yes, within 5 minutes. No answer is a no, and whoever called it counts as a yes, so a town of one needs no vote.
 
@@ -49,8 +59,8 @@ said yes, within 5 minutes. No answer is a no, and whoever called it counts as a
 ## Other players
 
 - No act touches a player's town: not its Hall, buildings, chests, land or people.
-- A city another town holds can be struck only by a siege act, and only while `TownWars.cityWar` says there is a war for it
+- A city another town holds can be struck only in a siege, and only while `TownWars.cityWar` says there is a war for it
   (setting `townWar`). That is asked when the act is called and again when it falls. Every member of the holding town who is on is told both times.
   Dark Sky doesn't stop players: a defender in the square still holds it.
-- Golden Week and the last acts reach only cities no town holds. A city another town besieges, or one that a held city took in, is left out.
-- Everything counts the town's online days, and belongs to the town. Members are told who called what.
+- Every other act reaches only cities no town holds. A city another town besieges, or one that a held city took in, is left out.
+- Rests count the town's online days, and an act belongs to the town. Members are told who called what.

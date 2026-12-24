@@ -313,7 +313,7 @@ public final class RivalCities {
         RivalCityData data = RivalCityData.get(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 Optional<ServerLevel> lvl = level(server, c.dim());
                 List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
@@ -424,7 +424,7 @@ public final class RivalCities {
     /** The relation shown for a town: the ledger meter plus the standing modifiers. */
     public static int relation(MinecraftServer server, RivalCity c, Town t) {
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
-        return RivalCityRules.relation(meter, standing(server, c, t));
+        return dev.primordia.neoforge.civ.act.GrandActs.relation(server, c.id(), t.id(), RivalCityRules.relation(meter, standing(server, c, t)));
     }
 
     /** The standing modifiers that apply to a town now. */

@@ -237,6 +237,7 @@ public final class RivalActs {
     private static boolean act(MinecraftServer server, RivalCity c, long today, boolean byRoad) {
         Data data = Data.get(server);
         if (!c.placed() || !free(server, c.id()) || Sieges.on(server, c.id()).isPresent()) return false;
+        if (dev.primordia.neoforge.civ.act.GrandActs.staysIn(server, c.id())) return false; // paid off, or becalmed
         if (data.pending(c.id()).isPresent()) { absorbDue(server, c, today); return false; }
         Optional<RivalAims.Leaning> leaning = RivalMinds.enabled() ? RivalMinds.leaning(server, c) : Optional.empty();
         // A route runs every day. One of a city that has turned from trade ends.
