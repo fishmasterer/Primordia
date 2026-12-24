@@ -89,7 +89,7 @@ public final class VanillaGameplay {
     private record Brushing(BlockPos pos, int ticks) {}
 
     /** Who is brushing which Fossil, and for how long (memory only: a few seconds of work). */
-    private static final ServerScoped<Map<UUID, Brushing>> BRUSHING = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<UUID, Brushing>> BRUSHING = ServerScoped.of(HashMap::new); // memory-only: a few seconds of brushing
 
     /** Each tick a brush is used: on the same Fossil for {@link #BRUSH_TICKS}, it comes out whole. */
     static void brushing(LivingEntityUseItemEvent.Tick e) {

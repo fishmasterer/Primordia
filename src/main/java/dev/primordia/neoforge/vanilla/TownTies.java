@@ -39,7 +39,7 @@ public final class TownTies {
     static final int SWEEP = 100;
 
     /** The pillager raid each town is under, if any (memory only: a raid outlives no restart of this watch). */
-    private static final ServerScoped<Map<UUID, Raid>> RAIDS = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<UUID, Raid>> RAIDS = ServerScoped.of(HashMap::new); // memory-only: the raids being watched now
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
