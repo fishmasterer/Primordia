@@ -113,6 +113,29 @@ them over when the owner stops, a Builder speeds up digging Fossils, and a Heale
 who has fallen back and not been hit for 4 seconds, counted one by one, also while the others fight (one pulse a pack). None of them earns DNA. The pack display shows the role mark,
 gold underlined when strong (`HudStatePayload.Member.skill`), and the Look card says what the skill does.
 
+## Moulting, saddlebags and courtship foods
+
+From the Palworld audit (ideas 3 to 5). None of them earns DNA, and the player's own body still changes only in the editor.
+
+**Moulting.** `core/remains/Moulting` is the one table for every place a living creature gives an item from its body: one
+item a day, picked from what a take of one of its parts gives at Remains (`RemainsRules.drops`), never DNA, a Genetic
+Sample or a body piece. A vanilla brush on your own pack creature or resident sheds it, at the armadillo's wear of 16
+(`nest/Moults.brush`). At dawn a Thriving Nest's residents each moult one into the store (`Moults.dawn`, from
+`NestDawnPay`). A day is the Nest's day, dawn to dawn, and the creature's saved `moulted_on` plus `NestYard.moulted` (who
+moulted at the last dawn) keep the two ways to one item a day. The Pen (idea 10) reads the same table.
+
+**Saddlebags.** `core/companion/Saddlebags`. A chest on your own creature with two or more Hauler pips (Seasoned counts)
+gives it bags: 9 slots, 15 at three pips, as a donkey's. At most three of one owner's creatures wear bags. Its Hauler field
+skill puts what it picks up in the bags first, and carries the rest as before. Sneak-clicking it opens the pouch with the
+bags' open slots below. Shears take the bags off, dropping the chest and what was in them. The bags drop where it faints
+or dies, the Creatures screen won't move it to Storage while they hold anything, and anything still in them when it is
+stored by other means drops beside it.
+
+**Courtship foods.** `BreedingRules.Courtship`. Crouch-feeding both parents their species' favourite food (the one that
+impresses it) raises twins from 10% to 25%. A golden carrot, which any diet takes as a courtship treat, raises each
+mutation roll from 2.5% to 5% (about 14% for at least one). A pair counts only when both had the same treat. The parents'
+rest after laying is unchanged, so eggs per hour stay bounded.
+
 ## Might and companions worth bringing
 
 - `core/companion/Might` is one number for how strong a creature is: the root of what it can take times what it deals,

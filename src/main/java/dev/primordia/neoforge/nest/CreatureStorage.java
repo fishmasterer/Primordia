@@ -154,6 +154,7 @@ public final class CreatureStorage extends SavedData {
         if (!force && !s.hasRoom(owner)) return false;
         if (c.order() == dev.primordia.core.companion.Order.NEST) c.setOrder(dev.primordia.core.companion.Order.FOLLOW); // frees its Nest place
         c.nameIfKept(); // one befriended straight into storage never ticked as a companion, so name it now
+        if (c.bagsHoldItems()) c.dropBags(false); // the screens refuse full bags; never take items into Storage
         CompoundTag tag = new CompoundTag();
         c.saveWithoutId(tag);
         s.add(owner, tag, true);
