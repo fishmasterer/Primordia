@@ -64,6 +64,7 @@ public final class Progression {
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onFished);
         dev.primordia.neoforge.vanilla.VanillaGameplay.register();
+        dev.primordia.neoforge.wild.VanillaHunters.register();
         dev.primordia.neoforge.vanilla.CallsTies.register();
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
