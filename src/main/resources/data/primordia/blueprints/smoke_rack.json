@@ -1,0 +1,25 @@
+{
+  "name": "Smoke Rack",
+  "palette": {
+    "L": "minecraft:spruce_log[axis=y]",
+    "S": "minecraft:smoker[facing=south]",
+    "K": "minecraft:dried_kelp_block",
+    "F": "minecraft:spruce_fence",
+    "N": "primordia:tribe_pennant",
+    ".": "minecraft:air"
+  },
+  "layers": [
+    [
+      "LSL",
+      "..N"
+    ],
+    [
+      "LKL",
+      "   "
+    ],
+    [
+      "LFL",
+      "   "
+    ]
+  ]
+}

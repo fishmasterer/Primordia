@@ -6,7 +6,7 @@
   "mass": 35,
   "line": "pin_gear",
   "gives": {"hull": 5, "carry": 460},
-  "cost": {"minecraft:iron_ingot": 9},
+  "cost": {"minecraft:iron_ingot": 3},
   "unlock": "rank7",
   "size": [1, 2, 1],
   "join": ["left", "up"],

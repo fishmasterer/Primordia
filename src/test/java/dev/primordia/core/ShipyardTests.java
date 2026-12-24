@@ -1167,7 +1167,7 @@ public final class ShipyardTests {
                 && !Modules.isBundled("primordia:tank", ownText("tank").replace("\"mass\":", "\"mass\":1")) && !Modules.isBundled("test:tank", ownText("tank")));
     }
 
-    /** What the reactors, drives and shields that come in lines change, and that none of them is simply the best. */
+    /** What the reactors, drives and shields that come in lines change, and that a part another of its class beats at everything costs less or opens sooner. */
     static void makes() {
         ModuleVariant deep = Modules.get("tortoise_ward_shield_11").orElseThrow();
         check("a module can need two finds", deep.needs().equals(List.of("corsair", "rank10")) && deep.missing(Set.of("rank10")).equals("corsair") && deep.missing(Set.of("corsair")).equals("rank10")
@@ -1176,13 +1176,13 @@ public final class ShipyardTests {
         ShipStats plain = ShipStats.of(dart);
         check("a plain ship mends, charges and refills at the plain pace", plain.mend() == 100 && plain.spool() == 100 && plain.refill() == 100);
         ShipStats knot = ShipStats.of(swapped(dart, ModuleKind.REACTOR, "knot_reactor_4"));
-        check("a Knot reactor mends knocked-out systems sooner", knot.mend() == 161 && Combat.knockTicks(knot.mend()) < Combat.knockTicks(100) && Combat.knockTicks(100) == Combat.KNOCK_TICKS);
+        check("a Knot reactor mends knocked-out systems sooner", knot.mend() == 146 && Combat.knockTicks(knot.mend()) < Combat.knockTicks(100) && Combat.knockTicks(100) == Combat.KNOCK_TICKS);
         ShipStats slip = ShipStats.of(swapped(dart, ModuleKind.DRIVE, "slipstone_drive_1"));
-        check("a Slipstone drive charges faster and throws less", slip.spool() == 90 && slip.thrown() == 455 && slip.ring() == 1);
+        check("a Slipstone drive charges faster", slip.spool() == 88 && slip.thrown() == 480 && slip.ring() == 1);
         ShipLayout warded = dart.with(ShipPart.WARD_SHIELD);
         ShipLayout glance = swapped(warded, ModuleKind.SHIELD, "glance_ward_shield_1");
         check("any make of shield puts the Ward shield on the belt", glance.belt().contains(ShipPart.WARD_SHIELD) && glance.has(ShipPart.WARD_SHIELD));
-        check("a Glance ward refills faster", ShipStats.of(glance).refill() == 125 && Combat.refill(40, 1, 0, 125) > Combat.refill(40, 1, 0) && ShipReasons.why(ShipReasons.Number.SHIELD, glance).contains("25% faster"));
+        check("a Glance ward refills faster", ShipStats.of(glance).refill() == 126 && Combat.refill(40, 1, 0, 126) > Combat.refill(40, 1, 0) && ShipReasons.why(ShipReasons.Number.SHIELD, glance).contains("26% faster"));
         for (String id : List.of("bellows_drive_7", "slipstone_drive_10")) {
             ShipLayout l = swapped(dart, ModuleKind.DRIVE, id);
             check(id + " says why it reaches as it does", ShipReasons.why(ShipReasons.Number.REACH, l).contains(ShipStats.of(l).thrown() + " mass") && ShipReasons.why(ShipReasons.Number.REACH, l).contains("less to charge"));
@@ -1194,7 +1194,7 @@ public final class ShipyardTests {
             check(id + " keeps within what a shield may hold", v.gives().shield() <= 65);
             for (String o : Modules.BUNDLED) {
                 ModuleVariant w = Modules.get(o).orElseThrow();
-                if (w.kind() == v.kind() && !w.line().isEmpty()) check("nothing about " + id + " makes " + o + " pointless", !beats(v, w));
+                if (w.kind() == v.kind() && w.shipClass() == v.shipClass() && !w.line().isEmpty()) check("nothing about " + id + " makes " + o + " pointless", !beats(v, w));
             }
         }
     }
@@ -1387,8 +1387,10 @@ public final class ShipyardTests {
         return (t.damage() > 0 ? t.damage() : 1) / t.cooldown();
     }
 
-    private static int price(ModuleVariant v) {
-        return v.cost().entrySet().stream().mapToInt(e -> e.getValue() * (e.getKey().endsWith("_block") ? 9 : 1)).sum();
+    /** What a module's items are worth, in iron ingots: as {@code WORTH} in tools/ship-parts/make.py. */
+    private static double price(ModuleVariant v) {
+        Map<String, Double> worth = Map.of("copper_ingot", 0.4, "iron_block", 9.0, "copper_block", 3.6, "diamond", 12.0, "blaze_rod", 4.0, "ender_pearl", 5.0, "ender_eye", 8.0, "glass", 0.25, "chest", 2.0);
+        return v.cost().entrySet().stream().mapToDouble(e -> e.getValue() * worth.getOrDefault(e.getKey().replace("minecraft:", ""), 1.0)).sum();
     }
 
     private static int rank(ModuleVariant v) {

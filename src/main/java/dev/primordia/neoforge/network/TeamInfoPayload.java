@@ -24,16 +24,23 @@ public record TeamInfoPayload(String name, List<Member> members, int maxSize, bo
      * whether they lead, whether they are still a guest on the team's land, and what leaving the team (or being
      * removed) would cost them, a line each, for the menu to show before it is done.
      */
-    public record Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader, boolean guest, String loses) {
+    public record Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader, boolean guest, String loses,
+                         String move) {
         public Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader) {
-            this(id, name, level, state, downed, self, leader, false, "");
+            this(id, name, level, state, downed, self, leader, false, "", "");
+        }
+
+        /** Without {@code move}: the name of the town this member leads, when the viewer may make it their home, else "". */
+        public Member(UUID id, String name, int level, String state, boolean downed, boolean self, boolean leader, boolean guest, String loses) {
+            this(id, name, level, state, downed, self, leader, guest, loses, "");
         }
 
         public static final StreamCodec<ByteBuf, Member> STREAM_CODEC = new StreamCodec<>() {
             @Override
             public Member decode(ByteBuf b) {
                 return new Member(UUIDUtil.STREAM_CODEC.decode(b), ByteBufCodecs.STRING_UTF8.decode(b), ByteBufCodecs.VAR_INT.decode(b),
-                        ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(b));
+                        ByteBufCodecs.STRING_UTF8.decode(b), b.readBoolean(), b.readBoolean(), b.readBoolean(), b.readBoolean(), ByteBufCodecs.STRING_UTF8.decode(b),
+                        ByteBufCodecs.STRING_UTF8.decode(b));
             }
 
             @Override
@@ -47,6 +54,7 @@ public record TeamInfoPayload(String name, List<Member> members, int maxSize, bo
                 b.writeBoolean(m.leader);
                 b.writeBoolean(m.guest);
                 ByteBufCodecs.STRING_UTF8.encode(b, m.loses);
+                ByteBufCodecs.STRING_UTF8.encode(b, m.move);
             }
         };
     }

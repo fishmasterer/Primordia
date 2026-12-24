@@ -379,6 +379,7 @@ glance_ward_shield_11
 glance_ward_shield_12
 glance_ward_shield_13
 glance_ward_shield_14
+glance_ward_shield_15
 moonshell_ward_shield_1
 moonshell_ward_shield_2
 moonshell_ward_shield_3

@@ -6,7 +6,7 @@
   "mass": 10,
   "line": "sandpiper_gear",
   "gives": {"hull": 2, "carry": 160},
-  "cost": {"minecraft:iron_ingot": 3},
+  "cost": {"minecraft:iron_ingot": 2},
   "join": ["left", "up"],
   "skin": {"hull": "E6E4DC", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
   "boxes": [

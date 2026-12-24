@@ -432,6 +432,7 @@ public final class Towns {
         CivHints.queue(p, "totem", net.minecraft.world.item.Items.BELL, "civ.towns.totem_huts_stay_keep");
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
         TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
+        Residents.founded(p.server, p.getUUID());
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, town.name(), "town");
         return Optional.of(town);
     }

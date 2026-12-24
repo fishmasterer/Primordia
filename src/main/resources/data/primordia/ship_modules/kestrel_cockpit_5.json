@@ -6,7 +6,7 @@
   "mass": 37,
   "line": "kestrel_cockpit",
   "gives": {"seats": 2, "hull": 21, "belt": 2, "stations": 2},
-  "cost": {"minecraft:iron_ingot": 6, "minecraft:glass": 8},
+  "cost": {"minecraft:glass": 8, "minecraft:iron_ingot": 14},
   "unlock": "rank5",
   "inside": "iron",
   "fit": [

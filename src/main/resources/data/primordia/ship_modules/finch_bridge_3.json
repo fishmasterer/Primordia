@@ -5,8 +5,8 @@
   "class": "B",
   "mass": 67,
   "line": "finch_bridge",
-  "gives": {"seats": 4, "hull": 45, "belt": 2, "stations": 4},
-  "cost": {"minecraft:iron_ingot": 22, "minecraft:glass": 16, "minecraft:diamond": 2},
+  "gives": {"seats": 4, "hull": 39, "belt": 2, "stations": 2},
+  "cost": {"minecraft:diamond": 1, "minecraft:glass": 16, "minecraft:iron_ingot": 39},
   "unlock": "rank9",
   "inside": "works",
   "fit": [

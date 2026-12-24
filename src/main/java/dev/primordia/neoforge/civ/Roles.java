@@ -176,6 +176,18 @@ public final class Roles {
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(
                                 "Stewards build, spend the stockpile, hold festivals and plant War Banners.")))));
             }
+            if (leads && Residents.livesIn(server, m, t.get().id()) && !dev.primordia.neoforge.team.Teams.allied(server, p.getUUID(), m)) {
+                line.append(Component.literal(" [Remove from town]").withStyle(Style.EMPTY.withColor(ChatFormatting.RED)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/town remove " + m))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(
+                                "They are not on your team. Removed, they lose their home here: the Hall, the Launch Pad and the town's standing.")))));
+            }
+            if (m.equals(p.getUUID()) && Residents.livesIn(server, m, t.get().id())) {
+                line.append(Component.literal(" [Leave town]").withStyle(Style.EMPTY.withColor(ChatFormatting.RED)
+                        .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/town leave"))
+                        .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(
+                                "You give up your home here. On a team with a town, you live in its oldest town again.")))));
+            }
             out.line(line);
         }
         // What each rank may do (Town Hall design, the Players page), so a greyed button never needs explaining twice.
@@ -197,6 +209,13 @@ public final class Roles {
                     if (done) citizens(p);
                     return done ? 1 : 0;
                 })))
+                .then(Commands.literal("remove").then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
+                    ServerPlayer p = c.getSource().getPlayerOrException();
+                    Optional<UUID> who = resolve(p.server, StringArgumentType.getString(c, "player"));
+                    if (who.isEmpty()) { dev.primordia.neoforge.util.Notify.bar(p, Component.literal("No such player.").withStyle(ChatFormatting.RED)); return 0; }
+                    return Residents.remove(p, who.get()) ? 1 : 0;
+                })))
+                .then(Commands.literal("leave").executes(c -> Residents.leave(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("lead").executes(c -> succeed(c.getSource().getPlayerOrException()) ? 1 : 0)));
     }
 
@@ -231,6 +250,8 @@ public final class Roles {
 
         private final Map<UUID, Map<UUID, Long>> stewards = new HashMap<>();
         private final Map<UUID, Long> leaderSeen = new HashMap<>();
+        /** Player → the town they have a saved home in ({@link Residents}). A town's leader is never listed. */
+        private final Map<UUID, UUID> homes = new LinkedHashMap<>();
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -238,6 +259,28 @@ public final class Roles {
 
         public Map<UUID, Long> stewards(UUID town) {
             return Map.copyOf(stewards.getOrDefault(town, Map.of()));
+        }
+
+        public Optional<UUID> home(UUID player) {
+            return Optional.ofNullable(homes.get(player));
+        }
+
+        /** The players with a saved home in the town, in the order they came. */
+        public List<UUID> residents(UUID town) {
+            List<UUID> out = new java.util.ArrayList<>();
+            homes.forEach((player, home) -> { if (home.equals(town)) out.add(player); });
+            return out;
+        }
+
+        void settle(UUID player, UUID town) {
+            if (town.equals(homes.get(player))) return;
+            homes.remove(player); // to the end: residents are kept in the order they came
+            homes.put(player, town);
+            setDirty();
+        }
+
+        void unsettle(UUID player) {
+            if (homes.remove(player) != null) setDirty();
         }
 
         public long leaderSeen(UUID town) {
@@ -262,6 +305,7 @@ public final class Roles {
         public void forget(UUID town) {
             stewards.remove(town);
             leaderSeen.remove(town);
+            homes.values().removeIf(town::equals);
             setDirty();
         }
 
@@ -285,6 +329,14 @@ public final class Roles {
                 seen.add(c);
             }
             tag.put("LeaderSeen", seen);
+            ListTag residents = new ListTag();
+            for (Map.Entry<UUID, UUID> e : homes.entrySet()) {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("Player", e.getKey());
+                c.putUUID("Town", e.getValue());
+                residents.add(c);
+            }
+            tag.put("Residents", residents);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
         }
 
@@ -299,6 +351,10 @@ public final class Roles {
             for (Tag x : tag.getList("LeaderSeen", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) x;
                 if (c.hasUUID("Town")) d.leaderSeen.put(c.getUUID("Town"), c.getLong("At"));
+            }
+            for (Tag x : tag.getList("Residents", Tag.TAG_COMPOUND)) {
+                CompoundTag c = (CompoundTag) x;
+                if (c.hasUUID("Player") && c.hasUUID("Town")) d.homes.put(c.getUUID("Player"), c.getUUID("Town"));
             }
             return d;
         }

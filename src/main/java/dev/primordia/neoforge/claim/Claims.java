@@ -142,6 +142,8 @@ public final class Claims {
     public static Relation relation(MinecraftServer server, UUID player, Claimant owner) {
         Relation r = builtIn(server, player, owner);
         if (r == Relation.MEMBER) return r;
+        // A town's resident who is no teammate of its leader is still its friend (civ.Residents).
+        if (r == Relation.OUTSIDER && resident(server, player, owner)) r = Relation.ALLY;
         Relation ledger = ledgerRelation(server, player, owner);
         if (ledger != null) r = r.combine(ledger);
         for (ClaimRules.Relations extra : extraRelations) {
@@ -206,7 +208,12 @@ public final class Claims {
     static Relation buildRelation(MinecraftServer server, UUID player, Claimant owner) {
         Relation r = relation(server, player, owner);
         if (r == Relation.OUTSIDER && townAlly(server, player, owner)) return Relation.ALLY;
-        return r == Relation.ALLY && teammateOfLeader(server, player, owner) ? Relation.MEMBER : r;
+        return r == Relation.ALLY && (teammateOfLeader(server, player, owner) || resident(server, player, owner)) ? Relation.MEMBER : r;
+    }
+
+    /** Whether the land is a town's and the player has a saved home in that town. */
+    static boolean resident(MinecraftServer server, UUID player, Claimant owner) {
+        return Claimant.SETTLEMENT.equals(owner.kind()) && dev.primordia.neoforge.civ.Residents.livesIn(server, player, owner.id());
     }
 
     /**

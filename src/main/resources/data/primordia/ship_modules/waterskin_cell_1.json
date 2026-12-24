@@ -3,10 +3,10 @@
   "name": "Waterskin cell 1",
   "description": "A soft, strapped cell. Cheap and light, with next to no hull.",
   "class": "A",
-  "mass": 12,
+  "mass": 9,
   "line": "waterskin_cell",
-  "gives": {"hull": 1, "energy": 1},
-  "cost": {"minecraft:copper_ingot": 2, "minecraft:leather": 1},
+  "gives": {"hull": 3, "energy": 1},
+  "cost": {"minecraft:copper_ingot": 4, "minecraft:iron_ingot": 1},
   "join": ["front", "back", "left", "right", "up", "down"],
   "skin": {"hull": "C4C8CC", "trim": "8C5A3C", "engine": "5C5450", "glow": "8AF0C8"},
   "boxes": [

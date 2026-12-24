@@ -6,7 +6,7 @@
   "mass": 42,
   "line": "anvil_gear",
   "gives": {"hull": 12, "carry": 520},
-  "cost": {"minecraft:iron_ingot": 12},
+  "cost": {"minecraft:iron_ingot": 3},
   "unlock": "rank7",
   "size": [1, 1, 2],
   "join": ["up"],

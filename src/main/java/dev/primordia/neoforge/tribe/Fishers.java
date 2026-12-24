@@ -21,8 +21,21 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
+import dev.primordia.core.tribe.TribeGear;
+import dev.primordia.core.tribe.TribeWork;
+import dev.primordia.neoforge.util.Notify;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -75,12 +88,18 @@ public final class Fishers {
         return took.food();
     }
 
-    /** The nearest spot with fish left that the tribe may use, near the fisher first, then anywhere in reach of the Totem. */
+    /**
+     * The spot a fisher goes to: the nearest spot the chief pinned that still has fish today (brief T3 extra), else the
+     * nearest spot with fish left that the tribe may use, near the fisher first, then anywhere in reach of the Totem.
+     */
     static Optional<BlockPos> find(CreatureEntity c, Tribe t) {
         ServerLevel level = (ServerLevel) c.level();
         BlockPos totem = Tribes.totemPos(t);
         java.util.function.Predicate<BlockPos> ok = p -> p.closerThan(totem, FishingRules.REACH) && spot(level, p)
                 && left(level, p) > 0 && mayFish(level.getServer(), level, t, p);
+        Optional<BlockPos> pinned = pinned(level, t).stream().filter(ok)
+                .min(java.util.Comparator.comparingDouble(p -> p.distSqr(c.blockPosition())));
+        if (pinned.isPresent()) return pinned;
         Optional<BlockPos> near = BlockPos.findClosestMatch(c.blockPosition(), 12, 4, ok).map(BlockPos::immutable);
         return near.isPresent() ? near : BlockPos.findClosestMatch(totem, FishingRules.REACH, 6, ok).map(BlockPos::immutable);
     }
@@ -93,6 +112,118 @@ public final class Fishers {
     /** Cleared between game tests. */
     public static void reset() {
         CATCH.get().clear();
+        COUNTED.get().clear();
+    }
+
+    // ---- pinned spots (brief T3 extra: "the chief can pin up to 3") ---------------------------------------------
+
+    /** The tribe's pinned spots in this world, as blocks. */
+    static List<BlockPos> pinned(ServerLevel level, Tribe t) {
+        String dim = level.dimension().location().toString();
+        List<BlockPos> out = new ArrayList<>();
+        for (TribeGear.Spot s : TribeRoles.work(level.getServer(), t).gear().pins())
+            if (s.dim().equals(dim)) out.add(new BlockPos(s.x(), s.y(), s.z()));
+        return out;
+    }
+
+    /** What pinning did, for the line the chief sees. */
+    public enum Pin { PINNED, UNPINNED, FULL, NOT_WATER, TOO_FAR, NOT_YOURS }
+
+    /**
+     * The chief pins the fishing spot at {@code clicked} (any block of the pond), or unpins it if it is pinned. Only open
+     * water a fisher could use: a spot within {@link FishingRules#REACH} of the Totem and never in another side's land.
+     */
+    public static Pin pin(MinecraftServer server, ServerLevel level, Tribe t, BlockPos clicked) {
+        BlockPos totem = Tribes.totemPos(t);
+        Optional<BlockPos> at = BlockPos.findClosestMatch(clicked, 2, 1, p -> spot(level, p)).map(BlockPos::immutable);
+        if (at.isEmpty()) return Pin.NOT_WATER;
+        BlockPos p = at.get();
+        if (!level.dimension().location().toString().equals(t.totem().dim()) || !p.closerThan(totem, FishingRules.REACH)) return Pin.TOO_FAR;
+        if (!mayFish(server, level, t, p)) return Pin.NOT_YOURS;
+        TribeWorkData data = TribeWorkData.get(server);
+        TribeWork w = data.of(t);
+        TribeGear.Spot s = new TribeGear.Spot(level.dimension().location().toString(), p.getX(), p.getY(), p.getZ());
+        boolean had = w.gear().pins().stream().anyMatch(o -> FishingRules.sameSpot(o, s));
+        TribeGear g = w.gear().togglePin(s);
+        if (g == w.gear()) return Pin.FULL;
+        data.put(w.withGear(g));
+        COUNTED.get().remove(t.id());
+        return had ? Pin.UNPINNED : Pin.PINNED;
+    }
+
+    /** Sneak and use a fishing rod on water: the chief pins or unpins that fishing spot for the tribe's fishers. */
+    static void onRod(PlayerInteractEvent.RightClickItem e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !p.isShiftKeyDown() || !(e.getLevel() instanceof ServerLevel level)
+                || !e.getItemStack().is(Items.FISHING_ROD)) return;
+        Optional<Tribe> t = TribeRoles.commandedBy(p).filter(x -> TribeRoles.mayCommand(p, x));
+        if (t.isEmpty()) return;
+        Vec3 eye = p.getEyePosition();
+        Vec3 to = eye.add(p.getLookAngle().scale(20));
+        BlockHitResult hit = level.clip(new ClipContext(eye, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, p));
+        if (hit.getType() != HitResult.Type.BLOCK || !level.getFluidState(hit.getBlockPos()).is(FluidTags.WATER)) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        Pin r = pin(p.server, level, t.get(), hit.getBlockPos());
+        int n = TribeRoles.work(p.server, t.get()).gear().pins().size();
+        Notify.bar(p, r == Pin.PINNED || r == Pin.UNPINNED ? Notify.Tone.NEWS : Notify.Tone.NOTE,
+                "tribe.fishers.pin." + r.name().toLowerCase(java.util.Locale.ROOT), n, FishingRules.PINS, FishingRules.REACH);
+        if (r == Pin.PINNED) level.sendParticles(ParticleTypes.FISHING, hit.getLocation().x, hit.getLocation().y + 0.2, hit.getLocation().z, 12, 0.6, 0.1, 0.6, 0.02);
+    }
+
+    /** The Huts tab's line on pinned spots: "Fishing spots pinned: 2 of 3, at (12, -40), (30, 8)". Empty with no Larder and no pins. */
+    public static String line(MinecraftServer server, Tribe t) {
+        List<TribeGear.Spot> pins = TribeRoles.work(server, t).gear().pins();
+        if (pins.isEmpty()) return TribeRoles.work(server, t).built(dev.primordia.core.tribe.HutKind.LARDER) > 0
+                ? "No fishing spots pinned: sneak and use a fishing rod on a pond to pin up to " + FishingRules.PINS : "";
+        StringBuilder at = new StringBuilder();
+        for (TribeGear.Spot s : pins) at.append(at.isEmpty() ? "" : ", ").append('(').append(s.x()).append(", ").append(s.z()).append(')');
+        return "Fishing spots pinned: " + pins.size() + " of " + FishingRules.PINS + ", at " + at;
+    }
+
+    // ---- spots in reach, for Auto (brief T3 extra: Auto sets the Fisher) ------------------------------------------
+
+    /** Each tribe's count of spots with fish in reach, and the game time it was counted. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<java.util.UUID, long[]>> COUNTED = dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: a count of water, made again after a restart
+    /** How long a count stands: water rarely moves, and a scan of the camp's reach is not free. */
+    static final int COUNT_TICKS = 6000;
+    /** Spots counted at most: Auto never wants more fishers than this. */
+    static final int COUNT_CAP = 4;
+
+    /**
+     * Fishing spots with fish left today within reach of the Totem that the tribe may use (pinned or found, one per
+     * {@link FishingRules#CELL} square), up to {@link #COUNT_CAP}. Counted at most every {@link #COUNT_TICKS}.
+     */
+    public static int spotsInReach(ServerLevel level, Tribe t) {
+        long now = level.getGameTime();
+        long[] c = COUNTED.get().get(t.id());
+        if (c != null && now - c[1] < COUNT_TICKS) return (int) c[0];
+        int n = count(level, t);
+        COUNTED.get().put(t.id(), new long[]{n, now});
+        return n;
+    }
+
+    private static int count(ServerLevel level, Tribe t) {
+        BlockPos totem = Tribes.totemPos(t);
+        java.util.Set<FishingRules.Spot> seen = new java.util.HashSet<>();
+        for (BlockPos p : pinned(level, t))
+            if (p.closerThan(totem, FishingRules.REACH) && spot(level, p) && left(level, p) > 0 && mayFish(level.getServer(), level, t, p)) seen.add(spotOf(level, p));
+        int r = FishingRules.REACH;
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int dx = -r; dx <= r && seen.size() < COUNT_CAP; dx++)
+            for (int dz = -r; dz <= r && seen.size() < COUNT_CAP; dz++) {
+                if (dx * dx + dz * dz > r * r) continue;
+                int x = totem.getX() + dx, z = totem.getZ() + dz;
+                FishingRules.Spot cell = FishingRules.Spot.at(level.dimension().location().toString(), x, z);
+                if (seen.contains(cell) || !level.hasChunkAt(m.set(x, totem.getY(), z))) continue;
+                for (int dy = 4; dy >= -8; dy--) {
+                    m.set(x, totem.getY() + dy, z);
+                    if (!water(level, m)) continue;
+                    BlockPos p = m.immutable();
+                    if (spot(level, p) && left(level, p) > 0 && mayFish(level.getServer(), level, t, p)) seen.add(cell);
+                    break; // the top water of this column decides it
+                }
+            }
+        return Math.min(COUNT_CAP, seen.size());
     }
 
     static final class FishGoal extends Goal {

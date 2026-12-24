@@ -5,8 +5,8 @@
   "class": "B",
   "mass": 42,
   "line": "curlew_bridge",
-  "gives": {"seats": 3, "hull": 24, "belt": 2, "stations": 3},
-  "cost": {"minecraft:iron_ingot": 18, "minecraft:glass": 16, "minecraft:diamond": 2},
+  "gives": {"seats": 3, "hull": 26, "belt": 2, "stations": 2},
+  "cost": {"minecraft:glass": 16, "minecraft:iron_ingot": 17},
   "unlock": "rank4",
   "inside": "dome",
   "fit": [

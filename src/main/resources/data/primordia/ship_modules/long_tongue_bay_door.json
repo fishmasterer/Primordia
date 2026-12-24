@@ -5,7 +5,7 @@
   "class": "A",
   "mass": 8,
   "gives": {"hull": 8},
-  "cost": {"minecraft:iron_ingot": 2, "minecraft:copper_ingot": 1},
+  "cost": {"minecraft:iron_ingot": 2},
   "inside": "iron",
   "fit": [
     ["pillar", 4, 1, 6, "front"],

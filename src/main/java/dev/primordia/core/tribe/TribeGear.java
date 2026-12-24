@@ -25,9 +25,13 @@ import java.util.UUID;
  * @param before    the order to go back to when the alarm ends
  * @param demanded  rival → the day the chief last demanded tribute from it with the staff
  * @param fueled    the day the firepit was last fed its logs at dusk (brief T4), or -1 if never
+ * @param pins      fishing spots the chief pinned for the fishers, at most {@link FishingRules#PINS} (brief T3 extra)
+ * @param smoked    food points kept on the Smoke Rack ({@link SmokeRules}, brief T extra)
+ * @param hunts     member → kills it has made as a hunter; at {@link NamedWeapons#HUNTS} its weapon has a name
  */
 public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
-                        TribeOrder before, Map<UUID, Long> demanded, long fueled) {
+                        TribeOrder before, Map<UUID, Long> demanded, long fueled, List<Spot> pins, int smoked,
+                        Map<UUID, Integer> hunts) {
     /** Whom a rack's weapon goes to. Set by the chief using the rack with an empty hand. */
     public enum Arms {
         ANY, HUNTERS, GUARDS;
@@ -61,11 +65,19 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
         this(arms, staff, freeSpear, drums, toArms, before, demanded, -1);
     }
 
+    public TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear, List<Spot> drums, boolean toArms,
+                     TribeOrder before, Map<UUID, Long> demanded, long fueled) {
+        this(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, List.of(), 0, Map.of());
+    }
+
     public TribeGear {
         arms = arms == null || arms.isEmpty() ? Map.of() : Map.copyOf(new EnumMap<>(arms));
         drums = List.copyOf(drums == null ? List.of() : drums);
         if (before == null) before = TribeOrder.WORK;
         demanded = Map.copyOf(demanded == null ? Map.of() : demanded);
+        pins = List.copyOf(pins == null ? List.of() : pins);
+        smoked = Math.max(0, Math.min(smoked, SmokeRules.CAP));
+        hunts = Map.copyOf(hunts == null ? Map.of() : hunts);
     }
 
     public Arms armsOf(Weapon w) {
@@ -77,50 +89,86 @@ public record TribeGear(Map<Weapon, Arms> arms, boolean staff, boolean freeSpear
         m.putAll(arms);
         if (a == Arms.ANY) m.remove(w);
         else m.put(w, a);
-        return new TribeGear(m, staff, freeSpear, drums, toArms, before, demanded, fueled);
+        return new TribeGear(m, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts);
     }
 
     public TribeGear withStaff(boolean s) {
-        return new TribeGear(arms, s, freeSpear, drums, toArms, before, demanded, fueled);
+        return new TribeGear(arms, s, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, hunts);
     }
 
     public TribeGear withFreeSpear(boolean f) {
-        return new TribeGear(arms, staff, f, drums, toArms, before, demanded, fueled);
+        return new TribeGear(arms, staff, f, drums, toArms, before, demanded, fueled, pins, smoked, hunts);
     }
 
     public TribeGear withDrum(Spot s) {
         if (drums.contains(s)) return this;
         List<Spot> d = new java.util.ArrayList<>(drums);
         d.add(s);
-        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled);
+        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled, pins, smoked, hunts);
     }
 
     public TribeGear withoutDrum(Spot s) {
         if (!drums.contains(s)) return this;
         List<Spot> d = new java.util.ArrayList<>(drums);
         d.remove(s);
-        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled);
+        return new TribeGear(arms, staff, freeSpear, d, toArms, before, demanded, fueled, pins, smoked, hunts);
     }
 
     /** The alarm struck: remember the order to go back to (not if it is already ringing). */
     public TribeGear sounded(TribeOrder now) {
         if (toArms) return this;
-        return new TribeGear(arms, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded, fueled);
+        return new TribeGear(arms, staff, freeSpear, drums, true, now == TribeOrder.DEFEND ? TribeOrder.WORK : now, demanded, fueled, pins, smoked, hunts);
     }
 
     public TribeGear stoodDown() {
-        return new TribeGear(arms, staff, freeSpear, drums, false, TribeOrder.WORK, demanded, fueled);
+        return new TribeGear(arms, staff, freeSpear, drums, false, TribeOrder.WORK, demanded, fueled, pins, smoked, hunts);
     }
 
     public TribeGear withDemand(UUID rival, long day) {
         Map<UUID, Long> d = new HashMap<>(demanded);
         d.put(rival, day);
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, d, fueled);
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, d, fueled, pins, smoked, hunts);
     }
 
     /** The firepit was fed at dusk on {@code day}. */
     public TribeGear withFueled(long day) {
-        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, day);
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, day, pins, smoked, hunts);
+    }
+
+    // ---- the Tribe extras: pinned fishing spots, the Smoke Rack, named weapons -----------------------------------
+
+    /** Pins a fishing spot, or unpins it if a pin stands in the same spot already; refused (unchanged) past {@link FishingRules#PINS}. */
+    public TribeGear togglePin(Spot s) {
+        List<Spot> p = new java.util.ArrayList<>(pins);
+        if (!p.removeIf(o -> FishingRules.sameSpot(o, s))) {
+            if (p.size() >= FishingRules.PINS) return this;
+            p.add(s);
+        }
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, p, smoked, hunts);
+    }
+
+    public TribeGear withSmoked(int n) {
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, n, hunts);
+    }
+
+    /** Kills this member has made as a hunter. */
+    public int huntsOf(UUID member) {
+        return hunts.getOrDefault(member, 0);
+    }
+
+    /** One more kill for this hunter (the count stops at {@link NamedWeapons#MAX_COUNT}). */
+    public TribeGear hunted(UUID member) {
+        Map<UUID, Integer> h = new HashMap<>(hunts);
+        h.merge(member, 1, (a, b) -> Math.min(NamedWeapons.MAX_COUNT, a + b));
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, h);
+    }
+
+    /** Forgets the kill counts of anyone not in {@code members} (they left the tribe). */
+    public TribeGear keepHunts(java.util.Set<UUID> members) {
+        if (members.containsAll(hunts.keySet())) return this;
+        Map<UUID, Integer> h = new HashMap<>(hunts);
+        h.keySet().retainAll(members);
+        return new TribeGear(arms, staff, freeSpear, drums, toArms, before, demanded, fueled, pins, smoked, h);
     }
 
     /** Whether the firepit burns on {@code day}: fed at this dusk or the one before (it burns through the night). */

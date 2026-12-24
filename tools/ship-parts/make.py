@@ -5,7 +5,7 @@ in phase 1 whose group has shapes below, and the list of them (resources/primord
     python3 tools/ship-parts/make.py            write the files
     python3 tools/ship-parts/make.py sheet.png  also draw every mark, to look at (needs Pillow)
 
-parts.csv has each part's numbers. This file has how each line looks, what it says and what it costs. Coordinates are
+parts.csv has each part's numbers, and its price in iron ingots, which bill() makes items of. This file has how each line looks, what it says and what it costs. Coordinates are
 sixteenths of a cell: x to the right, y up, z to the nose. kit.py is what they are drawn with, and hulls.py has the cockpits, rooms
 and hull shapes. The shapes are in files of their own (whole_part says which), each a part drawn in its true size with the sides it joins on. A row's phase says when it is built: move it to 1 to add that mark.
 """
@@ -38,13 +38,13 @@ WARDS = {  # each maker's skin
 
 # Each maker's skin, housing and what its turrets fire, and what the maker's guns are like.
 GUNS = {
-    'Longthorn': (('E9E4D6', '7C8A52', '4C5044', 'FFD27A'), 'long', 'ballistic', 'Reaches the farthest of its kind, and hits a little softer for it.'),
-    'Hammerfall': (('B9B4AC', 'C24A2E', '3A3836', 'FF8A4A'), 'block', 'ballistic', 'Hits hardest up close. Heavy and short.'),
+    'Longthorn': (('E9E4D6', '7C8A52', '4C5044', 'FFD27A'), 'long', 'ballistic', 'Reaches the farthest of its kind, and is priced like it.'),
+    'Hammerfall': (('B9B4AC', 'C24A2E', '3A3836', 'FF8A4A'), 'block', 'ballistic', 'Short and heavy, for work up close.'),
     'Burr': (('D8CFC0', 'A86A3C', '574A40', 'FFC07A'), 'rib', 'ballistic', 'Light, plain and even.'),
     'Vigil': (('D8DCE0', '2E4A7A', '2E343E', 'FFF0A0'), 'banded', 'ballistic', 'A guard\'s gun: strong for how early it opens, heavy and thirsty.'),
     'Cinder': (('E8DCD0', 'B8402E', '4A3632', 'FF6A4A'), 'fin', 'laser', 'An even, steady light.'),
-    'Farlight': (('F0F0F4', '5A7AC8', '444C62', '8AB8FF'), 'long', 'laser', 'Reaches farther than other lasers, a little weaker.'),
-    'Quickglass': (('EAF4EE', '4AA88A', '42544E', '8AFFD0'), 'pod', 'laser', 'Light and frugal, for work up close.'),
+    'Farlight': (('F0F0F4', '5A7AC8', '444C62', '8AB8FF'), 'long', 'laser', 'Reaches farther than other lasers.'),
+    'Quickglass': (('EAF4EE', '4AA88A', '42544E', '8AFFD0'), 'pod', 'laser', 'Light and hard, for work up close.'),
     'Undertow': (('DCE6EC', '2E6A8A', '32424E', '5AD8FF'), 'shell', 'particle', 'Reaches the edge of sight.'),
     'Ghostwire': (('F0EEF6', '9A8AC8', '504A62', 'D8B8FF'), 'cage', 'particle', 'A bare frame round a bright wire, sparing with energy.'),
     'Riptide': (('D4DED8', '2E8A7A', '30443E', '5AFFC8'), 'block', 'particle', 'Hard and short for its kind, and very thirsty.'),
@@ -111,29 +111,29 @@ SAYS = {
     'Reach collar': 'A low rim, flat against a flank, that reaches out to meet the other ship.',
     'Anvil collar': 'A collar built like a wall.',
     'Pulseheart reactor': 'One great core in a cage. Plain and dependable.',
-    'Knot reactor': 'Light, and its ship shakes off knocked-out systems sooner, for a little less power.',
+    'Knot reactor': 'Light, and its ship shakes off knocked-out systems sooner, for a little less power than some.',
     'Lanternwell reactor': 'A fat ring in a cage of thin ribs, with a line of light round it: steady, with more hull than most.',
     'Pinlock reactor': 'A drum held by pins. Knocked-out systems come back fast.',
     'Longcoil reactor': 'One coil from end to end, the lightest of its class.',
     'Stormjar reactor': 'A storm in a stout jar, with hull to spare.',
-    'Brightseed reactor': 'A bright seed fed hard: the most power of its class, and the most mass. Systems mend slowly.',
+    'Brightseed reactor': 'A bright seed fed hard: much power, and much mass. Systems mend slowly.',
     'Vice reactor': 'Two jaws on a slab of light. Light for a class C reactor.',
     'Shearwater reactor': 'A smooth hull with lit gills. Nothing mends a big ship\'s systems faster.',
     'Vice Heavy reactor': 'The vice in armour, for a ship that means to be hit.',
-    'Skimmer engine': 'A low, light engine that asks little power.',
-    'Marlin engine': 'One big bell: strong, quick to turn and thirsty.',
-    'Dayfly engine': 'Small nozzles that swivel. The quickest turn there is, on a frail frame.',
-    'Pearl engine': 'Smooth, tough shells. All push and no turn, and easy on the reactor.',
+    'Skimmer engine': 'A low, light engine with an even push.',
+    'Marlin engine': 'One big bell. The heaviest of them swing a big ship round like nothing else.',
+    'Dayfly engine': 'Small nozzles that swivel: quick to turn for their size, on a frail frame.',
+    'Pearl engine': 'Smooth, tough shells with a strong push for the price.',
     'Harrier engine': 'A flat dark box under a pale lid, three nozzles in a row: made to give chase.',
-    'Slipstone drive': 'A polished stone that spins up fast. It throws a little less mass.',
+    'Slipstone drive': 'A polished stone that spins up fast.',
     'Farstep drive': 'A stair of plates, sturdy and a touch slow to charge.',
-    'Bellows drive': 'Two thick halves round a hub: it throws the heaviest ships their whole range, and is heavy itself.',
+    'Bellows drive': 'Two thick halves round a hub: a strong throw behind a stout wall, and heavy itself.',
     'Thimble drive': 'As small as a drive gets, for a light ship.',
-    'Vigil drive': 'A guard\'s drive: quick to charge and strong for its class.',
+    'Vigil drive': 'A guard\'s drive: quick to charge, with a middling throw.',
     'Palisade ward shield': 'A ring of stakes round a light. An even balance of pool and refill.',
-    'Tortoise ward shield': 'A stepped shell: the deepest pools there are, and the slowest to refill.',
-    'Glance ward shield': 'A thin mirror: a small pool that is soon full again, and light.',
-    'Moonshell ward shield': 'A pearl in an open shell. A deep pool for more power.',
+    'Tortoise ward shield': 'A stepped shell with an even pool, light to carry and the slowest to refill.',
+    'Glance ward shield': 'A thin mirror, light and soon full again. The best of them hold as much as any.',
+    'Moonshell ward shield': 'A pearl in an open shell, with a deep pool.',
     'Greenshell ward shield': 'A plate over its light, which adds hull of its own.',
     'Vigil ward shield': 'A guard\'s ward: a deep, quick pool that is heavy and wants power.',
 }
@@ -144,8 +144,44 @@ SHAPES.update({name: draw for name, (draw, _, _) in hulls.HULLS.items() if draw}
 SAYS.update({f'{line} {style}': f'{says} {GUNS[line][3]}' for line in GUNS for style, says in WAYS.items()})
 
 
+WORTH = {'iron_ingot': 1, 'copper_ingot': 0.4, 'iron_block': 9, 'copper_block': 3.6, 'diamond': 12, 'blaze_rod': 4, 'ender_pearl': 5, 'ender_eye': 8, 'glass': 0.25, 'chest': 2, 'lightning_rod': 1.2}
+# What a kind is built of besides iron: (item, share of its price).
+MADE_OF = {
+    'reactor': [('copper_ingot', 0.25)], 'engine': [('copper_ingot', 0.2), ('blaze_rod', 0.1)], 'drive': [('ender_pearl', 0.25), ('blaze_rod', 0.1)], 'shield': [('amethyst_shard', 0.4)],
+    'cell': [('copper_ingot', 0.6)], 'hold': [('chest', 0.3)], 'cockpit': [('glass', 0.25)],
+    'pulse_cannon': [('redstone', 0.1), ('blaze_rod', 0.15)], 'beam': [('amethyst_shard', 0.2), ('redstone', 0.1)], 'particle_beam': [('amethyst_shard', 0.2), ('redstone', 0.15)],
+    'seeker': [('gunpowder', 0.2), ('ender_pearl', 0.1)], 'static_lance': [('copper_ingot', 0.15), ('amethyst_shard', 0.15), ('lightning_rod', 0.05)],
+}
+EXTRA = {  # the line's own, one for each 25 of the price
+    'Flask cell': 'glass', 'Waterskin cell': 'leather', 'Coffer hold': 'redstone', 'Pannier hold': 'leather', 'Lanternwell reactor': 'glowstone', 'Knot reactor': 'amethyst_shard', 'Pinlock reactor': 'amethyst_shard',
+    'Stormjar reactor': 'lightning_rod', 'Shearwater reactor': 'prismarine_crystals', 'Pearl engine': 'quartz', 'Dayfly engine': 'feather', 'Slipstone drive': 'amethyst_shard', 'Bellows drive': 'leather',
+    'Vigil drive': 'lapis_lazuli', 'Tortoise ward shield': 'obsidian', 'Glance ward shield': 'glass_pane', 'Greenshell ward shield': 'emerald',
+}
+
+
+def bill(kind, design, m, worth):
+    """Items worth as much as a mark's price, which is in iron ingots: iron, what its kind is built of, and diamonds in a dear one."""
+    out, left = {}, worth
+    def add(item, n):
+        nonlocal left
+        n = min(int(n), int(left / WORTH.get(item, 1)))
+        if n > 0: out['minecraft:' + item] = out.get('minecraft:' + item, 0) + n; left -= n * WORTH.get(item, 1)
+    of = MADE_OF.get(m['gun']['tool'] if kind == 'hardpoint' else kind, [])
+    if worth >= 5 and design in EXTRA: add(EXTRA[design], round(worth / 25) or 1)
+    if worth >= 40 and kind not in ('cell', 'hold'): add('diamond', worth * 0.3 / 12)
+    for item, share in of:
+        n = round(worth * share / WORTH.get(item, 1))
+        if item == 'glass': n = min(n, 8 + 8 * m['class'])
+        if item == 'copper_ingot' and n > 36: add('copper_block', n // 9); n %= 9
+        add(item, n)
+    left = round(left)
+    if left >= 18: add('iron_block', left // 9 if m['class'] == 2 else (left - 32) // 9 if left > 64 else 0)
+    add('iron_ingot', left)
+    return out
+
+
 def cost(kind, line, m):
-    """Items for a mark: more for what it gives, and the line's own extra."""
+    """Items for a mark without a price of its own: more for what it gives, and the line's own extra."""
     iron, copper, amethyst = 'minecraft:iron_ingot', 'minecraft:copper_ingot', 'minecraft:amethyst_shard'
     if kind == 'cell':
         e = m['energy']
@@ -256,7 +292,7 @@ def parts():
                 m = {**room['gives'], 'mass': room['mass'] + hulls.ROOMS[design][1], 'power': room.get('power', 0)}
             elif kind == 'structure': m = hulls.weight(design, i, whole.size)
             else: m = dict(f.split('=') for f in r['numbers'].split(';'))
-            if kind == 'cockpit': m['stations'] = m['seats']
+            if kind == 'cockpit': m.setdefault('stations', m['seats'])
             finds, gun = [m.pop('needs')] if 'needs' in m else [], None
             if kind == 'hardpoint':
                 gun = {'tool': m.pop('tool'), **{k: int(m.pop(k)) for k in ('energy', 'cooldown', 'range')}, 'damage': float(m.pop('damage'))}
@@ -270,7 +306,7 @@ def parts():
             if m.get('power'): d['power'] = m['power']
             d['gives'] = {k: m[k] for k in GIVES if m.get(k) and (m[k] != 100 or k not in ('mend', 'spool', 'refill'))}
             if gun: d['gun'] = gun
-            d['cost'] = room.get('cost') or cost(kind, r['line'], m)
+            d['cost'] = room.get('cost') or (bill(kind, design, m, m['price']) if m.get('price') else cost(kind, r['line'], m))
             if 'room' in room: d['room'] = room['room']
             if room.get('unlock'): finds.append(room['unlock'])
             elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])

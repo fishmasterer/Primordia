@@ -82,7 +82,7 @@ A tribe job opened by the Larder, which stocks its Fishing Spear. Code: `core/tr
   other food. The day's catch is one number on the server: two tribes fishing one pond share it, first come. It is
   kept in memory only, so a server restart refills every spot early.
 - A fisher keeps fishing when food runs short (it brings food already), like a hunter.
-- Auto job counts leave the Fisher at 0; the chief sets it on the Jobs tab.
+- Auto job counts set fishers by the water in reach (see Tribe extras below); the chief can still set it on the Jobs tab.
 
 ## Firepit
 
@@ -109,7 +109,7 @@ goes when the tribe is disbanded, and blocks left by a tribe that is gone are sw
 | Instruments | Horn, maraca, didgeridoo huts; rival asks for each in turn | Drum, flute and horn stands; the rival chief calls, the band answers what has a stand | The game already ships three instruments as items; keeping them keeps saves and recipes |
 | Favourite instrument | Some tribes prefer some | Set by the rival's diet trait | Players can read it from the body |
 | Fishing | Fishing hut; members fish at the shore | Fisher job at any 3x3, 2-deep water; day's catch per spot | Minecraft water is everywhere, so a daily cap keeps it from replacing farms |
-| Pinning spots | (none) | Not done | Brief's chief pins were optional; spots are found by the fisher |
+| Pinning spots | (none) | The chief pins up to 3 with a fishing rod; fishers go there first | Lets a chief steer fishers to the ponds it wants, still found water, not a hut |
 | Firepit | Centre of the village | Campfire beside the Totem, fed 2 logs a night | Gives logs a tribe use |
 | Food pile | Visible food pile, raided | Display blocks by tenths, shrinks on raids | Not real items, so no duplication and nothing to grief |
 
@@ -124,3 +124,26 @@ goes when the tribe is disbanded, and blocks left by a tribe that is gone are sw
 - Fishing spots inside another side's land are never fished; unclaimed water is shared, one catch number per spot.
 - The food pile is the store made visible: display entities, not items, so nobody can take from it. Taking food is a
   raid, under the same rules as now.
+
+## Tribe extras (ours, on top of Spore)
+
+The brief's optional extras, built after T-b. Code: `core/tribe/SmokeRules`, `NamedWeapons`, `FishingRules`
+(`PINS`, `autoFishers`), `TribeGear` (`pins`, `smoked`, `hunts`), `neoforge/tribe/SmokeRack`, `Fishers`.
+
+- **Pinned fishing spots.** The chief (or anyone who may command the tribe) sneaks and uses a fishing rod on a pond to
+  pin it, and again to unpin it; up to 3. Only real spots (3 by 3, 2 deep) within 32 blocks of the Totem, never in
+  another side's land. A fisher goes to the nearest pinned spot with fish left first, then finds water as before.
+  The Huts tab lists the pins.
+- **Smoke Rack.** A small hut (20 food, one look). The store has no spoiling, so "lasts twice as long" works two ways:
+  while the firepit is stoked (its 2 logs), meat and fish that hunters and fishers bring to a full store are smoked
+  and kept on the rack, up to 60, instead of being lost; and when a dusk meal comes up short, each smoked point covers
+  2 points of it. Raiders and thieves take from the store, never the rack. The Huts tab shows the stock.
+- **Named weapons.** A hunter's 10th kill names its weapon (made from its id, such as "Redfang"); the chief hears
+  of it, and the member card shows the name and the kill count. For show only: no fight number changes.
+- **Auto sets the Fisher.** With Auto on and a Larder, Auto puts one member on fishing per spot with fish in reach
+  (pinned or found), at most one per 5 grown members, taken from the food hands and always leaving one on gathering
+  or hunting. A spot gives 24 food a day, about four members' upkeep, so more fishers than spots would only wait.
+  Spots are counted every 5 minutes. A Fisher count the chief set by hand stays locked as before.
+
+Saves: `Gear` gains optional `Pins`, `Smoked` and `Hunts`. Older saves have none and load with no pins, an empty rack
+and no kills, so there is no format step.
