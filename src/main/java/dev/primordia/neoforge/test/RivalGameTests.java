@@ -48,12 +48,155 @@ public final class RivalGameTests {
         Tribe big = tribe(helper, 3);
         List<RivalTribe> all = Rivals.appear(server, big);
         helper.assertTrue(all.size() == 5 && all.get(0).members() == 6 && !all.get(0).placed(), "five rivals at founding, the first of 6, camps not built yet");
-        helper.assertTrue(all.get(2).size() == 10 && all.get(4).size() == 12, "the last of 12");
+        helper.assertTrue(all.get(2).size() == 8 && all.get(4).size() == 12, "the last of 12");
         helper.assertTrue(Rivals.appear(server, big).size() == 5, "no extra rivals on a second check");
         double d = Math.hypot(all.get(1).camp().x() - big.totem().x(), all.get(1).camp().z() - big.totem().z());
         helper.assertTrue(d >= 150 && d <= 400, "camp 150 to 400 blocks away, was " + d);
         helper.assertTrue(Rivals.board(server, big.id()).total() == 5 && Rivals.board(server, big.id()).needed() == 5
                 && Rivals.board(server, big.id()).won() == 0, "board 0 of 5 needed, 5 nearby");
+        helper.succeed();
+    }
+
+    /** A tribe of three led by {@code p}, with a Totem that stands and food in it. */
+    private static Tribe led(GameTestHelper helper, net.minecraft.server.level.ServerPlayer p, int food) {
+        Tribe t = tribe(helper, 3);
+        t = new Tribe(t.id(), p.getUUID(), t.name(), t.totem(), t.copy(), food, t.members(), 2, 0, 0, t.freeHatched(), t.nextFreeHatch(), 0, t.foundedDay(), 3);
+        TribeSavedData.get(p.server).put(t);
+        BlockPos at = new BlockPos(1, 1, 1);
+        helper.setBlock(at, Primordia.TOTEM.get());
+        ((dev.primordia.neoforge.tribe.TotemBlockEntity) helper.getBlockEntity(at)).setTribe(t.id());
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(5.5, 1, 5.5)));
+        return t;
+    }
+
+    private static void meter(net.minecraft.server.MinecraftServer server, RivalTribe r, int to) {
+        dev.primordia.neoforge.faction.Relations.change(server, dev.primordia.core.faction.Side.tribe(r.tribe()),
+                dev.primordia.core.faction.Side.tribe(r.id()), to - Rivals.meter(server, r));
+    }
+
+    /** A cold rival's thief comes once a day and only to a chief at home; a blow turns it, and it drops what it took. */
+    @GameTest(template = "floor", batch = "rival_thieves", timeoutTicks = 200)
+    public static void aFoodThiefStealsRunsAndDropsIt(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var spawning = server.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBSPAWNING);
+        boolean spawned = spawning.get(); // a test world has it off, which keeps thieves home as well
+        spawning.set(true, server);
+        try {
+            foodThief(helper, server);
+        } finally {
+            spawning.set(spawned, server);
+        }
+        helper.succeed();
+    }
+
+    private static void foodThief(GameTestHelper helper, net.minecraft.server.MinecraftServer server) {
+        var p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, 50);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(5, 1, 1));
+        for (RivalTribe x : Rivals.of(server, t.id())) meter(server, x, x.id().equals(r.id()) ? -30 : 0);
+        long morning = 24_000L * 40 + 3_000;
+        var home = p.position();
+        p.moveTo(home.add(200, 0, 0));
+        dev.primordia.neoforge.tribe.FoodThieves.dayRoll(server, 1, morning);
+        helper.assertTrue(dev.primordia.neoforge.tribe.FoodThieves.forTestsThief(t.id()) == null, "None with the chief away");
+        p.moveTo(home);
+        // It sets out from beyond the arena: load that ground first, as a chief at home would have.
+        BlockPos far = helper.absolutePos(new BlockPos(1, 1, 1));
+        for (int x = 0; x <= 32; x += 16) helper.getLevel().getChunkAt(far.offset(x, 0, 0));
+        dev.primordia.neoforge.tribe.FoodThieves.dayRoll(server, 1, morning + 2_000);
+        var thief = dev.primordia.neoforge.tribe.FoodThieves.forTestsThief(t.id());
+        helper.assertTrue(thief != null && dev.primordia.neoforge.tribe.RivalCamps.rivalOf(thief).isEmpty(), "One when the chief is back, and no member of the camp");
+        thief.setTarget(p);
+        helper.assertTrue(thief.getTarget() == null, "It fights nobody");
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        thief.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        dev.primordia.neoforge.tribe.FoodThieves.check(server);
+        int store = RivalSavedData.get(server).get(r.id()).orElseThrow().food();
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 30 && store == r.food() + 20, "It takes 20 food to its own store");
+        helper.assertFalse(dev.primordia.neoforge.tribe.NightProwlers.isProwler(thief), "and the tribe lets it run");
+        thief.invulnerableTime = 0;
+        thief.hurt(helper.getLevel().damageSources().playerAttack(p), 1);
+        helper.assertTrue(TribeSavedData.get(server).get(t.id()).orElseThrow().food() == 50
+                && RivalSavedData.get(server).get(r.id()).orElseThrow().food() == r.food(), "Struck, it drops the food");
+        helper.assertTrue(Rivals.meter(server, r) == -30 && RivalSavedData.get(server).get(r.id()).orElseThrow().members() == r.members(), "and nobody holds it against anyone");
+        thief.discard();
+        dev.primordia.neoforge.tribe.FoodThieves.check(server);
+        RivalSavedData again = RivalSavedData.load(RivalSavedData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(again.lastThiefDay(t.id()) == 40, "The day is saved");
+        dev.primordia.neoforge.tribe.FoodThieves.dayRoll(server, 1, morning + 4_000);
+        helper.assertTrue(dev.primordia.neoforge.tribe.FoodThieves.forTestsThief(t.id()) == null, "One a day");
+        RivalSavedData.get(server).forgetTribe(t.id());
+        TribeSavedData.get(server).remove(t.id());
+    }
+
+    /** A won rival hands its chief a paid stake and a beaded piece, once; what an absent chief is owed waits and is saved. */
+    @GameTest(template = "floor", batch = "rival_spoils")
+    public static void aWonRivalHandsOverItsCraft(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, 50);
+        RivalTribe r = rivalAt(helper, t, new BlockPos(5, 1, 1));
+        var away = new Tribe(t.id(), UUID.randomUUID(), t.name(), t.totem(), t.copy(), t.food(), t.members(), 2, 0, 0, t.freeHatched(), t.nextFreeHatch(), 0, t.foundedDay(), 3);
+        TribeSavedData.get(server).put(away);
+        meter(server, r, 40);
+        RivalSavedData.get(server).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(), r.camp(),
+                r.members(), r.size(), r.food(), true, 0, 0, null, null, new RivalTribe.Trials(2, -1), null));
+        Rivals.trialPassed(server, r.id());
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().won(), "Won with the chief away");
+        RivalSavedData again = RivalSavedData.load(RivalSavedData.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(again.spoilsOwed().contains(r.id()), "What it owes is saved");
+        TribeSavedData.get(server).put(t); // the chief is back
+        for (int i = 0; i < 2; i++) dev.primordia.neoforge.tribe.Spoils.check(server);
+        var items = p.getInventory().items;
+        var stakes = items.stream().filter(s -> s.has(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get())).toList();
+        helper.assertTrue(stakes.size() == 1 && stakes.get(0).get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()).paid()
+                && stakes.get(0).get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()).tribe().equals(t.id()), "One stake, paid for");
+        helper.assertTrue(items.stream().filter(s -> dev.primordia.neoforge.tribe.Outfits.bead(s).isPresent()).count() == 1, "One beaded piece");
+        helper.assertTrue(RivalSavedData.get(server).spoilsOwed().isEmpty() || !RivalSavedData.get(server).spoilsOwed().contains(r.id()), "and nothing more is owed");
+        // A second win before that stake is placed: the first counts as a hut, so a kind at its limit is not handed over twice.
+        var kind = dev.primordia.core.tribe.HutKind.parse(stakes.get(0).get(dev.primordia.neoforge.tribe.TribeHuts.STAKE.get()).hut()).orElseThrow();
+        if (kind.limit() == 1) helper.assertTrue(dev.primordia.neoforge.tribe.Spoils.hut(server, r).orElseThrow() != kind, "Not the same hut again: " + kind);
+        RivalSavedData.get(server).forgetTribe(t.id());
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** The mark over a rival's Totem: its mood, near it only, and only to its own tribe's side. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void aRivalsMoodShowsNearItsTotem(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var p = TestPlayers.mock(helper);
+        var stranger = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, 0);
+        stranger.moveTo(p.position());
+        RivalTribe r = rivalAt(helper, t, new BlockPos(5, 1, 1));
+        meter(server, r, -70);
+        var marks = dev.primordia.neoforge.tribe.RivalMoods.build(p).marks();
+        helper.assertTrue(marks.size() == 1 && marks.get(0).mood() == dev.primordia.core.tribe.RivalRules.Mood.HOSTILE && !marks.get(0).won()
+                && marks.get(0).totem().equals(helper.absolutePos(new BlockPos(5, 1, 1))), "One hostile mark: " + marks);
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMoods.build(stranger).marks().isEmpty(), "None for someone else");
+        p.moveTo(p.position().add(60, 0, 0));
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMoods.build(p).marks().isEmpty(), "None from 60 blocks off");
+        RivalSavedData.get(server).forgetTribe(t.id());
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** Three good performances don't win a rival that isn't friendly yet; a gift that makes it friendly does. */
+    @GameTest(template = "floor", batch = "rivals")
+    public static void aRivalJoinsOnceItIsFriendly(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = Rivals.appear(server, tribe(helper, 1)).get(0);
+        RivalSavedData.get(server).put(new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(), r.camp(),
+                r.members(), r.size(), r.food(), true, 0, 0, null, null, new RivalTribe.Trials(3, -1), null));
+        var mine = dev.primordia.core.faction.Side.tribe(r.tribe());
+        var theirs = dev.primordia.core.faction.Side.tribe(r.id());
+        dev.primordia.neoforge.faction.Relations.change(server, mine, theirs, 2 - Rivals.meter(server, r));
+        Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4);
+        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().won(), "Still wary at " + Rivals.meter(server, r));
+        Rivals.giveGift(server, RivalSavedData.get(server).get(r.id()).orElseThrow(), 4);
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().wonBy().filter(RivalTribe.Route.TRIALS::equals).isPresent(),
+                "Friendly, it joins by music");
         helper.succeed();
     }
 
@@ -235,7 +378,16 @@ public final class RivalGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "Two wrong instruments end it");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and nothing more counts");
-        // A full band: a good performance counts for two, which with the one before befriends the rival.
+        // A full band: a good performance counts for two, which with the one before befriends the rival, once the tribe
+        // has the Show for it (TribeRules.performanceCap): three stands, three racks and the raised staff make 8.
+        var wd = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        var work = wd.of(t);
+        for (var k : List.of(dev.primordia.core.tribe.HutKind.STAND_DRUM, dev.primordia.core.tribe.HutKind.STAND_FLUTE, dev.primordia.core.tribe.HutKind.STAND_HORN,
+                dev.primordia.core.tribe.HutKind.RACK_CLUB, dev.primordia.core.tribe.HutKind.RACK_AXE, dev.primordia.core.tribe.HutKind.RACK_SPEAR))
+            work = work.withHut(new dev.primordia.core.tribe.HutPlan(k, UUID.randomUUID(), true, false));
+        wd.put(work.withGear(work.gear().withStaff(true)));
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeTools.show(server, t) >= dev.primordia.core.tribe.TribeRules.SHOW_FOR_DOUBLE,
+                "Show enough to impress twice: " + dev.primordia.neoforge.tribe.TribeTools.show(server, t));
         RivalTribe rested = RivalSavedData.get(server).get(r.id()).orElseThrow(); // the breather after the failure is over
         RivalSavedData.get(server).put(new RivalTribe(rested.id(), rested.tribe(), rested.index(), rested.name(), rested.seed(), rested.species(),
                 rested.diet(), rested.colour(), rested.camp(), rested.members(), rested.size(), rested.food(), true, 0, 0, null, null,
@@ -291,6 +443,13 @@ public final class RivalGameTests {
         // The one in the inventory is a copy: adding a stack to an inventory empties the stack handed over.
         var drum = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.HIDE_DRUM.get());
         p.getInventory().add(drum.copy());
+        // A wary tribe wants food first; being turned away costs nothing.
+        var before = RivalSavedData.get(server).get(r.id()).orElseThrow();
+        helper.assertTrue(Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum), "The drum is taken as an offer to play");
+        helper.assertTrue(!dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()) && RivalSavedData.get(server).get(r.id()).orElseThrow().equals(before),
+                "Unfed, it turns away and nothing is lost");
+        Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SWEET_BERRIES));
+        helper.assertTrue(Rivals.giftsLeft(server, r) == dev.primordia.core.tribe.RivalRules.GIFTS_PER_DAY - 1, "It takes a berry");
         helper.assertTrue(Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum), "The drum is taken as an offer to play");
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "but a big tribe wants the flute and horn too");
         p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.REED_FLUTE.get()));

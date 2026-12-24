@@ -25,7 +25,9 @@ public enum WildEventKind {
     /** A rival tribe raids a tribe's food at night ({@code RivalRaids}). */
     TRIBE_RAID,
     /** Wild prowlers come for a tribe's food at nightfall ({@code NightProwlers}). */
-    NIGHT_PROWLERS;
+    NIGHT_PROWLERS,
+    /** A rival gone cold sends one of its own for a tribe's food by day ({@code FoodThieves}). */
+    FOOD_THIEF;
 
     /** What starts a kind. */
     public enum Driver {
@@ -33,14 +35,14 @@ public enum WildEventKind {
         AREA,
         /** A moment of one player's starts it (summoned help, when they are losing a fight). */
         PLAYER,
-        /** A tribe's own night, on the director's clock and switch ({@code RivalRaids}, {@code NightProwlers}). */
+        /** A tribe's own trouble, on the director's clock and switch ({@code RivalRaids}, {@code NightProwlers}, {@code FoodThieves}). */
         TRIBE
     }
 
     public Driver driver() {
         return switch (this) {
             case SUMMON_HELP -> Driver.PLAYER;
-            case TRIBE_RAID, NIGHT_PROWLERS -> Driver.TRIBE;
+            case TRIBE_RAID, NIGHT_PROWLERS, FOOD_THIEF -> Driver.TRIBE;
             default -> Driver.AREA;
         };
     }

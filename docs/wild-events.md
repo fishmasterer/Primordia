@@ -3,7 +3,7 @@
 Set pieces the world plays near players now and then. All nine of Spore's drama kinds are here, each with a
 `wild_events` file, listed, timed and switched in one place: the Night Lurker, the Tidemaw (the sea monster), the
 Starfall (meteor strike), the Visitors (UFO abduction), the rain storm, the creature attack, summoned help, and a
-tribe's two nights (the rival food raid and the prowlers). Spore's baby game waits for brief P. Brief L of the Spore
+tribe's own troubles (the rival food raid, the prowlers and, since Dec 2026, the food thief). Spore's baby game waits for brief P. Brief L of the Spore
 parity work. Rules: `core/wild/events/` (pure, tested in `WildEventTests`). In the world:
 `neoforge/wild/events/` (`WildEventDirector` and one scene class each). Data: `data/primordia/wild_events/*.json`.
 Save: `primordia_wild_events` (`WildEventData`, format `WILD_EVENTS`).
@@ -46,6 +46,7 @@ Save: `primordia_wild_events` (`WildEventData`, format `WILD_EVENTS`).
 | Summoned help | A Creature-stage player brought under a third of their health by a foe | Up to three of the Allied species with most grown members within 64 blocks come and fight beside them for a minute, as when Called. Once a game day for each player; with no Allied herd near, nothing happens and the day's help is kept | |
 | Tribe food raid | Night, a tribe's chief at home | `RivalRaids`' nightly roll, now on the director's clock and switch; the file's `chance` is its nightly chance (0.1, scaled by the rival's personality). Behaviour unchanged | as before |
 | Night prowlers | Nightfall, at a camp | `NightProwlers`' nightfall roll, on the director's switch; the file's `chance` is its 60 in 100. Behaviour unchanged | as before |
+| Food thief | By day, day times 2,000 to 9,000, at a camp with its chief home | `FoodThieves` (`ThiefRules`): on the file's `chance` of days, the coldest wary rival at -20 or below sends one member for up to 20 food. It fights nobody; one blow turns it, and one struck on its way out drops the food. No meter moves and the rival loses nobody | one a day for the tribe (`LastThief`) |
 
 Out at sea the Tidemaw also does its Spore job: a Creature-stage player swimming 24 blocks or more from any shore over
 water at least 12 deep gets its shadow under them, then the lunge from below, and it keeps with them while they swim.
@@ -63,7 +64,7 @@ Starfall they look for cover within 12 blocks, the young huddling up to a grown 
 
 `wildEvents` in the server config turns them all off except the tribe's two nights, which only moved here and keep
 their own switches; `nightLurker`, `tidemaw`,
-`starfall`, `visitors`, `rainStorm`, `creatureAttack`, `summonHelp`, `tribeRaid` and `nightProwlers` turn one off each.
+`starfall`, `visitors`, `rainStorm`, `creatureAttack`, `summonHelp`, `tribeRaid`, `nightProwlers` and `foodThief` turn one off each.
 `wildEventsWeather` (`AUTO`, `ON`, `OFF`) says whether a rain storm may start the rain itself; weather is the whole
 world's, so `AUTO` allows it in single player and not on a dedicated server. Data packs can override any event file
 (chance, duration, cooldown, time, weather, stages, numbers); a kind with no file keeps its built-in default.

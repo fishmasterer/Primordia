@@ -23,15 +23,20 @@ import java.util.Optional;
  */
 public enum HutKind {
     DEN("den", "Den", 2, 120, List.of(Roles.BUILDER), "+4 members, straw beds to sleep in, kin hatch here"),
-    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER), "+300 food store, dawn meals that heal, unlocks Traders"),
+    LARDER("larder", "Larder", 1, 80, List.of(Roles.GATHERER, Roles.TRADER, dev.primordia.core.job.JobCatalogue.FISHER), "+300 food store, dawn meals that heal, unlocks Traders and Fishers"),
     WATCH_POST("watch_post", "Watch Post", 2, 60, List.of(Roles.HUNTER, Roles.GUARD), "Unlocks Guards, shoots at raiders, raids seen early"),
     MENDER("mender", "Mender's Hut", 1, 80, List.of(), "Unlocks the Healer job, the hurt rest here"),
     DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. A failed performance for a rival can be played again at once"),
     // Spore's three weapons (brief T1): one small rack each, beside the Watch Post. Use one with an empty hand to set
     // whom it arms.
-    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +20% attack up close"),
-    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +10% attack, twice the blow on a rival's Totem"),
-    RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "Spears: +15% attack, thrown from up to 10 blocks");
+    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +10% attack, twice the blow on a rival's Totem"),
+    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +20% attack up close"),
+    RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "Spears: +15% attack, thrown from up to 10 blocks"),
+    // Spore's instruments (brief T2): one small stand each, beside the Drum Circle. Kin at a performance answer the
+    // calls for an instrument the tribe has a stand for.
+    STAND_DRUM("stand_drum", "Drum Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Hide Drum"),
+    STAND_FLUTE("stand_flute", "Flute Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Reed Flute"),
+    STAND_HORN("stand_horn", "Horn Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Tusk Horn");
 
     private final String id, title, effect;
     private final int limit, food;
@@ -56,6 +61,28 @@ public enum HutKind {
     /** Whether it is one of the three weapon racks. */
     public boolean rack() { return this == RACK_CLUB || this == RACK_AXE || this == RACK_SPEAR; }
 
+    /** Whether it is a small hut (a rack or a stand): one look only. */
+    public boolean small() { return rack() || instrument().isPresent(); }
+
+    /** The instrument this stand holds, if it is one of the three instrument stands. */
+    public Optional<MusicRules.Instrument> instrument() {
+        return switch (this) {
+            case STAND_DRUM -> Optional.of(MusicRules.Instrument.DRUM);
+            case STAND_FLUTE -> Optional.of(MusicRules.Instrument.FLUTE);
+            case STAND_HORN -> Optional.of(MusicRules.Instrument.HORN);
+            default -> Optional.empty();
+        };
+    }
+
+    /** The stand that holds this instrument. */
+    public static HutKind standOf(MusicRules.Instrument i) {
+        return switch (i) {
+            case DRUM -> STAND_DRUM;
+            case FLUTE -> STAND_FLUTE;
+            case HORN -> STAND_HORN;
+        };
+    }
+
     /** The blueprint id of the first style: {@code primordia:<id>}. */
     public String blueprint() { return "primordia:" + id; }
 
@@ -79,6 +106,7 @@ public enum HutKind {
             case DRUM_CIRCLE -> List.of(new Style("primordia:drum_circle", "Fire ring"), new Style("primordia:drum_circle_stones", "Standing stones"),
                     new Style("primordia:drum_circle_logs", "Log seats"));
             case RACK_CLUB, RACK_AXE, RACK_SPEAR -> List.of(new Style(blueprint(), "Rack"));
+            case STAND_DRUM, STAND_FLUTE, STAND_HORN -> List.of(new Style(blueprint(), "Stand"));
         };
     }
 
@@ -96,6 +124,7 @@ public enum HutKind {
             case Roles.HUNTER -> "tribe_spear";
             case Roles.GUARD -> "tribe_shield";
             case Roles.TRADER -> "tribe_pack";
+            case dev.primordia.core.job.JobCatalogue.FISHER -> "tribe_fishing_spear";
             default -> "";
         };
     }

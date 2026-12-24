@@ -16,12 +16,35 @@ import java.util.List;
  */
 public record TribeHudPayload(boolean shown, String name, int population, int cap, int food, int foodCap, boolean starving,
                               List<Member> members, String order, String raid,
-                              List<Good> goods) implements CustomPacketPayload {
+                              List<Good> goods, Powers powers) implements CustomPacketPayload {
     public static final int STRIP = 6;
-    public static final TribeHudPayload NONE = new TribeHudPayload(false, "", 0, 0, 0, 0, false, List.of(), "work", "", List.of());
+    public static final TribeHudPayload NONE = new TribeHudPayload(false, "", 0, 0, 0, 0, false, List.of(), "work", "", List.of(), Powers.NONE);
     public static final Type<TribeHudPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "tribe_hud"));
 
     public record Member(int entityId, boolean kin, float health, float maxHealth, boolean downed) {}
+
+    /**
+     * The chief's two powers for the order wheel: their ids ("" when this player has none) and whether each may be used
+     * today. Sent wherever the chief is, even while the strip is hidden.
+     */
+    public record Powers(String diet, boolean dietReady, String path, boolean pathReady) {
+        public static final Powers NONE = new Powers("", false, "", false);
+
+        public boolean held() { return !diet.isEmpty(); }
+
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(diet);
+            b.writeBoolean(dietReady);
+            b.writeUtf(path);
+            b.writeBoolean(pathReady);
+        }
+
+        static Powers read(FriendlyByteBuf b) { return new Powers(b.readUtf(), b.readBoolean(), b.readUtf(), b.readBoolean()); }
+    }
+
+    public TribeHudPayload with(Powers p) {
+        return new TribeHudPayload(shown, name, population, cap, food, foodCap, starving, members, order, raid, goods, p);
+    }
 
     /** A town good: what the stockpile holds, and today's Town Chest intake against its cap. */
     public record Good(String id, long amount, int today, int cap) {}
@@ -51,6 +74,7 @@ public record TribeHudPayload(boolean shown, String name, int population, int ca
             b.writeVarInt(g.today);
             b.writeVarInt(g.cap);
         }
+        m.powers.write(b);
     }, b -> {
         boolean shown = b.readBoolean();
         String name = b.readUtf();
@@ -63,7 +87,7 @@ public record TribeHudPayload(boolean shown, String name, int population, int ca
         int g = Math.min(b.readVarInt(), 4);
         List<Good> goods = new ArrayList<>();
         for (int i = 0; i < g; i++) goods.add(new Good(b.readUtf(), b.readVarLong(), b.readVarInt(), b.readVarInt()));
-        return new TribeHudPayload(shown, name, pop, cap, food, foodCap, starving, members, order, raid, goods);
+        return new TribeHudPayload(shown, name, pop, cap, food, foodCap, starving, members, order, raid, goods, Powers.read(b));
     });
 
     @Override

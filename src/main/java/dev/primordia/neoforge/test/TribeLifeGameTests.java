@@ -61,6 +61,7 @@ public final class TribeLifeGameTests {
         TribeSavedData.get(level.getServer()).put(t);
         long was = level.getDayTime();
         level.setDayTime(was - Math.floorMod(was, 24_000L) + 12_000); // sunset
+        // No logs in the stores (a tribe from before the firepit, brief T4): the hearth is still lit and the ring still gathers.
         Vec3 centre = Vec3.atBottomCenterOf(helper.absolutePos(fire));
         double r = TribeLifeRules.ringRadius(start.length);
         helper.succeedWhen(() -> {

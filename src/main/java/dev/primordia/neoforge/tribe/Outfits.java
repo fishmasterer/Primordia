@@ -35,6 +35,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
@@ -80,7 +81,7 @@ import java.util.UUID;
 /**
  * Tribe outfits ({@link OutfitRules}): four Hide pieces that are real armour (armour slots, leather-like armour points,
  * dyeable with any dye, enchantable, repaired with leather), each threaded with a bead at a Smithing Table. A bead
- * gives points in Prowess, Charisma or Gathering, three attributes of the mod's own, so they show in the item's
+ * gives points in Prowess, Charisma, Gathering or Hardiness, attributes of the mod's own, so they show in the item's
  * tooltip like any armour value and work on anything that wears the piece: the chief, a tribe member or a companion.
  *
  * <p>Use a piece on one of your tribe members or companions to dress it (a piece already there comes back to you);
@@ -176,8 +177,11 @@ public final class Outfits {
             ItemAttributeModifiers base = super.getDefaultAttributeModifiers(stack);
             Bead b = stack.get(BEAD.get());
             if (b == null) return base;
-            return base.withModifierAdded(attribute(b.stat()), new AttributeModifier(id("outfit_" + getType().getName()), b.points(),
+            ItemAttributeModifiers with = base.withModifierAdded(attribute(b.stat()), new AttributeModifier(id("outfit_" + getType().getName()), b.points(),
                     AttributeModifier.Operation.ADD_VALUE), EquipmentSlotGroup.bySlot(getEquipmentSlot()));
+            // Hardiness is health, which the game reads for itself: the points go on as a share of the wearer's own.
+            return b.stat() != Stat.HARDINESS ? with : with.withModifierAdded(Attributes.MAX_HEALTH, new AttributeModifier(id("outfit_health_" + getType().getName()),
+                    OutfitRules.bonus(b.points()), AttributeModifier.Operation.ADD_MULTIPLIED_BASE), EquipmentSlotGroup.bySlot(getEquipmentSlot()));
         }
 
         @Override
@@ -473,6 +477,10 @@ public final class Outfits {
         if (had != null && had.amount() == points) return;
         a.removeModifier(PARTY);
         if (points > 0) a.addTransientModifier(new AttributeModifier(PARTY, points, AttributeModifier.Operation.ADD_VALUE));
+        AttributeInstance health = s == Stat.HARDINESS ? c.getAttribute(Attributes.MAX_HEALTH) : null;
+        if (health == null) return;
+        health.removeModifier(PARTY);
+        if (points > 0) health.addTransientModifier(new AttributeModifier(PARTY, OutfitRules.bonus(points), AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
     }
 
     // ---- registration ------------------------------------------------------------------------------------------------

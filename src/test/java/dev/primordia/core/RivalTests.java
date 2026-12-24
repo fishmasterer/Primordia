@@ -40,6 +40,9 @@ public final class RivalTests {
         sameDnaEveryRoute();
         boardAndGoal();
         safety();
+        thieves();
+        raidersHeldLess();
+        spoils();
         raidsAndTrialRules();
         feudsAndAlliances();
         netherCamps();
@@ -155,8 +158,8 @@ public final class RivalTests {
         check("all five at founding", RivalRules.due(C, 1) == 5 && RivalRules.due(C, 12) == 5);
         var late = new RivalsConfig(5, List.of(6), 8, 150, 400, 3);
         check("a pack with a release size still gets one first", RivalRules.due(late, 1) == 1 && RivalRules.due(late, 8) == 5);
-        check("sizes 6, 8, 10, 7, 12", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 10
-                && RivalRules.size(C, 3) == 7 && RivalRules.size(C, 4) == 12);
+        check("sizes 6, 8, 8, 10, 12", RivalRules.size(C, 0) == 6 && RivalRules.size(C, 1) == 8 && RivalRules.size(C, 2) == 8
+                && RivalRules.size(C, 3) == 10 && RivalRules.size(C, 4) == 12);
         // Tribe playtest, Dec 2026: five rivals as in Spore, and all five to win (before that, three were enough).
         check("five rivals, five to win", C.count() == 5 && C.winsNeeded() == 5);
         check("an old pack without wins_needed must win them all", new RivalsConfig(4, List.of(5), 8, 10, 20).winsNeeded() == 4);
@@ -210,7 +213,7 @@ public final class RivalTests {
             starts.add(RivalRules.mood(RivalPersonality.of(Diet.OMNIVORE, seed).startMeter(seed)));
             hidden.add(RivalPersonality.of(Diet.OMNIVORE, seed).hidden());
         }
-        check("starting moods are rolled, all three seen", starts.size() == 3);
+        check("past the fifth, starting moods are rolled, all three seen", starts.size() == 3);
         check("every hidden trait turns up", hidden.size() == 4);
         check("fixed trait comes from diet", RivalPersonality.of(Diet.CARNIVORE, 1).fixed() == RivalPersonality.Trait.PROUD
                 && RivalPersonality.of(Diet.HERBIVORE, 1).fixed() == RivalPersonality.Trait.CAUTIOUS);
@@ -225,7 +228,63 @@ public final class RivalTests {
         check("hidden trait unknown until dealt with", RivalView.of(fresh, 0).hidden().isEmpty()
                 && RivalView.of(fresh.gift().rival(), 0).hidden().isPresent());
         check("friendly from 10", RivalRules.mood(10) == Mood.FRIENDLY && RivalRules.mood(9) == Mood.WARY);
+        firstFive();
         check("only hostile rivals raid", RivalRules.raids(-60) && !RivalRules.raids(-20) && !RivalRules.raids(30));
+    }
+
+    /** A tribe's five rivals start as Spore's do: the first neutral, the last hostile, one more hostile between them. */
+    static void firstFive() {
+        Random rng = new Random(11);
+        boolean shape = true, stable = true;
+        Set<Integer> angry = new HashSet<>();
+        for (int i = 0; i < 300; i++) {
+            UUID tribe = new UUID(rng.nextLong(), rng.nextLong());
+            int hostile = 0;
+            for (int k = 0; k < 5; k++) {
+                long seed = rng.nextLong();
+                Diet diet = Diet.values()[rng.nextInt(Diet.values().length)];
+                int m = RivalPersonality.of(diet, seed).startMeter(k, tribe, seed);
+                stable &= m == RivalPersonality.of(diet, seed).startMeter(k, tribe, seed);
+                Mood mood = RivalRules.mood(m);
+                shape &= mood != Mood.FRIENDLY && (k != 0 || mood == Mood.WARY) && (k != 4 || mood == Mood.HOSTILE);
+                if (mood == Mood.HOSTILE) { hostile++; if (k < 4) angry.add(k); }
+            }
+            shape &= hostile == 2;
+        }
+        check("five rivals: the first never hostile, the last always, two hostile in all whatever their traits", shape);
+        check("which one of the middle three is hostile varies by tribe", angry.equals(Set.of(1, 2, 3)));
+        check("and never changes for one tribe", stable);
+        var plain = new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.GREEDY);
+        check("the numbers: 0, -30 and -60", plain.startMeter(0, new UUID(1, 2), 5) == 0 && plain.startMeter(4, new UUID(1, 2), 5) == -60
+                && java.util.stream.IntStream.of(1, 2, 3).map(k -> plain.startMeter(k, new UUID(1, 2), 5)).sum() == -120);
+        check("a sixth rolls as before", plain.startMeter(5, new UUID(1, 2), 5) == plain.startMeter(5));
+    }
+
+    /** Music wants food first, and a rival joins only once it is friendly. */
+    static void foodThenMusic() {
+        check("a friendly rival listens unfed", RivalRules.listens(Mood.FRIENDLY, false) && RivalRules.listens(Mood.FRIENDLY, true));
+        check("a wary or hostile one only when fed today", !RivalRules.listens(Mood.WARY, false) && !RivalRules.listens(Mood.HOSTILE, false)
+                && RivalRules.listens(Mood.WARY, true) && RivalRules.listens(Mood.HOSTILE, true));
+        check("performances from 0, -30, -60 and -100", performances(0) == 3 && performances(-30) == 3 && performances(-60) == 5 && performances(-100) == 8);
+        RivalTribe r = rival(Diet.OMNIVORE);
+        for (int i = 0; i < 4; i++) r = r.trialPassed(0, -40).rival();
+        check("three heard but not friendly: not won, and screens show three of three", !r.won() && r.heardEnough() && r.progress(Route.TRIALS) == 3);
+        check("a gift that leaves it wary changes nothing", !r.befriendIfReady(9).won() && r.befriendIfReady(9).rival() == r);
+        var joins = r.befriendIfReady(10);
+        check("friendly by any other way: it joins by music", joins.won() && joins.rival().wonBy().orElseThrow() == Route.TRIALS && joins.dna() == 150);
+        check("it joins once", !joins.rival().befriendIfReady(90).won());
+        check("friendly but unheard: no win", !rival(Diet.OMNIVORE).befriendIfReady(90).won());
+    }
+
+    private static int performances(int meter) {
+        RivalTribe r = rival(Diet.OMNIVORE);
+        for (int n = 1; n < 50; n++) {
+            var o = r.trialPassed(0, meter + r.personality().trialMeter());
+            meter += o.meterDelta();
+            r = o.rival();
+            if (o.won()) return n;
+        }
+        return -1;
     }
 
     static void raidRoute() {
@@ -238,6 +297,9 @@ public final class RivalTests {
         check("chief returns while the Totem stands", back.chiefHome(1000 + RivalRules.CHIEF_RETURN_TICKS) && back.chiefDownUntil() == 0);
         var t = back.totemBroken(5000);
         check("Totem broken with the chief home doesn't win", !t.won() && !t.rival().totemStanding());
+        check("a chief that came back no longer counts as beaten", back.progress(Route.RAID) == 0 && t.rival().progress(Route.RAID) == 1
+                && c.rival().progress(Route.RAID) == 1);
+        check("a guard costs 10, a theft 15", rival(Diet.CARNIVORE).guardDefeated().meterDelta() == -10 && rival(Diet.CARNIVORE).stealFood().meterDelta() == -15);
         var w = t.rival().chiefDefeated(6000);
         check("Totem gone and chief down wins by raid", w.won() && w.rival().wonBy().orElseThrow() == Route.RAID && w.dna() == 150);
         check("chief doesn't return without a Totem", !w.rival().tick(999_999).chiefHome(999_999));
@@ -287,7 +349,7 @@ public final class RivalTests {
     static void trialsRoute() {
         RivalTribe r = rival(Diet.CARNIVORE);
         check("a new rival's trial is open", r.trialOpen(0));
-        var p = r.trialPassed(0);
+        var p = r.trialPassed(0, 45);
         check("a trial passes and raises the relation", p.rival().trials().passed() == 1 && p.meterDelta() > 0);
         check("the next performance is open at once", p.rival().trialOpen(0));
         var f = p.rival().trialFailed(100);
@@ -295,12 +357,13 @@ public final class RivalTests {
         check("a failed trial is a short breather, not a day", !f.rival().trialOpen(back - 1) && f.rival().trialOpen(back)
                 && RivalRules.TRIAL_RETRY_TICKS <= 1_200 && f.rival().trials().passed() == 1);
         check("the wait shows how long is left", f.rival().trialWaitTicks(100) == RivalRules.TRIAL_RETRY_TICKS);
-        var w = f.rival().trialPassed(back).rival().trialPassed(back);
+        var w = f.rival().trialPassed(back, 30).rival().trialPassed(back, 45);
         check("three passed trials win back to back", w.won() && w.rival().wonBy().orElseThrow() == Route.TRIALS);
         check("friends made by music bring food, others don't", w.rival().friendGiftFood() == RivalRules.FRIEND_GIFT_FOOD && r.friendGiftFood() == 0
                 && RivalRules.FRIEND_GIFT_FOOD < RivalRules.ROUTE_FOOD_PER_DAY);
         var down = r.chiefDefeated(100).rival();
         check("no trial while the chief is down", !down.trialOpen(200));
+        foodThenMusic();
         music();
     }
 
@@ -320,7 +383,7 @@ public final class RivalTests {
                 check("a retry is the same tune", calls.equals(MusicRules.calls(MusicRules.wanted(size), seed, (int) (seed % 3))));
             }
         RivalTribe r = rival(Diet.CARNIVORE);
-        check("the rival's next calls are its own", r.nextCalls().equals(MusicRules.calls(r.wantedInstruments(), r.seed(), 0)));
+        check("the rival's next calls are its own", r.nextCalls().equals(MusicRules.calls(r.wantedInstruments(), r.seed(), 0, r.personality().favourite())));
         var p = MusicRules.Performance.START;
         check("going until the last call", p.right().right().right().result() == MusicRules.Result.GOING);
         check("all right passes", p.right().right().right().right().result() == MusicRules.Result.PASSED);
@@ -364,7 +427,7 @@ public final class RivalTests {
         for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) { var o = t.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS); t = o.rival(); trade = o.dna(); }
         RivalTribe c = rival(Diet.OMNIVORE);
         int trials = 0;
-        for (int d = 0; d < 3; d++) { var o = c.trialPassed(0); c = o.rival(); trials = o.dna(); }
+        for (int d = 0; d < 3; d++) { var o = c.trialPassed(0, 45); c = o.rival(); trials = o.dna(); }
         check("every route pays 150 DNA", raid == 150 && trade == 150 && trials == 150);
     }
 
@@ -377,10 +440,10 @@ public final class RivalTests {
         check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 5 && b.needed() == 5);
         RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
         RivalTribe tr = rival(Diet.OMNIVORE);
-        for (int d = 0; d < 3; d++) tr = tr.trialPassed(0).rival();
+        for (int d = 0; d < 3; d++) tr = tr.trialPassed(0, 45).rival();
         RivalTribe td = rival(Diet.OMNIVORE);
         for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) td = td.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS).rival();
-        RivalsConfig three = new RivalsConfig(5, List.of(6, 8, 10, 7, 12), 1, 150, 400, 3);
+        RivalsConfig three = new RivalsConfig(5, List.of(6, 8, 8, 10, 12), 1, 150, 400, 3);
         var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), three, 13);
         check("three won (a pack asking for three of five) but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
         var done = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), three, 14);
@@ -394,12 +457,79 @@ public final class RivalTests {
         drum = drum.trialFailed(5, false).rival();
         check("without drums it needs a breather", !drum.trialOpen(5));
         check("a Mender's Hut doubles the healer", dev.primordia.core.tribe.TribeCombatRules.healAmount(true) == 2 * dev.primordia.core.tribe.TribeCombatRules.healAmount(false));
-        check("five hut kinds and three weapon racks, all but the Den optional extras", dev.primordia.core.tribe.HutKind.values().length == 8
+        check("five hut kinds, three weapon racks and three instrument stands, all but the Den optional extras", dev.primordia.core.tribe.HutKind.values().length == 11
                 && dev.primordia.core.tribe.HutKind.MENDER.limit() == 1 && dev.primordia.core.tribe.HutKind.DRUM_CIRCLE.styles().size() == 3);
         check("routes record counts each route", rec.get(Route.RAID) == 1 && rec.get(Route.TRIALS) == 1 && rec.get(Route.TRADE) == 1);
         check("bearing east is 90", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 10, 0) - 90) < 0.01);
         check("bearing north is 0", Math.abs(dev.primordia.core.tribe.RivalRaidView.bearing(0, 0, 0, -10)) < 0.01);
         check("an untouched rival has no route", RivalView.of(rival(Diet.HERBIVORE), 0).route().isEmpty());
+    }
+
+    /** A raider killed at the player's camp costs the rival a member, and half the relation a guard at home does. */
+    private static void raidersHeldLess() {
+        var R = rival(Diet.OMNIVORE);
+        check("a raider's death is held less than a guard's", R.raiderDefeated().rival().members() == R.guardDefeated().rival().members()
+                && R.raiderDefeated().meterDelta() == R.personality().attack(-5) && R.raiderDefeated().meterDelta() > R.guardDefeated().meterDelta());
+    }
+
+    /** A wary rival's daytime thief (ThiefRules): who sends one, when, and once a day. */
+    static void thieves() {
+        var R = rival(Diet.OMNIVORE);
+        java.util.function.IntPredicate steals = m -> dev.primordia.core.tribe.ThiefRules.steals(R, m);
+        check("thief: from a rival between -49 and -20, not a neutral, friendly or hostile one", steals.test(-20) && steals.test(-49)
+                && !steals.test(-19) && !steals.test(0) && !steals.test(40) && !steals.test(-50));
+        RivalTribe nether = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 5, "n", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem(dev.primordia.core.tribe.NetherCampRules.NETHER, 0, 64, 0), 6);
+        RivalTribe unplaced = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "u", 1, UUID.randomUUID(), Diet.NONE, 0,
+                new Tribe.Totem("d", 0, RivalTribe.UNPLACED, 0), 6);
+        RivalTribe won = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
+        check("thief: never from the Nether, an unbuilt or empty camp or a won rival", List.of(nether, unplaced, won, R.withMembers(0)).stream()
+                .noneMatch(r -> dev.primordia.core.tribe.ThiefRules.steals(r, -30)));
+        RivalTribe cold = rival(Diet.OMNIVORE), colder = rival(Diet.OMNIVORE), hostile = rival(Diet.OMNIVORE);
+        check("thief: the coldest wary one sends it", dev.primordia.core.tribe.ThiefRules.sender(List.of(cold, colder, hostile),
+                r -> r == cold ? -25 : r == colder ? -40 : -70).orElseThrow() == colder);
+        check("thief: by day from 2,000 to 9,000", dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 2_000, true, 3, 5, 1)
+                && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 1_999, true, 3, 5, 1) && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 9_000, true, 3, 5, 1));
+        check("thief: one a day", !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, true, 3, 5, 2));
+        check("thief: not with the chief away, a tribe of two or an empty store", !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, false, 3, 5, 1)
+                && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, true, 2, 5, 1) && !dev.primordia.core.tribe.ThiefRules.mayCome(48_000 + 5_000, true, 3, 0, 1));
+        int days = 0;
+        boolean same = true;
+        UUID tribe = new UUID(12, 34);
+        for (long d = 0; d < 2000; d++) {
+            boolean r = dev.primordia.core.tribe.ThiefRules.rolls(tribe, d, 0.5);
+            same &= r == dev.primordia.core.tribe.ThiefRules.rolls(tribe, d, 0.5);
+            if (r) days++;
+        }
+        check("thief: half the days, the same all day (" + days + " of 2000)", same && days > 900 && days < 1100);
+    }
+
+    /** What a won rival hands over (RivalSpoils), and the server's raid setting. */
+    static void spoils() {
+        java.util.function.Predicate<dev.primordia.core.tribe.HutKind> all = k -> true;
+        for (Diet d : Diet.values()) {
+            Set<dev.primordia.core.tribe.HutKind> seen = new HashSet<>();
+            for (long s = -20; s < 20; s++) seen.add(dev.primordia.core.tribe.RivalSpoils.hut(d, s, all).orElseThrow());
+            check("spoils: a " + d + " rival has three or four huts to give, never a Den", seen.size() >= 3 && !seen.contains(dev.primordia.core.tribe.HutKind.DEN));
+        }
+        var first = dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, all).orElseThrow();
+        check("spoils: one the tribe has no room for is skipped", first == dev.primordia.core.tribe.HutKind.RACK_AXE
+                && dev.primordia.core.tribe.RivalSpoils.hut(Diet.CARNIVORE, 0, k -> k != first).orElseThrow() == dev.primordia.core.tribe.HutKind.RACK_SPEAR);
+        check("spoils: with its own all built, any other but the Den", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0,
+                k -> k == dev.primordia.core.tribe.HutKind.DEN || k == dev.primordia.core.tribe.HutKind.STAND_HORN).orElseThrow() == dev.primordia.core.tribe.HutKind.STAND_HORN);
+        check("spoils: nothing left but Dens is food", dev.primordia.core.tribe.RivalSpoils.hut(Diet.NONE, 0, k -> k == dev.primordia.core.tribe.HutKind.DEN).isEmpty());
+        check("spoils: four rivals make a set", java.util.stream.IntStream.range(0, 4).map(dev.primordia.core.tribe.RivalSpoils::piece).distinct().count() == 4
+                && dev.primordia.core.tribe.RivalSpoils.piece(4) == 0);
+        check("spoils: bead by diet", dev.primordia.core.tribe.RivalSpoils.bead(Diet.CARNIVORE) == dev.primordia.core.tribe.OutfitRules.Stat.PROWESS
+                && dev.primordia.core.tribe.RivalSpoils.bead(Diet.HERBIVORE) == dev.primordia.core.tribe.OutfitRules.Stat.GATHERING
+                && dev.primordia.core.tribe.RivalSpoils.bead(Diet.NONE) == dev.primordia.core.tribe.OutfitRules.Stat.CHARISMA);
+        check("spoils: grade by size", dev.primordia.core.tribe.RivalSpoils.grade(6) == 1 && dev.primordia.core.tribe.RivalSpoils.grade(8) == 2 && dev.primordia.core.tribe.RivalSpoils.grade(12) == 3);
+        var L = dev.primordia.core.tribe.RivalRaidRules.Level.class;
+        double file = dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE;
+        check("raid setting: a fifth, a third and a half of nights", Math.abs(L.getEnumConstants()[0].chance(file) - 0.20) < 1e-9
+                && Math.abs(L.getEnumConstants()[1].chance(file) - 0.35) < 1e-9 && Math.abs(L.getEnumConstants()[2].chance(file) - 0.50) < 1e-9);
+        check("raid setting: one fewer, as many, two more, never none", L.getEnumConstants()[0].size(5) == 4 && L.getEnumConstants()[1].size(5) == 5
+                && L.getEnumConstants()[2].size(5) == 7 && L.getEnumConstants()[0].size(1) == 1);
     }
 
     static void safety() {
@@ -416,7 +546,10 @@ public final class RivalTests {
                 && !dev.primordia.core.tribe.RivalRaidRules.eligible(false, true, 50, 10, 5));
         check("never two nights running", !dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 9)
                 && dev.primordia.core.tribe.RivalRaidRules.eligible(true, true, 50, 10, 8));
-        check("10% a night", dev.primordia.core.tribe.RivalRaidRules.rolls(0.05) && !dev.primordia.core.tribe.RivalRaidRules.rolls(0.2));
+        check("35% a night", dev.primordia.core.tribe.RivalRaidRules.rolls(0.34) && !dev.primordia.core.tribe.RivalRaidRules.rolls(0.36));
+        check("a raider more for each teammate at home, three at most", dev.primordia.core.tribe.RivalRaidRules.teamRaiders(0) == 0
+                && dev.primordia.core.tribe.RivalRaidRules.teamRaiders(1) == 0 && dev.primordia.core.tribe.RivalRaidRules.teamRaiders(2) == 1
+                && dev.primordia.core.tribe.RivalRaidRules.teamRaiders(4) == 3 && dev.primordia.core.tribe.RivalRaidRules.teamRaiders(9) == 3);
         check("raiders take 15%", dev.primordia.core.tribe.RivalRaidRules.foodTaken(200) == 30 && dev.primordia.core.tribe.RivalRaidRules.foodTaken(0) == 0);
         RivalTribe placed = rival(Diet.CARNIVORE);
         RivalTribe unplaced = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 1, "u", 1, UUID.randomUUID(), Diet.NONE, 0,
@@ -502,7 +635,7 @@ public final class RivalTests {
         int other = -50; // worst start: already on the Hostile line
         RivalTribe ally = rival(Diet.CARNIVORE);
         for (int t = 0; t < RivalRules.TRIALS_TO_WIN; t++) {
-            RivalTribe.Outcome o = ally.trialPassed(0);
+            RivalTribe.Outcome o = ally.trialPassed(0, 45);
             other += RivalBonds.ripple(RivalBonds.FEUD_START, o.meterDelta());
             if (o.won()) other += RivalBonds.winRipple(RivalBonds.FEUD_START, Route.TRIALS);
             ally = o.rival();
@@ -514,7 +647,7 @@ public final class RivalTests {
             RivalTribe.Outcome g = cold.gift();
             other = Math.min(100, other + g.meterDelta());
             cold = g.rival();
-            RivalTribe.Outcome t = cold.trialPassed(day);
+            RivalTribe.Outcome t = cold.trialPassed(day, other + 15);
             if (!t.won()) { other += t.meterDelta(); cold = t.rival(); }
         }
         check("...and gifts and trials still bring it back to Friendly", RivalRules.mood(other) == Mood.FRIENDLY);

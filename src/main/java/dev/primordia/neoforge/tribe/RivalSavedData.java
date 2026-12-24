@@ -30,6 +30,10 @@ public final class RivalSavedData extends SavedData {
     private final Map<UUID, Integer> owedDna = new HashMap<>();
     /** tribe → the last day a rival raided it (never two nights running). */
     private final Map<UUID, Long> lastRaid = new HashMap<>();
+    /** tribe → the last day a rival's thief came for its food (one a day at most). */
+    private final Map<UUID, Long> lastThief = new HashMap<>();
+    /** Won rivals whose spoils the chief has yet to be handed. A rival won before there were spoils is never in it. */
+    private final java.util.Set<UUID> spoilsOwed = new java.util.LinkedHashSet<>();
 
     public static RivalSavedData get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -68,6 +72,8 @@ public final class RivalSavedData extends SavedData {
     /** Drops every rival of a tribe that no longer exists. */
     public void forgetTribe(UUID tribe) {
         boolean changed = rivals.values().removeIf(r -> r.tribe().equals(tribe));
+        if (spoilsOwed.retainAll(rivals.keySet())) changed = true;
+        if (lastThief.remove(tribe) != null) changed = true;
         if (lastRaid.remove(tribe) != null) changed = true;
         if (changed) setDirty();
     }
@@ -79,6 +85,27 @@ public final class RivalSavedData extends SavedData {
     public void raided(UUID tribe, long day) {
         lastRaid.put(tribe, day);
         setDirty();
+    }
+
+    public long lastThiefDay(UUID tribe) {
+        return lastThief.getOrDefault(tribe, -1L);
+    }
+
+    public void thiefCame(UUID tribe, long day) {
+        lastThief.put(tribe, day);
+        setDirty();
+    }
+
+    public void oweSpoils(UUID rival) {
+        if (spoilsOwed.add(rival)) setDirty();
+    }
+
+    public void spoilsGiven(UUID rival) {
+        if (spoilsOwed.remove(rival)) setDirty();
+    }
+
+    public List<UUID> spoilsOwed() {
+        return List.copyOf(spoilsOwed);
     }
 
     public void owe(UUID player, int dna) {
@@ -107,9 +134,11 @@ public final class RivalSavedData extends SavedData {
             owed.add(o);
         });
         tag.put("Owed", owed);
-        CompoundTag raids = new CompoundTag();
-        lastRaid.forEach((t, d) -> raids.putLong(t.toString(), d));
-        tag.put("LastRaid", raids);
+        tag.put("LastRaid", days(lastRaid));
+        tag.put("LastThief", days(lastThief));
+        ListTag spoils = new ListTag();
+        spoilsOwed.forEach(r -> spoils.add(net.minecraft.nbt.NbtUtils.createUUID(r)));
+        tag.put("SpoilsOwed", spoils);
         tag.putInt("Version", 1);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVALS);
     }
@@ -125,14 +154,28 @@ public final class RivalSavedData extends SavedData {
             CompoundTag o = (CompoundTag) t;
             if (o.hasUUID("Player")) d.owedDna.put(o.getUUID("Player"), o.getInt("Dna"));
         }
-        CompoundTag raids = tag.getCompound("LastRaid");
-        for (String k : raids.getAllKeys()) {
+        days(tag.getCompound("LastRaid"), d.lastRaid);
+        days(tag.getCompound("LastThief"), d.lastThief);
+        for (Tag t : tag.getList("SpoilsOwed", Tag.TAG_INT_ARRAY)) {
+            UUID r = net.minecraft.nbt.NbtUtils.loadUUID(t);
+            if (d.rivals.containsKey(r)) d.spoilsOwed.add(r);
+        }
+        return d;
+    }
+
+    private static CompoundTag days(Map<UUID, Long> from) {
+        CompoundTag out = new CompoundTag();
+        from.forEach((t, day) -> out.putLong(t.toString(), day));
+        return out;
+    }
+
+    private static void days(CompoundTag from, Map<UUID, Long> into) {
+        for (String k : from.getAllKeys()) {
             try {
-                d.lastRaid.put(UUID.fromString(k), raids.getLong(k));
+                into.put(UUID.fromString(k), from.getLong(k));
             } catch (IllegalArgumentException ignored) {
             }
         }
-        return d;
     }
 
     static CompoundTag write(RivalTribe r) {

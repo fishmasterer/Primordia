@@ -81,6 +81,7 @@ public final class TribeGoals {
         goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey, or a guard by day, walks the claim's edge
         goals.addGoal(ROLE_PRIORITY, new HelpOut.HelpGoal(c, true)); // a Hauler carries what lies about
         goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
+        goals.addGoal(ROLE_PRIORITY, new Fishers.FishGoal(c)); // brief T3
         goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
         goals.addGoal(ROLE_PRIORITY, new TownJobs.MineGoal(c)); // the town's own jobs, from its job boards
         goals.addGoal(ROLE_PRIORITY, new TownJobs.CryGoal(c));

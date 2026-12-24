@@ -140,12 +140,35 @@ public final class ChampionGameTests {
         c.helper.assertTrue(Math.abs(chief.getMaxHealth() - Math.max(2 * body, RivalRules.WON_CHIEF_MIN_HEALTH)) < 0.1, "It has an ordinary chief's health again: " + chief.getMaxHealth());
     }
 
+    /** A hostile camp that was just fed lets the chief stand among it, until someone on the chief's side strikes. */
+    @GameTest(template = "floor", batch = "champion_truce", timeoutTicks = 300)
+    public static void aFedCampHoldsOffUntilStruck(GameTestHelper helper) {
+        Camp c = Camp.of(helper);
+        dev.primordia.neoforge.faction.Relations.change(c.p.server, dev.primordia.core.faction.Side.tribe(c.tribe.id()),
+                dev.primordia.core.faction.Side.tribe(c.rival), -80 - dev.primordia.neoforge.tribe.Rivals.meter(c.p.server, c.record()));
+        dev.primordia.neoforge.tribe.Rivals.giveGift(c.p.server, c.record(), RivalRules.METER_GIFT);
+        c.whenShown(chief -> {
+            helper.assertTrue(RivalCamps.holdsOff(c.p.server, c.rival), "Fed, the camp holds off");
+            later(60, () -> {
+                helper.assertTrue(c.guards().stream().allMatch(g -> g.getTarget() == null), "Nobody goes for the chief who fed them");
+                CreatureEntity guard = c.guards().get(0);
+                c.strike(guard, 1);
+                helper.assertFalse(RivalCamps.holdsOff(c.p.server, c.rival), "A blow ends the peace");
+                later(40, () -> {
+                    helper.assertTrue(c.guards().stream().anyMatch(g -> g.getTarget() != null), "and they fight");
+                    c.done(chief);
+                });
+            });
+        });
+    }
+
     @GameTest(template = "floor", batch = "champion_music", timeoutTicks = 200)
     public static void musicWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
             var drum = MusicRules.Instrument.DRUM;
-            for (int round = 0; round < 2; round++) {
+            // One performance each, as a tribe without the Show for a full band's double (TribeRules.performanceCap) needs.
+            for (int round = 0; round < RivalRules.TRIALS_TO_WIN; round++) {
                 RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, List.of(drum, drum, drum, drum));
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);
                 for (int i = 0; i < 4; i++) {

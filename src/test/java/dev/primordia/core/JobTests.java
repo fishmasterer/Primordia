@@ -40,9 +40,9 @@ public final class JobTests {
     }
 
     static void catalogue() {
-        check("the five tribe jobs keep their ids, in default order, then the healer, miner, crier, hauler, scout and earthworks",
+        check("the five tribe jobs keep their ids, in default order, then the healer, miner, crier, hauler, scout, earthworks and fisher",
                 JobCatalogue.tribeIds().equals(List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER,
-                        JobCatalogue.HEALER, JobCatalogue.MINER, JobCatalogue.CRIER, JobCatalogue.HAULER, JobCatalogue.SCOUT, Roles.EARTHWORKS)));
+                        JobCatalogue.HEALER, JobCatalogue.MINER, JobCatalogue.CRIER, JobCatalogue.HAULER, JobCatalogue.SCOUT, Roles.EARTHWORKS, JobCatalogue.FISHER)));
         check("a new job never changes a living member's talent", RoleSkills.TALENTS.size() == 8 && RoleSkills.JOBS.subList(0, 8).equals(RoleSkills.TALENTS));
         check("the five old tribe jobs count as themselves off-screen", List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, Roles.GUARD, Roles.TRADER)
                 .stream().allMatch(r -> JobCatalogue.simRole(JobCatalogue.BUILTIN, r).equals(r)));
