@@ -22,7 +22,9 @@ public final class CrewOrders {
     public enum Mode {
         NONE("none"), FOLLOW("follow"), WORK("work"),
         /** A city's war wagon on its sortie: no whistle gives this order. */
-        SORTIE("sortie");
+        SORTIE("sortie"),
+        /** Sent somewhere, or parked where it was sent ({@link Errand}). */
+        ERRAND("errand");
 
         public final String id;
 
@@ -35,7 +37,7 @@ public final class CrewOrders {
             return switch (this) {
                 case NONE -> FOLLOW;
                 case FOLLOW -> WORK;
-                case WORK, SORTIE -> NONE;
+                case WORK, SORTIE, ERRAND -> NONE;
             };
         }
 
@@ -50,6 +52,7 @@ public final class CrewOrders {
                 case FOLLOW -> "crew boards and follows you";
                 case WORK -> "crew parks and works it";
                 case SORTIE -> "crew charges";
+                case ERRAND -> "crew sets out";
             };
         }
     }

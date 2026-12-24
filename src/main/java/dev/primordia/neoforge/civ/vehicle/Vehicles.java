@@ -129,6 +129,7 @@ public final class Vehicles {
             tickFlights();
             BoltThrowers.tick();
             Preaching.tick(e.getServer());
+            Errands.tick(e.getServer());
         });
         // A stone left over from a crash or a reload has no flight to finish: clear it.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
@@ -416,6 +417,7 @@ public final class Vehicles {
 
     /** A wreck: half the materials and all the cargo drop where it stood. */
     public static void wrecked(ServerLevel level, VehicleEntity v) {
+        v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         for (var e : VehicleRules.wreck(v.design()).entrySet()) {
             Item item = representative(e.getKey());
             int left = e.getValue();
@@ -467,6 +469,7 @@ public final class Vehicles {
         }
         v.setOnCity(city);
         noteJob(level, v);
+        Errands.step(level, v);
         Preaching.hear(level, v);
         ram(level, v);
     }
@@ -487,9 +490,10 @@ public final class Vehicles {
     }
 
     /**
-     * The bone whistle on a vehicle: the next crew order. Follow calls your idle guards within range aboard (up to the
-     * seats) and they drive after you; work parks it (a catapult lobs, a ram rolls ahead into the gate); the third
-     * call sends them back to their posts. A vehicle with you aboard can't take a crew order.
+     * The bone whistle on a vehicle. With no crew it calls your idle guards within range aboard (up to the seats) and they
+     * drive after you; with one, it asks what they should do ({@link Errands}). With {@code vehicleOrders} off it goes
+     * through follow, work (a catapult lobs, a ram rolls ahead into the gate) and climb down. A vehicle with you aboard
+     * can't take a crew order.
      */
     public static void whistleCrew(ServerPlayer p, VehicleEntity v) {
         if (v.getPassengers().stream().anyMatch(e -> e instanceof Player)) {
@@ -500,7 +504,15 @@ public final class Vehicles {
             Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.land_first");
             return;
         }
-        var next = v.crewMode().next();
+        if (v.crewMode() != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && Errands.enabled()) {
+            Errands.open(p, v);
+            return;
+        }
+        order(p, v, v.crewMode().next());
+    }
+
+    /** Gives a crew one of the plain orders: board and follow, park and work, climb down. */
+    static void order(ServerPlayer p, VehicleEntity v, dev.primordia.core.civ.vehicle.CrewOrders.Mode next) {
         if (next == dev.primordia.core.civ.vehicle.CrewOrders.Mode.FOLLOW) {
             int boarded = boardGuards(p, v);
             if (boarded == 0) {

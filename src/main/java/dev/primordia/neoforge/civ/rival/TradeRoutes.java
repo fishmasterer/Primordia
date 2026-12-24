@@ -140,26 +140,37 @@ public final class TradeRoutes {
         Optional<RivalCity> c = RivalCityData.get(server).get(cityId);
         if (t.isEmpty() || c.isEmpty()) return false;
         Town town = t.get();
-        TownSavedData towns = TownSavedData.get(server);
-        var ledger = towns.ledger(town.id());
         boolean free = town.style() == TownStyle.MERCANTILE;
-        int relation = RivalCities.relation(server, c.get(), town);
-        Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(isOpen(server, cityId, town.id()), relation, c.get().trait(),
-                ledger.amount(Resource.WEALTH), free);
+        Optional<String> no = open(server, c.get(), town);
         if (no.isPresent()) {
-            p.displayClientMessage(Component.literal(switch (no.get()) { // a refusal: the action bar
-                case ALREADY_OPEN -> "Your route to " + c.get().name() + " is already open.";
-                case RELATION -> c.get().name() + " won't trade with you: relation " + relation + ", it needs at least " + c.get().trait().routeOpensAt() + ".";
-                case WEALTH -> "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.";
-            }).withStyle(ChatFormatting.RED), true);
+            p.displayClientMessage(Component.literal(no.get()).withStyle(ChatFormatting.RED), true); // a refusal: the action bar
             return false;
         }
-        if (!free) towns.putLedger(town.id(), ledger.spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
-        put(server, cityId, town.id(), TradeRoute.OPEN, 1);
-        put(server, cityId, town.id(), "opened", (int) online(server, town.id()));
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "civ.trade_routes.trade_route_open_bring", c.get().name(), (free ? ", free for a Mercantile town" : ""), TradeRoute.CRATE);
         return true;
+    }
+
+    /** Why a town can't open a route to a city now, if it can't. */
+    public static Optional<String> refusal(MinecraftServer server, RivalCity c, Town town) {
+        int relation = RivalCities.relation(server, c, town);
+        return TradeRoute.openRefusal(isOpen(server, c.id(), town.id()), relation, c.trait(),
+                TownSavedData.get(server).ledger(town.id()).amount(Resource.WEALTH), town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
+                    case ALREADY_OPEN -> "Your route to " + c.name() + " is already open.";
+                    case RELATION -> c.name() + " won't trade with you: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + ".";
+                    case WEALTH -> "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.";
+                });
+    }
+
+    /** Opens the town's route to a city from its stockpile, whoever is there to do it. Returns why not, if it can't. */
+    public static Optional<String> open(MinecraftServer server, RivalCity c, Town town) {
+        Optional<String> no = refusal(server, c, town);
+        if (no.isPresent()) return no;
+        TownSavedData towns = TownSavedData.get(server);
+        if (town.style() != TownStyle.MERCANTILE) towns.putLedger(town.id(), towns.ledger(town.id()).spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
+        put(server, c.id(), town.id(), TradeRoute.OPEN, 1);
+        put(server, c.id(), town.id(), "opened", (int) online(server, town.id()));
+        return Optional.empty();
     }
 
     // ---- delivering -------------------------------------------------------------------------------------------
@@ -294,7 +305,7 @@ public final class TradeRoutes {
         return out;
     }
 
-    static Optional<String> pick(List<Container> stores, List<String> wants) {
+    public static Optional<String> pick(List<Container> stores, List<String> wants) {
         Map<String, Integer> have = new HashMap<>();
         for (Container ct : stores)
             for (int i = 0; i < ct.getContainerSize(); i++) {
@@ -306,7 +317,7 @@ public final class TradeRoutes {
         return have.entrySet().stream().filter(e -> e.getValue() >= TradeRoute.CRATE).map(Map.Entry::getKey).sorted().findFirst();
     }
 
-    static void take(List<Container> stores, String item, int n) {
+    public static void take(List<Container> stores, String item, int n) {
         for (Container ct : stores)
             for (int i = 0; i < ct.getContainerSize() && n > 0; i++) {
                 ItemStack s = ct.getItem(i);

@@ -77,10 +77,10 @@ public final class Preaching {
     static boolean ready(VehicleEntity v) {
         if (v.town() == null || v.stats().voice() <= 0 || v.aloft() || v.knockedOut() || v.refitting() || v.getDeltaMovement().horizontalDistanceSqr() > 0.0025) return false;
         return v.crew().anyMatch(e -> e instanceof ServerPlayer p && !p.isSpectator() && Vehicles.mayUse(p, v))
-                || v.crewMode() == CrewOrders.Mode.WORK && v.crew().findAny().isPresent();
+                || (v.crewMode() == CrewOrders.Mode.WORK || v.trip() != null && v.trip().there) && v.crew().findAny().isPresent();
     }
 
-    /** The nearest city whose people can hear a vehicle: one the town doesn't hold. */
+    /** The nearest city whose people can hear a vehicle: one the town doesn't hold. A crew sent to one preaches at that one. */
     @Nullable
     private static RivalCity inEarshot(ServerLevel level, VehicleEntity v) {
         int reach = FleetTuning.now().reach();
@@ -88,6 +88,7 @@ public final class Preaching {
         double least = Double.MAX_VALUE;
         for (RivalCity c : Vehicles.citiesNear(level, v.getX(), v.getZ(), reach, v.town())) {
             double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
+            if (edge <= reach && v.trip() != null && c.id().equals(v.trip().city)) return c;
             if (edge <= reach && edge < least) {
                 best = c;
                 least = edge;
@@ -126,7 +127,7 @@ public final class Preaching {
         return s.progress(PreachRules.ROUTE, PreachRules.DRIVEN) == (int) online + 1; // 0 is never
     }
 
-    private static boolean anyoneOn(MinecraftServer server, Town t) {
+    static boolean anyoneOn(MinecraftServer server, Town t) {
         for (UUID m : RivalCities.members(server, t)) if (server.getPlayerList().getPlayer(m) != null) return true;
         return false;
     }

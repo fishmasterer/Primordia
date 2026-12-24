@@ -132,15 +132,43 @@ public final class Dealings {
     public static Optional<ChiefTalk.Reply> gift(ServerPlayer p, RivalCity c, Town t, int size) {
         var server = p.server;
         List<Integer> gifts = CityDealings.gifts();
-        if (size < 0 || size >= gifts.size() || !open(server, c, t)) return Optional.empty();
-        if (gaveToday(server, c.id(), t.id())) return refuse(p, "civ.dealings.gave_today", c.name());
-        if (!Money.pay(p, gifts.get(size), MoneyRules.CITY_GIFT)) return refuse(p, "civ.dealings.no_purse", Money.text(gifts.get(size)));
-        put(server, c.id(), t.id(), CityDealings.GIFT_DAY, (int) online(server, t.id()) + 1);
-        int by = CityDealings.giftRelation(size, treaty(server, c.id(), t.id()));
-        RivalCities.addRelation(server, c.id(), t.id(), by, "a gift");
+        if (!payGift(p, c, t, size)) return Optional.empty();
+        int by = giftGiven(server, c, t, size);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.8f, 1);
         news(p, t, Notify.Tone.NEWS, "civ.dealings.gift", c.name(), Money.text(gifts.get(size)), by);
         return Optional.of(ChiefTalk.Reply.GIFT);
+    }
+
+    /** Takes a gift from the giver's purse and counts it as the town's for today: given at once, or sent with a vehicle. */
+    public static boolean payGift(ServerPlayer p, RivalCity c, Town t, int size) {
+        List<Integer> gifts = CityDealings.gifts();
+        if (size < 0 || size >= gifts.size() || !open(p.server, c, t)) return false;
+        if (gaveToday(p.server, c.id(), t.id())) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.gave_today", c.name());
+            return false;
+        }
+        if (!Money.pay(p, gifts.get(size), MoneyRules.CITY_GIFT)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.no_purse", Money.text(gifts.get(size)));
+            return false;
+        }
+        put(p.server, c.id(), t.id(), CityDealings.GIFT_DAY, (int) online(p.server, t.id()) + 1);
+        return true;
+    }
+
+    /** A gift already paid for reaches the city. Returns what it did to the relation. */
+    public static int giftGiven(MinecraftServer server, RivalCity c, Town t, int size) {
+        int by = CityDealings.giftRelation(size, treaty(server, c.id(), t.id()));
+        RivalCities.addRelation(server, c.id(), t.id(), by, "a gift");
+        return by;
+    }
+
+    /** Whether the chief takes gifts from this town, and whether it had one today. */
+    public static boolean takesGifts(MinecraftServer server, RivalCity c, Town t) {
+        return open(server, c, t);
+    }
+
+    public static boolean hadGift(MinecraftServer server, RivalCity c, Town t) {
+        return gaveToday(server, c.id(), t.id());
     }
 
     static boolean spokeToday(MinecraftServer server, UUID city, UUID town) {

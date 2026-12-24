@@ -67,7 +67,7 @@ public final class KnockOuts {
     }
 
     /** Where it belongs: the Workshop it was built at, or its town's Hall. */
-    private static Optional<GlobalPos> home(MinecraftServer server, VehicleEntity v) {
+    static Optional<GlobalPos> home(MinecraftServer server, VehicleEntity v) {
         if (v.home().isPresent()) return v.home();
         return TownSavedData.get(server).get(v.town()).map(Town::hall).map(h -> GlobalPos.of(
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(h.dim())), new BlockPos(h.x(), h.y(), h.z())));
