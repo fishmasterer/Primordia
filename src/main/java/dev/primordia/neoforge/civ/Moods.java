@@ -394,6 +394,13 @@ public final class Moods {
         data.putMood(t.id(), data.mood(t.id()).festival(data.onlineDays(t.id()), stars));
     }
 
+    /** A Quiet Day ({@code act.GrandActs}): nobody in the town is unhappier than {@code least}, and everyone goes home. */
+    public static void quiet(MinecraftServer server, Town t, double least) {
+        if (!enabled()) return;
+        TownSavedData data = TownSavedData.get(server);
+        data.putMood(t.id(), data.mood(t.id()).quieted(least));
+    }
+
     /** A raid on the town was beaten or lost. */
     public static void raid(MinecraftServer server, Town t, boolean beaten) {
         if (!enabled()) return;

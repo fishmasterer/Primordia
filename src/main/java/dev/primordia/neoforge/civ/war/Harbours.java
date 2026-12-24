@@ -162,12 +162,17 @@ public final class Harbours {
 
     /** The night is over: the skiffs and the chain go. */
     static void end(ServerLevel level, Sieges.Night n) {
+        standAside(level, n);
+        drop(level, n);
+    }
+
+    /** The patrol skiffs go back in; the chain stays. */
+    static void standAside(ServerLevel level, Sieges.Night n) {
         for (UUID id : n.patrol.keySet()) if (level.getEntity(id) instanceof VehicleEntity v) {
             v.ejectPassengers();
             v.discard();
         }
         n.patrol.clear();
-        drop(level, n);
     }
 
     // ---- landing -----------------------------------------------------------------------------------------------

@@ -518,6 +518,12 @@ final class CityGuards {
                 else c.runFrom(level.getNearestPlayer(c, ChampionRules.RALLY_RANGE));
                 return;
             }
+            if (SiegeActs.dark(level.getServer(), d.city)) { // a Dark Sky: they stand where they are
+                taken.get().remove(c.getUUID());
+                c.setTarget(null);
+                c.getNavigation().stop();
+                return;
+            }
             CreatureEntity champion = night == null || !honour(c) ? null : champion(level, night);
             if (champion != null) standBy(champion);
             if (!d.sally && !d.engine && !d.fellBack && d.line != GuardRules.Line.BELL && GuardRules.fallsBack(c.getHealth(), c.getMaxHealth())) {

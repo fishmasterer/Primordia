@@ -28,6 +28,7 @@ public final class PrimordiaConfig {
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
     public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
+    public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
@@ -116,6 +117,9 @@ public final class PrimordiaConfig {
                 "Off: nobody paves, and no road, bridge or road outpost is built or mended. Roads already laid stay.").define("roads", true);
         TOWN_SHAPING = b.comment("Let a town with a Shaper's Hall order its Earthworks crew to level, raise, lower or smooth ground on its own claimed land, once a day.",
                 "Off: no new orders, and those under way wait. Road tunnels go by the roads setting.").define("townShaping", true);
+        GRAND_ACTS = b.comment("Let a town call grand acts at its Unity Spire: strikes in its own sieges, a calm at home, a push for trade, and, once ever and by a vote of",
+                "the members online, one that takes every city on its Atlas that nobody holds. A city another town holds can only be struck in a war for it (townWar).",
+                "Off: none can be called, and one that waits for a siege is paid back.").define("grandActs", true);
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
