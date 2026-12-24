@@ -56,10 +56,11 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
 
     /**
      * A rival row; {@code route} is empty before any route is started, {@code hidden} until it is found out, and
+     * {@code prize} is what it hands over when won, empty for a won one or a player's tribe.
      * {@code where} is its camp in words from where you stand ("(120, 64, -40), 85 blocks north-east").
      */
     public record Rival(String name, int colour, String mood, String route, int progress, int target, boolean won,
-                        int members, String trait, String hidden, String where, String bonds, int meter) {}
+                        int members, String trait, String hidden, String where, String bonds, int meter, String prize) {}
 
     public static final StreamCodec<FriendlyByteBuf, TotemTabsPayload> STREAM_CODEC = StreamCodec.of(TotemTabsPayload::write, TotemTabsPayload::read);
 
@@ -83,7 +84,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         b.writeUtf(m.building);
         list(b, m.rivals, r -> {
             b.writeUtf(r.name); b.writeInt(r.colour); b.writeUtf(r.mood); b.writeUtf(r.route); b.writeVarInt(r.progress);
-            b.writeVarInt(r.target); b.writeBoolean(r.won); b.writeVarInt(r.members); b.writeUtf(r.trait); b.writeUtf(r.hidden); b.writeUtf(r.where); b.writeUtf(r.bonds); b.writeInt(r.meter);
+            b.writeVarInt(r.target); b.writeBoolean(r.won); b.writeVarInt(r.members); b.writeUtf(r.trait); b.writeUtf(r.hidden); b.writeUtf(r.where); b.writeUtf(r.bonds); b.writeInt(r.meter); b.writeUtf(r.prize);
         });
         b.writeVarInt(m.won);
         b.writeVarInt(m.total);
@@ -113,7 +114,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
                         list(b, z -> new Mat(b.readUtf(), b.readVarInt(), b.readVarInt()))))));
         String building = b.readUtf();
         List<Rival> rivals = list(b, x -> new Rival(b.readUtf(), b.readInt(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(),
-                b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readInt()));
+                b.readBoolean(), b.readVarInt(), b.readUtf(), b.readUtf(), b.readUtf(), b.readUtf(), b.readInt(), b.readUtf()));
         int won = b.readVarInt(), total = b.readVarInt(), kinTier = b.readVarInt(), nextKin = b.readVarInt() - 1;
         boolean auto = b.readBoolean();
         Needs needs = new Needs(b.readFloat(), b.readFloat(), b.readFloat(), b.readUtf(), b.readVarInt());

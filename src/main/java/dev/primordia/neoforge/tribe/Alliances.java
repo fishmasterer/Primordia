@@ -153,6 +153,7 @@ public final class Alliances {
             Bond bond = bond(server, r, b);
             if (bond != Bond.NONE) parts.add(bond.words + " the " + b.name());
         }
+        if (r.heardEnough()) parts.add("They must be friendly first");
         if (RivalBonds.allyRoute(r)) {
             if (isAlly(server, r)) parts.add("Ally, arms " + armsLevel(server, r) + " of " + RivalBonds.MAX_ARMS);
             else parts.add("Alliance broken");
@@ -221,6 +222,7 @@ public final class Alliances {
         if (before != after)
             tellChief(server, b.tribe(), Notify.text("tribe.alliances.they_are_now", why, after.name().toLowerCase(java.util.Locale.ROOT))
                     .withStyle(after == RivalRules.Mood.HOSTILE ? ChatFormatting.RED : ChatFormatting.YELLOW));
+        if (delta > 0) Rivals.befriendIfReady(server, b.id());
     }
 
     /** Moves the player's meter with {@code r}, announcing an alliance that breaks. */

@@ -23,6 +23,8 @@ public final class ClientState {
     /** The tribe strip under the pack roster (Tribe stage). */
     public static volatile dev.primordia.neoforge.network.TribeHudPayload tribe = dev.primordia.neoforge.network.TribeHudPayload.NONE;
     public static volatile dev.primordia.neoforge.network.HudStatePayload hud = dev.primordia.neoforge.network.HudStatePayload.EMPTY;
+    /** How rivals near you feel, for the marks over their Totems ({@link RivalMoodMarks}). */
+    public static volatile dev.primordia.neoforge.network.RivalMoodsPayload rivalMoods = dev.primordia.neoforge.network.RivalMoodsPayload.EMPTY;
     /** Allies lying downed nearby, for the world markers and HUD pointers ({@link DownedMarkers}). */
     public static volatile dev.primordia.neoforge.network.DownedAlliesPayload downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
     /** Teammates in this dimension, for their world labels ({@link TeammateMarkers}). */

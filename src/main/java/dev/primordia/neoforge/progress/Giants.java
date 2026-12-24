@@ -252,8 +252,13 @@ public final class Giants {
 
     /** A giant felled by a player or their pack: DNA, a part sample you don't have, and bones. */
     public static void felled(ServerPlayer player, CreatureEntity giant) {
+        felled(player, giant, true);
+    }
+
+    /** As above; one a Pit Snare killed outright pays no DNA ({@code pays} false), only what it leaves. */
+    static void felled(ServerPlayer player, CreatureEntity giant, boolean pays) {
         dev.primordia.neoforge.data.Journals.note(player, dev.primordia.core.journal.Chronicle.Kind.BEAST, giant.getName().getString(), "giant");
-        Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
+        if (pays) Progression.giveDna(player, GiantRules.DNA, "felled the " + giant.getName().getString());
         List<String> parts = giant.genome().map(g -> g.parts().stream().map(p -> p.partId()).toList()).orElse(List.of());
         for (String id : Goals.missingParts(player, parts, GiantRules.SAMPLES, giant.getRandom())) dev.primordia.neoforge.progress.Samples.give(player, id, giant);
         int bones = GiantRules.BONES_MIN + giant.getRandom().nextInt(GiantRules.BONES_MAX - GiantRules.BONES_MIN + 1);

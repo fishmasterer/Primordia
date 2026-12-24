@@ -99,7 +99,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Place | Where a companion stands around a boss, set by its fighting word: Bruiser in front, Striker at the side, Runner circling, Flier behind, Shooter at range; a Healer far out | position, formation, role |
 | Fight command | What you tell the pack in a fight, on the order wheel: Focus, All in or Fall back. It ends with the fight | stance, tactic |
 | Outfit | The four Hide pieces (Headdress, Mantle, Kilt, Wraps), worn in the armour slots by you, your kin or a companion | clothes, costume, gear |
-| Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma) or Seed (Gathering), grade I to III | charm, trim, gem |
+| Bead | Threaded on an outfit piece at a Smithing Table: Fang (Prowess), Feather (Charisma), Seed (Gathering) or Stone (Hardiness), grade I to III | charm, trim, gem |
 | Prowess, Charisma, Gathering | An outfit's three stats, in points; each point is 2.5% | luck, perk |
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
@@ -124,7 +124,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
 | Stun | A hit from one of the four blue Space parts: it never takes the last point of health | EM, tranquillise |
 | Team | Players joined with a handshake (sneak and right-click with an empty hand) | party, clan, guild |
-| Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: close fights. Hand Axe: breaking a rival's Totem. War Spear: thrown | armoury, weapon hut |
+| Club Rack, Axe Rack, Spear Rack | The tribe's three small weapon huts beside the Watch Post; use one with an empty hand to set whom it arms (anyone, hunters or guards). Club: breaking a rival's Totem. Hand Axe: close fights. War Spear: thrown | armoury, weapon hut |
 | Chief's Staff | Raised at your Totem, kin near the chief (or near the Totem while the chief is away) work and fight better; held out at a rival's Totem it demands tribute | sceptre, wand |
 | Alarm Drum | Struck in a raid by your side or a guard: every member takes a weapon and holds the Totem until the raid ends | bell, siren |
 | Show | How rival tribes size your tribe up: racks and stands, members, dress and the staff. Never part of a fight | gear score, power, prestige |
@@ -279,7 +279,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Signature (of an apex) | The string of moves only that apex makes, below a third of its health. Code and docs only; a pack creature's signature move is something else | ultimate, special |
 | Threat | How much a wild alpha, giant, apex or champion wants each fighter; it goes for the highest. Code and docs only, never shown | aggro, hate |
 | Apex (of a planet) | The one great creature that guards a planet's Waymark; defeated or calmed like the home world's apex | boss, alpha |
-| Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid or prowlers. Code and docs only; on screen each has its own name | random event, encounter |
+| Wild event | Something the world does near players now and then: a Night Lurker, a Tidemaw, a Starfall, the Visitors, a rain storm, hungry hunters, summoned help, or a tribe's raid, prowlers or food thief. Code and docs only; on screen each has its own name | random event, encounter |
 | Night Lurker | A hunter grown strong for the night that circles players out in the dark; light or a fire keeps it off | stalker (a Tide Pool mark), shadow |
 | Tidemaw | A great swimmer that rises off a shore and lunges at whoever stands at the water's edge; it never leaves the water | sea monster, kraken |
 | Starfall | A shower of falling stars over the land; where they land they leave Starfall Shards. Not Skyfall, which is a different thing | meteor shower, skyfall |
@@ -369,6 +369,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Kindler | Voyage's Lineage mark, for rekindling the Kiln | |
 | Philosophy | Who your four earlier stages made you, settled on entering Voyage, and changed only by a strong ally's lesson (a job that teaches its ways): Shepherd, Warden, Merchant, Scholar, Conqueror, Zealot, Bard, Knight, Diplomat or Wanderer, each one of Spore's archetypes (names are placeholders; `docs/powers.md`). Civilization's path is how most of the town's cities were won | class, alignment |
 | Ship power | What a philosophy lets you do from the helm, once a day, for no fuel. Key N, or the action wheel | ability, ultimate |
+| Chief's power | One of the two powers a tribe's chief has from the order wheel, once a day each, until the tribe is a town: Ripening Rain, Sea's Bounty or Pit Snare by what they ate in the Tide Pool; Sky Blossoms, Wild Kin or Ember Pots by how they played the Creature stage (names are placeholders; `docs/powers.md`) | gift (a gift is given to a rival), spell |
 | Stage power | A small power each earlier stage leaves, always on, by the path taken in it: twelve in all, four held (`docs/powers.md`) | perk, trait |
 | Deed | One thing done in Voyage that counts toward a badge. Also the Journal's tab for philosophy, rank and badges | |
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |

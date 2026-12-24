@@ -32,7 +32,8 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
     public WhistleOrdersScreen() {
         super(Component.translatable("key.primordia.orders"));
         var player = Minecraft.getInstance().player;
-        entries = OrderWheel.now(player == null ? "" : Forms.get(player).stage(), whistle(), ClientState.packFight.fighting());
+        entries = new java.util.ArrayList<>(OrderWheel.now(player == null ? "" : Forms.get(player).stage(), whistle(), ClientState.packFight.fighting()));
+        if (!ClientState.tribe.powers().held()) entries.removeIf(e -> e.group == OrderWheel.Group.CHIEF); // only a chief has them
     }
 
     /** Whether a Bone Whistle is in either hand. */
@@ -64,6 +65,8 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             case DEFEND -> "order_defend";
             case CALL_TEAM -> "team";
             case CHARGE -> "stance_combat";
+            case DIET_POWER -> "wheel_" + ClientState.tribe.powers().diet();
+            case PATH_POWER -> "wheel_" + ClientState.tribe.powers().path();
             case FOCUS -> "wheel_hunt";
             case ALL_IN -> "ability_roar";
             case FALL_BACK -> "wheel_call_back";
@@ -71,11 +74,28 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
         };
     }
 
+    /** The wedge's words: one of the chief's powers goes by its own name. */
+    static String label(OrderWheel.Entry e) {
+        var powers = ClientState.tribe.powers();
+        return switch (e) {
+            case DIET_POWER -> Tidepool.tr("chief_power." + powers.diet());
+            case PATH_POWER -> Tidepool.tr("chief_power." + powers.path());
+            default -> Tidepool.tr(e.key());
+        };
+    }
+
+    /** One of the chief's powers that has been used today. */
+    static boolean spent(OrderWheel.Entry e) {
+        var powers = ClientState.tribe.powers();
+        return e == OrderWheel.Entry.DIET_POWER && !powers.dietReady() || e == OrderWheel.Entry.PATH_POWER && !powers.pathReady();
+    }
+
     static int tint(OrderWheel.Group group) {
         return switch (group) {
             case PACK -> Tidepool.DNA_LIGHT;
             case TEAM -> Tidepool.SAND;
             case TRIBE -> Tidepool.GOOD;
+            case CHIEF -> Tidepool.GILT;
             case GUARDS -> 0xFFC9D4E6;
             case FIGHT -> Tidepool.COMBAT;
         };
@@ -104,9 +124,12 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
                 g.blitSprite(Tidepool.sprite("slot_glow"), x - 17, y - 17, 34, 34);
             }
             Tidepool.medallion(g, x - 12, y - 12, false);
+            boolean spent = spent(e);
+            if (spent) g.setColor(0.4f, 0.4f, 0.4f, 1);
             Tidepool.glyph(g, glyph(e), x - 8, y - 8);
+            g.setColor(1, 1, 1, 1);
             Tidepool.medallionRim(g, x - 12, y - 12, false);
-            String label = Tidepool.tr(e.key());
+            String label = label(e);
             int w = font.width(label);
             // Side slots carry their label outward beside them; the top and bottom ones above and below.
             int lx = Math.abs(sin) < 0.3 ? x - w / 2 : sin > 0 ? x + 17 : x - 17 - w;
@@ -114,13 +137,13 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             lx = Math.max(4, Math.min(width - w - 4, lx));
             g.fill(lx - 3, ly - 2, lx + w + 3, ly + 10, on ? 0xD0070D10 : 0x90070D10);
             if (on) g.renderOutline(lx - 4, ly - 3, w + 8, 14, Tidepool.SAND);
-            g.drawString(font, label, lx, ly, on ? Tidepool.GILT : tint(e.group), false);
+            g.drawString(font, label, lx, ly, spent ? Tidepool.MUTED : on ? Tidepool.GILT : tint(e.group), false);
         }
         if (hovered >= 0 && hovered < n) {
             OrderWheel.Entry e = entries.get(hovered);
-            String group = Tidepool.tr("wheel.group." + e.group.name().toLowerCase(java.util.Locale.ROOT));
+            String group = spent(e) ? Tidepool.tr("chief_power.used") : Tidepool.tr("wheel.group." + e.group.name().toLowerCase(java.util.Locale.ROOT));
             Tidepool.centred(g, font, group, cx, cy - 10, tint(e.group), true);
-            String name = Tidepool.fit(font, Tidepool.tr(e.key()), 2 * (RING - 16));
+            String name = Tidepool.fit(font, label(e), 2 * (RING - 16));
             Tidepool.glowText(g, font, name, cx - font.width(name) / 2, cy + 1, Tidepool.GILT, Tidepool.GILT_SHADOW);
         } else {
             g.fill(cx - 2, cy - 2, cx + 2, cy + 2, Tidepool.MUTED);

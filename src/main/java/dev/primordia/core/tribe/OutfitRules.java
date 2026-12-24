@@ -15,7 +15,7 @@ import java.util.Optional;
  *       {@link #MAX_POINTS} points.</li>
  *   <li>Each point is {@link #PER_POINT} (2.5%): Prowess adds that much to the damage the wearer deals; Charisma to what
  *       the chief's deeds warm a rival tribe; Gathering is that chance of one more of each item from a fully grown
- *       crop, cocoa pod, berry bush or nether wart. On a tribe member, each point also adds {@link #PER_POINT} to the matching job skills.</li>
+ *       crop, cocoa pod, berry bush or nether wart; Hardiness adds that much to the wearer's most health. On a tribe member, each point also adds {@link #PER_POINT} to the matching job skills.</li>
  *   <li>Four pieces with the same bead are a matched outfit: the members following the wearer get
  *       {@link #PARTY_SHARE} of its points too (Spore dresses the whole tribe; here the chief's party shares it).</li>
  * </ul>
@@ -31,7 +31,9 @@ public final class OutfitRules {
         /** Dealing with rivals and trading: a feather bead. */
         CHARISMA("charisma", "feather_bead", Path.PEACEFUL),
         /** Gathering, farming and mining: a seed bead. */
-        GATHERING("gathering", "seed_bead", Path.MIDDLE);
+        GATHERING("gathering", "seed_bead", Path.MIDDLE),
+        /** Staying on your feet: a stone bead. Everyone's, so it has no path of its own. */
+        HARDINESS("hardiness", "stone_bead", Path.NONE);
 
         /** Saved id, also the attribute's path ("primordia:prowess"). Never rename. */
         public final String id;

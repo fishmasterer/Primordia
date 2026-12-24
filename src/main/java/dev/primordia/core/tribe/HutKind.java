@@ -29,8 +29,8 @@ public enum HutKind {
     DRUM_CIRCLE("drum_circle", "Drum Circle", 1, 60, List.of(), "Evening drums give Strength. A failed performance for a rival can be played again at once"),
     // Spore's three weapons (brief T1): one small rack each, beside the Watch Post. Use one with an empty hand to set
     // whom it arms.
-    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +20% attack up close"),
-    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +10% attack, twice the blow on a rival's Totem"),
+    RACK_CLUB("rack_club", "Club Rack", 1, 30, List.of(), "Clubs: +10% attack, twice the blow on a rival's Totem"),
+    RACK_AXE("rack_axe", "Axe Rack", 1, 30, List.of(), "Axes: +20% attack up close"),
     RACK_SPEAR("rack_spear", "Spear Rack", 1, 30, List.of(), "Spears: +15% attack, thrown from up to 10 blocks"),
     // Spore's instruments (brief T2): one small stand each, beside the Drum Circle. Kin at a performance answer the
     // calls for an instrument the tribe has a stand for.

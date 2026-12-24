@@ -142,6 +142,7 @@ public final class RivalRaids {
             if (active.get().containsKey(t.id()) || rolled.get().getOrDefault(t.id(), -1L) == today) continue;
             // A town is raided by rival cities instead (civ.war.TownRaids).
             if (dev.primordia.neoforge.civ.TownSavedData.get(server).get(t.id()).isPresent()) continue;
+            if (t.population() < dev.primordia.core.tribe.NightRules.MIN_MEMBERS) continue; // a camp this small has nobody to defend it
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             double dist = chief == null || !chief.level().dimension().location().toString().equals(t.totem().dim()) ? Double.MAX_VALUE
                     : Math.sqrt(chief.blockPosition().distSqr(Tribes.totemPos(t)));
@@ -151,7 +152,7 @@ public final class RivalRaids {
             // Nether rivals never raid through a portal (Nether design: raids go one way in the first version).
             Optional<RivalTribe> raider = RivalRaidRules.raider(data.of(t.id()).stream().filter(r -> !r.nether()).toList(),
                     r -> Rivals.meter(server, r));
-            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), nightly)) continue;
+            if (raider.isEmpty() || !RivalRaidRules.rolls(chief.getRandom().nextDouble(), raider.get().personality().raidChanceScale(), level().chance(nightly))) continue;
             start(server, t, raider.get(), RivalRaidRules.WARNING_TICKS * (scouted(t) ? dev.primordia.core.nest.NestScouting.WARNING : 1));
             data.raided(t.id(), today);
         }
@@ -162,10 +163,23 @@ public final class RivalRaids {
         return !t.starving() && t.members().stream().anyMatch(m -> m.role().equals(dev.primordia.core.job.JobCatalogue.SCOUT));
     }
 
+    private static RivalRaidRules.Level level() {
+        return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.TRIBE_RAID_LEVEL);
+    }
+
+    /** Players of the tribe's team, the chief counted, near enough to its Totem to fight for it. */
+    static int playersHome(MinecraftServer server, Tribe tribe) {
+        BlockPos totem = Tribes.totemPos(tribe);
+        return (int) TribeTools.side(server, tribe).stream().filter(p -> !p.isSpectator()
+                && p.level().dimension().location().toString().equals(tribe.totem().dim())
+                && p.blockPosition().distSqr(totem) <= RivalRaidRules.CHIEF_RANGE * RivalRaidRules.CHIEF_RANGE).count();
+    }
+
     /** Announces a raid by {@code rival} on {@code tribe}; raiders arrive after {@code warningTicks}. */
     public static Raid start(MinecraftServer server, Tribe tribe, RivalTribe rival, int warningTicks) {
         int count = Math.min(rival.members(), dev.primordia.neoforge.PrimordiaConfig.raidSizeFor(server,
                 RivalRules.raidSize(rival.members(), new java.util.Random(server.overworld().getGameTime()), Rivals.wonCount(server, tribe.id()))));
+        count = Math.min(rival.members(), level().size(count) + RivalRaidRules.teamRaiders(playersHome(server, tribe)));
         Raid raid = new Raid(tribe.id(), rival.id(), rival.name(), count, WorldClock.now(server) + warningTicks);
         active.get().put(tribe.id(), raid);
         TribeTools.raidBegan(server, tribe); // a guard strikes the Alarm Drum (brief T5)
@@ -269,7 +283,7 @@ public final class RivalRaids {
     /** A raider died: the rival loses that member. */
     static void raiderDied(MinecraftServer server, CreatureEntity c) {
         raiderIds.get().remove(c.getUUID());
-        RivalCamps.rivalOf(c).ifPresent(id -> Rivals.guardDefeated(server, id));
+        RivalCamps.rivalOf(c).ifPresent(id -> Rivals.raiderDefeated(server, id));
     }
 
     static void end(MinecraftServer server, Raid r, Outcome outcome) {

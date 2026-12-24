@@ -39,9 +39,11 @@ public final class TribeRules {
     public static final int FREE_HATCH_TICKS = 2_000;
     /**
      * How long a free kin stays a hatchling: a minute, so the first members are at work in the tribe's first minutes
-     * (0.19.0 playtest: kin hatched as day-long hatchlings and only played by the Totem). Paid hatches grow over a day.
+     * (0.19.0 playtest: kin hatched as day-long hatchlings and only played by the Totem).
      */
     public static final int FREE_KIN_GROWTH_TICKS = 1_200;
+    /** How long a kin the chief pays for stays a hatchling in a tribe: a quarter of a day. In a town it is a whole day. */
+    public static final int PAID_KIN_GROWTH_TICKS = 6_000;
     /** A later kin hatch: food points and DNA. Hearthbound tribes pay {@link #HATCH_FOOD_HEARTHBOUND}. */
     public static final int HATCH_FOOD = 40, HATCH_FOOD_HEARTHBOUND = 32, HATCH_DNA = 25;
 

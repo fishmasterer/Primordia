@@ -70,6 +70,9 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_TRIBE_RAID;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_PROWLERS;
+    public static final ModConfigSpec.BooleanValue WILD_EVENT_FOOD_THIEF;
+    public static final ModConfigSpec.BooleanValue CHIEF_POWERS;
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.tribe.RivalRaidRules.Level> TRIBE_RAID_LEVEL;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
 
     public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS;
@@ -109,9 +112,14 @@ public final class PrimordiaConfig {
                 .define("boarding", true);
         BOARDINGS = b.comment("Boardings that can be on at once. Each draws an adrift ship's rooms in a plot of its own until it ends.")
                 .defineInRange("boardings", 4, 1, 64);
+        TRIBE_RAID_LEVEL = b.comment("How hard rival tribes raid a camp at night. GENTLE: about one night in five, one raider fewer. NORMAL: about one in three.",
+                "FIERCE: one in two, two raiders more. The world's difficulty still adds or takes one raider.")
+                .defineEnum("tribeRaidLevel", dev.primordia.core.tribe.RivalRaidRules.Level.NORMAL);
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
+        CHIEF_POWERS = b.comment("A tribe's chief has two powers from how they ate in the Tide Pool and played the Creature stage, each once a day",
+                "on the order wheel. Off: neither can be used.").define("chiefPowers", true);
         RIVAL_CITY_BUILDS = b.comment("Rival cities are built in the world, levelling ground for their plaza, streets and plots",
                 "(never on claimed land or near anyone's builds). Off: no blocks are changed, and new rival cities stay on the Atlas as records only.")
                 .define("rivalCityBuilds", true);
@@ -223,6 +231,8 @@ public final class PrimordiaConfig {
                 .define("tribeRaid", true);
         WILD_EVENT_NIGHT_PROWLERS = b.comment("Night prowlers: wild creatures come for a camp's food at nightfall; campfires keep them off.")
                 .define("nightProwlers", true);
+        WILD_EVENT_FOOD_THIEF = b.comment("Food thieves: a rival tribe gone cold on a camp may send one of its own to steal food by day.")
+                .define("foodThief", true);
         WILD_EVENTS_WEATHER = b.comment("Whether a rain storm may start the rain itself. Weather is the whole world's, so AUTO lets it in single player",
                 "and not on a dedicated server, where a storm then waits for real rain. ON or OFF to choose.")
                 .defineEnum("wildEventsWeather", dev.primordia.core.wild.events.RainStormRules.Setting.AUTO);

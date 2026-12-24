@@ -215,6 +215,7 @@ public final class WildEventDirector {
             case SUMMON_HELP -> PrimordiaConfig.WILD_EVENT_SUMMON_HELP;
             case TRIBE_RAID -> PrimordiaConfig.WILD_EVENT_TRIBE_RAID;
             case NIGHT_PROWLERS -> PrimordiaConfig.WILD_EVENT_NIGHT_PROWLERS;
+            case FOOD_THIEF -> PrimordiaConfig.WILD_EVENT_FOOD_THIEF;
         });
     }
 
@@ -252,7 +253,9 @@ public final class WildEventDirector {
             Map.entry(WildEventKind.TRIBE_RAID, new WildEvent(WildEventKind.TRIBE_RAID, 1, dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE, 180, 2,
                     Set.of(TimeOfDay.NIGHT), Set.of(), Niche.Where.ANY, Set.of(Stage.TRIBE), Map.of())),
             Map.entry(WildEventKind.NIGHT_PROWLERS, new WildEvent(WildEventKind.NIGHT_PROWLERS, 1, dev.primordia.core.tribe.NightRules.CHANCE / 100.0, 600, 1,
-                    Set.of(TimeOfDay.NIGHT), Set.of(), Niche.Where.ANY, Set.of(Stage.TRIBE), Map.of())));
+                    Set.of(TimeOfDay.NIGHT), Set.of(), Niche.Where.ANY, Set.of(Stage.TRIBE), Map.of())),
+            Map.entry(WildEventKind.FOOD_THIEF, new WildEvent(WildEventKind.FOOD_THIEF, 1, dev.primordia.core.tribe.ThiefRules.CHANCE, 300, 1,
+                    Set.of(TimeOfDay.DAY), Set.of(), Niche.Where.ANY, Set.of(Stage.TRIBE), Map.of())));
 
     // ---- what is running ------------------------------------------------------------------------------------------
 
@@ -315,6 +318,8 @@ public final class WildEventDirector {
         }
         // A tribe's rival raid rolls on this clock and switch, as it did on its own (it was never kept from the test world).
         if (enabled(WildEventKind.TRIBE_RAID)) dev.primordia.neoforge.tribe.RivalRaids.nightlyRoll(server, event(WildEventKind.TRIBE_RAID).chance());
+        if (enabled(WildEventKind.FOOD_THIEF) && !dev.primordia.neoforge.util.SharedTestWorld.is(server))
+            dev.primordia.neoforge.tribe.FoodThieves.dayRoll(server, event(WildEventKind.FOOD_THIEF).chance());
         if (!PrimordiaConfig.get(PrimordiaConfig.WILD_EVENTS) || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return;
         ServerLevel level = server.overworld();
         Map<Long, List<ServerPlayer>> byArea = new LinkedHashMap<>();

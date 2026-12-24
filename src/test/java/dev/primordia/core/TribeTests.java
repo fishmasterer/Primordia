@@ -5,6 +5,7 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals.Style;
 import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.ChiefPower;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.Founding.Refusal;
 import dev.primordia.core.tribe.Tribe;
@@ -35,6 +36,7 @@ public final class TribeTests {
         chiefCopy();
         cardsAndFoodValue();
         foundingSteps();
+        chiefPowers();
         combat();
         party();
         nights();
@@ -122,8 +124,8 @@ public final class TribeTests {
         var W = dev.primordia.core.tribe.Weapon.class;
         dev.primordia.core.tribe.Weapon club = dev.primordia.core.tribe.Weapon.CLUB, axe = dev.primordia.core.tribe.Weapon.AXE,
                 spear = dev.primordia.core.tribe.Weapon.SPEAR;
-        check("tools: the club hits hardest up close, the axe least, the spear in between and the only one thrown",
-                club.attack > spear.attack && spear.attack > axe.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
+        check("tools: the axe hits hardest up close, the club least, the spear in between and the only one thrown",
+                axe.attack > spear.attack && spear.attack > club.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
         check("tools: the spear keeps the Watch Post spear's attack, so an old tribe hits as hard as before",
                 spear.attack == dev.primordia.core.tribe.TribeCombatRules.SPEAR_ATTACK);
         check("tools: each weapon has its own rack, and back", java.util.Arrays.stream(W.getEnumConstants())
@@ -133,8 +135,8 @@ public final class TribeTests {
         check("tools: a weapon shows as its own item, never the hunter's job spear", spear.tool().equals("tribe_war_spear")
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_spear").isEmpty()
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_axe").orElseThrow() == axe && dev.primordia.core.tribe.Weapon.ofTool("tribe_shield").isEmpty());
-        check("tools: the axe fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe)) * 2
-                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club))
+        check("tools: the club fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club)) * 2
+                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe))
                 && dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.empty()) == 0);
         check("tools: a spear is thrown only between 3.5 and 10 blocks",
                 dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(spear), 6)
@@ -561,6 +563,35 @@ public final class TribeTests {
                 && dev.primordia.core.tribe.RitualRules.warded(3, false) == 3 && dev.primordia.core.tribe.RitualRules.warded(0, true) == 0);
         check("the tracker asks only during the gathering", dev.primordia.core.tribe.RitualRules.goal(false, true) != null
                 && dev.primordia.core.tribe.RitualRules.goal(true, true) == null && dev.primordia.core.tribe.RitualRules.goal(false, false) == null);
+    }
+
+    /** The chief's two powers (ChiefPower): one from the Tide Pool diet, one from the Creature path, once a day each. */
+    private static void chiefPowers() {
+        var none = Optional.<dev.primordia.core.lineage.LineageRules.Mark>empty();
+        check("a Tide Pool mark gives its power whatever the body eats now",
+                ChiefPower.diet(Optional.of(dev.primordia.core.lineage.LineageRules.Mark.GRAZER), Diet.CARNIVORE) == ChiefPower.RIPENING_RAIN
+                && ChiefPower.diet(Optional.of(dev.primordia.core.lineage.LineageRules.Mark.FORAGER), Diet.CARNIVORE) == ChiefPower.SEAS_BOUNTY
+                && ChiefPower.diet(Optional.of(dev.primordia.core.lineage.LineageRules.Mark.STALKER), Diet.HERBIVORE) == ChiefPower.PIT_SNARE);
+        for (var mark : List.of(none, Optional.of(dev.primordia.core.lineage.LineageRules.Mark.LANDBORN)))
+            check("hatched on land or unmarked: by the body", ChiefPower.diet(mark, Diet.HERBIVORE) == ChiefPower.RIPENING_RAIN
+                    && ChiefPower.diet(mark, Diet.CARNIVORE) == ChiefPower.PIT_SNARE && ChiefPower.diet(mark, Diet.OMNIVORE) == ChiefPower.SEAS_BOUNTY
+                    && ChiefPower.diet(mark, Diet.NONE) == ChiefPower.SEAS_BOUNTY);
+        check("a power for each path, and none is Adaptive", ChiefPower.path(Style.KINDRED) == ChiefPower.SKY_BLOSSOMS
+                && ChiefPower.path(Style.HUNTER) == ChiefPower.EMBER_POTS && ChiefPower.path(Style.ADAPTIVE) == ChiefPower.WILD_KIN
+                && ChiefPower.path(Style.NONE) == ChiefPower.WILD_KIN);
+        var used = ChiefPower.Used.NEVER.used(ChiefPower.Kind.DIET, 4);
+        check("each once a day, one apart from the other", ChiefPower.Used.NEVER.mayUse(ChiefPower.Kind.DIET, 0)
+                && !used.mayUse(ChiefPower.Kind.DIET, 4) && used.mayUse(ChiefPower.Kind.PATH, 4) && used.mayUse(ChiefPower.Kind.DIET, 5));
+        check("three days of Ember Pots fell a rival's Totem", 3 * ChiefPower.EMBER_TOTEM == dev.primordia.core.tribe.TribeCombatRules.CHOP_HP);
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            for (ChiefPower p : ChiefPower.values())
+                check(p.id() + " has its words and icon", lang.contains("\"primordia.ui.chief_power." + p.id() + "\"") && lang.contains("\"primordia.ui.chief_power." + p.id() + ".effect\"")
+                        && lang.contains("\"primordia.msg.tribe.chief_powers." + p.id() + "\"") && ChiefPower.byId(p.id()).orElseThrow() == p
+                        && java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/primordia/textures/gui/sprites/tidepool/wheel_" + p.id() + ".png")));
+        } catch (java.io.IOException e) {
+            check("lang readable", false);
+        }
     }
 
     static void combat() {

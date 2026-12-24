@@ -291,6 +291,8 @@ public final class Tribes {
         String start = HutKind.startingRole(tribe.copy().diet());
         Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kind_starts_with_work", startingToolName(start), start);
         Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.kin_choose_their_own");
+        firstInstrument(p, tribe.copy().diet());
+        if (ChiefPowers.view(p).held()) Notify.news(p, Notify.Tone.HINT, "tribe.chief_powers.you_have_two");
         // The whole stage in one line, so the chores below always have a point (Tribe goals plan, step 1).
         int needed = Math.max(1, Rivals.board(p.server, tribe.id()).needed());
         Notify.event(p, "tribe", "tribe.tribes.goal_found_town", needed, TribeRules.TOWN_MEMBERS);
@@ -303,6 +305,20 @@ public final class Tribes {
         }));
         Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
         return Optional.of(tribe);
+    }
+
+    /** A new chief's own instrument, by diet, unless it already carries one of that kind: the way of music is open from the start. */
+    static void firstInstrument(ServerPlayer p, Diet diet) {
+        var kind = dev.primordia.core.tribe.MusicRules.first(diet);
+        if (RivalMusic.owned(p).contains(kind)) return;
+        var item = new net.minecraft.world.item.ItemStack(switch (kind) {
+            case DRUM -> dev.primordia.neoforge.goods.Goods.HIDE_DRUM.get();
+            case FLUTE -> dev.primordia.neoforge.goods.Goods.REED_FLUTE.get();
+            case HORN -> dev.primordia.neoforge.goods.Goods.TUSK_HORN.get();
+        });
+        Component name = item.getHoverName();
+        p.getInventory().placeItemBackInInventory(item);
+        Notify.news(p, Notify.Tone.NOTE, "tribe.tribes.first_instrument", name);
     }
 
     /** Why the player can't found at this Totem now, if they can't (the Found a tribe screen shows it too). */
@@ -774,7 +790,7 @@ public final class Tribes {
                     (style == StageGoals.Style.NONE ? StageGoals.Style.ADAPTIVE : style).ability, evo.dna(), TribeRules.FOUNDING_DNA,
                     joining, Math.min(TribeRules.BASE_FOOD_CAP, nest.map(NestBlockEntity::food).orElse(0)),
                     0, TribeRules.populationCap(0, maxMembers()), 0, TribeRules.BASE_FOOD_CAP, false, TribeRules.FREE_KIN, 0,
-                    true, 0, 0, List.of(), cardView(p), 0);
+                    true, 0, 0, List.of(), cardView(p), 0, dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         } else {
             Tribe t = tribe.get();
             boolean chief = t.chief().equals(p.getUUID());
@@ -792,7 +808,7 @@ public final class Tribes {
             msg = new dev.primordia.neoforge.network.OpenTotemPayload(totem.getBlockPos(), true, t.name(), refusal, s.displayName, s.ability,
                     evo.dna(), TribeRules.FOUNDING_DNA, 0, 0, t.population(), t.cap(maxMembers(p.server, t.id())), t.food(), foodCap(p.server, t), t.starving(),
                     TribeRules.FREE_KIN - t.freeHatched(), t.foundedDay(), chief, TribeRules.hatchFood(hearthbound), TribeRules.HATCH_DNA, members,
-                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t));
+                    chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
             if (tribe.isPresent()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
@@ -842,14 +858,15 @@ public final class Tribes {
                     camps.get(i).camp().x(), camps.get(i).camp().y(), camps.get(i).camp().z()) : "";
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(r.name(), r.colour(), r.mood().name().toLowerCase(java.util.Locale.ROOT),
                     r.route().map(x -> x.name().toLowerCase(java.util.Locale.ROOT)).orElse(""), r.progress(), r.target(), r.won(), r.members(),
-                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter()));
+                    r.trait(), r.hidden().orElse(""), where, i < camps.size() ? Alliances.cardNote(server, camps.get(i)) : "", r.meter(),
+                    i < camps.size() ? Spoils.preview(server, camps.get(i)) : ""));
         }
         // Player tribes you've met (rival multiplayer design, tribe stage): their meter on the Rivals tab beside the AI rivals.
         for (TribeRivalry.Met m : TribeRivalry.metBy(server, t.id())) {
             var to = m.tribe().totem();
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(m.tribe().name(), 0xFFFFFF & m.tribe().id().hashCode(), "player",
                     "", 0, 0, false, m.tribe().members().size(), "a player's tribe", "",
-                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter()));
+                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter(), ""));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),
@@ -1010,6 +1027,7 @@ public final class Tribes {
         if (paid.isEmpty()) return false;
         CreatureEntity kin = spawnKin(level, t);
         if (kin == null) return false;
+        if (dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(t.id()).isEmpty()) kin.hatchYoung(TribeRules.PAID_KIN_GROWTH_TICKS);
         Evolution.set(p, paid.get());
         data.put(t.hatchPaid(kin.getUUID(), maxMembers(p.server, t.id()), hearthbound));
         return true;

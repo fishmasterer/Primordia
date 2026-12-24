@@ -88,9 +88,52 @@ def tower(d, im):
     d.rectangle([7, 7, 8, 8], fill=GILT)
 
 
+# The chief's six powers (core/tribe/ChiefPower), two on any one chief's wheel.
+
+def rain(d, im):
+    d.ellipse([2, 3, 8, 8], fill=PALE)
+    d.ellipse([6, 1, 13, 8], fill=PALE)
+    d.rectangle([4, 6, 12, 8], fill=PALE)
+    for x, y in ((4, 10), (8, 11), (12, 10)):
+        d.line([(x, y), (x - 1, y + 2)], fill=TEAL)
+
+
+def fish(d, im):
+    d.ellipse([2, 4, 11, 11], fill=TEAL)
+    d.polygon([(10, 7), (14, 3), (14, 12), (10, 8)], fill=TEAL)
+    d.rectangle([4, 6, 5, 7], fill=INK)
+    d.line([(7, 9), (9, 9)], fill=PALE)
+
+
+def snare(d, im):
+    d.arc([1, 5, 14, 14], start=0, end=360, fill=STEEL, width=2)
+    for x in (3, 7, 11):
+        d.polygon([(x, 6), (x + 1, 2), (x + 2, 6)], fill=PALE)
+
+
+def blossom(d, im):
+    for x, y in ((7, 1), (7, 11), (2, 6), (12, 6), (3, 2), (11, 2), (3, 10), (11, 10)):
+        d.rectangle([x, y, x + 1, y + 2], fill=RED if x in (3, 11) else GILT)
+    d.rectangle([6, 6, 9, 9], fill=LIGHT)
+
+
+def paw(d, im):
+    d.ellipse([4, 7, 11, 13], fill=GILT)
+    for x, y in ((1, 5), (4, 2), (9, 2), (12, 5)):
+        d.ellipse([x, y, x + 2, y + 3], fill=GILT)
+
+
+def ember(d, im):
+    d.polygon([(7, 0), (11, 5), (10, 8), (5, 8), (4, 5)], fill=RED)
+    d.polygon([(7, 4), (9, 6), (8, 8), (6, 8)], fill=LIGHT)
+    d.rectangle([3, 9, 12, 13], fill=STEEL)
+    d.rectangle([5, 14, 10, 14], fill=STEEL)
+
+
 ICONS = {
     "follow": chevrons(TEAL), "stay": bars(TEAL), "hunt": target, "call_back": call_back, "work_late": moon,
     "move": move, "guard_follow": chevrons(STEEL), "hold": shield, "posts": tower,
+    "ripening_rain": rain, "seas_bounty": fish, "pit_snare": snare, "sky_blossoms": blossom, "wild_kin": paw, "ember_pots": ember,
 }
 
 if __name__ == "__main__":

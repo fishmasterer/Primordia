@@ -114,7 +114,7 @@ public final class WildEvents {
             case NIGHT_LURKER, CREATURE_ATTACK -> EventCreatureRules.NEST_DISTANCE;
             case TIDEMAW, VISITORS -> 16;
             case STARFALL -> StarfallRules.SITE_KEEP_OUT;
-            case RAIN_STORM, SUMMON_HELP, TRIBE_RAID, NIGHT_PROWLERS -> 0; // weather and a player's or a camp's own moments
+            case RAIN_STORM, SUMMON_HELP, TRIBE_RAID, NIGHT_PROWLERS, FOOD_THIEF -> 0; // weather and a player's or a camp's own moments
         };
         return (int) e.number("site_distance", d);
     }

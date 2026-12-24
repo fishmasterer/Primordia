@@ -346,7 +346,12 @@ public final class TribeTools {
     public static boolean blow(ServerLevel level, RivalTribe r, Optional<Weapon> weapon) {
         int chop = TribeCombatRules.chop(weapon);
         if (chop == 0 || r.won() || !r.totemStanding() || !attacking(level.getServer(), r)) return false;
-        int now = BLOWS.get().merge(r.id(), chop, Integer::sum);
+        return damageTotem(level, r, chop);
+    }
+
+    /** Takes {@code points} from a standing rival Totem's {@link TribeCombatRules#CHOP_HP}. Returns whether it fell. */
+    static boolean damageTotem(ServerLevel level, RivalTribe r, int points) {
+        int now = BLOWS.get().merge(r.id(), points, Integer::sum);
         BlockPos at = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
         level.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 0.7f, 1.2f);
         level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
@@ -362,6 +367,7 @@ public final class TribeTools {
      * teammate is the one who may conquer it ({@link Rivals#mayConquer} by hand asks the same of a player).
      */
     public static boolean attacking(MinecraftServer server, RivalTribe r) {
+        if (RivalCamps.holdsOff(server, r.id())) return false; // a gift was just given: a blow by hand ends the peace first
         boolean hostile = dev.primordia.core.tribe.RivalRules.mood(Rivals.meter(server, r)) == dev.primordia.core.tribe.RivalRules.Mood.HOSTILE;
         Long struck = STRUCK.get().get(r.id());
         boolean lately = struck != null && server.overworld().getGameTime() - struck <= TribeCombatRules.STRUCK_TICKS;
