@@ -8330,5 +8330,13 @@
   "primordia.msg.vanilla.seam_pick.above": "and %s above",
   "primordia.msg.vanilla.way_signs.nowhere": "Nothing worth pointing to is known yet.",
   "primordia.msg.vanilla.way_signs.nest": "Nest",
-  "primordia.msg.vanilla.way_signs.totem": "Totem"
+  "primordia.msg.vanilla.way_signs.totem": "Totem",
+  "item.primordia.ration_mash": "Ration Mash",
+  "item.primordia.pack_ration": "Pack Ration",
+  "item.primordia.lair_rumour": "Lair Rumour",
+  "block.primordia.fossil_bench": "Fossil Bench",
+  "entity.minecraft.villager.primordia.paleontologist": "Paleontologist",
+  "primordia.msg.vanilla.pack_rations.tooltip": "Heals your own hurt creature by %s hearts. Nothing more.",
+  "primordia.msg.vanilla.lair_rumour.tooltip": "Read it to learn where the apex lair is, once you reach level %s.",
+  "primordia.msg.vanilla.lair_rumour.not_yet": "The rumour makes no sense to you yet. Come back at level %s."
 }
