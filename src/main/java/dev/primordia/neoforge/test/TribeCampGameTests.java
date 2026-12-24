@@ -223,4 +223,112 @@ public final class TribeCampGameTests {
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
     }
+
+    // ---- the Tribe extras ---------------------------------------------------------------------------------------
+
+    /** Kin moved to the west edge, and a pond 3 by 4 and 2 deep inside a stone rim east of the Totem. Returns its top centre blocks, nearest the kin first. */
+    private static List<BlockPos> pond(GameTestHelper helper, List<CreatureEntity> kin) {
+        for (int i = 0; i < kin.size(); i++) {
+            BlockPos at = helper.absolutePos(new BlockPos(0, 1, i));
+            kin.get(i).teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        }
+        for (int x = 2; x <= 6; x++) for (int z = 1; z <= 6; z++) {
+            helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+            for (int y = 1; y <= 2; y++) helper.setBlock(new BlockPos(x, y, z), x == 2 || x == 6 || z == 1 || z == 6 ? Blocks.STONE : Blocks.WATER);
+        }
+        return List.of(helper.absolutePos(new BlockPos(4, 2, 3)), helper.absolutePos(new BlockPos(4, 2, 4)));
+    }
+
+    /** The chief pins a spot (up to three); a pinned spot is where the fisher goes first; stone can't be pinned. */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void pinnedSpotComesFirst(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), 1, 0, kin);
+        Fishers.reset();
+        List<BlockPos> centres = pond(helper, kin);
+        targets(helper, t, JobCatalogue.FISHER, 1);
+        BlockPos far = centres.get(centres.size() - 1);
+        var before = Fishers.forTestsFind(kin.get(0), now(helper, t));
+        helper.assertTrue(before.isPresent() && !before.get().equals(far), "Unpinned, the fisher takes the nearest bank: " + before.map(helper::relativePos));
+        helper.assertTrue(Fishers.pin(server, helper.getLevel(), t, helper.absolutePos(new BlockPos(0, 0, 6))) == Fishers.Pin.NOT_WATER, "Stone is no fishing spot");
+        helper.assertTrue(Fishers.pin(server, helper.getLevel(), t, far) == Fishers.Pin.PINNED, "The pond's far side is pinned");
+        var after = Fishers.forTestsFind(kin.get(0), now(helper, t));
+        helper.assertTrue(after.isPresent() && after.get().equals(far), "and the fisher goes there first: " + after.map(helper::relativePos));
+        helper.assertTrue(TribeWorkData.get(server).of(t).gear().pins().size() == 1, "One pin is saved with the tribe");
+        helper.assertTrue(Fishers.pin(server, helper.getLevel(), t, far) == Fishers.Pin.UNPINNED, "Pinning it again unpins it");
+        helper.assertTrue(TribeWorkData.get(server).of(t).gear().pins().isEmpty(), "and the pin is gone");
+        var g = TribeWorkData.get(server).of(t).gear().togglePin(new dev.primordia.core.tribe.TribeGear.Spot("minecraft:overworld", 1_000, 60, 0))
+                .togglePin(new dev.primordia.core.tribe.TribeGear.Spot("minecraft:overworld", 2_000, 60, 0))
+                .togglePin(new dev.primordia.core.tribe.TribeGear.Spot("minecraft:overworld", 3_000, 60, 0));
+        TribeWorkData.get(server).put(TribeWorkData.get(server).of(t).withGear(g));
+        helper.assertTrue(Fishers.pin(server, helper.getLevel(), t, far) == Fishers.Pin.FULL, "A fourth pin is refused");
+        var saved = TribeWorkData.readGear(TribeWorkData.writeGearForTests(g));
+        helper.assertTrue(saved.pins().equals(g.pins()), "Pins save and load");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** With Auto on, a Larder and water in reach, the tribe puts a member on fishing by itself. */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void autoSetsAFisher(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), 5, 100, kin);
+        Fishers.reset();
+        pond(helper, kin);
+        TribeWorkData d = TribeWorkData.get(server);
+        d.put(d.of(t).withAuto(true).withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.LARDER, new UUID(4, 4), true, false)));
+        helper.assertTrue(Fishers.spotsInReach(helper.getLevel(), t) >= 1, "The pond counts as a spot in reach");
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(d.of(t).targets().getOrDefault(JobCatalogue.FISHER, 0) == 1, "Auto asks for one fisher: " + d.of(t).targets());
+        long fishers = now(helper, t).members().stream().filter(m -> m.role().equals(JobCatalogue.FISHER)).count();
+        helper.assertTrue(fishers == 1, "and one member fishes: " + fishers);
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** A Smoke Rack over a stoked firepit keeps what a full store turns away, and tops up a short dusk meal. */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void smokeRackKeepsAndFeeds(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), 2, 0, kin);
+        TribeWorkData d = TribeWorkData.get(server);
+        helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.keep(server, t, 20) == 0, "No rack, nothing smoked");
+        d.put(d.of(t).withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.SMOKE_RACK, new UUID(5, 5), true, false)));
+        helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.keep(server, t, 20) == 0, "A rack over a cold firepit smokes nothing");
+        d.put(d.of(t).withGear(d.of(t).gear().withFueled(dev.primordia.neoforge.clock.WorldClock.day(server))));
+        helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.keep(server, t, 100) == dev.primordia.core.tribe.SmokeRules.CAP, "Stoked, it keeps up to its cap");
+        int need = TribeRules.UPKEEP_PER_MEMBER * t.population();
+        Tribe fed = dev.primordia.neoforge.tribe.SmokeRack.forTestsBeforeMeal(server, now(helper, t));
+        helper.assertTrue(fed.food() == need, "An empty store's meal is made up from the rack: " + fed.food() + " of " + need);
+        helper.assertTrue(d.of(t).gear().smoked() == dev.primordia.core.tribe.SmokeRules.CAP - need / dev.primordia.core.tribe.SmokeRules.FEEDS,
+                "each smoked point going twice as far: " + d.of(t).gear().smoked() + " left");
+        helper.assertTrue(!fed.dusk().tribe().starving(), "so nobody goes hungry");
+        Tribes.storeFood(server, t.id(), need);
+        helper.assertTrue(dev.primordia.neoforge.tribe.SmokeRack.forTestsBeforeMeal(server, now(helper, t)).food() == need
+                && d.of(t).gear().smoked() == dev.primordia.core.tribe.SmokeRules.CAP - need / dev.primordia.core.tribe.SmokeRules.FEEDS, "A full store leaves the rack alone");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** At its tenth kill a hunter's weapon gets a name, shown on its member card. */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void tenthHuntNamesTheWeapon(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), 1, 0, kin);
+        CreatureEntity hunter = kin.get(0);
+        for (int i = 0; i < dev.primordia.core.tribe.NamedWeapons.HUNTS - 1; i++) dev.primordia.neoforge.tribe.TribeGoals.forTestsHunted(server, now(helper, t), hunter);
+        var card = TribeRoles.workers(server, now(helper, t), List.of(Roles.HUNTER)).get(0);
+        helper.assertTrue(card.weapon().isEmpty(), "Nine kills: no name yet");
+        dev.primordia.neoforge.tribe.TribeGoals.forTestsHunted(server, now(helper, t), hunter);
+        card = TribeRoles.workers(server, now(helper, t), List.of(Roles.HUNTER)).get(0);
+        helper.assertTrue(card.weapon().startsWith(dev.primordia.core.tribe.NamedWeapons.name(hunter.getUUID())), "The tenth names it: " + card.weapon());
+        var saved = TribeWorkData.readGear(TribeWorkData.writeGearForTests(TribeWorkData.get(server).of(t).gear()));
+        helper.assertTrue(saved.huntsOf(hunter.getUUID()) == dev.primordia.core.tribe.NamedWeapons.HUNTS, "The count saves and loads");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
 }

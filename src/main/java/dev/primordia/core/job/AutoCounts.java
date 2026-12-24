@@ -29,8 +29,13 @@ public final class AutoCounts {
      * @param foodDays   days of food in the stores at the tribe's upkeep
      * @param openPlans  hut plans still being built or repaired
      * @param raidThreat a raid was seen lately or is expected
+     * @param fishSpots  fishing spots with fish left in reach of the Totem (pinned or found), for the Fisher
      */
-    public record Needs(int members, double foodDays, int openPlans, boolean raidThreat, Diet diet) {}
+    public record Needs(int members, double foodDays, int openPlans, boolean raidThreat, Diet diet, int fishSpots) {
+        public Needs(int members, double foodDays, int openPlans, boolean raidThreat, Diet diet) {
+            this(members, foodDays, openPlans, raidThreat, diet, 0);
+        }
+    }
 
     /** The counts for every tribe job. {@code locked} jobs keep their count in {@code current}. */
     public static Map<String, Integer> targets(Needs n, RoleAssignment.Unlocks u, Map<String, Integer> current, Set<String> locked) {
@@ -61,6 +66,10 @@ public final class AutoCounts {
         spare -= haulers;
         if (want(JobCatalogue.SCOUT, u, locked)) scouts = Math.min(spare, fed && n.members() >= SCOUT_FROM ? 1 : 0);
         int food = budget - guards - builders - traders - healers - haulers - scouts;
+        // Fishers come out of the food hands: one per spot of water, as the water allows (brief T3 extra).
+        int fishers = want(JobCatalogue.FISHER, u, locked)
+                ? dev.primordia.core.tribe.FishingRules.autoFishers(food, n.members(), n.fishSpots()) : 0;
+        food -= fishers;
         int hunters = 0;
         if (want(Roles.HUNTER, u, locked)) hunters = switch (n.diet()) {
             case CARNIVORE -> (food * 2 + 2) / 3;
@@ -77,6 +86,7 @@ public final class AutoCounts {
         put(out, JobCatalogue.HEALER, healers, locked);
         put(out, JobCatalogue.HAULER, haulers, locked);
         put(out, JobCatalogue.SCOUT, scouts, locked);
+        put(out, JobCatalogue.FISHER, fishers, locked);
         return out;
     }
 

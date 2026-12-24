@@ -43,8 +43,71 @@ public final class TribeTests {
         ritual();
         tools();
         campTools();
+        tribeExtras();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The Tribe extras: pinned fishing spots, the Smoke Rack, named weapons and Auto's fishers. */
+    static void tribeExtras() {
+        var g = dev.primordia.core.tribe.TribeGear.NONE;
+        var a = new dev.primordia.core.tribe.TribeGear.Spot(DIM, 1, 60, 1);
+        var b = new dev.primordia.core.tribe.TribeGear.Spot(DIM, 20, 60, 1);
+        var c = new dev.primordia.core.tribe.TribeGear.Spot(DIM, 40, 60, 1);
+        var d = new dev.primordia.core.tribe.TribeGear.Spot(DIM, 60, 60, 1);
+        var three = g.togglePin(a).togglePin(b).togglePin(c);
+        check("extras: the chief pins up to three spots", three.pins().size() == dev.primordia.core.tribe.FishingRules.PINS
+                && three.togglePin(d) == three);
+        check("extras: pinning the same pond again (from another bank) unpins it",
+                three.togglePin(new dev.primordia.core.tribe.TribeGear.Spot(DIM, 6, 60, 7)).pins().equals(java.util.List.of(b, c)));
+        check("extras: a pond in another world is another spot",
+                !dev.primordia.core.tribe.FishingRules.sameSpot(a, new dev.primordia.core.tribe.TribeGear.Spot("minecraft:the_nether", 1, 60, 1)));
+
+        var sm = dev.primordia.core.tribe.SmokeRules.smoke(50, 25);
+        check("extras: the rack keeps what a full store turns away, up to its cap", sm.stock() == dev.primordia.core.tribe.SmokeRules.CAP && sm.lost() == 15);
+        check("extras: smoking nothing keeps nothing", dev.primordia.core.tribe.SmokeRules.smoke(10, 0).stock() == 10);
+        var cov = dev.primordia.core.tribe.SmokeRules.cover(10, 30, 40);
+        check("extras: a short meal is topped up, each smoked point going twice as far", cov.eaten() == 10 && cov.meal() == 20);
+        check("extras: an odd shortfall rounds up", dev.primordia.core.tribe.SmokeRules.cover(0, 5, 40).eaten() == 3);
+        check("extras: a full meal leaves the rack alone", dev.primordia.core.tribe.SmokeRules.cover(30, 30, 40).eaten() == 0);
+        check("extras: an empty rack gives nothing", dev.primordia.core.tribe.SmokeRules.cover(0, 30, 0).meal() == 0);
+        check("extras: a small rack gives what it has", dev.primordia.core.tribe.SmokeRules.cover(0, 30, 4).meal() == 8);
+        check("extras: the gear never holds more than the cap", g.withSmoked(500).smoked() == dev.primordia.core.tribe.SmokeRules.CAP && g.withSmoked(-3).smoked() == 0);
+        check("extras: the Smoke Rack is a small hut with one look", dev.primordia.core.tribe.HutKind.SMOKE_RACK.small()
+                && dev.primordia.core.tribe.HutKind.SMOKE_RACK.styles().size() == 1 && !dev.primordia.core.tribe.HutKind.SMOKE_RACK.rack()
+                && dev.primordia.core.tribe.HutKind.SMOKE_RACK.instrument().isEmpty());
+
+        java.util.UUID hunter = new java.util.UUID(7, 9);
+        var h = g;
+        for (int i = 0; i < dev.primordia.core.tribe.NamedWeapons.HUNTS - 1; i++) h = h.hunted(hunter);
+        check("extras: nine hunts, no name yet", !dev.primordia.core.tribe.NamedWeapons.named(h.huntsOf(hunter)));
+        h = h.hunted(hunter);
+        check("extras: the tenth names the weapon", dev.primordia.core.tribe.NamedWeapons.named(h.huntsOf(hunter)));
+        check("extras: a weapon's name never changes", dev.primordia.core.tribe.NamedWeapons.name(hunter).equals(dev.primordia.core.tribe.NamedWeapons.name(new java.util.UUID(7, 9)))
+                && !dev.primordia.core.tribe.NamedWeapons.name(hunter).isBlank());
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (int i = 0; i < 50; i++) names.add(dev.primordia.core.tribe.NamedWeapons.name(java.util.UUID.randomUUID()));
+        check("extras: weapons get many different names", names.size() > 20);
+        check("extras: a hunter who left is forgotten", h.keepHunts(java.util.Set.of()).hunts().isEmpty() && h.keepHunts(java.util.Set.of(hunter)) == h);
+
+        check("extras: no water, no fisher", dev.primordia.core.tribe.FishingRules.autoFishers(6, 10, 0) == 0);
+        check("extras: a fisher a spot, one per five members", dev.primordia.core.tribe.FishingRules.autoFishers(6, 10, 4) == 2
+                && dev.primordia.core.tribe.FishingRules.autoFishers(6, 10, 1) == 1 && dev.primordia.core.tribe.FishingRules.autoFishers(3, 4, 3) == 0);
+        check("extras: one food hand always stays on gathering or hunting", dev.primordia.core.tribe.FishingRules.autoFishers(1, 20, 4) == 0
+                && dev.primordia.core.tribe.FishingRules.autoFishers(2, 20, 4) == 1);
+        var u = new dev.primordia.core.tribe.RoleAssignment.Unlocks(Diet.HERBIVORE, 1, 1);
+        var wet = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE, 2), u, java.util.Map.of(), java.util.Set.of());
+        var dry = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE, 0), u, java.util.Map.of(), java.util.Set.of());
+        check("extras: Auto sets fishers with water in reach, from the gatherers", wet.get(dev.primordia.core.job.JobCatalogue.FISHER) == 2
+                && dry.get(dev.primordia.core.job.JobCatalogue.FISHER) == 0
+                && wet.get(dev.primordia.core.sim.Roles.GATHERER) == dry.get(dev.primordia.core.sim.Roles.GATHERER) - 2
+                && wet.values().stream().mapToInt(Integer::intValue).sum() == 10);
+        var noLarder = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE, 2),
+                new dev.primordia.core.tribe.RoleAssignment.Unlocks(Diet.HERBIVORE, 1, 0), java.util.Map.of(), java.util.Set.of());
+        check("extras: without a Larder Auto sets no fisher", noLarder.getOrDefault(dev.primordia.core.job.JobCatalogue.FISHER, 0) == 0);
+        var lockedF = dev.primordia.core.job.AutoCounts.targets(new dev.primordia.core.job.AutoCounts.Needs(10, 4, 0, false, Diet.HERBIVORE, 2), u,
+                java.util.Map.of(dev.primordia.core.job.JobCatalogue.FISHER, 0), java.util.Set.of(dev.primordia.core.job.JobCatalogue.FISHER));
+        check("extras: a Fisher count the chief set by hand is kept", lockedF.get(dev.primordia.core.job.JobCatalogue.FISHER) == 0);
     }
 
     /** Brief T-b: instrument stands, fishing spots, the firepit and the food pile. */

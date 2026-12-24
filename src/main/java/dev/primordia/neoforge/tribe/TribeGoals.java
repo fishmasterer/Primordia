@@ -210,7 +210,10 @@ public final class TribeGoals {
         int load = CARRIED.get().getOrDefault(c.getUUID(), 0);
         CARRIED.get().remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
-            Tribes.storeFood(c.getServer(), t.id(), load);
+            int stored = Tribes.storeFood(c.getServer(), t.id(), load);
+            // Meat and fish a full store turns away go on the Smoke Rack (brief T extra).
+            if (stored < load && SmokeRack.smokes(TribeRoles.roleOf(t, c.getUUID())))
+                SmokeRack.keep(c.getServer(), t, load - stored);
             c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
         }
         return true;
@@ -510,6 +513,26 @@ public final class TribeGoals {
         if (!TribeRoles.roleOf(t.get(), hunter.getUUID()).equals(Roles.HUNTER)) return;
         boolean omnivore = t.get().copy().diet() == Diet.OMNIVORE;
         carry(hunter, dev.primordia.core.job.DayRoutine.more(TribeWorkRules.yield(meat, TribeRoles.skill(hunter, Roles.HUNTER), omnivore))); // the day's shorter hours
+        if (hunter.getServer() != null) hunted(hunter.getServer(), t.get(), hunter);
+    }
+
+    /** One more kill for this hunter; at the tenth its weapon gets a name (brief T extra: named weapons). */
+    static void hunted(net.minecraft.server.MinecraftServer server, Tribe t, CreatureEntity hunter) {
+        TribeWorkData data = TribeWorkData.get(server);
+        var w = data.of(t);
+        var g = w.gear().keepHunts(t.members().stream().map(dev.primordia.core.tribe.TribeMember::id).collect(java.util.stream.Collectors.toSet()))
+                .hunted(hunter.getUUID());
+        data.put(w.withGear(g));
+        if (g.huntsOf(hunter.getUUID()) != dev.primordia.core.tribe.NamedWeapons.HUNTS) return;
+        ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        String who = hunter.hasCustomName() ? hunter.getCustomName().getString() : "A hunter";
+        if (chief != null) dev.primordia.neoforge.util.Notify.news(chief, dev.primordia.neoforge.util.Notify.Tone.NEWS, "tribe.weapon_named",
+                who, dev.primordia.core.tribe.NamedWeapons.name(hunter.getUUID()), dev.primordia.core.tribe.NamedWeapons.HUNTS);
+    }
+
+    /** For tests: a kill counted for this hunter. */
+    public static void forTestsHunted(net.minecraft.server.MinecraftServer server, Tribe t, CreatureEntity hunter) {
+        hunted(server, t, hunter);
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------

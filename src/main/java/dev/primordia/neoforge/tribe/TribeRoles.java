@@ -251,7 +251,12 @@ public final class TribeRoles {
      * no skills and no activity.
      */
     public record Worker(UUID id, String name, String job, boolean kin, float health, float maxHealth, String task, String reason,
-                         boolean pinned, boolean best, List<Float> skills, boolean here) {}
+                         boolean pinned, boolean best, List<Float> skills, boolean here, String weapon) {}
+
+    /** The member card's named-weapon line ("Redfang, 12 hunts"), empty before {@link dev.primordia.core.tribe.NamedWeapons#HUNTS} kills. */
+    static String weaponLine(int hunts, UUID member) {
+        return dev.primordia.core.tribe.NamedWeapons.named(hunts) ? dev.primordia.core.tribe.NamedWeapons.name(member) + ", " + hunts + " hunts" : "";
+    }
 
     public static List<Worker> workers(MinecraftServer server, Tribe t, List<String> order) {
         ServerLevel level = Tribes.levelOf(server, t);
@@ -276,7 +281,7 @@ public final class TribeRoles {
             boolean best = s != null && !m.role().equals(Roles.IDLE) && s.getOrDefault(m.role(), 0.0) >= top.getOrDefault(m.role(), 9.0) - 1e-6;
             float hp = e instanceof CreatureEntity c ? c.getHealth() : 0, max = e instanceof CreatureEntity c ? c.getMaxHealth() : 0;
             out.add(new Worker(m.id(), name, m.role(), m.kin(), hp, max, doingIt ? a.task() : "", doingIt ? a.reason() : "",
-                    w.pins().containsKey(m.id()), best, row, e != null));
+                    w.pins().containsKey(m.id()), best, row, e != null, weaponLine(w.gear().huntsOf(m.id()), m.id())));
         }
         return out;
     }
@@ -520,7 +525,10 @@ public final class TribeRoles {
     static AutoCounts.Needs needs(MinecraftServer server, Tribe t, TribeWork w, int grown) {
         double days = AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
         boolean raid = RivalRaids.raidOn(t.id()).isPresent();
-        return new AutoCounts.Needs(grown, days, w.openPlans(), raid, t.copy().diet());
+        // Fishing spots in reach, only once the Larder opens the Fisher: the count scans the camp's water (brief T3 extra).
+        ServerLevel level = Tribes.levelOf(server, t);
+        int spots = level != null && w.built(HutKind.LARDER) > 0 ? Fishers.spotsInReach(level, t) : 0;
+        return new AutoCounts.Needs(grown, days, w.openPlans(), raid, t.copy().diet(), spots);
     }
 
     /** Tells the chief what a member who just took up a job will do (0.19.0 playtest: what members do was unclear). */
