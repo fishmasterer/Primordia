@@ -165,10 +165,8 @@ public final class PlayerFormClient {
             if (e.getHand() != InteractionHand.MAIN_HAND) return;
             if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaClientConfig.FIRST_PERSON_LIMB)) return;
             Minecraft mc = Minecraft.getInstance();
-            var style = FirstPersonBody.style(self.genome);
-            boolean teeth = selfAbilities().contains(dev.primordia.core.companion.Abilities.BITE);
             boolean right = mc.player.getMainArm() == HumanoidArm.RIGHT;
-            FirstPersonBody.render(self.genome, style, teeth, e.getSwingProgress(), e.getEquipProgress(), right,
+            FirstPersonBody.render(self.genome, self.rig(), e.getSwingProgress(), e.getEquipProgress(), right,
                     e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
         }
 

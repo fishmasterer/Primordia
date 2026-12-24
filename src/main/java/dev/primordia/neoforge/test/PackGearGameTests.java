@@ -216,7 +216,7 @@ public final class PackGearGameTests {
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(favourite));
         helper.assertTrue(dev.primordia.neoforge.breeding.Breeding.court(c, p, new ItemStack(item)) && c.courtedWith == BreedingRules.Courtship.FAVOURITE, "Its favourite: " + favourite);
         CreatureEntity d = mine(helper, p);
-        helper.assertTrue(dev.primordia.neoforge.breeding.Breeding.court(d, p, new ItemStack(Items.BREAD)) && d.courtedWith == (dev.primordia.neoforge.social.ImpressEncounter.taste(d).food().equals("minecraft:bread") // each has its own taste
+        helper.assertTrue(dev.primordia.neoforge.breeding.Breeding.court(d, p, new ItemStack(Items.BREAD)) && d.courtedWith == (dev.primordia.neoforge.social.ImpressEncounter.taste(d).food().equals("minecraft:bread") // its own taste, not c's
                 ? BreedingRules.Courtship.FAVOURITE : BreedingRules.Courtship.PLAIN), "Any other food works as before");
         p.setShiftKeyDown(false);
         for (CreatureEntity x : List.of(a, b, c, d)) x.discard();

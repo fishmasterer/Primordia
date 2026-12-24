@@ -749,7 +749,8 @@ engine station.
   A and D only, and the view goes with the nose. `lookAroundToggle` makes the key a switch.
 - Only the pilot's own view goes with the ship. Everyone else's stays where they turn it (a game test holds it to that).
 - **First person** (`ShipCockpit`): the module the viewer sits in is left out of the ship and a frame with open glass is drawn in
-  its place, with live screens at the helm and the engine station. It is the same for every maker's cockpit and every body. The
+  its place, with live screens at the helm and the engine station. It is the same for every maker's cockpit and every body.
+  The frame fills the cell the seats are in and the eyes are at the middle of its dash (`ShipMesh.eye`), both measured from the cell's size. The
   picture tips with the ship unless `shipLeans` is off. Hands and what they hold aren't drawn.
 - **Third person** (`HelmClient.view`): behind the middle of the ship, far enough for all of it, and never through blocks.
 - A body is drawn smaller in its seat if it wouldn't fit, and tips with the ship. What it can be hit by stays as it is.
