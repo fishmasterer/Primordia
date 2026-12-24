@@ -20,6 +20,7 @@ import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.WorkData;
 import io.netty.buffer.ByteBuf;
@@ -61,6 +62,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -136,8 +138,11 @@ public final class OwnPlans {
             used.add(BuildingLevels.baseOf(o.blueprint()));
             towns.refitFrom(o.id()).map(BuildingLevels::baseOf).ifPresent(used::add);
         }
-        for (String id : List.copyOf(data.get().plans().keySet()))
-            if (!used.contains(id)) data.update(k -> new Kept(WorldCodecs.without(k.plans(), id), k.towns()));
+        List<String> gone = data.get().plans().keySet().stream().filter(id -> !used.contains(id)).toList();
+        if (gone.isEmpty()) return;
+        for (String id : gone) data.update(k -> new Kept(WorldCodecs.without(k.plans(), id), k.towns()));
+        Blueprints.forgetOwn(gone);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) Net.send(p, new Forget(gone));
     }
 
     // ---- clients ----------------------------------------------------------------------------------------------------
@@ -151,6 +156,19 @@ public final class OwnPlans {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Server to client: plans nothing uses any more. */
+    public record Forget(List<String> ids) implements CustomPacketPayload {
+        public static final Type<Forget> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "own_plan_forget"));
+        public static final StreamCodec<ByteBuf, Forget> STREAM_CODEC = ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()).map(Forget::new, Forget::ids);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The least ticks between two asks of one player: a copy reads a whole plot and goes to everyone. */
+    private static final int WAIT = 40;
+    private static final ServerScoped<Map<UUID, Long>> asked = ServerScoped.of(HashMap::new); // memory-only: a wait of two seconds
+
     /** Client to server, from the Town Blueprint's card: copy the building the player stands at as the plan for this kind, or drop the plan. */
     public record Ask(String kind, boolean copy) implements CustomPacketPayload {
         public static final Type<Ask> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "own_plan_ask"));
@@ -162,10 +180,15 @@ public final class OwnPlans {
 
     public static void payloads(PayloadRegistrar r) {
         r.playToClient(Show.TYPE, Show.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> Blueprints.own(msg.plan())));
+        r.playToClient(Forget.TYPE, Forget.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> Blueprints.forgetOwn(msg.ids())));
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             Optional<TownBuilding> kind = TownBuilding.byId(msg.kind());
             if (kind.isEmpty()) return;
+            long now = p.server.getTickCount();
+            Long last = asked.get().get(p.getUUID());
+            if (last != null && now - last < WAIT) return;
+            asked.get().put(p.getUUID(), now);
             if (msg.copy()) copy(p, kind.get());
             else drop(p, kind.get());
         }));
@@ -196,9 +219,13 @@ public final class OwnPlans {
         if (on.isEmpty()) return no(p, "civ.own_plan.no_plot");
         CityPlan.Plot plot = on.get();
         ServerLevel level = p.serverLevel();
-        Set<Block> form = new HashSet<>();
+        Map<Block, Integer> form = new HashMap<>(); // the most of each block one of the kind's own forms has
         for (String id : List.of(kind.blueprint(), TownForms.id(kind, "oak", false), TownForms.id(kind, "oak", true)))
-            Blueprints.get(id).ifPresent(bp -> bp.cells().forEach(c -> form.add(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(c.id())))));
+            Blueprints.get(id).ifPresent(bp -> {
+                Map<Block, Integer> has = new HashMap<>();
+                bp.cells().forEach(c -> has.merge(BuiltInRegistries.BLOCK.get(ResourceLocation.parse(c.id())), 1, Integer::sum));
+                has.forEach((b, n) -> form.merge(b, n, Math::max));
+            });
 
         boolean ward = TownForms.wardSized(kind) && plot.ward().isPresent() && plot.ward().get().stream().allMatch(q -> q.ex() < rings && q.ez() < rings)
                 && plot.ward().get().stream().filter(q -> read(level, hall, q, false, kind, form).map(Read::plan).isPresent()).count() > 1;
@@ -261,7 +288,7 @@ public final class OwnPlans {
     /** What stands on a plot: the plan, or null where too little does, and the blocks left out of it. */
     private record Read(OwnPlan plan, Set<Block> left) {}
 
-    private static Optional<Read> read(ServerLevel level, BlockPos hall, CityPlan.Plot plot, boolean ward, TownBuilding kind, Set<Block> form) {
+    private static Optional<Read> read(ServerLevel level, BlockPos hall, CityPlan.Plot plot, boolean ward, TownBuilding kind, Map<Block, Integer> form) {
         int size = ward ? CityGrid.WARD : CityPlan.PLOT;
         int[] low = ward ? plot.ward().orElseThrow().get(0).wardMin() : new int[]{plot.minX(), plot.minZ()};
         int x0 = hall.getX() + low[0], z0 = hall.getZ() + low[1];
@@ -273,13 +300,15 @@ public final class OwnPlans {
         for (int x = 0; x < size; x++) for (int z = 0; z < size; z++) if (built(level.getBlockState(at.set(x0 + x, ground - 1, z0 + z)), false)) floor++;
         int base = floor * 4 >= size * size ? ground - 1 : ground;
         Set<Block> left = new java.util.LinkedHashSet<>();
+        Map<Block, Integer> took = new HashMap<>();
         Optional<OwnPlan> plan = OwnPlan.copy(kind.displayName, size, TownBuildings.facing(plot, ward), OwnPlan.least(kind), (x, y, z) -> {
             at.set(x0 + x, base + y, z0 + z);
             if (level.isOutsideBuildHeight(at)) return null;
             BlockState s = level.getBlockState(at);
             if (s.isAir()) return Blueprint.AIR;
             if (!built(s, base + y >= ground)) return null;
-            if (!allowed(level, at, s, form)) {
+            // What citizens don't build for nothing goes in only as often as in the kind's own form: a Temple's one gold block, not a Temple of gold.
+            if (!allowed(level, at, s) && took.merge(s.getBlock(), 1, Integer::sum) > form.getOrDefault(s.getBlock(), 0)) {
                 left.add(s.getBlock());
                 return null;
             }
@@ -306,10 +335,10 @@ public final class OwnPlans {
         return !s.is(BlockTags.DIRT) && !s.is(BlockTags.FLOWERS) && !s.is(BlockTags.SAPLINGS) && !s.is(BlockTags.CROPS) && !s.is(BlockTags.SNOW);
     }
 
-    /** Whether citizens may put up a block for nothing: what a building of the kind has anyway, the fittings, and plain building blocks. */
-    static boolean allowed(ServerLevel level, BlockPos pos, BlockState s, Set<Block> form) {
+    /** Whether citizens may put up a block for nothing: the fittings and plain building blocks. */
+    static boolean allowed(ServerLevel level, BlockPos pos, BlockState s) {
         Block b = s.getBlock();
-        if (form.contains(b) || s.is(FITTINGS) || b instanceof BedBlock) return true;
+        if (s.is(FITTINGS) || b instanceof BedBlock) return true;
         if (s.is(NEVER) || s.is(Tags.Blocks.STORAGE_BLOCKS) || s.is(Tags.Blocks.ORES)) return false;
         if (b instanceof EntityBlock || b instanceof Fallable || b instanceof PistonBaseBlock || b instanceof TntBlock || b instanceof BaseFireBlock
                 || b instanceof MultifaceBlock || b instanceof VineBlock || s.getDestroySpeed(level, pos) < 0) return false;

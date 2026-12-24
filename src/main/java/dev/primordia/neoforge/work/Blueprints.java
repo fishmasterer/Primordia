@@ -93,6 +93,11 @@ public final class Blueprints {
         }
     }
 
+    /** Lets go of own plans nothing uses any more. */
+    public static void forgetOwn(java.util.Collection<String> ids) {
+        ids.forEach(OWN::remove);
+    }
+
     private static Optional<Blueprint> plain(String id) {
         if (id != null && id.startsWith(dev.primordia.core.civ.OwnPlan.PREFIX)) return Optional.ofNullable(OWN.get(id));
         Optional<Blueprint> known = REGISTRY.get(id);

@@ -401,6 +401,15 @@ public final class TownGameTests {
 
         helper.assertTrue(dev.primordia.neoforge.civ.OwnPlans.drop(p, H) && dev.primordia.neoforge.civ.OwnPlans.of(p.server, tribe.id()).isEmpty(), "Back to the town's look");
         helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(order.get().blueprint()).isPresent(), "What was started keeps its plan");
+        // A Temple has a gold block of its own, which is no leave to build one of gold.
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 3, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
+        for (BlockPos b : BlockPos.betweenClosed(plot.offset(-2, 0, -2), plot.offset(2, 2, 2)))
+            level.setBlockAndUpdate(b, (Math.abs(b.getX() - plot.getX()) == 2 || Math.abs(b.getZ() - plot.getZ()) == 2 ? Blocks.BRICKS : Blocks.GOLD_BLOCK).defaultBlockState());
+        var temple = dev.primordia.neoforge.civ.OwnPlans.copy(p, dev.primordia.core.civ.TownBuilding.TEMPLE);
+        int gold = temple.map(t -> t.blueprint().cost().getOrDefault("minecraft:gold_block", 0)).orElse(-1);
+        helper.assertTrue(gold >= 1 && gold <= 4, "No more gold than the town's own Temple has: " + gold);
+        dev.primordia.neoforge.civ.OwnPlans.drop(p, dev.primordia.core.civ.TownBuilding.TEMPLE);
+        helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(temple.get().id()).isEmpty(), "A plan nothing uses is let go");
         for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 3, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
         cleanUp(helper, tribe);
         helper.succeed();
