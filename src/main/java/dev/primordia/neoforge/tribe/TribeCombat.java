@@ -100,6 +100,7 @@ public final class TribeCombat {
                 if (c.distanceToSqr(healer) > r2) continue;
                 c.heal(amount);
                 showHeal(level, healer, c);
+                dev.primordia.neoforge.job.JobToday.add(server, t.id(), dev.primordia.core.job.JobCatalogue.HEALER, 1);
                 healed++;
             }
         }

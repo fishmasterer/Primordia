@@ -645,7 +645,7 @@ public class TotemScreen extends Screen {
 
     /** Where the picked job's member cards start: under its name and what it does. */
     private int panelTop(int y, dev.primordia.neoforge.network.TotemTabsPayload.Role sel, int pw) {
-        int n = doesLines(sel.role(), pw).size();
+        int n = doesLines(sel.role(), pw).size() + (gets(sel.role()).isEmpty() ? 0 : 1);
         return y + 12 + (n == 0 ? 0 : n * 9 + 3);
     }
 
@@ -700,6 +700,18 @@ public class TotemScreen extends Screen {
 
     private static String jobName(String job) {
         return Component.translatable("primordia.ui.journal.pack.job." + job).getString();
+    }
+
+    /** What a job brought in today, "+31 food today", or "" if the job has nothing to count. */
+    private static String today(dev.primordia.neoforge.network.TotemTabsPayload.Role r) {
+        String key = "primordia.ui.jobs.today." + r.role();
+        return net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key, r.today()).getString() : "";
+    }
+
+    /** What the town gets from a job ("Gets: food"), for its card; "" if the lang file has no line for it. */
+    private static String gets(String job) {
+        String key = "primordia.ui.jobs.gets." + job;
+        return net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key).getString() : "";
     }
 
     /** What the town goes without while nobody works a job, or "" if the lang file has no line for it. */
@@ -765,6 +777,7 @@ public class TotemScreen extends Screen {
                 // Nobody at it: what the town goes without (Town Hall design: "No Crier: no daily cheer").
                 String live = liveLine(r.role());
                 if (live.isEmpty() && r.count() == 0) live = missing(r.role());
+                else if (r.today() > 0 && !live.contains(":")) live = today(r) + (live.isEmpty() ? "" : " \u00B7 " + live); // a blocked job keeps its live line
                 g.drawString(font, Tidepool.fit(font, live, LIST_W - 26), x + 22, ry + 11, T.cardMuted(), false);
             } else g.drawString(font, Tidepool.fit(font, r.hint(), LIST_W - 26), x + 22, ry + 11, T.cardMuted(), false);
         }
@@ -780,6 +793,12 @@ public class TotemScreen extends Screen {
             for (var line : doesLines(sel.role(), pw)) {
                 g.drawString(font, line, px, dy, T.text(), false);
                 dy += 9;
+            }
+            // The job's card goes on: what the town gets from it, and what it brought in today (or what opens it).
+            String gets = gets(sel.role());
+            if (!gets.isEmpty()) {
+                String more = !sel.unlocked() ? sel.hint() : sel.today() > 0 ? today(sel) : "";
+                g.drawString(font, Tidepool.fit(font, gets + (more.isEmpty() ? "" : " \u00B7 " + more), pw), px, dy, T.muted(), false);
             }
             int cy = panelTop(y, sel, pw);
             var in = workersIn(sel.role());

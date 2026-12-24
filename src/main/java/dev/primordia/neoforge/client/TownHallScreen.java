@@ -92,6 +92,7 @@ public class TownHallScreen extends Screen {
 
     /** Opens one of the Hall's own pages in place. */
     private void show(String p) {
+        TownTabs.saw(p);
         page(p);
         rebuildWidgets();
     }
@@ -190,12 +191,6 @@ public class TownHallScreen extends Screen {
                     .bounds(f.x() + 18, top + CARD_H - 24, half - 12, Tidepool.BUTTON_H).theme(T).primary().build());
             ring.active = hall.checks().stream().allMatch(OpenTownHallPayload.Check::met);
         }
-        if (hall.mood().shown())
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.mood.button", band()), b -> show(dev.primordia.neoforge.civ.HallDoors.MOOD),
-                    f.right() - 12 - 6 - PARTY_W, top + CARD_H - 24, PARTY_W).theme(T));
-        if (!hall.look().isEmpty())
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.button"), b -> show(dev.primordia.neoforge.civ.HallDoors.LOOK),
-                    f.right() - 12 - 6 - PARTY_W - GAP - LOOK_W, top + CARD_H - 24, LOOK_W).theme(T));
         int renameX = f.right() - 12 - RENAME_W;
         name = addRenderableWidget(new EditBox(font, bx, f.bottom() - 28, renameX - GAP - bx, 16, Component.literal(Tidepool.tr("town.name"))));
         name.setMaxLength(TownRules.MAX_NAME);
@@ -228,7 +223,7 @@ public class TownHallScreen extends Screen {
         else if (mood) Tidepool.centred(g, font, Tidepool.tr("town.mood.none"), f.cx(), top(f) + 30, T.muted(), false);
         else if (ledger) renderLedger(g, f);
         else if (goods) renderGoods(g, f);
-        else renderTown(g, f);
+        else renderTown(g, f, mouseX, mouseY);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (feeling) {
             var tip = moodTip(f, mouseX, mouseY);
@@ -328,7 +323,41 @@ public class TownHallScreen extends Screen {
         else wrap(g, hall.refusal(), f.x() + 14, fy - 1, f.w() - 220, BAD);
     }
 
-    private void renderTown(GuiGraphics g, Tidepool.Rect f) {
+    /** Rows of the "Needs you" list, and how many show. */
+    private static final int NEED_ROW = 12, NEEDS_SHOWN = 6;
+
+    /** The "Needs you" lines to show: each its page and its words; welcome lines go once their page has been opened. */
+    private java.util.List<String[]> needs() {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
+        for (String line : hall.needs()) {
+            String[] f = line.split("\\|", 3);
+            if (f.length < 3 || (f[1].startsWith("town.needs.welcome.") && TownTabs.seen(f[0]))) continue;
+            out.add(new String[]{f[0], f[2].isEmpty() ? Tidepool.tr(f[1]) : Tidepool.tr(f[1], f[2])});
+            if (out.size() == NEEDS_SHOWN) break;
+        }
+        return out;
+    }
+
+    /** A click on a "Needs you" line opens its page. */
+    @Override
+    public boolean mouseClicked(double mx, double my, int button) {
+        if (super.mouseClicked(mx, my, button)) return true;
+        if (!hall.founded() || !page.equals(dev.primordia.neoforge.civ.HallDoors.OVERVIEW)) return false;
+        Tidepool.Rect f = frame();
+        int half = (f.w() - 24 - 8) / 2, rx = f.x() + 12 + half + 8, y = top(f) + 18;
+        if (mx < rx || mx >= rx + half || my < y - 1) return false;
+        int i = (int) ((my - y + 1) / NEED_ROW);
+        var needs = needs();
+        if (i >= needs.size()) return false;
+        String to = needs.get(i)[0];
+        if (dev.primordia.neoforge.civ.HallDoors.HALL_PAGES.contains(to)) {
+            Tidepool.click();
+            show(to);
+        } else TownTabs.go(to);
+        return true;
+    }
+
+    private void renderTown(GuiGraphics g, Tidepool.Rect f, int mouseX, int mouseY) {
         int top = top(f), x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2;
 
         // Left: the bell. Its cost for the next level, each line met or not; the button sits at the card's foot.
@@ -345,21 +374,17 @@ public class TownHallScreen extends Screen {
             }
         }
 
-        // Right: level, size and what the next size needs.
+        // Right: "Needs you" (Town Hall design, step 3): one line for each thing to fix; a click opens the page that fixes it.
         int rx = x + half + 8;
         T.card(g, rx, top, half, CARD_H);
-        T.heading(g, font, Tidepool.tr("town.size", hall.size(), hall.level()), rx + 6, top + 4, half - 12);
+        T.heading(g, font, Tidepool.tr("town.needs"), rx + 6, top + 4, half - 12);
+        var needs = needs();
         y = top + 18;
-        g.drawString(font, Tidepool.tr("town.citizens", hall.citizens()), rx + 6, y, T.cardText(), false);
-        y += 12;
-        if (!hall.nextSize().isEmpty()) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.next_size", hall.nextSize()), half - 12), rx + 6, y, T.head(), false);
-            y += 11;
-            for (var c : hall.growth()) {
-                g.drawString(font, Tidepool.fit(font, "- " + c.label(), half - 12), rx + 6, y, c.met() ? GOOD : T.cardText(), false);
-                y += 10;
-            }
+        for (int i = 0; i < needs.size(); i++, y += NEED_ROW) {
+            boolean over = mouseX >= rx && mouseX < rx + half && mouseY >= y - 1 && mouseY < y + NEED_ROW - 1;
+            g.drawString(font, Tidepool.fit(font, "\u2022 " + needs.get(i)[1], half - 12), rx + 6, y, over ? T.head() : T.cardText(), false);
         }
+        if (needs.isEmpty()) wrap(g, Tidepool.tr("town.needs.none"), rx + 6, y, half - 12, T.cardMuted());
 
         // Under the cards: the town's stats, each an icon and a short value with a tooltip that explains it (playtest,
         // Dec 2026: it was one long line that ran off the page). The stockpile has its own page under Stores.
@@ -459,6 +484,13 @@ public class TownHallScreen extends Screen {
             out.add(new Stat(f[0], f[1], java.util.List.of(tip.split("\\|"))));
         }
         out.add(new Stat("path_middle", hall.style(), java.util.List.of(Tidepool.tr("town.style_tip"), hall.perk())));
+        // The town's size and citizens, and what its next size needs (they had the right card before "Needs you").
+        java.util.List<String> size = new java.util.ArrayList<>(java.util.List.of(Tidepool.tr("town.size", hall.size(), hall.level())));
+        if (!hall.nextSize().isEmpty()) {
+            size.add(Tidepool.tr("town.next_size", hall.nextSize()));
+            for (var c : hall.growth()) size.add("- " + c.label());
+        }
+        out.add(0, new Stat("level", hall.size() + " \u00B7 " + Tidepool.tr("town.citizens", hall.citizens()), size));
         return out;
     }
 

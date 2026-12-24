@@ -99,9 +99,21 @@ public final class TownTabs {
         return Tidepool.tr("town.page." + page);
     }
 
+    /** The pages opened since the game started: the Hall's welcome lines go once theirs has been seen. */
+    private static final java.util.Set<String> SEEN = new java.util.HashSet<>();
+
+    static void saw(String page) {
+        SEEN.add(page);
+    }
+
+    static boolean seen(String page) {
+        return SEEN.contains(page);
+    }
+
     /** Opens a page through the Hall (the server opens the screen behind it). */
     static void go(String page) {
         if (hall == null) return;
+        saw(page);
         Tidepool.click();
         asked = page;
         PacketDistributor.sendToServer(new TownHallActionPayload(hall, TownHallActionPayload.DOOR, page));

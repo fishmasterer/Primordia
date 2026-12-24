@@ -1,0 +1,53 @@
+package dev.primordia.neoforge.civ;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.network.OpenTownHallPayload;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * The Town page's "Needs you" list (Town Hall design, step 3): one line for each thing to fix, each naming the page that
+ * fixes it, so the Hall answers "what do I do next". A new town's first days start with four welcome lines that point at
+ * its pages; the screen drops each once its page has been opened.
+ */
+public final class HallNeeds {
+    private HallNeeds() {}
+
+    /** At most this many lines, the most pressing first. */
+    public static final int MAX = 6;
+    /** Days after founding that the welcome lines show. */
+    static final int WELCOME_DAYS = 3;
+    /** Jobs whose empty seat is worth a line: without them the town stalls, goes undefended or has no cheer. */
+    static final List<String> MISSED = List.of(Roles.BUILDER, Roles.GUARD, JobCatalogue.CRIER);
+
+    static List<String> of(ServerPlayer p, Town town, List<OpenTownHallPayload.Check> bell, List<OpenTownHallPayload.Check> growth,
+                           int offers, OpenTownHallPayload.Mood mood) {
+        List<String> out = new ArrayList<>();
+        if (WorldClock.day(p.server) - town.foundedDay() < WELCOME_DAYS)
+            for (String[] w : new String[][]{{HallDoors.CITIZENS, "people"}, {HallDoors.JOBS, "jobs"}, {HallDoors.NEST, "creatures"}, {HallDoors.PLANNER, "plan"}})
+                out.add(line(w[0], "town.needs.welcome." + w[1], ""));
+        if (!bell.isEmpty() && bell.stream().allMatch(OpenTownHallPayload.Check::met)) out.add(line(HallDoors.OVERVIEW, "town.needs.bell", ""));
+        if (mood.unrest().equals("protest") || mood.unrest().equals("riot")) out.add(line(HallDoors.MOOD, "town.needs." + mood.unrest(), ""));
+        TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
+            var tabs = Tribes.tabs(p, t);
+            String pulling = tabs.needs().pulling();
+            if (!pulling.isEmpty()) out.add(line(HallDoors.JOBS, "jobs.pulling." + pulling, String.valueOf(tabs.needs().hands())));
+            for (var r : tabs.roles())
+                if (r.unlocked() && r.count() == 0 && MISSED.contains(r.role())) out.add(line(HallDoors.JOBS, "jobs.missing." + r.role(), ""));
+        });
+        if (offers > 0) out.add(line(HallDoors.OFFERS, "town.needs.offers", String.valueOf(offers)));
+        growth.stream().filter(c -> !c.met()).findFirst().ifPresent(c -> out.add(line(HallDoors.PLANNER, "town.needs.grow", c.label())));
+        return out.size() > MAX + 4 ? List.copyOf(out.subList(0, MAX + 4)) : out;
+    }
+
+    private static String line(String page, String key, String arg) {
+        return page + "|" + key + "|" + arg;
+    }
+}

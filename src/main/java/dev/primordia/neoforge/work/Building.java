@@ -220,6 +220,7 @@ public final class Building {
 
     private static void place(ServerLevel level, BlockPos pos, BlockState want, Item cost, Entity builder) {
         BlockState state = settledShape(level, pos, want);
+        if (builder instanceof dev.primordia.neoforge.entity.CreatureEntity c) dev.primordia.neoforge.job.JobToday.add(c, 1);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         Block b = state.getBlock();
         if (twoHalves(b)) {

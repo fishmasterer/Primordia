@@ -67,6 +67,8 @@ public final class HelpOut {
     /** Puts the stacks into the Totem's stores; what doesn't fit is dropped by the Totem. Returns false if the stores were full. */
     static boolean store(CreatureEntity c, Tribe t, List<ItemStack> load) {
         BlockPos totem = Tribes.totemPos(t);
+        if (c.getServer() != null)
+            dev.primordia.neoforge.job.JobToday.add(c.getServer(), t.id(), TribeRoles.roleOf(t, c.getUUID()), load.stream().mapToInt(ItemStack::getCount).sum());
         boolean fitAll = true;
         if (c.level().getBlockEntity(totem) instanceof TotemBlockEntity stores) {
             for (ItemStack s : load) {

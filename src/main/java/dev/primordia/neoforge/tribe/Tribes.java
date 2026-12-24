@@ -831,7 +831,7 @@ public final class Tribes {
             roles.add(new dev.primordia.neoforge.network.TotemTabsPayload.Role(r.role(), r.unlocked(), r.hint(), r.target(), r.count(),
                     TribeUpgradeData.of(server, t.id()).rank(r.role()),
                     dev.primordia.core.tribe.TribeUpgrades.shownMasteryDna(TribeUpgradeData.of(server, t.id()), r.role(), TribeUpgradeData.hasTown(server, t.id())),
-                    r.icon(), r.locked()));
+                    r.icon(), r.locked(), dev.primordia.neoforge.job.JobToday.of(server, t.id(), r.role())));
         List<TribeRoles.Worker> ws = TribeRoles.workers(server, t, rows.stream().map(TribeRoles.RoleRow::role).toList());
         List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workers = new ArrayList<>();
         for (TribeRoles.Worker w : ws)

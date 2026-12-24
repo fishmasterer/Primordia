@@ -210,7 +210,8 @@ public final class TribeGoals {
         int load = CARRIED.get().getOrDefault(c.getUUID(), 0);
         CARRIED.get().remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
-            Tribes.storeFood(c.getServer(), t.id(), load);
+            int kept = Tribes.storeFood(c.getServer(), t.id(), load);
+            dev.primordia.neoforge.job.JobToday.add(c.getServer(), t.id(), TribeRoles.roleOf(t, c.getUUID()), kept);
             c.level().playSound(null, totem, PrimordiaSounds.GOODS_DROP.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
         }
         return true;

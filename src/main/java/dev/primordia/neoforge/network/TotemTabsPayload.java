@@ -36,10 +36,10 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
 
     /**
      * A role row: whether it is open yet (else {@code hint} says how), the target count, how many hold it, and its
-     * mastery rank with the DNA for the next one (-1 at the top).
+     * mastery rank with the DNA for the next one (-1 at the top), and what it brought in today ({@code JobToday}).
      */
     public record Role(String role, boolean unlocked, String hint, int target, int count, int mastery, int nextMasteryDna,
-                       String icon, boolean locked) {}
+                       String icon, boolean locked, int today) {}
 
     /**
      * A hut card: built of limit, the food it costs, what the stores still lack for the first style, why it can't be
@@ -77,7 +77,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         b.writeVarInt(m.idle);
         list(b, m.roles, r -> {
             b.writeUtf(r.role); b.writeBoolean(r.unlocked); b.writeUtf(r.hint); b.writeVarInt(r.target); b.writeVarInt(r.count);
-            b.writeVarInt(r.mastery); b.writeVarInt(r.nextMasteryDna + 1); b.writeUtf(r.icon); b.writeBoolean(r.locked);
+            b.writeVarInt(r.mastery); b.writeVarInt(r.nextMasteryDna + 1); b.writeUtf(r.icon); b.writeBoolean(r.locked); b.writeVarInt(r.today);
         });
         list(b, m.huts, h -> {
             b.writeUtf(h.hut); b.writeUtf(h.title); b.writeUtf(h.effect); b.writeVarInt(h.built); b.writeVarInt(h.limit);
@@ -114,7 +114,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
         String order = b.readUtf(), hint = b.readUtf();
         int idle = b.readVarInt();
         List<Role> roles = list(b, x -> new Role(b.readUtf(), b.readBoolean(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt() - 1,
-                b.readUtf(), b.readBoolean()));
+                b.readUtf(), b.readBoolean(), b.readVarInt()));
         List<Hut> huts = list(b, x -> new Hut(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readVarInt(), b.readVarInt(),
                 b.readUtf(), b.readUtf(), list(b, y -> new Style(b.readUtf(), b.readUtf(),
                         list(b, z -> new Mat(b.readUtf(), b.readVarInt(), b.readVarInt()))))));

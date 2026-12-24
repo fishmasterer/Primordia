@@ -161,7 +161,7 @@ public final class Roles {
         List<UUID> members = RivalCities.members(server, t.get());
         boolean leads = t.get().leader().equals(p.getUUID());
         int stewards = Data.get(server).stewards(t.get().id()).size();
-        dev.primordia.neoforge.util.Notify.Readout out = dev.primordia.neoforge.util.Notify.readout("hall", Component.literal("Citizens of " + t.get().name() + " (" + stewards + " of " + TownRoles.stewardCap(members.size())
+        dev.primordia.neoforge.util.Notify.Readout out = dev.primordia.neoforge.util.Notify.readout("hall", Component.literal("Players of " + t.get().name() + " (" + stewards + " of " + TownRoles.stewardCap(members.size())
                 + " stewards)"));
         if (members.size() <= TownRoles.SMALL_TEAM)
             out.line(Component.literal("With " + members.size() + (members.size() == 1 ? " member" : " members")
@@ -178,6 +178,11 @@ public final class Roles {
             }
             out.line(line);
         }
+        // What each rank may do (Town Hall design, the Players page), so a greyed button never needs explaining twice.
+        out.line(Component.literal("Ranks").withStyle(ChatFormatting.GOLD));
+        out.line(Component.literal("Leader: everything a Steward may, and renames the town, names stewards, changes its look, and decides alliance, rivalry, war and peace.").withStyle(ChatFormatting.GRAY));
+        out.line(Component.literal("Steward: everything a Citizen may, and places and raises buildings, rings the bell, spends the fund, holds festivals and plants War Banners. One for every three members.").withStyle(ChatFormatting.GRAY));
+        out.line(Component.literal("Citizen: looks at every tab, pays into the fund, uses the stores and runs their own creatures.").withStyle(ChatFormatting.GRAY));
         out.send(p);
     }
 

@@ -264,7 +264,8 @@ public final class Towns {
                     town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
                     dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
                     dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town),
-                    TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()));
+                    TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()),
+                    HallNeeds.of(p, town, bell, growth, dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town)));
         }
         Net.send(p, msg);
     }
