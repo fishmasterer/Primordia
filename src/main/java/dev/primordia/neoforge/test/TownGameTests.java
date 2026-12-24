@@ -401,6 +401,19 @@ public final class TownGameTests {
 
         helper.assertTrue(dev.primordia.neoforge.civ.OwnPlans.drop(p, H) && dev.primordia.neoforge.civ.OwnPlans.of(p.server, tribe.id()).isEmpty(), "Back to the town's look");
         helper.assertTrue(dev.primordia.neoforge.work.Blueprints.get(order.get().blueprint()).isPresent(), "What was started keeps its plan");
+        // The tree beside a new building comes down with its leaves; a log post somebody put up stays.
+        BlockPos tree = plot.offset(-5, 0, 0), post = plot.offset(-5, 0, 3);
+        level.setBlockAndUpdate(tree.below(), Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(post.below(), Blocks.DIRT.defaultBlockState());
+        for (int y = 0; y < 5; y++) level.setBlockAndUpdate(tree.above(y), Blocks.OAK_LOG.defaultBlockState());
+        for (BlockPos b : BlockPos.betweenClosed(tree.offset(-1, 5, -1), tree.offset(1, 5, 1))) level.setBlock(b, Blocks.OAK_LEAVES.defaultBlockState(), 18);
+        level.setBlockAndUpdate(post, Blocks.OAK_LOG.defaultBlockState());
+        var standing = data.buildings(tribe.id());
+        int felled = dev.primordia.neoforge.civ.TownClearing.round(level, data.get(tribe.id()).orElseThrow(), standing.get(standing.size() - 1), plot.getY(), standing);
+        helper.assertTrue(felled == 5 && level.getBlockState(tree).isAir() && level.getBlockState(tree.above(5)).isAir(), "The tree is felled whole: " + felled);
+        helper.assertTrue(level.getBlockState(post).is(Blocks.OAK_LOG), "The post stands");
+        level.setBlockAndUpdate(post, Blocks.AIR.defaultBlockState());
+
         // A Temple has a gold block of its own, which is no leave to build one of gold.
         for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 3, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
         for (BlockPos b : BlockPos.betweenClosed(plot.offset(-2, 0, -2), plot.offset(2, 2, 2)))

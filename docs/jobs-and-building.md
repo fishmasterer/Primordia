@@ -16,6 +16,8 @@ blueprints block by block with their owner's materials.
   per block. If the chests run out, the builders wait and you get a message (at most once a minute) saying what's
   missing. If the owner has a group stockpile (off-screen groups) within 128 blocks, its MATERIALS pay for any
   block the chests can't, 1 unit a block. Creative players build for free.
+- When a town building is first finished, the wild trees within 5 blocks of its plot come down (`TownClearing`), so a town in a wood
+  reads as a town. Only on the town's own land, never on another building's plot, and a tree planted there later stays.
 - Builders clear what's in the way (it drops as items), place solid blocks bottom up, and put torches, doors and
   ladders in last. They never break bedrock-like blocks or anything with a block entity (chests, furnaces).
   At the end they check the whole building once more and redo anything broken meanwhile.
