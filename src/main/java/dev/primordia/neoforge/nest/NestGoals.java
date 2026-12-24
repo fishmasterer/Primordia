@@ -656,6 +656,7 @@ public final class NestGoals {
         public void tick() {
             NestBlockEntity nest = NestJobs.nestOf(c).orElse(null);
             if (nest == null || (patient == null ? c.tickCount % 20 == 0 : !needs(patient, nest) || c.tickCount % 20 == 0 && !canHelp(patient, nest)) && !find()) return;
+            if (patient == null && egg == null) return; // nobody left to tend; every other tick runs without asking canContinueToUse first
             working(c, patient != null ? Tasks.HEAL : Tasks.WARM);
             BlockPos at = patient != null ? patient.blockPosition() : egg;
             double left = patient != null ? c.distanceTo(patient) : dist(c, egg);
@@ -696,6 +697,11 @@ public final class NestGoals {
             }
             level().sendParticles(net.minecraft.core.particles.ParticleTypes.HEART, patient.getX(), patient.getEyeY(), patient.getZ(), 2, 0.3, 0.2, 0.3, 0);
         }
+    }
+
+    /** Whether this Healer has a hurt or downed one in its care. */
+    public static boolean tendsForTest(CreatureEntity c) {
+        return c.field.patient != null;
     }
 
     // ---- builder -------------------------------------------------------------------------------------------------
