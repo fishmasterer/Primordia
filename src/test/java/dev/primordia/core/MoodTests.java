@@ -123,6 +123,8 @@ public final class MoodTests {
         check("an empty town has no wants", TownMood.target(TownMood.rows(new Needs(new Faces(0, 0), 0, 0, 0, 0, false, 0, Civic.NONE, false), MoodState.NEW, 0)) >= 50);
         check("every line is there once, in order", TownMood.rows(PLAIN, MoodState.NEW, 0).stream().map(Row::source).toList()
                 .equals(List.of(Source.LINKS, Source.FOOD, Source.HOMES, Source.WORK, Source.LEISURE, Source.CIVIC, Source.SAFETY, Source.FESTIVAL, Source.PARTY, Source.ANTHEM)));
+        check("golems add one safety each, three at most", TownMood.golemSafety(0) == 0 && TownMood.golemSafety(2) == 2 && TownMood.golemSafety(9) == 3
+                && value(new Needs(new Faces(0, 0), 2, 6, 0, 0, false, 0, Civic.NONE, false, false, 2), Source.SAFETY) == 2);
         check("a tune of its own lifts it by 2", value(PLAIN, Source.ANTHEM) == 0 && value(new Needs(new Faces(0, 0), 2, 6, 0, 0, false, 0, Civic.NONE, false, true), Source.ANTHEM) == 2);
     }
 

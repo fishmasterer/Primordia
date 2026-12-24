@@ -109,7 +109,13 @@ public final class TownMood {
      * @param civic     lamps, banners, flowers and monuments, and the town's Fountains, Statues and Gardens, counted by {@link #civicCount}
      * @param anthem    it has a tune of its own
      */
-    public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem) {
+    public record Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem,
+                        int golems) {
+        /** A town with no golems. */
+        public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls, boolean anthem) {
+            this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, anthem, 0);
+        }
+
         /** A town with no tune of its own. */
         public Needs(Faces links, double foodDays, int citizens, int beds, int idle, boolean noBuilder, double leisure, Civic civic, boolean walls) {
             this(links, foodDays, citizens, beds, idle, noBuilder, leisure, civic, walls, false);
@@ -146,7 +152,7 @@ public final class TownMood {
         int wanted = (int) Math.ceil(n.citizens / CIVIC_CITIZENS.get());
         out.add(new Row(Source.CIVIC, n.civic.all < wanted ? 0 : clamp(n.civic.count * CIVIC_EACH.get(), 0, CIVIC_MOST.whole()), n.civic.all, wanted));
         MoodState.Timed t = s.timed();
-        double safe = (n.walls ? WALLS.get() : 0) + (t.raidDay() < 0 ? 0
+        double safe = (n.walls ? WALLS.get() : 0) + golemSafety(n.golems) + (t.raidDay() < 0 ? 0
                 : t.raidBeaten() ? (online - t.raidDay() < RAID_BEATEN_DAYS.get() ? RAID_BEATEN.get() : 0)
                 : online - t.raidDay() < RAID_LOST_DAYS.get() ? RAID_LOST.get() : 0);
         out.add(new Row(Source.SAFETY, clamp(safe, SAFETY_LEAST.whole(), SAFETY_MOST.whole()), n.walls ? 1 : 0, 0));
@@ -156,6 +162,14 @@ public final class TownMood {
         out.add(new Row(Source.PARTY, party ? PARTY_MOOD.whole() : 0, 0, 0));
         out.add(new Row(Source.ANTHEM, n.anthem ? MoodValue.ANTHEM.whole() : 0, n.anthem ? 1 : 0, 0));
         return List.copyOf(out);
+    }
+
+    /** Safety each golem near the Hall adds (second vanilla audit, finding 9), and how many count at most. */
+    public static final int GOLEM_SAFETY = 1, GOLEMS_COUNTED = 3;
+
+    /** The safety the town's golems add: one each, three at most, so golems never outweigh walls and guards. */
+    public static int golemSafety(int golems) {
+        return Math.max(0, Math.min(golems, GOLEMS_COUNTED)) * GOLEM_SAFETY;
     }
 
     /** A colony's shorter list: food, homes, whether it was raided, and how kind its planet is (0 to 3). */

@@ -1,0 +1,116 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.mood.TownMood;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Moods;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.vanilla.TownTies;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Vanilla gameplay ties from the second audit ({@code docs/vanilla-gameplay.md}), in the world. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class VanillaGameplayGameTests {
+    private VanillaGameplayGameTests() {}
+
+    private static Town town(GameTestHelper helper, ServerPlayer p, String name) {
+        TownGameTests.chief(helper, p);
+        dev.primordia.neoforge.stage.Stages.completeCurrent(p);
+        return Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
+    }
+
+    private static int safety(MinecraftServer server, Town t) {
+        return Moods.rows(server, t).stream().filter(r -> r.source() == TownMood.Source.SAFETY).mapToInt(TownMood.Row::value).sum();
+    }
+
+    /** Golems players built near the Hall add one safety each, three at most; a village's own golem counts for nothing. */
+    @GameTest(template = "floor", batch = "vanilla_golems")
+    public static void golemsGuardTheTown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, "Golemford");
+        MinecraftServer server = p.server;
+        int before = safety(server, t);
+        IronGolem wild = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(2, 2, 2));
+        wild.setPersistenceRequired();
+        helper.assertTrue(TownTies.golems(server, t) == 0, "A golem nobody built doesn't count");
+        for (int i = 0; i < 5; i++) {
+            IronGolem g = helper.spawn(EntityType.IRON_GOLEM, new BlockPos(1 + i, 2, 6));
+            g.setPlayerCreated(true);
+        }
+        helper.assertTrue(TownTies.golems(server, t) == 5, "Five built golems are seen: " + TownTies.golems(server, t));
+        helper.assertTrue(safety(server, t) == Math.min(TownMood.golemSafety(5) + before, 8) && TownMood.golemSafety(5) == 3,
+                "Only three count toward safety: " + before + " -> " + safety(server, t));
+        helper.succeed();
+    }
+
+    /** The Hall's comparator signal follows the town's mood. */
+    @GameTest(template = "floor", batch = "vanilla_hall_signal")
+    public static void theHallTellsComparatorsTheMood(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, "Signalton");
+        int signal = TownTies.hallSignal(p.server, t.id());
+        double mood = dev.primordia.neoforge.civ.TownSavedData.get(p.server).mood(t.id()).mood();
+        helper.assertTrue(signal == Math.round(mood / 100.0 * 15), "Mood " + mood + " gives signal " + signal);
+        BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
+        helper.assertTrue(helper.getLevel().getBlockState(hall).getAnalogOutputSignal(helper.getLevel(), hall) == signal, "The block gives the same signal");
+        helper.succeed();
+    }
+
+    /** The Bone Whistle sits and stands tamed vanilla pets; a stranger's wolf doesn't hear it. */
+    @GameTest(template = "floor", batch = "vanilla_pets")
+    public static void petsHearTheWhistle(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), other = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 2, 4)));
+        net.minecraft.world.entity.animal.Wolf mine = helper.spawn(EntityType.WOLF, new BlockPos(5, 2, 5)), theirs = helper.spawn(EntityType.WOLF, new BlockPos(3, 2, 3));
+        mine.tame(p);
+        theirs.tame(other);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(p, dev.primordia.core.companion.Order.STAY, 16) == 1
+                && mine.isOrderedToSit() && !theirs.isOrderedToSit(), "Only your own pet sits");
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(p, dev.primordia.core.companion.Order.FOLLOW, 16) == 1
+                && !mine.isOrderedToSit(), "And stands up to follow");
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(p, dev.primordia.core.companion.Order.NEST, 16) == 0, "Nest orders are for creatures");
+        helper.succeed();
+    }
+
+    /** A brushed Fossil gives DNA or a part, counts as a Fossil and is gone. */
+    @GameTest(template = "floor", batch = "vanilla_brush")
+    public static void aBrushUncoversAFossil(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        dev.primordia.neoforge.data.Evolution.set(p, dev.primordia.neoforge.data.EvolutionData.STARTER.withDna(0));
+        BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.getLevel().setBlock(at, Primordia.FOSSIL.get().defaultBlockState(), 3);
+        int fossils = dev.primordia.neoforge.data.Journals.get(p).extras().tally(dev.primordia.core.journal.JournalExtras.FOSSILS);
+        dev.primordia.neoforge.vanilla.VanillaGameplay.brushOpen(p, helper.getLevel(), at);
+        var after = dev.primordia.neoforge.data.Evolution.get(p);
+        helper.assertTrue(after.dna() >= dev.primordia.core.progress.DnaRewards.FOSSIL_MIN || after.unlockedParts().size() > dev.primordia.neoforge.data.EvolutionData.STARTER.unlockedParts().size(),
+                "DNA or a part: " + after);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).extras().tally(dev.primordia.core.journal.JournalExtras.FOSSILS) == fossils + 1, "It counts as a Fossil");
+        helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "The Fossil is gone");
+        helper.succeed();
+    }
+
+    /** A map marks a home and the rival places given; one far off the map's edge is left off. */
+    @GameTest(template = "floor", batch = "vanilla_map")
+    public static void aMapMarksHomeAndRivals(GameTestHelper helper) {
+        BlockPos home = helper.absolutePos(new BlockPos(2, 1, 2));
+        net.minecraft.world.item.ItemStack map = net.minecraft.world.item.MapItem.create(helper.getLevel(), home.getX(), home.getZ(), (byte) 0, true, true);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.markMap(map, "t", home, "red", java.util.List.of(home.offset(20, 0, 0), home.offset(5000, 0, 0)), java.util.List.of(home.offset(0, 0, 30))),
+                "It is a map");
+        var marks = map.get(net.minecraft.core.component.DataComponents.MAP_DECORATIONS);
+        helper.assertTrue(marks != null && marks.decorations().containsKey("t_home") && marks.decorations().containsKey("t_camp0") && marks.decorations().containsKey("t_city0"),
+                "Home, camp and city are marked: " + marks);
+        helper.assertTrue(!dev.primordia.neoforge.vanilla.VanillaGameplay.markMap(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER), "t", home, "red", java.util.List.of(), java.util.List.of()),
+                "Paper is no map");
+        helper.succeed();
+    }
+}

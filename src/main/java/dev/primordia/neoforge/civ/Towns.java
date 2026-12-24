@@ -73,6 +73,7 @@ public final class Towns {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(Towns::onStageCompleted);
         Roles.register();
+        dev.primordia.neoforge.vanilla.TownTies.register();
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && (readyToFound(p) || ledBy(p).isPresent())) unlockRecipe(p);
         });

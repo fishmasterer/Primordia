@@ -121,6 +121,11 @@ public final class CoreTests {
             } catch (java.io.IOException e) { fishOk = false; }
         }
         check("every sea part fishing teaches exists and can be found", fishOk);
+        check("a brushed fossil has the better part chance", dev.primordia.core.progress.DnaRewards.BRUSHED_FOSSIL_PART_CHANCE > dev.primordia.core.progress.DnaRewards.FOSSIL_PART_CHANCE
+                && dev.primordia.core.progress.DnaRewards.BRUSHED_FOSSIL_PART_CHANCE < 1
+                && dev.primordia.core.progress.DnaRewards.fossil(java.util.List.of("primordia:fin_side"), new java.util.Random(1) {
+                    @Override public double nextDouble() { return 0.45; }
+                }, dev.primordia.core.progress.DnaRewards.BRUSHED_FOSSIL_PART_CHANCE).part().isPresent());
         check("fishing: a sample only on a low roll", dev.primordia.core.progress.FishingParts.pick(java.util.List.of("primordia:fin_side"), 0.04, 0) == null
                 && dev.primordia.core.progress.FishingParts.pick(java.util.List.of("primordia:fin_side"), 0.02, 0) != null);
     }
