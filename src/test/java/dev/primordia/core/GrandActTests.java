@@ -53,7 +53,7 @@ public final class GrandActTests {
         for (Bar b : Bar.values()) three &= GrandActRules.of(b).size() == 3 && GrandActRules.of(b).stream().filter(GrandAct::last).count() == 1;
         check("three a route, one of them a last act", three && GrandAct.values().length == 9);
         check("a last act is paid by the city", is(GrandAct.LAST_MARCH, 6, 12000) && GrandActRules.lastPrice(GrandAct.LAST_MARCH, 3) == 36000);
-        check("each rests for days of the town's own", GrandActRules.readyAgain(GrandAct.STONEFALL, 10) == 13 && GrandActRules.readyAgain(GrandAct.DARK_SKY, 10) == 16);
+        check("each rests for days of the town's own", GrandActRules.readyAgain(GrandAct.STONEFALL, 10) == 13 && GrandActRules.readyAgain(GrandAct.DARK_SKY, 10) == 15);
         for (GrandAct a : GrandAct.values()) check("its id finds " + a, GrandAct.byId(a.id).orElseThrow() == a);
     }
 

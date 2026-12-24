@@ -134,7 +134,7 @@ public final class VehicleTests {
 
     static void preaching() {
         check("one horn wins 0.15 a tick", near(PreachRules.strength(List.of(1), false), 0.15));
-        check("each more vehicle makes all of them a tenth stronger", near(PreachRules.strength(List.of(1, 1), false), 0.3 * 1.1) && near(PreachRules.strength(List.of(1, 1, 1, 1), false), 0.6 * 1.1 * 1.1 * 1.1));
+        check("each more vehicle makes all of them 15% stronger", near(PreachRules.strength(List.of(1, 1), false), 0.3 * 1.15) && near(PreachRules.strength(List.of(1, 1, 1, 1), false), 0.6 * 1.45));
         check("a stage is half as strong again as a horn, and a Devout city makes either a step better", near(PreachRules.strength(List.of(2), false), 0.225) && near(PreachRules.strength(List.of(1), true), 0.225));
         check("a vehicle with no voice adds nothing, nor to the others", PreachRules.strength(List.of(0), true) == 0 && near(PreachRules.strength(List.of(1, 0), false), 0.15));
 
@@ -163,7 +163,7 @@ public final class VehicleTests {
             ticks++;
         }
         double minutes = ticks * FleetTuning.now().tickSeconds() / 60.0;
-        check("four horns win a town of 24 in 5 to 15 minutes: " + minutes, minutes >= 5 && minutes <= 15);
+        check("four horns win a town of 24 in 4 to 15 minutes: " + minutes, minutes >= 4 && minutes <= 15);
         var a = java.util.UUID.nameUUIDFromBytes(new byte[]{1});
         int days = 0;
         for (int i = 0; i < 1000; i++) {
@@ -173,7 +173,7 @@ public final class VehicleTests {
         }
         check("an angry crowd drives them off about every other day, and a day's answer stays: " + days, days > 420 && days < 580);
 
-        var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x").tallied(3, 2, "x").tallied(4, 1, "x");
+        var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x", false).tallied(3, 2, "x", false).tallied(4, 1, "x", false);
         check("little gains share a line of the log each day", s.events().size() == 2 && s.events().get(1).amount() == 3);
     }
 

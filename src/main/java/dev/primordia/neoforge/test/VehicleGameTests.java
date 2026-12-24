@@ -805,7 +805,7 @@ public final class VehicleGameTests {
             preach(level, 20, v);
             int one = standing(level, c, t).bar(Bar.SWAY);
             helper.assertTrue(one > 0 && standing(level, c, t).bar(Bar.TRADE) == 0 && standing(level, c, t).bar(Bar.FORCE) == 0, "It fills Influence and no other bar: " + one);
-            helper.assertTrue(standing(level, c, t).events().size() == 1, "In one line of the card's log");
+            helper.assertTrue(standing(level, c, t).events().size() == 2 && standing(level, c, t).events().stream().filter(e -> e.relation()).allMatch(e -> e.amount() < 0), "In one line of its bar and one of its opinion of the card's log");
             helper.assertTrue(v.blockPosition().equals(Preaching.called(level, c.id(), 0, 10)) && Preaching.called(level, c.id(), 9, 10) == null, "Some of the citizens come out to it, not all at once");
             p.stopRiding();
             helper.assertTrue(Preaching.called(level, c.id(), 0, 10) == null, "And go back when it stops");

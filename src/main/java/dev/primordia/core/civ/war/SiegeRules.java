@@ -111,7 +111,7 @@ public final class SiegeRules {
     public static final int BANNER_RANGE = 64;
 
     /** Relation changes on declaring: with the city, with every other rival, and its enemies' gain with you (4.1). */
-    public static final int DECLARE_CITY = -40, DECLARE_OTHERS = -10, DECLARE_ENEMIES = 15;
+    public static final int DECLARE_CITY = -40, DECLARE_PARTNERS = -20, DECLARE_ENEMIES = 15;
 
     /** The share of a city's stockpile the winner takes, the same share a lost raid costs (4.6, section 9.4). */
     public static final double LOOT = 0.2;

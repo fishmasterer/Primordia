@@ -157,7 +157,7 @@ public final class GrandActGameTests {
             data.put(data.standing(f.city(), t.id(), 0).metNow());
             helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.GOLDEN_WEEK, f.city()), "A Golden Week");
             CityStanding s = data.existing(f.city(), t.id()).orElseThrow();
-            helper.assertTrue(s.bar(Bar.TRADE) == 50 && s.bar(Bar.SWAY) == 0 && !s.holds(), "Half the Trade bar and no other: " + s.bars());
+            helper.assertTrue(s.bar(Bar.TRADE) == 100 && s.bar(Bar.SWAY) == 0 && !s.holds(), "All of the Trade bar and no other, so the city is for sale: " + s.bars());
         } finally {
             GrandActs.forget(server, t.id());
             Spire.Data.get(server).forget(t.id());

@@ -431,9 +431,12 @@ public final class RivalCities {
         for (var post : TownSavedData.get(server).posts(t.id()))
             if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
         List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near, false);
-        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = dev.primordia.core.civ.rival.RivalAims.resentment(1 + cities);
+        int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = RivalMinds.resentment(server, t);
         if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))
-            out.add(new RivalCityRules.Modifier(cities == 1 ? "You hold a city" : "You hold " + cities + " cities", resent));
+            {
+            int springs = RivalMinds.springs(server, t);
+            out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
+        }
         return out;
     }
 
@@ -509,10 +512,16 @@ public final class RivalCities {
         if (s.holds() || was == swayed) return false;
         int bar = s.bar(Bar.SWAY), now = Math.max(0, Math.min(RivalCityRules.JOIN, bar + PreachRules.points(swayed, c.citizens()) - PreachRules.points(was, c.citizens())));
         CityStanding next = s.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, swayed);
-        if (now != bar) next = next.withBar(Bar.SWAY, now).tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back");
+        if (now != bar) next = next.withBar(Bar.SWAY, now).tallied(online, now - bar, now > bar ? LoyaltySource.PREACHING.words : "preached to, and drifted back", false);
         boolean joins = now >= RivalCityRules.JOIN && !closed(server, city, town);
         if (joins) next = next.withProgress(PreachRules.ROUTE, PreachRules.SWAYED, 0)
                 .won(new CityStanding.Held(HeldKind.KINDRED, online, seatFree(server, city), true), RivalCityRules.JOIN);
+        // Each citizen won over makes the city think less of the town, as in Spore. One that drifts back changes nothing.
+        int cost = joins ? 0 : Math.max(0, swayed / 100 - was / 100) * RivalCityRules.PREACHED;
+        if (cost != 0) {
+            Relations.change(server, Side.town(town), Side.city(city), cost);
+            next = next.tallied(online, cost, "you won its people over", true);
+        }
         data.put(next);
         if (now != bar) NeoForge.EVENT_BUS.post(new CityEvent.LoyaltyChanged(server, city, town, now - bar, joins ? next.loyalty() : now, LoyaltySource.PREACHING.name(), joins ? "" : Bar.SWAY.name()));
         if (joins) joined(server, c, t, HeldKind.KINDRED);

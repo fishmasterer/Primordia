@@ -66,7 +66,7 @@ public final class PreachRules {
             sum += 1 + t.tier() * (v - 1 + (raised ? 1 : 0));
             n++;
         }
-        return n == 0 ? 0 : t.strength() * sum * Math.pow(t.together(), n - 1);
+        return n == 0 ? 0 : t.strength() * sum * (1 + t.together() * (n - 1));
     }
 
     /** How easily this city's people are swayed: its mood, and what its ways make of preaching. */

@@ -182,7 +182,7 @@ public final class CityMissions {
             m.put("pay_festival", 500.0);
             m.put("pay_siege", 2000.0);
             m.put("relation_done", 5.0);
-            m.put("relation_failed", -5.0);
+            m.put("relation_failed", -10.0);
             m.put("relation_refused", -1.0);
             m.put("escort_blocks", 1500.0);
             return m;

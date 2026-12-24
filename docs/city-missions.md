@@ -20,7 +20,7 @@ same and nothing is saved until someone answers.
 | Festival | A festival with at least one star ends with the city as guest of honour. Asked only of a town with a Temple | 5 | 500 |
 | War | The town takes a third city by force. Asked from relation 25, of a city it could be set against | 8 | 2,000 |
 
-- Pay goes to the town's fund, times the difficulty's share. Done is relation +5, late or a lost trader is -5, turned down -1.
+- Pay goes to the town's fund, times the difficulty's share. Done is relation +5, late or a lost trader is -10 (Spore's one step), turned down -1.
 - Any member takes an ask on or does it. Turning one down costs relation, so it is for those who may spend the fund. The news names who.
 - At most 3 at a time for a town, one from each city.
 - No city at war with the town, hostile to it, under siege or held by another town asks anything. If that happens while one

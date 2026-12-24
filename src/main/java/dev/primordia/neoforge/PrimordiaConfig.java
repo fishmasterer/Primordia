@@ -138,7 +138,8 @@ public final class PrimordiaConfig {
                 "Off: nothing new is asked, and missions already taken on wait until it is on again.").define("cityMissions", true);
         TOWN_SCENES = b.comment("Citizens with nothing to do act out small scenes that show how a town, a camp or a city is doing. Off: they only go about their day.").define("townScenes", true);
         CIV_DIFFICULTY = b.comment("How much rival cities pay a town, and how much it gets back for buildings and vehicles it sells: EASY all of it, NORMAL three quarters,",
-                "HARD half. WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
+                "HARD half. It also sets how much they resent a town that holds many cities: a third as much on EASY, half as much again on HARD.",
+                "WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
         PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",

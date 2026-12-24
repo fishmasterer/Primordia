@@ -42,13 +42,16 @@ A wellspring gives nothing until someone fetches it. It has a **store**, and veh
 
 | Way | How | What it takes | What the city thinks |
 | --- | --- | --- | --- |
-| Buy it | a trader, or you at a guard | 2,000 money, relation 0 or better | nothing |
-| Bribe the guards | a trader, or you at a guard | 1,000 money; not from a Martial city hostile to you | -20, heard at the next dawn |
-| Preach | a horn, drum, harp or stage within 24 blocks | its 6 people, as in `docs/preaching.md` | -5 |
+| Buy it | a trader, or you at a guard | Spore's price, relation 0 or better | nothing |
+| Bribe the guards | a trader, or you at a guard | half that; not from a Martial city hostile to you | -20, heard at the next dawn |
+| Preach | a horn, drum, harp or stage within 24 blocks | its 6 people, as in `docs/preaching.md` | -1 for each |
 | Fight | beat its 3 guards, who fight only when struck | then place a post; the city stays away 4 days | -20 |
 
+Spore's price is 1,400, and 600 for each city the buyer has, its own counted; a full wellspring costs all of it and an empty one half. So a
+town with no other city pays 2,000 for a full one. That a bribe is half of it is ours.
+
 A Merchant city's prices are a quarter higher, and so are all prices in person with no trader near. A trader hands the money
-over in about 30 seconds. Called off, it brings back what is left, and what was paid counts next time. The prices are ours.
+over in about 30 seconds. Called off, it brings back what is left, and what was paid counts next time.
 
 - **A rival city** without one (Hermits excepted, and never a held or free city) sets out for the nearest free
   wellspring within 900 blocks and holds it 3 days later. Towns whose Atlas shows the city are told when it sets out
@@ -65,7 +68,7 @@ is only taken by force.
 - Wellsprings are shared by every town on the server: the first post holds it.
 - Another team's wellspring sits behind its Claim Post on claimed land, so the usual land rules protect it. Only towns
   at war can break each other's posts, so a Peaceful town's wellsprings are safe. Nobody can preach at them or bribe anyone there.
-- **Buying one from another town.** Use its post with an empty hand to make an offer of 2,000. That town's leader or a
+- **Buying one from another town.** Use its post with an empty hand to make an offer at Spore's price. That town's leader or a
   steward answers within 5 minutes. No money moves until they agree, and then the post changes hands.
 - A city one team holds works its wellspring for that team; other teams can't drive its guards off because it has none
   to fight. Taking it means taking the city.

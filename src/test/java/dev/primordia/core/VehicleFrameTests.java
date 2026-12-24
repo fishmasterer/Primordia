@@ -150,8 +150,8 @@ public final class VehicleFrameTests {
     static void starters() {
         starter("cart", old(CART, WHEELS, CARGO_CRATE), 20, 6, 6, 20, 16, 2);
         starter("wagon", old(WAGON, WHEELS, CARGO_CRATE), 40, 4, 4, 40, 32, 4);
-        starter("skiff", old(SKIFF, SAIL), 16, 8, 10, 20, 8, 2);
-        starter("barge", old(BARGE, OARS, CARGO_CRATE), 60, 4, 4, 40, 40, 3);
+        starter("skiff", old(SKIFF, SAIL), 16, 8, 10, 27, 8, 2); // a hull of 20, and a third more on the water
+        starter("barge", old(BARGE, OARS, CARGO_CRATE), 60, 4, 4, 53, 40, 3);
         check("the bars run from empty to full", FrameStats.of(old(CART, WHEELS)).speedBar() == 0.5 && FrameStats.of(old(WAGON, WHEELS)).healthBar() == 40 / 120.0
                 && FrameStats.of(old(WAGON, WHEELS, RAM)).powerBar() == 0.6);
     }
@@ -194,7 +194,8 @@ public final class VehicleFrameTests {
             var error = VehicleCheck.error(VehicleCheck.of(l, false));
             String of = d.encode();
             if (error.isPresent()) wrong = of + ": " + error.get();
-            if (was.hull() != is.hull() || was.seats() != is.seats() || VehicleRules.holdSlots(was.cargo()) != VehicleRules.holdSlots(is.cargo())) wrong = of + ": " + is;
+            int hull = d.chassis().domain == dev.primordia.core.civ.vehicle.VehiclePart.Domain.SEA ? Math.min(VehicleTuning.MOST_HULL, (int) Math.round(was.hull() * VehicleTuning.SEA_HULL)) : was.hull(); // Spore's share for a sea vehicle
+            if (hull != is.hull() || was.seats() != is.seats() || VehicleRules.holdSlots(was.cargo()) != VehicleRules.holdSlots(is.cargo())) wrong = of + ": " + is;
             if (d.chassis().heavy() != is.heavy() || was.needsPull() != is.needsPull() || was.buildTicks() != is.buildTicks() || (was.stepHeight() == 1) != is.steps()) wrong = of + ": " + is;
             if (is.domain() != d.chassis().domain || VehicleRules.warVehicle(d) != (is.purpose() == FrameStats.Purpose.MILITARY || armoured(l))) wrong = of + ": " + is;
             for (VehiclePart p : VehiclePart.values()) if (!p.chassis() && !p.plating() && d.has(p) != FrameStats.part(l, p).isPresent()) wrong = of + ": " + p;
@@ -213,14 +214,14 @@ public final class VehicleFrameTests {
             if (f.chassis() != d.chassis() || VehicleRules.warVehicle(f) != VehicleRules.warVehicle(d) || !VehicleRules.valid(f)) wrong = of + ": as " + f.chassis();
             for (VehiclePart p : VehiclePart.values()) if (!p.chassis() && (d.count(p) != f.count(p) || p.plating() && (d.hasOn(p, Mount.FRONT) != f.hasOn(p, Mount.FRONT) || d.hasOn(p, Mount.SIDES) != f.hasOn(p, Mount.SIDES)))) wrong = of + ": " + p + " x" + f.count(p);
             VehicleRules.Stats fs = VehicleRules.stats(f);
-            if (fs.hull() != was.hull() || fs.seats() != was.seats() || fs.ram() != was.ram() || fs.catapult() != was.catapult() || fs.boltThrower() != was.boltThrower()
+            if (fs.hull() != hull || fs.seats() != was.seats() || fs.ram() != was.ram() || fs.catapult() != was.catapult() || fs.boltThrower() != was.boltThrower()
                     || fs.siegeTower() != was.siegeTower() || fs.bannerMast() != was.bannerMast() || fs.voice() != 0 || VehicleRules.canDrive(f, 1) != VehicleRules.canDrive(d, 1)) wrong = of + ": " + fs;
             if (FrameStats.seats(l).size() < is.seats()) wrong = of + ": " + FrameStats.seats(l).size() + " places to sit";
             if (!VehicleDesign.decode(f.encode()).map(f::equals).orElse(false)) wrong = of + ": v3 code";
             if (!VehicleRules.refitProblems(d, f).equals(List.of("Nothing to change.")) || !VehicleRules.refitCost(d, f).isEmpty()) wrong = of + ": a refit to itself";
             if (!l.equals(LegacyVehicles.convert(d))) wrong = of + ": not the same twice";
         }
-        check("every old design (" + all.size() + ") builds with the same hull, seats, hold, armour and parts. " + wrong, wrong.isEmpty());
+        check("every old design (" + all.size() + ") builds with the same seats, hold, armour and parts, and a third more hull at sea. " + wrong, wrong.isEmpty());
         check("and goes within half a block a second of its speed. " + worst, most <= 0.5 + 1e-9);
         check("a boat with a sail and oars both carries the two, and is within 0.7: " + both, both <= 0.7 + 1e-9);
         // Every trim on every anchor, on a bare vehicle and on a full one.

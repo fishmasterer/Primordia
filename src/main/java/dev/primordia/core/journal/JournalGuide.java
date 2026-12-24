@@ -306,8 +306,8 @@ public final class JournalGuide {
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "A finished Unity Spire can do more than count banners. Your leader or a steward uses the Spire Stone to call a grand act. There are three for each route, and you earn them by the cities you hold and how you won them.",
-                    "Force: Stonefall knocks out a besieged city's engines and cracks its gates. Broken Gates opens them all and drops its guards. Influence: Quiet Day calms and heals your own town. Dark Sky stills a besieged city's guards for a minute.",
-                    "Trade: Fat Purse keeps a city's wagon, skiffs and relief away for a night of siege. Golden Week fills half your Trade bar at a city no town holds. Each costs money and then rests for some days.",
+                    "Force: Stonefall knocks out a besieged city's engines and cracks its gates. Broken Gates opens them all and drops its guards. Influence: Quiet Day calms and heals your own town. Dark Sky stills a besieged city's guards for two minutes.",
+                    "Trade: Fat Purse keeps a city's wagon, skiffs and relief away for a night of siege. Golden Week fills your Trade bar at a city no town holds. Each costs money and then rests for some days.",
                     "With 6 cities you may call a last act: The Last March, The Great Chorus or The Grand Bargain. It takes every city on your Atlas that no town holds. A town can use only one, once ever.",
                     "A last act needs a vote. Members online get 5 minutes, and more than half must say yes. It never takes a city another town holds. Your leader still raises the last banner.")),
             new Page("voyage", "Launch Pad and your ship", List.of(

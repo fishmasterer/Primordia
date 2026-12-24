@@ -125,6 +125,11 @@ public final class RivalActs {
             return lastAct.getOrDefault(city, -1L);
         }
 
+        /** Whether a route runs between these two cities, either way. */
+        public boolean trades(UUID a, UUID b) {
+            return b.equals(partner.get(a)) || a.equals(partner.get(b));
+        }
+
         /** Makes {@code merchant} run its route to {@code partner} (tests). */
         public void forTestsPartner(UUID merchant, UUID partner) {
             this.partner.put(merchant, partner);

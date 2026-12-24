@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.WellspringRules;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.LevelTuning;
@@ -152,19 +153,25 @@ public final class CivTests {
 
     static void rivalAims() {
         var T = AimTuning.now();
-        var plain = new RivalAims.Side<>("plain", 0, 4, 1, 1, 0, false);
-        check("rival score: 2 a city, half its strength, 4 by land", RivalAims.score(plain) == 2 + 2 + 4);
-        check("rival score: 3 by sea, 5 for last time's", RivalAims.score(new RivalAims.Side<>("sea", 0, 4, 1, 0, 1, true)) == 2 + 2 + 3 + 5);
-        check("rival score: a point for each step it is disliked", RivalAims.score(new RivalAims.Side<>("foe", -3, 4, 1, 1, 0, false)) == 11);
+        var plain = new RivalAims.Side<>("plain", 0, 4, 4, 1, 1, 0, false);
+        check("rival score: 2 a city, a half for each wellspring, 4 by land", RivalAims.score(plain) == 2 + 2 + 4);
+        check("rival score: 3 by sea, 5 for last time's", RivalAims.score(new RivalAims.Side<>("sea", 0, 9, 4, 1, 0, 1, true)) == 2 + 2 + 3 + 5);
+        check("rival score: a point for each step it is disliked", RivalAims.score(new RivalAims.Side<>("foe", -3, 4, 4, 1, 1, 0, false)) == 11);
         check("rival stock: (strength + 1) / 2 times 600 a city and 1,400, at 50 to a good", RivalAims.needs(4, 1) == 100 && RivalAims.needs(9, 3) == 320);
-        var big = new RivalAims.Side<>("big", -1, 10, 3, 2, 0, false);
-        var liked = new RivalAims.Side<>("liked", 2, 30, 5, 5, 0, true);
-        var far = new RivalAims.Side<>("far", -10, 30, 5, 0, 0, false);
+        var big = new RivalAims.Side<>("big", -1, 10, 2, 3, 2, 0, false);
+        var liked = new RivalAims.Side<>("liked", 2, 30, 9, 5, 5, 0, true);
+        var far = new RivalAims.Side<>("far", -10, 30, 9, 5, 0, 0, false);
         var all = java.util.List.of(plain, big, liked, far);
         check("rival choice: the highest score, of those it can reach and doesn't like", RivalAims.choose(1000, all).orElseThrow().who().equals("big"));
         check("rival choice: without the stock for that one it stays home", RivalAims.choose(RivalAims.needs(10, 3) - 1, all).isEmpty()
                 && RivalAims.choose(RivalAims.needs(10, 3), all).isPresent() && RivalAims.choose(1000, java.util.List.<RivalAims.Side<String>>of()).isEmpty());
-        check("rival size: each city past the first costs 0.4 steps", RivalAims.resentment(1) == 0 && RivalAims.resentment(2) == -4 && RivalAims.resentment(6) == -20);
+        check("rival size: each city past the first costs 0.4 steps", RivalAims.resentment(1, 5, CivDifficulty.HARD) == 0
+                && RivalAims.resentment(2, 0, CivDifficulty.NORMAL) == -4 && RivalAims.resentment(6, 0, CivDifficulty.NORMAL) == -20);
+        check("rival size: and each wellspring 0.2, a third of it all on easy and half again on hard", RivalAims.resentment(3, 2, CivDifficulty.NORMAL) == -12
+                && RivalAims.resentment(3, 2, CivDifficulty.EASY) == -4 && RivalAims.resentment(3, 2, CivDifficulty.HARD) == -18);
+        check("rival size: never enough by itself to make a city hostile", RivalAims.resentment(12, 20, CivDifficulty.HARD) == -40 && -40 > dev.primordia.core.civ.rival.RivalCityRules.HOSTILE);
+        check("rival opinion: 3 steps less between two rivals, and a nemesis by how the city leans", RivalAims.ofRival(1, 3) == -3 && Math.abs(RivalAims.ofRival(3, 2) + 4.2) < 1e-9
+                && RivalAims.nemesis(RivalAims.Leaning.HAWK) == -4 && RivalAims.nemesis(RivalAims.Leaning.PREACHER) == -3 && RivalAims.nemesis(RivalAims.Leaning.DOVE) == -2);
 
         java.util.function.BiFunction<RivalTrait, Integer, java.util.Map<RivalAims.Leaning, Integer>> count = (trait, cities) -> {
             var n = new java.util.EnumMap<RivalAims.Leaning, Integer>(RivalAims.Leaning.class);
@@ -214,10 +221,12 @@ public final class CivTests {
 
         var BUY = WellspringRules.Deal.BUY;
         var BRIBE = WellspringRules.Deal.BRIBE;
-        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 0, false) == 2000
-                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 0, false) == 2500
-                && WellspringRules.price(BUY, RivalTrait.BUILDER, 0, true) == 2500);
-        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 40, false) == 1200);
+        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 0, false) == 2000
+                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 60, 1, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 60, 1, 0, false) == 2500
+                && WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 0, true) == 2500);
+        check("wellspring deals: Spore's price, more for a buyer with more cities and half for one run dry", WellspringRules.price(60, 4) == 3800
+                && WellspringRules.price(0, 1) == 1000 && WellspringRules.price(30, 1) == 1500);
+        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 40, false) == 1200);
         check("wellspring deals: a city that dislikes you doesn't sell, but its guards can be bribed", WellspringRules.refusal(BUY, RivalTrait.BUILDER, -1).isPresent()
                 && WellspringRules.refusal(BUY, RivalTrait.BUILDER, 0).isEmpty() && WellspringRules.refusal(BRIBE, RivalTrait.BUILDER, -100).isEmpty());
         check("wellspring deals: a hostile Martial city's guards take nothing", WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -50).isPresent()

@@ -1,5 +1,6 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.WellspringRules;
 
@@ -55,15 +56,17 @@ public final class RivalAims {
      * A side it could go for.
      *
      * @param opinion  what the city thinks of it, in steps
+     * @param strength how hard it is to beat: only the stock it takes to go for it
+     * @param springs  how many wellsprings the side holds
      * @param cities   how many cities the side has, a town's own among them
      * @param byLand   how many of those it can reach by land
      * @param bySea    and how many only over the sea
      * @param last     whether it went for this one last time
      */
-    public record Side<T>(T who, double opinion, int strength, int cities, int byLand, int bySea, boolean last) {}
+    public record Side<T>(T who, double opinion, int strength, int springs, int cities, int byLand, int bySea, boolean last) {}
 
     public static double score(Side<?> s) {
-        return -s.opinion() + t().perCity() * s.cities() + t().perStrength() * s.strength() + t().byLand() * s.byLand() + t().bySea() * s.bySea() + (s.last() ? t().again() : 0);
+        return -s.opinion() + t().perCity() * s.cities() + t().perSpring() * s.springs() + t().byLand() * s.byLand() + t().bySea() * s.bySea() + (s.last() ? t().again() : 0);
     }
 
     /** The stock, in goods, a city needs before it goes for a side. It isn't spent. */
@@ -89,14 +92,33 @@ public final class RivalAims {
         return Math.max(1, CivTuning.now().bars().opinionStep());
     }
 
-    /** What a side's size takes off every other city's opinion of it, in steps. */
-    public static double resented(int cities) {
-        return t().resent() * Math.max(0, cities - 1);
+    /** What a side's size takes off every other city's opinion of it, in steps: its wellsprings count once it has a second city. */
+    private static double resented(int cities, int springs) {
+        return cities < 2 ? 0 : t().resent() * (cities - 1) + t().resentSpring() * springs;
     }
 
-    /** The same on the relation meter. */
-    public static int resentment(int cities) {
-        return (int) Math.round(resented(cities) * step());
+    /** What one rival city thinks of another's side, before its nemesis. */
+    public static double ofRival(int cities, int springs) {
+        return resented(cities, springs) + t().rivals();
+    }
+
+    /** What a town's size takes off every other city's relation with it: less on easy, more on hard, and never enough to make one hostile. */
+    public static int resentment(int cities, int springs, CivDifficulty d) {
+        double times = switch (d) {
+            case EASY -> t().resentEasy();
+            case NORMAL -> 1;
+            case HARD -> t().resentHard();
+        };
+        return (int) Math.round(Math.max(t().resentMost(), resented(cities, springs) * times) * step());
+    }
+
+    /** What a city takes off its nemesis, in steps, by how it leans. */
+    public static double nemesis(Leaning l) {
+        return switch (l) {
+            case HAWK -> t().nemesisHawk();
+            case DOVE -> t().nemesisDove();
+            case PREACHER -> t().nemesisPreacher();
+        };
     }
 
     public static double steps(int relation) {

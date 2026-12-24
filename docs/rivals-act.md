@@ -14,19 +14,22 @@ Every side it can reach within 512 blocks and isn't friendly with (relation unde
 | --- | --- | --- |
 | Each step of opinion against it (10 relation) | +1 | Spore |
 | Each city the side has | +2 | Spore |
-| Its strength (its first city's, or the town's) | +0.5 a point | Spore |
+| Each wellspring it holds | +0.5 | Spore |
 | Each of its cities that can be reached | +4 by land, +3 over the sea | Spore |
 | It went for this side last time | +5 | Spore |
 
-It goes only with enough in stock: `(strength + 1) / 2 x (600 x cities + 1,400)` of money, at 50 to one good, all goods counted
+It goes only with enough in stock: `(its strength + 1) / 2 x (600 x its cities + 1,400)` of money, at 50 to one good, all goods counted
 together. None of it is spent.
 
 - **Nemesis.** Each city has one, chosen anew every 6 dawns: a chance from 0 to 99 for each side in reach, and 100 more for one that has
-  already set itself against it. It thinks 2 steps less of that side. A town is told when it is chosen.
-- **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first. For a town the card on the
-  Atlas shows it. This is Spore's.
+  already set itself against it. A city that raids thinks 4 steps less of that side, one that preaches 3 and one that trades 2, as in Spore. A town is told when it is chosen.
+- **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first and, once it has a second
+  city, 0.2 steps (2 relation) less for each wellspring it holds. For a town this is a third as much on easy and half again as much
+  on hard (the `civDifficulty` setting), and the Atlas shows it. All Spore's. It takes 40 relation off a town at most, which is ours:
+  a city turns hostile at -50, so size alone never does it.
+- **Each other.** Rival cities think 3 steps less of each other than of a town, as in Spore.
 
-The reach, the friendly line, the 6 dawns and the 2 steps are ours.
+The reach, the friendly line, the 6 dawns and the stock it takes are ours.
 
 ## What it does
 

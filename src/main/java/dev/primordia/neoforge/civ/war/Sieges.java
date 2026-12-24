@@ -628,11 +628,11 @@ public final class Sieges {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
             dev.primordia.neoforge.civ.Diplomacy.tellAllies(server, h.id(), Notify.Tone.DANGER, "civ.player_sieges.ally_besieged", h.name(), t.name());
         });
-        // Declaring: the city to -40 at most, every other rival -10 (4.1).
+        // Declaring: the city to -40 at most, those it trades with -20, as in Spore (4.1).
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
         for (UUID other2 : RivalCityData.get(server).atlas(t.id()))
-            if (!other2.equals(c.id())) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_OTHERS, "besieged a neighbour");
+            if (dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), other2)) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
         RivalCities.attacked(server, c.id(), t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
         tell(server, t, Notify.text("civ.sieges.has_declared_siege_on", t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))

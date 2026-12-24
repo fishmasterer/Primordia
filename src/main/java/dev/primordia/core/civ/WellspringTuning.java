@@ -6,8 +6,8 @@ import java.util.Map;
 
 /**
  * How wellsprings are worked and changed hands, from the {@code wellsprings} section of {@code data/primordia/civ_tuning.json}.
- * Spore's own: the least and most a harvester carries (100 and 1,000 of its money, at 50 to one of our goods) and the share
- * lost on the way. The rest are ours. Sums are before the money scale.
+ * Spore's own: the least and most a harvester carries (100 and 1,000 of its money, at 50 to one of our goods) the share
+ * lost on the way, and what one costs to buy. The rest are ours. Sums are before the money scale.
  *
  * @param store        goods a wellspring holds when full
  * @param refill       goods it gains each dawn
@@ -17,8 +17,9 @@ import java.util.Map;
  * @param loss         the share of a load lost on the way
  * @param loadSeconds  seconds to load one
  * @param cityDraws    goods a city that holds one takes from it each day, before the loss
- * @param buy          what the city that holds one wants for it
- * @param bribe        what its guards want to walk away
+ * @param buy          what the city that holds a full one wants for it, before what is added for the buyer's cities
+ * @param buyACity     and this much more for each city the buyer holds, its own counted; an empty one costs half
+ * @param bribe        the share of that its guards want to walk away
  * @param merchant     what a Merchant city wants, as a share of that
  * @param inPerson     the same for whoever comes with no trader vehicle
  * @param dealSeconds  seconds a trader vehicle takes to hand over all of it
@@ -28,9 +29,9 @@ import java.util.Map;
  * @param people       the people at a wellspring who can be preached to
  */
 public record WellspringTuning(int store, int refill, int loadLeast, int loadMost, int cartLoad, double loss, int loadSeconds, int cityDraws,
-                               double buy, double bribe, double merchant, double inPerson, int dealSeconds, int buyFrom, int bribeSteps,
+                               double buy, double buyACity, double bribe, double merchant, double inPerson, int dealSeconds, int buyFrom, int bribeSteps,
                                int swayRelation, int people) {
-    public static final WellspringTuning USUAL = new WellspringTuning(60, 12, 2, 20, 6, 0.3, 3, 6, 2000, 1000, 1.25, 1.25, 30, 0, -2, -5, 6);
+    public static final WellspringTuning USUAL = new WellspringTuning(60, 12, 2, 20, 6, 0.3, 3, 6, 1400, 600, 0.5, 1.25, 1.25, 30, 0, -2, -6, 6);
     private static volatile WellspringTuning now = USUAL;
 
     public WellspringTuning {
@@ -44,7 +45,7 @@ public record WellspringTuning(int store, int refill, int loadLeast, int loadMos
         WellspringTuning t = new WellspringTuning((int) of(left, "store", u.store, 1, 100000), (int) of(left, "refill", u.refill, 0, 100000),
                 (int) of(left, "load_least", u.loadLeast, 1, 100000), (int) of(left, "load_most", u.loadMost, 1, 100000),
                 (int) of(left, "cart_load", u.cartLoad, 0, 100000), of(left, "loss", u.loss, 0, 1), (int) of(left, "load_seconds", u.loadSeconds, 1, 600),
-                (int) of(left, "city_draws", u.cityDraws, 0, 100000), of(left, "buy", u.buy, 0, 1e6), of(left, "bribe", u.bribe, 0, 1e6),
+                (int) of(left, "city_draws", u.cityDraws, 0, 100000), of(left, "buy", u.buy, 0, 1e6), of(left, "buy_a_city", u.buyACity, 0, 1e6), of(left, "bribe", u.bribe, 0, 100),
                 of(left, "merchant_price", u.merchant, 0, 100), of(left, "in_person", u.inPerson, 0, 100), (int) of(left, "deal_seconds", u.dealSeconds, 1, 3600),
                 (int) of(left, "buy_from", u.buyFrom, -100, 100), (int) of(left, "bribe_steps", u.bribeSteps, -10, 0),
                 (int) of(left, "sway_relation", u.swayRelation, -100, 0), (int) of(left, "people", u.people, 1, 1000));
