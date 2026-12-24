@@ -1081,7 +1081,7 @@
  "primordia.ui.journal.guide.goods.2": "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
  "primordia.ui.journal.guide.goods.3": "Materials and wealth pay for buildings and for ringing the bell to level up.",
  "primordia.ui.journal.guide.goods.4": "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
- "primordia.ui.journal.guide.goods.5": "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains, and a Works gives jobs and earns the town money for each House beside it.",
+ "primordia.ui.journal.guide.goods.5": "Buildings are used too. Citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains. A Works gives jobs and money.",
  "primordia.ui.journal.guide.wealth.title": "Wealth and Cheer",
  "primordia.ui.journal.guide.wealth.0": "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
  "primordia.ui.journal.guide.wealth.1": "Crates you deliver on a trade route pay wealth, and a city won by trade sends caravans that pay every day. A Claim Post on a river crossing or a coast pays a little each day too.",
