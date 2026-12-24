@@ -87,5 +87,6 @@ public class SpeciesCardItem extends Item {
         lines.add(Notify.text("progress.species_card_item.designed_by_generation", (by == null ? "?" : by), g.generation()).withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("progress.species_card_item.parts", g.parts().size()).withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("progress.species_card_item.right_click_at_nest").withStyle(ChatFormatting.GRAY));
+        lines.add(Notify.text("progress.species_card_item.display_and_copy").withStyle(ChatFormatting.DARK_GRAY));
     }
 }
