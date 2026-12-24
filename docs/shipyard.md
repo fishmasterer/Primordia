@@ -443,6 +443,9 @@ marks differ in their numbers and in a small tally on the back. `whole_part` in 
 | `the_rest.py` | the first gears, the equipment, and the great bows and noses |
 | `plates.py`, `hulls.py` | the words for every hull shape, cockpit and room |
 
+Eight parts are held back, because nothing shows what their counterparts look like (`WITHHELD` in `make.py`): their find,
+`withheld`, is never given, so no list shows them and no pad builds them, while a ship that has one keeps it.
+
 A part half a cell high still takes a whole one. A size or a joining side should not change once a part has been in a release. It
 has changed twice so far, the second time when every part got its true size: ships built before fly on, and at their next refit
 whatever no longer joins has to be put right. Hull shapes add hull and mass and nothing else. One for a flank joins to its left;

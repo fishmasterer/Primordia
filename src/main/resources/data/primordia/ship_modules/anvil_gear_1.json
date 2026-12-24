@@ -7,6 +7,7 @@
   "line": "anvil_gear",
   "gives": {"hull": 5, "carry": 165},
   "cost": {"minecraft:iron_ingot": 4},
+  "unlock": "withheld",
   "join": ["left", "up"],
   "skin": {"hull": "B8BCC2", "trim": "E0A030", "engine": "3C3F46", "glow": "FFB04A"},
   "boxes": [

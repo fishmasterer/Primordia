@@ -19,11 +19,11 @@ public final class Lines {
         return Modules.get(id).map(ModuleVariant::line).orElse("");
     }
 
-    /** Every mark of the line a module belongs to, the first first; itself alone when it has no line. */
+    /** Every mark of the line a module belongs to, the first first, but for other marks held back; itself alone when it has no line. */
     public static List<String> marks(String id) {
         String line = of(id);
         if (line.isEmpty()) return List.of(id);
-        return Modules.ids().stream().filter(o -> of(o).equals(line)).toList();
+        return Modules.ids().stream().filter(o -> of(o).equals(line)).filter(o -> o.equals(Modules.shortId(id)) || !Modules.get(o).orElseThrow().withheld()).toList();
     }
 
     /** The mark {@code by} places along the line from this one, stopping at its ends. */

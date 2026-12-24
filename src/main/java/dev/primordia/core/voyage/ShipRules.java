@@ -60,6 +60,7 @@ public final class ShipRules {
     public static String howFound(String unlock) {
         return switch (unlock) {
             case OUTPOST_FIND -> "Found an outpost on any planet.";
+            case dev.primordia.core.voyage.ship.ModuleVariant.WITHHELD -> "No Shipyard builds it for now. Ships that have one keep it.";
             case "ring2" -> "Learned by landing on two planets of your home star.";
             case "ring3" -> "Learned by landing on both planets of the next star.";
             case "ring4", "ring5" -> DriveLicences.how(unlock).orElseThrow();

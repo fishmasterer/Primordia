@@ -91,6 +91,14 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         return unlock.isEmpty() ? List.of() : List.of(unlock.split("\\+"));
     }
 
+    /** The find of a module held back for now. Nobody is ever given it, so only ships that have the module already keep it. */
+    public static final String WITHHELD = "withheld";
+
+    /** Whether it is held back: no list shows it, and no pad builds it. */
+    public boolean withheld() {
+        return needs().contains(WITHHELD);
+    }
+
     /** The first of {@link #needs} that isn't among these finds, or "" when it is open. */
     public String missing(Set<String> found) {
         return needs().stream().filter(n -> !found.contains(n)).findFirst().orElse("");

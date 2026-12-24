@@ -7,6 +7,7 @@
   "line": "stilt_gear",
   "gives": {"hull": 2, "carry": 150},
   "cost": {"minecraft:iron_ingot": 3},
+  "unlock": "withheld",
   "join": ["left", "up"],
   "skin": {"hull": "8C929A", "trim": "AA2C28", "engine": "33363E", "glow": "78DCFF"},
   "boxes": [

@@ -22,6 +22,7 @@ import parlour_lantern_works
 import stores
 import the_rest
 import landers
+import moves
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'src', 'main', 'resources')
 OUT, LIST = os.path.join(ROOT, 'data/primordia/ship_modules'), os.path.join(ROOT, 'primordia/ship_lines.txt')
@@ -65,6 +66,8 @@ WAYS = {
 
 # What is still drawn here or in hulls.py, in one cell and drawn out over more. Every other part is drawn whole: see whole_part.
 SHAPES = {}
+# Held back: nothing shows what their counterparts look like, and they are not to be guessed. Take one out of here once it is drawn from a picture.
+WITHHELD = {'Stilt gear 1', 'Anvil gear 1', 'Seed reactor', 'Vigil flicker', 'Parlour brace', 'Lantern nose', 'Puffin bridge 3', 'Waterskin cell 5'}
 
 SAYS = {
     'Gourd cell': 'A ripe, round cell. Plain work, and light for what it holds.',
@@ -232,6 +235,7 @@ def parts():
             kind, room = GROUPS[r['group']], {}
             same = [x['name'] for x in marks if x['class'] == r['class']]
             whole = whole_part(r['name'], design, r['class'], same.index(r['name'])) or SHAPES[design](i, len(marks))
+            moves.animate(kind, r['name'], design, whole)
             if design == 'Outrigger mount': kind = 'tool_mount'
             if kind == 'cabin':  # as its plain one, but for its mass
                 room = json.load(open(os.path.join(OUT, hulls.ROOMS[design][0] + '.json')))
@@ -256,6 +260,7 @@ def parts():
             if room: d['room'] = room['room']
             if room.get('unlock'): finds.append(room['unlock'])
             elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])
+            if name in WITHHELD: finds.insert(0, 'withheld')
             if finds: d['unlock'] = '+'.join(finds)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
             d.update(whole.json())

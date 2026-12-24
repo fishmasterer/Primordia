@@ -1,6 +1,7 @@
 """Weapons and ward shields, each drawn to the outline and size of the series it answers to. Real ones are small beside a cell: they
 stand on its floor, and most can hang from a flank instead, where they are drawn against that wall."""
 import copy, math
+import moves
 from drives import slant
 from iron_and_dome import PLAIN
 from metres import Draw
@@ -427,6 +428,7 @@ def gun(skin, line, style, class_, k):
         d.k, d.lift = min(1, 3.2 / (2 * max(abs(v) for v in reach(draw, long_)))) * (scale[0] if scale else 1), 0.62
         draw(d)
         d.s.boxes = d.s.boxes[:n] + [[x for x in b if x != 'gun'] for b in d.s.boxes[n:]]
+        moves.turret(d.s, n)
         return d.s
     d.k = scale[0] if scale else 1.0
     draw(d); d.pad(0.55)

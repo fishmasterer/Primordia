@@ -609,7 +609,9 @@ public final class ShipMesh {
             // What turns goes the same way round on both sides of a ship: a vane swings with the ship, not with its mirror image.
             // Unless it is sided: a door hinged at its edge, or a flap that drops on one wing as it rises on the other.
             float[] w = a.sided() && p.flip() ? new float[]{-a.way()[0], -a.way()[1], -a.way()[2]} : a.way();
-            return new Motion(a.does(), a.on(), a.from(), a.to(), spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, w, !turns), a.on() == ShipAnim.On.FIRE ? p.variant().filter(v -> v.gun() != null).map(v -> v.gun().tool()).orElse(null) : null, a.span(), a.ease());
+            // A turret turned a quarter faces a quarter round, so what looks after the pilot's eye first turns back to the ship's nose.
+            float back = a.on() == ShipAnim.On.AIM && a.does() == ShipAnim.Does.SWING ? 90f * p.turn() : 0;
+            return new Motion(a.does(), a.on(), a.from() - back, a.to() - back, spot(p, a.at()[0], a.at()[1], a.at()[2]), way(p, w, !turns), a.on() == ShipAnim.On.FIRE ? p.variant().filter(v -> v.gun() != null).map(v -> v.gun().tool()).orElse(null) : null, a.span(), a.ease());
         }).toList());
     }
 

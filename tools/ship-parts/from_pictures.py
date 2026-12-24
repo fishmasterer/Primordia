@@ -1,6 +1,7 @@
 """Parts that no model shows, drawn in metres from pictures of the ones they answer to. How long, wide and high each is was
 measured against the builder's own grid of crosses in the picture. Where all there is to see is a small icon, it says so."""
 import math
+from stores import BURN
 from drives import SPOOL, core, slant
 from iron_and_dome import PLAIN
 from kit import SKINS
@@ -73,7 +74,7 @@ def ribbed_ring(i):  # a fat ring in a cage of many thin ribs, on a short foot
     d = Draw(('EFEDE6', '7A7448', '3C4038', '9ADCFF'), join=['front', 'back', 'up', 'down'])
     d.b(-1.3, 0, 2.7, 1.3, 0.35, 5.3, 'engine').b(-2.4, 0, 3.5, 2.4, 0.2, 4.5, 'engine').b(-0.5, 0, 0.1, 0.5, 0.2, 7.9, 'engine'); wheel(d, 0.9, 0.35, 0.75, 'hull')
     for r, y0, y1 in ((2.6, 0.7, 1.05), (3.15, 1.05, 1.5), (3.35, 1.5, 2.3), (3.1, 2.3, 2.75), (2.5, 2.75, 3.05)): wheel(d, r, y0, y1, 'trim')
-    wheel(d, 3.4, 1.8, 1.98, 'glow', {'do': 'glow', 'on': 'throttle', 'from': 0.55, 'to': 1})
+    wheel(d, 3.4, 1.8, 1.98, 'glow', BURN)
     n = 22
     for k in range(n):  # each rib goes up round the outside and in over the top
         t = 2 * math.pi * (k + 0.5) / n; c, s = math.cos(t), math.sin(t)

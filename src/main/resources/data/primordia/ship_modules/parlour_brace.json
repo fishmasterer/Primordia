@@ -6,6 +6,7 @@
   "mass": 7,
   "gives": {"hull": 4},
   "cost": {"minecraft:iron_ingot": 3},
+  "unlock": "withheld",
   "join": ["left", "right", "up", "down"],
   "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
   "boxes": [

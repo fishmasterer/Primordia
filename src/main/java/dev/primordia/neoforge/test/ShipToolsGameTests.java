@@ -351,6 +351,7 @@ public final class ShipToolsGameTests {
         Mob husk = r.spawn(EntityType.HUSK, 1, 2, 1);
         husk.setNoAi(true);
         Voyage.forTestsSetPad(r.level, r.town.id(), helper.absolutePos(new BlockPos(60, 1, 0))); // away from the pad, which would fill the tank again
+        r.ship.setPos(r.ship.getX(), r.ship.getY() + 10, r.ship.getZ()); // its launcher is wider out than the walls round the test
         int full = r.energy();
         r.look(r.p, husk);
         r.p.setXRot(-90); // straight up

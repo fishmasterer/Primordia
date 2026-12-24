@@ -96,6 +96,7 @@ public final class ShipyardTests {
         ranksOpenStronger();
         walking();
         moving();
+        shown();
         records();
         rooms();
         livingRooms();
@@ -939,6 +940,16 @@ public final class ShipyardTests {
             check("a room is modules of one kind", room.contains(c) && room.stream().allMatch(p -> p.variant().orElseThrow().kind() == ModuleKind.COCKPIT));
             check("what is seen from it is the rest", ShipMesh.without(l, room).faces().size() < ShipMesh.model(l).faces().size());
         }
+    }
+
+    /** Every made part that does something shows it: cells their charge, reactors their load, brakes and turrets what they do. */
+    static void shown() {
+        Modules.all().forEach((id, v) -> {
+            ShipAnim.On on = v.gives().turret() > 0 ? ShipAnim.On.AIM : v.kind() == ModuleKind.CELL ? ShipAnim.On.ENERGY
+                    : v.kind() == ModuleKind.REACTOR ? ShipAnim.On.LOAD : id.endsWith("_retro") ? ShipAnim.On.BRAKE : null;
+            if (on != null) check(id + " shows its " + on, java.util.stream.Stream.concat(v.boxes().stream(), v.joints().stream().flatMap(j -> j.boxes().stream()))
+                    .anyMatch(b -> b.anims().stream().anyMatch(a -> a.on() == on)));
+        });
     }
 
     /** What moves on a ship, and that a still one looks as it always did. */
@@ -1964,6 +1975,15 @@ public final class ShipyardTests {
         check("an Outrigger mount is a belt slot", with.apply(new String[]{"outrigger_mount_1"}).belt() == plain.belt() + 1);
         ShipLayout two = DART;
         for (int i = 0; i < 2; i++) two = two.place(Snap.points(two, "seed_reactor", 0, false).get(0));
+        java.util.Set<String> all = new java.util.HashSet<>(Yards.everything());
+        all.remove(dev.primordia.core.voyage.ship.ModuleVariant.WITHHELD);
+        List<String> held = Modules.ids().stream().filter(id -> Modules.get(id).orElseThrow().withheld()).toList();
+        check("eight parts are held back: " + held, held.size() == 8);
+        for (String id : held) check(id + " can't be built, by anyone", !FlightCheck.available(Modules.get(id).orElseThrow(), all));
+        ShipLayout has = DART.place(Snap.points(DART, "seed_reactor", 0, false).get(0));
+        check("a held back part can't be added", FlightCheck.of(has, all).stream().anyMatch(i -> i.code() == Code.LOCKED));
+        check("but a ship that has it keeps it", FlightCheck.of(has, all, has, FlightCheck.Aboard.NOTHING).stream().noneMatch(i -> i.code() == Code.LOCKED));
+        check("the marks beside it leave it out", !Lines.marks("puffin_bridge_1").contains("puffin_bridge_3") && Lines.marks("puffin_bridge_3").contains("puffin_bridge_3"));
         check("one Seed reactor a ship", FlightCheck.of(two, Yards.everything()).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
     }
 

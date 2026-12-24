@@ -574,9 +574,9 @@ public class ShipEditorScreen extends Screen {
         return out;
     }
 
-    /** A maker's module is listed once you may build it or the ship has one, so the list isn't mostly locks. */
+    /** A maker's module is listed once you may build it or the ship has one, so the list isn't mostly locks. One held back is only listed for a ship that has it. */
     private boolean shown(String id, ModuleVariant v) {
-        return v.maker().isEmpty() || FlightCheck.available(v, found) || from.count(id) > 0;
+        return from.count(id) > 0 || !v.withheld() && (v.maker().isEmpty() || FlightCheck.available(v, found));
     }
 
     /** What keeps something in the list from being yours, or "". */

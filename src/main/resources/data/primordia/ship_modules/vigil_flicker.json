@@ -8,7 +8,7 @@
   "gives": {"hull": 5, "belt": 1},
   "gun": {"tool": "beam", "energy": 6, "cooldown": 10, "range": 15, "damage": 6.6},
   "cost": {"minecraft:iron_block": 6, "minecraft:diamond": 3, "minecraft:amethyst_shard": 16, "minecraft:redstone": 16},
-  "unlock": "rank7",
+  "unlock": "withheld+rank7",
   "join": ["down", "left", "up"],
   "open": "front",
   "skin": {"hull": "D8DCE0", "trim": "2E4A7A", "engine": "2E343E", "glow": "FFF0A0"},
