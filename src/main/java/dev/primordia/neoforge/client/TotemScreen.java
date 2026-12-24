@@ -77,7 +77,10 @@ public class TotemScreen extends Screen {
         this.totem = totem;
         this.town = TownTabs.on() && totem.founded();
         T = town ? TownTabs.T : Theme.TRIBE;
-        if (town) tab = TownTabs.takeAsked().equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : 2;
+        if (town) {
+            String asked = TownTabs.takeAsked();
+            tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
+        }
         else if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
     }
 
@@ -99,7 +102,12 @@ public class TotemScreen extends Screen {
     /** Where a tab's content starts: under the Totem's tabs, or under the town's rows (lower on People, which has pages). */
     private int top(Tidepool.Rect f) {
         if (!town) return f.y() + 22 + TAB_H + 6;
-        return f.y() + TownTabs.top(tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : dev.primordia.neoforge.civ.HallDoors.JOBS);
+        return f.y() + TownTabs.top(townPage());
+    }
+
+    /** The town's page this tab is: People's Citizens or Tribe, or Jobs. */
+    private String townPage() {
+        return tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : tab == 0 ? dev.primordia.neoforge.civ.HallDoors.TRIBE : dev.primordia.neoforge.civ.HallDoors.JOBS;
     }
 
     private void send(int action, String text) {
@@ -127,9 +135,8 @@ public class TotemScreen extends Screen {
         }
         if (town) {
             // The town's rows: People (Citizens, Players) and Jobs are this screen's; the rest go through the Hall.
-            String on = tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : dev.primordia.neoforge.civ.HallDoors.JOBS;
-            for (var b : TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, on, k -> {
-                int to = k.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : k.equals(dev.primordia.neoforge.civ.HallDoors.JOBS) ? 2 : -1;
+            for (var b : TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, townPage(), k -> {
+                int to = k.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : k.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : k.equals(dev.primordia.neoforge.civ.HallDoors.JOBS) ? 2 : -1;
                 if (to < 0) return false;
                 tab = to;
                 rebuildWidgets();
@@ -151,7 +158,7 @@ public class TotemScreen extends Screen {
             b.active = tab != i;
             tx += tabName(TABS[i]) + pad + 2;
         }
-        if (tab == 0 && totem.chief()) {
+        if (tab == 0 && totem.chief()) { // in a town, the town is renamed at the Hall and the tribe isn't disbanded
             int bx = f.x() + 12;
             if (totem.card().held()) {
                 var use = addRenderableWidget(TidepoolButton.tide(Component.literal(totem.card().ability()), b -> send(TotemActionPayload.ABILITY, ""))
@@ -159,20 +166,22 @@ public class TotemScreen extends Screen {
                 use.active = totem.card().ready();
                 bx += 104;
             }
-            // Two clicks, as disbanding cannot be undone.
-            int disbandW = confirmDisband ? 110 : 70;
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr(confirmDisband ? "tribe.disband_confirm" : "tribe.disband"), b -> {
-                if (confirmDisband) send(TotemActionPayload.DISBAND, "");
-                else { confirmDisband = true; rebuildWidgets(); }
-            }, bx, f.bottom() - 30, disbandW).theme(T));
-            // The name box fills the room between Disband and Rename, so the two never overlap (tribe playtest, Dec 2026:
-            // with a tribe card held the box sat on top of Disband).
-            int renameX = f.right() - 12 - 60, nameX = Math.max(bx + disbandW + 8, renameX - 4 - 150);
-            name = addRenderableWidget(new EditBox(font, nameX, f.bottom() - 28, Math.max(40, renameX - 4 - nameX), 16, Component.literal(Tidepool.tr("tribe.name"))));
-            name.setMaxLength(TotemActionPayload.MAX_NAME);
-            name.setValue(typed);
-            addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
-                    renameX, f.bottom() - 30, 60).theme(T));
+            if (!town) {
+                // Two clicks, as disbanding cannot be undone.
+                int disbandW = confirmDisband ? 110 : 70;
+                addRenderableWidget(TidepoolButton.of(Tidepool.tr(confirmDisband ? "tribe.disband_confirm" : "tribe.disband"), b -> {
+                    if (confirmDisband) send(TotemActionPayload.DISBAND, "");
+                    else { confirmDisband = true; rebuildWidgets(); }
+                }, bx, f.bottom() - 30, disbandW).theme(T));
+                // The name box fills the room between Disband and Rename, so the two never overlap (tribe playtest, Dec 2026:
+                // with a tribe card held the box sat on top of Disband).
+                int renameX = f.right() - 12 - 60, nameX = Math.max(bx + disbandW + 8, renameX - 4 - 150);
+                name = addRenderableWidget(new EditBox(font, nameX, f.bottom() - 28, Math.max(40, renameX - 4 - nameX), 16, Component.literal(Tidepool.tr("tribe.name"))));
+                name.setMaxLength(TotemActionPayload.MAX_NAME);
+                name.setValue(typed);
+                addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.rename"), b -> send(TotemActionPayload.RENAME, name.getValue()),
+                        renameX, f.bottom() - 30, 60).theme(T));
+            }
         }
         if (tab == 0) {
             // Food comes back out too: a button, as sneaking with something in the off hand never reaches the Totem.
@@ -543,7 +552,7 @@ public class TotemScreen extends Screen {
                     bx - 12, ry + 4, 12, 12).theme(T));
             if (idx > 0) addRenderableWidget(TidepoolButton.of(Component.literal("\u25B2"), b -> send(TotemActionPayload.MOVE_JOB, r.role() + "|-1"),
                     bx - 25, ry + 4, 12, 12).theme(T));
-            if (!r.unlocked() || tabs.boards() > 0) continue; // a town's boards set the counts
+            if (!r.unlocked()) continue; // a town's boards add seats, and the tab still sets them
             if (tabs.auto() && r.locked()) {
                 var lock = addRenderableWidget(TidepoolButton.of(Component.literal("\u26BF"), b -> send(TotemActionPayload.UNLOCK_JOB, r.role()),
                         bx - 40, ry + 4, 13, 12).theme(T));
@@ -693,6 +702,12 @@ public class TotemScreen extends Screen {
         return Component.translatable("primordia.ui.journal.pack.job." + job).getString();
     }
 
+    /** What the town goes without while nobody works a job, or "" if the lang file has no line for it. */
+    private static String missing(String job) {
+        String key = "primordia.ui.jobs.missing." + job;
+        return net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key).getString() : "";
+    }
+
     /** "2 harvesting, 1 waiting: nothing ripe" for a job row. */
     private String liveLine(String job) {
         java.util.Map<String, Integer> tasks = new java.util.LinkedHashMap<>(), reasons = new java.util.LinkedHashMap<>();
@@ -747,7 +762,10 @@ public class TotemScreen extends Screen {
             g.drawString(font, Tidepool.fit(font, name, 80), x + 22, ry + 2, r.unlocked() ? T.cardText() : T.cardMuted(), false);
             if (r.unlocked()) {
                 g.drawString(font, r.count() + "/" + r.target(), x + 104, ry + 2, T.cardText(), false);
-                g.drawString(font, Tidepool.fit(font, liveLine(r.role()), LIST_W - 100), x + 22, ry + 11, T.cardMuted(), false);
+                // Nobody at it: what the town goes without (Town Hall design: "No Crier: no daily cheer").
+                String live = liveLine(r.role());
+                if (live.isEmpty() && r.count() == 0) live = missing(r.role());
+                g.drawString(font, Tidepool.fit(font, live, LIST_W - 26), x + 22, ry + 11, T.cardMuted(), false);
             } else g.drawString(font, Tidepool.fit(font, r.hint(), LIST_W - 26), x + 22, ry + 11, T.cardMuted(), false);
         }
         if (tabs.roles().size() > visibleJobs(f)) // a town's longer list scrolls: show which way there is more

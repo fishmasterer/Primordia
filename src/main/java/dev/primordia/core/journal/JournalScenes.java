@@ -115,7 +115,7 @@ public final class JournalScenes {
                     step("Your first kin hatch.", "4 of them, free, with your body.", item("primordia:totem", Spot.MID), kin(Spot.LEFT), kin(Spot.RIGHT)))),
             new Scene("kin", List.of(
                     step("Feed the Totem.", "Everyone eats each day. Hungry kin leave.", item("primordia:totem", Spot.MID), item("minecraft:bread", Spot.ABOVE_MID), kin(Spot.RIGHT)),
-                    step("Set roles on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
+                    step("Set jobs on the Totem screen.", "Gatherers, builders, hunters, guards.", kin(Spot.LEFT), glyph("icon_role_builder", Spot.ABOVE_LEFT), kin(Spot.RIGHT), glyph("icon_role_hunter", Spot.ABOVE_RIGHT)),
                     step("Give an order.", "Work, Rally or Defend.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT), glyph("order_rally", Spot.ABOVE_MID)))),
             new Scene("jobs", List.of(
                     step("Open the Jobs tab.", "See who does what, and why anyone waits.", item("primordia:totem", Spot.LEFT), kin(Spot.RIGHT), glyph("icon_role_builder", Spot.ABOVE_RIGHT)),

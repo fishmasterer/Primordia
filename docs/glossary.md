@@ -74,14 +74,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Companion | One creature in your pack | pet |
 | Storage | Befriended creatures packed away beyond your pack, up to 60, shared by all your Nests | herd (old word), box, bank |
 | Resident | A creature living around one of your Nests, roaming its radius | |
-| Role | What a resident works at: Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer; the Nest's level opens them (a tribe's are jobs) | profession, task |
+| Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
+| Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
 | Lead | A place a Nest's Scout tells you of at dawn; go there to follow it | quest, mission |
-| Seasoned | A creature with ten fed days in one Nest role: one more work pip there, for good | veteran (a tribe's word), mastery |
-| Work pips | One to three marks for how good a body is at a role | stars, skill level |
-| Auto | Nest residents without a pinned role share out what the Nest lacks | |
+| Seasoned | A creature with ten fed days in one Nest job: one more work pip there, for good | veteran (a tribe's word), mastery |
+| Work pips | One to three marks for how good a body is at a job | stars, skill level |
+| Auto | Nest residents without a pinned job share out what the Nest lacks; a tribe's or town's Auto sets head counts from its needs | |
 | Nest level | 1 to 5, bought at the Nest (Grow Nest) with DNA and vanilla materials; sets how many live there and how far they roam. Each evolution level unlocks one | tier, upgrade |
 | Home Nest | The one Nest you chose with Make Home (your first, until you choose); your other Nests stay a level below it | main base |
 | Camp | Your home Nest with the tribe's Totem standing on it; its residents are the tribe's members, and a new town's Hall goes beside it | village, base |
