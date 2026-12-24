@@ -219,7 +219,8 @@ public final class TownLookGameTests {
         MinecraftServer server = at.server();
         TownSavedData data = TownSavedData.get(server);
         UUID id = at.town.id();
-        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200).receive(Resource.WEALTH, 60));
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200));
+        dev.primordia.neoforge.money.Money.earnFund(server, id, 3000, "debug");
         BlockPos plot = at.hall.offset(10, 0, 14);
         CityPlan.Plot on = CityPlan.plotAt(10, 14, 2).orElseThrow();
         WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
@@ -235,12 +236,13 @@ public final class TownLookGameTests {
 
         var martial = new TownDress.Choice(CityKit.Look.MARTIAL, "cyan");
         int cost = LookTuning.now().changeLook();
-        long before = data.ledger(id).amount(Resource.WEALTH);
+        long before = dev.primordia.neoforge.money.Money.fund(server, id);
         helper.assertTrue(TownLooks.choose(at.leader, martial), "The leader picks another palette");
-        helper.assertTrue(before - data.ledger(id).amount(Resource.WEALTH) == cost, "It costs the town " + cost + " wealth");
+        helper.assertTrue(before - dev.primordia.neoforge.money.Money.fund(server, id) == cost, "It costs the town " + cost + " credits");
         helper.assertTrue(TownBuildings.palette(server, at.town, at.level, at.hall).matches("martial:\\w+:cyan"), "New buildings take it");
         helper.assertFalse(TownLooks.choose(at.leader, martial), "Nothing to change");
-        helper.assertFalse(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "red")), "No wealth left for another");
+        TownGameTests.emptyFund(server, id);
+        helper.assertFalse(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "red")), "No money left for another");
         helper.assertTrue(data.dress(id).redress(), "The citizens have work");
 
         int lying = items(at);
@@ -276,7 +278,8 @@ public final class TownLookGameTests {
         Place at = place(helper, 9800);
         TownSavedData data = TownSavedData.get(at.server());
         UUID id = at.town.id();
-        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200).receive(Resource.WEALTH, 60));
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200));
+        dev.primordia.neoforge.money.Money.earnFund(helper.getLevel().getServer(), id, 3000, "debug");
         BlockPos plot = at.hall.offset(10, 0, 14);
         WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
         finish(at, o.id());
@@ -345,7 +348,7 @@ public final class TownLookGameTests {
         helper.assertTrue(right >= all - 6 && items(at) == lying, "Built as planned: " + right + " of " + all);
 
         // Another palette keeps the level.
-        data.putLedger(id, data.ledger(id).receive(Resource.WEALTH, 60));
+        dev.primordia.neoforge.money.Money.earnFund(helper.getLevel().getServer(), id, 3000, "debug");
         helper.assertTrue(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.MARTIAL, "cyan")), "Another palette");
         finish(at, redress(at).order());
         b = data.buildings(id).get(0);
@@ -435,7 +438,7 @@ public final class TownLookGameTests {
         helper.assertFalse(CityLooks.dress(level, laid), "Nobody holds it: nothing changes");
 
         TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.HEARTH, "cyan"));
-        towns.putLedger(town, towns.ledger(town).receive(Resource.WEALTH, 100));
+        dev.primordia.neoforge.money.Money.earnFund(server, town, 5000, "debug");
         helper.assertTrue(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.DEVOUT, "cyan")), "The town's palette");
         cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true))));
         // A player's block in place of one of its own is left alone.

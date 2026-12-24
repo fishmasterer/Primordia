@@ -6,7 +6,7 @@ in `core/civ/road/ShapeRules`, the town side in `neoforge/civ/road/Shaping`, the
 `primordia_shaping`. Server setting `townShaping`. All numbers are ours. Tests: `CivTests.shaping`, and in `TownGameTests`
 `shapersHallShapesTheTownsOwnGround` and `shapersHallPaysForATunnel`.
 
-- **The Hall** is a town building: 120 materials and 40 wealth, one a town, from Town size.
+- **The Hall** is a town building: 120 materials and 2,000 credits, one a town, from Town size.
 - **The Shaper's Stake** (an iron ingot over two sticks) marks two corners, 16 by 16 at most. Sneak-use picks the work: Level (to the first
   corner's height; ground more than 12 off stays), Smooth, Raise by 1 to 4, Lower by 1 to 4. What will change is drawn
   see-through while the stake is held, and the price is said. Use in the air orders it. Only the leader or a steward can.

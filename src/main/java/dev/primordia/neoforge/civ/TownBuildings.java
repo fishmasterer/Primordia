@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -124,6 +126,22 @@ public final class TownBuildings {
             COMPONENTS.registerComponentType("town_blueprint_packed", b -> b.persistent(com.mojang.serialization.Codec.STRING)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
 
+    /** The town's own plans, by where it keeps them ({@link dev.primordia.core.civ.OwnPlan#slot}), for the ghost and the card. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Map<String, String>>> OWN =
+            COMPONENTS.registerComponentType("town_own_plans", b -> b.persistent(com.mojang.serialization.Codec.unboundedMap(com.mojang.serialization.Codec.STRING, com.mojang.serialization.Codec.STRING))
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.map(java.util.HashMap::new, net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8)));
+
+    /** Brings what a blueprint knows of its holder's town up to date: the plan, and the town's own plans. */
+    static void refresh(ServerPlayer p, ItemStack blueprint) {
+        Optional<Plan> plan = planOf(p);
+        if (plan.isEmpty()) blueprint.remove(PLAN.get());
+        else if (!plan.get().equals(blueprint.get(PLAN.get()))) blueprint.set(PLAN.get(), plan.get());
+        Map<String, String> own = dev.primordia.neoforge.voyage.Outposts.planOf(p).isPresent() ? Map.of()
+                : Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).map(t -> OwnPlans.of(p.server, t.id())).orElse(Map.of());
+        if (own.isEmpty()) blueprint.remove(OWN.get());
+        else if (!own.equals(blueprint.get(OWN.get()))) blueprint.set(OWN.get(), own);
+    }
+
     /** The level of the building it carries packed up; absent for level 1. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PACKED_LEVEL =
             COMPONENTS.registerComponentType("town_blueprint_packed_level", b -> b.persistent(com.mojang.serialization.Codec.INT)
@@ -173,6 +191,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownDressLayer::lay);
         WorldClock.every(100, TownRefits::tick);
         TownLooks.register();
+        OwnPlans.register();
     }
 
     /** A plot as one number, for the item's taken list. */
@@ -242,14 +261,22 @@ public final class TownBuildings {
 
     public static Site site(BlockPos hall, CityPlan.Plot plot, TownBuilding kind, String wood, int rings,
                             java.util.function.Predicate<CityPlan.Plot> taken, int y) {
-        return site(hall, plot, kind, wood, rings, taken, y, 0);
+        return site(hall, plot, kind, wood, rings, taken, y, 0, Map.of());
     }
 
-    /** As above, turned {@code extra} more quarter turns by the leader, still on the same plot or ward. */
+    /** As above, turned {@code extra} more quarter turns by the leader, still on the same plot or ward, and to the town's {@code own} plan if it has one. */
     public static Site site(BlockPos hall, CityPlan.Plot plot, TownBuilding kind, String wood, int rings,
-                            java.util.function.Predicate<CityPlan.Plot> taken, int y, int extra) {
+                            java.util.function.Predicate<CityPlan.Plot> taken, int y, int extra, Map<String, String> own) {
         boolean ward = dev.primordia.core.civ.TownForms.wardSized(kind) && plot.ward().isPresent()
                 && plot.ward().get().stream().allMatch(p -> p.ex() < rings && p.ez() < rings && !taken.test(p));
+        String copied = own.get(dev.primordia.core.civ.OwnPlan.slot(kind, ward));
+        if (copied != null && Blueprints.get(copied).isPresent()) {
+            CityPlan.Plot at = ward ? plot.ward().get().get(0) : plot;
+            int size = ward ? dev.primordia.core.civ.CityGrid.WARD : CityPlan.PLOT, turns = Math.floorMod(facing(plot, ward) + extra, 4);
+            int[] low = ward ? at.wardMin() : new int[]{at.minX(), at.minZ()}, mid = dev.primordia.core.civ.OwnPlan.middle(size, turns);
+            int x0 = hall.getX() + low[0], z0 = hall.getZ() + low[1];
+            return new Site(at, ward, copied, new BlockPos(x0 + mid[0], y, z0 + mid[1]), turns, x0, z0, size);
+        }
         if (ward) {
             CityPlan.Plot anchor = plot.ward().get().get(0);
             String id = dev.primordia.core.civ.TownForms.form(kind, wood, true, anchor).id();
@@ -313,6 +340,18 @@ public final class TownBuildings {
         return Work.turnsToFace(face(plot.front()));
     }
 
+    /** How a building on a plot, or filling its whole ward, faces the street, in quarter turns. */
+    static int facing(CityPlan.Plot plot, boolean ward) {
+        if (!ward) return turns(plot);
+        CityPlan.Plot anchor = plot.ward().orElseThrow().get(0);
+        return Work.turnsToFace(face(anchor.wardFront().orElse(anchor.front())));
+    }
+
+    /** " and " with an amount of money, for a message that has named the materials; nothing for no money. */
+    static net.minecraft.network.chat.MutableComponent andMoney(int n) {
+        return n > 0 ? Component.literal(" and ").append(Money.text(n)) : Component.empty();
+    }
+
     /** One chat line for a refusal. */
     static String describe(TownBuilding.Refusal r, TownBuilding kind) {
         return switch (r) {
@@ -322,8 +361,7 @@ public final class TownBuildings {
             case TAKEN -> "That plot already has a building.";
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
             case SMALL -> "A " + kind.displayName + " needs a town of Town size or larger.";
-            case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.wealth > 0 ? " and " + kind.wealth + " wealth" : "")
-                    + " in the stockpile.";
+            case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.money() > 0 ? " from the stockpile and " + Money.text(kind.money()).getString() + "." : " from the stockpile.");
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
         };
     }
@@ -365,11 +403,11 @@ public final class TownBuildings {
         var ledger = data.ledger(town.id());
         var built = data.buildings(town.id());
         Optional<Site> site = aimed.map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
-                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), extra));
+                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), extra, OwnPlans.of(p.server, town.id())));
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
-                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : ledger.amount(Resource.WEALTH));
+                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : Money.reach(p, town.id()));
         Optional<Blueprint> bp = site.flatMap(st -> Blueprints.get(st.blueprint()));
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos origin = site.map(Site::origin).orElse(ground);
@@ -390,7 +428,7 @@ public final class TownBuildings {
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
-        if (!packed) data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
+        if (!packed) TownStores.spend(p, town.id(), kind.materials, kind.money(), MoneyRules.BUILDING);
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed).atLevel(stands));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, packed ? "civ.town_buildings.moved_builders_raise" : "civ.town_buildings.planned_builders_raise_from", kind.displayName);
@@ -478,7 +516,7 @@ public final class TownBuildings {
 
     /**
      * Cancels a building still being built (playtest 19 Dec: "cannot cancel plan to build"): what the builders put
-     * up comes down, its plot is freed, and the stockpile gets its materials and wealth back. A packed-up building
+     * up comes down, its plot is freed, and the town gets its materials and money back. A packed-up building
      * being raised again goes back onto the blueprint instead. Returns whether it was cancelled.
      */
     public static boolean cancel(ServerPlayer p, ServerLevel level, BlockPos ground, ItemStack blueprint) {
@@ -503,9 +541,8 @@ public final class TownBuildings {
             carry(blueprint, b);
             Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
         } else {
-            data.putLedger(town.id(), data.ledger(town.id()).receive(Resource.MATERIALS, b.kind().materials).receive(Resource.WEALTH, b.kind().wealth));
-            Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.cancelled", b.kind().displayName, b.kind().materials,
-                    b.kind().wealth > 0 ? " and " + b.kind().wealth + " wealth" : "");
+            TownStores.refund(p.server, town.id(), b.kind().materials, b.kind().money());
+            Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.cancelled", b.kind().displayName, b.kind().materials, andMoney(b.kind().money()));
         }
         o.ifPresent(w -> level.playSound(null, new BlockPos(w.x(), w.y(), w.z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.7f));
         return true;
@@ -530,8 +567,8 @@ public final class TownBuildings {
         var built = TownSavedData.get(p.server).buildings(town.id());
         var ledger = TownSavedData.get(p.server).ledger(town.id());
         Optional<Site> site = plotAt(hall, ground, CitySize.CITY.rings).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
-                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0));
-        return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), ledger.amount(Resource.WEALTH))
+                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0, OwnPlans.of(p.server, town.id())));
+        return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), Money.reach(p, town.id()))
                 .map(r -> Component.literal(describe(r, kind)));
     }
 
@@ -559,10 +596,11 @@ public final class TownBuildings {
                         if (leader != null) Notify.event(leader, "town", "civ.town_buildings.repaired", t.name(), b.kind().displayName);
                         continue;
                     }
-                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
-                    // Cheer for the members who are there to see it (cheer-design.md).
                     ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                             net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));
+                    if (level != null) TownClearing.round(level, t, b, o.get().y(), data.buildings(t.id()));
+                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
+                    // Cheer for the members who are there to see it (cheer-design.md).
                     int mood = dev.primordia.core.civ.TownEffects.cheer(data.buildings(t.id()), Towns.size(server, t).rings);
                     if (level != null) Cheer.dropForMembers(level, t, new BlockPos(o.get().x(), o.get().y(), o.get().z()),
                             dev.primordia.core.civ.CheerRules.building(mood), dev.primordia.core.civ.CheerRules.REACH);

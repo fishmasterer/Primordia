@@ -118,10 +118,8 @@ public final class FreeCities {
                 tellChange(server, c.get(), was, now);
             }
             now.flatMap(towns::get).ifPresent(t -> {
-                var ledger = towns.ledger(t.id());
                 for (Map.Entry<Resource, Long> e : FreeCityRules.tribute(c.get().level(), 0).entrySet())
-                    ledger = ledger.receive(e.getKey(), e.getValue());
-                towns.putLedger(t.id(), ledger);
+                    dev.primordia.neoforge.civ.TownStores.add(server, t.id(), e.getKey(), e.getValue(), dev.primordia.core.money.MoneyRules.HELD_CITIES);
             });
         }
     }

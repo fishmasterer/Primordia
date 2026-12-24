@@ -1,0 +1,18 @@
+{
+    DataVersion: 1,
+    Cores: {
+        233de337-a85c-4cf5-ad24-33c4e711eeab: {
+            Dim: "minecraft:overworld",
+            Pos: -2115855889368793151L
+        },
+        4835c327-11ba-4aea-88d0-6397814dba35: {
+            Dim: "minecraft:overworld",
+            Pos: -2115753634780930111L
+        },
+        a734eb42-2b2a-4ecc-95d0-c06937eafc25: {
+            Dim: "minecraft:overworld",
+            Pos: -2115753634780930113L
+        }
+    },
+    Pending: {}
+}

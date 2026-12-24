@@ -136,27 +136,27 @@ public final class JournalGuide {
                     "Start at home. Place a Town Chest and fill it with logs and stone: they become materials. Then carry 16 logs to the Town Hall and ring its bell for level 1.",
                     "Next, take a House Blueprint at the Town Hall and use it on a plot between the streets. Your builders raise it from the town's stores, and a finished building makes your citizens drop Cheer.",
                     "When the town can feed itself, use your Atlas and walk to the nearest rival city to meet it. The Winning a city page has the steps from there.")),
-            new Page("goods", "Materials and wealth", List.of(
-                    "A town runs on three goods: food, materials and wealth. Put items in a Town Chest on your town's land and they turn into goods.",
-                    "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Wealth comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
-                    "Each day the chest takes 2 materials and 1 wealth per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
-                    "Materials and wealth pay for buildings and for ringing the bell to level up.",
+            new Page("goods", "Materials and money", List.of(
+                    "A town runs on food, materials and money. Put items in a Town Chest on your town's land and they turn into these.",
+                    "Materials come from building stuff: logs (4 each), planks, stone, sandstone, bricks and clay (1 each), copper ingots (2) and iron ingots (8). Money comes from emeralds, gold ingots and diamonds. Food goes to the town's food store.",
+                    "Each day the chest takes 2 materials and 50 [money] per citizen (at least 32 materials). Anything past that waits for tomorrow, so steady deliveries beat one big pile.",
+                    "Materials and money pay for buildings and for ringing the bell to level up.",
                     "To move a building, sneak and use the Town Blueprint on it, twice, then place it on another plot for nothing, or sneak and use it on the Hall to sell it. A building that loses a quarter of its blocks stops counting until builders repair it.",
                     "Buildings are used too: citizens sleep in the Houses' beds and mend overnight, the dawn meal is eaten at the Granary, a Watchtower shoots at raiders and monsters further than a Watch Post, a Playhouse entertains, and a Works makes money.")),
-            new Page("wealth", "Wealth and Cheer", List.of(
-                    "Wealth has four sources. A Town Chest turns 4 emeralds or 2 gold ingots into 1 wealth and a diamond into 2, up to 1 wealth per citizen a day.",
-                    "Crates you deliver on a trade route pay wealth, and a city won by trade sends caravans that pay every day. A Claim Post on a river crossing or a coast pays a little each day too.",
-                    "Citizens don't earn wealth themselves. They raise the chest's daily cap, and the wealth comes from your own trading and treasure.",
+            new Page("wealth", "Money and Cheer", List.of(
+                    "Your town has one money, [money], kept in its fund. It starts with 1,000. A Works earns 400 a day for each House beside it and for the Hall, as long as citizens staff it, and each city you hold pays up to 2,000.",
+                    "Crates you deliver on a trade route pay too, and a city won by trade sends caravans every day. A Claim Post on a river crossing or a coast pays a little. A Town Chest takes an emerald for 50, gold for 25 and a diamond for 100.",
+                    "A chest takes 50 [money] per citizen a day. A happy town earns more and an angry one less. Vehicles and Claim Posts cost 50 a day each.",
                     "Cheer is your citizens' thanks. It drops as glowing hearts when you are there: a building finishes, a raid is beaten off, a crate is handed over, a festival earns stars, or a Crier plays near you.",
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover a good or the Cheer line to see where it comes from.",
                     "The Hall's Towns button lists every city and town you have met. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
                     "The Hall's Planner shows every plot: pick a building, see what it would earn there, click. Or take a Town Blueprint and right-click the plot itself. It plans the cities you hold too, ward by ward, or lets their governor do it.",
-                    "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
+                    "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks the town's look and colour on the Hall's Look page. In a city, use a House Blueprint on a House twice to raise it a storey.")),
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. To use your own design, build it on a plot and copy it with the Town Blueprint.")),
             new Page("scenes", "Scenes in a town", List.of(
                     "Walk through a town and look at its people. Those with nothing to do act out small scenes, and what they act tells you how the place is doing: a ring game, an argument, a queue at an empty stall.",
                     "Scenes go by the mood, the hour, what the city is known for and what has just happened there: a festival, a raid, a new banner. Some are meant for you. A city that likes you greets you, and one that doesn't turns its back.",
@@ -268,7 +268,7 @@ public final class JournalGuide {
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
                     "Any body can drive a light vehicle. A heavy one needs a large body or an engine. With 4 cities, its own counted, your town can build balloons and planes. Jump climbs and sprint sinks. Planes take off from a road or water.",
-                    "Each vehicle costs your town 1 wealth a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Designs you save go in your town's blueprint book.",
+                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Designs you save go in your town's blueprint book.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city and stay aboard, or whistle a guard crew to work it. Its citizens come over while it plays and drift back after. Several are stronger together.")),
             new Page("charters", "Charter cities", List.of(
@@ -302,7 +302,7 @@ public final class JournalGuide {
                     "Once the last stand begins, dawn doesn't end the siege for 5 minutes, as long as one of your party stays in the city.")),
             new Page("spire", "The Unity Spire", List.of(
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
-                    "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
+                    "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
                     "Or end it by alliance: have 4 cities, your own counted, and a pact with every city you haven't won. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),

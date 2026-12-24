@@ -36,6 +36,47 @@ import java.util.Map;
 public final class CivTests {
     private static int passed, failed;
 
+    /** A hand-built building copied as a town's plan comes out the same wherever it is put. */
+    private static void ownPlans() {
+        for (int size : new int[]{CityPlan.PLOT, CityGrid.WARD}) {
+            // An L of planks two high with a stair facing the front, a door left open and a roof over the L's corner.
+            java.util.Map<String, String> want = new java.util.HashMap<>();
+            for (int i = 0; i < size; i++) for (int y = 0; y < 2; y++) {
+                want.put(i + "," + y + ",0", "minecraft:oak_planks");
+                want.put("0," + y + "," + i, "minecraft:oak_planks");
+            }
+            want.put("2,0,0", "minecraft:oak_door[facing=north,half=lower,hinge=left,open=true,powered=false]");
+            want.put("2,1,0", "minecraft:oak_door[facing=north,half=upper,hinge=left,open=true,powered=false]");
+            want.put("1,0,1", "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]");
+            want.put("1,3,1", "minecraft:oak_slab[type=bottom,waterlogged=false]");
+            var plan = dev.primordia.core.civ.OwnPlan.copy("Test", size, 0, 24, (x, y, z) -> want.getOrDefault(x + "," + y + "," + z, "minecraft:air")).orElseThrow();
+            var bp = plan.blueprint();
+            check("a copied " + size + " plan: rooms are cleared, the garden isn't, and the door is shut", bp.sizeY() == 4
+                    && bp.cells().stream().filter(dev.primordia.core.work.Blueprint.Placement::isAir).count() == 2
+                    && bp.cells().stream().anyMatch(c -> c.block().equals("minecraft:oak_door[facing=north,half=lower,hinge=left]"))
+                    && bp.cells().stream().anyMatch(c -> c.block().equals("minecraft:oak_stairs[facing=east,half=bottom]")));
+            boolean same = true;
+            for (int t = 0; t < 4; t++) {
+                // Put it up turned, copy that from a plot facing the same way: the very same plan.
+                java.util.Map<String, String> world = new java.util.HashMap<>();
+                int[] mid = dev.primordia.core.civ.OwnPlan.middle(size, t);
+                for (var c : bp.buildOrder(t)) {
+                    int x = c.x() + mid[0], z = c.z() + mid[1];
+                    same &= x >= 0 && z >= 0 && x < size && z < size;
+                    world.put(x + "," + c.y() + "," + z, c.block());
+                }
+                var again = dev.primordia.core.civ.OwnPlan.copy("Test", size, t, 20, (x, y, z) -> world.getOrDefault(x + "," + y + "," + z, "minecraft:air")).orElseThrow();
+                same &= again.blueprint().cost().equals(bp.cost()) && new java.util.HashSet<>(again.blueprint().cells()).containsAll(bp.cells().stream().filter(c -> !c.isAir()).toList());
+            }
+            check("it stays on its " + size + " block plot turned any way, and copies back the same", same);
+            check("the same blocks give the same id, levels work on it", plan.id().equals(new dev.primordia.core.civ.OwnPlan("Test", size, plan.palette(), plan.layers()).id())
+                    && BuildingLevels.levelOf(BuildingLevels.id(plan.id(), 2)) == 2 && BuildingLevels.baseOf(BuildingLevels.id(plan.id(), 2)).equals(plan.id()));
+        }
+        check("an empty plot has nothing to copy", dev.primordia.core.civ.OwnPlan.copy("", 7, 0, 3, (x, y, z) -> "minecraft:air").isEmpty());
+        check("the Spire keeps its shape", !dev.primordia.core.civ.OwnPlan.may(TownBuilding.SPIRE) && dev.primordia.core.civ.OwnPlan.may(TownBuilding.HOUSE));
+        check("a standing sign turns with its building", dev.primordia.core.work.Blueprint.turnStates("minecraft:oak_sign[rotation=14]", 1).equals("minecraft:oak_sign[rotation=2]"));
+    }
+
     /** Rival vehicles on the road between two cities. */
     private static void roadParties() {
         var way = dev.primordia.core.civ.rival.RoadParties.Way.of(0, 0, 30, 270, 360, 70);
@@ -57,6 +98,9 @@ public final class CivTests {
             var d = dev.primordia.core.civ.rival.RoadParties.design(kind);
             for (var g : new dev.primordia.core.civ.vehicle.VehicleRules.Ground[]{dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROAD, dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROUGH})
                 check(kind + " keeps up on " + g, dev.primordia.core.civ.vehicle.VehicleRules.speedOn(d, g) > dev.primordia.core.civ.rival.RoadParties.SPEED);
+            var painted = dev.primordia.core.civ.rival.RoadParties.design(kind, 0x123456);
+            check(kind + " flies its city's colour, and is no faster or stronger for it", painted.looks().paint() == 0x123456 && !painted.looks().trims().isEmpty()
+                    && dev.primordia.core.civ.vehicle.VehicleRules.stats(painted).equals(dev.primordia.core.civ.vehicle.VehicleRules.stats(d)));
             check(kind + " can be driven by anyone, two aboard", dev.primordia.core.civ.vehicle.VehicleRules.canDrive(d, 0.5) && dev.primordia.core.civ.vehicle.VehicleRules.stats(d).seats() >= 2);
         }
     }
@@ -64,6 +108,7 @@ public final class CivTests {
     public static void main(String[] args) {
         AnthemTests.run();
         CityMissionTests.run();
+        ownPlans();
         roadParties();
         SceneTests.run();
         townChestGoods();
@@ -131,19 +176,20 @@ public final class CivTests {
         for (int i = 0; i < 100; i++) seen.add(dev.primordia.core.tribe.TribeThanks.kind(3, i / 100.0));
         check("tribe thanks: every kind of offer is sent", seen.size() == 4);
         check("tribe thanks: more saves, a bigger gift, up to four", dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.MATERIALS, 1) == 24
-                && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.WEALTH, 4) == 10
-                && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.WEALTH, 9) == 10);
+                && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.MONEY, 4) == 500
+                && dev.primordia.core.tribe.TribeThanks.amount(dev.primordia.core.tribe.TribeThanks.Kind.MONEY, 9) == 500);
         var o = dev.primordia.core.tribe.TribeThanks.offer(java.util.UUID.randomUUID(), "Reedfolk", 1, 10, 0.0);
         check("tribe thanks: an offer waits five days", !o.expired(14) && o.expired(15) && o.daysLeft(12) == 3 && o.title().contains("Reedfolk"));
     }
 
     static void cityWays() {
         var pay = dev.primordia.core.civ.rival.RivalCityRules.tribute(HeldKind.JOINED, 2, 10, 0);
-        long m = pay.get(Resource.MATERIALS), w = pay.get(Resource.WEALTH);
+        long m = pay.get(Resource.MATERIALS);
         var merchant = dev.primordia.core.civ.rival.CityWays.tribute(pay, RivalTrait.MERCHANT);
         var builder = dev.primordia.core.civ.rival.CityWays.tribute(pay, RivalTrait.BUILDER);
-        check("city ways: a Merchant city sends half again the wealth", merchant.get(Resource.WEALTH) == w + w / 2 && merchant.get(Resource.MATERIALS) == m);
-        check("city ways: a Builder city sends half again the materials", builder.get(Resource.MATERIALS) == m + m / 2 && builder.get(Resource.WEALTH) == w);
+        check("city ways: a Merchant city sends a quarter more money, and the usual materials", merchant.equals(pay)
+                && dev.primordia.core.civ.TownIncome.ways(true, false) == 1.25 && dev.primordia.core.civ.TownIncome.ways(false, false) == 1);
+        check("city ways: a Builder city sends half again the materials", builder.get(Resource.MATERIALS) == m + m / 2);
         check("city ways: a Hermit city sends only its tribute", dev.primordia.core.civ.rival.CityWays.tribute(pay, RivalTrait.HERMIT).equals(pay));
         check("city ways: Devout peace, Martial walls", dev.primordia.core.civ.rival.CityWays.peace(RivalTrait.DEVOUT) == 2
                 && dev.primordia.core.civ.rival.CityWays.peace(RivalTrait.MARTIAL) == 0 && dev.primordia.core.civ.rival.CityWays.defends(RivalTrait.MARTIAL)
@@ -152,28 +198,28 @@ public final class CivTests {
                 dev.primordia.core.civ.rival.CityWays.refusal((java.util.Optional<HeldKind>) a[0], (boolean) a[1], (boolean) a[2], RivalTrait.BUILDER,
                         (RivalTrait) a[3], (boolean) a[4], (boolean) a[5], (long) a[6], (int) a[7], (long) a[8], 2);
         var joined = java.util.Optional.of(HeldKind.JOINED);
-        check("city ways: a held, governed, rested city changes for 16 wealth at level 2",
-                ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).isEmpty());
+        check("city ways: a held, governed, rested city changes for 800 credits at level 2",
+                ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 800L}).isEmpty());
         check("city ways: not a city you don't hold, nor one whose seat is another town's", ask.apply(new Object[]{java.util.Optional.<HeldKind>empty(), true, true,
-                RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.NOT_HELD
-                && ask.apply(new Object[]{joined, false, true, RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SEAT);
-        check("city ways: only the leader, never to Hermit, never to the same", ask.apply(new Object[]{joined, true, false, RivalTrait.MERCHANT, true, false, 99L, 60, 16L}).get()
+                RivalTrait.MERCHANT, true, false, 99L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.NOT_HELD
+                && ask.apply(new Object[]{joined, false, true, RivalTrait.MERCHANT, true, false, 99L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SEAT);
+        check("city ways: only the leader, never to Hermit, never to the same", ask.apply(new Object[]{joined, true, false, RivalTrait.MERCHANT, true, false, 99L, 60, 800L}).get()
                 == dev.primordia.core.civ.rival.CityWays.Refusal.ROLE
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.HERMIT, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.HERMIT
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.BUILDER, true, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SAME);
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.HERMIT, true, false, 99L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.HERMIT
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.BUILDER, true, false, 99L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SAME);
         check("city ways: not in unrest, under siege, or within 6 days of the last change",
-                ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, false, false, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.UNREST
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, 99L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 5L, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.REST
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 6L, 60, 16L}).isEmpty());
-        check("city ways: an Occupied city is never pushed into rebellion, and the wealth must be there",
-                ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 39, 16L}).get()
+                ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, false, false, 99L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.UNREST
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, 99L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 5L, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.REST
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 6L, 60, 800L}).isEmpty());
+        check("city ways: an Occupied city is never pushed into rebellion, and the money must be there",
+                ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 39, 800L}).get()
                         == dev.primordia.core.civ.rival.CityWays.Refusal.RESTLESS
-                && ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 40, 16L}).isEmpty()
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 15L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.WEALTH);
+                && ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 40, 800L}).isEmpty()
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 799L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.MONEY);
         check("city ways: the first choice is free, even in unrest, but not under siege",
                 ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, false, false, dev.primordia.core.civ.rival.CityWays.NEVER, 10, 0L}).isEmpty()
-                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, dev.primordia.core.civ.rival.CityWays.NEVER, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE);
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, dev.primordia.core.civ.rival.CityWays.NEVER, 60, 800L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE);
         var city = new RivalCity(java.util.UUID.randomUUID(), "Test", java.util.UUID.randomUUID(), 0, RivalTrait.DEVOUT, "minecraft:overworld", 0, 64, 0,
                 1, 2, 8, java.util.List.of(), null, 0, 0, 0, 0, java.util.List.of(), "", 0, 0, false);
         var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);
@@ -290,7 +336,7 @@ public final class CivTests {
         check("wellspring numbers: read by name, the rest usual, and an unknown one is said", read.store() == 10 && read.refill() == 12 && read.loadLeast() == 20 && problems.size() == 1);
         var post = new dev.primordia.core.civ.ClaimNodes.Post(java.util.UUID.randomUUID(), "o", 0, 0, 0, dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, 0, false);
         var day = dev.primordia.core.civ.ClaimNodes.day(java.util.List.of(post), 0, 0, 0, p -> true, p -> true);
-        check("wellspring posts: they cost their upkeep and give nothing by themselves", day.upkeep() == 1 && day.yields().isEmpty());
+        check("wellspring posts: they cost their upkeep and give nothing by themselves", day.upkeep() == 50 && day.yields().isEmpty());
     }
 
     static void wellsprings() {
@@ -334,7 +380,7 @@ public final class CivTests {
                 && dev.primordia.core.civ.Wellsprings.bonus(1) == 7 && dev.primordia.core.civ.Wellsprings.bonus(9) == 0);
         check("wellsprings: a post within 12 blocks is on it", dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 108, 8).isPresent()
                 && dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 113, 0).isEmpty());
-        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post") && dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("60 wealth")
+        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post") && dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("60 treasure")
                 && dev.primordia.core.civ.Wellsprings.describe(eyed, "Elvale", false, 11).contains("2 days")
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", false, 0).contains("guards")
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("each day")
@@ -441,8 +487,7 @@ public final class CivTests {
         check("free cities: a holder that falls below 25 lets go", FreeCityRules.holder(Map.of(a, 20), java.util.Optional.of(a)).isEmpty());
         var joined = RivalCityRules.tribute(HeldKind.JOINED, 2, 0, 0);
         var free = FreeCityRules.tribute(2, 0);
-        check("free cities: double a joined city's tribute", free.get(Resource.WEALTH) == 2 * joined.get(Resource.WEALTH)
-                && free.get(Resource.MATERIALS) == 2 * joined.get(Resource.MATERIALS) && free.get(Resource.WEALTH) > 0);
+        check("free cities: double a joined city's materials, and treasure", free.get(Resource.MATERIALS) == 2 * joined.get(Resource.MATERIALS) && free.get(Resource.WEALTH) > 0);
     }
 
     static void townDiplomacy() {
@@ -507,18 +552,18 @@ public final class CivTests {
         check("materials cap never under 32, so the first house fits on day one",
                 TownGoods.dailyCap(Resource.MATERIALS, 6) == 32 && TownGoods.dailyCap(Resource.MATERIALS, 14) == 32
                         && TownGoods.dailyCap(Resource.MATERIALS, 6) >= dev.primordia.core.civ.TownSteps.FIRST_HOUSE_MATERIALS);
-        check("wealth cap is 1 per citizen", TownGoods.dailyCap(Resource.WEALTH, 14) == 14);
+        check("the money cap is 50 per citizen", TownGoods.dailyCap(Resource.WEALTH, 14) == 700);
         check("the chest makes no food or fuel of its own", TownGoods.dailyCap(Resource.FOOD, 16) == 0 && TownGoods.dailyCap(Resource.FUEL, 16) == 0);
-        check("co-op adds 25% per extra player", TownGoods.dailyCap(Resource.WEALTH, 16, 2) == 20 && TownGoods.dailyCap(Resource.WEALTH, 16, 3) == 24);
-        check("co-op stops at double", TownGoods.dailyCap(Resource.WEALTH, 16, 5) == 32 && TownGoods.dailyCap(Resource.WEALTH, 16, 8) == 32);
+        check("co-op adds 25% per extra player", TownGoods.dailyCap(Resource.WEALTH, 16, 2) == 1000 && TownGoods.dailyCap(Resource.WEALTH, 16, 3) == 1200);
+        check("co-op stops at double", TownGoods.dailyCap(Resource.WEALTH, 16, 5) == 1600 && TownGoods.dailyCap(Resource.WEALTH, 16, 8) == 1600);
         check("festival food is 120 in tribe food points", TownGoods.FESTIVAL_FOOD == 120);
 
         var log = new TownGoods.Value(Resource.MATERIALS, 4, 1);
-        var emerald = new TownGoods.Value(Resource.WEALTH, 1, TownGoods.EMERALDS_PER_WEALTH);
+        var emerald = new TownGoods.Value(Resource.WEALTH, dev.primordia.core.money.MoneyRules.EMERALD, 1);
         check("a stack of 10 logs with room 100 makes 40", TownGoods.convert(log, 10, 100).equals(new TownGoods.Converted(10, 40)));
         check("the last lot may overfill: room 26 takes 7 logs (28)", TownGoods.convert(log, 10, 26).equals(new TownGoods.Converted(7, 28)));
-        check("4 emeralds make 1 wealth", TownGoods.convert(emerald, 9, 100).equals(new TownGoods.Converted(8, 2)));
-        check("3 emeralds wait", TownGoods.convert(emerald, 3, 100).equals(TownGoods.Converted.NONE));
+        check("an emerald makes 50, as at a Trade Post", TownGoods.convert(emerald, 9, 100).equals(new TownGoods.Converted(2, 100)));
+        check("3 ingots of gold wait for a fourth past the cap", TownGoods.convert(new TownGoods.Value(Resource.WEALTH, 25, 4), 3, 100).equals(TownGoods.Converted.NONE));
         check("no room, nothing used", TownGoods.convert(log, 64, 0).equals(TownGoods.Converted.NONE));
         boolean refused;
         try { new TownGoods.Value(Resource.FOOD, 1, 1); refused = false; } catch (IllegalArgumentException e) { refused = true; }
@@ -535,12 +580,13 @@ public final class CivTests {
         var tomorrow = TownGoods.intake(in.ledger(), log, 64, 14, 1, 4);
         check("a new day opens both bands again", tomorrow.ledger().amount(Resource.MATERIALS) == 2 * (32 + 16));
         var gems = TownGoods.intake(TownGoods.Ledger.EMPTY, emerald, 128, 14, 1, 3);
-        check("emeralds: 14 wealth, then 14 more at 16 emeralds each is too many for a stack, so 4 more",
-                gems.ledger().amount(Resource.WEALTH) == 14 + 4 && gems.itemsUsed() == 56 + 64);
+        check("emeralds: 14 at 50, then 14 more at a quarter, all of it money for the fund and none for the store",
+                gems.money() == 14 * 50 + 14 * 50 && gems.itemsUsed() == 14 + 56 && gems.ledger().amount(Resource.WEALTH) == 0
+                        && TownGoods.intake(gems.ledger(), emerald, 64, 14, 1, 3).money() == 0);
 
         var l = TownGoods.Ledger.EMPTY.takeIn(Resource.MATERIALS, 30, 3);
         check("taking in counts toward today", l.amount(Resource.MATERIALS) == 30 && l.room(Resource.MATERIALS, 16, 3) == 2);
-        check("wealth has its own cap", l.room(Resource.WEALTH, 16, 3) == 16);
+        check("money has its own cap", l.room(Resource.WEALTH, 16, 3) == 800);
         check("a new day resets the intake but keeps the goods", l.room(Resource.MATERIALS, 16, 4) == 32 && l.amount(Resource.MATERIALS) == 30);
         var full = new TownGoods.Ledger(Stockpile.EMPTY.withCap(40).add(Resource.MATERIALS, 38), 5, 0, 0);
         check("the store's cap limits the room too", full.room(Resource.MATERIALS, 100, 5) == 2);
@@ -585,34 +631,34 @@ public final class CivTests {
 
         var next = dev.primordia.core.civ.CivGuide.steps(at.apply(rung, List.of(far, near)));
         check("after level 1: a house, the nearest city, then the next level", next.size() == 3 && next.get(0).text().startsWith("Build a House")
-                && next.get(1).text().equals("Visit a rival city: 330 blocks east (use your Atlas)") && next.get(2).text().startsWith("Level 2 needs wealth"));
+                && next.get(1).text().equals("Visit a rival city: 330 blocks east (use your Atlas)") && next.get(2).text().startsWith("Level 2 needs money"));
         check("goal lines fit two HUD lines", next.stream().allMatch(g -> g.text().length() <= 80) && pinned.text().length() <= 80);
 
         var met = new dev.primordia.core.civ.CivGuide.City("Elvale", RivalTrait.HERMIT, true, false, Bar.TRADE, 0, 100, false, false, false, 420, "north");
-        var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, near));
+        var builtUp = new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, 0, List.of(met, near));
         var win = dev.primordia.core.civ.CivGuide.steps(builtUp);
         check("a met city comes before an unmet one, with one named way in", win.get(0).text().equals("Win Elvale with festivals: first build a Temple from the Town Hall"));
-        check("with wealth in, level 2 waits for cheer", win.get(1).text().startsWith("Level 2 needs cheer") && win.get(1).need() == 10);
+        check("with money in, level 2 waits for cheer", win.get(1).text().startsWith("Level 2 needs cheer") && win.get(1).need() == 10);
         check("a Merchant city is won by trade, a Martial one by force",
                 dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MERCHANT, false).startsWith("by trade") && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.MARTIAL, true).startsWith("by force")
                         && dev.primordia.core.civ.CivGuide.firstMove(RivalTrait.DEVOUT, true).contains("invite"));
 
         var going = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, false, Bar.TRADE, 35, 100, true, false, false, 330, "east");
-        var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, going))).orElseThrow();
+        var prog = dev.primordia.core.civ.CivGuide.city(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, 0, List.of(met, going))).orElseThrow();
         check("the city furthest along is the one to work on, with its fullest bar", prog.text().startsWith("Win Ashford: trade 35 of 100") && prog.have() == 35 && prog.need() == 100);
 
         var held = new dev.primordia.core.civ.CivGuide.City("Ashford", RivalTrait.MERCHANT, true, true, Bar.TRADE, 100, 100, true, false, false, 330, "east");
-        var all = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, false, false, 3, true, lvl2, 9, 0, List.of(held));
+        var all = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, false, false, 3, true, lvl2, 450, 0, List.of(held));
         check("every city won: build the Spire", dev.primordia.core.civ.CivGuide.steps(all).get(0).text().startsWith("Build the Unity Spire")
                 && dev.primordia.core.civ.CivGuide.stageGoal(all).orElseThrow().text().startsWith("Goal: raise the last banner"));
-        var done = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, true, true, 3, true, lvl2, 9, 0, List.of(held));
+        var done = new dev.primordia.core.civ.CivGuide.State(rung, 1, 1, true, true, 3, true, lvl2, 450, 0, List.of(held));
         check("the last banner raised: nothing pinned, no steps", dev.primordia.core.civ.CivGuide.stageGoal(done).isEmpty() && dev.primordia.core.civ.CivGuide.steps(done).isEmpty());
 
         check("no hints before level 1", dev.primordia.core.civ.CivGuide.hints(at.apply(fresh, List.of(far))).isEmpty());
-        check("level 1 with empty coffers: build, and where wealth comes from",
-                dev.primordia.core.civ.CivGuide.hints(at.apply(rung, List.of(far))).equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.WEALTH)));
-        var hints = dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 9, 0, List.of(met, going)));
-        check("a first building explains cheer, a met city the three ways, a gain loyalty", hints.equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD,
+        check("level 1: build, and where money comes from",
+                dev.primordia.core.civ.CivGuide.hints(at.apply(rung, List.of(far))).equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY)));
+        var hints = dev.primordia.core.civ.CivGuide.hints(new dev.primordia.core.civ.CivGuide.State(rung, 0, 2, false, false, 1, false, lvl2, 450, 0, List.of(met, going)));
+        check("a first building explains cheer, a met city the three ways, a gain loyalty", hints.equals(List.of(dev.primordia.core.civ.CivGuide.Hint.BUILD, dev.primordia.core.civ.CivGuide.Hint.MONEY,
                 dev.primordia.core.civ.CivGuide.Hint.CHEER, dev.primordia.core.civ.CivGuide.Hint.WAYS, dev.primordia.core.civ.CivGuide.Hint.LOYALTY)));
         String lang;
         try {
@@ -634,7 +680,7 @@ public final class CivTests {
         check("the bell rings with everything carried and stocked", dev.primordia.core.civ.TownLevel.canRing(0, enough));
         check("short of materials, it doesn't", !dev.primordia.core.civ.TownLevel.canRing(0, poor)
                 && dev.primordia.core.civ.TownLevel.needs(0, poor).stream().filter(n -> !n.met()).count() == 1);
-        check("no wealth line where a level costs none", dev.primordia.core.civ.TownLevel.needs(0, enough).size() == 2);
+        check("no money line where a level costs none", dev.primordia.core.civ.TownLevel.needs(0, enough).size() == 2);
         check("from level 2 the bell also spends cheer", dev.primordia.core.civ.TownLevel.costOf(1).get().cheer() == 0
                 && dev.primordia.core.civ.TownLevel.costOf(2).get().cheer() > 0
                 && !dev.primordia.core.civ.TownLevel.canRing(1, new dev.primordia.core.civ.TownLevel.Have(16, 999, 999, 0))
@@ -713,7 +759,7 @@ public final class CivTests {
         var house = dev.primordia.core.civ.TownBuilding.HOUSE;
         var plot = dev.primordia.core.civ.CityPlan.plotAt(14, 6, 2);
         var none = java.util.List.<dev.primordia.core.civ.TownBuilding.Placed>of();
-        check("a house costs 30 materials, so the first day's cap pays for it", house.materials == 30 && house.wealth == 0
+        check("a house costs 30 materials, so the first day's cap pays for it", house.materials == 30 && house.money() == 0
                 && house.materials <= TownGoods.MIN_MATERIALS);
         check("blueprint ids are primordia:town_<id>", house.blueprint().equals("primordia:town_house")
                 && dev.primordia.core.civ.TownBuilding.byId("temple").orElseThrow() == dev.primordia.core.civ.TownBuilding.TEMPLE);
@@ -728,9 +774,9 @@ public final class CivTests {
         var taken = java.util.List.of(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.GRANARY, plot.orElseThrow(), java.util.UUID.randomUUID(), false));
         check("a plot with a building is taken",
                 dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, taken, 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN);
-        check("short of materials or wealth is refused",
+        check("short of materials or money is refused",
                 dev.primordia.core.civ.TownBuilding.refusal(house, plot, 2, none, 29, 0).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT
-                        && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.MARKET, plot, 2, none, 99, 9).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT);
+                        && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.MARKET, plot, 2, none, 99, 499).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.SHORT);
         check("finishing keeps the plot and order", taken.get(0).finished().done() && taken.get(0).finished().plot().equals(plot.get()));
         // Ward-sized buildings (city-design step 5): a Workshop in a free ward fills all four of its plots.
         var wardPlot = dev.primordia.core.civ.CityPlan.plotAt(30, 30, 4).orElseThrow();
@@ -745,9 +791,9 @@ public final class CivTests {
         var oneHouse = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, ward.get(2), java.util.UUID.randomUUID(), false);
         check("no ward building where a house already stands in the ward",
                 dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.WORKSHOP, java.util.Optional.of(ward.get(0)), true, 4,
-                        java.util.List.of(oneHouse), 99, 99).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN
+                        java.util.List.of(oneHouse), 99, 9999).orElseThrow() == dev.primordia.core.civ.TownBuilding.Refusal.TAKEN
                         && dev.primordia.core.civ.TownBuilding.refusal(dev.primordia.core.civ.TownBuilding.WORKSHOP, java.util.Optional.of(ward.get(0)), false, 4,
-                        java.util.List.of(oneHouse), 99, 99).isEmpty());
+                        java.util.List.of(oneHouse), 99, 9999).isEmpty());
         check("only the big buildings fill a ward", dev.primordia.core.civ.TownForms.wardSized(dev.primordia.core.civ.TownBuilding.TEMPLE)
                 && !dev.primordia.core.civ.TownForms.wardSized(dev.primordia.core.civ.TownBuilding.HOUSE)
                 && !dev.primordia.core.civ.TownForms.wardSized(dev.primordia.core.civ.TownBuilding.SPIRE));
@@ -776,7 +822,7 @@ public final class CivTests {
         var order = java.util.List.of(TownBuilding.PLAYHOUSE, TownBuilding.WORKS, TownBuilding.HOUSE, TownBuilding.WATCHTOWER);
         boolean rising = true;
         for (int i = 1; i < order.size(); i++) rising &= order.get(i - 1).materials < order.get(i).materials;
-        check("costs keep Spore's order: entertainment, factory, house, turret", rising && order.stream().allMatch(b -> b.wealth == 0));
+        check("costs keep Spore's order: entertainment, factory, house, turret", rising && order.stream().allMatch(b -> b.money() == 0));
         var civic = java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).toList();
         check("three civic objects, each cheaper than any building", civic.equals(java.util.List.of(TownBuilding.FOUNTAIN, TownBuilding.STATUE, TownBuilding.GARDEN))
                 && java.util.Arrays.stream(TownBuilding.values()).allMatch(b -> b.civic() || b.materials > TownBuilding.FOUNTAIN.materials));
@@ -986,10 +1032,9 @@ public final class CivTests {
         check("a running route clears the cut", RivalCityRules.onlineDay(p1, 2, false, true).cutSince() == -1);
 
         var t = RivalCityRules.tribute(HeldKind.PARTNER, 2, 10, 0);
-        check("a Partner pays 4/level materials, double wealth", t.get(Resource.MATERIALS) == 8 && t.get(Resource.WEALTH) == 8);
+        check("a Partner pays 4/level materials; its money is the town's income", t.get(Resource.MATERIALS) == 8 && !t.containsKey(Resource.WEALTH));
         check("Kindred pays half", RivalCityRules.tribute(HeldKind.KINDRED, 2, 10, 0).get(Resource.MATERIALS) == 4);
-        check("Occupied wealth is halved its first 3 days", RivalCityRules.tribute(HeldKind.OCCUPIED, 2, 1, 0).get(Resource.WEALTH) == 2
-                && RivalCityRules.tribute(HeldKind.OCCUPIED, 2, 3, 0).get(Resource.WEALTH) == 4);
+        check("a city's own stock pays prices in goods worth 50 each", RivalCityRules.goods(500) == 10 && RivalCityRules.goods(1) == 1 && RivalCityRules.worth(10) == 500);
         check("10% less per city over the cap", RivalCityRules.tribute(HeldKind.OCCUPIED, 5, 10, 2).get(Resource.MATERIALS) == 16);
 
         var b1 = RivalCityRules.board(77, 3, java.util.List.of("minecraft:sand"));
@@ -1321,9 +1366,9 @@ public final class CivTests {
     static void tradeRoute() {
         var T = TradeRoute.Grade.TRAIL;
         check("a trail carries 1 a day, a road 2, a rail 3", T.perDay == 1 && TradeRoute.Grade.ROAD.perDay == 2 && TradeRoute.Grade.RAIL.perDay == 3);
-        check("opening needs relation of at least 0 and 5 wealth", TradeRoute.openRefusal(false, -10, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
-                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 4, false).orElseThrow() == TradeRoute.Refusal.WEALTH
-                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 5, false).isEmpty());
+        check("opening needs relation of at least 0 and 250 credits", TradeRoute.openRefusal(false, -10, RivalTrait.DEVOUT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION
+                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 249, false).orElseThrow() == TradeRoute.Refusal.MONEY
+                && TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 250, false).isEmpty());
         check("a Mercantile town opens free", TradeRoute.openRefusal(false, 0, RivalTrait.DEVOUT, 0, true).isEmpty());
         check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
         check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
@@ -1409,8 +1454,8 @@ public final class CivTests {
         check("posts keep 48 blocks apart, per dimension", dev.primordia.core.civ.ClaimNodes.refusal(java.util.List.of(), own, 0, 14, "minecraft:overworld", 320, 20).orElseThrow() == dev.primordia.core.civ.ClaimNodes.Refusal.TOO_CLOSE
                 && dev.primordia.core.civ.ClaimNodes.refusal(java.util.List.of(), own, 0, 14, "minecraft:the_nether", 320, 20).isEmpty());
         var day = dev.primordia.core.civ.ClaimNodes.day(own, 0, 0, 0);
-        check("a day: each good from its node, 1 wealth upkeep a post", day.yields().get(dev.primordia.core.sim.Resource.MATERIALS) == 3
-                && day.yields().get(dev.primordia.core.sim.Resource.FOOD) == 3 && day.upkeep() == 2);
+        check("a day: each good from its node, 50 credits upkeep a post", day.yields().get(dev.primordia.core.sim.Resource.MATERIALS) == 3
+                && day.yields().get(dev.primordia.core.sim.Resource.FOOD) == 3 && day.upkeep() == 100);
         check("faded posts give and cost nothing", dev.primordia.core.civ.ClaimNodes.day(own, 9, 0, 0).upkeep() == 0
                 && dev.primordia.core.civ.ClaimNodes.day(own, 9, 0, 0).yields().isEmpty());
         var l = TownGoods.Ledger.EMPTY.receive(dev.primordia.core.sim.Resource.MATERIALS, 7);
@@ -1454,7 +1499,7 @@ public final class CivTests {
         check("tunnels have a price up to 48 long", ShapeRules.tunnelPrice(48).orElseThrow() == 212 && ShapeRules.tunnelPrice(49).isEmpty());
         var plot = java.util.Optional.of(new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0));
         check("the Shaper's Hall waits for Town size", TownBuilding.refusal(TownBuilding.SHAPER, plot, 2, java.util.List.of(), 999, 999).orElseThrow() == TownBuilding.Refusal.SMALL
-                && TownBuilding.refusal(TownBuilding.SHAPER, plot, 4, java.util.List.of(), 120, 40).isEmpty());
+                && TownBuilding.refusal(TownBuilding.SHAPER, plot, 4, java.util.List.of(), 120, 2000).isEmpty());
     }
 
     static void roads() {
@@ -1721,7 +1766,8 @@ public final class CivTests {
         var grow = GovernorRules.split(pay, GovernorRules.Focus.GROW, true);
         check("Grow raises as many materials again for the city, the town still gets its tribute", grow.city().get(dev.primordia.core.sim.Resource.MATERIALS) == 8
                 && grow.town().equals(pay));
-        check("Trade sends half again the wealth", GovernorRules.split(pay, GovernorRules.Focus.TRADE, true).town().get(dev.primordia.core.sim.Resource.WEALTH) == 6);
+        check("Trade sends a quarter more money, and no more goods", GovernorRules.split(pay, GovernorRules.Focus.TRADE, true).town().equals(pay)
+                && dev.primordia.core.civ.TownIncome.ways(false, true) == 1.25);
         check("no governor, no focus", GovernorRules.split(pay, GovernorRules.Focus.GROW, false).town().equals(pay));
         check("Defend beats off raids", GovernorRules.defends(GovernorRules.Focus.DEFEND, true) && !GovernorRules.defends(GovernorRules.Focus.DEFEND, false)
                 && !GovernorRules.defends(GovernorRules.Focus.TRADE, true));
@@ -1929,13 +1975,13 @@ public final class CivTests {
         check("so do a Works' jobs", byLevel(l -> TownEffects.jobs(one.apply(TownBuilding.WORKS, l)), 5, 7, 10));
         check("a Barracks its guard posts", byLevel(l -> TownEffects.guardPosts(one.apply(TownBuilding.BARRACKS, l)), 4, 6, 8));
         check("a Granary its store", byLevel(l -> TownEffects.foodCap(300, one.apply(TownBuilding.GRANARY, l)), 600, 750, 900));
-        check("a Market earns more by itself", byLevel(l -> TownEffects.wealth(one.apply(TownBuilding.MARKET, l), 3), 0, 1, 2));
+        check("a Market earns more by itself", byLevel(l -> dev.primordia.core.civ.TownIncome.trade(one.apply(TownBuilding.MARKET, l), 3), 0, 50, 100));
         check("a Watchtower shoots further, and the best sees raids sooner", byLevel(TownEffects::towerRange, 24, 32, 40)
                 && byLevel(l -> TownEffects.raidWarningDusks(one.apply(TownBuilding.WATCHTOWER, l)), 1, 1, 2) && TownEffects.raidWarningDusks(java.util.List.of()) == 0);
         var home = standing(TownBuilding.HOUSE, 1, 1);
         check("a Works beside a House earns more, whichever came first",
-                byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).stream().mapToDouble(TownEffects.Link::wealth).sum(), 1, 1.5, 2)
-                        && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).stream().mapToDouble(TownEffects.Link::wealth).sum(), 1, 1.5, 2));
+                byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).stream().mapToDouble(TownEffects.Link::credits).sum(), 800, 1200, 1600)
+                        && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).stream().mapToDouble(TownEffects.Link::credits).sum(), 800, 1200, 1600));
 
         var house = standing(TownBuilding.HOUSE, 0, 2);
         var up = house.refit(java.util.UUID.randomUUID(), "x");
@@ -2158,13 +2204,40 @@ public final class CivTests {
         int[] left = {0, 0, 0, 0};
         old.forEach((x, y, z, b) -> {
             int piece = CityDress.pieceAt(x, z);
-            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { if (!b.equals(ruin.get(x, y, z))) left[0]++; return; }
+            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { // only an eave that reached over a street comes down there
+                if (!b.equals(ruin.get(x, y, z)) && !(ruin.get(x, y, z) == null && y > 1)) left[0]++;
+                return;
+            }
             left[1]++;
             if (ruin.get(x, y, z) == null) return;
             left[2]++;
             if (y > 3 || y > 1 && ruin.get(x, y - 1, z) == null) left[3]++;
         });
         check("What is left is low broken walls that stand on the ground (" + left[2] + " of " + left[1] + ")", left[0] == 0 && left[3] == 0 && left[2] > 50 && left[2] < left[1] * 0.35);
+        var up = new java.util.HashSet<java.util.List<Integer>>();
+        var next = new java.util.ArrayDeque<java.util.List<Integer>>();
+        ruin.forEach((x, y, z, b) -> { if (y <= 1 && !b.startsWith("minecraft:air")) { up.add(java.util.List.of(x, y, z)); next.add(java.util.List.of(x, y, z)); } });
+        while (!next.isEmpty()) {
+            var a = next.poll();
+            for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                var n = java.util.List.of(a.get(0) + d[0], a.get(1) + d[1], a.get(2) + d[2]);
+                String b = ruin.get(n.get(0), n.get(1), n.get(2));
+                if (b != null && !b.startsWith("minecraft:air") && up.add(n)) next.add(n);
+            }
+        }
+        int[] free = {0, 0, 0};
+        ruin.forEach((x, y, z, b) -> {
+            if (y > 3 && all.contains(CityDress.pieceAt(x, z)) && !b.startsWith("minecraft:air")) free[0]++;
+            if (y > 1 && !b.startsWith("minecraft:air") && !up.contains(java.util.List.of(x, y, z)) && all.contains(CityDress.pieceAt(x, z))) free[1]++;
+            if (y == 1 && b.startsWith("minecraft:campfire") && !b.equals(old.get(x, y, z))) free[2]++;
+        });
+        ruin.forEach((x, y, z, b) -> { // an eave over a street has nothing under it down to the ground, and nothing beside it that has
+            int piece = CityDress.pieceAt(x, z);
+            if (piece < CityDress.HALL || y < 4 || b.startsWith("minecraft:air") || up.contains(java.util.List.of(x, y, z))) return;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (all.contains(CityDress.pieceAt(x + dx, z + dz))) { free[1]++; return; }
+        });
+        check("No roof hangs in the air over a wrecked city (" + free[0] + ", " + free[1] + ")", free[0] == 0 && free[1] == 0);
+        check("Smoke rises from the ruins, one fire a building at most (" + free[2] + ")", free[2] > 5 && free[2] <= all.size());
         check("Nothing in ruins is the city as it was", dev.primordia.core.civ.rival.CityRuins.ruined(old, java.util.List.of(), 7) == old);
         check("One building goes up a day, seen or not", dev.primordia.core.civ.rival.CityRuins.after(all, 0).equals(all) && dev.primordia.core.civ.rival.CityRuins.after(all, 3).size() == all.size() - 3
                 && dev.primordia.core.civ.rival.CityRuins.after(all, 999).isEmpty());

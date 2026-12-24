@@ -122,8 +122,7 @@ public final class TradeDeals {
             boolean running = online - get(server, cityId, town.id(), TradeRoute.LAST_DELIVERY) < RivalCityRules.PARTNER_CUT_DAYS
                     && get(server, cityId, town.id(), TradeRoute.DELIVERIES) > 0;
             if (done(server, cityId, town.id(), 2) && running && !Dealings.paused(server, cityId, town.id())) {
-                var towns = TownSavedData.get(server);
-                towns.putLedger(town.id(), towns.ledger(town.id()).receive(Resource.WEALTH, TradeContracts.CARAVAN_WEALTH));
+                dev.primordia.neoforge.money.Money.earnFund(server, town.id(), dev.primordia.core.civ.CivTuning.money(TradeContracts.CARAVAN_MONEY), dev.primordia.core.money.MoneyRules.TRADE);
             }
         }
     }

@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "#minecraft:beds",
+    "#minecraft:banners",
+    "minecraft:chest",
+    "minecraft:trapped_chest",
+    "minecraft:barrel",
+    "minecraft:bell",
+    "minecraft:campfire",
+    "minecraft:soul_campfire",
+    "minecraft:lectern",
+    "minecraft:decorated_pot",
+    "minecraft:furnace",
+    "minecraft:smoker",
+    "minecraft:blast_furnace",
+    "minecraft:hay_block",
+    "minecraft:bone_block",
+    "minecraft:dried_kelp_block",
+    "primordia:painted_planks",
+    "primordia:tribe_pennant",
+    "primordia:straw_bed"
+  ]
+}

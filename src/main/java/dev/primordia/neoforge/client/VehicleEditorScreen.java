@@ -223,7 +223,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         if (s.steps()) out.add(Tidepool.tr("vehicle.editor.fine.steps"));
         if (FrameStats.armour(design, Mount.FRONT) < 1) out.add(Tidepool.tr("vehicle.editor.fine.front"));
         if (FrameStats.armour(design, Mount.SIDES) < 1) out.add(Tidepool.tr("vehicle.editor.fine.sides"));
-        out.add(Tidepool.tr("vehicle.editor.fine.upkeep", VehicleRules.UPKEEP_WEALTH));
+        out.add(Tidepool.tr("vehicle.editor.fine.upkeep", dev.primordia.core.civ.CivTuning.money(VehicleRules.UPKEEP_MONEY)));
         if (!refitting && open.fleet().purposes().contains(s.purpose()))
             out.add(Tidepool.tr("vehicle.editor.fine.cheaper", (int) Math.round(dev.primordia.core.civ.vehicle.FleetTuning.now().cheaper() * 100)));
         if (open.fleet().most(harvests()) >= 0)

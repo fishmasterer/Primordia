@@ -178,7 +178,7 @@ public final class Journals {
                     chip("heart_social", "citizens", citizens),
                     chip("food", "food", tribe.map(dev.primordia.core.tribe.Tribe::food).orElse(0)),
                     chip("parts", "materials", ledger.amount(dev.primordia.core.sim.Resource.MATERIALS)),
-                    chip("dna", "wealth", ledger.amount(dev.primordia.core.sim.Resource.WEALTH)),
+                    chip("dna", "money", dev.primordia.neoforge.money.Money.fund(p.server, t.id())),
                     chip("level", "districts", districts),
                     chip("role_guard", "guards", guards)), alarm ? raid : "", alarm);
         }
@@ -477,7 +477,7 @@ public final class Journals {
                     new dev.primordia.core.journal.HomePage.Fact("guards", String.valueOf(guards)),
                     new dev.primordia.core.journal.HomePage.Fact("food", String.valueOf(tribe.map(dev.primordia.core.tribe.Tribe::food).orElse(0))),
                     new dev.primordia.core.journal.HomePage.Fact("materials", String.valueOf(ledger.amount(dev.primordia.core.sim.Resource.MATERIALS))),
-                    new dev.primordia.core.journal.HomePage.Fact("wealth", String.valueOf(ledger.amount(dev.primordia.core.sim.Resource.WEALTH))),
+                    new dev.primordia.core.journal.HomePage.Fact("money", dev.primordia.neoforge.money.Money.number(dev.primordia.neoforge.money.Money.fund(p.server, t.id()))),
                     new dev.primordia.core.journal.HomePage.Fact("districts", String.valueOf(dev.primordia.core.civ.TownEffects.namedDistricts(towns.buildings(t.id())))),
                     new dev.primordia.core.journal.HomePage.Fact("style", t.style().displayName),
                     new dev.primordia.core.journal.HomePage.Fact("cities", won + " / " + total),

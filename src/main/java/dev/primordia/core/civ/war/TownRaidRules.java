@@ -81,6 +81,14 @@ public final class TownRaidRules {
         return guards * 2 >= raiders;
     }
 
+    /** The most money a lost raid carries off from the town's fund. */
+    public static final int MOST_MONEY = 1000;
+
+    /** What a lost raid carries off of the town's money. */
+    public static long takenMoney(long money) {
+        return Math.min(taken(money), dev.primordia.core.civ.CivTuning.money(MOST_MONEY));
+    }
+
     /** What a lost raid carries off. */
     public static long taken(long stock) {
         return (long) Math.floor(Math.max(0, stock) * TAKES);

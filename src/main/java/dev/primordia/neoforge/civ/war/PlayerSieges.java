@@ -6,6 +6,7 @@ import dev.primordia.core.civ.TownDiplomacy;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.war.PlayerSiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.Roles;
@@ -13,6 +14,7 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.util.Notify;
@@ -334,7 +336,7 @@ public final class PlayerSieges {
     /** Moves the tribute, starts the safe days and ends the war. Public for tests. */
     public static void finish(MinecraftServer server, UUID attacker, UUID defender, boolean attackerWon, boolean half) {
         TownSavedData towns = TownSavedData.get(server);
-        String what = attackerWon ? pay(server, defender, attacker, Resource.values(), n -> PlayerSiegeRules.tribute(n, half))
+        String what = attackerWon ? pay(server, defender, attacker, half)
                 : repulsed(server, attacker, defender, half);
         String a = towns.get(attacker).map(Town::name).orElse("?"), b = towns.get(defender).map(Town::name).orElse("?");
         tellBoth(server, attacker, defender, attackerWon ? Notify.Tone.DANGER : Notify.Tone.NEWS,
@@ -355,18 +357,26 @@ public final class PlayerSieges {
         TownWars.end(server, attacker, defender);
     }
 
-    /** A beaten attacker pays a share of its wealth. Returns what it paid, in words. */
+    /** A beaten attacker pays a share of its money. Returns what it paid, in words. */
     static String repulsed(MinecraftServer server, UUID attacker, UUID defender, boolean half) {
-        return pay(server, attacker, defender, new Resource[]{Resource.WEALTH}, n -> PlayerSiegeRules.repulsed(n, half));
+        return money(server, attacker, defender, PlayerSiegeRules.repulsed(Money.fund(server, attacker), half)).orElse("nothing");
     }
 
-    private static String pay(MinecraftServer server, UUID from, UUID to, Resource[] goods, java.util.function.LongUnaryOperator share) {
+    /** Money from one town's fund to another's. In words, or empty for none. */
+    private static java.util.Optional<String> money(MinecraftServer server, UUID from, UUID to, long n) {
+        if (n <= 0 || !Money.charge(server, from, (int) n, MoneyRules.LOOT)) return java.util.Optional.empty();
+        Money.earnFund(server, to, (int) n, MoneyRules.LOOT);
+        return java.util.Optional.of(Money.text((int) n).getString());
+    }
+
+    /** A beaten defender pays a share of each good and of its money. Returns what it paid, in words. */
+    private static String pay(MinecraftServer server, UUID from, UUID to, boolean half) {
         TownSavedData towns = TownSavedData.get(server);
         var src = towns.ledger(from);
         var dst = towns.ledger(to);
         List<String> parts = new ArrayList<>();
-        for (Resource r : goods) {
-            long n = share.applyAsLong(src.amount(r));
+        for (Resource r : Resource.values()) {
+            long n = PlayerSiegeRules.tribute(src.amount(r), half);
             if (n <= 0) continue;
             src = src.receive(r, -n);
             dst = dst.receive(r, n);
@@ -374,6 +384,7 @@ public final class PlayerSieges {
         }
         towns.putLedger(from, src);
         towns.putLedger(to, dst);
+        money(server, from, to, PlayerSiegeRules.tributeMoney(Money.fund(server, from), half)).ifPresent(parts::add);
         return parts.isEmpty() ? "nothing" : String.join(", ", parts);
     }
 

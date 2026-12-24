@@ -20,6 +20,13 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 | The Great Chorus | by Influence | 6 | 12,000 a city | once ever | Takes every city left: Befriended, loyalty 100 | |
 | The Grand Bargain | by Trade | 6 | 12,000 a city | once ever | Takes every city left: Partners, loyalty 100 | |
 
+## What is seen
+
+`GrandActShow`, looks only, for anyone within 160 blocks of the city. Stones fall out of the sky on a Stonefall and break nothing
+(the buildings that fall do that themselves), the gates burst for Broken Gates, and a Golden Week cheers and glitters. A Dark Sky
+hangs a black cloud over the city for as long as it lasts, a Dead Calm lets ash drift down, a Fat Purse glints and a Good Word
+sends up notes and hearts. Vehicles spark while their hulls are hard.
+
 ## Whose rules these are
 
 The owner's choice (24 Dec 2026): super weapons follow the rules a rival has in the SporeCoop mod, which are Spore's own, but

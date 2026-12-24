@@ -175,7 +175,7 @@ public final class TownsMenu {
             for (RivalTrait to : CityWays.CHOICES) {
                 if (to == c.trait()) continue;
                 Optional<CityWays.Refusal> no = Governors.waysRefusal(server, p.getUUID(), t, c, to);
-                acts.add(new Action(WAYS + ":" + to.name().toLowerCase(), to.displayName + (CityWays.first(rested) ? " (free)" : " (" + CityWays.cost(c.level()) + " wealth)"),
+                acts.add(new Action(WAYS + ":" + to.name().toLowerCase(), to.displayName + (CityWays.first(rested) ? " (free)" : " (" + dev.primordia.neoforge.money.Money.number(CityWays.cost(c.level())) + " [money])"),
                         no.map(r -> CityWays.words(r, c.name(), rested, c.level())).orElse("It " + CityWays.gives(to) + ". The change costs "
                                 + (CityWays.first(rested) ? "nothing the first time" : CityWays.LOYALTY_DIP + " loyalty at once") + ", and its ways then stay for " + CityWays.REST_DAYS + " days."), no.isEmpty()));
             }
@@ -205,7 +205,7 @@ public final class TownsMenu {
     }
 
     /** What every war between towns risks, for the buttons that declare one. */
-    private static final String STAKES = "Sieges start tomorrow, and one siege settles it. Beaten off, or never fought, your town pays a tenth of its wealth.";
+    private static final String STAKES = "Sieges start tomorrow, and one siege settles it. Beaten off, or never fought, your town pays a tenth of its money, 3,000 at most.";
 
     private static Entry town(ServerPlayer p, Town me, Town o, boolean leads) {
         MinecraftServer server = p.server;
@@ -230,7 +230,7 @@ public final class TownsMenu {
         if (!open) {
             Optional<PlayerTrade.Refusal> no = PlayerTrade.openRefusal(false, true, r.stance(), false);
             acts.add(new Action(TRADE, "Open trade route", no.isPresent() ? "Not while your towns are at war."
-                    : "Crates you bring pay your town wealth, and fill their Market. War closes it.", no.isEmpty()));
+                    : "Crates you bring pay your town, and fill their Market. War closes it.", no.isEmpty()));
         }
         if (war.isPresent() && war.get().aim() == TownDiplomacy.Aim.TRIBUTE && Roles.may(server, me, p.getUUID(), TownRoles.Act.WAR_BANNER)) {
             Optional<String> no = PlayerSieges.refusal(p, me, o, !WorldClock.isNight(server));

@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
@@ -385,14 +386,11 @@ public final class RivalCities {
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)); // a wrecked city earns less until it is rebuilt
         if (works < 1) { pay = new java.util.EnumMap<>(pay); pay.replaceAll((r, n) -> Math.round(n * works)); }
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
-        TownSavedData towns = TownSavedData.get(server);
-        var ledger = towns.ledger(t.id());
-        double mood = dev.primordia.neoforge.civ.Moods.pay(server, t); // a happy town's cities pay it more wealth, an angry one's less
-        for (var e : split.town().entrySet())
-            ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
-        towns.putLedger(t.id(), ledger);
+        for (var e : split.town().entrySet()) dev.primordia.neoforge.civ.TownStores.add(server, t.id(), e.getKey(), e.getValue(), dev.primordia.core.money.MoneyRules.HELD_CITIES);
+        double ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
+                Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return (int) Math.round(works * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
+        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
     }
 
     /**

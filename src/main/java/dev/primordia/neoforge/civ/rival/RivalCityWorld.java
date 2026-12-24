@@ -357,8 +357,9 @@ public final class RivalCityWorld {
         for (ServerPlayer p : level.players())
             if (!p.isSpectator() && p.distanceToSqr(c.x() + 0.5, c.y(), c.z() + 0.5) <= (double) RivalCityLayout.WATCHED * RivalCityLayout.WATCHED) { watched = true; break; }
         int stop = Math.min(rows, done + RivalCityLayout.rowsPerPass(watched));
-        int x0 = c.x() - plan.half + done;
-        if (!loaded(level, x0, c.z(), 0) || !loaded(level, c.x() - plan.half + stop - 1, c.z(), plan.half)) return;
+        // Only the ground these rows stand on: asking for more left a city a few rows short until someone walked round it.
+        for (int x = c.x() - plan.half + done; x < c.x() - plan.half + stop; x++)
+            for (int z = (c.z() - plan.half) >> 4; z <= (c.z() + plan.half) >> 4; z++) if (!level.hasChunk(x >> 4, z)) return;
         if (done == 0) claimRest(level, c); // a city laid on the old, smaller plan takes the rest of its ground now
         stampRows(level, ground(level, c), plan, done, stop);
         if (done <= plan.half && plan.half < stop) placeHall(level, c.x(), c.y(), c.z());

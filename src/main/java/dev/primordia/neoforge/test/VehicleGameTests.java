@@ -123,10 +123,10 @@ public final class VehicleGameTests {
             helper.assertTrue(VehicleSavedData.get(server).fleet(t.id()).size() == 1, "It joins the town's fleet");
 
             var towns = TownSavedData.get(server);
-            helper.assertTrue(!Vehicles.payUpkeep(server, t, VehicleSavedData.get(server), towns, 1), "No wealth: upkeep unpaid");
-            towns.putLedger(t.id(), towns.ledger(t.id()).receive(Resource.WEALTH, 3));
+            helper.assertTrue(!Vehicles.payUpkeep(server, t, VehicleSavedData.get(server), towns, 1), "No money: upkeep unpaid");
+            dev.primordia.neoforge.money.Money.earnFund(server, t.id(), 150, "debug");
             helper.assertTrue(Vehicles.payUpkeep(server, t, VehicleSavedData.get(server), towns, 1)
-                    && towns.ledger(t.id()).amount(Resource.WEALTH) == 2, "1 wealth a day a vehicle");
+                    && dev.primordia.neoforge.money.Money.fund(server, t.id()) == 100, "50 credits a day a vehicle");
             helper.assertTrue(Vehicles.mayUse(p, v), "Its town may use it");
             v.discard();
             helper.assertTrue(VehicleSavedData.get(server).fleet(t.id()).isEmpty(), "Gone vehicles leave the fleet");
