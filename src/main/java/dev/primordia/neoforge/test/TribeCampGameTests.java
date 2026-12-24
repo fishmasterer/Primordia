@@ -225,6 +225,7 @@ public final class TribeCampGameTests {
     }
 
     // ---- the Tribe extras ---------------------------------------------------------------------------------------
+    // A batch of their own: their ponds and Fishers.reset() would otherwise sit beside fisherBringsFish and refill its pond.
 
     /** Kin moved to the west edge, and a pond 3 by 4 and 2 deep inside a stone rim east of the Totem. Returns its top centre blocks, nearest the kin first. */
     private static List<BlockPos> pond(GameTestHelper helper, List<CreatureEntity> kin) {
@@ -240,7 +241,7 @@ public final class TribeCampGameTests {
     }
 
     /** The chief pins a spot (up to three); a pinned spot is where the fisher goes first; stone can't be pinned. */
-    @GameTest(template = "floor", batch = "tribe_camp")
+    @GameTest(template = "floor", batch = "tribe_extras")
     public static void pinnedSpotComesFirst(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
@@ -270,7 +271,7 @@ public final class TribeCampGameTests {
     }
 
     /** With Auto on, a Larder and water in reach, the tribe puts a member on fishing by itself. */
-    @GameTest(template = "floor", batch = "tribe_camp")
+    @GameTest(template = "floor", batch = "tribe_extras")
     public static void autoSetsAFisher(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
@@ -289,7 +290,7 @@ public final class TribeCampGameTests {
     }
 
     /** A Smoke Rack over a stoked firepit keeps what a full store turns away, and tops up a short dusk meal. */
-    @GameTest(template = "floor", batch = "tribe_camp")
+    @GameTest(template = "floor", batch = "tribe_extras")
     public static void smokeRackKeepsAndFeeds(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
@@ -314,7 +315,7 @@ public final class TribeCampGameTests {
     }
 
     /** At its tenth kill a hunter's weapon gets a name, shown on its member card. */
-    @GameTest(template = "floor", batch = "tribe_camp")
+    @GameTest(template = "floor", batch = "tribe_extras")
     public static void tenthHuntNamesTheWeapon(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         List<CreatureEntity> kin = new ArrayList<>();
