@@ -19,7 +19,7 @@ import java.util.UUID;
  * the client only hides buttons.
  */
 public record TeamActionPayload(Action action, String text, UUID target) implements CustomPacketPayload {
-    public enum Action { REFRESH, LEAVE, RENAME, PROMOTE, KICK, TRUST }
+    public enum Action { REFRESH, LEAVE, RENAME, PROMOTE, KICK, TRUST, LIVE }
 
     public static final Type<TeamActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "team_action"));
     private static final UUID NOBODY = new UUID(0, 0);
@@ -41,6 +41,9 @@ public record TeamActionPayload(Action action, String text, UUID target) impleme
 
     public static TeamActionPayload trust(UUID who) { return new TeamActionPayload(Action.TRUST, "", who); }
 
+    /** The sender makes the town this teammate leads their home. */
+    public static TeamActionPayload live(UUID leader) { return new TeamActionPayload(Action.LIVE, "", leader); }
+
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }
 
@@ -54,6 +57,7 @@ public record TeamActionPayload(Action action, String text, UUID target) impleme
                 case PROMOTE -> Teams.promote(p, msg.target());
                 case KICK -> Teams.kick(p, msg.target());
                 case TRUST -> Teams.trust(p, msg.target());
+                case LIVE -> dev.primordia.neoforge.civ.Residents.moveTo(p, msg.target());
             }
         });
     }

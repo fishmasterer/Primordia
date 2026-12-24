@@ -117,6 +117,7 @@ public final class TownGameTests {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         TribeSavedData.get(server).remove(t.id());
         TownSavedData.get(server).remove(t.id());
+        dev.primordia.neoforge.civ.Roles.Data.get(server).forget(t.id()); // its stewards and saved homes
         var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         // Test towns' rings go too, so no test city is ever laid over the test grid.
         // Charter cities too, and both before the town: forgetting the town drops its lists.
@@ -3417,6 +3418,108 @@ public final class TownGameTests {
             }
             TownSavedData.get(server).remove(b.id());
             TownSavedData.get(server).remove(c.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    /**
+     * Teams and alliances, option C, the later step: a town has a saved member list. A teammate picks which teammate's
+     * town they live in, and leaving a team is not leaving a town. Only the one a leader removes loses their home.
+     */
+    @GameTest(template = "floor", batch = "town_residents", timeoutTicks = 100)
+    public static void aHomeIsSavedAndOutlivesTheTeam(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        ServerPlayer q = TestPlayers.mock(helper), r = TestPlayers.mock(helper), s = TestPlayers.mock(helper), u = TestPlayers.mock(helper);
+        Town b = new Town(UUID.randomUUID(), q.getUUID(), "Matesby", new Town.Hall(a.hall().dim(), a.hall().x() + 400, a.hall().y(), a.hall().z()),
+                dev.primordia.core.civ.TownStyle.MARTIAL, 1, a.foundedDay() + 1);
+        TownSavedData.get(server).put(b);
+        var roles = dev.primordia.neoforge.civ.Roles.Data.get(server);
+        java.util.function.BiPredicate<ServerPlayer, Town> livesIn = (who, t) ->
+                dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, who.getUUID()).filter(x -> x.id().equals(t.id())).isPresent()
+                        && dev.primordia.neoforge.civ.rival.RivalCities.members(server, t).contains(who.getUUID());
+        var landB = new Claimant(Claimant.SETTLEMENT, b.id());
+        try {
+            for (ServerPlayer mate : List.of(q, r, s, u)) {
+                dev.primordia.neoforge.team.Teams.offer(p, mate);
+                helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(mate, p) == dev.primordia.core.team.TeamRoster.Result.JOINED, "Teamed up");
+                if (mate == r) helper.assertTrue(dev.primordia.neoforge.civ.Residents.moveRefusal(server, r.getUUID(), q.getUUID()).equals(Optional.of("civ.residents.guest"))
+                        && dev.primordia.neoforge.civ.Residents.homes(server, List.of(r.getUUID())).isEmpty(), "A guest saves no home, and has none to keep");
+                dev.primordia.neoforge.team.Teams.trust(p, mate.getUUID());
+            }
+            // Nobody has chosen: those who lead none live in the team's oldest town, and nothing is saved.
+            helper.assertTrue(livesIn.test(r, a) && livesIn.test(s, a) && livesIn.test(u, a) && roles.home(r.getUUID()).isEmpty(), "The old rule is the fallback");
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.members(server, b).equals(List.of(q.getUUID())), "The younger town has its leader");
+
+            // A teammate picks the other town. The menu offers it on that leader's row only.
+            helper.assertTrue(dev.primordia.neoforge.civ.Residents.moveRefusal(server, r.getUUID(), p.getUUID()).equals(Optional.of("civ.residents.already"))
+                    && dev.primordia.neoforge.civ.Residents.moveRefusal(server, p.getUUID(), q.getUUID()).equals(Optional.of("civ.residents.lead_own"))
+                    && dev.primordia.neoforge.civ.Residents.moveRefusal(server, r.getUUID(), s.getUUID()).equals(Optional.of("civ.residents.no_town")),
+                    "Only to a town a teammate leads, and not the one you are in");
+            var offered = dev.primordia.neoforge.team.Teams.info(r).members().stream().filter(m -> !m.move().isEmpty()).toList();
+            helper.assertTrue(offered.size() == 1 && offered.get(0).id().equals(q.getUUID()) && offered.get(0).move().equals("Matesby"), "Live here: " + offered);
+            helper.assertTrue(dev.primordia.neoforge.civ.Residents.moveTo(r, q.getUUID()), "They move");
+            helper.assertTrue(livesIn.test(r, b) && !dev.primordia.neoforge.civ.rival.RivalCities.members(server, a).contains(r.getUUID())
+                    && dev.primordia.neoforge.team.Teams.home(server, r.getUUID()).equals("lives in Matesby"), "And live in the town they chose");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.info(r).members().stream().filter(m -> !m.move().isEmpty()).map(m -> m.move()).toList().equals(List.of("Oakmere")),
+                    "They can move back");
+
+            // The list is saved, and loads again.
+            var again = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(roles.save(new net.minecraft.nbt.CompoundTag(), helper.getLevel().registryAccess()),
+                    helper.getLevel().registryAccess());
+            helper.assertTrue(again.home(r.getUUID()).equals(Optional.of(b.id())) && again.residents(b.id()).equals(List.of(r.getUUID())), "Saved");
+
+            // Leaving a team is not leaving a town: they keep the home, with a member's rights on its land and none of the team's.
+            var rLoses = dev.primordia.neoforge.team.Teams.loses(server, r.getUUID(), true);
+            helper.assertTrue(rLoses.stream().anyMatch(l -> l.startsWith("Not the home in Matesby"))
+                    && dev.primordia.neoforge.team.Teams.loses(server, r.getUUID(), false).stream().anyMatch(l -> l.startsWith("A home in Matesby")),
+                    "Leaving keeps the home, being removed does not: " + rLoses);
+            dev.primordia.neoforge.team.Teams.leave(r);
+            helper.assertTrue(livesIn.test(r, b) && !dev.primordia.neoforge.team.Teams.allied(server, r.getUUID(), q.getUUID()), "Off the team, still at home");
+            helper.assertTrue(dev.primordia.neoforge.tribe.Tribes.friendly(server, r.getUUID(), landB)
+                    && !dev.primordia.neoforge.tribe.Tribes.friendly(server, r.getUUID(), new Claimant(Claimant.SETTLEMENT, a.id())), "A friend on that town's land only");
+            dev.primordia.neoforge.team.Teams.leave(s);
+            helper.assertTrue(livesIn.test(s, a) && roles.home(s.getUUID()).equals(Optional.of(a.id())), "One who never chose keeps the home they had");
+
+            // The town's leader can turn out a resident who is no teammate; a teammate goes through the team.
+            helper.assertFalse(dev.primordia.neoforge.civ.Residents.remove(p, u.getUUID()), "A teammate is not removed this way");
+            helper.assertFalse(dev.primordia.neoforge.civ.Residents.remove(p, r.getUUID()), "Nor another town's resident");
+            helper.assertTrue(dev.primordia.neoforge.civ.Residents.remove(q, r.getUUID())
+                    && dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, r.getUUID()).isEmpty()
+                    && !dev.primordia.neoforge.tribe.Tribes.friendly(server, r.getUUID(), landB), "Removed from the town, they have no home");
+            helper.assertTrue(dev.primordia.neoforge.civ.Residents.leave(s) && dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, s.getUUID()).isEmpty()
+                    && !dev.primordia.neoforge.civ.Residents.leave(s), "A resident may give up their home themselves");
+
+            // Removed from the team by its leader, a player loses a home on the team's land.
+            dev.primordia.neoforge.team.Teams.kick(p, u.getUUID());
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, u.getUUID()).isEmpty() && roles.home(u.getUUID()).isEmpty(), "Out of the team and the town");
+
+            // A town's leader leaving the team takes nobody's home: a follower stays in the town, and on the team.
+            ServerPlayer v = TestPlayers.mock(helper);
+            dev.primordia.neoforge.team.Teams.offer(p, v);
+            dev.primordia.neoforge.team.Teams.offer(v, p);
+            dev.primordia.neoforge.team.Teams.trust(p, v.getUUID());
+            helper.assertTrue(livesIn.test(v, a), "A new follower lives in the oldest town");
+            dev.primordia.neoforge.team.Teams.leave(p);
+            helper.assertTrue(livesIn.test(v, a) && dev.primordia.neoforge.team.Teams.allied(server, v.getUUID(), q.getUUID())
+                    && !dev.primordia.neoforge.team.Teams.allied(server, v.getUUID(), p.getUUID()), "Their town's leader left; they keep the town and the team");
+            dev.primordia.neoforge.team.Teams.leave(v);
+
+            // A town that is forgotten takes its list with it.
+            roles.forget(b.id());
+            helper.assertTrue(roles.residents(b.id()).isEmpty(), "A town that is gone keeps no list");
+        } finally {
+            for (ServerPlayer x : List.of(q, r, s, u, p)) dev.primordia.neoforge.team.Teams.leave(x);
+            for (Town t : List.of(a, b)) {
+                dev.primordia.neoforge.civ.Diplomacy.Data.get(server).forget(t.id());
+                dev.primordia.neoforge.faction.Relations.forget(server, dev.primordia.core.faction.Side.town(t.id()));
+                roles.forget(t.id());
+            }
+            TownSavedData.get(server).remove(b.id());
             cleanUp(helper, tribe);
         }
         helper.succeed();

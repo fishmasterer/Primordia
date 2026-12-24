@@ -77,24 +77,29 @@ public final class RivalCities {
      */
     public static List<UUID> members(MinecraftServer server, Town t) {
         TownSavedData data = TownSavedData.get(server);
-        List<UUID> team = Teams.membersWith(server, t.leader());
         List<UUID> out = new ArrayList<>();
         out.add(t.leader());
+        // Those with a saved home here, whether or not they are on the leader's team (civ.Residents).
+        for (UUID r : dev.primordia.neoforge.civ.Residents.of(server, t)) if (!out.contains(r)) out.add(r);
+        List<UUID> team = Teams.membersWith(server, t.leader());
         for (UUID m : team) if (data.ledBy(m).filter(o -> OLDEST.compare(o, t) < 0).isPresent()) return out; // an older town has the rest
-        for (UUID m : team) if (!m.equals(t.leader()) && data.ledBy(m).isEmpty()) out.add(m);
+        for (UUID m : team)
+            if (!out.contains(m) && data.ledBy(m).isEmpty() && dev.primordia.neoforge.civ.Residents.saved(server, m).isEmpty()) out.add(m);
         return out;
     }
 
-    /** Which of a team's towns its players who lead none live in: the oldest. */
+    /** Which of a team's towns its players who lead none, and chose none, live in: the oldest. */
     private static final java.util.Comparator<Town> OLDEST = java.util.Comparator.comparing(Town::foundedDay).thenComparing(Town::id);
 
     /**
-     * The town a player belongs to, if any: the one they lead, else the oldest a teammate leads. Teammates may each
-     * lead a town; {@link #members} of a town are its leader and, for the oldest, the teammates who lead none.
+     * The town a player belongs to, if any: the one they lead, else the one they have a saved home in, else the oldest
+     * a teammate leads. Teammates may each lead a town; {@link #members} of a town are its leader, those with a saved
+     * home there and, for the oldest, the teammates who lead none and chose none.
      */
     public static Optional<Town> townOf(MinecraftServer server, UUID player) {
         TownSavedData data = TownSavedData.get(server);
-        return data.ledBy(player).or(() -> data.all().stream().filter(t -> Teams.allied(server, t.leader(), player)).min(OLDEST));
+        return data.ledBy(player).or(() -> dev.primordia.neoforge.civ.Residents.saved(server, player))
+                .or(() -> data.all().stream().filter(t -> Teams.allied(server, t.leader(), player)).min(OLDEST));
     }
 
     static Optional<ServerLevel> level(MinecraftServer server, String dim) {
