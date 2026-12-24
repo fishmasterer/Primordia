@@ -86,7 +86,7 @@ public final class WaterPowers {
     }
 
     private static boolean pvp() {
-        return TidePoolLife.touchesPlayers(PrimordiaConfig.CREATURE_PVP.get());
+        return TidePoolLife.touchesPlayers(PrimordiaConfig.creaturePvp());
     }
 
     private static void tick(PlayerTickEvent.Post e) {

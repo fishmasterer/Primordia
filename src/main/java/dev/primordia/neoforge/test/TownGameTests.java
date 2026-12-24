@@ -98,6 +98,19 @@ public final class TownGameTests {
         return h;
     }
 
+    /**
+     * The centre of the first plot east of the test's Hall, with the plot cleared first. The plot lies beyond the test's
+     * own floor, where an earlier test's blocks may still stand: which test that is changes whenever a test is added, and
+     * a block in the way refuses the building ({@code TownBuilding.Refusal.BLOCKED}).
+     */
+    static BlockPos plotGround(GameTestHelper helper) {
+        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        var level = helper.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-5, 0, -5), ground.offset(5, 12, 5)))
+            if (!level.getBlockState(b).isAir()) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
+        return ground;
+    }
+
     static void cleanUp(GameTestHelper helper, Tribe t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
@@ -438,7 +451,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
         BlockPos hallAt = helper.absolutePos(HALL);
-        BlockPos ground = hallAt.offset(14, 0, 7);
+        BlockPos ground = plotGround(helper);
 
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground).isEmpty(), "Empty stockpile: refused");
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 31, 0));
@@ -478,7 +491,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var level = helper.getLevel();
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
-        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.HOUSE, helper.absolutePos(HALL).offset(14, 0, 7)).orElseThrow();
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.HOUSE, plotGround(helper)).orElseThrow();
         List<BlockPos> blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
         var planks = Blocks.OAK_PLANKS.defaultBlockState();
         Runnable raise = () -> {
@@ -525,7 +538,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var level = helper.getLevel();
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
-        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        BlockPos ground = plotGround(helper);
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
         var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground).orElseThrow();
         var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
@@ -563,7 +576,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var level = helper.getLevel();
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
-        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        BlockPos ground = plotGround(helper);
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
         long before = data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
         var blueprint = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.civ.TownBuildings.TOWN_BLUEPRINT.get());
@@ -3051,6 +3064,7 @@ public final class TownGameTests {
         for (ServerPlayer x : List.of(b, c)) {
             dev.primordia.neoforge.team.Teams.offer(p, x);
             dev.primordia.neoforge.team.Teams.offer(x, p);
+            dev.primordia.neoforge.team.Teams.trust(p, x.getUUID()); // past their guest time: this is about ranks
         }
         var BUILD = dev.primordia.core.civ.TownRoles.Act.BUILD;
         var LEAD = dev.primordia.core.civ.TownRoles.Act.LEAD;
@@ -3114,6 +3128,20 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).stance() == dev.primordia.core.faction.Stance.ALLIED
                     && dev.primordia.neoforge.civ.Diplomacy.allies(server, a.id()).stream().anyMatch(t -> t.id().equals(b.id())), "Allied");
             helper.assertFalse(dev.primordia.neoforge.civ.Diplomacy.denounce(p, b.id()), "An ally can't be named rival");
+
+            // Allies are welcome through the town's doors; its chests stay shut unless the leader opens them (audit problem 7).
+            var dim = helper.getLevel().dimension();
+            BlockPos land = new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+            helper.assertTrue(Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.USE)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "An ally uses doors, not chests");
+            helper.assertFalse(dev.primordia.neoforge.tribe.Tribes.friendly(server, q.getUUID(), new Claimant(Claimant.SETTLEMENT, a.id())),
+                    "And doesn't live there: the Hall, the Totem and the stores are the town's own");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setAllyChests(p, true)
+                    && Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "The leader may open the chests to allies");
+            helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setAllyChests(p, false)
+                    && !Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS), "And shut them again");
 
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.setMode(p, dev.primordia.core.civ.TownDiplomacy.Mode.OPEN), "Open asked");
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.mode(server, a.id()) == dev.primordia.core.civ.TownDiplomacy.Mode.PEACEFUL, "Not yet");
@@ -3183,6 +3211,18 @@ public final class TownGameTests {
             helper.assertFalse(dev.primordia.neoforge.civ.Roles.may(server, b, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.LEAD)
                     || dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.BUILD), "One leader has no rank in the other's town");
 
+            // The team menu says where each member lives, and what leaving would cost them (audit problem 4).
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.home(server, p.getUUID()).equals("leads Oakmere")
+                    && dev.primordia.neoforge.team.Teams.home(server, q.getUUID()).equals("leads Matesby")
+                    && dev.primordia.neoforge.team.Teams.home(server, r.getUUID()).equals("lives in Oakmere"), "Where each lives: "
+                    + dev.primordia.neoforge.team.Teams.home(server, r.getUUID()));
+            var rLoses = dev.primordia.neoforge.team.Teams.loses(server, r.getUUID());
+            var qLoses = dev.primordia.neoforge.team.Teams.loses(server, q.getUUID());
+            helper.assertTrue(rLoses.size() == 2 && rLoses.get(1).startsWith("A home in Oakmere"), "A follower is warned they lose their town: " + rLoses);
+            helper.assertTrue(qLoses.size() == 2 && qLoses.get(1).startsWith("Matesby's alliance with Oakmere"), "A leader is warned of the alliance: " + qLoses);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.info(r).members().stream().allMatch(m -> !m.loses().isEmpty() && m.state().contains("Oakmere") != m.state().contains("Matesby")),
+                    "And the menu carries both");
+
             // Towns at war can't end up on one team.
             dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), c.id());
             dev.primordia.neoforge.faction.Relations.restore(server, sideA, sideC, new dev.primordia.core.faction.Relation(-40, dev.primordia.core.faction.Stance.WAR, 0, 0, 0));
@@ -3204,6 +3244,64 @@ public final class TownGameTests {
             }
             TownSavedData.get(server).remove(b.id());
             TownSavedData.get(server).remove(c.id());
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    /** Audit problem 6: only the leader brings in a new player, who is a guest on the team's land for a day online. */
+    @GameTest(template = "floor", batch = "team_guests", timeoutTicks = 100)
+    public static void aNewcomerIsAGuestOnTheTeamsLandForADay(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        ServerPlayer q = TestPlayers.mock(helper), r = TestPlayers.mock(helper);
+        var dim = helper.getLevel().dimension();
+        BlockPos land = new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+        try {
+            dev.primordia.neoforge.team.Teams.offer(p, q);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(q, p) == dev.primordia.core.team.TeamRoster.Result.JOINED, "A handshake with the leader");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()) && !dev.primordia.neoforge.team.Teams.isGuest(server, p.getUUID()),
+                    "The newcomer starts as a guest, the leader doesn't");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.allied(p, q)
+                    && dev.primordia.neoforge.civ.rival.RivalCities.members(server, a).contains(q.getUUID()), "A teammate and a citizen all the same");
+            helper.assertTrue(Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.USE), "Doors open to a guest");
+            for (var act : List.of(dev.primordia.core.claim.ClaimAction.BREAK, dev.primordia.core.claim.ClaimAction.PLACE, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS))
+                helper.assertFalse(Claims.may(q, dim, land, act), "Not for a guest: " + act);
+            helper.assertTrue(Claims.may(p, dim, land, dev.primordia.core.claim.ClaimAction.BREAK), "The leader's own land is theirs");
+            helper.assertFalse(dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.FUND), "A guest holds no rank in the town");
+
+            // Only the leader brings in a new player.
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.offer(q, r) == dev.primordia.core.team.TeamRoster.Result.NOT_LEADER
+                    && dev.primordia.neoforge.team.Teams.offer(r, q) == dev.primordia.core.team.TeamRoster.Result.ASK_LEADER
+                    && !dev.primordia.neoforge.team.Teams.allied(q, r), "A member's handshake brings nobody in");
+
+            // The guest's own online time runs out, a step at a time.
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), 2 * 1200);
+            dev.primordia.neoforge.team.Teams.guestTime(q);
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()), "Still a guest with time left");
+            dev.primordia.neoforge.team.Teams.guestTime(q);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()), "A full member after a day online");
+            helper.assertTrue(Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.BREAK)
+                    && Claims.may(q, dim, land, dev.primordia.core.claim.ClaimAction.OPEN_CONTAINERS)
+                    && dev.primordia.neoforge.civ.Roles.may(server, a, q.getUUID(), dev.primordia.core.civ.TownRoles.Act.FUND), "Then the land and the town open up");
+
+            // Or the leader ends the wait.
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), dev.primordia.neoforge.team.Teams.GUEST_TICKS);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.trust(q, q.getUUID()), "A guest can't end their own wait");
+            helper.assertTrue(dev.primordia.neoforge.team.Teams.trust(p, q.getUUID()) && !dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()),
+                    "The leader's word ends it");
+
+            // Leaving forgets it.
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), dev.primordia.neoforge.team.Teams.GUEST_TICKS);
+            dev.primordia.neoforge.team.Teams.leave(q);
+            helper.assertFalse(dev.primordia.neoforge.team.Teams.isGuest(server, q.getUUID()), "No guest time without a team");
+        } finally {
+            dev.primordia.neoforge.team.Teams.leave(q);
+            dev.primordia.neoforge.team.Teams.leave(p);
+            dev.primordia.neoforge.team.Teams.forTestsGuestTime(server, q.getUUID(), 0);
             cleanUp(helper, tribe);
         }
         helper.succeed();

@@ -1986,8 +1986,12 @@ public final class CoreTests {
         dev.primordia.core.team.TeamRoster small = new dev.primordia.core.team.TeamRoster();
         small.invite(a, b, 0, 2);
         small.invite(b, a, 0, 2);
+        check("only the leader brings in a new player", r.invite(b, d, late + 6, 8) == dev.primordia.core.team.TeamRoster.Result.NOT_LEADER
+                && !r.hasInvite(b, d, late + 7));
+        check("a handshake with a member who doesn't lead is no way in", r.invite(d, c, late + 6, 8) == dev.primordia.core.team.TeamRoster.Result.ASK_LEADER
+                && !r.hasInvite(d, c, late + 7) && r.invite(c, d, late + 8, 8) == dev.primordia.core.team.TeamRoster.Result.NOT_LEADER && !r.allied(c, d));
         check("a full team refuses invites", small.invite(a, c, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL);
-        check("and refuses joiners", small.invite(c, b, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL && !small.allied(b, c));
+        check("and refuses joiners", small.invite(c, a, 0, 2) == dev.primordia.core.team.TeamRoster.Result.TEAM_FULL && !small.allied(a, c));
         // Two teams can't merge.
         small.invite(c, d, 0, 8);
         small.invite(d, c, 0, 8);
@@ -2009,6 +2013,17 @@ public final class CoreTests {
         bad.restore(UUID.randomUUID(), List.of(a, c, d));
         check("a player is never on two teams", bad.allied(a, b) && bad.allied(c, d) && !bad.allied(a, c));
         teamLeaders();
+        check("hostility: co-op turns both switches off, rivals the packs on, war both",
+                !dev.primordia.core.team.Hostility.CO_OP.creaturePvp && !dev.primordia.core.team.Hostility.CO_OP.townWar
+                        && dev.primordia.core.team.Hostility.RIVALS.creaturePvp && !dev.primordia.core.team.Hostility.RIVALS.townWar
+                        && dev.primordia.core.team.Hostility.WAR.creaturePvp && dev.primordia.core.team.Hostility.WAR.townWar);
+        check("hostility: an old switch still turns its part on", dev.primordia.core.team.Hostility.CO_OP.townWar(true)
+                && dev.primordia.core.team.Hostility.CO_OP.creaturePvp(true) && !dev.primordia.core.team.Hostility.CO_OP.townWar(false)
+                && dev.primordia.core.team.Hostility.WAR.townWar(false));
+        check("hostility: a line only when fighting was asked for and the server's PvP is off",
+                dev.primordia.core.team.Hostility.mismatch(false, false, false) == null && dev.primordia.core.team.Hostility.mismatch(true, true, true) == null
+                        && dev.primordia.core.team.Hostility.mismatch(true, false, false).contains("pvp is false")
+                        && dev.primordia.core.team.Hostility.mismatch(true, true, false).contains("town wars"));
     }
 
     /** Team names, the leader, passing the lead and removing members. */
@@ -2017,8 +2032,8 @@ public final class CoreTests {
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID(), x = UUID.randomUUID();
         r.invite(a, b, 0, 8);
         r.invite(b, a, 0, 8);
-        r.invite(c, b, 0, 8);
-        r.invite(b, c, 0, 8);
+        r.invite(c, a, 0, 8);
+        r.invite(a, c, 0, 8);
         check("leader: whoever offered first leads", r.isLeader(a) && !r.isLeader(b) && r.leaderOf(c).equals(java.util.Optional.of(a)));
         check("leader: a new team has no name", r.nameOf(a).isEmpty());
         check("leader: only the leader renames", !r.rename(b, "Nope") && r.rename(a, "  The  Mossbacks ") && r.nameOf(c).equals(java.util.Optional.of("The Mossbacks")));

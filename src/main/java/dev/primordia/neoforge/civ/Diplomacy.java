@@ -244,6 +244,17 @@ public final class Diplomacy {
         return true;
     }
 
+    /** The leader opens the town's chests to its allies, or shuts them again. Doors stay open to allies either way. */
+    public static boolean setAllyChests(ServerPlayer p, boolean open) {
+        Optional<Town> t = leading(p);
+        if (t.isEmpty()) return false;
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.get().id());
+        var claims = dev.primordia.neoforge.claim.Claims.map(p.server);
+        dev.primordia.neoforge.claim.Claims.setPolicy(p.server, land, claims.policy(land).alliesOpenContainers(open));
+        Notify.newsAll(p.server, RivalCities.members(p.server, t.get()), Notify.Tone.NEWS, open ? "civ.diplomacy.ally_chests_on" : "civ.diplomacy.ally_chests_off", t.get().name());
+        return true;
+    }
+
     /** The leader sets the town Peaceful or Open; it takes {@link TownDiplomacy#MODE_DELAY_DAYS} online days. */
     public static boolean setMode(ServerPlayer p, TownDiplomacy.Mode to) {
         MinecraftServer server = p.server;
@@ -320,6 +331,9 @@ public final class Diplomacy {
     static void commands(RegisterCommandsEvent e) {
         var root = Commands.literal("town")
                 .then(Commands.literal("towns").executes(c -> { list(c.getSource().getPlayerOrException()); return 1; }))
+                .then(Commands.literal("allychests")
+                        .then(Commands.literal("on").executes(c -> setAllyChests(c.getSource().getPlayerOrException(), true) ? 1 : 0))
+                        .then(Commands.literal("off").executes(c -> setAllyChests(c.getSource().getPlayerOrException(), false) ? 1 : 0)))
                 .then(Commands.literal("mode")
                         .then(Commands.literal("peaceful").executes(c -> setMode(c.getSource().getPlayerOrException(), TownDiplomacy.Mode.PEACEFUL) ? 1 : 0))
                         .then(Commands.literal("open").executes(c -> setMode(c.getSource().getPlayerOrException(), TownDiplomacy.Mode.OPEN) ? 1 : 0)));

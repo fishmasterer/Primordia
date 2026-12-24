@@ -64,7 +64,7 @@ public final class TownWars {
     }
 
     public static boolean switchOn() {
-        return forTestsSwitch != null ? forTestsSwitch : PrimordiaConfig.get(PrimordiaConfig.TOWN_WAR);
+        return forTestsSwitch != null ? forTestsSwitch : PrimordiaConfig.townWar();
     }
 
     /** One war: who declared on whom, the aim (and its city), the day it began, and the day of its last siege. */

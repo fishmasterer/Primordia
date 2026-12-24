@@ -37,6 +37,8 @@ public class TeamScreen extends Screen {
     private int scroll;
     /** The member the leader clicked Remove on once; a second click removes them. */
     @Nullable private UUID armedKick;
+    /** Leave was clicked once: the menu shows what leaving costs, and a second click leaves. */
+    private boolean armedLeave;
 
     public TeamScreen() {
         super(Component.literal("Team"));
@@ -67,7 +69,14 @@ public class TeamScreen extends Screen {
             TeammateMarkers.enabled = !TeammateMarkers.enabled;
             b.setMessage(Component.literal(markerLabel()));
         }, f.x() + 12, by, 130).theme(T));
-        leave = addRenderableWidget(TidepoolButton.of(Tidepool.tr("team.leave"), b -> {
+        leave = addRenderableWidget(TidepoolButton.of(Tidepool.tr(armedLeave ? "team.leave_sure" : "team.leave"), b -> {
+            if (!armedLeave) {
+                // The first click only says what leaving costs.
+                armedLeave = true;
+                b.setMessage(Component.literal(Tidepool.tr("team.leave_sure")));
+                return;
+            }
+            armedLeave = false;
             PacketDistributor.sendToServer(TeamActionPayload.leave());
             b.active = false;
         }, f.right() - 12 - 90, by, 90).theme(T));
@@ -90,6 +99,7 @@ public class TeamScreen extends Screen {
     private void refresh() {
         String typed = name != null && name.isFocused() ? name.getValue() : null;
         armedKick = null;
+        armedLeave = false;
         build(typed);
         clampScroll();
     }
@@ -134,6 +144,11 @@ public class TeamScreen extends Screen {
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
+        if (armedLeave) {
+            // A click anywhere else calls it off.
+            armedLeave = false;
+            if (leave != null) leave.setMessage(Component.literal(Tidepool.tr("team.leave")));
+        }
         if (button != 0 || !last.inTeam()) return false;
         Tidepool.Rect f = frame();
         int x = f.x() + 12, w = f.w() - 24, y = listTop();
@@ -144,7 +159,8 @@ public class TeamScreen extends Screen {
             int[][] b = miniButtons(x, y, w);
             if (inside(mx, my, b[0])) {
                 Tidepool.click();
-                PacketDistributor.sendToServer(TeamActionPayload.promote(m.id()));
+                // A guest's first button ends their guest time; the lead can be passed once they are a full member.
+                PacketDistributor.sendToServer(m.guest() ? TeamActionPayload.trust(m.id()) : TeamActionPayload.promote(m.id()));
                 return true;
             }
             if (inside(mx, my, b[1])) {
@@ -236,6 +252,19 @@ public class TeamScreen extends Screen {
             Tidepool.right(g, font, more, f.right() - 12, listBottom() - 2, T.muted(), false);
         }
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
+        // Before leaving or removing: what it costs, by the pointer.
+        if (armedLeave) members.stream().filter(TeamInfoPayload.Member::self).findFirst()
+                .ifPresent(m -> loses(g, Tidepool.tr("team.leave_loses"), m.loses(), mouseX, mouseY));
+        else if (armedKick != null) members.stream().filter(m -> m.id().equals(armedKick)).findFirst()
+                .ifPresent(m -> loses(g, Tidepool.tr("team.remove_loses", m.name()), m.loses(), mouseX, mouseY));
+    }
+
+    /** A tooltip with a heading and what a teammate loses, a wrapped line each. */
+    private void loses(GuiGraphics g, String heading, String lines, int mouseX, int mouseY) {
+        if (lines.isEmpty()) return;
+        java.util.List<net.minecraft.util.FormattedCharSequence> out = new java.util.ArrayList<>(font.split(Component.literal(heading), 210));
+        for (String line : lines.split("\n")) out.addAll(font.split(Component.literal("- " + line), 210));
+        g.renderTooltip(font, out, mouseX, mouseY);
     }
 
     private void drawRow(GuiGraphics g, TeamInfoPayload.Member m, int x, int y, int w, int mouseX, int mouseY) {
@@ -263,7 +292,7 @@ public class TeamScreen extends Screen {
             return;
         }
         int[][] b = miniButtons(x, y, w);
-        mini(g, b[0], Tidepool.tr("team.make_leader"), mouseX, mouseY, false);
+        mini(g, b[0], Tidepool.tr(m.guest() ? "team.trust" : "team.make_leader"), mouseX, mouseY, false);
         boolean armed = m.id().equals(armedKick);
         mini(g, b[1], Tidepool.tr(armed ? "team.remove_sure" : "team.remove"), mouseX, mouseY, armed);
     }

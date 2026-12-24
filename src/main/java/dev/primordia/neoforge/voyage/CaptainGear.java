@@ -393,7 +393,7 @@ public final class CaptainGear {
         var src = e.getSource();
         boolean pierces = src.is(DamageTypeTags.BYPASSES_ARMOR) || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
         boolean player = src.getEntity() instanceof Player o && o != p || src.getEntity() instanceof CreatureEntity c && c.getOwnerUUID() != null && !c.getOwnerUUID().equals(p.getUUID());
-        float soaked = GearRules.soaks(e.getNewDamage(), s.charge, pierces, player, PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP));
+        float soaked = GearRules.soaks(e.getNewDamage(), s.charge, pierces, player, PrimordiaConfig.creaturePvp());
         if (soaked <= 0) return;
         s.charge -= soaked;
         e.setNewDamage(e.getNewDamage() - soaked);

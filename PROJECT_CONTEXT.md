@@ -96,7 +96,10 @@ recap card at each stage change.
 - What Spore reads the player's level for goes through `core/voyage/fight/RankScale` with `Deeds.rankAround(player)` (the highest rank of
   the town's members in the same world) or `Deeds.topRank`. Don't scale a fight by ring, party size or ship.
 - `Climate.water()` is what a planet shows; `ownWater()` is what is saved. Only air and heat set a level.
-- Wars between player towns (setting `townWar`, off by default): `docs/player-wars.md`. Ask `TownWars.between`, never the ledger's stance.
+- How hostile a server is, is one setting, `hostility` (`core/team/Hostility`): CO_OP (default), RIVALS (packs may fight other
+  players' packs) or WAR (and towns may war). Read `PrimordiaConfig.creaturePvp()` and `townWar()`, never the old switches,
+  which only stay so older configs keep working. The server's own PvP is never changed; a mismatch is logged at start-up.
+- Wars between player towns (setting `hostility = "WAR"`, off by default): `docs/player-wars.md`. Ask `TownWars.between`, never the ledger's stance.
 - Grand acts (`docs/grand-acts.md`, `core/civ/act`, `neoforge/civ/act/GrandActs`, `neoforge/civ/war/SiegeActs`): Spore's super weapons, called from
   anywhere on a city no town holds. In the town's own siege an act waits, saved, until `SiegeActs.fall` finds the siege being fought. A last act only ever takes cities no town holds.
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): three vehicles with a siege job or plating count in a siege, first
@@ -234,6 +237,14 @@ and tribes whose leaders share a team stand allied for as long as they do (`neof
 it over the ledger, nothing is saved), can't name each other rival or go to war, and players whose towns are at war can't
 team up. Ask `RivalCities.members` for who lives in a town, never the roster, and `Teams.membersWith(server, player)` for a
 team's players, which also works on a server that follows scoreboard teams.
+Only a team's leader brings in a new player (`TeamRoster.Result.NOT_LEADER`, `ASK_LEADER`), and whoever joins is a guest
+for their first day online (`Teams.isGuest`, 24,000 ticks counted while they are on, saved with the team as `Guest`): a
+teammate in everything, but on a teammate's tribe and town land they only use doors (`Claims.guestDecision`), hold no rank
+in the town (`Roles.may`) and take nothing from the Totem's stores. The leader's Trust button on the team menu ends it early.
+Anything new that hands out a team's goods asks `Teams.isGuest` first.
+Allied towns' people use doors on each other's land and nothing else (`ClaimPolicy.DEFAULT`, `Claims.townAlly`); a leader
+opens the town's chests to allies with `/town allychests on`. Allies don't live in the town: `Towns.friendly` stays false.
+The team menu shows what leaving or being removed costs before it is done (`Teams.loses`).
 
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and
 synced only to that player. Part definitions are synced to all clients on login and /reload. Saves are checked

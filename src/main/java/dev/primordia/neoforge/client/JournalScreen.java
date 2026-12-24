@@ -2112,7 +2112,7 @@ public class JournalScreen extends Screen {
                 () -> minecraft.setScreen(new TeamScreen()));
         if (!info.scoreboard())
             link(g, Tidepool.tr("team.leave"), pageX(), frame().bottom() - 28, false,
-                    () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(dev.primordia.neoforge.network.TeamActionPayload.leave()));
+                    () -> minecraft.setScreen(new TeamScreen())); // the team menu says what leaving costs before it is done
     }
 
     /** A group heading, or a companion with a small portrait, its bond tier, a health bar and a "wants" mark. */

@@ -53,7 +53,7 @@ public final class YoungEmpires {
      */
     public static boolean othersLive(ServerPlayer p, UUID town, String planet) {
         MinecraftServer server = p.server;
-        boolean fights = PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && server.isPvpAllowed();
+        boolean fights = PrimordiaConfig.creaturePvp() && server.isPvpAllowed();
         Predicate<UUID> other = t -> !t.equals(town) && !(fights && Relations.atWar(server, Side.town(town), Side.town(t)));
         if (Climates.colonies(server, planet).stream().anyMatch(o -> other.test(o.town()))) return true;
         var map = Claims.map(server);

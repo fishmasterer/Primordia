@@ -62,6 +62,7 @@ public final class Roles {
     }
 
     public static boolean may(MinecraftServer server, Town t, UUID player, TownRoles.Act a) {
+        if (dev.primordia.neoforge.team.Teams.isGuest(server, player) && !t.leader().equals(player)) return false; // a newcomer's first online day
         return RivalCities.members(server, t).contains(player) && TownRoles.may(acting(server, t, player), a);
     }
 
@@ -73,6 +74,10 @@ public final class Roles {
     /** Whether the player may do {@code a} for their town; if not, one line says who can. */
     public static boolean check(ServerPlayer p, Town t, TownRoles.Act a) {
         if (may(p.server, t, p.getUUID(), a)) return true;
+        if (dev.primordia.neoforge.team.Teams.isGuest(p.server, p.getUUID())) {
+            dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "team.teams.guest_no");
+            return false;
+        }
         dev.primordia.neoforge.util.Notify.bar(p, Component.literal(a == TownRoles.Act.LEAD ? "Only " + t.name() + "'s leader can do that."
                 : "Only " + t.name() + "'s leader or a steward can do that.").withStyle(ChatFormatting.RED));
         return false;

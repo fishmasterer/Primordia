@@ -7,6 +7,7 @@ public final class PrimordiaConfig {
     private PrimordiaConfig() {}
 
     public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.team.Hostility> HOSTILITY;
     public static final ModConfigSpec.BooleanValue CREATURE_PVP;
     public static final ModConfigSpec.BooleanValue TEAM_SHARED_DNA;
     public static final ModConfigSpec.IntValue MAX_PACK;
@@ -82,7 +83,14 @@ public final class PrimordiaConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        CREATURE_PVP = b.comment("Let pack creatures attack other players and their creatures.").define("creaturePvp", false);
+        HOSTILITY = b.comment("How hostile players may be to each other. One setting for the mod's two fighting switches:",
+                "CO_OP: nobody can hurt another player's pack, Nest or eggs, and towns can't go to war.",
+                "RIVALS: pack creatures may attack other players and their creatures. Towns compete without war.",
+                "WAR: as RIVALS, and Open towns may declare war and besiege each other.",
+                "Players, ships, colonies and monoliths can only be hurt by another player if pvp is also true in server.properties.")
+                .defineEnum("hostility", dev.primordia.core.team.Hostility.CO_OP);
+        CREATURE_PVP = b.comment("Let pack creatures attack other players and their creatures.",
+                "Kept so older configs still work: prefer hostility. True here turns it on whatever hostility says.").define("creaturePvp", false);
         TEAM_SHARED_DNA = b.comment("Split DNA a player earns evenly with their online teammates.")
                 .define("teamSharedDna", false);
         MAX_PACK = b.comment("Most befriended creatures that can follow one player (your evolution level allows 2 to 5).").defineInRange("maxPack", 5, 0, 12);
@@ -137,7 +145,8 @@ public final class PrimordiaConfig {
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
                 "Town Halls, buildings, chests, land and home cities can never be taken. Players can only hurt each other if the server allows PvP.",
-                "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
+                "Off by default: towns then compete by trade, festivals, the Games and loyalty only.",
+                "Kept so older configs still work: prefer hostility. True here turns it on whatever hostility says.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily money and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its money or work, and nobody protests.").define("townMoods", true);
         TOWN_ANTHEMS = b.comment("Towns can write a tune of their own, which plays when the bell rings, a festival opens or a member comes home, and rival cities have theirs.",
@@ -269,6 +278,16 @@ public final class PrimordiaConfig {
             case HARD -> normal + 1;
             default -> normal;
         });
+    }
+
+    /** Whether pack creatures may attack other players and their creatures: the {@code hostility} preset, or the old switch. */
+    public static boolean creaturePvp() {
+        return get(HOSTILITY).creaturePvp(get(CREATURE_PVP));
+    }
+
+    /** Whether player towns may declare war on each other: the {@code hostility} preset, or the old switch. */
+    public static boolean townWar() {
+        return get(HOSTILITY).townWar(get(TOWN_WAR));
     }
 
     /** Reads a value, falling back to its default before the config is loaded (e.g. very early, or in tests). */

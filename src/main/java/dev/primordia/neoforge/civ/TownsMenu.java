@@ -252,7 +252,7 @@ public final class TownsMenu {
                 Optional<String> no = waiting ? Optional.of("Your offer waits for their leader.")
                         : TownDiplomacy.allianceRefusal(true, r.stance(), r.meter(), weDenounced || theyDenounced);
                 acts.add(new Action(ALLY, offered ? "Accept alliance" : "Offer alliance", no.orElse(offered
-                        ? "Allies are welcome on each other's land and hear of each other's raids."
+                        ? "Allies may use doors on each other's land and hear of each other's raids."
                         : "Both leaders must agree, with the meter at 70 or more."), no.isEmpty()));
                 if (weDenounced) acts.add(new Action(WITHDRAW, "Withdraw rivalry", "You no longer call them your rival.", true));
                 else if (r.stance() != Stance.WAR) {

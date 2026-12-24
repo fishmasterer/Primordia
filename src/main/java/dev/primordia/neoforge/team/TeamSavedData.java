@@ -22,6 +22,8 @@ public final class TeamSavedData extends SavedData {
     final TeamRoster roster = new TeamRoster();
     final Map<UUID, String> names = new HashMap<>();
     final Map<UUID, Integer> levels = new HashMap<>();
+    /** Newcomers still in their guest time: the online ticks they have left of it ({@link Teams#isGuest}). */
+    final Map<UUID, Integer> guests = new HashMap<>();
 
     static TeamSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
         CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TEAMS);
@@ -38,6 +40,8 @@ public final class TeamSavedData extends SavedData {
             UUID id = k.getUUID("Id");
             d.names.put(id, k.getString("Name"));
             d.levels.put(id, k.getInt("Level"));
+            // Guest came with guest time for newcomers: older saves have none, so everyone in them is a full member.
+            if (k.getInt("Guest") > 0 && d.roster.teamOf(id).isPresent()) d.guests.put(id, k.getInt("Guest"));
         }
         return d;
     }
@@ -63,6 +67,7 @@ public final class TeamSavedData extends SavedData {
                 k.putUUID("Id", m);
                 k.putString("Name", names.getOrDefault(m, "?"));
                 k.putInt("Level", levels.getOrDefault(m, 1));
+                if (guests.getOrDefault(m, 0) > 0) k.putInt("Guest", guests.get(m));
                 known.add(k);
             }
         }

@@ -194,7 +194,7 @@ public final class Monoliths {
     private static boolean may(ServerPlayer p, Uplift u) {
         String team = PlanetPeoples.team(p.server, p.getUUID());
         if (u.team().equals(team)) return true;
-        return PeopleDeals.atWar(p.server, team, u.team()) && PrimordiaConfig.get(PrimordiaConfig.CREATURE_PVP) && p.server.isPvpAllowed() && !members(p.server, u.team()).isEmpty();
+        return PeopleDeals.atWar(p.server, team, u.team()) && PrimordiaConfig.creaturePvp() && p.server.isPvpAllowed() && !members(p.server, u.team()).isEmpty();
     }
 
     /**
