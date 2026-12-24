@@ -224,6 +224,7 @@ public final class CoreTests {
         teams();
         meshLod();
         LookTests.run();
+        EditorDragTests.run();
         VoiceTests.run();
         RemainsTests.run();
         WildEventTests.run();
@@ -3233,12 +3234,6 @@ public final class CoreTests {
         var left = dev.primordia.core.genome.EditorGeometry.surfaceAt(mid.add(new Vec3(-0.4, 0, 0)), pose.spine());
         check("sides read as 90 and 270 (" + (int) right.angleDeg() + ", " + (int) left.angleDeg() + ")",
                 Math.abs(right.angleDeg() - 90) < 5 && Math.abs(left.angleDeg() - 270) < 5);
-        // Round trip: a part's own anchor maps back to its seg and angle.
-        PartPlacement eye = place("primordia:eyes_basic", 0.8, 60, 1.0, true);
-        Vec3[] at = dev.primordia.core.genome.EditorGeometry.anchorAndTip(eye, 60, 0.1, pose.spine(), rig::radiusAt, PartSlot.EYES);
-        var back = dev.primordia.core.genome.EditorGeometry.surfaceAt(at[0], pose.spine());
-        check("anchor round-trips to seg and angle (" + String.format("%.2f %.0f", back.seg(), back.angleDeg()) + ")",
-                Math.abs(back.seg() - 0.8) < 0.03 && Math.abs(back.angleDeg() - 60) < 3);
         // Symmetry: near the top it snaps to the centre and stays single; at the side it mirrors unless asked not to.
         var spikes = place("primordia:spikes_back", 0.5, 90, 1, true);
         var snapped = dev.primordia.core.genome.EditorGeometry.moveTo(spikes, PartSlot.DETAIL, new dev.primordia.core.genome.EditorGeometry.Surface(0.4, 350), false);
@@ -3250,11 +3245,6 @@ public final class CoreTests {
         var leg = dev.primordia.core.genome.EditorGeometry.moveTo(place("primordia:leg_stout", 0.2, 90, 1, true), PartSlot.LEG,
                 new dev.primordia.core.genome.EditorGeometry.Surface(0.35, 10), false);
         check("legs only slide along the spine and stay paired", leg.angleDeg() == 90 && leg.mirror() && leg.seg() == 0.35);
-        // Picking finds the right part: a point at the tip of the back spikes belongs to them.
-        Vec3[] sp = dev.primordia.core.genome.EditorGeometry.anchorAndTip(g.parts().get(3), 0, 0.4 * 0.8, pose.spine(), rig::radiusAt, PartSlot.DETAIL);
-        int owner = dev.primordia.core.genome.EditorGeometry.ownerOf(new dev.primordia.core.genome.EditorGeometry.Hit(body + 1, 1, sp[1]),
-                body, g, PARTS, pose.spine(), rig::radiusAt);
-        check("the spike tip is owned by the spikes (" + owner + ")", owner == 3);
         // Spine edits stay within the limits.
         Genome fat = dev.primordia.core.genome.GenomeEdits.scaleRadiusAt(g, 0.5, 10);
         check("fattening is capped at the max radius", fat.segments().get(1).radius() == dev.primordia.core.genome.GenomeEdits.MAX_RADIUS

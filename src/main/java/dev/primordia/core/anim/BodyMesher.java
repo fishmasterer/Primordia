@@ -62,9 +62,26 @@ public final class BodyMesher {
     public static List<OrientedBox> build(Genome genome, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose,
                                           CreatureRig.Motion motion, double attack,
                                           dev.primordia.core.look.CreatureLook look, dev.primordia.core.look.FaceInput face) {
-        if (look == null) return build(genome, parts, rig, pose, motion, attack);
+        return built(genome, parts, rig, pose, motion, attack, look, face).boxes();
+    }
+
+    /**
+     * A creature's boxes with whose each one is: a placement's index, or -1 for the body. {@code mesh} is the look's own,
+     * or null when there is none and every part is a slot shape.
+     */
+    public record Built(List<OrientedBox> boxes, List<Integer> owners, dev.primordia.core.look.CreatureLook.Mesh mesh) {}
+
+    /** As {@link #build}, for the editor, which has to know what is under the mouse. */
+    public static Built built(Genome genome, PartLookup parts, CreatureRig rig, CreatureRig.Pose pose,
+                              CreatureRig.Motion motion, double attack,
+                              dev.primordia.core.look.CreatureLook look, dev.primordia.core.look.FaceInput face) {
+        if (look == null) {
+            List<OrientedBox> plain = build(genome, parts, rig, pose, motion, attack);
+            return new Built(plain, java.util.Collections.nCopies(plain.size(), -1), null);
+        }
         var mesh = look.mesh(parts, rig, pose, motion, attack, face);
         List<OrientedBox> out = new ArrayList<>(mesh.boxes());
+        List<Integer> owners = new ArrayList<>(mesh.owners());
         Spine spine = new Spine(pose.spine());
         List<PartPlacement> placements = genome.parts();
         for (int i = 0; i < placements.size(); i++) {
@@ -73,8 +90,9 @@ public final class BodyMesher {
             if (def == null || def.slot().is(PartSlot.LEG) || mesh.drawnPlacements().contains(i)) continue;
             addPart(out, def, p, p.angleDeg(), spine, rig, motion, attack, 0, mesh);
             if (p.mirror()) addPart(out, def, p, 360 - p.angleDeg(), spine, rig, motion, attack, 1, mesh);
+            while (owners.size() < out.size()) owners.add(i);
         }
-        return out;
+        return new Built(out, owners, mesh);
     }
 
     /** A leg without hand-built art: shoulder link, thigh, shin and a foot pad. */

@@ -1,0 +1,124 @@
+package dev.primordia.core.editor;
+
+import dev.primordia.core.anim.BodyMesher;
+import dev.primordia.core.anim.OrientedBox;
+import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.genome.EditorGeometry;
+import dev.primordia.core.genome.GenomeEdits;
+import dev.primordia.core.genome.PartPlacement;
+import dev.primordia.core.look.CreatureLook;
+import dev.primordia.core.part.GenomeValidator;
+import dev.primordia.core.part.PartSlot;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What dragging a part in the creature editor does to its placement, worked out from how the last frame was drawn, so a
+ * part always goes where the mouse is on the body the player sees: the plain one or any sculpted one. Pure maths, so
+ * it is unit tested.
+ */
+public final class PartDrag {
+    private PartDrag() {}
+
+    /** A mouth or a middle eye this near the head's middle line, in blocks, clicks onto it. */
+    static final double MIDDLE_SNAP = 0.04;
+
+    /** How the part follows a drag; {@link CreatureLook.Hold#SURFACE} when it isn't drawn from art. */
+    public static CreatureLook.Hold hold(BodyMesher.Built drawn, int part) {
+        List<CreatureLook.Mount> at = mounts(drawn, part);
+        return at.isEmpty() ? CreatureLook.Hold.SURFACE : at.get(0).hold();
+    }
+
+    /** Where each copy of a part is mounted, empty if it isn't drawn from art. */
+    public static List<CreatureLook.Mount> mounts(BodyMesher.Built drawn, int part) {
+        return drawn == null || drawn.mesh() == null ? List.of() : drawn.mesh().mounts().getOrDefault(part, List.of());
+    }
+
+    /** -2 for nothing, -1 for the body, otherwise the index of the part the hit box belongs to. */
+    public static int ownerOf(EditorGeometry.Hit hit, BodyMesher.Built drawn) {
+        return hit == null ? -2 : hit.box() < drawn.owners().size() ? drawn.owners().get(hit.box()) : -1;
+    }
+
+    /**
+     * The part as a player takes it in hand. A sculpted body draws a species' eyes and mouth at its skull's size, whatever
+     * their own; from the first edit they are drawn at their own, which starts from what is on screen.
+     */
+    public static PartPlacement inHand(PartPlacement p, PartSlot slot, boolean sculpted) {
+        if (p.inHand() || !sculpted || !slot.is(PartSlot.EYES) && !slot.is(PartSlot.MOUTH)) return p;
+        return GenomeEdits.withScale(p, 1).withOffset(PartPlacement.IN_HAND);
+    }
+
+    /** The offset kept inside what a save accepts, and never quite nothing, so the part stays in hand. */
+    public static PartPlacement withOffset(PartPlacement p, Vec3 offset) {
+        double max = GenomeValidator.MAX_OFFSET - 1e-3, len = offset.length();
+        if (len > max) offset = offset.scale(max / len);
+        return p.withOffset(offset.length() < 1e-4 ? PartPlacement.IN_HAND : offset);
+    }
+
+    /**
+     * The placement that puts the dragged part under the mouse ray.
+     *
+     * @param bodyBoxes how many of the drawn boxes, from the first, are the body
+     * @param sculpted  whether the creature wears a sculpted body
+     * @param oneSide   keep it on one side instead of mirroring it
+     */
+    public static PartPlacement to(BodyMesher.Built drawn, int bodyBoxes, List<Vec3> spine, int part, PartPlacement p, PartSlot slot,
+                                   boolean sculpted, Vec3 origin, Vec3 dir, boolean oneSide) {
+        CreatureLook.Hold hold = hold(drawn, part);
+        if (hold == CreatureLook.Hold.FIXED) return p;
+        List<OrientedBox> body = drawn.boxes().subList(0, Math.min(bodyBoxes, drawn.boxes().size()));
+        if (hold == CreatureLook.Hold.SOCKET) return fromSocket(drawn, body, part, inHand(p, slot, sculpted), slot, origin, dir, oneSide);
+
+        CreatureLook.Mesh mesh = drawn.mesh();
+        boolean rides = slot.is(PartSlot.EYES) || slot.is(PartSlot.DETAIL) || slot.is(PartSlot.BODY);
+        if (!rides && mesh != null) {
+            // Limbs, wings and fins don't go on the head, so a head in front of them doesn't catch the drag.
+            body = new ArrayList<>(body);
+            body.subList(mesh.headFrom(), mesh.headTo()).clear();
+        }
+        EditorGeometry.Hit hit = EditorGeometry.raycast(origin, dir, body);
+        if (rides && hit != null && mesh != null && hit.box() >= mesh.headFrom() && hit.box() < mesh.headTo()) {
+            // On the head: horns and frills go over the head's own surface, and eyes back into the face.
+            EditorGeometry.Surface surf = EditorGeometry.onHead(hit.point(), mesh.headBox(), slot);
+            if (!slot.is(PartSlot.EYES)) return EditorGeometry.moveTo(p, slot, surf, oneSide);
+            return new PartPlacement(p.partId(), surf.seg(), surf.angleDeg() > 180 && !oneSide ? 360 - surf.angleDeg() : surf.angleDeg(),
+                    p.offset(), p.scale(), !oneSide, p.shape());
+        }
+        // Off the body the part keeps following: aim at the spine point nearest the mouse ray.
+        Vec3 point = hit != null ? hit.point() : EditorGeometry.nearestOnRay(origin, dir, spine);
+        return EditorGeometry.moveTo(p, slot, EditorGeometry.surfaceAt(point, spine), oneSide);
+    }
+
+    /** Eyes and mouths over the head, and arms over a body that draws their shoulder, by the offset from the place it gives them. */
+    private static PartPlacement fromSocket(BodyMesher.Built drawn, List<OrientedBox> body, int part, PartPlacement p, PartSlot slot,
+                                            Vec3 origin, Vec3 dir, boolean oneSide) {
+        CreatureLook.Mesh mesh = drawn.mesh();
+        boolean face = slot.is(PartSlot.EYES) || slot.is(PartSlot.MOUTH);
+        EditorGeometry.Hit hit = EditorGeometry.raycast(origin, dir, face ? body.subList(mesh.headFrom(), mesh.headTo()) : body);
+        List<CreatureLook.Mount> mounts = mounts(drawn, part);
+        // Beside the head (or body) the part follows along its edge.
+        Vec3 point = hit != null ? hit.point() : nearest(origin, dir, face ? mesh.head().o() : mounts.get(0).drawn());
+        // The copy on the side the mouse is on is the one being dragged.
+        CreatureLook.Mount held = mounts.get(0);
+        for (CreatureLook.Mount m : mounts) if (m.at().o().distanceTo(point) < held.at().o().distanceTo(point)) held = m;
+        Vec3 offset = held.offsetTo(point);
+        if (slot.is(PartSlot.MOUTH)) {
+            // A mouth faces forward, so it slides over the front of the face and stays in it.
+            offset = new Vec3(Math.abs(offset.x()) < MIDDLE_SNAP ? 0 : offset.x(), offset.y(), 0);
+        }
+        PartPlacement placed = withOffset(p, offset);
+        // Alt leaves the one eye or arm that is being dragged.
+        double sin = Math.sin(Math.toRadians(p.angleDeg()));
+        if (!slot.is(PartSlot.MOUTH) && oneSide && p.mirror() && Math.abs(sin) >= 0.2) {
+            double angle = held.side() < 0 == sin >= 0 ? 360 - p.angleDeg() : p.angleDeg();
+            placed = new PartPlacement(p.partId(), p.seg(), angle, placed.offset(), p.scale(), false, p.shape());
+        }
+        return placed;
+    }
+
+    /** The point on a ray nearest {@code to}. */
+    private static Vec3 nearest(Vec3 origin, Vec3 dir, Vec3 to) {
+        return origin.add(dir.scale(Math.max(0, to.sub(origin).dot(dir))));
+    }
+}

@@ -60,12 +60,27 @@ public final class HomeBodies {
             parts.add(p);
         }
         if (plan != null) {
-            double length = (plan.minLength() + plan.maxLength()) / 2, radius = 0;
-            for (double r : plan.radii()) radius = Math.max(radius, r);
-            double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
-            double wide = Math.max(PartShape.MIN_WIDTH, Math.min(PartShape.MAX_WIDTH, g.maxRadius() / radius / size));
-            parts.add(new PartPlacement(kitId, 0.5, 0, Vec3.ZERO, size, false, PartShape.DEFAULT.withWidth(wide)));
+            parts.add(sized(g, kitId, plan));
         }
+        return g.withParts(parts);
+    }
+
+    /** The home body's placement at the size of {@code g}'s spine. */
+    private static PartPlacement sized(Genome g, String kitId, BodyPlan plan) {
+        double length = (plan.minLength() + plan.maxLength()) / 2, radius = 0;
+        for (double r : plan.radii()) radius = Math.max(radius, r);
+        double size = Math.max(0.5, Math.min(1.5, g.spineLength() / length));
+        double wide = Math.max(PartShape.MIN_WIDTH, Math.min(PartShape.MAX_WIDTH, g.maxRadius() / radius / size));
+        return new PartPlacement(kitId, 0.5, 0, Vec3.ZERO, size, false, PartShape.DEFAULT.withWidth(wide));
+    }
+
+    /** {@code g} with the home body it wears sized to its spine again, after the length or girth changed; itself without one. */
+    public static Genome refit(Genome g) {
+        String kitId = worn(g);
+        BodyPlan plan = kitId == null ? null : planOf(kitId);
+        if (plan == null) return g;
+        List<PartPlacement> parts = new ArrayList<>(g.parts());
+        parts.replaceAll(p -> p.partId().equals(kitId) ? sized(g, kitId, plan) : p);
         return g.withParts(parts);
     }
 
