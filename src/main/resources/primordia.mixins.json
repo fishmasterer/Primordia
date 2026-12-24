@@ -15,6 +15,7 @@
     "AbstractWidgetInvoker",
     "BiomeMixin",
     "CameraMixin",
+    "InventoryPreviewMixin",
     "LocalPlayerMixin",
     "TabButtonMixin",
     "WorldListEntryMixin"

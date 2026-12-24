@@ -226,6 +226,7 @@ public final class CoreTests {
         LookTests.run();
         VoiceTests.run();
         RemainsTests.run();
+        PreviewFitTests.run();
         WildEventTests.run();
 
         System.out.printf("%n%d passed, %d failed%n", passed, failed);
