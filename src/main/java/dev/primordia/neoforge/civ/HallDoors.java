@@ -41,7 +41,7 @@ public final class HallDoors {
     private record Opened(BlockPos hall, BlockPos totem, String dim, BlockPos anchor) {
         boolean near(ServerPlayer p) {
             double r = (double) TownRules.USE_RANGE * TownRules.USE_RANGE;
-            return p.distanceToSqr(hall.getCenter()) <= r || p.distanceToSqr(anchor.getCenter()) <= r;
+            return p.distanceToSqr(hall.getCenter()) <= r || p.distanceToSqr(anchor.getCenter()) <= r || HallDesk.inside(p, hall);
         }
     }
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Opened>> OPENED =
@@ -124,6 +124,7 @@ public final class HallDoors {
 
     /** Whether the player stands where the Hall at {@code hall} may be used from: beside it, or by the board they opened it from. */
     public static boolean reaches(ServerPlayer p, BlockPos hall) {
+        if (HallDesk.inside(p, hall) && p.level().getBlockEntity(hall) instanceof TownHallBlockEntity) return true; // inside the Hall building
         Opened o = OPENED.get().get(p.getUUID());
         return o != null && o.hall().equals(hall) && o.dim().equals(p.level().dimension().location().toString()) && o.near(p);
     }

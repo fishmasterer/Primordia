@@ -5513,6 +5513,11 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.fromTotem(p, town, totem), "The Totem opens the Hall's Citizens page");
             helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.covers(p, totem) && dev.primordia.neoforge.civ.HallDoors.reaches(p, hallBe.getBlockPos()),
                     "From beside the Totem, the Hall and the Totem both answer");
+            // Inside the Hall building, by the desk, counts as at the Hall (Town Hall design, step 4).
+            BlockPos desk = dev.primordia.neoforge.civ.HallDesk.deskAt(hallBe.getBlockPos());
+            p.moveTo(desk.getX() + 0.5, desk.getY(), desk.getZ() + 1.5);
+            helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.reaches(p, hallBe.getBlockPos()) && dev.primordia.neoforge.civ.HallDoors.covers(p, totem),
+                    "By the Hall Desk, the Hall and the Totem both answer");
         } finally {
             cleanUp(helper, tribe);
         }

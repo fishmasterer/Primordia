@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "primordia:block/hall_desk" },
+    "facing=east": { "model": "primordia:block/hall_desk", "y": 90 },
+    "facing=south": { "model": "primordia:block/hall_desk", "y": 180 },
+    "facing=west": { "model": "primordia:block/hall_desk", "y": 270 }
+  }
+}
