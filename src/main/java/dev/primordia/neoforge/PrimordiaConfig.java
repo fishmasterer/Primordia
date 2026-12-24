@@ -33,7 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS;
-    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -136,6 +136,8 @@ public final class PrimordiaConfig {
                 "Off: the whistle only has a crew follow, park and work, or climb down.").define("vehicleOrders", true);
         WELLSPRING_STORES = b.comment("A wellspring gives only what a town's vehicles fetch from it, and one a city holds can be bought, had by bribing its guards, or won by preaching.",
                 "Off: a Claim Post on a wellspring pays 8 a day by itself, and only beating the guards takes one from a city.").define("wellspringStores", true);
+        RIVAL_AIMS = b.comment("Rival cities weigh up whom to raid or send preachers to, keep a nemesis, and like a town less the more cities it holds.",
+                "Off: a Martial city raids the weakest neighbour it dislikes, a Devout one holds festivals and a Merchant trades.").define("rivalAims", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",
