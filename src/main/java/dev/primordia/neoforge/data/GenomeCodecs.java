@@ -160,7 +160,17 @@ public final class GenomeCodecs {
     /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                            List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
-                           List<String> moves, String guard, int tiers, String family) {
+                           List<String> moves, String guard, int tiers, String family, List<String> chores) {
+        public PartJson {
+            chores = chores == null ? List.of() : List.copyOf(chores);
+        }
+
+        public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
+                        List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
+                        List<String> moves, String guard, int tiers, String family) {
+            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of());
+        }
+
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                         List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                         List<String> moves, String guard, int tiers) {
@@ -181,7 +191,7 @@ public final class GenomeCodecs {
         /** The same file as a tier of its part: tier 1 is this file, higher tiers keep the model and socket. */
         public PartJson asTier(PartDefinition def) {
             return new PartJson(model, slot, socket, def.complexity(), def.cost(), def.stats(), List.copyOf(def.abilities()),
-                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family);
+                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores);
         }
     }
 
@@ -205,6 +215,8 @@ public final class GenomeCodecs {
             Codec.STRING.listOf().optionalFieldOf("moves", List.of()).forGetter(PartJson::moves),
             Codec.STRING.optionalFieldOf("guard", "none").forGetter(PartJson::guard),
             Codec.intRange(1, dev.primordia.core.part.PartTiers.FOUND_MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
-            Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family)
+            Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family),
+            // Chores at vanilla blocks this part lets a Nest's resident do (core/nest/Tending): "kindle" or "water".
+            Codec.STRING.listOf().optionalFieldOf("chores", List.of()).forGetter(PartJson::chores)
     ).apply(i, PartJson::new));
 }

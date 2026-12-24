@@ -124,3 +124,38 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - **Hall Desk** (`civ/HallDesk`): once the Hall building's ground floor stands (90% of the village Hall), the citizens' pass over the Hall (`TownDressLayer.raiseHall`) sets a desk in its west room, and sets it again if broken; the leader hears once a run. Using it opens the Hall screen as the bell does, and anywhere inside the building counts as at the Hall (`HallDoors.reaches`, `covers`). It drops nothing.
 - **Guidance:** the Found-a-town page's middle card is "What moves to the Hall"; the Totem's Tribe tab says when the tribe is ready to found a town; the journal's Founding a town and Jobs pages describe the Hall.
 - Still to come: Buildings under Plan.
+
+## Kin tend the camp (Dec 2026)
+
+Palworld audit idea 9, with idea 2's Crafter (`tribe/CampChores`, numbers in `core/nest/Tending`). Both are on the Help
+out rung, after carrying what lies about.
+
+- **Furnaces:** a member with nothing from its own job loads a furnace, smoker or blast furnace on the tribe's land
+  with ore, raw metal or raw food (`c:ores`, `c:raw_materials`, food) and fuel from the Totem's stores, eight at a
+  time, then brings back what a finished or stuck furnace made. Sand, logs and stone stay for the builders. Fuel is
+  coal or charcoal first, then a coal block, then planks; logs are the Firepit's. A furnace holding a fuel kin don't
+  use is left to the chief.
+- **Kin always burn real fuel**, never a heat part: every member wears the chief's body, so one heat part would light
+  the whole camp for free. Vanilla cooking speed.
+- **Cooked food** goes into the tribe's food at what its raw food was worth (`CampChores.rawWorth`), the same points the
+  Firepit's meals use, so the dawn meal bonus is not doubled. Kin take it out only as far as the food store and the
+  day's intake have room.
+- **The Crafter:** a Builder with nothing to build works a Crafter on the tribe's land from the Totem's stores, at a
+  Nest's pace, and carries the results to the Totem.
+- Blocked members say why with the codes jobs already use: `no_materials:minecraft:coal`, `no_materials:<item>`,
+  `store_full`.
+
+## Your creatures in the Pen (Dec 2026)
+
+Palworld audit idea 10 (`tribe/Pens`, `PenPostBlockEntity.moult`, `PenRules.Kind.TAME`).
+
+- **Led in:** the tribe's chief or one of its players leads their own creature (a pack creature or a resident) into a
+  closed Pen on a lead. At the next look the Pen takes it off the lead and keeps it round the post (`CreatureEntity.penAt`):
+  it leaves its Nest and its job, and takes the Nest order with the post as where it is kept, so it is out of the pack
+  and no Nest work runs for it (`NestJobs.lives` and `NestKeeping` skip it). A wild plant-eater still joins without a lead.
+- **Each dawn** it eats from the Feeding Trough like other livestock (it doesn't graze), gives no food points, doesn't
+  breed, and a fed one moults one item from the moulting table (`nest/Moults.shed`) into the tribe's stores, else the
+  post's slots. Its saved `moulted_on` is set, so a brush gets nothing more that day. Three hungry dawns and it leaves,
+  waiting where it stands, until it is fed by hand.
+- It shares the Pen's room with the animals. The Bone Whistle, Storage or fainting take it out of the Pen
+  (`Pens.forget`).

@@ -1,0 +1,1 @@
+{"parent": "minecraft:block/cube_bottom_top", "textures": {"top": "primordia:block/fossil_bench_top", "side": "primordia:block/fossil_bench_side", "bottom": "primordia:block/fossil_bench_bottom"}}

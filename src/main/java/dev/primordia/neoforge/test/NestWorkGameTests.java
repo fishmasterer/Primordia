@@ -75,7 +75,7 @@ public final class NestWorkGameTests {
     private static final long MORNING = 1000;
 
     /** An owned Nest of this level on a cleared floor in the morning, with nothing loose or wild near it. */
-    private static NestBlockEntity nest(GameTestHelper helper, int level) {
+    static NestBlockEntity nest(GameTestHelper helper, int level) {
         for (int x = 0; x < 7; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 7; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
         // The arenas lie close enough for a Nest to reach a chest that another test left in the next one.
         BlockPos at = helper.absolutePos(NEST);
@@ -108,7 +108,7 @@ public final class NestWorkGameTests {
     }
 
     /** The player of the last {@link #nest}; read at once, since tests run on one thread. */
-    private static ServerPlayer owner;
+    static ServerPlayer owner;
 
     /** A creature of {@code p}'s in the pack whose body can do {@code role}. */
     static dev.primordia.core.genome.Genome worker(java.util.UUID author) {

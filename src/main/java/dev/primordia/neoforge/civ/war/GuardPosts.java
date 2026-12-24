@@ -340,6 +340,7 @@ public final class GuardPosts {
             BlockPos want = i < here.size() ? here.get(i).pos() : totem;
             if (c.work.post().filter(want::equals).isEmpty()) c.work.set(c, Job.GUARD, want);
             kit(c, i < here.size() ? kitAt(level, want, t.id()) : null);
+            if (dev.primordia.neoforge.vanilla.GuardGearing.geared(c)) dev.primordia.neoforge.vanilla.GuardGearing.refresh(c); // its gear counts by our numbers
             if (c.isDowned() && !gettingUp.get().containsKey(c.getUUID()) && !recovered.get().contains(c.getUUID())) {
                 recovered.get().add(c.getUUID());
                 gettingUp.get().put(c.getUUID(), level.getServer().overworld().getGameTime() + GuardRules.RECOVER_TICKS);

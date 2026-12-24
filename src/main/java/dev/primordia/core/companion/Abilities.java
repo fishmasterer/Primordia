@@ -94,6 +94,7 @@ public final class Abilities {
             .builtin(Shot.BEAM.ability, AbilityDef.passive(Shot.BEAM.ability, "Beam organ", "Lets you fire a fast bolt of light."))
             .builtin(Shot.RAIL.ability, AbilityDef.passive(Shot.RAIL.ability, "Rail spine", "Lets you fire a spike that hits hard from far off, after a long wind-up."))
             .builtin(Shot.STUN.ability, AbilityDef.passive(Shot.STUN.ability, "Stun gland", "Lets you fire a bolt that stuns and never kills."))
+            .builtin(EarthThrow.ABILITY, AbilityDef.passive(EarthThrow.ABILITY, "Earth throw", "With no shooting part, the Spit key tears up the ground and lobs it."))
             .builtin(Shot.SPARKS.ability, AbilityDef.passive(Shot.SPARKS.ability, "Shock fan", "Lets you throw three sparks that stun and never kill."))
             .builtin(STUN_TOUCH, AbilityDef.passive(STUN_TOUCH, "Stun touch", "In social stance your bare blows and your pack's do half the damage and never kill."))
             .builtin(HEATPROOF, AbilityDef.passive(HEATPROOF, "Heatproof", "Fire and lava hurt half as much; you stop burning as soon as you leave the fire."))

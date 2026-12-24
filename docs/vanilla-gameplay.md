@@ -2,7 +2,7 @@
 
 Ties from the second vanilla integration audit, each built with its balance guard. Every one adds a Minecraft way in
 beside what Primordia already has, and none removes or weakens a Spore mechanic. The first audit's ties are in
-`docs/vanilla-ties.md`.
+`docs/vanilla-ties.md`, and the third audit's, borrowed from other mods, in `docs/vanilla-bridges.md`.
 
 ## Data ties
 

@@ -176,6 +176,7 @@ public final class HerdRhythmGoal extends Goal {
         }
         if (eatsPlants() && c.onGround() && c.getRandom().nextFloat() < 0.35f) {
             c.playEat(); // stop and graze
+            dev.primordia.neoforge.wild.VanillaHunters.graze(c);
             wait = 60 + c.getRandom().nextInt(60);
             return;
         }

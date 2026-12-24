@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.form;
 
 import dev.primordia.core.companion.BossPhases;
+import dev.primordia.core.companion.EarthThrow;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.neoforge.Primordia;
@@ -42,6 +43,22 @@ public class EarthClod extends ThrowableItemProjectile {
         by.level().addFreshEntity(c);
     }
 
+    /** A player's throw (the clawed arm's earth throw) carries its own numbers; a giant's uses its move's. */
+    private double thrownDamage = -1;
+
+    /** Thrown by a player with claws, down on {@code at}, for {@code damage} to each body near where it lands. */
+    public static void throwBy(LivingEntity by, Vec3 at, double damage) {
+        EarthClod c = new EarthClod(Primordia.EARTH_CLOD.get(), by.level());
+        c.setOwner(by);
+        c.thrownDamage = damage;
+        ItemStack ground = new ItemStack(by.getBlockStateOn().getBlock());
+        if (ground.getItem() instanceof BlockItem) c.setItem(ground);
+        Vec3 look = by.getLookAngle().multiply(1, 0, 1).normalize();
+        c.setPos(by.getEyePosition().add(look.scale(0.2 + by.getBbWidth() * 0.5)).add(0, -0.2, 0));
+        c.setDeltaMovement(SpitGlob.lob(c.position(), at));
+        by.level().addFreshEntity(c);
+    }
+
     @Override
     protected Item getDefaultItem() { return Items.DIRT; }
 
@@ -58,7 +75,15 @@ public class EarthClod extends ThrowableItemProjectile {
         var block = getItem().getItem() instanceof BlockItem b ? b.getBlock() : Blocks.DIRT;
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, block.defaultBlockState()), getX(), getY() + 0.2, getZ(), 40, 0.6, 0.3, 0.6, 0.1);
         level.playSound(null, getX(), getY(), getZ(), PrimordiaSounds.STOMP.get(), SoundSource.HOSTILE, 0.8f, 1.4f);
-        if (getOwner() instanceof LivingEntity by) {
+        if (getOwner() instanceof LivingEntity by && thrownDamage >= 0) {
+            for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(EarthThrow.RADIUS), this::canHitEntity)) {
+                if (!e.hurt(damageSources().mobProjectile(this, by), (float) thrownDamage)) continue;
+                Vec3 away = e.position().subtract(position());
+                e.knockback(EarthThrow.KNOCKBACK, -away.x, -away.z);
+                e.push(0, EarthThrow.LIFT, 0);
+                e.hurtMarked = true;
+            }
+        } else if (getOwner() instanceof LivingEntity by) {
             var shape = MoveRules.shape(Kind.EARTH);
             float damage = (float) (by.getAttributeValue(Attributes.ATTACK_DAMAGE) * shape.damage());
             for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(BossPhases.EARTH_RADIUS), this::canHitEntity)) {

@@ -20,5 +20,6 @@
  "display": {
   "type": "primordia:glow",
   "power": 2
- }
+ },
+ "chores": ["kindle"]
 }

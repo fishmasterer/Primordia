@@ -1,0 +1,115 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.wild.FoodChains;
+import dev.primordia.neoforge.wild.VanillaHunters;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Sheep;
+import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** The shared food chain between Primordia's wild life and vanilla's (vanilla bridges audit, idea 1). */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public class VanillaLifeGameTests {
+
+    /** A wild starter body with a grazer's mouth: a plant-eater. */
+    static CreatureEntity grazer(GameTestHelper helper, long id, BlockPos at) {
+        CreatureEntity c = WildSpawnGameTests.wildOne(helper, "starter", id, at);
+        var g = c.genome().orElseThrow();
+        c.setGenome(g.withParts(g.parts().stream().map(p -> p.partId().equals("primordia:mouth_basic")
+                ? new dev.primordia.core.genome.PartPlacement("primordia:mouth_grazer", p.seg(), p.angleDeg(), p.offset(), p.scale(), p.mirror(), p.shape())
+                : p).toList()));
+        c.setHealth(c.getMaxHealth());
+        return c;
+    }
+
+    /** A hungry wild meat-eater goes for a wild sheep, but never a named one, and never one on claimed land. */
+    @GameTest(template = "floor", batch = "vanilla_life_prey")
+    public static void huntersTakeFreeVanillaPrey(GameTestHelper helper) {
+        WildSpawnGameTests.clearPreyForTests(helper);
+        CreatureEntity hunter = WildSpawnGameTests.wildOne(helper, "hexapod", 6101, new BlockPos(1, 2, 1));
+        hunter.setNoAi(true);
+        FoodChains.starve(hunter);
+        List<Sheep> flock = new ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            Sheep s = helper.spawn(EntityType.SHEEP, new BlockPos(4 + i % 2, 2, 4 + i / 2));
+            s.setNoAi(true);
+            flock.add(s);
+        }
+        LivingEntity pick = FoodChains.pickPrey(hunter);
+        helper.assertTrue(pick instanceof Sheep, "A wild sheep is prey, picked " + pick);
+        for (Sheep s : flock) s.setCustomName(Component.literal("Woolly"));
+        helper.assertTrue(FoodChains.pickPrey(hunter) == null, "Named sheep are somebody's and safe, picked " + FoodChains.pickPrey(hunter));
+        for (Sheep s : flock) s.setCustomName(null);
+        var server = helper.getLevel().getServer();
+        Claimant owner = Claimant.player(UUID.randomUUID());
+        var chunks = flock.stream().map(s -> Claims.chunk(helper.getLevel().dimension(), s.blockPosition())).distinct().toList();
+        try {
+            for (var c : chunks) Claims.claim(server, c, owner, 0, null);
+            helper.assertTrue(FoodChains.pickPrey(hunter) == null, "Sheep on claimed land are safe, picked " + FoodChains.pickPrey(hunter));
+        } finally {
+            Claims.releaseAll(server, owner);
+        }
+        helper.succeed();
+    }
+
+    /** Vanilla wolves and foxes go for small wild plant-eaters only: never a meat-eater, a pet, or anything bigger. */
+    @GameTest(template = "floor", batch = "vanilla_life_wolves")
+    public static void wolvesHuntSmallGrazers(GameTestHelper helper) {
+        WildSpawnGameTests.clearPreyForTests(helper);
+        CreatureEntity grazer = grazer(helper, 6201, new BlockPos(4, 2, 4));
+        CreatureEntity meatEater = WildSpawnGameTests.wildOne(helper, "hexapod", 6202, new BlockPos(6, 2, 6));
+        CreatureEntity pet = grazer(helper, 6203, new BlockPos(2, 2, 6));
+        pet.setTame(true, false);
+        LivingEntity big = helper.spawn(EntityType.RAVAGER, new BlockPos(1, 2, 1));
+        var wolf = helper.spawn(EntityType.WOLF, new BlockPos(1, 2, 4));
+        for (var e : List.of(grazer, meatEater, pet)) e.setNoAi(true);
+        ((net.minecraft.world.entity.Mob) big).setNoAi(true);
+        wolf.setNoAi(true);
+        helper.assertTrue(grazer.diet() == dev.primordia.core.progress.Diet.HERBIVORE, "The grazer eats only plants: " + grazer.diet());
+        helper.assertTrue(VanillaHunters.prey(big, grazer), "A plant-eater no bigger than the hunter is prey");
+        helper.assertFalse(VanillaHunters.prey(big, meatEater), "Never a meat-eater");
+        helper.assertFalse(VanillaHunters.prey(big, pet), "Never a pet");
+        helper.assertTrue(VanillaHunters.prey(wolf, grazer) == (grazer.getMaxHealth() <= wolf.getMaxHealth()),
+                "Never anything bigger than the wolf: " + grazer.getMaxHealth() + " against " + wolf.getMaxHealth());
+        helper.assertTrue(VanillaHunters.hunter(wolf), "A wild wolf's bite starts a herd's alarm");
+        helper.succeed();
+    }
+
+    /** A grazing plant-eater crops a grass block to dirt, as a sheep does, but never on claimed land. */
+    @GameTest(template = "floor", batch = "vanilla_life_graze")
+    public static void grazersCropGrass(GameTestHelper helper) {
+        WildSpawnGameTests.clearPreyForTests(helper);
+        BlockPos ground = new BlockPos(4, 1, 4);
+        helper.setBlock(ground, Blocks.GRASS_BLOCK);
+        helper.setBlock(ground.above(), Blocks.AIR);
+        CreatureEntity grazer = grazer(helper, 6301, ground.above());
+        grazer.setNoAi(true);
+        var server = helper.getLevel().getServer();
+        Claimant owner = Claimant.player(UUID.randomUUID());
+        try {
+            Claims.claim(server, Claims.chunk(helper.getLevel().dimension(), helper.absolutePos(ground)), owner, 0, null);
+            VanillaHunters.graze(grazer);
+            helper.assertBlockPresent(Blocks.GRASS_BLOCK, ground);
+        } finally {
+            Claims.releaseAll(server, owner);
+        }
+        VanillaHunters.graze(grazer);
+        helper.assertBlockPresent(Blocks.DIRT, ground);
+        helper.succeed();
+    }
+}

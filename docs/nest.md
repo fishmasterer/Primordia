@@ -190,3 +190,31 @@ it is a Nest here too; tribe members and townsfolk stay. The far chunk loads onl
   (`CreatureRecord.NestLife.days`). The dawn pay counts them in `NestYard.served`, also for a Nest nobody is near, and
   `NestJobs.credit` hands them over when it is loaded. Rate a creature with `NestJobs.ratings` or `Row.ratings`, never
   the bare body, where its service should count.
+
+## Chores at vanilla blocks
+
+Palworld audit ideas 1 and 2 (24 Dec 2026, https://claude.ai/artifact/SZxTCgviBy9wpJok67nvqH). Rules and numbers are in
+`core/nest/Tending`, the world side in `nest/Chores` (shared with kin) and `nest/NestChores` (the goals). Both goals sit
+one step below the roles' own (`NestChores.PRIORITY`), so they run only while a resident's role has nothing it can do,
+and the role takes it back as soon as it has. A camp's residents are kin and use `tribe/CampChores` instead.
+
+- **Which parts count** is the `"chores"` list in a part file: `kindle` (`spark_gland`, `scoria_vents`, `magma_treads`,
+  `shock_horn`, `shock_fan`, `arm_shock`) or `water` (`mouth_spitter`, `mouth_siphon`). Tiers share their base's. The editor's part tip
+  says it.
+- **Tending:** a resident with a `kindle` part keeps furnaces, smokers, blast furnaces and campfires in the ground lit
+  while they hold something to cook. A furnace must have an empty fuel slot; one visit gives a coal's worth of heat
+  (`HEAT_ITEMS`) with no fuel used, and the resident comes back when it runs low. A campfire out with food on it is lit.
+  A `water` part keeps farmland wet, a 3 by 3 patch at a time (vanilla's water does 9 by 9), visited once any of it
+  dries to `DRY_AT`.
+- **One block for each work pip** in its role, the fourth for long service: a tender keeps at most that many furnaces or
+  patches at once (claims last two minutes past the last visit, memory only), and two tenders never share one.
+- **The Crafter:** a Builder with nothing to build works a vanilla Crafter in the ground whose pattern is set (any item
+  in a slot that isn't turned off). Each set slot is topped up to two from the Nest's store and chests so the pattern
+  is never used up, the Crafter makes one craft by hand (its own flash and sound, nothing thrown out of its face), and
+  the Builder carries the results home. One craft every 8 seconds at one pip, 6 at two and 4 at three, not sped up by a
+  Thriving Nest, so a redstone clock stays the better tool. It stops when the store is full (`store_full`) and says what
+  it lacks (`no_materials:<item>`), which a Builder may then fetch if it is wood or stone. Crafted goods aren't counted
+  as brought in.
+- Balance: a tended furnace cooks at vanilla speed, so tending saves fuel and nothing else; wet farmland grows at
+  vanilla speed, so bone meal keeps its use; the tender eats its dawn meal like any worker; no DNA.
+- Game tests: `ChoreGameTests`.

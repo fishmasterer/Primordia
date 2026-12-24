@@ -1,7 +1,8 @@
 {
   "biomes": [
     "#minecraft:is_river",
-    "#minecraft:is_beach"
+    "#minecraft:is_beach",
+    "minecraft:snowy_beach"
   ],
   "ground": [
     "#minecraft:animals_spawnable_on",

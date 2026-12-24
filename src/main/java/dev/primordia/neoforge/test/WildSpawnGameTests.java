@@ -332,6 +332,11 @@ public final class WildSpawnGameTests {
     }
 
     /** Animals other tests left in the arenas near by are prey too. The hunters' tests each run alone, on cleared ground. */
+    /** {@link #clearPrey}, for the other food chain tests. */
+    static void clearPreyForTests(GameTestHelper helper) {
+        clearPrey(helper);
+    }
+
     private static void clearPrey(GameTestHelper helper) {
         for (var e : helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
                 new net.minecraft.world.phys.AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(64))) e.discard();
@@ -356,7 +361,7 @@ public final class WildSpawnGameTests {
         dev.primordia.neoforge.wild.FoodChains.starve(hunter);
         helper.assertTrue(dev.primordia.neoforge.wild.FoodChains.hungry(hunter), "Starved, it is hungry");
         helper.assertFalse(dev.primordia.neoforge.wild.FoodChains.hungry(healthy), "A creature that isn't a carnivore never hunts: " + healthy.diet());
-        CreatureEntity pick = dev.primordia.neoforge.wild.FoodChains.pickPrey(hunter);
+        net.minecraft.world.entity.LivingEntity pick = dev.primordia.neoforge.wild.FoodChains.pickPrey(hunter);
         helper.assertTrue(pick == hurt, "It goes for the hurt one, picked " + (pick == null ? "nothing" : pick == healthy ? "the healthy one"
                 : pick == pet ? "the pet" : pick == packmate ? "its packmate"
                 : "another creature, " + pick.getHealth() + " health, " + (int) pick.distanceTo(hunter) + " blocks off"));

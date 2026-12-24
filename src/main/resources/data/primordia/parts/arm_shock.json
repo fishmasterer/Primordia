@@ -17,5 +17,6 @@
  },
  "moves": [
   "primordia:stun_jab"
- ]
+ ],
+ "chores": ["kindle"]
 }

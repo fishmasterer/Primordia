@@ -172,6 +172,8 @@ public final class Primordia {
 
     public static final DeferredItem<BoneWhistleItem> BONE_WHISTLE = ITEMS.registerItem("bone_whistle",
             BoneWhistleItem::new, new net.minecraft.world.item.Item.Properties().stacksTo(1));
+    public static final DeferredItem<dev.primordia.neoforge.vanilla.SeamPickItem> SEAM_PICK = ITEMS.registerItem("seam_pick",
+            dev.primordia.neoforge.vanilla.SeamPickItem::new, new net.minecraft.world.item.Item.Properties());
 
     /** What Drift Food looks like (the morsel entity draws these). Not obtainable as items. */
     public static final DeferredItem<net.minecraft.world.item.Item> DRIFT_PLANT = ITEMS.registerSimpleItem("drift_plant");
@@ -278,6 +280,10 @@ public final class Primordia {
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
         dev.primordia.neoforge.sound.PrimordiaSounds.register(modBus);
+        dev.primordia.neoforge.vanilla.CardDisplays.registerMod(modBus);
+        dev.primordia.neoforge.vanilla.VanillaDispensers.registerMod(modBus);
+        dev.primordia.neoforge.vanilla.Paleontology.registerMod(modBus);
+        dev.primordia.neoforge.vanilla.PackRations.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
@@ -436,6 +442,11 @@ public final class Primordia {
             e.accept(GENETIC_SAMPLE.get());
         } else if (e.getTabKey() == net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES) {
             e.accept(BONE_WHISTLE.get());
+            e.accept(SEAM_PICK.get());
+            e.accept(dev.primordia.neoforge.vanilla.PackRations.MASH.get());
+            e.accept(dev.primordia.neoforge.vanilla.PackRations.RATION.get());
+            e.accept(dev.primordia.neoforge.vanilla.Paleontology.FOSSIL_BENCH_ITEM.get());
+            e.accept(dev.primordia.neoforge.vanilla.Paleontology.LAIR_RUMOUR.get());
             e.accept(JOURNAL_ITEM.get());
             e.accept(GOAL_SCENT.get());
             e.accept(SPECIES_CARD.get());

@@ -3621,7 +3621,7 @@ public final class CoreTests {
                 dev.primordia.core.companion.Shot.QUILLS.ability, dev.primordia.core.companion.Shot.ACID.ability,
                 dev.primordia.core.companion.Shot.BEAM.ability, dev.primordia.core.companion.Shot.RAIL.ability,
                 dev.primordia.core.companion.Shot.STUN.ability, dev.primordia.core.companion.Shot.SPARKS.ability,
-                dev.primordia.core.companion.Abilities.STUN_TOUCH);
+                dev.primordia.core.companion.Abilities.STUN_TOUCH, dev.primordia.core.companion.EarthThrow.ABILITY);
         boolean allKnown = true;
         try (var files = java.nio.file.Files.list(java.nio.file.Path.of("src/main/resources/data/primordia/parts"))) {
             for (var f : files.toList()) {

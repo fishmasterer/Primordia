@@ -6,6 +6,7 @@ import dev.primordia.core.companion.FireRule;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.Strain;
+import dev.primordia.core.companion.EarthThrow;
 import dev.primordia.neoforge.network.ShotFeedbackPayload;
 import dev.primordia.neoforge.network.StrainPayload;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -144,6 +145,10 @@ public final class PlayerShots {
 
     /** One pull of the trigger, allowed and cool enough: it fires, or starts to wind up. */
     static void pull(ServerPlayer p, long now) {
+        if (EarthThrow.live(Forms.abilities(p))) {
+            throwEarth(p, now);
+            return;
+        }
         Shot s = Shot.of(Forms.abilities(p)).orElse(Shot.SPIT);
         FireRule rule = FireRule.of(s);
         Trigger t = trigger(p);
@@ -205,12 +210,40 @@ public final class PlayerShots {
                 (float) (1.3 - 0.4 * CombatRules.normalised(p.getScale()) + (p.getRandom().nextDouble() - 0.5) * 0.08));
     }
 
+    /** The clawed arm's earth throw: a lob onto where you look, from solid ground, heating like a shot ({@link EarthThrow}). */
+    public static boolean throwEarth(ServerPlayer p, long now) {
+        if (!EarthThrow.canThrow(p.onGround(), p.isInWater() || p.isSwimming(), p.getAbilities().flying || p.isFallFlying())) {
+            Notify.bar(p, Notify.Tone.NOTE, "form.earth_throw.no_ground");
+            return false;
+        }
+        FireRule rule = EarthThrow.RULE;
+        if (now < trigger(p).ready) return false; // the key, pressed again too soon
+        trigger(p).ready = now + rule.every();
+        Vec3 to = aimAt(p, rule);
+        EarthClod.throwBy(p, to, EarthThrow.damage(p.getAttributeValue(Attributes.ATTACK_DAMAGE)));
+        Strain after = strain(p).shot(rule, now, dev.primordia.core.part.PartTiers.cooldownShare(ActiveAbilities.level(p, ActiveAbility.SPIT.on(Forms.abilities(p)))));
+        heat(p, after);
+        if (after.overheated()) Notify.bar(p, Notify.Tone.NOTE, "form.player_shots.overheated");
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), net.minecraft.sounds.SoundEvents.ROOTED_DIRT_BREAK, SoundSource.PLAYERS, 1.0f, 0.8f);
+        return true;
+    }
+
     /**
      * Where the shot goes: the target nearest the middle of the view, within a few degrees and not far off; else where the
      * player looks. Not aiming, it strays ({@code stray}).
      */
     private static Vec3 aim(ServerPlayer p, Shot s, boolean stray) {
-        FireRule rule = FireRule.of(s);
+        if (s == Shot.ACID) return aimAt(p, FireRule.of(s));
+        return aimAt(p, s, FireRule.of(s), false, stray);
+    }
+
+    /** Where a lob comes down: on the target nearest the middle of the view, else on what you look at, within reach. */
+    private static Vec3 aimAt(ServerPlayer p, FireRule rule) {
+        return aimAt(p, null, rule, true, false);
+    }
+
+    private static Vec3 aimAt(ServerPlayer p, Shot s, FireRule rule, boolean lob, boolean stray) {
         boolean aiming = trigger(p).aiming;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
         double near = Math.min(rule.reach(), FireRule.HELP_RANGE);
@@ -224,7 +257,7 @@ public final class PlayerShots {
                 best = e;
             }
         }
-        if (s == Shot.ACID) {
+        if (lob) {
             if (best != null) return best.position();
             Vec3 end = eye.add(look.scale(rule.reach()));
             var hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));

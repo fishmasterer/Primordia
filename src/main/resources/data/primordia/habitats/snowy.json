@@ -7,7 +7,8 @@
     "minecraft:grove",
     "minecraft:frozen_peaks",
     "minecraft:jagged_peaks",
-    "minecraft:stony_peaks"
+    "minecraft:stony_peaks",
+    "#c:is_snowy"
   ],
   "ground": [
     "#minecraft:animals_spawnable_on",

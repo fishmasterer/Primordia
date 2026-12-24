@@ -21,5 +21,6 @@
  "display": {
   "type": "primordia:call",
   "power": 1
- }
+ },
+ "chores": ["water"]
 }

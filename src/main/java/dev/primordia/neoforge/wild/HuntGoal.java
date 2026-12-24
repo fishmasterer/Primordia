@@ -4,6 +4,7 @@ import dev.primordia.core.wild.FoodChain;
 import dev.primordia.core.wild.spawn.HerdRhythm;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.wild.spawn.HerdRhythmGoal;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
 import javax.annotation.Nullable;
@@ -11,12 +12,12 @@ import java.util.EnumSet;
 
 /**
  * A hungry wild meat-eater's stalk (see {@link FoodChains}): it picks the weakest animal of another species in
- * sight and creeps up on it. When it is close enough, or the herd has seen it, it charges with its packmates and
+ * sight, or a wild vanilla meat animal, and creeps up on it. When it is close enough, or the herd has seen it, it charges with its packmates and
  * the usual fight goal takes over. Runs only while the herd is out foraging, in place of its wandering.
  */
 public final class HuntGoal extends Goal {
     private final CreatureEntity c;
-    @Nullable private CreatureEntity prey;
+    @Nullable private LivingEntity prey;
     private int stalked, repath, wait;
 
     public HuntGoal(CreatureEntity c) {
@@ -25,7 +26,7 @@ public final class HuntGoal extends Goal {
     }
 
     /** The animal being stalked, for tests and commands. */
-    @Nullable public CreatureEntity stalking() { return prey; }
+    @Nullable public LivingEntity stalking() { return prey; }
 
     @Override
     public boolean canUse() {
@@ -39,7 +40,7 @@ public final class HuntGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return prey != null && FoodChains.inChain(prey) && HerdRhythmGoal.applies(c) && stalked < FoodChain.STALK_TICKS
+        return prey != null && FoodChains.stillPrey(prey) && HerdRhythmGoal.applies(c) && stalked < FoodChain.STALK_TICKS
                 && c.distanceToSqr(prey) < (FoodChain.SCAN_RANGE + 8.0) * (FoodChain.SCAN_RANGE + 8.0);
     }
 
@@ -68,7 +69,7 @@ public final class HuntGoal extends Goal {
         if (prey == null) return;
         stalked++;
         c.getLookControl().setLookAt(prey, 30, 30);
-        boolean seen = prey.foodChain().threat() == c;
+        boolean seen = prey instanceof CreatureEntity p && p.foodChain().threat() == c;
         if (seen || c.distanceToSqr(prey) <= FoodChain.POUNCE_RANGE * FoodChain.POUNCE_RANGE) {
             FoodChains.charge(c, prey);
             return;

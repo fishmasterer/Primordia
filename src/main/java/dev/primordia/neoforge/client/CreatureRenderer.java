@@ -122,6 +122,26 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * Draws a creature body at the pose stack's origin. Shared by creature entities and by players who play as
      * their creature.
      */
+    /** True while {@link #renderStill} draws: feet stand on flat ground, not on the world around the display. */
+    private static boolean flatGround;
+    private static final CreatureRig.Motion STANDING = new CreatureRig.Motion(0, 0, 0, 0);
+
+    /**
+     * A body standing still on flat ground, for displays (a Species Card in an item frame or on an armour stand): built
+     * once per detail tier into {@code cache}, never fitted to the blocks around it.
+     */
+    public static void renderStill(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, MeshLod.TickCache cache,
+                                   float bodyYaw, float scale, PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        flatGround = true;
+        try {
+            renderBody(entity, genome, rig, null, cache, true, STANDING, 0, 0, bodyYaw, false, scale,
+                    entity.getX(), entity.getY(), entity.getZ(), net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(),
+                    false, poseStack, buffers, packedLight, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        } finally {
+            flatGround = false;
+        }
+    }
+
     public static void renderBody(net.minecraft.world.entity.Entity entity, Genome genome, CreatureRig rig, CreatureRig.Motion motion,
                                   double stepOffset, double pitch, float bodyYaw, boolean downed, float scale, double x, double y, double z,
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
@@ -169,7 +189,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
         if (posed == null) {
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
-            boolean near = distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
+            boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = rig.pose(motion, ground);
             List<OrientedBox> built = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));

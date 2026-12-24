@@ -34,6 +34,11 @@ public final class ItemLessons {
             Map.entry("feast_cake", "territory"),
             // Tribe
             Map.entry("species_card", "tribe"),
+            Map.entry("seam_pick", "gear"),
+            Map.entry("fossil_bench", "editor"),
+            Map.entry("lair_rumour", "editor"),
+            Map.entry("ration_mash", "pack"),
+            Map.entry("pack_ration", "pack"),
             Map.entry("totem", "tribe"),
             Map.entry("pen_post", "tribe"),
             Map.entry("hut_stake", "huts"),
