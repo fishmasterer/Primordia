@@ -7,7 +7,8 @@ Primordia plays only its own sound events (`primordia:*`), defined in `src/main/
   own files under `assets/primordia/sounds`.
 - `synth.py` renders our own files from noise and oscillators (numpy and ffmpeg with libvorbis). No samples or
   recordings go in, so they are original and MIT like the code. `--wav DIR` also writes .wav copies for listening.
-- `sounds/music/menu.ogg` is Primordia's theme (Sky's own track), streamed on the menus. It is not made by `synth.py`.
+- `sounds/music/*.ogg` are Sky's own tracks, streamed: `menu` on the menus, `journal` in the creature journal, `editor` in
+  the creature editor, `space1` and `space2` in turn in space (`PrimordiaMusic`). They are not made by `synth.py`.
 - `build_sounds.py` turns `events.py` into `sounds.json`, the subtitles in `en_us.json` and `PrimordiaSounds.java`.
 
 To add a sound: add it to `events.py` (and to `synth.py` if it is a new file), run `python3 tools/sounds/synth.py`
