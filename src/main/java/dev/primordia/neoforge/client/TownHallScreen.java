@@ -343,6 +343,8 @@ public class TownHallScreen extends Screen {
         statBoxes.clear();
         int sx = x + 2, sy = gy + gh + 3, right = x + w - 2, row = 0;
         var stats = stats();
+        int gap = 10;
+        while (gap > 4 && !fits(stats, right - sx, gap)) gap--; // closer together before any is folded away
         for (int i = 0; i < stats.size(); i++) {
             Stat st = stats.get(i);
             int sw = 11 + font.width(st.label());
@@ -365,8 +367,22 @@ public class TownHallScreen extends Screen {
             Tidepool.icon(g, st.icon(), sx, sy - 1);
             g.drawString(font, Tidepool.fit(font, st.label(), right - sx - 11), sx + 11, sy, T.text(), false);
             statBoxes.add(new StatBox(new Tidepool.Rect(sx, sy - 1, Math.min(sw, right - sx), 10), st.tip()));
-            sx += sw + 10;
+            sx += sw + gap;
         }
+    }
+
+    /** Whether every stat finds room on the two rows, this far apart. */
+    private boolean fits(java.util.List<Stat> stats, int width, int gap) {
+        int at = 0, rows = 1;
+        for (Stat s : stats) {
+            int w = 11 + font.width(s.label());
+            if (at > 0 && at + w > width) {
+                at = 0;
+                rows++;
+            }
+            at += w + gap;
+        }
+        return rows <= 2;
     }
 
     /** One stat on the Hall's row: its icon, its short value, and the lines of its tooltip (the first is its name). */

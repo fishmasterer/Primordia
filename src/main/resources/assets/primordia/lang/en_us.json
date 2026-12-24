@@ -1660,7 +1660,7 @@
   "primordia.ui.town.mood.heading_up": "Rising to %s",
   "primordia.ui.town.mood.heading_down": "Falling to %s",
   "primordia.ui.town.mood.heading_same": "Holding steady",
-  "primordia.ui.town.mood.faces": "%1$s happy, %2$s unhappy",
+  "primordia.ui.town.mood.faces": "+%1$s, -%2$s points",
   "primordia.ui.town.mood.pay": "Daily money: %s%% of usual",
   "primordia.ui.town.mood.partying": "Partying today: double pay while the mood is over 50",
   "primordia.ui.town.mood.riot": "Riot: half pay while the mood is under 50",

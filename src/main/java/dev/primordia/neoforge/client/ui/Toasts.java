@@ -67,7 +67,7 @@ public final class Toasts {
         private Component title, detail;
         private ItemStack icon;
         private int count = 1;
-        private boolean changed = true, gone, alert;
+        private boolean changed = true, gone, alert, small;
         private long since;
         /** Layout, worked out again whenever the words change. */
         private int w;
@@ -174,12 +174,18 @@ public final class Toasts {
 
         @Override
         public Visibility render(GuiGraphics g, ToastComponent toasts, long time) {
+            // Over an open screen only its first line shows, so it doesn't cover what is being read; the rest comes when the screen closes.
+            boolean over = Minecraft.getInstance().screen != null;
+            if (small && !over) changed = true;
+            small = over;
             if (changed) {
                 since = time;
                 changed = false;
             }
             Font font = Tidepool.font();
-            int h = height(), accent = accent();
+            var titleLines = small ? cap(this.titleLines, 1) : this.titleLines;
+            var detailLines = small ? List.<FormattedCharSequence>of() : this.detailLines;
+            int h = small ? PAD * 2 + (icon.isEmpty() ? LINE : WELL) : height(), accent = accent();
             Tidepool.hudPanel(g, skin(), 0, 0, w, h);
             if (kind() == Notice.Kind.ALERT) Tidepool.hudAlert(g, 0, 0, w, h);
             // The accent spine down the left edge, with a lighter top pixel.
