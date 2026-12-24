@@ -45,12 +45,25 @@ public final class TribeRivalryRules {
      */
     public static String cardNote(int meter, boolean friends, boolean theyOffered, boolean weOffered,
                                   boolean challengeToUs, boolean challengeFromUs) {
-        if (challengeToUs) return "Challenged you: /tribe accept";
+        if (challengeToUs) return "Challenged you";
         if (challengeFromUs) return "Your challenge waits";
         if (friends) return "Friends";
-        if (theyOffered) return "Offers friendship: /tribe friend";
+        if (theyOffered) return "Offers friendship";
         if (weOffered) return "Your offer waits";
-        if (meter >= FRIEND_MIN) return "Can be friends: /tribe friend";
+        if (meter >= FRIEND_MIN) return "Can be friends";
         return "Friends at " + FRIEND_MIN;
+    }
+
+    /**
+     * The buttons a chief gets on that card, in order: {@code accept} and {@code decline} for a challenge to answer,
+     * else {@code friend} once the meter allows it and {@code challenge} while neither tribe has one open. They stand
+     * in for the {@code /tribe} commands (multiplayer audit, problem 10).
+     */
+    public static java.util.List<String> cardActs(int meter, boolean friends, boolean weOffered, boolean challengeToUs, boolean eitherBusy) {
+        if (challengeToUs) return java.util.List.of("accept", "decline");
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (!friends && !weOffered && meter >= FRIEND_MIN) out.add("friend");
+        if (!eitherBusy) out.add("challenge");
+        return out;
     }
 }

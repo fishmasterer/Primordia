@@ -198,6 +198,25 @@ public class TotemScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { rivalPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
             addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { rivalPage++; rebuildWidgets(); }, x + 60, py, 14, 12).theme(T));
         }
+        // A met player tribe's card: the chief's acts as buttons, in place of the /tribe commands (multiplayer audit, problem 10).
+        if (tab == 4 && totem.founded() && totem.chief()) {
+            int y = f.y() + 22 + TAB_H + 6, x = f.x() + 12;
+            for (var r : shownRivals()) {
+                if (y + 52 > f.bottom() - 28 - HOW_TO_H) break;
+                int bx = x + 6;
+                for (String act : r.acts().isEmpty() ? new String[0] : r.acts().split(",")) {
+                    Component label = Component.literal(Tidepool.tr("tribe.act." + act));
+                    int bw = font.width(label) + 12;
+                    String command = "tribe " + act + (act.equals("friend") || act.equals("challenge") ? " " + r.name() : "");
+                    addRenderableWidget(TidepoolButton.of(label, b -> {
+                        if (minecraft != null && minecraft.player != null) minecraft.player.connection.sendCommand(command);
+                        onClose();
+                    }, bx, y + 37, bw, 12).theme(T));
+                    bx += bw + 4;
+                }
+                y += 56;
+            }
+        }
         if (tab == 3 && totem.chief()) {
             int top = top(f), x = f.x() + 12, n = HUTS_PER_PAGE, cw = (f.w() - 24 - (n - 1) * 6) / n;
             for (int i = 0; i < shownHuts().size(); i++) {

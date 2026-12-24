@@ -871,7 +871,7 @@ public final class Tribes {
             var to = m.tribe().totem();
             rivals.add(new dev.primordia.neoforge.network.TotemTabsPayload.Rival(m.tribe().name(), 0xFFFFFF & m.tribe().id().hashCode(), "player",
                     "", 0, 0, false, m.tribe().members().size(), "a player's tribe", "",
-                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter(), ""));
+                    dev.primordia.neoforge.util.Where.describe(p, to.dim(), to.x(), to.y(), to.z()), m.note(), m.meter(), "", String.join(",", m.acts())));
         }
         return new dev.primordia.neoforge.network.TotemTabsPayload(TribeRoles.mayCommand(p, t), order.id(), order.hint(),
                 TribeRoles.idle(server, t.id()), roles, huts, building, rivals, board.won(), board.needed(),

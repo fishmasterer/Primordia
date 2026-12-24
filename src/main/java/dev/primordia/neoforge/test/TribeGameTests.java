@@ -438,6 +438,11 @@ public final class TribeGameTests {
         helper.assertTrue(Stages.current(mate).equals(Stage.TRIBE) && !Tribes.leadsTribe(mate), "The teammate is in the Tribe stage, leading nothing");
         helper.assertTrue(Tribes.teamTribe(mate).filter(t -> t.id().equals(tribe.id())).isPresent()
                 && !dev.primordia.neoforge.progress.LoopGoals.goals(mate).isEmpty(), "Their goals are the team's tribe's");
+        // They read whose goals these are, and their own way: a tribe of their own. The chief reads neither.
+        var mateGoals = dev.primordia.neoforge.progress.LoopGoals.goals(mate);
+        helper.assertTrue(mateGoals.get(0).text().startsWith("You live in Team Tribe") && mateGoals.get(mateGoals.size() - 1).text().startsWith("Your own way"),
+                "The follower is told: " + mateGoals.get(0).text());
+        helper.assertTrue(dev.primordia.neoforge.progress.LoopGoals.goals(chief).stream().noneMatch(g -> g.text().startsWith("You live in")), "Not the chief");
         dev.primordia.neoforge.stage.TeamStages.follow(mate);
         helper.assertFalse(Stages.readyToEnter(mate), "The Tribe stage isn't done before the tribe's goal is");
 
@@ -450,6 +455,7 @@ public final class TribeGameTests {
         dev.primordia.neoforge.stage.TeamStages.follow(mate);
         helper.assertTrue(Stages.current(mate).equals(Stage.CIVILIZATION), "Civilization with the team's town: " + Stages.current(mate));
         helper.assertTrue(dev.primordia.neoforge.civ.Towns.teamTown(mate).isPresent() && dev.primordia.neoforge.civ.Towns.ledBy(mate).isEmpty(), "In the town, not leading it");
+        helper.assertTrue(dev.primordia.neoforge.progress.LoopGoals.goals(mate).get(0).text().startsWith("You live in Team Town"), "And in the town");
 
         // Once the town's Launch Pad stands, a member who finished Civilization moves on to Voyage, whoever placed it.
         dev.primordia.neoforge.stage.TeamStages.follow(chief);
