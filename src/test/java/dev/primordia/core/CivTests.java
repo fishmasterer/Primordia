@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.WellspringRules;
 import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityPlan;
@@ -49,6 +50,7 @@ public final class CivTests {
         townStreets();
         claimNodes();
         wellsprings();
+        workingWellsprings();
         cityWays();
         tribeThanks();
         rivalCities();
@@ -139,6 +141,62 @@ public final class CivTests {
                 && changed.founded() == RivalTrait.DEVOUT);
     }
 
+    static void workingWellsprings() {
+        var T = dev.primordia.core.civ.WellspringTuning.now();
+        check("wellspring store: it fills a little each dawn and stops when full", WellspringRules.refilled(0) == T.refill() && WellspringRules.refilled(T.store() - 1) == T.store()
+                && WellspringRules.refilled(T.store()) == T.store());
+        check("wellspring store: a pack that makes it smaller takes nothing out", WellspringRules.refilled(T.store() + 30) == T.store() + 30);
+        check("wellspring load: from 2 to 20 with a rig, 6 without", T.loadLeast() == 2 && WellspringRules.most(true) == 20 && WellspringRules.most(false) == 6);
+        check("wellspring load: three tenths are lost, and never all of it", WellspringRules.delivered(20) == 14 && WellspringRules.delivered(12) == 8
+                && WellspringRules.delivered(1) == 1 && WellspringRules.delivered(0) == 0);
+        check("wellspring load: a crew leaves when full, or with enough when there is no more", WellspringRules.leaves(20, 20, 5) && WellspringRules.leaves(2, 20, 0)
+                && !WellspringRules.leaves(1, 20, 0) && !WellspringRules.leaves(19, 20, 5));
+        check("wellspring load: a day's flow comes to what a post paid before", WellspringRules.delivered(T.refill()) == dev.primordia.core.civ.Wellsprings.RICH
+                && WellspringRules.delivered(WellspringRules.cityTakes(60)) == dev.primordia.core.civ.Wellsprings.CITY_YIELD);
+        check("wellspring store: a city takes no more than there is", WellspringRules.cityTakes(4) == 4 && WellspringRules.cityTakes(0) == 0);
+
+        var BUY = WellspringRules.Deal.BUY;
+        var BRIBE = WellspringRules.Deal.BRIBE;
+        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 0, false) == 2000
+                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 0, false) == 2500
+                && WellspringRules.price(BUY, RivalTrait.BUILDER, 0, true) == 2500);
+        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 40, false) == 1200);
+        check("wellspring deals: a city that dislikes you doesn't sell, but its guards can be bribed", WellspringRules.refusal(BUY, RivalTrait.BUILDER, -1).isPresent()
+                && WellspringRules.refusal(BUY, RivalTrait.BUILDER, 0).isEmpty() && WellspringRules.refusal(BRIBE, RivalTrait.BUILDER, -100).isEmpty());
+        check("wellspring deals: a hostile Martial city's guards take nothing", WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -50).isPresent()
+                && WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -49).isEmpty());
+        check("wellspring deals: a bribe costs two steps", WellspringRules.bribeRelation() == -20);
+
+        var c = WellspringRules.Claim.NONE;
+        int carried = 2000, seconds = 0, over = 0;
+        while (c.paid() < 100) {
+            int hand = c.hands(carried);
+            over += hand;
+            carried -= hand;
+            c = c.paidOn();
+            seconds++;
+        }
+        check("wellspring deals: all the money goes over in about half a minute", over == 2000 && carried == 0 && seconds >= 20 && seconds <= 30);
+        var half = new WellspringRules.Claim(0, 50);
+        check("wellspring deals: a deal broken off keeps its Trade bar", half.bars(0).trade() == 50 && half.bars(0).sway() == 0 && half.preached(0, 1).paid() == 50);
+        check("wellspring bars: each guard down is a third of Force", c.bars(1).force() == 33 && c.bars(3).force() == 100 && c.bars(0).force() == 0);
+        var s = WellspringRules.Claim.NONE;
+        int ticks = 0;
+        while (!s.won() && ticks < 1000) {
+            s = s.preached(dev.primordia.core.civ.vehicle.PreachRules.strength(java.util.List.of(1), false), 1);
+            ticks++;
+        }
+        check("wellspring bars: one small horn wins its six people in under ten minutes", s.won() && s.bars(0).sway() == 100 && ticks >= 40 && ticks <= 60);
+        check("wellspring bars: they drift back when nobody preaches", s.preached(0, 1).swayed() < s.swayed() && WellspringRules.Claim.NONE.preached(0, 1).empty());
+
+        var problems = new java.util.ArrayList<String>();
+        var read = dev.primordia.core.civ.WellspringTuning.read(java.util.Map.of("store", 10.0, "load_least", 50.0, "nonsense", 1.0), problems);
+        check("wellspring numbers: read by name, the rest usual, and an unknown one is said", read.store() == 10 && read.refill() == 12 && read.loadLeast() == 20 && problems.size() == 1);
+        var post = new dev.primordia.core.civ.ClaimNodes.Post(java.util.UUID.randomUUID(), "o", 0, 0, 0, dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, 0, false);
+        var day = dev.primordia.core.civ.ClaimNodes.day(java.util.List.of(post), 0, 0, 0, p -> true, p -> true);
+        check("wellspring posts: they cost their upkeep and give nothing by themselves", day.upkeep() == 1 && day.yields().isEmpty());
+    }
+
     static void wellsprings() {
         check("wellsprings: one for every two cities, at least one", dev.primordia.core.civ.Wellsprings.count(0) == 0
                 && dev.primordia.core.civ.Wellsprings.count(1) == 1 && dev.primordia.core.civ.Wellsprings.count(7) == 4
@@ -159,10 +217,8 @@ public final class CivTests {
         check("wellsprings: a second spot is near the first", Math.hypot(moved[0] - spots.get(0)[0], moved[1] - spots.get(0)[1]) <= 96 + 1 && moved[2] == spots.get(0)[2]);
 
         java.util.UUID city = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID(), town = java.util.UUID.randomUUID();
-        var free = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 100, 0, dev.primordia.core.civ.Wellsprings.Kind.GOLD,
-                dev.primordia.core.civ.Wellsprings.State.FREE, null, 0, null);
-        var far = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 5000, 0, dev.primordia.core.civ.Wellsprings.Kind.STONE,
-                dev.primordia.core.civ.Wellsprings.State.FREE, null, 0, null);
+        var free = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 100, 0, dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        var far = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 5000, 0, dev.primordia.core.civ.Wellsprings.Kind.STONE);
         check("wellsprings: a city sets out for the nearest free one in reach", dev.primordia.core.civ.Wellsprings.nearestOpen(city, "o", 0, 0, java.util.List.of(far, free), 10)
                 .filter(s -> s.id().equals(free.id())).isPresent()
                 && dev.primordia.core.civ.Wellsprings.nearestOpen(city, "o", 0, 0, java.util.List.of(far), 10).isEmpty()
@@ -182,10 +238,11 @@ public final class CivTests {
                 && dev.primordia.core.civ.Wellsprings.bonus(1) == 7 && dev.primordia.core.civ.Wellsprings.bonus(9) == 0);
         check("wellsprings: a post within 12 blocks is on it", dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 108, 8).isPresent()
                 && dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 113, 0).isEmpty());
-        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post")
+        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post") && dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("60 wealth")
                 && dev.primordia.core.civ.Wellsprings.describe(eyed, "Elvale", false, 11).contains("2 days")
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", false, 0).contains("guards")
-                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("pays your town")
+                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("each day")
+                && dev.primordia.core.civ.Wellsprings.describeSimple(held, "Elvale", true, 0).contains("pays your town")
                 && dev.primordia.core.civ.Wellsprings.describe(ours, "Rivalton", false, 0).contains("war"));
     }
 
