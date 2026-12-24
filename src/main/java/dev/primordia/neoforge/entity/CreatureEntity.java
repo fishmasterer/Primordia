@@ -789,12 +789,12 @@ public class CreatureEntity extends TamableAnimal {
                 getNavigation().setSpeedModifier(getTarget() == null ? CompanionRules.catchUp(getAttributeValue(Attributes.MOVEMENT_SPEED)) : 1);
             }
 
-            // A creature living at its Nest stays there (the Nest order).
+            // A creature living at its Nest stays there (the Nest order), and so does a tribe's or town's member.
             @Override
-            public boolean canUse() { return order != Order.NEST && holdAt == null && super.canUse(); }
+            public boolean canUse() { return followsOwner() && holdAt == null && super.canUse(); }
 
             @Override
-            public boolean canContinueToUse() { return order != Order.NEST && holdAt == null && super.canContinueToUse(); }
+            public boolean canContinueToUse() { return followsOwner() && holdAt == null && super.canContinueToUse(); }
         });
         goalSelector.addGoal(7, new net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal(this, 1.0)); // herd members head home
         goalSelector.addGoal(6, new dev.primordia.neoforge.progress.Giants.RoamGoal(this));
@@ -2261,10 +2261,21 @@ public class CreatureEntity extends TamableAnimal {
         restrictTo(keptAt, radius);
     }
 
-    /** A creature living at its Nest doesn't teleport to its owner (see also the follow goal in registerGoals). */
+    /**
+     * Whether it goes after its owner as a pet does. Not at its Nest (the Nest order), and not as a tribe's or town's
+     * member: a companion that joined the camp keeps its old owner, so the pet follow used to pull it off its job or
+     * the Totem whenever its tribe goals paused, and teleport it to that player once they were 12 blocks off
+     * (playtest, Dec 2026: "creatures based at the nest keep teleporting to me, even on job or defend"). Members follow
+     * a player only by Rally or the Bone Whistle's pick ({@code TribeGoals.RallyGoal}).
+     */
+    public boolean followsOwner() {
+        return order != Order.NEST && groupOwner == null;
+    }
+
+    /** A creature living at its Nest or in a tribe doesn't teleport to its owner (see also the follow goal in registerGoals). */
     @Override
     public boolean shouldTryTeleportToOwner() {
-        return order != Order.NEST && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
+        return followsOwner() && !ownerInAnotherPrize() && super.shouldTryTeleportToOwner();
     }
 
     /** Whether the owner is inside a boarded prize this creature isn't in: it only crosses by the door, with them. */
