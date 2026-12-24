@@ -15,6 +15,7 @@ import arms
 import cabs_and_rooms
 import drives
 import engines
+import from_pictures
 import hulls
 import iron_and_dome
 import parlour_lantern_works
@@ -103,7 +104,7 @@ SAYS = {
     'Anvil collar': 'A collar built like a wall.',
     'Pulseheart reactor': 'One great core in a cage. Plain and dependable.',
     'Knot reactor': 'Light, and its ship shakes off knocked-out systems sooner, for a little less power.',
-    'Lanternwell reactor': 'A ring of light in a glass gallery, held by ten coils: steady, with more hull than most.',
+    'Lanternwell reactor': 'A fat ring in a cage of thin ribs, with a line of light round it: steady, with more hull than most.',
     'Pinlock reactor': 'A drum held by pins. Knocked-out systems come back fast.',
     'Longcoil reactor': 'One coil from end to end, the lightest of its class.',
     'Stormjar reactor': 'A storm in a stout jar, with hull to spare.',
@@ -115,7 +116,7 @@ SAYS = {
     'Marlin engine': 'One big bell: strong, quick to turn and thirsty.',
     'Dayfly engine': 'Small nozzles that swivel. The quickest turn there is, on a frail frame.',
     'Pearl engine': 'Smooth, tough shells. All push and no turn, and easy on the reactor.',
-    'Harrier engine': 'Three nozzles between two long claws, made to give chase.',
+    'Harrier engine': 'A flat dark box under a pale lid, three nozzles in a row: made to give chase.',
     'Slipstone drive': 'A polished stone that spins up fast. It throws a little less mass.',
     'Farstep drive': 'A stair of plates, sturdy and a touch slow to charge.',
     'Bellows drive': 'Two thick halves round a hub: it throws the heaviest ships their whole range, and is heavy itself.',
@@ -202,6 +203,8 @@ SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
 
 def whole_part(name, design, class_, k):
     """The k-th mark, from nought, of a line and class that is drawn whole, in its true size; None if this one isn't yet."""
+    seen = from_pictures.part(name, design, class_, k)
+    if seen: return seen
     if (design, class_) in engines.SERIES: return engines.engine(design, class_, k)
     if name in landers.SERIES: return landers.lander(name)
     if (design, class_) in drives.SERIES: return drives.drive(design, class_, k)

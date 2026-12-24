@@ -9,7 +9,6 @@ DEEP = ('EAEEF0', '4A7A9A', '3C4854', '8AF0FF')
 NOVA = ('DCD6C8', '7A5AA8', '444050', 'C89AFF')
 RELADYNE = ('E8E2D4', 'A0603A', '4A4240', 'FFC070')
 SLAYTON = ('F0EEE8', '5AA880', '4A5852', '9AFFC8')
-VIGIL = ('D8DCE0', '2E4A7A', '2E343E', 'FFF0A0')
 
 
 def core(d, y, r, z0, z1):
@@ -98,8 +97,8 @@ def apollo(i):  # two cells high: a lattice of leaning squares at either end, bl
     return d.tally(i, 6.4, 3)
 
 
-def nova_1(i, skin=NOVA):  # two halves about a round hub, between two long armoured rails
-    d = Draw(skin)
+def nova_1(i):  # two halves about a round hub, between two long armoured rails
+    d = Draw(NOVA)
     ribs(d, 0.8, 2.6, 0, 3.4, 3.1, 7.4, 3, 0.75)
     d.m(0.8, 0.05, 7.4, 1.9, 3.45, 7.75, 'hull').m(1.9, 0.5, 7.4, 2.6, 3, 7.75, 'hull')
     disc(d, 1.75, 1.2, 7.1, 7.6, 'engine'); disc(d, 1.75, 0.8, 7.6, 7.85); disc(d, 1.75, 1.3, 2.9, 3.4, 'engine')
@@ -236,7 +235,7 @@ ENDS = ['front', 'back', 'down']
 SERIES = {
     ('Slipstone drive', 'A'): (helios, ENDS), ('Slipstone drive', 'B'): (aurora, ENDS), ('Slipstone drive', 'C'): (apollo, ENDS),
     ('Farstep drive', 'A'): (nova_1, ENDS), ('Farstep drive', 'B'): (nova_2, ENDS), ('Farstep drive', 'C'): (nova_3, ENDS),
-    ('Bellows drive', 'B'): (beta, ENDS), ('Bellows drive', 'C'): (gamma, ENDS), ('Vigil drive', 'A'): (lambda i: nova_1(i, VIGIL), ENDS),
+    ('Bellows drive', 'B'): (beta, ENDS), ('Bellows drive', 'C'): (gamma, ENDS),
     ('Thimble drive', 'A'): (sgd_1, ENDS + ['up']), ('Thimble drive', 'B'): (sgd_2, ENDS + ['up']), ('Thimble drive', 'C'): (sgd_3, ENDS + ['up']),
 }
 

@@ -439,8 +439,9 @@ marks differ in their numbers and in a small tally on the back. `whole_part` in 
 | `arms.py` | guns and ward shields. A gun stands on what is below it, else hangs from what is at its left (flipped: at its right), else upside down from what is over it |
 | `cabs_and_rooms.py` | cockpits, bridges, rooms and docking collars. What bulges out of a cockpit's cells shows only while nothing is there |
 | `iron_and_dome.py`, `parlour_lantern_works.py` | the hull shapes of those makers |
-| `the_rest.py` | the first gears, the equipment, the great bows and noses, and lines whose counterpart nobody has a model of |
-| `plates.py`, `hulls.py` | the Scale maker's hull shapes and the Heron bridge, still drawn thirty-two units a cell, and the words for every hull shape, cockpit and room |
+| `from_pictures.py` | parts that no model shows, drawn from pictures and measured against the builder's own grid in them |
+| `the_rest.py` | the first gears, the equipment, and the great bows and noses |
+| `plates.py`, `hulls.py` | the words for every hull shape, cockpit and room |
 
 A part half a cell high still takes a whole one. A size or a joining side should not change once a part has been in a release. It
 has changed twice so far, the second time when every part got its true size: ships built before fly on, and at their next refit
@@ -636,8 +637,11 @@ its edge or a flap that drops on one wing as it rises on the other. Boxes are dr
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
 - Landing gear goes in steps, as on an aircraft: the doors swing open, the leg folds back and up into its well, and the
-  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down.
-- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed.
+  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down. Legs are full length: a
+  landed ship's belly stands about a cell (two blocks) off the ground, and gear on a flank reaches a cell further down than gear
+  under the belly.
+- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed. However high the
+  ship stands, `ShipMesh.ramps` lays it to the ground: its leaves run out as far as they are needed, at up to 55 degrees.
 - Wings have a flap at the back that rises in a climb and works as an aileron in a turn, opposite on each side. A fin's rudder
   swings with the turn.
 - Tools follow the pilot's eye: a turret under a tool mount all the way round and from a little above level to well down, a
