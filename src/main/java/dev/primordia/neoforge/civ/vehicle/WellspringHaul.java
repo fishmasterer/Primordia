@@ -70,7 +70,7 @@ final class WellspringHaul {
 
     /** A vehicle's second: it loads, or unloads at home. */
     static void step(ServerLevel level, VehicleEntity v) {
-        if (v.town() == null || v.refitting() || !WellspringWorld.stores()) return;
+        if (v.town() == null || v.refitting() || v.aloft() || !WellspringWorld.stores()) return;
         MinecraftServer server = level.getServer();
         WellspringWorld.Data d = WellspringWorld.Data.get(server);
         Load has = d.load(v.getUUID()).orElse(null);

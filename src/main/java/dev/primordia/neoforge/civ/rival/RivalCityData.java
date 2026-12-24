@@ -73,6 +73,13 @@ public final class RivalCityData extends SavedData {
         setDirty();
     }
 
+    /** How many cities a town holds, its own not counted. */
+    public int held(UUID town) {
+        int n = 0;
+        for (UUID id : citiesOf(town)) if (existing(id, town).map(CityStanding::holds).orElse(false)) n++;
+        return n;
+    }
+
     /** The cities a town holds or may hold: its Atlas, then its Charter cities. */
     public List<UUID> citiesOf(UUID town) {
         List<UUID> out = new ArrayList<>(atlas(town));

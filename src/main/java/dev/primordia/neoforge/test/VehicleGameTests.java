@@ -615,6 +615,104 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "vehicle_air_build")
+    public static void whatFliesWaitsForFourCities(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.CREATIVE);
+        BlockPos where = new BlockPos(4, 1, 4);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(3, 1, 3)));
+        helper.setBlock(where, Vehicles.WORKSHOP.get().defaultBlockState());
+        VehicleWorkshopBlockEntity be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(where);
+        Town t = town(helper, p, true);
+        var data = RivalCityData.get(level.getServer());
+        try {
+            String balloon = VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.BALLOON.layout(VehicleLooks.DEFAULT)).encode();
+            for (int held = 0; held < 3; held++) {
+                helper.assertTrue(Vehicles.air(level.getServer(), t.id()) == WorkshopPayloads.Open.AIR_LATER, "Not with " + held + " held");
+                UUID city = UUID.randomUUID();
+                data.addCharter(t.id(), city);
+                data.put(dev.primordia.core.civ.rival.CityStanding.fresh(city, t.id(), 0).withLoyalty(100)
+                        .withHeld(java.util.Optional.of(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, 0, true, true))));
+                if (held == 1) Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon);
+            }
+            helper.assertTrue(be.building().isEmpty(), "Refused before");
+            helper.assertTrue(Vehicles.air(level.getServer(), t.id()) == WorkshopPayloads.Open.AIR_OPEN, "Three and its own make four");
+            dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(false);
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon);
+            helper.assertTrue(be.building().isEmpty() && Vehicles.air(level.getServer(), t.id()) == WorkshopPayloads.Open.AIR_OFF, "Refused where the server has it off");
+            dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(true);
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon);
+            helper.assertTrue(be.building().isPresent(), "And built");
+        } finally {
+            dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(true);
+            helper.setBlock(where, net.minecraft.world.level.block.Blocks.AIR);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_air_land", timeoutTicks = 400)
+    public static void aVehicleLeftInTheAirLandsWhole(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        VehicleEntity[] all = new VehicleEntity[2];
+        for (int i = 0; i < 2; i++) {
+            var s = i == 0 ? dev.primordia.core.civ.vehicle.VehicleStarter.BALLOON : dev.primordia.core.civ.vehicle.VehicleStarter.PLANE;
+            all[i] = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2 + 4 * i, 1, 4)), VehicleDesign.framed(s.layout(VehicleLooks.DEFAULT)), null, 0);
+            all[i].setPos(all[i].position().add(0, 6, 0));
+        }
+        double[] from = {all[0].getY(), all[1].getY()};
+        helper.runAfterDelay(20, () -> {
+            for (int i = 0; i < 2; i++) {
+                double fell = from[i] - all[i].getY();
+                helper.assertTrue(all[i].aloft() && all[i].isNoGravity() && fell > 0.4 && fell < 2.5, "It comes down slowly: " + fell);
+                helper.assertTrue(!Vehicles.bannerParked(all[i]), "What it does, it does on the ground");
+            }
+            p.startRiding(all[0], true);
+            helper.assertTrue(all[0].mayFly(all[0].getX() + 0.2, all[0].getY(), all[0].getZ()), "A pilot goes on");
+            helper.assertTrue(!all[0].mayFly(all[0].getX() + 60, all[0].getY(), all[0].getZ()), "But not 60 blocks at once");
+            double top = all[0].getY();
+            helper.assertTrue(!all[0].mayFly(all[0].getX(), top + 10, all[0].getZ()), "Nor 10 up");
+            p.stopRiding();
+        });
+        helper.succeedWhen(() -> {
+            for (VehicleEntity v : all) helper.assertTrue(helper.getTick() > 25 && !v.aloft() && v.onGround() && v.getHealth() == v.getMaxHealth(), "Down and whole");
+            for (VehicleEntity v : all) v.discard();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_air_sky")
+    public static void aWalledCityKeepsItsSky(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, 7600);
+        try {
+            int edge = RivalCityLayout.footprint(CitySize.TOWN) + dev.primordia.core.civ.vehicle.AirRules.BY_WALL;
+            level.getChunk((c.x() + edge + 10) >> 4, c.z() >> 4);
+            VehicleEntity v = Vehicles.spawn(level, new BlockPos(c.x() + edge + 10, c.y(), c.z()),
+                    VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.BALLOON.layout(VehicleLooks.DEFAULT)), t.id(), 0);
+            v.setPos(c.x() + 0.5 + edge + 0.5, c.y() + 60, c.z());
+            p.startRiding(v, true);
+            helper.assertTrue(v.getControllingPassenger() == p, "The player flies it");
+            for (int i = 0; i < 20; i++) v.tick();
+            Vehicles.forTestsSecond(v);
+            helper.assertTrue(!v.mayFly(v.getX(), v.getY() + 0.05, v.getZ()), "60 up is past its ceiling");
+            helper.assertTrue(v.aloft() && v.mayFly(v.getX() + 1, v.getY(), v.getZ()), "Away from the city it goes on");
+            v.setPos(c.x() + 0.5 + edge - 2, v.getY(), v.getZ());
+            Vehicles.forTestsSecond(v);
+            helper.assertTrue(!v.mayFly(v.getX() - 1, v.getY(), v.getZ()), "Towards it, it doesn't");
+            helper.assertTrue(v.mayFly(v.getX() + 1, v.getY(), v.getZ()), "Out of it, it may");
+            p.stopRiding();
+            v.discard();
+        } finally {
+            RivalCityWorld.forget(level.getServer(), c.id());
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "vehicle_parts_refit")
     public static void anOldCartIsRefittedWithParts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

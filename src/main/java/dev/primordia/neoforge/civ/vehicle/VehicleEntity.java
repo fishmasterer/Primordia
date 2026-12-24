@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.neoforge.util.Notify;
 
+import dev.primordia.core.civ.vehicle.AirRules;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
@@ -62,6 +63,8 @@ import java.util.UUID;
  */
 public class VehicleEntity extends LivingEntity implements Decked {
     private static final EntityDataAccessor<String> DATA_DESIGN = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
+    /** The skies shut to one that flies ({@link AirRules#encode}), for its pilot's game. */
+    private static final EntityDataAccessor<String> DATA_SHUT = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
@@ -90,6 +93,20 @@ public class VehicleEntity extends LivingEntity implements Decked {
     public final dev.primordia.core.voyage.ship.ShipAnim.Running rig = new dev.primordia.core.voyage.ship.ShipAnim.Running();
     /** Where each rider sits on one built from parts, or empty. */
     private List<double[]> seats = List.of();
+    /** How it flies, or null; whether it is in the air now, and for how many ticks. */
+    @Nullable private AirRules.Kind flies;
+    private boolean aloft;
+    private int airborne;
+    /** Client: what its pilot's keys tell it, 1 to climb and -1 to sink. */
+    public int lift;
+    /** The skies shut to it near here, and how far its pilot's messages may take it (server). */
+    private List<AirRules.Shut> shut = List.of();
+    private final AirRules.Purse purse = new AirRules.Purse();
+    private double pace;
+    /** How high it last stood on the ground, and whether a player flew it a tick ago (server). */
+    private double stood = Double.MAX_VALUE;
+    private boolean piloted;
+    @Nullable private Vec3 lastAt;
     /** What those on foot walk on and into, or empty; and how far that reaches from its middle, and up. */
     private List<double[]> hull = List.of();
     private double reach, top;
@@ -214,6 +231,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         stats = VehicleRules.stats(design);
         seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
         hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
+        flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         reach = top = 0;
         for (double[] b : hull) {
             reach = Math.max(reach, Math.max(Math.hypot(b[0], b[2]), Math.max(Math.hypot(b[3], b[5]), Math.max(Math.hypot(b[0], b[5]), Math.hypot(b[3], b[2])))));
@@ -232,11 +250,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
         super.defineSynchedData(b);
         b.define(DATA_DESIGN, "");
         b.define(DATA_KNOCKED, false);
+        b.define(DATA_SHUT, "");
     }
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (DATA_SHUT.equals(key)) shut = AirRules.decode(entityData.get(DATA_SHUT));
         if (DATA_DESIGN.equals(key)) VehicleDesign.decode(entityData.get(DATA_DESIGN)).ifPresent(d -> {
             design = d;
             applyStats(false);
@@ -410,6 +430,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
     }
 
     void openHold(ServerPlayer p) {
+        if (aloft) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.land_first");
+            return;
+        }
         int rows = holdSlots() / 9;
         if (rows == 0) {
             p.displayClientMessage(Notify.text("civ.vehicle_entity.this_vehicle_has_no"), true);
@@ -531,9 +555,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     protected void tickRidden(Player p, Vec3 in) {
-        if (!VehicleRules.canDrive(design, p.getBbHeight())) return;
-        float rate = design.chassis().heavy() ? 2.5f : 4f;
-        if (in.z < 0) rate = -rate; // reversing steers the other way, like a cart
+        if (knockedOut() || !VehicleRules.canDrive(design, p.getBbHeight())) return;
+        float rate = aloft ? design.frame().stats().turn() / 20f : design.chassis().heavy() ? 2.5f : 4f;
+        if (in.z < 0 && flies != AirRules.Kind.PLANE) rate = -rate; // reversing steers the other way, like a cart
         float yaw = getYRot() - (float) in.x * rate;
         setYRot(yaw);
         yBodyRot = yaw;
@@ -549,9 +573,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     public void travel(Vec3 input) {
         if (!isControlledByLocalInstance() || !isAlive()) return;
-        boolean sea = design.chassis().domain == VehiclePart.Domain.SEA;
+        if (flies != null && fly(input)) return;
+        boolean sea = flies != null || design.chassis().domain == VehiclePart.Domain.SEA;
         double target = 0;
-        if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
+        if (knockedOut()) target = 0;
+        else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
             double perTick = VehicleRules.speedOn(design, ground) / 20.0;
             if (input.z > 0) target = perTick;
             else if (input.z < 0) target = -perTick * 0.35;
@@ -579,6 +605,111 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
     }
 
+    // ---- flying -----------------------------------------------------------------------------------------------
+
+    /** How it flies, or null for one that doesn't. */
+    @Nullable
+    public AirRules.Kind flies() {
+        return flies;
+    }
+
+    /** Whether it is in the air. */
+    public boolean aloft() {
+        return aloft;
+    }
+
+    void setShut(List<AirRules.Shut> all) {
+        entityData.set(DATA_SHUT, AirRules.encode(all));
+    }
+
+    /** How far over the ground, or the water, it is. */
+    private double high() {
+        return getY() - ground(getX(), getZ());
+    }
+
+    private int ground(double x, double z) {
+        return level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z));
+    }
+
+    private double fastest() {
+        return Math.max(stats.speed(), design.frame().stats().airSpeed());
+    }
+
+    /** One tick in the air, or of leaving the ground. Returns false for one that stays on it. */
+    private boolean fly(Vec3 input) {
+        boolean helm = getControllingPassenger() instanceof Player p && !knockedOut() && VehicleRules.canDrive(design, p.getBbHeight());
+        boolean storm = level().isThundering(), closed = AirRules.shut(shut, getX(), getZ());
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw)), v = getDeltaMovement();
+        double along = v.x * fwd.x + v.z * fwd.z;
+        // A pilot's game moved it until now: the server takes over at the speed it had.
+        if (piloted && !level().isClientSide) along = pace / 20;
+        if (!aloft) {
+            boolean stands = onGround() || isInWater() && (flies == AirRules.Kind.BALLOON || design.frame().stats().floats() > 0);
+            if (!helm || lift <= 0 || !stands || !AirRules.lifts(flies, along * 20, storm, closed)) return false;
+            aloft = true;
+        }
+        double want = AirRules.ahead(flies, design.frame().stats().airSpeed(), input.z, helm, along * 20) / 20;
+        double next = along + Mth.clamp(want - along, -0.02, 0.02);
+        double climb = knockedOut() ? -AirRules.DROP : AirRules.climb(flies, next * 20, high(), lift, helm, storm, closed);
+        double vy = v.y + Mth.clamp(climb / 20 - v.y, -0.03, 0.03);
+        if (vy > 0 && climb <= 0) vy = 0; // the ceiling is where it stops
+        double[] by = AirRules.slide(shut, getX(), getZ(), fwd.x * next, fwd.z * next);
+        setDeltaMovement(by[0], vy, by[1]);
+        move(MoverType.SELF, getDeltaMovement());
+        if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+        return true;
+    }
+
+    /** Whether it is in the air after this tick, and what a landing costs. */
+    private void settle() {
+        Vec3 now = position();
+        double went = lastAt == null ? 0 : Math.hypot(now.x - lastAt.x, now.z - lastAt.z) * 20;
+        lastAt = now;
+        purse.tick(flies, fastest());
+        if (onGround() || isInWater()) stood = now.y;
+        boolean was = aloft;
+        if (onGround() || isInWater()) aloft = false;
+        // The pilot's own game knows when it took off. Off a ledge it flies, over a bump it doesn't.
+        else if (!aloft) aloft = level().noCollision(this, getBoundingBox().expandTowards(0, isControlledByLocalInstance() ? -1.2 : -0.5, 0));
+        if (aloft) airborne++;
+        else if (was && !level().isClientSide && airborne > 20 && getControllingPassenger() != null && !knockedOut()) land();
+        if (!aloft) airborne = 0;
+        piloted = getControllingPassenger() != null;
+        pace += (Math.min(went, fastest() * 1.5) - pace) * 0.3;
+    }
+
+    private void land() {
+        ground = sampleGround();
+        boolean smooth = ground == VehicleRules.Ground.ROAD || isInWater();
+        float left = (float) AirRules.landed(getHealth(), getMaxHealth(), pace, smooth);
+        if (left >= getHealth()) return;
+        setHealth(left);
+        level().playSound(null, blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.VEHICLE_CREAK.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.7f);
+        if (getControllingPassenger() instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.rough_landing");
+    }
+
+    /**
+     * Whether its pilot's game may move it here (server, from their message): no further than it flies, not up past its ceiling, and
+     * not into a shut sky. A vehicle that doesn't fly is held to nothing more than the game holds it to.
+     */
+    public boolean mayFly(double x, double y, double z) {
+        if (flies == null) return true;
+        if (aloft) {
+            if (y > getY() + 1e-3 && y - ground(x, z) > flies.ceiling + 2) return false;
+            // Driving down a step under a shut sky is no flight: it stays under where it stood, with the ground right below.
+            boolean steps = y <= stood + 0.1 && !level().noCollision(this, getBoundingBox().move(x - getX(), y - getY(), z - getZ()).expandTowards(0, -1.3, 0));
+            if (!steps && AirRules.trespasses(shut, getX(), getZ(), x, z, 1)) return false;
+        }
+        return purse.spend(Math.hypot(x - getX(), z - getZ()), y - getY(), aloft);
+    }
+
+    /** In the air nothing pulls it down but its own rules. */
+    @Override
+    public boolean isNoGravity() {
+        return aloft;
+    }
+
     /** A guard crew's steering this tick: turns the vehicle, and says how hard to drive (0 to 1). */
     private double crewThrottle() {
         var order = switch (crewMode) {
@@ -602,6 +733,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     /** What it stands or floats on now. */
     VehicleRules.Ground sampleGround() {
+        if (aloft) return VehicleRules.Ground.AIR;
         if (isInWater()) {
             return level().getBiome(blockPosition()).is(BiomeTags.IS_OCEAN) ? VehicleRules.Ground.OPEN_SEA : VehicleRules.Ground.RIVER;
         }
@@ -620,6 +752,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     public void tick() {
         lastYaw = getYRot();
         super.tick();
+        if (flies != null) settle();
         if (dev.primordia.neoforge.util.Ticks.every(this, 5)) ground = sampleGround();
         if (level().isClientSide) {
             sinceThrow++;
@@ -742,7 +875,12 @@ public class VehicleEntity extends LivingEntity implements Decked {
             KnockOuts.knockOut((ServerLevel) level(), this);
             return;
         }
-        if (!level().isClientSide && !isRemoved() && !dead) Vehicles.wrecked((ServerLevel) level(), this);
+        if (!level().isClientSide && !isRemoved() && !dead) {
+            // Whoever rode one that breaks up in the air comes down softly.
+            if (aloft) for (Entity e : getPassengers()) if (e instanceof LivingEntity l)
+                l.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOW_FALLING, 1200, 0, false, false));
+            Vehicles.wrecked((ServerLevel) level(), this);
+        }
         super.die(source);
     }
 

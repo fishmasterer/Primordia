@@ -223,6 +223,7 @@ public final class WellspringGameTests {
             TownSavedData.get(server).removePost(t.id(), post);
             WellspringWorld.postRemoved(server, post);
             WellspringWorld.forTestsPut(server, now(helper, s).eyedBy(c.id(), 0).heldByCity(0));
+            if (guard.getVehicle() != v) guard.startRiding(v, true); // near enough home, the crew has climbed down already
             Errands.act(p, guard, "crew:follow");
             purse = Money.balance(p) + Money.fund(server, t.id());
             no = Errands.sendToWell(p, v, Errand.BRIBE_WELL, s.id());
