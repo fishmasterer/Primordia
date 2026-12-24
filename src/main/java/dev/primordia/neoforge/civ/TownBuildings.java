@@ -596,10 +596,11 @@ public final class TownBuildings {
                         if (leader != null) Notify.event(leader, "town", "civ.town_buildings.repaired", t.name(), b.kind().displayName);
                         continue;
                     }
-                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
-                    // Cheer for the members who are there to see it (cheer-design.md).
                     ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                             net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));
+                    if (level != null) TownClearing.round(level, t, b, o.get().y(), data.buildings(t.id()));
+                    if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
+                    // Cheer for the members who are there to see it (cheer-design.md).
                     int mood = dev.primordia.core.civ.TownEffects.cheer(data.buildings(t.id()), Towns.size(server, t).rings);
                     if (level != null) Cheer.dropForMembers(level, t, new BlockPos(o.get().x(), o.get().y(), o.get().z()),
                             dev.primordia.core.civ.CheerRules.building(mood), dev.primordia.core.civ.CheerRules.REACH);
