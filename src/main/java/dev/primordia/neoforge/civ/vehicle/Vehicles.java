@@ -223,7 +223,7 @@ public final class Vehicles {
         for (UUID id : cities.citiesOf(town)) {
             if (!cities.existing(id, town).map(CityStanding::holds).orElse(false)) continue;
             held++;
-            houses += cities.get(id).map(c -> (int) Math.round(c.count(TownBuilding.HOUSE) * dev.primordia.neoforge.civ.rival.CityLooks.standing(server, c))).orElse(0);
+            houses += cities.get(id).map(c -> (int) Math.round(Math.max(0, c.count(TownBuilding.HOUSE) + dev.primordia.neoforge.civ.rival.CityPlanning.homes(server, c)) * dev.primordia.neoforge.civ.rival.CityLooks.standing(server, c))).orElse(0);
             cities.get(id).flatMap(c -> FleetRules.speciality(c.trait())).ifPresent(best::add);
         }
         boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
@@ -309,7 +309,7 @@ public final class Vehicles {
 
     /** A Workshop screen action. Everything is checked again here. */
     public static void action(ServerPlayer p, BlockPos pos, int action, String encoded) {
-        if (p.distanceToSqr(pos.getCenter()) > REACH * REACH) return;
+        if (p.distanceToSqr(pos.getCenter()) > REACH * REACH && !dev.primordia.neoforge.civ.Planner.reaches(p, pos)) return;
         if (!(p.level().getBlockEntity(pos) instanceof VehicleWorkshopBlockEntity be)) return;
         Optional<String> no = refusal(p);
         if (no.isPresent()) {

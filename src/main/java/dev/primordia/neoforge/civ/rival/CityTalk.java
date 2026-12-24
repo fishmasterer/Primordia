@@ -62,6 +62,13 @@ public final class CityTalk {
     }
 
     private static void chief(ServerPlayer p, RivalCity c, Entity speaker, String said, List<Component> notes, List<CityTalkPayload.Action> acts) {
+        if (speaker == null) { // by letter: only what a messenger can carry
+            notes = new ArrayList<>(notes);
+            notes.add(Notify.text("civ.letters.visit"));
+            send(p, new CityTalkPayload(LETTER, c.id().toString(), Notify.text("civ.letters.title", c.name()), Component.literal(said), notes,
+                    acts.stream().filter(a -> byLetter(a.id())).toList()));
+            return;
+        }
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()), Component.literal(said), notes, acts));
     }
 
@@ -153,6 +160,48 @@ public final class CityTalk {
         chief(p, c, speaker, said, List.of(Component.literal(note)), acts);
     }
 
+    // ---- by letter ----------------------------------------------------------------------------------------------------
+
+    /** The speaker's id on a screen with nobody there, and what the Atlas asks for one with, before the city's place. */
+    public static final int LETTER = -1;
+    public static final String TO = "to:";
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, UUID>> WRITING =
+            dev.primordia.neoforge.util.ServerScoped.perPlayer(java.util.HashMap::new); // memory-only: the city each player has a letter open to
+
+    /** Gifts, words and the answer to a demand go by letter. A pact, a raid, trade and the price of the city take a visit. */
+    static boolean byLetter(String action) {
+        return action.equals(BACK) || action.equals(PAY) || action.equals(REFUSE) || action.equals(KIND) || action.equals(HARD) || action.equals(GIFT) || action.startsWith(GIFT + ":");
+    }
+
+    /** What the Atlas sends to write to a city it shows. */
+    public static String to(int x, int z) {
+        return TO + x + "," + z;
+    }
+
+    /** The letter's first page. */
+    private static void letter(ServerPlayer p, RivalCity c, Town t) {
+        replied(p, c, t, null, Notify.text("civ.letters.open", c.name(), t.name()).getString());
+    }
+
+    private static void letterAct(ServerPlayer p, String action) {
+        Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
+        if (town.isEmpty()) return;
+        Town t = town.get();
+        RivalCityData data = RivalCityData.get(p.server);
+        if (action.startsWith(TO))
+            data.atlas(t.id()).stream().filter(id -> data.get(id).filter(c -> to(c.x(), c.z()).equals(action)).isPresent()).findFirst().ifPresent(id -> WRITING.get().put(p.getUUID(), id));
+        UUID city = WRITING.get().get(p.getUUID());
+        RivalCity c = city == null ? null : data.get(city).orElse(null);
+        // You write to a city your town has met. It answers unless it is besieged or keeps to its own ways.
+        if (c == null || data.existing(city, t.id()).filter(dev.primordia.core.civ.rival.CityStanding::met).isEmpty() || RivalCityWorld.shut(p, city)) return;
+        if (!Dealings.open(p.server, c, t)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.letters.none", c.name());
+            return;
+        }
+        if (action.startsWith(TO)) letter(p, c, t);
+        else if (byLetter(action)) chiefAct(p, c, t, null, action);
+    }
+
     /** The cities a pact or a raid may be against, the nearest few: as many as the screen has room for beside the way back. */
     private static List<CityTalkPayload.Action> targets(ServerPlayer p, RivalCity c, Town t, String act) {
         List<CityTalkPayload.Action> out = new ArrayList<>();
@@ -176,7 +225,7 @@ public final class CityTalk {
 
     /** A button on the chief's screen. */
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
-        if (askAct(p, c, t, e, action)) return;
+        if (e != null && askAct(p, c, t, e, action)) return;
         if (!Dealings.open(p.server, c, t)) {
             if (action.equals(BACK)) RivalCityWorld.chiefUsed(p, c.id(), e);
             return;
@@ -232,7 +281,8 @@ public final class CityTalk {
                 else if (action.startsWith(GIFT + ":") && action.length() == GIFT.length() + 2) r = Dealings.gift(p, c, t, action.charAt(GIFT.length() + 1) - '0');
             }
         }
-        if (r.isEmpty()) RivalCityWorld.chiefUsed(p, c.id(), e); // refused, or back: the chief's first page again
+        if (r.isEmpty() && e == null) letter(p, c, t);
+        else if (r.isEmpty()) RivalCityWorld.chiefUsed(p, c.id(), e); // refused, or back: the chief's first page again
         else replied(p, c, t, e, ChiefTalk.reply(r.get(), c.trait(), c.name(), t.name(), other));
     }
 
@@ -379,6 +429,10 @@ public final class CityTalk {
 
     /** A button pressed on a talk screen: checked again here, then the screen is sent back refreshed. */
     public static void act(ServerPlayer p, int entityId, String action) {
+        if (entityId == LETTER) {
+            letterAct(p, action);
+            return;
+        }
         Entity e = p.serverLevel().getEntity(entityId);
         if (e == null || e.distanceTo(p) > REACH) return;
         if (dev.primordia.neoforge.civ.vehicle.Errands.act(p, e, action)) return;

@@ -185,13 +185,19 @@ public final class Skyfall {
 
     static final dev.primordia.neoforge.util.ServerScoped<List<Fall>> falling = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a fall lasts three seconds; the star stays pending (saved) until it lands, so after a restart it falls again
 
+    /** What the star falls by: the Spire, or the Hall of a town that ended the stage without one ({@link Union}). */
+    private static Optional<Spire.Stone> anchor(MinecraftServer server, UUID town) {
+        return Spire.Data.get(server).stone(town).or(() -> TownSavedData.get(server).get(town)
+                .map(t -> new Spire.Stone(t.hall().dim(), new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()))));
+    }
+
     static void tick(MinecraftServer server) {
         Data d = Data.get(server);
         for (var e : new ArrayList<>(d.pending.entrySet())) {
             UUID town = e.getKey();
             if (falling.get().stream().anyMatch(f -> f.town().equals(town))) continue;
             Optional<Town> t = TownSavedData.get(server).get(town);
-            Optional<Spire.Stone> stone = Spire.Data.get(server).stone(town);
+            Optional<Spire.Stone> stone = anchor(server, town);
             if (t.isEmpty() || stone.isEmpty()) continue;
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(stone.get().dim())));
             if (level == null) continue;
@@ -310,11 +316,11 @@ public final class Skyfall {
 
         Optional<Town> t = TownSavedData.get(server).get(town);
         List<UUID> members = t.map(x -> RivalCities.members(server, x)).orElse(List.of());
-        Optional<Spire.Stone> spire = Spire.Data.get(server).stone(town);
+        Optional<Spire.Stone> spire = anchor(server, town);
         for (ServerPlayer p : level.players()) {
             if (members.contains(p.getUUID())) {
                 String where = spire.map(s -> (int) Math.hypot(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + " blocks "
-                        + Spire.compass(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + " of the Spire").orElse("near your city");
+                        + Spire.compass(core.getX() - s.pos().getX(), core.getZ() - s.pos().getZ()) + (Spire.Data.get(server).stone(town).isPresent() ? " of the Spire" : " of your Town Hall")).orElse("near your city");
                 Notify.event(p, "town", "civ.skyfall.star_has_fallen_core", where);
             } else {
                 Notify.news(p, Notify.Tone.NOTE, "civ.skyfall.star_falls_in_distance");
@@ -326,7 +332,7 @@ public final class Skyfall {
     /** Where the town's star fell, for the Spire Stone. */
     static Optional<String> fellLine(MinecraftServer server, UUID town, BlockPos from) {
         Data d = Data.get(server);
-        if (d.pending(town)) return Optional.of("The star will fall at nightfall, while one of you is near the Spire.");
+        if (d.pending(town)) return Optional.of("The star will fall at nightfall, while one of you is in town.");
         return d.core(town).map(s -> "The star fell " + (int) Math.hypot(s.pos().getX() - from.getX(), s.pos().getZ() - from.getZ()) + " blocks "
                 + Spire.compass(s.pos().getX() - from.getX(), s.pos().getZ() - from.getZ()) + ". Its core waits in the crater.");
     }

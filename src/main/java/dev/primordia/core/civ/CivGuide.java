@@ -64,7 +64,7 @@ public final class CivGuide {
         if (s.raised() || s.atlas() <= 0) return Optional.empty();
         if (s.banners() >= s.atlas())
             return Optional.of(new Goal("Goal: raise the last banner at the Unity Spire", s.banners(), s.atlas()));
-        return Optional.of(new Goal("Goal: win every rival city, by trade, festivals or force (" + s.banners() + "/" + s.atlas() + ")",
+        return Optional.of(new Goal("Goal: win every rival city, or ally with the last of them (" + s.banners() + "/" + s.atlas() + ")",
                 s.banners(), s.atlas()));
     }
 

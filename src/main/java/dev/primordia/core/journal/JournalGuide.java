@@ -152,7 +152,7 @@ public final class JournalGuide {
                     "The Hall's Towns button lists every city and town you have met. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
-                    "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
+                    "The Hall's Planner shows every plot: pick a building, see what it would earn there, click. Or take a Town Blueprint and right-click the plot itself. It plans the cities you hold too, ward by ward, or lets their governor do it.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",
@@ -175,7 +175,7 @@ public final class JournalGuide {
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
             new Page("dealings", "Dealing with a chief", List.of(
                     "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
-                    "Your leader or a steward may say a kind word or a hard one, once a day, and may stop trade with the city and start it again.",
+                    "Your leader or a steward may say a kind word or a hard one, once a day, and may stop trade with the city and start it again. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
                     "Stand together: a city that likes you may go to war with another beside you, and pays your town's fund for it. The other city takes that as your war too. Breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.")),
@@ -304,6 +304,7 @@ public final class JournalGuide {
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 60 wealth, in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
+                    "Or end it by alliance: have 4 cities, your own counted, and a pact with every city you haven't won. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Hall's Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",

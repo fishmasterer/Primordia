@@ -292,6 +292,8 @@ public final class Towns {
 
     /** The town's next steps for the goal tracker and the Journal ({@link dev.primordia.core.civ.CivGuide}). */
     public static List<dev.primordia.core.progress.CreatureGoals.Goal> goals(MinecraftServer server, UUID town) {
+        if (TownSavedData.get(server).get(town).filter(t -> Union.offered(server, t)).isPresent())
+            return List.of(new dev.primordia.core.progress.CreatureGoals.Goal(Notify.text("civ.union.goal").getString(), 0, 0));
         return guide(server, town).map(dev.primordia.core.civ.CivGuide::steps).orElse(List.of());
     }
 
@@ -505,6 +507,8 @@ public final class Towns {
                 openScreen(p, hall);
             }
             case TownHallActionPayload.ANTHEM -> Anthems.open(p, pos);
+            case TownHallActionPayload.PLANNER -> Planner.open(p, pos);
+            case TownHallActionPayload.HALL -> openScreen(p, hall);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
             case TownHallActionPayload.OFFERS -> dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);

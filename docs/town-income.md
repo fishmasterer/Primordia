@@ -8,7 +8,7 @@ vehicles, gifts and grand acts. Numbers are in the `income` section of `data/pri
 | --- | --- | --- |
 | Founding the town | 1,000, once. Towns founded before this get nothing | Spore |
 | A finished Works | 400 a day for each House beside it, and for the Hall when it stands beside the square. A level 2 or 3 Works earns 1.5 or 2 times that | Spore; levels are ours |
-| A held city | 400 a day for each level, as if it had one such link a level: 2,000 at most, what a guide gives for a well built city. A Partner pays 1.5 times, a Kindred city half, an Occupied one half for its first 3 days, and all pay a tenth less for each city over the cap | Spore, shared out by us |
+| A held city | 400 a day for each level, as if it had one such link a level: 2,000 at most, what a guide gives for a well built city. One you have planned makes what its Works earn by their links when that is more (`docs/planner.md`). A Partner pays 1.5 times, a Kindred city half, an Occupied one half for its first 3 days, and all pay a tenth less for each city over the cap | Spore, shared out by us |
 | A good fetched from a wellspring | 50, on top of the good. A full load of 20 brings 1,000 and the smallest 100 | Spore |
 | A crate a city takes | 100, 150 for one it wants, half when it has plenty of the same, times the difficulty's pay | ours: no source gives Spore's |
 

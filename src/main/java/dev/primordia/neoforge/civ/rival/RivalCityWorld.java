@@ -916,7 +916,7 @@ public final class RivalCityWorld {
         long time = level.getDayTime();
         int n = 0;
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
-            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w);
+            Optional<dev.primordia.core.civ.CityWards.Job> job = dev.primordia.core.civ.CityWards.job(CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(level.getServer(), c.id()));
             if (job.isEmpty()) continue;
             int index = dev.primordia.core.civ.rival.CityRoutine.WORKER + n;
             if (n++ >= WORKERS) break;
@@ -979,7 +979,7 @@ public final class RivalCityWorld {
         List<Map.Entry<String, String>> out = new ArrayList<>();
         for (dev.primordia.core.civ.CityGrid.Ward w : dev.primordia.core.civ.CityGrid.WARDS) {
             if (out.size() >= WORKERS) break;
-            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
+            dev.primordia.core.civ.CityWards.job(CityLooks.look(server, c, dev.primordia.core.civ.CityDress.pieceOf(w)), size, w, CityPlanning.shown(server, c.id())).ifPresent(j -> out.add(Map.entry(w.id(), j.name())));
         }
         return out;
     }
@@ -1172,6 +1172,7 @@ public final class RivalCityWorld {
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);
         CityLooks.Data.get(server).remove(city);
+        CityPlanning.Data.get(server).remove(city);
     }
 
     static ChunkPos chunkOf(RivalCity c) {

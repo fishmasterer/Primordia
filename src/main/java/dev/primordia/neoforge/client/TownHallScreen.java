@@ -53,6 +53,9 @@ public class TownHallScreen extends Screen {
         this.hall = hall;
     }
 
+    /** Set by the planner: the next Hall screen opens on its looks and colours. */
+    static boolean onLooks;
+
     /** Opens the screen, or refreshes it in place if it's already open for this Hall. */
     static void open(OpenTownHallPayload msg) {
         Minecraft mc = Minecraft.getInstance();
@@ -60,7 +63,10 @@ public class TownHallScreen extends Screen {
             s.hall = msg;
             s.rebuildWidgets();
         } else {
-            mc.setScreen(new TownHallScreen(msg));
+            TownHallScreen s = new TownHallScreen(msg);
+            s.palette = onLooks && !msg.look().isEmpty();
+            onLooks = false;
+            mc.setScreen(s);
         }
     }
 
@@ -105,7 +111,7 @@ public class TownHallScreen extends Screen {
         if (MoneyClient.used())
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.fund"), b -> MoneyScreen.askFund(this), f.x() + 12, f.y() + 5, 72).theme(T));
         // The bottom row, left to right with no overlap (0.24.3 playtest: Blueprint hid the Towns button): Cities,
-        // Citizens, Towns, then Blueprint, the name box taking what's left, and Rename.
+        // Citizens, Towns, then the planner, the name box taking what's left, and Rename.
         int bx = f.x() + 12, by = f.bottom() - 30;
         if (palette) {
             initPalette(f, bx, by);
@@ -161,7 +167,7 @@ public class TownHallScreen extends Screen {
         if (!hall.look().isEmpty())
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.button"), b -> { palette = true; picked = null; rebuildWidgets(); },
                     f.right() - 12 - 6 - PARTY_W - GAP - LOOK_W, f.y() + 24 + CARD_H - 24, LOOK_W).theme(T));
-        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.take_blueprint"), b -> send(TownHallActionPayload.BLUEPRINT, ""),
+        addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.planner"), b -> send(TownHallActionPayload.PLANNER, ""),
                 bx, by, BLUEPRINT_W).theme(T));
         bx += BLUEPRINT_W + GAP;
         int renameX = f.right() - 12 - RENAME_W;

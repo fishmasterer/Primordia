@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.WellspringRules;
 import dev.primordia.core.civ.TownEffects;
@@ -1793,7 +1794,7 @@ public final class CivTests {
             for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
                 var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
                 for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
-                    var job = dev.primordia.core.civ.CityWards.job(look, size, w);
+                    var job = dev.primordia.core.civ.CityWards.job(look, size, w, java.util.Map.of());
                     if (job.isEmpty()) continue;
                     jobs++;
                     var j = job.get();
@@ -1814,7 +1815,7 @@ public final class CivTests {
         for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var w : dev.primordia.core.civ.CityGrid.WARDS)
                 for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY})
-                    everyTrade &= dev.primordia.core.civ.CityWards.job(look, size, w).map(j -> dev.primordia.core.civ.rival.RequestRules.ASKS.containsKey(j.name())).orElse(true);
+                    everyTrade &= dev.primordia.core.civ.CityWards.job(look, size, w, java.util.Map.of()).map(j -> dev.primordia.core.civ.rival.RequestRules.ASKS.containsKey(j.name())).orElse(true);
         check("every trade has something to ask for", everyTrade);
         check("a request filled today is closed until tomorrow; a new city's is open on day 0",
                 !dev.primordia.core.civ.rival.RequestRules.open(8, 7) && dev.primordia.core.civ.rival.RequestRules.open(8, 8)
@@ -1899,6 +1900,8 @@ public final class CivTests {
         cityWalls();
         townWall();
         townGardens();
+        cityPlans();
+        union();
         townLooks();
         buildingLevels();
         townPalettes();
@@ -2172,6 +2175,71 @@ public final class CivTests {
         int markets = 0;
         for (int i = 0; i < CityDress.PIECES; i++) if (CityDress.market(dev.primordia.core.civ.CityKit.Look.MERCHANT, C, i)) markets++;
         check("A Merchant city has a market a Partner keeps (" + markets + ")", markets >= 1);
+    }
+
+    /** The ending by alliance: four cities, everyone left an ally. */
+    static void union() {
+        var own = dev.primordia.core.civ.UnionRules.Stand.OWN;
+        var ally = dev.primordia.core.civ.UnionRules.Stand.ALLIED;
+        var taken = dev.primordia.core.civ.UnionRules.Stand.TAKEN;
+        var out = dev.primordia.core.civ.UnionRules.Stand.OUT;
+        java.util.function.Function<java.util.List<dev.primordia.core.civ.UnionRules.Stand>, dev.primordia.core.civ.UnionRules.Count> n = l -> dev.primordia.core.civ.UnionRules.count(l, 0);
+        check("Three won cities and the town itself, the rest allied: a union", n.apply(java.util.List.of(own, own, own, ally, ally, ally, ally)).ready());
+        check("Not with three cities, unless one of its own founding makes the fourth", !n.apply(java.util.List.of(own, own, ally, ally)).ready()
+                && dev.primordia.core.civ.UnionRules.count(java.util.List.of(own, own, ally, ally), 1).ready());
+        check("Not with one left out, nor with no ally at all", !n.apply(java.util.List.of(own, own, own, ally, out)).ready() && !n.apply(java.util.List.of(own, own, own)).ready());
+        check("Cities other towns took are excused, up to your own", n.apply(java.util.List.of(own, own, own, ally, taken, taken, taken)).ready()
+                && !n.apply(java.util.List.of(own, own, own, ally, taken, taken, taken, taken)).ready());
+        var ready = n.apply(java.util.List.of(own, own, own, ally));
+        check("Only the leader, once", dev.primordia.core.civ.UnionRules.refusal(true, false, ready).isEmpty()
+                && dev.primordia.core.civ.UnionRules.refusal(false, false, ready).orElseThrow() == dev.primordia.core.civ.UnionRules.Refusal.NOT_LEADER
+                && dev.primordia.core.civ.UnionRules.refusal(true, true, ready).orElseThrow() == dev.primordia.core.civ.UnionRules.Refusal.OVER);
+    }
+
+    /** Planning a city you hold: what stands where, what its links earn, and what the governor picks. */
+    static void cityPlans() {
+        var looks = java.util.Collections.nCopies(CityDress.PIECES, dev.primordia.core.civ.CityKit.Look.MERCHANT);
+        var C = dev.primordia.core.civ.CitySize.CITY;
+        var own = CityPlans.layout(looks, C, java.util.Map.of());
+        check("A city's own buildings lie on the town's grid, none twice", own.stream().flatMap(s -> s.building().plots().stream()).distinct().count()
+                == own.stream().mapToLong(s -> s.building().plots().size()).sum() && own.stream().filter(s -> s.ward() < 0).count() == 10);
+        boolean apart = true;
+        for (int i = 0; i < CityPlans.WARDS; i++) {
+            int[] m = CityPlans.plot(i).wardMin();
+            var w = dev.primordia.core.civ.CityGrid.WARDS.get(i);
+            apart &= m[0] == w.x0() && m[1] == w.z0();
+        }
+        check("Each ward is the four plots under it", apart);
+        check("No city has Works of its own, so a city nobody plans makes what it did", CityPlans.earns(own, 100) == 0 && CityPlans.base(own, 5, 100) == 2000 && CityPlans.mood(own, own) == 0);
+        var works = CityPlans.layout(looks, C, java.util.Map.of(3, TownBuilding.WORKS)); // the south's lots are all there
+        check("Works beside two houses earn 400 for each, with 5 to staff them", CityPlans.earns(works, 5) >= 800 && CityPlans.earns(works, 0) == 0 && CityPlans.earns(works, 5) % 400 == 0);
+        double most = 0;
+        int full = CityPlans.mostWorks(5);
+        for (int a = 0; a < CityPlans.WARDS; a++)
+            for (int b = a + 1; b < CityPlans.WARDS; b++)
+                for (int c = b + 1; c < CityPlans.WARDS; c++) {
+                    java.util.Map<Integer, TownBuilding> all = new java.util.HashMap<>();
+                    for (int i = 0; i < CityPlans.WARDS; i++) all.put(i, i == a || i == b || i == c ? TownBuilding.WORKS : TownBuilding.HOUSE);
+                    most = Math.max(most, CityPlans.earns(CityPlans.layout(looks, C, all), 100));
+                }
+        check("The best plan of a level 5 city makes more than it does alone, and not twice as much (" + most + ")", full == 3 && most > 2000 && most <= 4000);
+        check("It costs the city's cheer to put Works beside a Playhouse", CityPlans.mood(own, CityPlans.layout(looks, C, java.util.Map.of(0, TownBuilding.WORKS, 2, TownBuilding.PLAYHOUSE)))
+                < CityPlans.mood(own, CityPlans.layout(looks, C, java.util.Map.of(2, TownBuilding.PLAYHOUSE))));
+        var V = dev.primordia.core.civ.CitySize.VILLAGE;
+        java.util.Map<Integer, TownBuilding> none = java.util.Map.of();
+        check("What is refused, and why", CityPlans.refusal(false, true, false, C, false, false, none, 0, TownBuilding.HOUSE, 3, true).orElseThrow() == CityPlans.Refusal.NOT_YOURS
+                && CityPlans.refusal(true, true, false, V, false, false, none, 0, TownBuilding.HOUSE, 1, true).orElseThrow() == CityPlans.Refusal.VILLAGE
+                && CityPlans.refusal(true, true, false, C, false, false, java.util.Map.of(1, TownBuilding.WORKS), 0, TownBuilding.WORKS, 2, true).orElseThrow() == CityPlans.Refusal.WORKS_FULL
+                && CityPlans.refusal(true, true, false, C, false, false, none, 0, TownBuilding.HOUSE, 3, false).orElseThrow() == CityPlans.Refusal.COST
+                && CityPlans.refusal(true, true, false, C, false, false, none, 0, TownBuilding.HOUSE, 3, true).isEmpty());
+        check("One building a day, in turn", CityPlans.ready(5, java.util.List.of()) == 6 && CityPlans.ready(5, java.util.List.of(6L, 7L)) == 8);
+        var trade = dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE;
+        java.util.Map<Integer, TownBuilding> plan = new java.util.HashMap<>();
+        for (int i = 0; i < 20; i++) CityPlans.suggest(looks, C, plan, trade, 5, 40).ifPresent(p -> plan.put(p.ward(), p.kind()));
+        check("A Trade governor plans a city that earns more, and leaves half its wards alone (" + plan + ")", plan.size() == 6
+                && CityPlans.base(CityPlans.layout(looks, C, plan), 5, 40) > 2000 && CityPlans.mood(own, CityPlans.layout(looks, C, plan)) >= -1);
+        check("A Defend governor starts with a Barracks", CityPlans.suggest(looks, C, none, dev.primordia.core.civ.rival.GovernorRules.Focus.DEFEND, 3, 20).orElseThrow().kind() == TownBuilding.BARRACKS);
+        check("A village's governor waits", CityPlans.suggest(looks, V, none, trade, 1, 12).isEmpty());
     }
 
     /** Crop fields in your town's empty wards: inside the ward's own ground, every crop near water, built-on wards skipped. */

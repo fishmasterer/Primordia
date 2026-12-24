@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.CityPlanning;
+import dev.primordia.neoforge.civ.Planner;
+import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityDress;
@@ -477,6 +481,77 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    @GameTest(template = "floor", batch = "town_plan", timeoutTicks = 200)
+    public static void aHeldCityIsPlannedFromTheHall(GameTestHelper helper) {
+        Place at = place(helper, 10800);
+        MinecraftServer server = at.server();
+        ServerLevel level = at.level;
+        TownSavedData towns = TownSavedData.get(server);
+        UUID town = at.town.id();
+        RivalCityData cities = RivalCityData.get(server);
+        BlockPos c = at.hall.offset(400, 0, 0);
+        int max = RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 24;
+        for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
+            for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
+                level.getChunk(x, z);
+                ChunkRef ref = new ChunkRef(level.dimension().location().toString(), x, z);
+                Claims.map(server).ownerAt(ref).ifPresent(o -> Claims.unclaim(server, ref, o));
+            }
+        var s = RivalCityRules.start(2);
+        RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MERCHANT, level.dimension().location().toString(),
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 2, 2, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        cities.put(record);
+        UUID id = record.id();
+        helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
+        RivalCity laid = cities.get(id).orElseThrow();
+        for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(id)).isEmpty(); i++) {
+            // In a long run some of its ground can be let go again while the rest loads, and a city only grows on loaded ground.
+            for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++) for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) level.getChunk(x, z);
+            RivalCityWorld.grow(level, laid);
+        }
+        helper.assertTrue(laid.size() == CitySize.TOWN && RivalCityWorld.builtSize(cities.shown(id)).isPresent(), "A town stands: " + laid.size() + ", " + java.util.Arrays.toString(cities.shown(id)));
+        towns.putLedger(town, towns.ledger(town).receive(Resource.MATERIALS, 200));
+        long had = towns.ledger(town).amount(Resource.MATERIALS);
+        CityPlanning.place(at.leader, id, 0, TownBuilding.WORKS);
+        helper.assertTrue(CityPlanning.placed(server, id).isEmpty(), "Not before the city is yours");
+        cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.JOINED, 0, true, true))));
+        cities.addToAtlas(town, id);
+        CityLooks.dress(level, laid);
+        CityLooks.toggleKeep(at.leader, id);
+        int homes = CityPlanning.homes(server, laid);
+        CityPlanning.place(at.leader, id, 0, TownBuilding.WORKS);
+        CityPlanning.place(at.leader, id, 2, TownBuilding.HOUSE);
+        helper.assertTrue(had - towns.ledger(town).amount(Resource.MATERIALS) == TownBuilding.WORKS.materials + TownBuilding.HOUSE.materials, "The stockpile pays for both");
+        helper.assertTrue(CityPlanning.placed(server, id).size() == 2 && CityPlanning.built(server, id).isEmpty() && homes == 0, "Both are going up");
+        CityPlanning.place(at.leader, id, 1, TownBuilding.WORKS);
+        helper.assertTrue(CityPlanning.placed(server, id).size() == 2, "A level 2 city has room for one Works");
+        CityPlanning.place(at.leader, id, 1, TownBuilding.BARRACKS);
+        CityPlanning.clear(at.leader, id, 1);
+        helper.assertTrue(had - towns.ledger(town).amount(Resource.MATERIALS) == TownBuilding.WORKS.materials + TownBuilding.HOUSE.materials && CityPlanning.placed(server, id).size() == 2, "Called off, its price is back");
+        towns.tickOnlineDay(town);
+        helper.assertTrue(CityPlanning.built(server, id).size() == 1, "One a day");
+        towns.tickOnlineDay(town);
+        helper.assertTrue(CityPlanning.built(server, id).size() == 2, "and then the next");
+        var stand = CityPlans.wards(CityPlanning.built(server, id));
+        helper.assertTrue(CityLooks.dress(level, laid) && matches(level, laid, CityLooks.pieces(level, laid), stand) > 0.97, "The world shows them: " + matches(level, laid, CityLooks.pieces(level, laid), stand));
+        helper.assertFalse(CityLooks.dress(level, laid), "and is done");
+        var places = Planner.screen(at.leader, towns.get(town).orElseThrow(), at.hall, id.toString(), null).getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        var shown = places.getCompound(1);
+        helper.assertTrue(places.size() == 2 && shown.getString("Id").equals(id.toString()) && shown.getInt("Makes") >= 800, "The planner shows the town and the city: " + shown.getInt("Makes"));
+        CityPlanning.clear(at.leader, id, 0);
+        CityPlanning.clear(at.leader, id, 2);
+        helper.assertTrue(CityLooks.dress(level, laid) && matches(level, laid, CityLooks.pieces(level, laid)) > 0.97, "Given back, the city's own stand again");
+        helper.assertTrue(CityPlanning.toggleGovernor(at.leader, id), "The governor is told to build");
+        RivalCities.payStock(server, id, Resource.MATERIALS, 200);
+        long mine = towns.ledger(town).amount(Resource.MATERIALS);
+        CityPlanning.forTestsGovernor(server, id, towns.get(town).orElseThrow());
+        helper.assertTrue(CityPlanning.placed(server, id).size() == 1 && towns.ledger(town).amount(Resource.MATERIALS) == mine, "It places one, from the city's own stores");
+
+        RivalCityWorld.forget(server, id);
+        helper.assertTrue(CityPlanning.placed(server, id).isEmpty(), "A city that is gone leaves nothing behind");
+        done(helper, at);
+    }
+
     /** What stands instead of what the plan has, and how often. */
     private static java.util.Map<String, Integer> wrong(ServerLevel level, RivalCity c, List<String> pieces) {
         java.util.Map<String, Integer> out = new java.util.TreeMap<>();
@@ -489,8 +564,12 @@ public final class TownLookGameTests {
 
     /** How much of a city stands as its pieces' looks plan it. */
     private static double matches(ServerLevel level, RivalCity c, List<String> pieces) {
+        return matches(level, c, pieces, java.util.Map.of());
+    }
+
+    private static double matches(ServerLevel level, RivalCity c, List<String> pieces, java.util.Map<Integer, dev.primordia.core.civ.CityWards.Kind> placed) {
         int[] n = {0, 0};
-        CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits()).forEach((x, y, z, b) -> {
+        CityDress.plan(pieces, c.size(), (int) c.id().getLeastSignificantBits(), placed).forEach((x, y, z, b) -> {
             n[0]++;
             if (Building.matches(level, new BlockPos(c.x() + x, c.y() + y, c.z() + z), b)) n[1]++;
         });

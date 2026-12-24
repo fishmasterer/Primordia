@@ -29,6 +29,8 @@ public class AtlasScreen extends Screen {
     /** The Trade page instead of the map (0.24.6 playtest: route details shouldn't live only in chat). */
     private boolean trade;
     private int scroll, contentH;
+    /** Writes to the chosen city: gifts, words and tribute, once you have met it. */
+    private net.minecraft.client.gui.components.Button write;
 
     public AtlasScreen(OpenAtlasPayload atlas) {
         super(Component.literal("Atlas"));
@@ -68,6 +70,12 @@ public class AtlasScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        Tidepool.Rect s = side();
+        write = addRenderableWidget(dev.primordia.neoforge.client.ui.TidepoolButton.of(Tidepool.tr("atlas.write"), b -> {
+            var c = atlas.cities().get(selected);
+            net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CityTalkActionPayload(
+                    dev.primordia.neoforge.civ.rival.CityTalk.LETTER, dev.primordia.neoforge.civ.rival.CityTalk.to(c.x(), c.z())));
+        }, s.x() + 6, s.bottom() - 24, s.w() - 12).theme(T));
     }
 
     @Override
@@ -84,6 +92,7 @@ public class AtlasScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame(), m = map(), s = side();
+        write.visible = !trade && selected >= 0 && selected < atlas.cities().size() && atlas.cities().get(selected).met() && atlas.cities().get(selected).held().isEmpty();
         T.panel(g, f);
         T.titlePlate(g, font, atlas.town() + " Atlas", f.cx(), f.y() + 4);
         tabs(g, mouseX, mouseY);
@@ -166,6 +175,7 @@ public class AtlasScreen extends Screen {
         g.disableScissor();
 
         renderSide(g, s);
+        write.render(g, mouseX, mouseY, partialTick);
         if (spring >= 0 && hover < 0) {
             var w = atlas.springs().get(spring);
             List<String> tip = new ArrayList<>();
@@ -278,6 +288,7 @@ public class AtlasScreen extends Screen {
             return;
         }
         var c = atlas.cities().get(selected);
+        boolean letters = c.met() && c.held().isEmpty();
         T.heading(g, font, c.name(), x, y, w);
         y += 14;
         if (c.met()) {
@@ -295,7 +306,7 @@ public class AtlasScreen extends Screen {
             }
         }
         for (String line : c.card()) {
-            if (y > s.bottom() - 10) break;
+            if (y > s.bottom() - (letters ? 30 : 10)) break;
             y = wrap(g, line, x, y, w, line.startsWith("  ") ? T.cardMuted() : T.cardText());
         }
     }

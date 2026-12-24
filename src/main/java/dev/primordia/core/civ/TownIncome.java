@@ -42,8 +42,13 @@ public final class TownIncome {
 
     /** What a held city pays a day, before the town's mood. Its trait and its governor change its wealth, not this. */
     public static int city(HeldKind kind, int level, long daysHeld, int overCap) {
+        return city(kind, IncomeTuning.now().cityLevel() * level, daysHeld, overCap);
+    }
+
+    /** The same for a city that makes {@code base} a day by what stands in it ({@link dev.primordia.core.civ.rival.CityPlans#base}). */
+    public static int city(HeldKind kind, double base, long daysHeld, int overCap) {
         IncomeTuning t = IncomeTuning.now();
-        double n = t.cityLevel() * level * switch (kind) {
+        double n = base * switch (kind) {
             case PARTNER -> t.partner();
             case KINDRED -> 0.5;
             case OCCUPIED -> daysHeld < RivalCityRules.UNREST_DAYS ? 0.5 : 1;
