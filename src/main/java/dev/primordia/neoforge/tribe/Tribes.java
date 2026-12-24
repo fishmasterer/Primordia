@@ -136,8 +136,8 @@ public final class Tribes {
     }
 
     /**
-     * The tribe the player lives in: the one they lead, else their team's. A team has one tribe, but two chiefs may have
-     * teamed up; then the one that is a town counts, else the oldest.
+     * The tribe the player lives in: the one they lead, else a teammate's. Teammates may each lead one; a player who
+     * leads none lives in the one that is a town, else the oldest.
      */
     public static Optional<Tribe> teamTribe(ServerPlayer p) {
         Optional<Tribe> own = ledBy(p);
@@ -155,9 +155,9 @@ public final class Tribes {
     static Founding.Site site(ServerPlayer p, ServerLevel level, BlockPos pos) {
         boolean done = Stages.allows(p, StageRules.Feature.TRIBE_COMMAND);
         MinecraftServer server = p.server;
-        return new Founding.Site(done, leadsTribe(p), teamTribe(p).isPresent(), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
+        return new Founding.Site(done, leadsTribe(p), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
                 c -> Claims.map(server).ownerAt(c).or(() -> reservedBy(server, c)),
-                owner -> friendly(server, p.getUUID(), owner),
+                owner -> !Claimant.SETTLEMENT.equals(owner.kind()) && friendly(server, p.getUUID(), owner),
                 c -> strangerNestIn(p, level, c));
     }
 
@@ -187,7 +187,6 @@ public final class Tribes {
             case NETHER -> "A Totem can't stand in the Nether. Visit, hunt and trade here, and found your tribe at home.";
             case OTHER_WORLD -> "A Totem can only stand on your home planet, in the Overworld.";
             case HAS_TRIBE -> "You already lead a tribe.";
-            case TEAM_HAS_TRIBE -> "Your team already has a tribe. A team shares one: help at your teammate's Totem.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
@@ -304,6 +303,7 @@ public final class Tribes {
                     Notify.text("tribe.tribes.goal_subtitle"));
         }));
         Notify.news(p, Notify.Tone.HINT, "tribe.tribes.first_keep_food_in");
+        dev.primordia.neoforge.civ.TeamTowns.joined(p.server, p.getUUID()); // it knows its teammates' tribes from the start
         return Optional.of(tribe);
     }
 

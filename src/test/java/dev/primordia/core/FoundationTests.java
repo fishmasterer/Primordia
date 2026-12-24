@@ -191,26 +191,25 @@ public final class FoundationTests {
                 Math.abs(c.x()) <= 2 && Math.abs(c.z()) <= 2 ? java.util.Optional.of(tribe)
                         : c.x() == 3 && c.z() == 0 ? java.util.Optional.of(neighbour) : java.util.Optional.empty();
         java.util.function.Predicate<dev.primordia.core.claim.ChunkRef> home = c -> c.x() == -3 && c.z() == -3;
-        var ready = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), false, false, owners, tribe::equals, home);
+        var ready = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), false, owners, tribe::equals, home);
         var onLand = new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 1, 1);
         var offLand = new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 5, 5);
         check("a ready chief may found on tribe land", dev.primordia.core.civ.TownFounding.placeRefusal(ready, onLand).isEmpty());
         check("the Hall must stand on tribe land", dev.primordia.core.civ.TownFounding.placeRefusal(ready, offLand)
                 .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.OUTSIDE_LAND)));
         check("a neighbour's chunk is not tribe land", dev.primordia.core.civ.TownFounding.placeRefusal(ready, new dev.primordia.core.claim.ChunkRef("minecraft:overworld", 3, 0)).isPresent());
-        var early = new dev.primordia.core.civ.TownFounding.Site(false, java.util.Optional.of(tribe), false, false, owners, tribe::equals, home);
+        var early = new dev.primordia.core.civ.TownFounding.Site(false, java.util.Optional.of(tribe), false, owners, tribe::equals, home);
         check("the gate comes first", dev.primordia.core.civ.TownFounding.placeRefusal(early, onLand)
                 .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.GATE)));
-        var noTribe = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.empty(), false, false, owners, x -> false, home);
+        var noTribe = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.empty(), false, owners, x -> false, home);
         check("a town grows from a tribe", dev.primordia.core.civ.TownFounding.placeRefusal(noTribe, onLand)
                 .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.NO_TRIBE)));
-        var twice = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), true, false, owners, tribe::equals, home);
+        var twice = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), true, owners, tribe::equals, home);
         check("one town per tribe", dev.primordia.core.civ.TownFounding.placeRefusal(twice, onLand)
                 .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.HAS_TOWN)));
 
-        var mates = new dev.primordia.core.civ.TownFounding.Site(true, java.util.Optional.of(tribe), false, true, owners, tribe::equals, home);
-        check("one town per team", dev.primordia.core.civ.TownFounding.placeRefusal(mates, onLand)
-                .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.TEAM_HAS_TOWN)));
+        check("a teammate's town is no refusal: each chief may found their own",
+                java.util.Arrays.stream(dev.primordia.core.civ.TownFounding.Refusal.values()).noneMatch(r -> r.name().startsWith("TEAM")));
         check("a Hall stands only on the home planet", dev.primordia.core.civ.TownFounding.placeRefusal(ready, new dev.primordia.core.claim.ChunkRef("primordia:planet_1", 1, 1))
                 .equals(java.util.Optional.of(dev.primordia.core.civ.TownFounding.Refusal.OTHER_WORLD)));
 

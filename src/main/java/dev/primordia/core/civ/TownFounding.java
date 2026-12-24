@@ -12,7 +12,8 @@ import java.util.function.Predicate;
 /**
  * The checks for founding a town, and what the tribe brings with it. The Town Hall goes down unfounded after
  * {@link #placeRefusal}; the town is founded from its screen after {@link #foundRefusal}, which checks everything
- * again. Each refusal is one chat line naming the rule.
+ * again. Each refusal is one chat line naming the rule. A chief whose teammate already leads a town may still found
+ * their own: teammates' towns are allied from the start ({@code neoforge/civ/TeamTowns}).
  *
  * <p>Spore moved you into Civilization the moment the last tribe fell. Here, as with the Totem, the gate only unlocks
  * the act (a Stage.Entry.ACT stage): you choose when and where to raise the Hall, and nothing moves you before.
@@ -28,8 +29,6 @@ public final class TownFounding {
         NO_TRIBE,
         /** The player's tribe is a town already. */
         HAS_TOWN,
-        /** Another tribe of the player's team is a town: a team has one, and a player without a team is a team of one. */
-        TEAM_HAS_TOWN,
         /** A Hall stands only on the home planet. */
         OTHER_WORLD,
         /** The Hall isn't on the tribe's own land. */
@@ -44,12 +43,11 @@ public final class TownFounding {
      * @param ready     whether the player finished the tribe stage and may enter Civilization
      * @param tribe     the settlement of the tribe they lead, if any
      * @param hasTown   whether that tribe is a town already
-     * @param teamHasTown whether a teammate leads a town
      * @param owners    who holds a chunk, if anyone
      * @param friendly  whether a holder is the player, their tribe or a teammate (their land may be shared)
      * @param strangerHome whether a chunk holds a non-teammate's Nest, tide pool or Totem
      */
-    public record Site(boolean ready, Optional<Claimant> tribe, boolean hasTown, boolean teamHasTown,
+    public record Site(boolean ready, Optional<Claimant> tribe, boolean hasTown,
                        Function<ChunkRef, Optional<Claimant>> owners, Predicate<Claimant> friendly,
                        Predicate<ChunkRef> strangerHome) {}
 
@@ -58,7 +56,6 @@ public final class TownFounding {
         if (!s.ready()) return Optional.of(Refusal.GATE);
         if (s.tribe().isEmpty()) return Optional.of(Refusal.NO_TRIBE);
         if (s.hasTown()) return Optional.of(Refusal.HAS_TOWN);
-        if (s.teamHasTown()) return Optional.of(Refusal.TEAM_HAS_TOWN);
         if (!dev.primordia.core.tribe.Founding.homePlanet(at.dim())) return Optional.of(Refusal.OTHER_WORLD);
         if (!s.owners().apply(at).equals(s.tribe())) return Optional.of(Refusal.OUTSIDE_LAND);
         return Optional.empty();

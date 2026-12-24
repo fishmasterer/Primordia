@@ -36,7 +36,9 @@ public final class TeamRoster {
         /** The team that would grow is at the size cap. */
         TEAM_FULL,
         /** You can't invite yourself. */
-        SELF
+        SELF,
+        /** Towns the two of you (or your teammates) lead are at war: make peace first. Decided outside the roster. */
+        AT_WAR
     }
 
     private record Invite(UUID from, UUID to, long expires) {}

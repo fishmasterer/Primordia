@@ -280,7 +280,7 @@ public final class ClaimPosts {
     }
 
     static java.util.Collection<UUID> members(MinecraftServer server, Town t) {
-        return dev.primordia.neoforge.team.Teams.roster(server).membersWith(t.leader());
+        return dev.primordia.neoforge.civ.rival.RivalCities.members(server, t);
     }
 
     /** At each new day: an online day for towns with someone on, then yields and upkeep. */

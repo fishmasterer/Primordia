@@ -71,16 +71,30 @@ public final class RivalCities {
 
     // ---- who's who --------------------------------------------------------------------------------------------
 
-    /** A town's members: its leader's team, or the leader alone. */
+    /**
+     * The players who live in a town: its leader, and their teammates who lead no town of their own, unless an older
+     * town of the team has them. Read through {@link Teams#membersWith}, so a server on scoreboard teams gets the same.
+     */
     public static List<UUID> members(MinecraftServer server, Town t) {
-        return Teams.roster(server).membersWith(t.leader());
+        TownSavedData data = TownSavedData.get(server);
+        List<UUID> team = Teams.membersWith(server, t.leader());
+        List<UUID> out = new ArrayList<>();
+        out.add(t.leader());
+        for (UUID m : team) if (data.ledBy(m).filter(o -> OLDEST.compare(o, t) < 0).isPresent()) return out; // an older town has the rest
+        for (UUID m : team) if (!m.equals(t.leader()) && data.ledBy(m).isEmpty()) out.add(m);
+        return out;
     }
 
-    /** The town a player belongs to, if any: the one they lead, else their team's oldest. */
+    /** Which of a team's towns its players who lead none live in: the oldest. */
+    private static final java.util.Comparator<Town> OLDEST = java.util.Comparator.comparing(Town::foundedDay).thenComparing(Town::id);
+
+    /**
+     * The town a player belongs to, if any: the one they lead, else the oldest a teammate leads. Teammates may each
+     * lead a town; {@link #members} of a town are its leader and, for the oldest, the teammates who lead none.
+     */
     public static Optional<Town> townOf(MinecraftServer server, UUID player) {
         TownSavedData data = TownSavedData.get(server);
-        return data.ledBy(player).or(() -> data.all().stream().filter(t -> Teams.allied(server, t.leader(), player))
-                .min(java.util.Comparator.comparing(Town::foundedDay).thenComparing(Town::id)));
+        return data.ledBy(player).or(() -> data.all().stream().filter(t -> Teams.allied(server, t.leader(), player)).min(OLDEST));
     }
 
     static Optional<ServerLevel> level(MinecraftServer server, String dim) {
