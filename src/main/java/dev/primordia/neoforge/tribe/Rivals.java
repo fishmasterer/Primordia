@@ -82,6 +82,9 @@ public final class Rivals {
         RivalCamps.register();
         NetherCamps.register();
         RivalRaids.register();
+        FoodThieves.register();
+        RivalMoods.register();
+        ChiefPowers.register();
         RivalMusic.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
@@ -198,6 +201,7 @@ public final class Rivals {
     static void check(MinecraftServer server) {
         if (!dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS)) return;
         if (dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // camps would be built over other tests' arenas
+        Spoils.check(server);
         RivalSavedData data = RivalSavedData.get(server);
         long now = server.overworld().getGameTime();
         boolean tradeHour = !WorldClock.isNight(server); // Traders travel by day
@@ -740,8 +744,20 @@ public final class Rivals {
 
     public static void trialPassed(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
-                r.trialPassed(server.overworld().getGameTime()),
-                "The " + r.name() + " are your friends now. Their carving joins your Totem."));
+                r.trialPassed(server.overworld().getGameTime(), meter(server, r) + Outfits.warmth(server, r.tribe(), r.personality().trialMeter())),
+                friendsLine(r)));
+    }
+
+    private static String friendsLine(RivalTribe r) {
+        return "The " + r.name() + " are your friends now. Their carving joins your Totem.";
+    }
+
+    /** A rival that has heard enough music joins as soon as it turns friendly, whatever warmed it. */
+    static void befriendIfReady(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> {
+            RivalTribe.Outcome o = r.befriendIfReady(meter(server, r));
+            if (o.won()) apply(server, r, o, friendsLine(r));
+        });
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
@@ -759,6 +775,10 @@ public final class Rivals {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.guardDefeated(), ""));
     }
 
+    static void raiderDefeated(MinecraftServer server, UUID rival) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.raiderDefeated(), ""));
+    }
+
     public static void chiefDefeated(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
                 r.chiefDefeated(server.overworld().getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
@@ -767,8 +787,10 @@ public final class Rivals {
     /** The rival Totem was broken by {@code by} (null for anything else). */
     public static void totemBroken(ServerLevel level, BlockPos pos, ServerPlayer by) {
         String dim = level.dimension().location().toString();
-        RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r ->
-                apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
+        RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r -> {
+            RivalCamps.endTruce(r.id());
+            apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem.");
+        });
     }
 
     /**
@@ -789,6 +811,7 @@ public final class Rivals {
     static int steal(MinecraftServer server, RivalTribe r) {
         RivalTribe.Theft t = r.stealFood();
         if (t.taken() == 0) return -1;
+        RivalCamps.endTruce(r.id()); // a robbed camp fights, fed or not
         RivalSavedData.get(server).put(t.rival());
         Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
         Alliances.ripple(server, r, t.meterDelta());
@@ -816,6 +839,7 @@ public final class Rivals {
             return;
         }
         data.put(w.withGear(w.gear().withDemand(r.id(), today)));
+        RivalCamps.endTruce(r.id());
         double ours = TribeTools.show(p.server, t.get()), theirs = dev.primordia.core.tribe.TribeRules.rivalShow(r.members(), r.size());
         ServerLevel level = p.serverLevel();
         BlockPos at = RivalCamps.campPos(r);
@@ -869,6 +893,25 @@ public final class Rivals {
         return g;
     }
 
+    /** Whether the chief has fed this rival today: a counted gift, a load of what it trades, or Sky Blossoms. */
+    static boolean fedToday(MinecraftServer server, RivalTribe r) {
+        return gifts(server, r)[1] > 0 || BLOSSOMS.get().getOrDefault(r.id(), -1L) == WorldClock.day(server) || r.trade().lastDay() == WorldClock.day(server);
+    }
+
+    public static int forTestsSteal(MinecraftServer server, RivalTribe r) { return steal(server, r); }
+
+    public static boolean forTestsFedToday(MinecraftServer server, RivalTribe r) { return fedToday(server, r); }
+
+    /** Rival → the day the chief last sent up Sky Blossoms over it. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> BLOSSOMS = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a day's welcome, as the gift count
+
+    /** Sky Blossoms ({@link ChiefPowers}): warmth up to what gifts can reach, the day's welcome, and a minute's peace. */
+    static void blossoms(MinecraftServer server, RivalTribe r) {
+        BLOSSOMS.get().put(r.id(), WorldClock.day(server));
+        RivalCamps.lowerGuard(server, r, "tribe.rivals.they_watch_the_sky");
+        apply(server, r, new RivalTribe.Outcome(r, RivalRules.giftMeter(meter(server, r), dev.primordia.core.tribe.ChiefPower.BLOSSOM_METER), 0), "", true, false);
+    }
+
     /** Gifts this rival will still count today. */
     public static int giftsLeft(MinecraftServer server, RivalTribe r) {
         return (int) Math.max(0, RivalRules.GIFTS_PER_DAY - gifts(server, r)[1]);
@@ -884,6 +927,7 @@ public final class Rivals {
         RivalRules.GiftTaken taken = RivalRules.giftTaken((int) g[1], meter);
         if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
         g[1]++;
+        RivalCamps.fed(server, r);
         RivalTribe.Outcome o = r.gift();
         // The chief's Charisma warms a gift too, but never past what gifts alone can reach.
         apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, Outfits.warmth(server, r.tribe(), delta)), o.dna()), "", true, false);
@@ -913,7 +957,9 @@ public final class Rivals {
         if (RivalMusic.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
         RivalRules.Ask ask = r.askToday(today);
-        if (isAsk(ask, held)) {
+        // Food short of a load is a gift to a tribe not yet fed today, so "food first" never asks for sixteen berries.
+        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < RivalRules.handLoad(ask);
+        if (isAsk(ask, held) && !firstFood) {
             // The chief's own load counts at once: the route is as quick as gathering six loads.
             int load = RivalRules.handLoad(ask), have = askCount(p, ask);
             if (have < load) {
@@ -997,13 +1043,17 @@ public final class Rivals {
         int delta = warm ? Outfits.warmth(server, before.tribe(), o.meterDelta()) : o.meterDelta();
         if (delta != 0) Relations.change(server, Side.tribe(before.tribe()), Side.tribe(before.id()), delta);
         if (deliberate) Alliances.ripple(server, before, o.meterDelta());
-        if (!o.won()) return;
+        if (!o.won()) {
+            if (delta > 0) befriendIfReady(server, before.id());
+            return;
+        }
         Alliances.onWin(server, o.rival());
         Optional<Tribe> tribe = TribeSavedData.get(server).get(before.tribe());
         if (tribe.isEmpty()) return;
         ServerPlayer chief = server.getPlayerList().getPlayer(tribe.get().chief());
         RivalTribe.Route route = o.rival().wonBy().orElseThrow();
         boolean pays = paysWinDna(server, tribe.get().chief(), route);
+        data.oweSpoils(before.id());
         TribeCards.check(server, tribe.get()); // after the DNA check: the last win awards the tribe's card at once
         if (chief == null) {
             if (pays) data.owe(tribe.get().chief(), o.dna());
@@ -1023,6 +1073,7 @@ public final class Rivals {
         RivalView.Board b = board(server, tribe.get().id());
         // Say where the trophy went (playtest 0.25.8: the heads on the Totem went unnoticed until the fifth).
         Notify.news(chief, Notify.Tone.NEWS, "tribe.rivals.head_on_totem", before.name());
+        Spoils.check(server);
         Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.rival_tribes_won_needed", b.won(), b.needed(), (b.total() > b.needed() ? " (" + b.total() + " nearby)." : "."));
         // Room for one more member, and the tribes still out there take note.
         Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.room_for_more", RivalRules.ROOM_PER_WIN);

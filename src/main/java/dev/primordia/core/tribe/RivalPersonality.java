@@ -6,7 +6,7 @@ import dev.primordia.core.progress.Diet;
  * A rival's personality, after Civ 6's leader agendas: one fixed trait that comes from its diet, which the player can
  * read from its body, and one hidden trait rolled from its seed, which shows on screens only once the player has
  * dealt with the rival. Both nudge the routes a little; none blocks one. Also rolls the starting mood, so every tribe
- * opens differently (Fable replayability review, 16 Dec 2026). All numbers invented, test at checkpoint.
+ * opens differently (Fable replayability review, 16 Dec 2026), within the shape Spore gives its five. All numbers invented, test at checkpoint.
  */
 public record RivalPersonality(Trait fixed, Trait hidden) {
     public enum Trait {
@@ -34,7 +34,9 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
     }
 
     private static final Trait[] HIDDEN = {Trait.WARLIKE, Trait.GREEDY, Trait.FORGIVING, Trait.STUBBORN};
-    /** Starting meters rolled from the seed: hostile, cold wary, wary, friendly. */
+    /** How a tribe's first five rivals start (Spore: the first is neutral, the last hostile): the first, a wary one and a hostile one. */
+    static final int START_FIRST = 0, START_WARY = -30, START_HOSTILE = -60;
+    /** Starting meters rolled from the seed for any rival past the fifth and the Nether's: hostile, cold wary, wary, friendly. */
     private static final int[] START = {-60, -35, -15, 12};
 
     public static RivalPersonality of(Diet diet, long seed) {
@@ -49,13 +51,25 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
 
     public boolean has(Trait t) { return fixed == t || hidden == t; }
 
-    /** The relation meter the rival starts at: rolled from its seed, nudged by its traits. */
+    /**
+     * The relation meter one of a tribe's five rivals starts at. The first is neutral and the last hostile; of the three
+     * between them one is hostile, picked from the tribe's id, and two are wary. Traits nudge the number but never the
+     * mood, so every tribe has exactly two hostile rivals. Rivals past the fifth roll as {@link #startMeter(long)}.
+     */
+    public int startMeter(int index, java.util.UUID tribe, long seed) {
+        if (index < 0 || index > 4) return startMeter(seed);
+        int angry = 1 + (int) Math.floorMod(mix(tribe.getMostSignificantBits() ^ tribe.getLeastSignificantBits()), 3L);
+        if (index == 4 || index == angry) return Math.min(RivalRules.HOSTILE_METER, START_HOSTILE + nudge());
+        return Math.max(RivalRules.HOSTILE_METER + 1, Math.min(RivalRules.FRIEND_METER - 1, (index == 0 ? START_FIRST : START_WARY) + nudge()));
+    }
+
+    private int nudge() {
+        return (has(Trait.CAUTIOUS) ? 8 : 0) - (has(Trait.PROUD) ? 8 : 0) - (has(Trait.WARLIKE) ? 15 : 0);
+    }
+
+    /** The relation meter a rival outside the first five starts at: rolled from its seed, nudged by its traits. */
     public int startMeter(long seed) {
-        int m = START[(int) Math.floorMod(mix(seed) >>> 8, (long) START.length)];
-        if (has(Trait.CAUTIOUS)) m += 8;
-        if (has(Trait.PROUD)) m -= 8;
-        if (has(Trait.WARLIKE)) m -= 15;
-        return m;
+        return START[(int) Math.floorMod(mix(seed) >>> 8, (long) START.length)] + nudge();
     }
 
     /** Nightly raid chance multiplier. */
@@ -74,6 +88,19 @@ public record RivalPersonality(Trait fixed, Trait hidden) {
     public int deliveryMeter() { return RivalRules.METER_DELIVERY + (has(Trait.GREEDY) ? 4 : 0); }
 
     public int trialMeter() { return RivalRules.METER_TRIAL + (has(Trait.PROUD) ? 5 : 0); }
+
+    /**
+     * The instrument it most likes to hear (brief T2): plant-eaters the flute, meat-eaters the horn, omnivores the
+     * drum. Mouthless kinds have none.
+     */
+    public java.util.Optional<MusicRules.Instrument> favourite() {
+        return switch (fixed) {
+            case CAUTIOUS -> java.util.Optional.of(MusicRules.Instrument.FLUTE);
+            case PROUD -> java.util.Optional.of(MusicRules.Instrument.HORN);
+            case CURIOUS -> java.util.Optional.of(MusicRules.Instrument.DRUM);
+            default -> java.util.Optional.empty();
+        };
+    }
 
     private static long mix(long seed) {
         long z = seed + 0x9E3779B97F4A7C15L;

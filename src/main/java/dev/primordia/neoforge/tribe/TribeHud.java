@@ -41,6 +41,10 @@ public final class TribeHud {
     }
 
     public static TribeHudPayload build(ServerPlayer p) {
+        return strip(p).with(ChiefPowers.view(p));
+    }
+
+    private static TribeHudPayload strip(ServerPlayer p) {
         Optional<Tribe> tribe = Tribes.ledBy(p);
         if (tribe.isEmpty()) tribe = nearestLivedIn(p);
         if (tribe.isEmpty() || !(p.level() instanceof ServerLevel level) || !level.dimension().location().toString().equals(tribe.get().totem().dim()))
@@ -63,7 +67,7 @@ public final class TribeHud {
         String raidLine = !raid.incoming() ? "" : "Raid! The " + raid.rival() + " come from the " + compass(raid.bearing())
                 + (raid.secondsLeft() > 0 ? " in " + raid.secondsLeft() + "s" : "");
         return new TribeHudPayload(true, t.name(), t.population(), t.cap(Tribes.maxMembers(p.server, t.id())), t.food(), Tribes.foodCap(p.server, t), t.starving(), strip,
-                TribeRoles.order(p.server, t.id()).id(), raidLine, town ? goods(p, t) : List.of());
+                TribeRoles.order(p.server, t.id()).id(), raidLine, town ? goods(p, t) : List.of(), TribeHudPayload.Powers.NONE);
     }
 
     /** A town's materials and money with today's Town Chest intake (food is already in the header). */

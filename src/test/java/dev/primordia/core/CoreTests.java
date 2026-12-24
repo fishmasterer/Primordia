@@ -2400,11 +2400,13 @@ public final class CoreTests {
         check("wheel: a creature orders its pack and calls its team", creature.size() == 5
                 && creature.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && creature.stream().allMatch(e -> e.group == dev.primordia.core.companion.OrderWheel.Group.PACK || e.group == dev.primordia.core.companion.OrderWheel.Group.TEAM));
-        check("wheel: a tribe adds Work, Rally, Defend and Work late", tribe.size() == 9 && tribe.containsAll(creature)
+        check("wheel: a tribe adds Work, Rally, Defend, Work late and its chief's two powers", tribe.size() == 11 && tribe.containsAll(creature)
                 && tribe.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK_LATE));
         check("wheel: a town orders its guards and can call the pack and team", civ.size() == 7 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_TEAM)
                 && civ.contains(dev.primordia.core.companion.OrderWheel.Entry.CALL_BACK)
                 && !civ.contains(dev.primordia.core.companion.OrderWheel.Entry.WORK));
+        check("wheel: the chief's powers are the Tribe stage's only", tribe.contains(dev.primordia.core.companion.OrderWheel.Entry.DIET_POWER)
+                && !creature.contains(dev.primordia.core.companion.OrderWheel.Entry.DIET_POWER) && !civ.contains(dev.primordia.core.companion.OrderWheel.Entry.PATH_POWER));
         check("wheel: the tide pool still has a wheel", !dev.primordia.core.companion.OrderWheel.forStage("tide_pool").isEmpty());
         check("wheel: a wedge from another stage is refused", !dev.primordia.core.companion.OrderWheel.offered("creature", dev.primordia.core.companion.OrderWheel.Entry.CHARGE)
                 && !dev.primordia.core.companion.OrderWheel.offered("creature", null));

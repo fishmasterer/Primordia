@@ -14,10 +14,10 @@ import java.util.Optional;
  * @param reach  how far it can be thrown, blocks; 0 for a weapon that only works up close
  */
 public enum Weapon {
-    /** Close fights with creatures and members: the hardest hitter, no reach. */
-    CLUB(0.20, 1, 0),
-    /** Breaking things: rival huts, gates, pens. Twice the blow on a rival's Totem in a raid. */
-    AXE(0.10, 2, 0),
+    /** Breaking things (Spore's club is the one for buildings): twice the blow on a rival's Totem in a raid. */
+    CLUB(0.10, 2, 0),
+    /** Close fights with creatures and members (Spore's axe): the hardest hitter, no reach. */
+    AXE(0.20, 1, 0),
     /**
      * Range: thrown from up to 10 blocks, slower. Its attack is the old Watch Post spear's, so a tribe from before the
      * racks, which is given a spear rack free on load, hits exactly as hard as it did.

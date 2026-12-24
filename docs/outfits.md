@@ -11,12 +11,12 @@ dye, vanilla's dye recipe), and in `#minecraft:head_armor` etc. so armour enchan
 draws them like any armour (`client/ArmourRenderer`): a dyed hide layer and an undyed beads layer.
 
 ## Beads (the Smithing Table)
-A Fang, Feather or Seed Bead goes in the template slot, an outfit piece in the base slot, and copper, gold or an
+A Fang, Feather, Seed or Stone Bead goes in the template slot, an outfit piece in the base slot, and copper, gold or an
 emerald (`#primordia:bead_grade_1..3`) in the addition slot. The result is the same piece (dye, enchantments and
 damage kept) with an `primordia:outfit_bead` component: its stat and grade. One recipe, `primordia:outfit_bead`.
 
 ## Stats
-Three attributes of our own, `primordia:prowess`, `primordia:charisma`, `primordia:gathering`, on players and
+Four attributes of our own, `primordia:prowess`, `primordia:charisma`, `primordia:gathering`, `primordia:hardiness`, on players and
 creatures. A beaded piece adds its grade as points while worn (`OutfitItem.getDefaultAttributeModifiers`), so the
 tooltip shows them like armour. Each point is 2.5%.
 
@@ -25,6 +25,7 @@ tooltip shows them like armour. Each point is 2.5%.
 | Prowess | Fang | Aggressive | Damage dealt (`LivingIncomingDamageEvent`, any attacker). Members: hunter and guard skill. |
 | Charisma | Feather | Peaceful | The chief's deeds with rivals (gifts, music, deliveries) warm the relation more, rounded up; gifts keep their cap. Members: trader skill. |
 | Gathering | Seed | Middle | Each item from a fully grown crop, cocoa, berry bush or nether wart has that chance of one more (global loot modifier `outfit_gathering`, block tag `#primordia:gathered`). Members: gatherer, builder and miner skill. |
+| Hardiness | Stone | none | Most health: a beaded piece also carries a max health modifier of its points' share. No job skill. |
 
 ## Dressing members and companions
 Use a piece on a tribe member you may command, or your own companion, to put it on (a piece in that slot comes back).

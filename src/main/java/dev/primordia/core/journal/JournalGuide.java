@@ -108,7 +108,8 @@ public final class JournalGuide {
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
-                    "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).")),
+                    "Give the tribe an order: Work (they do their roles), Rally (they follow you and fight beside you) or Defend (they hold the Totem).",
+                    "Hold the Bone Whistle and open the order wheel for your two powers as chief. One comes from what you ate in the Tide Pool, one from how you played the Creature stage. Each works once a day, until you found a town.")),
             new Page("jobs", "Jobs", List.of(
                     "Each job is a list of tasks. Gatherers farm and forage. Hunters hunt, then scout. Builders build, then fetch wood (replanting the trees) and stone. Guards patrol by day and keep watch at night.",
                     "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its role.",
@@ -538,12 +539,12 @@ public final class JournalGuide {
                     "A Feast Cake is a meal to share: anyone can take a slice, even when full, and each slice heals your creatures nearby.")),
             new Page("gifts", "Gifts and barter", List.of(
                     "A Gift Bundle wraps items: click them onto it in your inventory. Use it on a player, a wild creature or a rival tribe's Totem to give it. Wild creatures only want food.",
-                    "Rival tribes are befriended by music. Use their Totem with a Hide Drum, then play each instrument their chief calls for. Bigger tribes also call for the Reed Flute and the Tusk Horn. Rally your kin along: a band of 3 counts double.",
+                    "Rival tribes are befriended by music. Feed an unfriendly one first. Use their Totem with a Hide Drum, then play what their chief calls for. Big tribes also want the Reed Flute and Tusk Horn. Rally your kin along: a band of 3 counts double.",
                     "A Barter Stump is your trading post. Set what it sells, its price and spare stock; anyone holding the price can use it to buy.")),
             new Page("outfits", "Outfits", List.of(
                     "Craft a Hide outfit from leather: a Headdress, a Mantle, a Kilt and Wraps. Each piece is armour and takes any dye.",
-                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering.",
-                    "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops.",
+                    "At a Smithing Table, thread a bead on a piece with copper, gold or an emerald for grade I, II or III. A Fang Bead gives Prowess, a Feather Bead Charisma, a Seed Bead Gathering, a Stone Bead Hardiness.",
+                    "Each point is worth 2.5%. Prowess: harder hits. Charisma: rival tribes warm to your deeds faster. Gathering: more from grown crops. Hardiness: more health.",
                     "Use a piece on your kin or a companion to dress it, and shears to undress it. A member's points raise the jobs they help. Wear four pieces with the same bead and the kin following you share half your points.")),
             new Page("journal", "This journal", List.of(
                     "Press [key:journal] or use this book to open it. You: what to do next, and your DNA. Pack: companions and Nests. Species: all you have met or seen. Parts: finds against what you wear. Guide: these lessons. Lineage: your past.")));

@@ -49,6 +49,8 @@ public final class RivalMusic {
         long callAt, nextAt;
         /** Kin of the chief's tribe playing along when the performance began ({@link MusicRules#BAND_FULL}). */
         int band;
+        /** The instruments the chief's tribe has a stand for: the band answers calls for these (brief T2). */
+        java.util.Set<Instrument> stands = java.util.EnumSet.noneOf(Instrument.class);
 
         Running(UUID player, UUID rival, List<Instrument> calls, long firstCallAt) {
             this.player = player;
@@ -145,8 +147,14 @@ public final class RivalMusic {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.catch_breath", r.name(), Rivals.minutesToNextTrial(p.server, r));
             return true;
         }
+        if (!RivalRules.listens(RivalRules.mood(Rivals.meter(p.server, r)), Rivals.fedToday(p.server, r))) {
+            Notify.event(p, "tribe", "tribe.rival_music.food_first", r.name());
+            return true;
+        }
         List<Instrument> wanted = r.wantedInstruments();
-        List<Instrument> missing = MusicRules.missing(wanted, owned(p));
+        java.util.Set<Instrument> stands = standsOf(p.server, r);
+        // An instrument stand at home counts as bringing it: the kin carry it along (brief T2).
+        List<Instrument> missing = MusicRules.missing(wanted, MusicRules.brought(owned(p), stands));
         if (!missing.isEmpty()) {
             Notify.event(p, "tribe", "tribe.rival_music.they_want_to_hear", r.name(), MusicRules.words(wanted), MusicRules.words(missing));
             return true;
@@ -154,6 +162,7 @@ public final class RivalMusic {
         of(p).ifPresent(other -> cancel(other)); // one audience at a time
         Running run = new Running(p.getUUID(), r.id(), r.nextCalls(), now + MusicRules.START_TICKS);
         run.band = band(p.server, r).size();
+        run.stands = stands;
         running.get().put(r.id(), run);
         phrase(p.serverLevel(), p.position(), inst, 0.9f);
         Notify.event(p, "tribe", "tribe.rival_music.they_gather_to_listen", r.name(), MusicRules.CALLS);
@@ -163,12 +172,18 @@ public final class RivalMusic {
         return true;
     }
 
-    /** The chief's kin near this rival's Totem: the band that plays along. */
+    /** The instruments the chief's tribe has a built stand for. */
+    static java.util.Set<Instrument> standsOf(MinecraftServer server, RivalTribe r) {
+        return TribeSavedData.get(server).get(r.tribe()).map(t -> (java.util.Set<Instrument>) TribeRoles.work(server, t).stands())
+                .orElse(java.util.EnumSet.noneOf(Instrument.class));
+    }
+
+    /** The chief's kin near this rival's Totem, and wild ones that answered its call (Wild Kin): the band that plays along. */
     static List<CreatureEntity> band(MinecraftServer server, RivalTribe r) {
         ServerLevel level = Rivals.levelOf(server, r.camp().dim());
         if (level == null) return List.of();
         return level.getEntitiesOfClass(CreatureEntity.class, new AABB(RivalCamps.campPos(r)).inflate(MusicRules.RANGE),
-                c -> c.isAlive() && TribeRoles.tribeOf(c).filter(t -> t.id().equals(r.tribe())).isPresent());
+                c -> c.isAlive() && (TribeRoles.tribeOf(c).filter(t -> t.id().equals(r.tribe())).isPresent() || ChiefPowers.helps(c, r.tribe())));
     }
 
     /**
@@ -221,6 +236,13 @@ public final class RivalMusic {
                 // The rival chief sings the call from its Totem, lower than the player's answer.
                 phrase(p.serverLevel(), camp.add(0, 1, 0), run.current, 0.6f);
                 callLine(p, run);
+            } else if (now - run.callAt >= MusicRules.BAND_ANSWER_TICKS && MusicRules.bandAnswers(run.band, run.stands, run.current)) {
+                // The kin answer from their stand's instrument when the chief hasn't (brief T2).
+                bandPlays(server, r, run.current);
+                run.state = run.state.right();
+                react(server, r, true);
+                Notify.bar(p, Notify.Tone.NEWS, "tribe.rival_music.band_answered", run.current.title);
+                next(server, run);
             } else if (now - run.callAt > MusicRules.CALL_TICKS) {
                 run.state = run.state.miss();
                 react(server, r, false);
@@ -230,6 +252,14 @@ public final class RivalMusic {
                 callLine(p, run); // keep the call on screen while it waits
             }
         }
+    }
+
+    /** The band plays the instrument from among them. */
+    static void bandPlays(MinecraftServer server, RivalTribe r, Instrument i) {
+        List<CreatureEntity> kin = band(server, r);
+        if (kin.isEmpty()) return;
+        CreatureEntity c = kin.get(0);
+        phrase((ServerLevel) c.level(), c.position(), i, 1.0f);
     }
 
     static void callLine(ServerPlayer p, Running run) {
@@ -258,9 +288,13 @@ public final class RivalMusic {
         running.get().remove(run.rival);
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
-        // A full band's good performance counts for two (never past the win). Show's cap on it (TribeRules.performanceCap)
-        // waits for brief T-b's instrument stands, so no tribe of today gets weaker.
-        if (passed) for (int n = 0; n < MusicRules.worth(run.band); n++) {
+        // A full band's good performance counts for two (never past the win), if the tribe has the Show for it
+        // (TribeRules.performanceCap; instrument stands add to Show).
+        double show = RivalSavedData.get(server).get(run.rival).flatMap(x -> TribeSavedData.get(server).get(x.tribe()))
+                .map(t -> TribeTools.show(server, t)).orElse(0.0);
+        int worth = Math.min(MusicRules.worth(run.band), dev.primordia.core.tribe.TribeRules.performanceCap(show));
+        boolean capped = passed && worth < MusicRules.worth(run.band);
+        if (passed) for (int n = 0; n < worth; n++) {
             if (RivalSavedData.get(server).get(run.rival).map(RivalTribe::won).orElse(true)) break;
             Rivals.trialPassed(server, run.rival);
         }
@@ -273,7 +307,11 @@ public final class RivalMusic {
             BlockPos camp = RivalCamps.campPos(r);
             if (level != null) level.sendParticles(ParticleTypes.HEART, camp.getX() + 0.5, camp.getY() + 2.5, camp.getZ() + 0.5, 8, 1.5, 0.5, 1.5, 0);
             // A win has its own line (Rivals.trialPassed).
-            if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), r.trials().passed(), RivalRules.TRIALS_TO_WIN);
+            if (r.heardEnough()) Notify.event(p, "tribe", "tribe.rival_music.not_friends_yet", r.name());
+            else if (!r.won()) Notify.event(p, "tribe", "tribe.rival_music.they_loved_it", r.name(), r.trials().passed(), RivalRules.TRIALS_TO_WIN);
+            // A full band that counted once for want of Show says so, and what Show it needs.
+            if (capped && !r.won()) Notify.news(p, Notify.Tone.HINT, "tribe.rival_music.show_too_low",
+                    String.format(java.util.Locale.ROOT, "%.1f", show), (int) dev.primordia.core.tribe.TribeRules.SHOW_FOR_DOUBLE);
             return;
         }
         Notify.event(p, "tribe", reason, r.name());
@@ -299,6 +337,18 @@ public final class RivalMusic {
     public static void forTestsBand(UUID rival, int band) {
         Running r = running.get().get(rival);
         if (r != null) r.band = band;
+    }
+
+    /** For tests: the performance at a rival has stands for these instruments. */
+    public static void forTestsStands(UUID rival, java.util.Set<Instrument> stands) {
+        Running r = running.get().get(rival);
+        if (r != null) r.stands = stands;
+    }
+
+    /** For tests: the call at a rival was made this many ticks ago. */
+    public static void forTestsCallAge(MinecraftServer server, UUID rival, long ticks) {
+        Running r = running.get().get(rival);
+        if (r != null) r.callAt = server.overworld().getGameTime() - ticks;
     }
 
     /** For tests: whether a rival has a performance under way. */

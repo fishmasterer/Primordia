@@ -39,9 +39,11 @@ public final class TribeRules {
     public static final int FREE_HATCH_TICKS = 2_000;
     /**
      * How long a free kin stays a hatchling: a minute, so the first members are at work in the tribe's first minutes
-     * (0.19.0 playtest: kin hatched as day-long hatchlings and only played by the Totem). Paid hatches grow over a day.
+     * (0.19.0 playtest: kin hatched as day-long hatchlings and only played by the Totem).
      */
     public static final int FREE_KIN_GROWTH_TICKS = 1_200;
+    /** How long a kin the chief pays for stays a hatchling in a tribe: a quarter of a day. In a town it is a whole day. */
+    public static final int PAID_KIN_GROWTH_TICKS = 6_000;
     /** A later kin hatch: food points and DNA. Hearthbound tribes pay {@link #HATCH_FOOD_HEARTHBOUND}. */
     public static final int HATCH_FOOD = 40, HATCH_FOOD_HEARTHBOUND = 32, HATCH_DNA = 25;
 
@@ -189,6 +191,27 @@ public final class TribeRules {
     /** How many performances a good one may count for at most, by Show: a plain tribe can't impress twice at once. */
     public static int performanceCap(double show) {
         return show >= SHOW_FOR_DOUBLE ? 2 : 1;
+    }
+
+    // ---- the firepit and the food pile (brief T4) ----------------------------------------------------------------
+
+    /** Logs the firepit burns each night, taken from the stores at dusk; without them it goes out. */
+    public static final int FIRE_LOGS = 2;
+    /** Dawn meals cooked on a lit firepit heal this much more. */
+    public static final double FIRE_MEAL = 1.25;
+
+    /** The dawn meal's heal, more when the firepit burned through the night. */
+    public static float mealHeal(float heal, boolean lit) {
+        return (float) (lit ? heal * FIRE_MEAL : heal);
+    }
+
+    /** Blocks in a full food pile at the Larder: one for each tenth of the store. */
+    public static final int PILE_BLOCKS = 10;
+
+    /** How many blocks the food pile shows for this store: 0 when empty, at least 1 while any food is kept. */
+    public static int pileBlocks(int food, int cap) {
+        if (food <= 0 || cap <= 0) return 0;
+        return Math.max(1, Math.min(PILE_BLOCKS, (int) Math.round(PILE_BLOCKS * (double) food / cap)));
     }
 
     /** A rival yields to the chief's demand without a fight when the tribe's Show is this many times its own. */

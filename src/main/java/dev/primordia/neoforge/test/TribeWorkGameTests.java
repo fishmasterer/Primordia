@@ -380,8 +380,8 @@ public final class TribeWorkGameTests {
         helper.assertTrue(role(helper, t, kin.get(0)).equals(Roles.IDLE), "A herbivore tribe can't hunt");
 
         var rows = TribeRoles.rows(server, t.id());
-        helper.assertTrue(rows.size() == 8 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
-                "The Roles tab shows eight rows (Healer, Hauler and Scout too, town jobs hidden) with lock hints");
+        helper.assertTrue(rows.size() == 9 && rows.stream().anyMatch(r -> r.role().equals(Roles.GUARD) && !r.unlocked() && !r.hint().isEmpty()),
+                "The Roles tab shows nine rows (Healer, Hauler, Scout and Fisher too, town jobs hidden) with lock hints");
         cleanUp(helper, t);
         helper.succeed();
     }
@@ -546,7 +546,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(stake.turned().turns() == (2 | dev.primordia.core.work.Blueprint.MIRROR), "Turning keeps the flip");
 
         var cards = TribeHuts.cards(server, t.id());
-        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == (c.hut().startsWith("rack_") ? 1 : 3)), "Every hut offers three styles, a weapon rack one");
+        helper.assertTrue(cards.stream().allMatch(c -> c.styles().size() == (c.hut().startsWith("rack_") || c.hut().startsWith("stand_") ? 1 : 3)), "Every hut offers three styles, a rack or stand one");
         helper.assertTrue(cards.stream().flatMap(c -> c.styles().stream()).noneMatch(st -> st.need().containsKey("primordia:painted_planks")),
                 "Hut paint is listed as the oak planks that pay for it");
 

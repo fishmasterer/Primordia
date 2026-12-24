@@ -5,6 +5,7 @@ import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.progress.StageGoals.Style;
 import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.ChiefPower;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.Founding.Refusal;
 import dev.primordia.core.tribe.Tribe;
@@ -35,13 +36,87 @@ public final class TribeTests {
         chiefCopy();
         cardsAndFoodValue();
         foundingSteps();
+        chiefPowers();
         combat();
         party();
         nights();
         ritual();
         tools();
+        campTools();
         System.out.println("Tribe tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Brief T-b: instrument stands, fishing spots, the firepit and the food pile. */
+    static void campTools() {
+        var drum = dev.primordia.core.tribe.MusicRules.Instrument.DRUM;
+        var flute = dev.primordia.core.tribe.MusicRules.Instrument.FLUTE;
+        var horn = dev.primordia.core.tribe.MusicRules.Instrument.HORN;
+        for (var i : dev.primordia.core.tribe.MusicRules.Instrument.values())
+            check("camp: each instrument has its own stand, and back: " + i,
+                    dev.primordia.core.tribe.HutKind.standOf(i).instrument().orElseThrow() == i && !dev.primordia.core.tribe.HutKind.standOf(i).rack());
+        check("camp: a stand is one of a kind with one look", dev.primordia.core.tribe.HutKind.STAND_HORN.limit() == 1
+                && dev.primordia.core.tribe.HutKind.STAND_HORN.styles().size() == 1 && dev.primordia.core.tribe.HutKind.LARDER.instrument().isEmpty());
+        // Performance scoring with one, two and three stands: a big rival calls all three, so one stand answers about a third.
+        List<dev.primordia.core.tribe.MusicRules.Instrument> wanted = dev.primordia.core.tribe.MusicRules.wanted(12);
+        double one = 0, two = 0, three = 0;
+        int runs = 300;
+        for (long seed = 0; seed < runs; seed++) {
+            var calls = dev.primordia.core.tribe.MusicRules.calls(wanted, seed, 0);
+            one += dev.primordia.core.tribe.MusicRules.bandShare(calls, Set.of(drum));
+            two += dev.primordia.core.tribe.MusicRules.bandShare(calls, Set.of(drum, flute));
+            three += dev.primordia.core.tribe.MusicRules.bandShare(calls, Set.of(drum, flute, horn));
+        }
+        one /= runs; two /= runs; three /= runs;
+        check("camp: one stand answers about a third of a big rival's calls: " + one, one > 0.25 && one < 0.42);
+        check("camp: two stands about two thirds: " + two, two > 0.58 && two < 0.75);
+        check("camp: three stands answer every call", three == 1.0);
+        check("camp: the band answers only with kin there and the stand", dev.primordia.core.tribe.MusicRules.bandAnswers(1, Set.of(horn), horn)
+                && !dev.primordia.core.tribe.MusicRules.bandAnswers(0, Set.of(horn), horn) && !dev.primordia.core.tribe.MusicRules.bandAnswers(2, Set.of(horn), drum));
+        check("camp: a stand at home counts as bringing its instrument", dev.primordia.core.tribe.MusicRules.missing(wanted,
+                dev.primordia.core.tribe.MusicRules.brought(List.of(drum), Set.of(flute, horn))).isEmpty());
+        // A favourite fills the open calls more often, and never one the rival doesn't want.
+        int favCalls = 0, plainCalls = 0;
+        for (long seed = 0; seed < runs; seed++) {
+            favCalls += (int) dev.primordia.core.tribe.MusicRules.calls(wanted, seed, 0, Optional.of(horn)).stream().filter(horn::equals).count();
+            plainCalls += (int) dev.primordia.core.tribe.MusicRules.calls(wanted, seed, 0).stream().filter(horn::equals).count();
+        }
+        check("camp: a rival calls its favourite more: " + favCalls + " against " + plainCalls, favCalls > plainCalls);
+        check("camp: a small rival never calls a favourite it doesn't want", dev.primordia.core.tribe.MusicRules.calls(
+                dev.primordia.core.tribe.MusicRules.wanted(5), 7, 0, Optional.of(horn)).stream().allMatch(drum::equals));
+        check("camp: personality sets the favourite: meat-eaters the horn, plant-eaters the flute, mouthless none",
+                dev.primordia.core.tribe.RivalPersonality.of(Diet.CARNIVORE, 1).favourite().orElseThrow() == horn
+                        && dev.primordia.core.tribe.RivalPersonality.of(Diet.HERBIVORE, 1).favourite().orElseThrow() == flute
+                        && dev.primordia.core.tribe.RivalPersonality.of(Diet.NONE, 1).favourite().isEmpty());
+
+        // Fishing spots: a day's catch, shared, refilled at dawn.
+        var fresh = dev.primordia.core.tribe.FishingRules.Catch.FRESH;
+        var took = fresh.take(5, 10);
+        check("camp: a fresh spot gives what is asked", took.food() == 10 && took.after().left(5) == dev.primordia.core.tribe.FishingRules.DAY_CATCH - 10);
+        var drained = took.after().take(5, 100);
+        check("camp: a spot gives no more than its day's catch", drained.food() == dev.primordia.core.tribe.FishingRules.DAY_CATCH - 10
+                && drained.after().left(5) == 0 && drained.after().take(5, 3).food() == 0);
+        check("camp: the catch refills the next day", drained.after().left(6) == dev.primordia.core.tribe.FishingRules.DAY_CATCH
+                && drained.after().take(6, 3).food() == 3);
+        check("camp: one pond is one spot from either bank", dev.primordia.core.tribe.FishingRules.Spot.at(DIM, 1, 1)
+                .equals(dev.primordia.core.tribe.FishingRules.Spot.at(DIM, 6, 7)) && !dev.primordia.core.tribe.FishingRules.Spot.at(DIM, -1, 1)
+                .equals(dev.primordia.core.tribe.FishingRules.Spot.at(DIM, 1, 1)));
+        check("camp: a better fisher brings more per catch", dev.primordia.core.tribe.FishingRules.perCatch(1.5) > dev.primordia.core.tribe.FishingRules.perCatch(1.0)
+                && dev.primordia.core.tribe.FishingRules.perCatch(0.1) == 1);
+        check("camp: the Fisher is a tribe job opened by the Larder, whose tool the Larder stocks",
+                dev.primordia.core.job.JobCatalogue.builtin(dev.primordia.core.job.JobCatalogue.FISHER).map(d -> d.tribe() && d.unlock().equals("hut:larder")).orElse(false)
+                        && dev.primordia.core.tribe.HutKind.stocking(dev.primordia.core.job.JobCatalogue.FISHER).orElseThrow() == dev.primordia.core.tribe.HutKind.LARDER
+                        && dev.primordia.core.tribe.HutKind.toolOf(dev.primordia.core.job.JobCatalogue.FISHER).equals("tribe_fishing_spear"));
+
+        // The firepit and the food pile.
+        var g = dev.primordia.core.tribe.TribeGear.NONE;
+        check("camp: a firepit never fed is out", !g.lit(3));
+        check("camp: fed at dusk, it burns that night and through the next day's dawn meal", g.withFueled(3).lit(3) && g.withFueled(3).lit(4) && !g.withFueled(3).lit(5));
+        check("camp: a lit firepit's dawn meal heals a quarter more", TribeRules.mealHeal(2, true) == 2.5f && TribeRules.mealHeal(2, false) == 2f);
+        check("camp: the pile shows tenths of the store, at least one block while any food is kept",
+                TribeRules.pileBlocks(0, 300) == 0 && TribeRules.pileBlocks(1, 300) == 1 && TribeRules.pileBlocks(150, 300) == 5
+                        && TribeRules.pileBlocks(300, 300) == TribeRules.PILE_BLOCKS && TribeRules.pileBlocks(999, 300) == TribeRules.PILE_BLOCKS);
+        check("camp: stands add to Show", TribeRules.standingShow(3, 0, 0, false) == 3 * TribeRules.SHOW_PER_TOOL);
     }
 
     /** Brief T-a: the three weapons and their racks, who takes which, the staff, Show and its three uses. */
@@ -49,8 +124,8 @@ public final class TribeTests {
         var W = dev.primordia.core.tribe.Weapon.class;
         dev.primordia.core.tribe.Weapon club = dev.primordia.core.tribe.Weapon.CLUB, axe = dev.primordia.core.tribe.Weapon.AXE,
                 spear = dev.primordia.core.tribe.Weapon.SPEAR;
-        check("tools: the club hits hardest up close, the axe least, the spear in between and the only one thrown",
-                club.attack > spear.attack && spear.attack > axe.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
+        check("tools: the axe hits hardest up close, the club least, the spear in between and the only one thrown",
+                axe.attack > spear.attack && spear.attack > club.attack && club.reach == 0 && axe.reach == 0 && spear.reach == 10);
         check("tools: the spear keeps the Watch Post spear's attack, so an old tribe hits as hard as before",
                 spear.attack == dev.primordia.core.tribe.TribeCombatRules.SPEAR_ATTACK);
         check("tools: each weapon has its own rack, and back", java.util.Arrays.stream(W.getEnumConstants())
@@ -60,8 +135,8 @@ public final class TribeTests {
         check("tools: a weapon shows as its own item, never the hunter's job spear", spear.tool().equals("tribe_war_spear")
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_spear").isEmpty()
                 && dev.primordia.core.tribe.Weapon.ofTool("tribe_axe").orElseThrow() == axe && dev.primordia.core.tribe.Weapon.ofTool("tribe_shield").isEmpty());
-        check("tools: the axe fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe)) * 2
-                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club))
+        check("tools: the club fells a rival's Totem in half the blows", dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(club)) * 2
+                == dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.of(axe))
                 && dev.primordia.core.tribe.TribeCombatRules.blowsToFell(java.util.Optional.empty()) == 0);
         check("tools: a spear is thrown only between 3.5 and 10 blocks",
                 dev.primordia.core.tribe.TribeCombatRules.throwsAt(java.util.Optional.of(spear), 6)
@@ -488,6 +563,35 @@ public final class TribeTests {
                 && dev.primordia.core.tribe.RitualRules.warded(3, false) == 3 && dev.primordia.core.tribe.RitualRules.warded(0, true) == 0);
         check("the tracker asks only during the gathering", dev.primordia.core.tribe.RitualRules.goal(false, true) != null
                 && dev.primordia.core.tribe.RitualRules.goal(true, true) == null && dev.primordia.core.tribe.RitualRules.goal(false, false) == null);
+    }
+
+    /** The chief's two powers (ChiefPower): one from the Tide Pool diet, one from the Creature path, once a day each. */
+    private static void chiefPowers() {
+        var none = Optional.<dev.primordia.core.lineage.LineageRules.Mark>empty();
+        check("a Tide Pool mark gives its power whatever the body eats now",
+                ChiefPower.diet(Optional.of(dev.primordia.core.lineage.LineageRules.Mark.GRAZER), Diet.CARNIVORE) == ChiefPower.RIPENING_RAIN
+                && ChiefPower.diet(Optional.of(dev.primordia.core.lineage.LineageRules.Mark.FORAGER), Diet.CARNIVORE) == ChiefPower.SEAS_BOUNTY
+                && ChiefPower.diet(Optional.of(dev.primordia.core.lineage.LineageRules.Mark.STALKER), Diet.HERBIVORE) == ChiefPower.PIT_SNARE);
+        for (var mark : List.of(none, Optional.of(dev.primordia.core.lineage.LineageRules.Mark.LANDBORN)))
+            check("hatched on land or unmarked: by the body", ChiefPower.diet(mark, Diet.HERBIVORE) == ChiefPower.RIPENING_RAIN
+                    && ChiefPower.diet(mark, Diet.CARNIVORE) == ChiefPower.PIT_SNARE && ChiefPower.diet(mark, Diet.OMNIVORE) == ChiefPower.SEAS_BOUNTY
+                    && ChiefPower.diet(mark, Diet.NONE) == ChiefPower.SEAS_BOUNTY);
+        check("a power for each path, and none is Adaptive", ChiefPower.path(Style.KINDRED) == ChiefPower.SKY_BLOSSOMS
+                && ChiefPower.path(Style.HUNTER) == ChiefPower.EMBER_POTS && ChiefPower.path(Style.ADAPTIVE) == ChiefPower.WILD_KIN
+                && ChiefPower.path(Style.NONE) == ChiefPower.WILD_KIN);
+        var used = ChiefPower.Used.NEVER.used(ChiefPower.Kind.DIET, 4);
+        check("each once a day, one apart from the other", ChiefPower.Used.NEVER.mayUse(ChiefPower.Kind.DIET, 0)
+                && !used.mayUse(ChiefPower.Kind.DIET, 4) && used.mayUse(ChiefPower.Kind.PATH, 4) && used.mayUse(ChiefPower.Kind.DIET, 5));
+        check("three days of Ember Pots fell a rival's Totem", 3 * ChiefPower.EMBER_TOTEM == dev.primordia.core.tribe.TribeCombatRules.CHOP_HP);
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            for (ChiefPower p : ChiefPower.values())
+                check(p.id() + " has its words and icon", lang.contains("\"primordia.ui.chief_power." + p.id() + "\"") && lang.contains("\"primordia.ui.chief_power." + p.id() + ".effect\"")
+                        && lang.contains("\"primordia.msg.tribe.chief_powers." + p.id() + "\"") && ChiefPower.byId(p.id()).orElseThrow() == p
+                        && java.nio.file.Files.exists(java.nio.file.Path.of("src/main/resources/assets/primordia/textures/gui/sprites/tidepool/wheel_" + p.id() + ".png")));
+        } catch (java.io.IOException e) {
+            check("lang readable", false);
+        }
     }
 
     static void combat() {

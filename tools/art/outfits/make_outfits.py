@@ -168,6 +168,31 @@ im = Image.open(f'{out}/item/seed_bead.png').convert('RGBA')
 for x, y in [(6, 6), (7, 6), (6, 7), (7, 7)]: im.putpixel((x, y), (0x4A, 0x8F, 0xD0, 255))
 im.save(f'{out}/item/seed_bead.png')
 
+bead('stone_bead', [
+    "................",
+    "....ssssss......",
+    "...s......s.....",
+    "..s........s....",
+    "...s......s.....",
+    "....s....s......",
+    ".....sNNs.......",
+    "......NN........",
+    ".....lmm........",
+    "....lmmmk.......",
+    "....lmmmk.......",
+    "....mmmkk.......",
+    ".....mkk........",
+    "................",
+    "................",
+    "................"], {'s': S, 'N': ('bone', 2), 'l': ('bone', 1), 'm': ('bone', 2), 'k': ('dark', 1)})
+# Worn grey stone, with a grey bead: Hardiness belongs to no path.
+im = Image.open(f'{out}/item/stone_bead.png').convert('RGBA')
+grey = {'N': (0x9F, 0xA4, 0xA8), 'l': (0xB9, 0xBD, 0xC0), 'm': (0x8B, 0x90, 0x94), 'k': (0x5C, 0x61, 0x66)}
+for y, row in enumerate(["", "", "", "", "", "", "......NN", "......NN", ".....lmm", "....lmmmk", "....lmmmk", "....mmmkk", ".....mkk"]):
+    for x, k in enumerate(row):
+        if k in grey: im.putpixel((x, y), (*grey[k], 255))
+im.save(f'{out}/item/stone_bead.png')
+
 # ---- armour layers (64x32, the vanilla armour layout): hide everywhere, beads and fringe on the overlay
 rng = random.Random(7)
 

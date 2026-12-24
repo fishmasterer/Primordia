@@ -44,6 +44,18 @@ public final class TribeCards extends SavedData {
 
     private final Map<UUID, TribeCard.Held> held = new HashMap<>();
 
+    /** When each player last used their two powers as chief ({@link ChiefPowers}). */
+    private final Map<UUID, dev.primordia.core.tribe.ChiefPower.Used> powers = new HashMap<>();
+
+    static dev.primordia.core.tribe.ChiefPower.Used powers(MinecraftServer server, UUID player) {
+        return get(server).powers.getOrDefault(player, dev.primordia.core.tribe.ChiefPower.Used.NEVER);
+    }
+
+    void putPowers(UUID player, dev.primordia.core.tribe.ChiefPower.Used u) {
+        powers.put(player, u);
+        setDirty();
+    }
+
     public static TribeCards get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
     }
@@ -133,6 +145,15 @@ public final class TribeCards extends SavedData {
             list.add(c);
         });
         tag.put("Cards", list);
+        ListTag used = new ListTag();
+        powers.forEach((player, u) -> {
+            CompoundTag c = new CompoundTag();
+            c.putUUID("Player", player);
+            c.putLong("Diet", u.dietDay());
+            c.putLong("Path", u.pathDay());
+            used.add(c);
+        });
+        tag.put("Powers", used);
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBE_CARDS);
     }
 
@@ -146,6 +167,11 @@ public final class TribeCards extends SavedData {
             Optional<TribeCard> active = c.contains("Active") ? card(c.getString("Active")) : Optional.empty();
             Optional<UUID> awarded = c.hasUUID("AwardedFor") ? Optional.of(c.getUUID("AwardedFor")) : Optional.empty();
             d.held.put(c.getUUID("Player"), new TribeCard.Held(earned, active, awarded, c.getLong("LastUsedDay")));
+        }
+        // A world from before the chief's powers has no list: nobody has used one.
+        for (Tag t : tag.getList("Powers", Tag.TAG_COMPOUND)) {
+            CompoundTag c = (CompoundTag) t;
+            d.powers.put(c.getUUID("Player"), new dev.primordia.core.tribe.ChiefPower.Used(c.getLong("Diet"), c.getLong("Path")));
         }
         return d;
     }

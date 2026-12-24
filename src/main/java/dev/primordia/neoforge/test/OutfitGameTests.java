@@ -174,6 +174,16 @@ public final class OutfitGameTests {
         helper.succeed();
     }
 
+    /** A Hardiness outfit gives its share more health. */
+    @GameTest(template = "floor", batch = "outfits")
+    public static void hardinessIsHealth(GameTestHelper helper) {
+        ServerPlayer chief = TestPlayers.mock(helper);
+        float before = chief.getMaxHealth();
+        for (var piece : Outfits.pieces()) wear(chief, beaded(new ItemStack(piece.get()), Stat.HARDINESS, 3));
+        helper.assertTrue(Math.abs(chief.getMaxHealth() - before * 1.3f) < 0.01f, "12 Hardiness is 30% more health: " + before + " to " + chief.getMaxHealth());
+        helper.succeed();
+    }
+
     /** Prowess hits harder, on any attacker. */
     @GameTest(template = "floor", batch = "outfits")
     public static void prowessHitsHarder(GameTestHelper helper) {

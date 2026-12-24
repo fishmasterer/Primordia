@@ -1,0 +1,226 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.FishingRules;
+import dev.primordia.core.tribe.MusicRules;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.Firepit;
+import dev.primordia.neoforge.tribe.Fishers;
+import dev.primordia.neoforge.tribe.FoodPile;
+import dev.primordia.neoforge.tribe.RivalMusic;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.TribeWorkData;
+import dev.primordia.neoforge.tribe.Tribes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** Spore's camp tools (brief T-b): the fisher, the firepit, the food pile and the instrument stands. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TribeCampGameTests {
+    private TribeCampGameTests() {}
+
+    private static final BlockPos TOTEM = new BlockPos(1, 1, 1);
+
+    private static void clear(GameTestHelper helper) {
+        for (int x = 0; x < 9; x++) for (int y = 1; y < 5; y++) for (int z = 0; z < 9; z++) helper.setBlock(new BlockPos(x, y, z), Blocks.AIR);
+    }
+
+    /** A plant-eating tribe with a Larder (which opens the Fisher), {@code n} kin and this much food. */
+    private static Tribe tribe(GameTestHelper helper, UUID chief, int n, int food, List<CreatureEntity> out) {
+        clear(helper);
+        BlockPos at = helper.absolutePos(TOTEM);
+        UUID id = UUID.randomUUID();
+        List<TribeMember> members = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i, 1, 2));
+            c.setGenome(Presets.ALL.get("starter").apply(chief));
+            Ownership.assign(c, Owner.settlement(id));
+            members.add(new TribeMember(c.getUUID(), TribeMember.Kind.KIN, Roles.IDLE, i + 1));
+            out.add(c);
+        }
+        Tribe t = new Tribe(id, chief, "Camp Tribe", new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new ChiefCopy(null, Diet.HERBIVORE, Set.of(), StageGoals.Style.KINDRED), food, members, 0, 1, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, n);
+        TribeSavedData.get(helper.getLevel().getServer()).put(t);
+        return t;
+    }
+
+    private static void targets(GameTestHelper helper, Tribe t, String role, int n) {
+        TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
+        var w = d.of(t);
+        for (String r : JobCatalogue.tribeIds()) w = w.withTarget(r, 0);
+        // A finished Larder plan: it stocks the fisher's spear.
+        d.put(w.withAuto(false).withTarget(role, n).withHut(new dev.primordia.core.tribe.HutPlan(dev.primordia.core.tribe.HutKind.LARDER, new UUID(4, 4), true, false)));
+    }
+
+    private static Tribe now(GameTestHelper helper, Tribe t) {
+        return TribeSavedData.get(helper.getLevel().getServer()).get(t.id()).orElseThrow();
+    }
+
+    /**
+     * A fisher finds a pond (3 by 3, 2 deep), fishes it out and brings the catch to the store. The spot holds a day's
+     * catch, so with all but one catch already taken it soon runs dry and the fisher goes home with what it has.
+     */
+    @GameTest(template = "floor", batch = "tribe_camp", timeoutTicks = 900)
+    public static void fisherBringsFish(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, TestPlayers.mock(helper).getUUID(), 1, 0, kin);
+        Fishers.reset();
+        // A pond at x 3..5, z 3..5, two deep, in a stone rim, all on the 7 by 7 floor.
+        for (int x = 0; x <= 6; x++) for (int z = 0; z <= 6; z++) helper.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+        for (int x = 2; x <= 6; x++) for (int z = 2; z <= 6; z++) for (int y = 1; y <= 2; y++)
+            helper.setBlock(new BlockPos(x, y, z), x == 2 || x == 6 || z == 2 || z == 6 ? Blocks.STONE : Blocks.WATER);
+        BlockPos middle = helper.absolutePos(new BlockPos(4, 2, 4));
+        helper.assertTrue(Fishers.spot(helper.getLevel(), middle), "The pond is a fishing spot");
+        helper.assertFalse(Fishers.spot(helper.getLevel(), helper.absolutePos(new BlockPos(3, 2, 4))), "Its edge is not: stone stands beside it");
+        Fishers.take(helper.getLevel(), middle, FishingRules.DAY_CATCH - FishingRules.PER_CATCH);
+        kin.get(0).teleportTo(helper.absolutePos(new BlockPos(1, 1, 4)).getX() + 0.5, helper.absolutePos(new BlockPos(1, 1, 4)).getY(), helper.absolutePos(new BlockPos(1, 1, 4)).getZ() + 0.5);
+        targets(helper, t, JobCatalogue.FISHER, 1);
+        TribeRoles.recheck(server, t);
+        helper.assertTrue(TribeRoles.roleOf(now(helper, t), kin.get(0).getUUID()).equals(JobCatalogue.FISHER), "The Larder opens the Fisher's seat");
+        helper.assertTrue(kin.get(0).tribeTool().equals("tribe_fishing_spear"), "and the Larder stocks its spear: " + kin.get(0).tribeTool());
+        var first = Fishers.forTestsFind(kin.get(0), now(helper, t));
+        helper.assertTrue(first.isPresent() && first.get().equals(middle), "The fisher picks the pond beside it: " + first.map(helper::relativePos) + " from " + helper.relativeVec(kin.get(0).position()));
+        helper.succeedWhen(() -> {
+            helper.assertTrue(Fishers.left(helper.getLevel(), middle) == 0, "The pond is fished out for today: " + Fishers.left(helper.getLevel(), middle)
+                    + " left; the fisher at " + helper.relativeVec(kin.get(0).position()) + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
+            helper.assertTrue(now(helper, t).food() > 0, "The catch reached the store: fisher at " + helper.relativeVec(kin.get(0).position()));
+            TribeSavedData.get(server).remove(t.id());
+        });
+    }
+
+    /** The firepit takes two logs at dusk and is stoked for the dawn meal; without them it is only a hearth. A camp without one gets one. */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void firepitBurnsLogs(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), 1, 50, kin);
+        helper.setBlock(new BlockPos(2, 1, 1), Blocks.CHEST);
+        Container chest = (Container) helper.getBlockEntity(new BlockPos(2, 1, 1));
+        chest.setItem(0, new ItemStack(Items.OAK_LOG, 1));
+        helper.assertFalse(Firepit.lit(server, t), "A firepit never fed is out");
+        Firepit.forTestsDusk(server, helper.getLevel(), t);
+        helper.assertFalse(Firepit.lit(server, t), "One log is not enough");
+        helper.assertTrue(chest.getItem(0).getCount() == 1, "and none is taken");
+        chest.setItem(1, new ItemStack(Items.SPRUCE_LOG, 2));
+        Firepit.forTestsDusk(server, helper.getLevel(), t);
+        helper.assertTrue(Firepit.lit(server, t), "With three logs it burns tonight");
+        int left = chest.getItem(0).getCount() + chest.getItem(1).getCount();
+        helper.assertTrue(left == 1, "and two are burnt: " + left + " left");
+        BlockPos fire = null;
+        for (BlockPos p : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(0, 0, 0)), helper.absolutePos(new BlockPos(5, 3, 5))))
+            if (helper.getLevel().getBlockState(p).getBlock() instanceof CampfireBlock) fire = p.immutable();
+        helper.assertTrue(fire != null, "A camp with no campfire gets a firepit beside the Totem");
+        helper.assertTrue(helper.getLevel().getBlockState(fire).getValue(CampfireBlock.LIT), "and it is lit");
+        Firepit.forTestsDusk(server, helper.getLevel(), t);
+        helper.assertFalse(Firepit.lit(server, t), "Out of logs the next dusk, it is no longer stoked");
+        helper.assertTrue(helper.getLevel().getBlockState(fire).getValue(CampfireBlock.LIT), "but it still burns as a hearth (prowlers, the dusk ring)");
+        helper.assertTrue(TribeRules.mealHeal(2, true) > TribeRules.mealHeal(2, false), "A lit firepit's dawn meal heals more");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** The food pile shows the store by tenths at the Larder and shrinks when food is taken (as raiders do). */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void pileShrinksWhenRaided(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), 1, 300, kin);
+        BlockPos floor = helper.absolutePos(new BlockPos(5, 1, 5));
+        FoodPile.showAt(helper.getLevel(), t, floor, 300);
+        helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).size() == TribeRules.PILE_BLOCKS, "A full store: a full pile");
+        Tribes.takeFood(server, t.id(), 150);
+        FoodPile.showAt(helper.getLevel(), now(helper, t), floor, 300);
+        int half = FoodPile.blocks(helper.getLevel(), t).size();
+        helper.assertTrue(half == TribeRules.PILE_BLOCKS / 2, "Raided down to half, the pile is half: " + half);
+        BlockPos moved = helper.absolutePos(new BlockPos(2, 1, 5));
+        FoodPile.showAt(helper.getLevel(), now(helper, t), moved, 300);
+        helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).stream().allMatch(d -> d.position().distanceTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(moved)) < 1.5),
+                "A Larder rebuilt elsewhere takes its pile along");
+        FoodPile.showAt(helper.getLevel(), now(helper, t), null, 300);
+        helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).isEmpty(), "No Larder, no pile");
+        FoodPile.showAt(helper.getLevel(), now(helper, t), floor, 300);
+        TribeSavedData.get(server).remove(t.id());
+        FoodPile.forTestsOrphans(server);
+        helper.assertTrue(FoodPile.blocks(helper.getLevel(), t).isEmpty(), "A tribe that is gone leaves no pile behind");
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+
+    /** With kin playing along and the call's instrument on a stand at home, the band answers when the chief doesn't. */
+    @GameTest(template = "floor", batch = "tribe_camp")
+    public static void bandAnswersFromItsStand(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        List<CreatureEntity> kin = new ArrayList<>();
+        var p = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, p.getUUID(), 1, 0, kin);
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        List<RivalTribe> rivals = dev.primordia.neoforge.tribe.Rivals.appear(server, t);
+        RivalTribe r = rivals.get(0);
+        BlockPos camp = helper.absolutePos(new BlockPos(3, 1, 3));
+        r = new RivalTribe(r.id(), r.tribe(), r.index(), r.name(), r.seed(), r.species(), r.diet(), r.colour(),
+                new Tribe.Totem(t.totem().dim(), camp.getX(), camp.getY(), camp.getZ()),
+                r.members(), r.size(), r.food(), true, 0, 0, null, null, null, null);
+        RivalSavedData.get(server).put(r);
+        helper.setBlock(new BlockPos(3, 1, 3), Primordia.RIVAL_TOTEM.get());
+        var D = MusicRules.Instrument.DRUM;
+        var H = MusicRules.Instrument.HORN;
+        RivalMusic.reset();
+        RivalMusic.forTestsRun(server, p.getUUID(), r.id(), List.of(H, D, H, H));
+        RivalMusic.forTestsBand(r.id(), 1);
+        RivalMusic.forTestsStands(r.id(), EnumSet.of(H));
+        RivalMusic.forTestsTick(server);
+        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == H, "The rival calls for the horn");
+        RivalMusic.forTestsCallAge(server, r.id(), MusicRules.BAND_ANSWER_TICKS);
+        RivalMusic.forTestsTick(server);
+        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == null && RivalMusic.forTestsRunning(r.id()), "The band answered it from the Horn Stand");
+        RivalMusic.forTestsSkipPause(r.id());
+        RivalMusic.forTestsTick(server);
+        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == D, "Then the drum, which has no stand");
+        RivalMusic.forTestsCallAge(server, r.id(), MusicRules.BAND_ANSWER_TICKS);
+        RivalMusic.forTestsTick(server);
+        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == D, "nobody answers it but the chief");
+        RivalMusic.played(p, D);
+        for (int i = 0; i < 2; i++) {
+            RivalMusic.forTestsSkipPause(r.id());
+            RivalMusic.forTestsTick(server);
+            RivalMusic.forTestsCallAge(server, r.id(), MusicRules.BAND_ANSWER_TICKS);
+            RivalMusic.forTestsTick(server);
+        }
+        helper.assertFalse(RivalMusic.forTestsRunning(r.id()), "Four answered: the performance is over");
+        helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and it counts");
+        RivalMusic.reset();
+        TribeSavedData.get(server).remove(t.id());
+        helper.succeed();
+    }
+}

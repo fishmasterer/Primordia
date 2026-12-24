@@ -143,6 +143,8 @@ public final class TribeGameTests {
         ownNestsAround(helper, p);
         freeLand(helper);
         Optional<Tribe> founded = Tribes.found(p, t, "Nest Tribe");
+        helper.assertTrue(p.getInventory().items.stream().filter(i -> dev.primordia.neoforge.tribe.RivalMusic.instrumentOf(i) != null).count() == 1,
+                "A new chief has an instrument of their own");
         helper.assertTrue(founded.isPresent(), "Founded on the Nest: " + Tribes.foundingRefusal(p, t));
         Tribe tribe = TribeSavedData.get(p.server).get(founded.get().id()).orElseThrow();
         helper.assertTrue(tribe.has(resident.getUUID()) && !nest.hasResident(resident.getUUID()) && resident.groupOwner().isPresent(),
@@ -633,6 +635,8 @@ public final class TribeGameTests {
         for (var m : after.members())
             if (p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c)
                 helper.assertTrue(c.growth() == 0f && c.getAgeScale() < 0.5f, "A paid kin hatches hatchling-sized: " + c.getAgeScale());
+        helper.assertTrue(after.members().stream().anyMatch(m -> p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c
+                && c.getAge() == -TribeRules.PAID_KIN_GROWTH_TICKS), "A paid kin grows up in a quarter of a day");
         // The first free kin grow up in a minute but still hatch small (playtest: they came out adult-sized).
         CreatureEntity quick = helper.spawn(Primordia.CREATURE.get(), new BlockPos(5, 1, 2));
         quick.setGenome(evolved);

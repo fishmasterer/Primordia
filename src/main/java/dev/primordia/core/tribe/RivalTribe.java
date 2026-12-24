@@ -115,9 +115,9 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return RivalPersonality.of(diet, seed);
     }
 
-    /** The meter this rival starts at, rolled from its seed and personality. */
+    /** The meter this rival starts at, from its place among the tribe's rivals and its personality; a Nether one is rolled. */
     public int startMeter() {
-        return personality().startMeter(seed);
+        return nether() ? personality().startMeter(seed) : personality().startMeter(index, tribe, seed);
     }
 
     /** Whether the player has dealt with it enough to have learnt its hidden trait. */
@@ -130,12 +130,21 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /** One of the rival's guards fell. Banked goodwill spends itself as one more guard down, once. */
     public Outcome guardDefeated() {
+        return guardDefeated(RivalRules.METER_GUARD);
+    }
+
+    /** One of its raiders fell at the player's camp: the same loss, held against the tribe less. */
+    public Outcome raiderDefeated() {
+        return guardDefeated(RivalRules.METER_RAIDER);
+    }
+
+    private Outcome guardDefeated(int meter) {
         if (won() || members == 0) return new Outcome(this, 0, 0);
         int down = 1, gw = goodwill;
         if (gw >= RivalRules.GOODWILL_HELP && members > 1) { down = 2; gw -= RivalRules.GOODWILL_HELP; }
         RivalTribe r = with(members - down, food, totemStanding, chiefDownUntil, gw,
                 new Raid(raid.guardsDefeated() + down, raid.chiefDefeats()), trade, trials, wonBy);
-        return new Outcome(r, personality().attack(RivalRules.METER_ATTACK / 5), 0);
+        return new Outcome(r, personality().attack(meter), 0);
     }
 
     /** The rival Totem was broken. The chief can no longer come back once defeated. */
@@ -172,7 +181,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         int take = Math.min(food, RivalRules.STEAL_FOOD);
         if (take == 0 || won()) return new Theft(this, 0, 0);
         return new Theft(with(members, food - take, totemStanding, chiefDownUntil, goodwill, raid, trade, trials, wonBy),
-                take, personality().attack(RivalRules.METER_ATTACK / 5));
+                take, personality().attack(RivalRules.METER_THEFT));
     }
 
     // ---- trade ------------------------------------------------------------------------------------------------
@@ -237,7 +246,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
 
     /** The calls of its next performance ({@link MusicRules#calls}). */
     public List<MusicRules.Instrument> nextCalls() {
-        return MusicRules.calls(wantedInstruments(), seed, trials.passed());
+        return MusicRules.calls(wantedInstruments(), seed, trials.passed(), personality().favourite());
     }
 
     /** Whether the chief can try a trial now: not yet won, chief home, and not catching breath after a failure. */
@@ -250,12 +259,27 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return Math.max(0, trials.retryAt() - now);
     }
 
-    public Outcome trialPassed(long now) {
+    /**
+     * The chief played well. It is befriended once it has heard {@link RivalRules#TRIALS_TO_WIN} good performances and is
+     * friendly: {@code meterAfter} is its meter with this performance's warmth added. Passes keep counting, and warming
+     * it, until then.
+     */
+    public Outcome trialPassed(long now, int meterAfter) {
         if (!trialOpen(now)) return new Outcome(this, 0, 0);
         Trials t = new Trials(trials.passed() + 1, now);
         RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, t, wonBy);
-        if (t.passed() >= RivalRules.TRIALS_TO_WIN) return r.win(Route.TRIALS, personality().trialMeter());
+        if (r.heardEnough() && meterAfter >= RivalRules.FRIEND_METER) return r.win(Route.TRIALS, personality().trialMeter());
         return new Outcome(r, personality().trialMeter(), 0);
+    }
+
+    /** Whether it has heard all the music it needs, so only its mood keeps it from joining. */
+    public boolean heardEnough() {
+        return !won() && trials.passed() >= RivalRules.TRIALS_TO_WIN;
+    }
+
+    /** It joins if it had only its mood left to win over and {@code meter} is now friendly (a gift, a delivery, a friend's word). */
+    public Outcome befriendIfReady(int meter) {
+        return heardEnough() && meter >= RivalRules.FRIEND_METER ? win(Route.TRIALS, 0) : new Outcome(this, 0, 0);
     }
 
     /** A failed trial: a short wait before the next try, unless banked goodwill buys a retry at once. */
@@ -335,9 +359,9 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     /** Progress on one route and its target, for screens. */
     public int progress(Route r) {
         return switch (r) {
-            case RAID -> (totemStanding ? 0 : 1) + (chiefDownUntil != 0 || raid.chiefDefeats() > 0 ? 1 : 0);
+            case RAID -> (totemStanding ? 0 : 1) + (chiefDownUntil != 0 ? 1 : 0); // a chief that came back must fall again
             case TRADE -> trade.deliveries();
-            case TRIALS -> trials.passed();
+            case TRIALS -> Math.min(RivalRules.TRIALS_TO_WIN, trials.passed());
         };
     }
 

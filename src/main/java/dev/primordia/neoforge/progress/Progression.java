@@ -194,9 +194,10 @@ public final class Progression {
                 : killer instanceof CreatureEntity ce && ce.getOwner() instanceof ServerPlayer o ? o : null;
         // A human (unhatched) earns no creature-stage credit: no alpha or apex goals and no Genetic Samples (0.15.7).
         if (credited != null && !dev.primordia.neoforge.form.Forms.isEvolved(credited)) credited = null;
+        boolean snared = dev.primordia.neoforge.tribe.ChiefPowers.tookGiant(victim);
         if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex() || ranked.isGiant()) && credited != null) {
             if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
-            else if (ranked.isGiant()) Giants.felled(credited, ranked);
+            else if (ranked.isGiant()) Giants.felled(credited, ranked, !snared);
             else Goals.alphaDealt(credited, ranked);
         }
         if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent() && credited != null) {
@@ -210,6 +211,7 @@ public final class Progression {
             if (killer instanceof CreatureEntity hunter && hunter.isAlive())
                 hunter.heal((float) (hunter.getMaxHealth() * dev.primordia.core.remains.RemainsRules.PACK_FEED_HEAL));
         }
+        if (snared) return; // one blow of a Pit Snare: its remains and drops, no DNA
         if (!(victim instanceof CreatureEntity) && credited != null) mobSample(credited, victim);
         double maxHealth = victim.getMaxHealth();
 

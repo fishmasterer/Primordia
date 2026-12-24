@@ -214,7 +214,7 @@ final class WildEventTests {
     /** The 13:10 section: all nine of Spore's kinds under the director. */
     static void spore() {
         // ---- every kind has a driver ------------------------------------------------------------------------------
-        check("kinds: the tribe's two run on their own nights", WildEventKind.TRIBE_RAID.driver() == WildEventKind.Driver.TRIBE
+        check("kinds: the tribe's three run on their own clock", WildEventKind.FOOD_THIEF.driver() == WildEventKind.Driver.TRIBE && WildEventKind.TRIBE_RAID.driver() == WildEventKind.Driver.TRIBE
                 && WildEventKind.NIGHT_PROWLERS.driver() == WildEventKind.Driver.TRIBE);
         check("kinds: summoned help is a player's moment", WildEventKind.SUMMON_HELP.driver() == WildEventKind.Driver.PLAYER);
         check("kinds: storm and attack are rolled per area", WildEventKind.RAIN_STORM.driver() == WildEventKind.Driver.AREA
@@ -294,7 +294,7 @@ final class WildEventTests {
         check("prowlers: the file's 0.6 rolls as before", same && (int) Math.round(0.6 * 100) == dev.primordia.core.tribe.NightRules.CHANCE);
         boolean raids = true;
         for (double r = 0; r < 1; r += 0.01) for (double scale : new double[]{0.5, 1, 2})
-            raids &= dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale) == dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale, 0.1);
-        check("tribe raid: the file's 0.1 rolls as before", raids && dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE == 0.1);
+            raids &= dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale) == dev.primordia.core.tribe.RivalRaidRules.rolls(r, scale, 0.35);
+        check("tribe raid: the file's 0.35 is the rules' own", raids && dev.primordia.core.tribe.RivalRaidRules.NIGHTLY_CHANCE == 0.35);
     }
 }
