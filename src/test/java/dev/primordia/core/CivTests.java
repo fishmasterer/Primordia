@@ -170,6 +170,9 @@ public final class CivTests {
                         == dev.primordia.core.civ.rival.CityWays.Refusal.RESTLESS
                 && ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, true, false, 99L, 40, 16L}).isEmpty()
                 && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, false, 99L, 60, 15L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.WEALTH);
+        check("city ways: the first choice is free, even in unrest, but not under siege",
+                ask.apply(new Object[]{java.util.Optional.of(HeldKind.OCCUPIED), true, true, RivalTrait.MERCHANT, false, false, dev.primordia.core.civ.rival.CityWays.NEVER, 10, 0L}).isEmpty()
+                && ask.apply(new Object[]{joined, true, true, RivalTrait.MERCHANT, true, true, dev.primordia.core.civ.rival.CityWays.NEVER, 60, 16L}).get() == dev.primordia.core.civ.rival.CityWays.Refusal.SIEGE);
         var city = new RivalCity(java.util.UUID.randomUUID(), "Test", java.util.UUID.randomUUID(), 0, RivalTrait.DEVOUT, "minecraft:overworld", 0, 64, 0,
                 1, 2, 8, java.util.List.of(), null, 0, 0, 0, 0, java.util.List.of(), "", 0, 0, false);
         var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);

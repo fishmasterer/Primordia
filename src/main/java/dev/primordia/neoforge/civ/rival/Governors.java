@@ -48,7 +48,7 @@ public final class Governors {
     /** Online days since the town last changed this city's ways; a large number if it never did. */
     public static long waysRested(CityStanding s, long online) {
         int day = s.progress(CityWays.ROUTE, CityWays.CHANGED);
-        return day <= 0 ? Integer.MAX_VALUE : online - (day - 1);
+        return day <= 0 ? CityWays.NEVER : online - (day - 1);
     }
 
     /** Why this player can't give the city these ways now, if anything. */
@@ -82,11 +82,12 @@ public final class Governors {
             return false;
         }
         TownSavedData towns = TownSavedData.get(server);
-        towns.putLedger(t.id(), towns.ledger(t.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.WEALTH, (long) CityWays.cost(c.level()))));
+        boolean free = CityWays.first(RivalCityData.get(server).existing(cityId, t.id()).map(s -> waysRested(s, online)).orElse(0L));
+        if (!free) towns.putLedger(t.id(), towns.ledger(t.id()).spend(java.util.Map.of(dev.primordia.core.sim.Resource.WEALTH, (long) CityWays.cost(c.level()))));
         RivalTrait was = c.trait();
         RivalCityData.get(server).put(c.withTrait(to));
         CityStanding s = RivalCityData.get(server).existing(cityId, t.id()).orElseThrow();
-        RivalCities.setLoyalty(server, cityId, t.id(), Math.max(0, s.loyalty() - CityWays.LOYALTY_DIP), "its ways were changed");
+        if (!free) RivalCities.setLoyalty(server, cityId, t.id(), Math.max(0, s.loyalty() - CityWays.LOYALTY_DIP), "its ways were changed");
         RivalCities.putProgress(server, cityId, t.id(), CityWays.ROUTE, CityWays.CHANGED, (int) online + 1);
         dev.primordia.neoforge.util.Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.governors.ways_changed",
                 c.name(), was.displayName, to.displayName, CityWays.gives(to));

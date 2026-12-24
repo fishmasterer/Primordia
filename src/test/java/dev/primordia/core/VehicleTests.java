@@ -69,8 +69,9 @@ public final class VehicleTests {
         check("a crate is a trader, a ram a war vehicle and a mast a preacher, before the vehicle editor too",
                 FleetRules.purpose(d(CART, WHEELS, CARGO_CRATE)) == Purpose.TRADER && FleetRules.purpose(d(WAGON, WHEELS, RAM, CARGO_CRATE)) == Purpose.MILITARY
                         && FleetRules.purpose(d(CART, WHEELS, BANNER_MAST)) == Purpose.MISSIONARY);
-        check("4 vehicles for each city, its own counted, and 2 harvesters apart", FleetRules.most(false, 0) == 4 && FleetRules.most(false, 2) == 12 && FleetRules.most(true, 0) == 2);
-        check("the fourth fits, the fifth doesn't, and a town over its limit builds no more", FleetRules.room(false, 3, 0) && !FleetRules.room(false, 4, 0) && !FleetRules.room(false, 9, 1));
+        check("6 vehicles for each city and its hall, 1 for each house, and 2 harvesters apart", FleetRules.most(false, 0, 0) == 6 && FleetRules.most(false, 1, 5) == 17 && FleetRules.most(true, 0, 9) == 2);
+        check("never more than 24, but harvesters go on", FleetRules.most(false, 6, 30) == 24 && FleetRules.most(true, 6, 30) == 14);
+        check("the last fits, one more doesn't, and a town over its limit builds no more", FleetRules.room(false, 6, 0, 1) && !FleetRules.room(false, 7, 0, 1) && !FleetRules.room(false, 30, 1, 1));
         var crate = d(CART, WHEELS, CARGO_CRATE);
         var full = VehicleRules.cost(crate);
         var less = FleetRules.cost(crate, List.of(Purpose.TRADER));

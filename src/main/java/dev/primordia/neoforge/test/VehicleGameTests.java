@@ -922,23 +922,24 @@ public final class VehicleGameTests {
             var be = (VehicleWorkshopBlockEntity) helper.getBlockEntity(at);
             var data = VehicleSavedData.get(server);
             VehicleDesign crate = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
-            for (int i = 0; i < 3; i++) data.addVehicle(t.id(), UUID.randomUUID(), "Parked");
+            int most = Vehicles.fleet(server, t.id()).most();
+            for (int i = 1; i < most; i++) data.addVehicle(t.id(), UUID.randomUUID(), "Parked");
             UUID rig = UUID.randomUUID();
             data.addVehicle(t.id(), rig, "Rig");
             data.setHarvester(t.id(), rig, true);
             VehicleRules.cost(crate).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
             var no = Vehicles.startBuild(p, be, t.id(), crate);
-            helper.assertTrue(no.isEmpty(), "A harvester is counted apart, so a fourth vehicle fits: " + no);
-            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == 4 && Vehicles.full(server, t.id(), crate).isPresent(), "One being built counts, so a fifth doesn't");
+            helper.assertTrue(no.isEmpty(), "A harvester is counted apart, so the last vehicle fits: " + no);
+            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most && Vehicles.full(server, t.id(), crate).isPresent(), "One being built counts, so one more doesn't");
             helper.assertTrue(Vehicles.full(server, t.id(), parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_tap_rig", 2, 1, 3))).isEmpty(), "A second harvester does");
             var saved = VehicleSavedData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), level.registryAccess()), level.registryAccess());
-            helper.assertTrue(saved.count(t.id(), false) == 4 && saved.count(t.id(), true) == 1, "The counts are saved");
+            helper.assertTrue(saved.count(t.id(), false) == most && saved.count(t.id(), true) == 1, "The counts are saved");
 
             helper.setBlock(at, net.minecraft.world.level.block.Blocks.AIR);
-            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == 3, "A Workshop that is broken builds nothing");
+            helper.assertTrue(Vehicles.fleet(server, t.id()).vehicles() == most - 1, "A Workshop that is broken builds nothing");
             RivalCities.join(server, c.id(), t.id(), HeldKind.PARTNER, 100);
             var f = Vehicles.fleet(server, t.id());
-            helper.assertTrue(f.most() == 8 && f.mostHarvesters() == 4, "A held city makes room for 4 more and 2 harvesters");
+            helper.assertTrue(f.most() == Math.min(24, most + 6 + RivalCityData.get(server).get(c.id()).orElseThrow().count(TownBuilding.HOUSE)) && f.mostHarvesters() == 4, "A held city makes room for 6 more, 1 for each house and 2 harvesters: " + f.most());
             helper.assertTrue(f.purposes().equals(java.util.Set.of(dev.primordia.core.civ.vehicle.FrameStats.Purpose.TRADER)), "And a Merchant one is best at traders");
         } finally {
             RivalCityWorld.forget(server, c.id());

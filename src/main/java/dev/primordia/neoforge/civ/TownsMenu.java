@@ -164,9 +164,9 @@ public final class TownsMenu {
             for (RivalTrait to : CityWays.CHOICES) {
                 if (to == c.trait()) continue;
                 Optional<CityWays.Refusal> no = Governors.waysRefusal(server, p.getUUID(), t, c, to);
-                acts.add(new Action(WAYS + ":" + to.name().toLowerCase(), to.displayName + " (" + CityWays.cost(c.level()) + " wealth)",
+                acts.add(new Action(WAYS + ":" + to.name().toLowerCase(), to.displayName + (CityWays.first(rested) ? " (free)" : " (" + CityWays.cost(c.level()) + " wealth)"),
                         no.map(r -> CityWays.words(r, c.name(), rested, c.level())).orElse("It " + CityWays.gives(to) + ". The change costs "
-                                + CityWays.LOYALTY_DIP + " loyalty at once, and its ways then stay for " + CityWays.REST_DAYS + " days."), no.isEmpty()));
+                                + (CityWays.first(rested) ? "nothing the first time" : CityWays.LOYALTY_DIP + " loyalty at once") + ", and its ways then stay for " + CityWays.REST_DAYS + " days."), no.isEmpty()));
             }
             acts.add(new Action(WAYS_BACK, "Leave its ways", c.name() + " stays " + c.trait().displayName + ".", true));
             return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, held, relation,

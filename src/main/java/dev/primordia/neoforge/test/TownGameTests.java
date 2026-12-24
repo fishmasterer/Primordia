@@ -2462,12 +2462,14 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, joined.toString(), "ways:merchant"), "The leader makes it a Merchant city");
         var changed = data.get(joined).orElseThrow();
         helper.assertTrue(changed.trait() == MERCHANT && changed.founded() == built, "Its ways change, its streets stay: " + changed.trait() + " " + changed.founded());
-        helper.assertTrue(loyalty.apply(joined) == was - dev.primordia.core.civ.rival.CityWays.LOYALTY_DIP
-                && towns.ledger(town.id()).amount(W) == wealth - cost, "It costs wealth and loyalty");
+        helper.assertTrue(loyalty.apply(joined) == was && towns.ledger(town.id()).amount(W) == wealth, "The first choice is free");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(dev.primordia.neoforge.civ.rival.RivalCityData.write(changed)).equals(changed),
                 "A changed city saves and loads");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.waysRefusal(server, p.getUUID(), town, changed, dev.primordia.core.civ.rival.RivalTrait.BUILDER)
                 .filter(r -> r == dev.primordia.core.civ.rival.CityWays.Refusal.REST).isPresent(), "Then its ways rest");
+        for (int i = 0; i < dev.primordia.core.civ.rival.CityWays.REST_DAYS; i++) towns.tickOnlineDay(town.id());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.changeWays(p, joined, dev.primordia.core.civ.rival.RivalTrait.BUILDER)
+                && loyalty.apply(joined) == was - dev.primordia.core.civ.rival.CityWays.LOYALTY_DIP && towns.ledger(town.id()).amount(W) == wealth - cost, "A later change costs wealth and loyalty");
         // The occupied city, governed now, becomes Martial and beats off raids itself; any further would make it rebel.
         helper.assertFalse(dev.primordia.neoforge.civ.rival.Governors.defends(server, occupied, town), "A Hermit city needs your guards");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.changeWays(p, occupied, dev.primordia.core.civ.rival.RivalTrait.MARTIAL)

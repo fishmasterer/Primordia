@@ -142,7 +142,7 @@ public final class PrimordiaConfig {
                 "WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
         PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
-        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",
+        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
         VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",
                 "Vehicles on the road or preaching with nobody near keep the chunk they are in loaded while a member of their town is on.",

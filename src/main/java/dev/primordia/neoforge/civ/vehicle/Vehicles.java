@@ -218,17 +218,18 @@ public final class Vehicles {
     public static WorkshopPayloads.Fleet fleet(MinecraftServer server, UUID town) {
         VehicleSavedData data = VehicleSavedData.get(server);
         RivalCityData cities = RivalCityData.get(server);
-        int held = 0;
+        int held = 0, houses = (int) TownSavedData.get(server).buildings(town).stream().filter(b -> b.kind() == TownBuilding.HOUSE && b.done()).count();
         java.util.EnumSet<FrameStats.Purpose> best = java.util.EnumSet.noneOf(FrameStats.Purpose.class);
         for (UUID id : cities.citiesOf(town)) {
             if (!cities.existing(id, town).map(CityStanding::holds).orElse(false)) continue;
             held++;
+            houses += cities.get(id).map(c -> c.count(TownBuilding.HOUSE)).orElse(0);
             cities.get(id).flatMap(c -> FleetRules.speciality(c.trait())).ifPresent(best::add);
         }
         boolean limits = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.VEHICLE_LIMITS);
         int camps = dev.primordia.neoforge.civ.war.Sieges.assembling(server, town);
-        return new WorkshopPayloads.Fleet(data.count(town, false) + camps, limits ? FleetRules.most(false, held) : -1,
-                data.count(town, true), limits ? FleetRules.most(true, held) : -1, best.stream().map(Enum::ordinal).toList());
+        return new WorkshopPayloads.Fleet(data.count(town, false) + camps, limits ? FleetRules.most(false, held, houses) : -1,
+                data.count(town, true), limits ? FleetRules.most(true, held, houses) : -1, best.stream().map(Enum::ordinal).toList());
     }
 
     /** Why the town can't have one more vehicle like this, if it can't. */
