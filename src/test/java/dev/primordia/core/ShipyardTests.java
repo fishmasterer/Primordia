@@ -511,11 +511,11 @@ public final class ShipyardTests {
             "m2|Homestead|-,-,-||curlew_cockpit_3=113;dome_bunk_room=111;pulseheart_reactor_1=110;dome_high_cowl=122;handclasp_collar=121;"
                     + "farstep_drive_1=120;drawbridge_bay_door=101;sandpiper_gear_1=212,211,0124,0114;pearl_engine_4=210,0104;gourd_cell_1=221;"
                     + "longwing_launcher_1=222;longthorn_repeater_1=0224;cinder_lance_1=213;pannier_hold_1=100;glance_ward_shield_1=0214|e8eaec,96302c,"
-                    + "-=113;e4e6e8,5c636c,-=111,122,121,101,212,211,012,011,100,021;8a9098,4a5058,-=110,022;6a7078,3a3e46,-=120;cfd3d6,96302c,-=210,010;"
+                    + "-=113;eceef0,4c535c,-=111,122,121,101,212,211,012,011,100,021;8a9098,4a5058,-=110,022;6a7078,3a3e46,-=120;cfd3d6,96302c,-=210,010;"
                     + "d8a42c,5a6068,-=221;b4b8bd,4a5058,-=222;b4b8bd,6a4038,-=213",
             "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_quarters=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;"
                     + "handclasp_slim_collar=121;slipstone_drive_1=120;long_tongue_bay_door=101;stilt_gear_2=202,201,0024,0014;marlin_engine_1=200,0004;"
-                    + "glance_ward_shield_1=211;cinder_lance_1=123,104;longwing_launcher_1=0224;gourd_cell_1=0114|4c525c,7c828c,-=113,112,111,110,122,"
+                    + "glance_ward_shield_1=211;cinder_lance_1=123,104;longwing_launcher_1=0224;gourd_cell_1=0114|5a616c,9aa0a8,-=113,112,111,110,122,"
                     + "121,120,101;8c94a0,5a626e,-=202,201,002,001;c6cad0,4a5058,-=200,000;b8bec6,5a6068,-=211;a4a8ae,7a5a38,-=123,104;b0b4b8,4a5058,"
                     + "-=022;9aa2ac,4a5058,-=011",
             "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_quarters=103;pulseheart_reactor_3=111;slipstone_drive_1=110;"
@@ -526,13 +526,13 @@ public final class ShipyardTests {
             "m2|Greatcoat|-,-,-||puffin_cockpit_1=214;parlour_nose_5=314,1144;parlour_nose_4=304,1044;parlour_retro=205;dome_bunk_room=212;"
                     + "parlour_cowl_2=313,1134,311;parlour_quarters=111;cabin=211,204,203,202,201,301;cat_paw_gear=303,103,101;velvet_bay_door=302;"
                     + "parlour_engine_brace_1=312;glance_ward_shield_1=412;crossing_hatch=221;dayfly_engine_4=310,300,1104,1004;slipstone_drive_1=210;"
-                    + "pinlock_reactor_3=200;gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|e2e5ea,6a7078,-=214,314,114,304,104,205,"
+                    + "pinlock_reactor_3=200;gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|eceff2,5a616a,-=214,314,114,304,104,205,"
                     + "212,313,113,204,203,202,303,103,302,200;b02a2c,7c2022,-=311,111,211,201,301,101,221;8a9098,4a5058,-=312,210;30b0a4,e4e6e6,-=412;"
                     + "dfe2e6,5a6068,-=310,300,110,100;b4b8bd,4a5058,-=112;c0c4c8,4a5058,-=224;4a4e56,b07a30,-=324,124",
             "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_quarters=122;anvil_collar=1143;foreman_bay_door=102;"
                     + "pulseheart_reactor_5=120;slipstone_drive_1=111;barrow_hold_2=121;truss=110;pearl_engine_1=220,210,0204,0104;"
                     + "glance_ward_shield_1=221;creel_hold_3=211,0114;waterskin_cell_1=131;longwing_launcher_1=132;riptide_beam_1=222,0224;"
-                    + "anvil_walker_gear=212,0124;cat_paw_gear=101|5e636b,a0622a,-=123;565b63,7a6a48,-=112,122,102,120,121,110,101;8a9098,4a5058,-=114;"
+                    + "anvil_walker_gear=212,0124;cat_paw_gear=101|6b7179,b06a2a,-=123;62686f,8f7a48,-=112,122,102,120,121,110,101;8a9098,4a5058,-=114;"
                     + "6a7078,4a5058,-=111;b0a285,5a5648,-=220,210,020,010;b8bec6,5a6068,-=221;9aa0a8,4a5058,-=211,011;4c5058,a07038,-=131;b4b8bd,4a5058,"
                     + "-=132;a03630,c8ccd0,-=222,022;70767e,8f8450,-=212,012");
 
@@ -1452,6 +1452,9 @@ public final class ShipyardTests {
             used[y][x] = true;
         }
         var dyed = skin.faces("iron_quarters").stream().filter(f -> f.box().mat() == ShipMesh.Mat.HULL).findFirst().orElseThrow().box();
+        List<ShipMesh.Face> lit = ShipMesh.model(ShipLayout.decode(MORE_COPIED.get(0)).orElseThrow()).faces();
+        check("a ship shades itself: open plates are bright, corners and gaps darker", lit.stream().allMatch(f -> f.open() != null || f.box().mat().lit())
+                && lit.stream().anyMatch(f -> f.open() != null && f.open()[0] == 1) && lit.stream().anyMatch(f -> f.open() != null && f.open()[0] < 0.8));
         check("a coat gives a part its colour whatever it is made of, and without one it keeps its maker's", dyed.tone(0xFFFFFF) == 0xFFFFFF
                 && dyed.tone(-1) == ModuleSkin.metal("iron_quarters").hull() && dyed.tone(-1) != ModuleSkin.metal(null).hull());
         check("only faces painted alike share a spot on the modules' texture", apart);

@@ -421,7 +421,7 @@ public final class ShipClient {
                 for (int k = 0; k < 4; k++) {
                     System.arraycopy(f.corners()[k], 0, c, 0, 3);
                     if (!moving.isEmpty()) at.place(moving, c);
-                    vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
+                    vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(f.open() == null ? argb : alpha << 24 | Coats.dim(rgb, f.open()[k])).setUv(uv[k][0] / aw, uv[k][1] / ah)
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }

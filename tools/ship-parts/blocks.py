@@ -30,6 +30,7 @@ class Grid:
         hi = [max([16 * size[k]] + [b[k + 3] for b in boxes]) * PX[k] for k in range(3)]
         self.lo = [int(np.floor(v / g) - 1) * g for v in lo]
         self.n = [int(np.ceil(h / g) + 1) - l // g for l, h in zip(self.lo, hi)]
+        self.even = 2 * self.lo[0] + self.n[0] * g == 16 * size[0] * PX[0]  # its middle is the part's
 
     def cubes(self, boxes):
         """Which cube is of what: 0 for none, else one more than the place of its material and how it acts in kinds."""
@@ -63,7 +64,28 @@ class Grid:
             if on is None:
                 if spot.size and (spot == 0).mean() > 0.6: spot[spot == 0] = mine
             elif b[6] != 'hull' and self._shows(b): on[(on > 0) & ((on != panes) | (b[6] == 'glow'))] = mine  # a lamp, a window or a stripe: the hull's own cubes take its colour
-        return out, kinds
+        return self._tidy(out, kinds), kinds
+
+    def _tidy(self, out, kinds):
+        """The same without the stray bumps and pits a grid leaves, and alike on both sides where the drawing is but for a little."""
+        plain = [0] + [i + 1 for i, k in enumerate(kinds) if k[0] in ('hull', 'trim', 'engine') and k[1] == '[]']
+        soft = lambda: np.isin(out, plain)
+        if len(plain) > 1:
+            for _ in range(2):
+                near = _beside(out > 0)
+                # A bump sits alone on something thick: the end of a rod doesn't.
+                lone = (out > 0) & soft() & (near.sum(axis=0) <= 1) & (_beside(near.sum(axis=0) * (out > 0) >= 4).any(axis=0))
+                out[lone] = 0
+                near = _beside(out)
+                pit = (out == 0) & ((near > 0).sum(axis=0) >= 4)
+                for x, y, z in np.argwhere(pit):
+                    of = [v for v in near[:, x, y, z] if v in plain[1:]]
+                    if of: out[x, y, z] = max(set(of), key=of.count)
+        other = out[::-1]
+        if self.even and (out > 0).any() and ((out > 0) != (other > 0)).sum() <= 0.05 * (out > 0).sum() and (out != other).sum() <= 0.1 * (out > 0).sum():
+            half = out.shape[0] // 2
+            out[-half:] = out[:half][::-1]
+        return out
 
     def _shows(self, b):
         """Whether a plate is large enough to colour the cubes it lies on: a lamp or a window always is, a stripe if half a cube wide."""
@@ -105,6 +127,13 @@ class Grid:
             lo, hi = [[_neat((v * self.g + self.lo[i]) / PX[i]) for i, v in enumerate(c)] for c in ((x, y, z), e)]
             mat, how = kinds[k - 1]
             out.append([*lo, *hi, mat, *hows[(mat, how)]])
+
+
+def _beside(what):
+    """The six neighbours of every cube, one after another."""
+    wide = np.pad(what, 1)
+    at = slice(1, -1)
+    return np.stack([wide[2:, at, at], wide[:-2, at, at], wide[at, 2:, at], wide[at, :-2, at], wide[at, at, 2:], wide[at, at, :-2]])
 
 
 def _neat(v): return int(v) if v == int(v) else round(float(v), 2)

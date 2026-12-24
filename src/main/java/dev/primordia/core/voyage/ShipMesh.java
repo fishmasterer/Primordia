@@ -114,9 +114,18 @@ public final class ShipMesh {
 
     /**
      * One face of a box: its four corners in pixels, in texture order (top-left, top-right, bottom-right,
-     * bottom-left), its size in texels, where it sits on the texture, and what its box does on a ship.
+     * bottom-left), its size in texels, where it sits on the texture, what its box does on a ship, and how much light reaches
+     * each corner past the rest of the ship, 1 for all of it, or null for a face that nothing shades.
      */
-    public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v, int cell, List<Motion> motions) {
+    public record Face(Box box, char side, float[][] corners, int w, int h, int u, int v, int cell, List<Motion> motions, float[] open) {
+        public Face(Box box, char side, float[][] corners, int w, int h, int u, int v, int cell, List<Motion> motions) {
+            this(box, side, corners, w, h, u, v, cell, motions, null);
+        }
+
+        Face open(float[] light) {
+            return new Face(box, side, corners, w, h, u, v, cell, motions, light);
+        }
+
         /** A face of no one module, painted as the ship is, that never moves. */
         public Face(Box box, char side, float[][] corners, int w, int h, int u, int v) {
             this(box, side, corners, w, h, u, v, -1, List.of());
@@ -373,8 +382,66 @@ public final class ShipMesh {
             if (!b.stays() || !covered(at, walls)) faces.add(at);
         }
         for (Box b : necks) for (Face f : neck(b, skin.neck(b.mat()))) if (!covered(f, walls)) faces.add(f);
-        return l.vehicle() ? faces : ramps(faces, lift);
+        return l.vehicle() ? faces : ramps(shaded(faces, walls), lift);
     }
+
+    /** The grid that light is worked out on, in pixels, and how many steps of it a hull shades what is near. */
+    private static final int LIGHT = 4, REACH = 5;
+
+    /**
+     * The same faces with less light on those that stand in a corner, a gap or under something, as the game shades blocks: a
+     * ship is drawn as one thing that moves, so the game doesn't.
+     */
+    private static List<Face> shaded(List<Face> faces, List<float[]> walls) {
+        if (walls.isEmpty()) return faces;
+        int[] lo = new int[3], n = new int[3];
+        for (int k = 0; k < 3; k++) {
+            int at = k;
+            lo[k] = (int) Math.floor(walls.stream().mapToDouble(w -> w[at]).min().orElse(0) / LIGHT);
+            n[k] = (int) Math.ceil(walls.stream().mapToDouble(w -> w[at + 3]).max().orElse(0) / LIGHT) - lo[k];
+        }
+        java.util.BitSet full = new java.util.BitSet(n[0] * n[1] * n[2]);
+        for (float[] w : walls) {
+            int[] a = new int[3], b = new int[3];
+            for (int k = 0; k < 3; k++) {
+                a[k] = Math.max(0, Math.round(w[k] / LIGHT) - lo[k]);
+                b[k] = Math.min(n[k], Math.round(w[k + 3] / LIGHT) - lo[k]);
+            }
+            for (int x = a[0]; x < b[0]; x++) for (int y = a[1]; y < b[1]; y++) if (b[2] > a[2]) full.set((x * n[1] + y) * n[2] + a[2], (x * n[1] + y) * n[2] + b[2]);
+        }
+        List<Face> out = new ArrayList<>(faces.size());
+        for (Face f : faces) out.add(f.box().mat().lit() ? f : f.open(light(f, full, lo, n)));
+        return out;
+    }
+
+    /**
+     * How much light reaches each corner of a face: how far one sees outward and aslant from there before the ship is in the
+     * way. Only where the corner is and which way it faces count, so that faces side by side shade into each other.
+     */
+    private static float[] light(Face f, java.util.BitSet full, int[] lo, int[] n) {
+        int along = f.side() == 'e' || f.side() == 'w' ? 0 : f.side() == 'u' || f.side() == 'd' ? 1 : 2, a = (along + 1) % 3, b = (along + 2) % 3;
+        int out = f.side() == 'e' || f.side() == 'u' || f.side() == 's' ? 1 : -1;
+        float[] open = new float[4];
+        int[] p = new int[3];
+        for (int s = 0; s < 4; s++) {
+            float[] c = f.corners()[s];
+            int seen = 0;
+            for (double i : ASLANT) for (double j : ASLANT) {
+                int step = 0;
+                for (; step < REACH; step++) {
+                    p[along] = (int) Math.floor(c[along] / LIGHT + out * (0.5 + step)) - lo[along];
+                    p[a] = (int) Math.floor(c[a] / LIGHT + i * (0.6 + step)) - lo[a];
+                    p[b] = (int) Math.floor(c[b] / LIGHT + j * (0.6 + step)) - lo[b];
+                    if (p[0] >= 0 && p[1] >= 0 && p[2] >= 0 && p[0] < n[0] && p[1] < n[1] && p[2] < n[2] && full.get((p[0] * n[1] + p[1]) * n[2] + p[2])) break;
+                }
+                seen += step;
+            }
+            open[s] = 0.55f + 0.45f * Math.min(1, 1.15f * seen / (REACH * ASLANT.length * ASLANT.length));
+        }
+        return open;
+    }
+
+    private static final double[] ASLANT = {-1.2, -0.4, 0.4, 1.2};
 
     /** How steep a ramp lies when it can run out far enough, and at most, in degrees. */
     private static final double SLOPE = 40, STEEP = 55;
@@ -409,7 +476,7 @@ public final class ShipMesh {
             double down = Math.max(0, hinge.at()[1] + lift - THICK), long_ = Math.max(most[0], Math.min(most[1], down / Math.sin(Math.toRadians(SLOPE))));
             float share = most[1] > most[0] ? (float) ((long_ - most[0]) / (most[1] - most[0])) : 0, angle = (float) Math.min(STEEP, Math.toDegrees(Math.asin(Math.min(1, down / long_))));
             out.add(new Face(f.box(), f.side(), f.corners(), f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.on() != ShipAnim.On.RAMP ? m
-                    : new Motion(m.does(), m.on(), m == hinge ? Math.signum(m.from()) * angle : m.from() * share, m.to(), m.at(), m.way(), m.tool(), m.span(), m.ease())).toList()));
+                    : new Motion(m.does(), m.on(), m == hinge ? Math.signum(m.from()) * angle : m.from() * share, m.to(), m.at(), m.way(), m.tool(), m.span(), m.ease())).toList(), f.open()));
         }
         return out;
     }
@@ -657,7 +724,7 @@ public final class ShipMesh {
         if (by[0] == 0 && by[1] == 0 && by[2] == 0) return f;
         float[][] c = new float[4][];
         for (int k = 0; k < 4; k++) c[k] = new float[]{f.corners()[k][0] + by[0], f.corners()[k][1] + by[1], f.corners()[k][2] + by[2]};
-        return new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.moved(by)).toList());
+        return new Face(f.box(), f.side(), c, f.w(), f.h(), f.u(), f.v(), f.cell(), f.motions().stream().map(m -> m.moved(by)).toList(), f.open());
     }
 
     /**

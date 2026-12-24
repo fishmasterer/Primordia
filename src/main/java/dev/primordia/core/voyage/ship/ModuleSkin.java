@@ -188,7 +188,7 @@ public final class ModuleSkin {
         int[] out = new int[WIDTH * height];
         for (Sheet s : sheets) {
             Look l = s.look();
-            int base = l.blocks() && worn(l.mat()) ? 0xF2F2F2 : base(l.mat(), l.skin());
+            int base = l.blocks() && worn(l.mat()) ? 0xEEEEEE : base(l.mat(), l.skin());
             int[][] px = l.blocks() ? blocks(base, l.mat(), s.w(), s.h(), l.side()) : face(base, l.mat(), s.w(), s.h(), l.side(), (s.v() * WIDTH + s.u()) * 31L + 7);
             for (int y = 0; y < s.h(); y++) for (int x = 0; x < s.w(); x++) out[(s.v() + y) * WIDTH + s.u() + x] = 0xFF000000 | px[y][x];
         }
@@ -204,7 +204,7 @@ public final class ModuleSkin {
             case TRIM -> s.trim();
             case ENGINE -> s.engine();
             case GLOW, CORE, FLAME -> s.glow();
-            case GLASS -> mix(0x2E5068, s.glow(), 0.12);
+            case GLASS -> mix(0x223C50, s.glow(), 0.08);
             case WOOD, CLOTH -> base(m);
         };
     }
@@ -243,35 +243,63 @@ public final class ModuleSkin {
     /** The side of a block, in pixels. */
     private static final int BLOCK = 16;
 
+    /** A plate of hull or grating: where it starts and how large it is, in blocks, how bright it is, and what is on it. */
+    private record Plate(int x, int y, int w, int h, double tone, char on) {}
+
+    /** How plates lie on a cell's four by four blocks: large and small ones, a few with a vent (v), rivets (r), a hatch (h) or a groove (g). */
+    private static final List<Plate> PLATING = List.of(new Plate(0, 0, 2, 1, 1, ' '), new Plate(2, 0, 1, 1, 0.94, 'r'), new Plate(3, 0, 1, 2, 1.02, ' '),
+            new Plate(0, 1, 1, 1, 0.91, 'v'), new Plate(1, 1, 2, 1, 1.01, 'g'), new Plate(0, 2, 1, 2, 1.02, ' '), new Plate(1, 2, 2, 1, 0.96, ' '),
+            new Plate(3, 2, 1, 1, 1, 'r'), new Plate(1, 3, 1, 1, 1.01, ' '), new Plate(2, 3, 2, 1, 0.92, 'h'));
+
     /**
-     * A wall of blocks, a pixel a texel and a few flat tones each, as the game's own are: metal plates with a lit upper edge,
-     * smooth painted trim, dark grating, and framed panes of dark glass.
+     * A wall of blocks, a pixel a texel and a few flat tones each, as the game's own are: metal plates of several sizes with a
+     * lit upper edge, smooth painted trim, dark ribbed grating, and framed panes of dark glass.
      */
     private static int[][] blocks(int base, Mat m, int w, int h, char side) {
         int[][] px = new int[h][w];
         for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
-            int bx = x % AGAIN / BLOCK, by = y % AGAIN / BLOCK, i = x % BLOCK, j = y % BLOCK;
-            // Which of a few blocks this one is, and a fleck that is the same wherever the pattern comes round.
-            int kind = Math.floorMod(bx * 7 + by * 5 + bx * by * 3, 8);
-            int fleck = new Random((x % AGAIN) * 7919L + (y % AGAIN) * 104729L + m.ordinal() * 31L).nextInt(97) % 16;
+            int ax = x % AGAIN, ay = y % AGAIN, bx = ax / BLOCK, by = ay / BLOCK, i = ax % BLOCK, j = ay % BLOCK;
+            // Flecks two pixels wide, the same wherever the pattern comes round.
+            int fleck = new Random(ax / 2 * 7919L + ay * 104729L + m.ordinal() * 31L).nextInt(97) % 14;
+            double speck = fleck == 0 ? 0.965 : fleck == 1 ? 1.025 : 1;
             boolean top = j == 0, left = i == 0, foot = j == BLOCK - 1, right = i == BLOCK - 1;
             px[y][x] = switch (m) {
-                case HULL -> {
-                    double k = foot || right ? 0.86 : top || left ? 1.06 : fleck == 0 ? 0.95 : fleck == 1 ? 1.03 : j % 5 == 4 ? 0.975 : 1;
-                    if (kind == 3 && i > 3 && i < 12 && j > 4 && j < 12 && j % 2 == 1) k = 0.74; // a vent
-                    if (kind == 6 && (i == 2 || i == 13) && (j == 2 || j == 13)) k = 0.78; // bolts
+                case HULL -> shade(base, plate(ax, ay) * speck);
+                case ENGINE -> {
+                    boolean ribs = (bx + 2 * by) % 4 == 0;
+                    double k = foot || right ? 0.7 : top || left ? 1.18 : ribs && i > 1 && i < 14 && j > 1 && j < 14 ? j % 3 == 0 ? 0.72 : j % 3 == 1 ? 1.1 : 1 : speck;
                     yield shade(base, k);
                 }
-                case ENGINE -> shade(base, foot || right ? 0.72 : top || left ? 1.16 : kind % 2 == 0 && j % 4 == 3 && i > 1 && i < 14 ? 0.8 : fleck == 0 ? 0.92 : fleck == 1 ? 1.07 : 1);
                 case GLASS -> {
-                    boolean frame = top || left || foot || right, glint = i + j == 8 && i > 1 && j > 1 || i + j == 9 && i > 3 && j > 3 || i + j == 21 && i > 8 && j > 8;
-                    yield frame ? mix(base, WHITE, 0.12) : glint ? mix(base, WHITE, 0.6) : shade(base, j < 6 ? 1.1 : j < 11 ? 1 : 0.9);
+                    boolean frame = top || left || foot || right;
+                    boolean glint = (bx + by) % 2 == 0 && j < 8 && (i + j == 10 || i + j == 11) && j > 2;
+                    yield frame ? shade(base, top || left ? 1.45 : 0.55) : glint ? mix(base, WHITE, 0.4) : shade(base, 1.12 - 0.03 * (j / 3 * 3));
                 }
-                case GLOW, CORE, FLAME -> mix(base, WHITE, (i / 2 + j / 2) % 3 == 0 ? 0.62 : (i / 2 * 3 + j / 2) % 4 == 0 ? 0.3 : 0.46);
-                default -> shade(base, foot || right ? 0.9 : top || left ? 1.05 : fleck == 0 ? 0.94 : fleck == 1 ? 1.04 : 1);
+                case GLOW, CORE, FLAME -> mix(base, WHITE, 0.42 + 0.06 * ((i / 2 + j / 2) % 2) + (i / 4 + j / 4) % 2 * 0.08);
+                default -> shade(base, (foot || right ? 0.88 : top || left ? 1.06 : 1) * speck);
             };
         }
         return px;
+    }
+
+    /** How bright a pixel of a cell's plating is, from 0, 0 at its top left. */
+    private static double plate(int x, int y) {
+        for (Plate p : PLATING) {
+            int i = x - p.x * BLOCK, j = y - p.y * BLOCK, w = p.w * BLOCK, h = p.h * BLOCK;
+            if (i < 0 || j < 0 || i >= w || j >= h) continue;
+            if (i == w - 1 || j == h - 1) return 0.78; // the seam, and the light on the edge beside it
+            if (i == 0 || j == 0) return 1.07;
+            boolean corner = (i == 2 || i == w - 4) && (j == 2 || j == h - 4);
+            if (p.on == 'r' && corner) return 0.7;
+            if (p.on == 'v' && i > 2 && i < w - 4 && j > 3 && j < h - 4) return j % 2 == 0 ? 0.55 : 0.85;
+            if (p.on == 'g' && j == h / 2) return 0.82;
+            if (p.on == 'h' && i >= 4 && i < w - 5 && j >= 3 && j < h - 4) {
+                boolean edge = i == 4 || i == w - 6 || j == 3 || j == h - 5;
+                return edge ? 0.76 : i > w - 11 && j == h / 2 ? 0.6 : p.tone + 0.05;
+            }
+            return p.tone;
+        }
+        return 1;
     }
 
     /** One face: grain and a fall of shade on walls, a rim, plate seams and rivets on hull, ribs on engine, a glint on glass. */

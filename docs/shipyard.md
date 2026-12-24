@@ -436,7 +436,7 @@ marks differ in their numbers and in a small tally on the back.
 slope is a flight of stairs, and nothing is thinner than a few pixels. A cell is 64 pixels wide and long and 32 high, sixteen to
 a block. What stands still is built from cubes of 4 pixels; guns, gear, shields and what moves from cubes of 2. A thin plate
 that lies on a hull becomes the colour of the cubes under it. `ModuleSkin` paints the parts as walls of blocks, whose edges meet
-from part to part. A coat of paint is the colour a part gets, whatever its maker's own is; without one it keeps its maker's.
+from part to part, and `ShipMesh.shaded` darkens corners and gaps as the game does between blocks. A coat of paint is the colour a part gets, whatever its maker's own is; without one it keeps its maker's.
 
 `whole_part` in `make.py` says where each is:
 
