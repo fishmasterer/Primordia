@@ -5199,4 +5199,47 @@ public final class TownGameTests {
     private static Map<Integer, dev.primordia.core.galaxy.StarChart.Row> stars(ServerPlayer p) {
         return dev.primordia.neoforge.voyage.Galaxies.forTestsStars(p);
     }
+
+    /**
+     * The Town Hall runs the town (Town Hall design, Dec 2026): from beside the Hall, out of the Totem's reach, its Jobs
+     * page works on the town tribe's Totem, and stops working once the player walks off.
+     */
+    @GameTest(template = "floor", batch = "town_hall_doors", timeoutTicks = 100)
+    public static void theHallsJobsPageWorksTheTotemFromBesideTheHall(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var hallBe = hall(helper, p);
+        Town town = Towns.found(p, hallBe, "Hallmere").orElseThrow();
+        var server = p.server;
+        BlockPos totem = helper.absolutePos(TOTEM);
+        try {
+            Tribe t = TribeSavedData.get(server).get(town.id()).orElseThrow();
+            helper.setBlock(TOTEM, Primordia.TOTEM.get());
+            helper.setBlock(TOTEM.above(), Primordia.TOTEM.get().defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
+                    net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+            ((dev.primordia.neoforge.tribe.TotemBlockEntity) helper.getBlockEntity(TOTEM)).setTribe(t.id());
+            boolean auto = dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto();
+            String flip = auto ? "off" : "on";
+            // By the Hall, more than 8 blocks from the Totem.
+            p.moveTo(helper.absoluteVec(new Vec3(-3, 1, -3)));
+            helper.assertTrue(p.distanceToSqr(totem.getCenter()) > 64 && p.distanceToSqr(hallBe.getBlockPos().getCenter()) <= 64, "Beside the Hall, out of the Totem's reach");
+            helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem), "Not yet opened from the Hall");
+            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.AUTO, flip);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto() == auto, "Too far to set Auto at the Totem");
+
+            Towns.action(p, hallBe.getBlockPos(), dev.primordia.neoforge.network.TownHallActionPayload.DOOR, dev.primordia.neoforge.civ.HallDoors.JOBS);
+            helper.assertTrue(dev.primordia.neoforge.civ.HallDoors.covers(p, totem) && dev.primordia.neoforge.civ.HallDoors.covers(p, totem.below()),
+                    "The Hall's Jobs page reaches the Totem and its Nest");
+            dev.primordia.neoforge.tribe.Tribes.action(p, totem, dev.primordia.neoforge.network.TotemActionPayload.AUTO, flip);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeRoles.work(server, t).auto() != auto, "Auto set from beside the Hall");
+            helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem.east(3)), "Only that Totem and its Nest");
+
+            p.moveTo(helper.absoluteVec(new Vec3(-30, 1, -30)));
+            helper.assertFalse(dev.primordia.neoforge.civ.HallDoors.covers(p, totem), "Walked off: the Hall no longer reaches it");
+        } finally {
+            cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
 }

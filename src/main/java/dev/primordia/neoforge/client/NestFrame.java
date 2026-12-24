@@ -40,7 +40,38 @@ final class NestFrame {
 
     /** The skin for the frame, title plate and tabs: the Totem's at a camp. The cards inside keep the Nest's eggshell. */
     static Theme frameTheme() {
+        // From a Hall tab too: the Nest's cards and wells are made for a dark frame, and the town's is pale paper.
         return camp ? Theme.TRIBE : T;
+    }
+
+    /** Opened from a Town Hall's tab: the town's frame and tab row (Town, Members, Jobs, Nest, Creatures, Stores, Nests). */
+    static boolean town() {
+        return camp && TownTabs.on();
+    }
+
+    /** A Nest tab's page in the town's row. */
+    private static String townKey(int tab) {
+        return switch (tab) {
+            case TAB_CREATURES -> dev.primordia.neoforge.civ.HallDoors.CREATURES;
+            case TAB_STORES -> dev.primordia.neoforge.civ.HallDoors.ITEMS;
+            case TAB_NESTS -> dev.primordia.neoforge.civ.HallDoors.NESTS;
+            default -> dev.primordia.neoforge.civ.HallDoors.NEST;
+        };
+    }
+
+    /** The town's row is longer than the Nest's, so its tabs are padded less (and stop short of Make Home). */
+    private static final int TOWN_PAD = 4;
+
+    /** The town's tabs in one row, with Creatures' pages in its place: the frame has no room for a second row. */
+    private static java.util.List<Tidepool.Rect> townTabs(Font font, Tidepool.Rect f, java.util.List<String[]> row) {
+        java.util.List<Tidepool.Rect> out = new java.util.ArrayList<>();
+        int x = f.x() + 10;
+        for (String[] e : row) {
+            int w = font.width(e[0]) + TOWN_PAD * 2;
+            out.add(new Tidepool.Rect(x, f.y() + 18, w, 15));
+            x += w + 2;
+        }
+        return out;
     }
 
     private static int[] tabs() {
@@ -73,6 +104,16 @@ final class NestFrame {
 
     /** Opens the tab under the mouse, if there is one other than {@code selected}. True if a tab was clicked. */
     static boolean clickTab(Font font, Tidepool.Rect f, double mx, double my, int selected, BlockPos nest) {
+        if (town()) {
+            var row = TownTabs.inline(townKey(selected));
+            var rects = townTabs(font, f, row);
+            for (int i = 0; i < row.size(); i++) {
+                if (row.get(i)[1].equals(townKey(selected)) || !rects.get(i).contains(mx, my)) continue;
+                TownTabs.go(row.get(i)[1]);
+                return true;
+            }
+            return false;
+        }
         for (int t : tabs()) {
             if (t == selected || !tab(font, f, t).contains(mx, my)) continue;
             Tidepool.click();
@@ -97,7 +138,17 @@ final class NestFrame {
         shadow(g, f.x() + 1, f.y() + 1, f.w(), f.h());
         F.panel(g, f);
         F.titlePlate(g, font, Tidepool.fitTitle(font, title(owner), 150), f.cx(), f.y() + 3);
-        for (int t : tabs()) {
+        if (town()) {
+            var row = TownTabs.inline(townKey(selected));
+            var rects = townTabs(font, f, row);
+            for (int i = 0; i < row.size(); i++) {
+                Tidepool.Rect r = rects.get(i);
+                boolean lit = row.get(i)[1].equals(townKey(selected)) || r.contains(mouseX, mouseY);
+                F.tab(g, r.x(), r.y(), r.w(), r.h(), lit);
+                Tidepool.centred(g, font, row.get(i)[0], r.cx(), r.y() + 4, lit ? F.cardText() : F.text(), false);
+            }
+        }
+        for (int t : town() ? new int[0] : tabs()) {
             Tidepool.Rect r = tab(font, f, t);
             boolean on = t == selected, lit = on || r.contains(mouseX, mouseY);
             F.tab(g, r.x(), r.y(), r.w(), r.h(), lit);
