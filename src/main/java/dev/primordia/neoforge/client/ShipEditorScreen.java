@@ -574,9 +574,9 @@ public class ShipEditorScreen extends Screen {
         return out;
     }
 
-    /** A maker's module is listed once you may build it or the ship has one, so the list isn't mostly locks. */
+    /** A maker's module is listed once you may build it or the ship has one, so the list isn't mostly locks. One held back is only listed for a ship that has it. */
     private boolean shown(String id, ModuleVariant v) {
-        return v.maker().isEmpty() || FlightCheck.available(v, found) || from.count(id) > 0;
+        return from.count(id) > 0 || !v.withheld() && (v.maker().isEmpty() || FlightCheck.available(v, found));
     }
 
     /** What keeps something in the list from being yours, or "". */
@@ -2091,7 +2091,7 @@ public class ShipEditorScreen extends Screen {
         if (l.modules().isEmpty()) return new float[]{ShipLayout.MIDDLE + 0.5f, 1.5f, 3.5f};
         ShipMesh.Model m = ShipMesh.model(l);
         float[] o = m.origin();
-        return new float[]{-o[0] / ShipLayout.PIXELS, (float) (-o[1] / ShipLayout.PIXELS + m.frame().high() * 8 / ShipLayout.PIXELS), -o[2] / ShipLayout.PIXELS};
+        return new float[]{-o[0] / ShipLayout.WIDE, (float) (-o[1] / ShipLayout.HIGH + m.frame().high() * 8 / ShipLayout.HIGH), -o[2] / ShipLayout.WIDE};
     }
 
     /** The ship as it would be with what is carried, or offered, in its place. */
@@ -2139,7 +2139,8 @@ public class ShipEditorScreen extends Screen {
         else if (!still) for (int k = 0; k < 3; k++) focus[k] += (to[k] - focus[k]) * 0.2f;
         ShipMesh.Frame f = ShipMesh.model(design).frame();
         boolean none = design.modules().isEmpty();
-        double hl = none ? 2.5 : f.hl(), hw = none ? 2 : f.hw(), high = none ? 2 : f.high();
+        float tall = space().equals(ShipLayout.Space.VEHICLE) ? ShipLayout.VEHICLE_TALL : 1;
+        double hl = none ? 2.5 : f.hl(), hw = none ? 2 : f.hw(), high = (none ? 2 : f.high()) * tall;
         double reach = Math.hypot(hl, hw) + 0.2, rad = Math.toRadians(24);
         float scale = 1.15f * (float) Math.min((pvX1 - pvX0) / (2 * reach), (pvBottom - pvTop - 26) / (high * Math.cos(rad) + 2 * reach * Math.sin(rad)));
         if (fitted <= 0) fitted = scale;
@@ -2167,7 +2168,7 @@ public class ShipEditorScreen extends Screen {
         ShipPreview.gear = motion[0];
         ShipPreview.ramp = motion[1];
         ShipClient.ShipRenderer.glowLevel = motion[2];
-        view = ShipPreview.build(g, layers, plates, Math.round(middle), (pvTop + pvBottom) / 2 + 4, 0, 0, width, height, yaw, pitch, fitted * zoom, focus, speciesPaint(), pilot(partialTick));
+        view = ShipPreview.build(g, layers, plates, Math.round(middle), (pvTop + pvBottom) / 2 + 4, 0, 0, width, height, yaw, pitch, fitted * zoom, focus, tall, speciesPaint(), pilot(partialTick));
         ShipPreview.gear = ShipPreview.ramp = 0;
         ShipClient.ShipRenderer.glowLevel = 1;
     }
@@ -2196,8 +2197,8 @@ public class ShipEditorScreen extends Screen {
         if (me == null || room == null || !onDeck(room) || room.variant().map(v -> v.kind() != ModuleKind.COCKPIT).orElse(true)) return null;
         return pose -> {
             pose.translate(room.x() + 0.5, room.y() + 0.12, room.z() + 0.5);
-            float block = 16f / ShipLayout.PIXELS;
-            pose.scale(block, block, block);
+            float block = 16f / ShipLayout.WIDE;
+            pose.scale(block, 16f / ShipLayout.HIGH, block);
             HelmClient.sitFor(me, pose, partialTick);
         };
     }
@@ -2723,7 +2724,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private void paintThumb(GuiGraphics g, Entry e, int cx, int cy, int size) {
-        int trim = slotColour(design, 1), plates = slotColour(design, 0);
+        int trim = slotColour(design, 1), plates = painting.isEmpty() ? design.hullPaint() : design.colours(painting.iterator().next()).plates();
         if (e.tool() != null) {
             BeltClient.thumb(g, e.tool(), cx, cy, size, trim, plates);
             return;

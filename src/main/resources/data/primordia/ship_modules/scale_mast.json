@@ -1,26 +1,21 @@
 {
   "kind": "structure",
   "name": "Scale mast",
-  "description": "Aerials and a dish on one foot.",
+  "description": "A long case on its side with a mesh of two leaves at its end.",
   "class": "A",
   "mass": 3,
   "gives": {"hull": 2},
   "cost": {"minecraft:iron_ingot": 2},
   "join": ["down"],
-  "skin": {"hull": "5C7468", "trim": "B48A44", "engine": "2A3230", "glow": "9AF0C8"},
+  "skin": {"hull": "E8EAEA", "trim": "8C2C28", "engine": "50565E", "glow": "9ADCFF"},
   "boxes": [
-    [4.0, 0.0, 4.0, 12.0, 1.5, 12.0, "hull"],
-    [5.0, 1.5, 5.0, 11.0, 3.0, 11.0, "trim"],
-    [7.5, 3.0, 7.5, 8.5, 14.0, 8.5, "engine"],
-    [4.5, 10.0, 7.7, 11.5, 10.75, 8.3, "engine"],
-    [5.5, 12.5, 7.7, 10.5, 13.25, 8.3, "engine"],
-    [7.0, 14.0, 7.0, 9.0, 15.5, 9.0, "glow"],
-    [4.75, 2.5, 9.25, 6.25, 3.5, 10.75, "engine"],
-    [5.25, 3.5, 9.75, 5.75, 8.5, 10.25, "engine"],
-    [5.0, 8.5, 9.5, 6.0, 9.25, 10.5, "glow"],
-    [9.5, 2.5, 5.5, 10.5, 4.5, 6.5, "engine"],
-    [8.0, 4.5, 5.25, 12.0, 6.3, 5.75, "hull"],
-    [8.8, 6.3, 5.25, 11.2, 7.1, 5.75, "hull"],
-    [9.75, 5.3, 5.75, 10.25, 5.8, 7.5, "trim"]
+    [6, 0, 2, 10, 2, 6, "engine"],
+    [7, 0, 6, 9, 2, 7, "engine"],
+    [7, 2, 3, 9, 4, 6, "engine"],
+    [7, 2, 12, 10, 4, 13, "hull"],
+    [7, 4, 0, 9, 8, 8, "hull"],
+    [7, 4, 8, 9, 8, 10, "engine"],
+    [8, 4, 10, 9, 6, 12, "engine"],
+    [8, 4, 12, 9, 8, 13, "hull"]
   ]
 }

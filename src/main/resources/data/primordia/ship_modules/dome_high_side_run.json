@@ -1,21 +1,24 @@
 {
   "kind": "structure",
-  "name": "Dome high side run",
-  "description": "A straight flank plate, two cells high.",
+  "name": "Dome long side run",
+  "description": "A straight broad flank piece.",
   "class": "A",
-  "mass": 5,
-  "gives": {"hull": 3},
+  "mass": 3,
+  "gives": {"hull": 2},
   "cost": {"minecraft:iron_ingot": 2},
-  "size": [1, 2, 1],
   "join": ["left", "front", "back"],
   "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
   "boxes": [
-    [0.0, 0.75, 0.0, 15.0, 31.25, 16.0, "hull"],
-    [15.0, 6.4, 0.5, 15.5, 7.6, 15.5, "trim"],
-    [15.0, 23.68, 0.5, 15.5, 24.88, 15.5, "trim"],
-    [15.0, 12.8, 2.0, 15.6, 19.2, 4.5, "engine"],
-    [15.0, 12.8, 6.5, 15.6, 19.2, 9.0, "engine"],
-    [15.0, 12.8, 11.0, 15.6, 19.2, 13.5, "engine"],
-    [15.0, 15.04, 0.0, 15.8, 16.54, 16.0, "trim"]
+    [0, 0, 0, 11, 14, 16, "hull"],
+    [11, 2, 0, 12, 16, 16, "hull"],
+    [12, 4, 0, 13, 12, 16, "hull"],
+    [13, 10, 0, 14, 12, 16, "hull"],
+    [0, 14, 0, 1, 16, 16, "hull"],
+    [1, 14, 0, 11, 16, 1, "hull"],
+    [1, 14, 1, 2, 16, 3, "engine"],
+    [2, 14, 1, 11, 16, 16, "hull"],
+    [1, 14, 3, 2, 16, 13, "hull"],
+    [1, 14, 13, 2, 16, 15, "engine"],
+    [1, 14, 15, 2, 16, 16, "hull"]
   ]
 }

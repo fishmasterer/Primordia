@@ -54,7 +54,8 @@ public final class PieceLookTests {
         // Whatever answers to Use in the rooms has a line, so a new piece can't be forgotten: a piece is either spoken or listed here as quiet.
         java.util.Set<Rooms.Piece> quiet = java.util.EnumSet.of(Rooms.Piece.WALL, Rooms.Piece.WALL_LOW, Rooms.Piece.WALL_HIGH, Rooms.Piece.DECK,
                 Rooms.Piece.DECK_COCKPIT, Rooms.Piece.DECK_CABIN, Rooms.Piece.DECK_HOLD, Rooms.Piece.DECK_ENGINE, Rooms.Piece.LIGHT, Rooms.Piece.WINDOW,
-                Rooms.Piece.LADDER, Rooms.Piece.CORE, Rooms.Piece.FREE);
+                Rooms.Piece.LADDER, Rooms.Piece.CORE, Rooms.Piece.FREE,
+                Rooms.Piece.STEP, Rooms.Piece.SCREENS, Rooms.Piece.OVERHEAD, Rooms.Piece.PILLAR, Rooms.Piece.RAIL, Rooms.Piece.COUNTER, Rooms.Piece.CABINET, Rooms.Piece.TABLE, Rooms.Piece.COUCH);
         for (Rooms.Piece p : Rooms.Piece.values()) check(p + " is either spoken or known to be quiet", PieceHints.has(p) != quiet.contains(p));
     }
 

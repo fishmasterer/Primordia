@@ -332,13 +332,14 @@ public final class ShipClient {
 
         /**
          * What each face is painted: the ship's plates, trim and glow, and the sections painted their own way by cell.
-         * Trim left alone takes the owner's colour, plates white, and glow as the module file has it.
+         * Trim left alone takes the owner's colour, plates their own metal's, and glow as the module file has it. Below nought is
+         * no coat.
          */
         record Coats(int plates, int trim, int glow, java.util.Map<Integer, int[]> cells, boolean flat) {
-            static final Coats NONE = new Coats(0xFFFFFF, 0xFFFFFF, 0xFFFFFF, java.util.Map.of(), false);
+            static final Coats NONE = new Coats(-1, -1, 0xFFFFFF, java.util.Map.of(), false);
 
             static Coats of(ShipLayout l, int paint) {
-                int plates = l.hullPaint() >= 0 ? l.hullPaint() : 0xFFFFFF, trim = l.trimPaint() >= 0 ? l.trimPaint() : paint, glow = l.glowPaint() >= 0 ? l.glowPaint() : 0xFFFFFF;
+                int plates = l.hullPaint(), trim = l.trimPaint() >= 0 ? l.trimPaint() : paint == 0xFFFFFF ? -1 : paint, glow = l.glowPaint() >= 0 ? l.glowPaint() : 0xFFFFFF;
                 if (l.coats().isEmpty()) return new Coats(plates, trim, glow, java.util.Map.of(), false);
                 java.util.Map<Integer, int[]> cells = new java.util.HashMap<>();
                 for (ShipLayout.Coat c : l.coats())
@@ -351,22 +352,22 @@ public final class ShipClient {
                 return new Coats(rgb, rgb, rgb, java.util.Map.of(), true);
             }
 
-            /** The colour a face of this material in this cell is tinted. */
-            int tint(ShipMesh.Mat m, int cell) {
+            /** The colour a face of this box in this cell is tinted: its coat's, or its own metal's where it has none. */
+            int tint(ShipMesh.Box b, int cell) {
                 if (flat) return plates;
-                if (m == ShipMesh.Mat.GLOW && glowLevel < 1) return dim(tint0(m, cell), glowLevel);
-                return tint0(m, cell);
+                if (b.mat() == ShipMesh.Mat.GLOW && glowLevel < 1) return dim(tint0(b, cell), glowLevel);
+                return tint0(b, cell);
             }
 
             private static int dim(int rgb, float k) {
                 return (int) ((rgb >> 16 & 255) * k) << 16 | (int) ((rgb >> 8 & 255) * k) << 8 | (int) ((rgb & 255) * k);
             }
 
-            private int tint0(ShipMesh.Mat m, int cell) {
+            private int tint0(ShipMesh.Box b, int cell) {
                 int[] own = cell < 0 ? null : cells.get(cell);
-                return switch (m) {
-                    case HULL -> own != null ? own[0] : plates;
-                    case TRIM, CLOTH -> own != null ? own[1] : trim;
+                return switch (b.mat()) {
+                    case HULL -> b.tone(own != null ? own[0] : plates);
+                    case TRIM, CLOTH -> b.tone(own != null ? own[1] : trim);
                     case GLOW -> own != null ? own[2] : glow;
                     default -> 0xFFFFFF;
                 };
@@ -384,6 +385,7 @@ public final class ShipClient {
             if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsSheet(), light, overlay, coats, 0, 0, 0xFF);
         }
 
+        /** Paint and plates are the trim's and the hull's colours, below nought for none. */
         static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, ShipMesh.Sheet sheet, int light, int overlay, int paint, int plates) {
             quads(vc, pose, faces, sheet, light, overlay, new Coats(plates, paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
         }
@@ -408,7 +410,7 @@ public final class ShipClient {
                     }
                     continue;
                 }
-                int rgb = coats.tint(m, f.cell());
+                int rgb = coats.tint(f.box(), f.cell());
                 if (m.lit() && !moving.isEmpty()) rgb = dim(rgb, at.bright(moving));
                 int argb = alpha << 24 | rgb;
                 ShipMesh.Moves moves = f.box().moves();
@@ -420,7 +422,7 @@ public final class ShipClient {
                 for (int k = 0; k < 4; k++) {
                     System.arraycopy(f.corners()[k], 0, c, 0, 3);
                     if (!moving.isEmpty()) at.place(moving, c);
-                    vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(argb).setUv(uv[k][0] / aw, uv[k][1] / ah)
+                    vc.addVertex(last, c[0] / 16f, (c[1] + up) / 16f, c[2] / 16f).setColor(f.open() == null ? argb : alpha << 24 | Coats.dim(rgb, f.open()[k])).setUv(uv[k][0] / aw, uv[k][1] / ah)
                             .setOverlay(overlay).setLight(lit).setNormal(last, n[0], n[1], n[2]);
                 }
             }

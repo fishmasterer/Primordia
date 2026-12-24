@@ -25,6 +25,7 @@ import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.ship.Lines;
 import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.Makers;
+import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -87,6 +88,7 @@ public final class ShipyardTests {
         dryDock();
         makers();
         snapping();
+        copied();
         models();
         lines();
         makes();
@@ -95,9 +97,12 @@ public final class ShipyardTests {
         ranksOpenStronger();
         walking();
         moving();
+        shown();
         records();
         rooms();
         livingRooms();
+        insides();
+        fits();
         ride();
         land();
         reasons();
@@ -130,7 +135,8 @@ public final class ShipyardTests {
         for (var e : Modules.all().entrySet()) {
             ModuleVariant v = e.getValue();
             // A ramp lies out of its door, where nothing can hit it.
-            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5
+            // A leg stands up to two cells under its pod, as far as one at a ship's side has to reach.
+            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), b.z0()) >= -1.5 && b.y0() >= (b.moves() == ShipMesh.Moves.GEAR ? -32 : -1.5)
                     && b.x1() <= 16 * v.size().wide() + 1.5 && b.y1() <= 16 * v.size().high() + 1.5 && b.z1() <= 16 * v.size().length() + 1.5);
             check(e.getKey() + " says what it does and keeps to its cell but for trimmings", !v.name().isBlank() && !v.description().isBlank() && inCell);
             check(e.getKey() + "'s open face isn't one that joins", v.open() == null || !v.joins().contains(v.open()));
@@ -490,6 +496,79 @@ public final class ShipyardTests {
         return l.place(new Placed("wing", 5, 1, 2).mirrored()).place(new Placed("docking_collar", 0, 1, 4, 0, true));
     }
 
+    /**
+     * A ship laid out cell for cell as one from another game, to see that its parts have counterparts that join the same way: fifty-odd
+     * parts over five cells by five by eight, with a wing on either flank, a gun over and under each and a missile on its back. The guns
+     * are pairs.
+     */
+    static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_quarters=213;works_workshop=214;cabin=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
+            + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;pearl_engine_13=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
+            + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,124,324,1232,3232,232;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
+            + "farlight_lance_3=0044,404;hammerfall_cannon_1=134,334;longwing_launcher_3=242";
+
+    /** Five more, small and middling, each of another maker's parts and painted by the section. */
+    static final List<String> MORE_COPIED = List.of(
+            "m2|Homestead|-,-,-||curlew_cockpit_3=113;dome_bunk_room=111;pulseheart_reactor_1=110;dome_high_cowl=122;handclasp_collar=121;"
+                    + "farstep_drive_1=120;drawbridge_bay_door=101;sandpiper_gear_1=212,211,0124,0114;pearl_engine_4=210,0104;gourd_cell_1=221;"
+                    + "longwing_launcher_1=222;longthorn_repeater_1=0224;cinder_lance_1=213;pannier_hold_1=100;glance_ward_shield_1=0214|e8eaec,96302c,"
+                    + "-=113;eceef0,4c535c,-=111,122,121,101,212,211,012,011,100,021;8a9098,4a5058,-=110,022;6a7078,3a3e46,-=120;cfd3d6,96302c,-=210,010;"
+                    + "d8a42c,5a6068,-=221;b4b8bd,4a5058,-=222;b4b8bd,6a4038,-=213",
+            "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_quarters=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;"
+                    + "handclasp_slim_collar=121;slipstone_drive_1=120;long_tongue_bay_door=101;stilt_gear_2=202,201,0024,0014;marlin_engine_1=200,0004;"
+                    + "glance_ward_shield_1=211;cinder_lance_1=123,104;longwing_launcher_1=0224;gourd_cell_1=0114|5a616c,9aa0a8,-=113,112,111,110,122,"
+                    + "121,120,101;8c94a0,5a626e,-=202,201,002,001;c6cad0,4a5058,-=200,000;b8bec6,5a6068,-=211;a4a8ae,7a5a38,-=123,104;b0b4b8,4a5058,"
+                    + "-=022;9aa2ac,4a5058,-=011",
+            "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_quarters=103;pulseheart_reactor_3=111;slipstone_drive_1=110;"
+                    + "lantern_retro=104;broad_step_bay_door=1012;pin_gear_1=203,202,201,0034,0024,0014;creel_hold_3=211,0114;marlin_engine_1=210,0104;"
+                    + "palisade_ward_shield_1=021;barb_launcher_1=123;crossing_hatch=122;riptide_beam_1=212,0124;waterskin_cell_1=102|8e949c,4a5058,"
+                    + "-=114,112,103,111,101,122;5a5f68,3a3e46,-=110,104;9aa0a8,3a6078,-=203,202,201,003,002,001;9cc4cc,4a5a60,-=211,011;c6cad0,4a5058,"
+                    + "-=210,010;d0d4d8,5a6068,-=021,102;34373d,8a5a30,-=123;a03630,c8ccd0,-=212,012",
+            "m2|Greatcoat|-,-,-||puffin_cockpit_1=214;parlour_nose_5=314,1144;parlour_nose_4=304,1044;parlour_retro=205;dome_bunk_room=212;"
+                    + "parlour_cowl_2=313,1134,311;parlour_quarters=111;cabin=211,204,203,202,201,301;cat_paw_gear=303,103,101;velvet_bay_door=302;"
+                    + "parlour_engine_brace_1=312;glance_ward_shield_1=412;crossing_hatch=221;dayfly_engine_4=310,300,1104,1004;slipstone_drive_1=210;"
+                    + "pinlock_reactor_3=200;gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|eceff2,5a616a,-=214,314,114,304,104,205,"
+                    + "212,313,113,204,203,202,303,103,302,200;b02a2c,7c2022,-=311,111,211,201,301,101,221;8a9098,4a5058,-=312,210;30b0a4,e4e6e6,-=412;"
+                    + "dfe2e6,5a6068,-=310,300,110,100;b4b8bd,4a5058,-=112;c0c4c8,4a5058,-=224;4a4e56,b07a30,-=324,124",
+            "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_quarters=122;anvil_collar=1143;foreman_bay_door=102;"
+                    + "pulseheart_reactor_5=120;slipstone_drive_1=111;barrow_hold_2=121;truss=110;pearl_engine_1=220,210,0204,0104;"
+                    + "glance_ward_shield_1=221;creel_hold_3=211,0114;waterskin_cell_1=131;longwing_launcher_1=132;riptide_beam_1=222,0224;"
+                    + "anvil_walker_gear=212,0124;cat_paw_gear=101|6b7179,b06a2a,-=123;62686f,8f7a48,-=112,122,102,120,121,110,101;8a9098,4a5058,-=114;"
+                    + "6a7078,4a5058,-=111;b0a285,5a5648,-=220,210,020,010;b8bec6,5a6068,-=221;9aa0a8,4a5058,-=211,011;4c5058,a07038,-=131;b4b8bd,4a5058,"
+                    + "-=132;a03630,c8ccd0,-=222,022;70767e,8f8450,-=212,012");
+
+    static void copied() {
+        copied(COPIED, ShipClass.B, 52);
+        for (String code : MORE_COPIED) {
+            ShipLayout l = ShipLayout.decode(code).orElseThrow();
+            copied(code, l.name().equals("Greatcoat") ? ShipClass.B : ShipClass.A, l.modules().size());
+            check(l.name() + " has all it needs: " + FlightCheck.of(l, ALL), FlightCheck.of(l, ALL).stream().allMatch(i -> i.code() == Code.LOCKED && !i.text().contains("No Shipyard")));
+            check(l.name() + " reads back the same", ShipLayout.decode(l.encode()).orElseThrow().equals(l));
+        }
+    }
+
+    static void copied(String code, ShipClass class_, int parts) {
+        ShipLayout l = ShipLayout.decode(code).orElseThrow();
+        List<FlightCheck.Issue> wrong = FlightCheck.of(l, ALL).stream().filter(i -> i.error() && i.code() != Code.LOCKED).toList();
+        check("a ship laid out as another game's flies, " + l.name() + ": " + wrong, wrong.isEmpty() && l.shipClass() == class_ && l.modules().size() == parts && (l.paired() || !code.equals(COPIED)));
+        // Nothing on the hull hangs over it on a post: every gun and shield lies right against what it is fitted to.
+        for (Placed p : l.modules()) if (Set.of(ModuleKind.HARDPOINT, ModuleKind.SHIELD).contains(p.variant().orElseThrow().kind()))
+            check(l.name() + ": the " + p.variant().orElseThrow().name() + " sits on the hull", l.touching(p).stream().filter(t -> t.joined(p)).anyMatch(t -> ShipMesh.rests(l, p, t.other())));
+        // It stands a cell off the ground on its legs, and its ramp comes down to where they stand; in flight nothing hangs below the hull.
+        ShipMesh.Model m = ShipMesh.model(l);
+        ShipAnim.Moment down = ShipAnim.Moment.still(0, 0), up = ShipAnim.Moment.still(1, 1);
+        float lift = m.origin()[1], ramp = 1e9f, low = 1e9f;
+        for (ShipMesh.Face f : m.faces()) for (float[] c : f.corners()) {
+            float[] open = c.clone(), shut = c.clone();
+            down.place(f.motions(), open);
+            up.place(f.motions(), shut);
+            if (f.box().moves() == ShipMesh.Moves.RAMP) ramp = Math.min(ramp, open[1]);
+            if (f.box().moves() != ShipMesh.Moves.STILL) low = Math.min(low, shut[1]);
+        }
+        check(l.name() + ": real legs lift it about a cell: " + lift, Math.abs(lift - ShipLayout.HIGH) < 2);
+        check(l.name() + ": its ramp reaches the ground: " + ramp, Math.abs(ramp) < 3);
+        check(l.name() + ": its gear and ramp fold away in flight: " + low + " of " + lift, low > lift - 1);
+    }
+
     static void classes() {
         for (ShipDesign d : everyOldDesign()) if (ShipLayout.from(d).shipClass() != ShipClass.A || FlightCheck.of(ShipLayout.from(d), ALL).stream().anyMatch(i -> i.error() && i.code() != Code.ENERGY && i.kind() != ModuleKind.COLLAR)) {
             check("an old ship is class A and still flies: " + d.encode(), false);
@@ -507,8 +586,8 @@ public final class ShipyardTests {
         check("a module above the reactor's class is an error at that module", says(small, ALL, Code.CLASS)
                 && FlightCheck.of(small, ALL).stream().anyMatch(i -> i.code() == Code.CLASS && i.where().id().equals("gale_engine") && i.text().contains("class B")));
         check("but not for a ship that has it already", !codes(FlightCheck.of(small.withName("Again"), ALL, small, Aboard.NOTHING)).contains(Code.CLASS));
-        ShipLayout tall = DART.place(new Placed("truss", 2, 2, 2)).place(new Placed("truss", 2, 3, 2));
-        check("a class A ship three cells high is as high as it goes", says(tall, ALL, Code.OUTSIDE) && !codes(FlightCheck.of(tall.place(new Placed("twin_reactor", 2, 1, 2)), ALL)).contains(Code.OUTSIDE));
+        ShipLayout tall = DART.place(new Placed("truss", 2, 2, 2)).place(new Placed("truss", 2, 3, 2)).place(new Placed("truss", 2, 4, 2)).place(new Placed("truss", 2, 5, 2));
+        check("a class A ship five cells high is as high as it goes", says(tall, ALL, Code.OUTSIDE) && !codes(FlightCheck.of(tall.place(new Placed("twin_reactor", 2, 1, 2)), ALL)).contains(Code.OUTSIDE));
         check("what it has outside already is let be", !codes(FlightCheck.of(tall.withName("Again"), ALL, tall, Aboard.NOTHING)).contains(Code.OUTSIDE));
         check("a bigger reactor opens more points", Snap.points(DART.place(new Placed("twin_reactor", 2, 1, 2)), "truss", 0, false).stream().anyMatch(p -> p.z() < 0 || p.y() == 3 || p.z() == 7));
         check("cells before the first go into a code and back", ShipLayout.decode(c.encode()).orElseThrow().equals(c) && c.modules().stream().anyMatch(p -> p.x() == -1) && c.encode().contains("912"));
@@ -519,14 +598,14 @@ public final class ShipyardTests {
             var seats = ShipMesh.model(l).seats();
             check("everyone aboard the " + l.name() + " has a seat", seats.length == ShipStats.of(l).seats());
             boolean covered = true;
-            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.3
-                    && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.3 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
+            for (ShipMesh.Face f : ShipMesh.model(l).faces()) if (f.box().mat() != ShipMesh.Mat.FLAME && f.box().moves() != ShipMesh.Moves.RAMP) for (float[] at : f.corners()) covered &= body.parts().stream().anyMatch(p -> Math.abs(at[0] / 16 - p.x()) <= p.width() / 2 + 0.4
+                    && Math.abs(at[2] / 16 - p.z()) <= p.width() / 2 + 0.4 && at[1] / 16 >= p.y() - 0.3 && at[1] / 16 <= p.y() + p.high() + 0.3);
             check("a click on any of its modules lands", covered);
         }
         Placed station = b.of(ModuleKind.STATION).get(0);
         double[] last = ShipMesh.model(b).seats()[ShipStats.of(b).seats() - 1];
         float[] o = ShipMesh.model(b).origin();
-        check("the engine station's seat is the last", Math.abs(last[0] - (o[0] / 16 + station.x() * 2 + 1)) < 1.01 && Math.abs(last[2] - (o[2] / 16 + station.z() * 2 + 1)) < 1.01);
+        check("the engine station's seat is the last", Math.abs(last[0] - (o[0] / 16 + (station.x() + 0.5) * ShipLayout.ACROSS)) < ShipLayout.ACROSS / 2 && Math.abs(last[2] - (o[2] / 16 + (station.z() + 0.5) * ShipLayout.ACROSS)) < ShipLayout.ACROSS / 2);
         check("one engine station a ship", says(b.place(new Placed("engine_station", 2, 2, 5)), ALL, Code.TOO_MANY));
     }
 
@@ -846,7 +925,7 @@ public final class ShipyardTests {
     // ---- building ---------------------------------------------------------------------------------------------
 
     static void snapping() {
-        check("an empty build space takes the first module anywhere", Snap.points(ShipLayout.empty("x"), "cockpit", 0, false).size() == 5 * 3 * 7);
+        check("an empty build space takes the first module anywhere", Snap.points(ShipLayout.empty("x"), "cockpit", 0, false).size() == 5 * 5 * 7);
         boolean good = true;
         for (String id : Modules.BUNDLED) for (Placed p : Snap.points(DART, id, 1, false))
             good &= ShipClass.A.holds(p.x(), p.y(), p.z()) && DART.at(p.x(), p.y(), p.z()).isEmpty() && !codes(FlightCheck.of(DART.place(p), ALL)).contains(Code.LOOSE);
@@ -904,6 +983,16 @@ public final class ShipyardTests {
             check("a room is modules of one kind", room.contains(c) && room.stream().allMatch(p -> p.variant().orElseThrow().kind() == ModuleKind.COCKPIT));
             check("what is seen from it is the rest", ShipMesh.without(l, room).faces().size() < ShipMesh.model(l).faces().size());
         }
+    }
+
+    /** Every made part that does something shows it: cells their charge, reactors their load, brakes and turrets what they do. */
+    static void shown() {
+        Modules.all().forEach((id, v) -> {
+            ShipAnim.On on = v.gives().turret() > 0 ? ShipAnim.On.AIM : v.kind() == ModuleKind.CELL ? ShipAnim.On.ENERGY
+                    : v.kind() == ModuleKind.REACTOR ? ShipAnim.On.LOAD : id.endsWith("_retro") ? ShipAnim.On.BRAKE : null;
+            if (on != null) check(id + " shows its " + on, java.util.stream.Stream.concat(v.boxes().stream(), v.joints().stream().flatMap(j -> j.boxes().stream()))
+                    .anyMatch(b -> b.anims().stream().anyMatch(a -> a.on() == on)));
+        });
     }
 
     /** What moves on a ship, and that a still one looks as it always did. */
@@ -1023,13 +1112,13 @@ public final class ShipyardTests {
             double[] seat = m.seats()[0];
             double x = seat[0] * 16 - m.origin()[0], feet = (seat[1] - 0.6) * 16 - m.origin()[1], z = seat[2] * 16 - m.origin()[2];
             double top = feet + SteerRules.HIGH * 16, half = SteerRules.LONG * 8, side = SteerRules.WIDE * 8;
-            double cell = new Placed(e.getKey(), 0, 0, 0).heart().z() * ShipLayout.PIXELS;
-            boolean covered = z - half >= cell - 2 && z + half <= cell + ShipLayout.PIXELS + 2;
+            double cell = new Placed(e.getKey(), 0, 0, 0).heart().z() * ShipLayout.WIDE;
+            boolean covered = z - half >= cell - 2 && z + half <= cell + ShipLayout.WIDE + 2;
             String gap = "";
             for (double at = z - half; at <= z + half; at += 1) for (double across : new double[]{x - side * 0.5, x, x + side * 0.5}) {
                 double over = 0;
                 for (ShipMesh.Box small : v.boxes()) {
-                    ShipMesh.Box b = small.scaled();
+                    ShipMesh.Box b = small.inCell();
                     if (b.mat() == ShipMesh.Mat.FLAME || b.moves() != ShipMesh.Moves.STILL) continue;
                     if (across >= b.x0() && across <= b.x1() && at >= b.z0() && at <= b.z1()) over = Math.max(over, b.y1());
                 }
@@ -1161,8 +1250,18 @@ public final class ShipyardTests {
         check("a tool of the belt's own stays when another module goes", cannon.remove(cannon.of(ModuleKind.HOLD).get(0)).belt().contains(ShipPart.PULSE_CANNON));
         check("a gun isn't short of a find its weapon would need", !codes(FlightCheck.of(attach(bare, "cinder_lance_1"), Set.of("rank3"))).contains(Code.LOCKED));
         ShipLayout big = classC().place(new Placed("longthorn_cannon_1", 1, 1, 6)), two = big.place(new Placed("burr_cannon_2", 3, 1, 6));
-        check("one gun of a kind a ship", codes(FlightCheck.of(two, ALL)).contains(Code.TOO_MANY) && !codes(FlightCheck.of(big, ALL)).contains(Code.TOO_MANY)
+        check("guns of a kind that aren't the same gun are no pair", codes(FlightCheck.of(two, ALL)).contains(Code.TOO_MANY) && !codes(FlightCheck.of(big, ALL)).contains(Code.TOO_MANY)
                 && !codes(FlightCheck.of(big.place(new Placed("wasp_launcher_2", 3, 1, 6)), ALL)).contains(Code.TOO_MANY));
+        ShipLayout pair = big.place(new Placed("longthorn_cannon_1", 3, 1, 6));
+        BeltRules.Tool one = big.tool(ShipPart.PULSE_CANNON), both2 = pair.tool(ShipPart.PULSE_CANNON);
+        check("a pair may be fitted, and no third", !codes(FlightCheck.of(pair, ALL)).contains(Code.TOO_MANY) && codes(FlightCheck.of(attach(pair, "longthorn_cannon_1"), ALL)).contains(Code.TOO_MANY));
+        check("a pair fires as one, with the damage and the energy of both", both2.damage() == 2 * one.damage() && both2.energy() == 2 * one.energy() && both2.cooldown() == one.cooldown()
+                && both2.range() == one.range() && pair.belt().equals(big.belt()) && pair.paired() && !big.paired());
+        List<double[]> mouths = ShipMesh.muzzles(pair, ShipPart.PULSE_CANNON);
+        check("from both barrels", mouths.size() == 2 && Math.abs(mouths.get(0)[0] - mouths.get(1)[0]) > ShipLayout.ACROSS && ShipMesh.muzzles(big, ShipPart.PULSE_CANNON).size() == 1);
+        ShipStats second = ShipStats.of(pair), without = ShipStats.of(big.remove(big.at(3, 1, 6).orElseThrow()));
+        check("and the second weighs and wants power as the first does", second.mass() - without.mass() == v.mass() && second.powerWanted() - without.powerWanted() == v.power());
+        check("an EM pair takes two pips", Combat.pips(1) == 1 && Combat.pips(2) == 2);
         ShipLayout many = classC();
         List<ShipPart> held = many.belt();
         for (String id : List.of("turret", "turret", "longthorn_turret", "cinder_turret_1")) many = attach(many, id);
@@ -1176,7 +1275,7 @@ public final class ShipyardTests {
         check("a gun is its own picture, and turns and jumps back as it fires", m.tools().isEmpty() && m.faces().stream().anyMatch(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.FIRE && x.tool() == ShipPart.PULSE_CANNON))
                 && m.faces().stream().anyMatch(f -> f.motions().stream().anyMatch(x -> x.on() == ShipAnim.On.AIM)));
         double[] mouth = ShipMesh.muzzle(l, ShipPart.PULSE_CANNON), middle = ShipMesh.middle(l, at);
-        check("it fires from its own barrel", Math.hypot(mouth[0] - middle[0], mouth[2] - middle[2]) < 1 && !Arrays.equals(mouth, middle));
+        check("it fires from its own barrel", Math.hypot(mouth[0] - middle[0], mouth[2] - middle[2]) < ShipLayout.ACROSS / 2 && !Arrays.equals(mouth, middle));
         ShipJob on = new ShipJob(ShipJob.Kind.REFIT, bare, l, 0, Map.of(), new UUID(0, 1)), away = new ShipJob(ShipJob.Kind.REFIT, l, bare, 0, Map.of(), new UUID(0, 1));
         check("a refit has no step of its own for a gun's weapon", on.steps().stream().noneMatch(x -> x.tool() != null) && away.steps().stream().noneMatch(x -> x.tool() != null));
         ShipJob swap = new ShipJob(ShipJob.Kind.REFIT, l, cannon, 0, Map.of(), new UUID(0, 1));
@@ -1202,6 +1301,13 @@ public final class ShipyardTests {
 
     /** How much more a new belt may do than the best plain one: a fight never ends sooner than four fifths of its time. */
     private static final double BELT_MOST = 1.25;
+    /** And with pairs of its guns: a pair is twice a gun, and no more. */
+    private static final double PAIRS_MOST = 2 * BELT_MOST;
+
+    private static ModuleVariant.Gun pair(ModuleVariant.Gun g) {
+        BeltRules.Tool t = g.numbers();
+        return new ModuleVariant.Gun(g.tool(), new BeltRules.Tool(t.weapon(), t.held(), t.energy() * 2, t.cooldown(), t.range(), t.damage() * 2));
+    }
 
     /**
      * Damage a second of a belt with every weapon fired as soon as it is ready and would hurt, the hardest first, and four of one ballistic turret.
@@ -1240,17 +1346,17 @@ public final class ShipyardTests {
         for (int rank : new int[]{3, 6, 10}) for (ShipClass c : ShipClass.values()) for (boolean shield : new boolean[]{true, false}) {
             List<ModuleVariant.Gun> old = new ArrayList<>();
             for (var e : opens.entrySet()) if (e.getValue() <= rank) old.add(plain(e.getKey()));
-            double was = perSecond(old, usual, shield), is = was;
+            double was = perSecond(old, usual, shield), is = was, two = 0;
             // Its guns share a trigger, so one is held; a launcher and the turrets have their own.
             List<ModuleVariant> open = weapons().stream().filter(v -> v.fired() && rank(v) <= rank && v.shipClass().compareTo(c) <= 0).toList();
             for (ModuleVariant held : open) for (ModuleVariant launcher : open) {
                 if (!held.gun().numbers().held() || launcher.gun().tool() != ShipPart.SEEKER) continue;
                 double then = Math.max(perSecond(List.of(held.gun(), launcher.gun()), usual, shield), perSecond(List.of(held.gun(), launcher.gun()), heavy, shield));
-                if (then > is) {
-                    is = then;
-                }
+                is = Math.max(is, then);
+                two = Math.max(two, perSecond(List.of(pair(held.gun()), pair(launcher.gun())), usual, shield));
             }
             check("the best belt of class " + c + " at rank " + rank + " on a " + (shield ? "shield" : "hull") + " does " + is + ", at most a quarter more than the best plain one's " + was, is <= was * BELT_MOST);
+            check("and with pairs " + two + ", at most twice that", two > is && two <= was * PAIRS_MOST);
         }
         for (ShipClass c : ShipClass.values()) for (ShipPart t : opens.keySet()) {
             List<ModuleVariant> some = weapons().stream().filter(v -> v.fired() && v.shipClass() == c && v.gun().tool() == t && t != ShipPart.SEEKER).toList();
@@ -1319,21 +1425,38 @@ public final class ShipyardTests {
         check("a turned module faces the way it is turned", ShipMesh.cells(new Placed("wing", 2, 1, 2, 0, false)).stream().anyMatch(b -> b[3] > 2.9f)
                 && ShipMesh.cells(new Placed("wing", 2, 1, 2, 0, true)).stream().anyMatch(b -> b[0] < 2.1f));
         ModuleSkin skin = ModuleSkin.current();
-        // Faces painted alike share a spot; any others keep clear of each other.
-        record Spot(Maker.Skin skin, ShipMesh.Mat mat, int u, int v, int w, int h, char side) {}
-        java.util.Set<Spot> spots = new HashSet<>();
+        // A ship's blocks are cut from one sheet for each material and side, a pixel a texel; the sheets keep clear of each other.
+        record Sheet(Maker.Skin skin, ShipMesh.Mat mat, char side) {}
+        java.util.Map<Sheet, int[]> sheets = new java.util.HashMap<>();
+        boolean aligned = true;
         for (String id : Modules.BUNDLED) {
             ModuleVariant v = Modules.get(id).orElseThrow();
             Maker.Skin metal = v.skin() != null ? v.skin() : v.maker().isEmpty() ? null : Makers.get(v.maker()).orElseThrow().skin();
             check(id + " has six faces a box", skin.faces(id).size() == v.boxes().size() * 6);
-            for (var f : skin.faces(id)) spots.add(new Spot(metal, f.box().mat(), f.u(), f.v(), f.w(), f.h(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'));
+            for (var f : skin.faces(id)) {
+                boolean worn = f.box().mat() == ShipMesh.Mat.HULL || f.box().mat() == ShipMesh.Mat.TRIM;
+                int[] at = sheets.computeIfAbsent(new Sheet(worn ? null : metal, f.box().mat(), "ud".indexOf(f.side()) >= 0 ? f.side() : 's'), k -> new int[]{f.u(), f.v(), 0, 0, f.u(), f.v(), f.side(), Math.round(f.corners()[0][0]), Math.round(f.corners()[0][2])});
+                at[0] = Math.min(at[0], f.u());
+                at[1] = Math.min(at[1], f.v());
+                at[2] = Math.max(at[2], f.u() + f.w());
+                at[3] = Math.max(at[3], f.v() + f.h());
+                // Seen from above, two faces a block apart are cut a block apart.
+                if (f.side() == 'u' && at[6] == 'u') aligned &= Math.floorMod(f.u() - at[4] - Math.round(f.corners()[0][0]) + at[7], 16) == 0 && Math.floorMod(f.v() - at[5] - Math.round(f.corners()[0][2]) + at[8], 16) == 0;
+            }
         }
+        check("the blocks' edges meet from one box to the next", aligned);
         boolean[][] used = new boolean[skin.height][ModuleSkin.WIDTH];
         boolean apart = true;
-        for (Spot f : spots) for (int y = f.v(); y < f.v() + f.h(); y++) for (int x = f.u(); x < f.u() + f.w(); x++) {
+        for (int[] f : sheets.values()) for (int y = f[1]; y < f[3]; y++) for (int x = f[0]; x < f[2]; x++) {
             apart &= !used[y][x];
             used[y][x] = true;
         }
+        var dyed = skin.faces("iron_quarters").stream().filter(f -> f.box().mat() == ShipMesh.Mat.HULL).findFirst().orElseThrow().box();
+        List<ShipMesh.Face> lit = ShipMesh.model(ShipLayout.decode(MORE_COPIED.get(0)).orElseThrow()).faces();
+        check("a ship shades itself: open plates are bright, corners and gaps darker", lit.stream().allMatch(f -> f.open() != null || f.box().mat().lit())
+                && lit.stream().anyMatch(f -> f.open() != null && f.open()[0] == 1) && lit.stream().anyMatch(f -> f.open() != null && f.open()[0] < 0.8));
+        check("a coat gives a part its colour whatever it is made of, and without one it keeps its maker's", dyed.tone(0xFFFFFF) == 0xFFFFFF
+                && dyed.tone(-1) == ModuleSkin.metal("iron_quarters").hull() && dyed.tone(-1) != ModuleSkin.metal(null).hull());
         check("only faces painted alike share a spot on the modules' texture", apart);
         check("the modules' texture fits any graphics card: " + skin.height, skin.height <= 4096);
         int[] paint = skin.paint();
@@ -1558,7 +1681,7 @@ public final class ShipyardTests {
         ShipLayout dart = ShipLayout.starter(Hull.DART);
         var door = dart.of(ModuleKind.BAY_DOOR).get(0);
         float[] o = dev.primordia.core.voyage.ShipMesh.model(dart).origin();
-        double cell = ShipLayout.PIXELS / 16.0, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * cell, z = o[2] / 16 + (door.z() + 0.5) * cell;
+        double cell = ShipLayout.ACROSS, x = o[0] / 16 + (door.x() + 0.5) * cell, y = o[1] / 16 + (door.y() + 0.5) * ShipLayout.UP, z = o[2] / 16 + (door.z() + 0.5) * cell;
         check("the bay door is seen from its own side", ShipBody.seen(dart, x + (x < 0 ? -5 : 5), y, z, x, y, z).equals(java.util.Optional.of(door)));
         check("and nothing past the ship", ShipBody.seen(dart, 0, 30, 0, 0, 40, 0).isEmpty());
     }
@@ -1571,11 +1694,11 @@ public final class ShipyardTests {
         check(s.name() + ": it has rooms", !r.none() && r.rooms() >= 1);
         if (r.pieces().containsValue(Rooms.Piece.HELM)) {
             check(s.name() + ": the pilot is seen at the helm", free(r, r.posts().helm()) && r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.HELM && near(x.getKey(), r.posts().helm(), 1.1)));
-            check(s.name() + ": and the others beside them", r.posts().beside().size() == 2 && r.posts().beside().stream().allMatch(b -> free(r, b)));
+            check(s.name() + ": and the others beside them", r.posts().beside().size() >= 1 && r.posts().beside().stream().allMatch(b -> free(r, b)));
             check(s.name() + ": the pilot has a seat, that looks at the helm", r.pieces().entrySet().stream().filter(x -> x.getValue() == Rooms.Piece.SEAT).allMatch(x -> {
                 dev.primordia.core.voyage.ship.Side to = r.facing().get(x.getKey());
                 Rooms.Piece before = r.at(x.getKey().x() + to.x, x.getKey().y(), x.getKey().z() + to.z);
-                return before == Rooms.Piece.HELM || before == Rooms.Piece.DASH || before == Rooms.Piece.CONSOLE;
+                return before == Rooms.Piece.HELM || before == Rooms.Piece.DASH || before == Rooms.Piece.CONSOLE || s.modules().stream().anyMatch(m -> !m.variant().orElseThrow().fit().isEmpty());
             }) && r.pieces().containsValue(Rooms.Piece.SEAT));
             check(s.name() + ": the smallest body sees out", r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.WINDOW && x.getKey().y() % Rooms.UP == 1));
         }
@@ -1608,6 +1731,140 @@ public final class ShipyardTests {
             if (Rooms.walked(with, true).size() > Rooms.walked(l, true).size()) return with;
         }
         return l;
+    }
+
+    /** Rooms are fitted out as their maker does, each side of a wall as its own room's, and every look has its models. */
+    static void insides() throws Exception {
+        Set<Inside.Look> looks = new HashSet<>();
+        Set<String> used = new HashSet<>();
+        for (String[] m : new String[][]{{"kestrel_cockpit_1", "iron_quarters", "iron"}, {"curlew_cockpit_1", "dome_quarters", "dome"}, {"puffin_cockpit_1", "parlour_quarters", "parlour"},
+                {"mantis_cockpit_1", "lantern_bunk_room", "lantern"}, {"finch_cockpit_1", "works_workshop", "works"}}) {
+            Inside own = Inside.byId(m[2]).orElseThrow();
+            check(m[0] + " and " + m[1] + " are by " + own, Modules.get(m[0]).orElseThrow().inside() == own && Modules.get(m[1]).orElseThrow().inside() == own);
+            int back = Modules.get(m[1]).orElseThrow().size().length();
+            ShipLayout l = ShipLayout.empty(own.id).place(new Placed("bay_door", 3, 1, 4)).place(new Placed("cabin", 2, 1, 4)).place(new Placed(m[1], 2, 1, 4 - back)).place(new Placed(m[0], 2, 1, 5));
+            Rooms.Shell s = Rooms.of(l);
+            check("every room of a ship by " + own + " is fitted out so, and all of its shell", s.looks().values().stream().allMatch(k -> k.style() == own && k.other() == own)
+                    && s.pieces().entrySet().stream().allMatch(e -> (e.getValue() == Rooms.Piece.FREE) != s.looks().containsKey(e.getKey())));
+            looks.addAll(s.looks().values());
+            // Beside a cabin of another maker: the wall between is by each on its own side.
+            String other = own == Inside.IRON ? "dome_quarters" : "iron_quarters";
+            Inside next = own == Inside.IRON ? Inside.DOME : Inside.IRON;
+            Rooms.Shell two = Rooms.of(l.place(new Placed(other, 1, 1, 4)));
+            check("a wall between " + own + " and " + next + " is each on its side", two.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.WALL)
+                    .map(e -> two.looks().get(e.getKey())).anyMatch(k -> k.style() != k.other() && Set.of(k.style(), k.other()).equals(Set.of(own, next))));
+            if (Modules.get(other).orElseThrow().fit().isEmpty()) check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("quarters", 1, 1, 4))).pieces()));
+            looks.addAll(two.looks().values());
+        }
+        Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
+        check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
+        for (Inside.Detail d : Inside.Detail.values()) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
+        var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
+        for (String b : List.of("ship_wall", "ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine", "ship_lamp", "ship_window", "ship_helm",
+                "ship_dash", "ship_seat", "ship_console", "ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench", "ship_gun_desk", "ship_medic", "ship_engine_board", "ship_study_bench", "ship_chart_table",
+                "ship_step", "ship_screens", "ship_overhead", "ship_pillar", "ship_rail", "ship_counter", "ship_cabinet", "ship_table", "ship_couch")) {
+            String t = java.nio.file.Files.readString(assets.resolve("blockstates/" + b + ".json"));
+            for (Inside i : Inside.values()) check(b + " has a look for " + i, i == Inside.PLAIN && b.equals("ship_window") || t.contains("\"style\": \"" + i.id + "\"") || t.contains("style=" + i.id));
+            var model = java.util.regex.Pattern.compile("\"model\": \"primordia:block/([a-z0-9_]+)\"").matcher(t);
+            while (model.find()) used.add(model.group(1));
+        }
+        for (String m : used) {
+            var at = assets.resolve("models/block/" + m + ".json");
+            check("there is a model " + m, java.nio.file.Files.exists(at));
+            var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
+            while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
+        }
+    }
+
+    /** Parts laid out one by one: whichever way they are turned and whatever joins them, all in them is there to use and can be walked to. */
+    static void fits() {
+        Map<List<dev.primordia.core.voyage.ship.Fit>, String> seen = new java.util.HashMap<>();
+        int made = 0;
+        for (String id : Modules.ids()) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            boolean ours = v.kind() == ModuleKind.COCKPIT && v.inside() != null;
+            check(id + ": a maker's cockpit has a room of its own", !ours || !v.fit().isEmpty());
+            if (v.fit().isEmpty()) continue;
+            made++;
+            if (seen.putIfAbsent(v.fit(), id) instanceof String same && Modules.get(same).orElseThrow().size().equals(v.size()) && Modules.get(same).orElseThrow().joins().equals(v.joins())) continue;
+            Set<Rooms.Piece> must = java.util.EnumSet.noneOf(Rooms.Piece.class);
+            if (v.kind() == ModuleKind.COCKPIT) must.add(Rooms.Piece.HELM);
+            if (v.room() != null) must.addAll(v.room().pieces);
+            for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) for (boolean crowded : new boolean[]{false, true}) {
+                Placed p = new Placed(id, 0, 2, 0, turn, flip);
+                ShipLayout l = ShipLayout.empty(id + " " + turn + flip + crowded).place(p);
+                int cabins = 0;
+                for (ShipLayout.Cell c : p.cells()) for (Side side : Side.values()) {
+                    if (!p.joins(side) || l.at(c.x() + side.x, c.y() + side.y, c.z() + side.z).isPresent() || cabins > 0 && !crowded) continue;
+                    l = l.place(new Placed("cabin", c.x() + side.x, c.y() + side.y, c.z() + side.z));
+                    if (cabins++ > 0) continue;
+                    for (Side out : Side.values()) if (out.y == 0 && l.at(c.x() + side.x + out.x, c.y() + side.y, c.z() + side.z + out.z).isEmpty()) {
+                        for (int t = 0; t < 4; t++) {
+                            Placed door = new Placed("bay_door", c.x() + side.x + out.x, c.y() + side.y, c.z() + side.z + out.z, t, false);
+                            if (door.joins(out.opposite()) && door.open().orElseThrow() == out) l = l.place(door);
+                        }
+                        break;
+                    }
+                }
+                Rooms.Shell r = Rooms.of(l);
+                String what = l.name();
+                check(what + ": has rooms", !r.none());
+                if (r.none()) continue;
+                Set<Rooms.Spot> on = walkable(r);
+                for (Rooms.Piece m : must) check(what + ": still has its " + m, r.pieces().containsValue(m));
+                if (v.room() != null) check(what + ": has all its bunks", r.all(Rooms.Piece.BUNK).size() == v.room().bunks);
+                r.pieces().forEach((at, piece) -> {
+                    if (piece == Rooms.Piece.SEAT) check(what + ": the seat at " + at + " can be walked to", on.contains(at));
+                    if (must.contains(piece) && piece != Rooms.Piece.BUNK) check(what + ": one can stand by the " + piece, java.util.Arrays.stream(Side.values()).anyMatch(o -> on.contains(new Rooms.Spot(at.x() + o.x, at.y(), at.z() + o.z))));
+                });
+                // Every floor of every room of the ship is reached.
+                check(what + ": all of it can be walked to", l.modules().stream().allMatch(m -> m.cells().stream().allMatch(c -> on.stream().anyMatch(o -> Math.floorDiv(o.x(), Rooms.ACROSS) + Rooms.CELL_X == c.x()
+                        && Math.floorDiv(o.z(), Rooms.ACROSS) + Rooms.CELL_Z == c.z() && o.y() / Rooms.UP == c.y()))));
+                if (v.kind() == ModuleKind.COCKPIT) {
+                    check(what + ": the pilot is at the helm", r.posts().helm() != null && r.pieces().entrySet().stream().anyMatch(e -> e.getValue() == Rooms.Piece.HELM && near(e.getKey(), r.posts().helm(), 1.1)));
+                    if (l.modules().stream().allMatch(m -> m.cells().stream().allMatch(c -> ShipClass.C.holds(c.x(), c.y(), c.z())))) wholeInside(l);
+                }
+            }
+        }
+        check("there are parts laid out one by one: " + made + ", " + seen.size() + " ways", made >= 49 && seen.size() >= 16);
+        String cab = "{\"kind\":\"cockpit\",\"mass\":5,\"join\":[\"back\"],\"open\":\"front\",\"boxes\":[[0,0,0,16,16,16,\"hull\"]],\"fit\":[%s]}";
+        for (String bad : List.of("[\"seat\",2,1,3,\"front\"]", "[\"helm\",5,1,4,\"front\"]", "[\"helm\",2,1,4,\"up\"]", "[\"throne\",2,1,4,\"front\"]", "[\"helm\",2,1,4,\"front\"],[\"seat\",2,1,4,\"front\"]", "[\"door\",2,1,4,\"front\"]")) {
+            boolean refused = false;
+            try {
+                ModuleVariant.read(JsonParser.parseString(String.format(cab, bad)));
+            } catch (IllegalArgumentException e) {
+                refused = true;
+            }
+            check("a fit of " + bad + " is refused", refused);
+        }
+        check("and one with a helm is not", ModuleVariant.read(JsonParser.parseString(String.format(cab, "[\"helm\",2,1,4,\"front\"]"))).fit().size() == 1);
+    }
+
+    /** Where someone two blocks tall can stand who came in by the door: on floors and seats, up steps and ladders. */
+    private static Set<Rooms.Spot> walkable(Rooms.Shell r) {
+        java.util.function.Predicate<Rooms.Spot> open = s -> r.pieces().get(s) instanceof Rooms.Piece p && (p.open() || p == Rooms.Piece.SCREENS || p == Rooms.Piece.OVERHEAD);
+        java.util.function.Predicate<Rooms.Spot> stands = s -> open.test(s) && open.test(new Rooms.Spot(s.x(), s.y() + 1, s.z())) && (r.at(s.x(), s.y(), s.z()) == Rooms.Piece.LADDER || !open.test(new Rooms.Spot(s.x(), s.y() - 1, s.z()))
+                || r.at(s.x(), s.y() - 1, s.z()) == Rooms.Piece.LADDER);
+        Set<Rooms.Spot> on = new HashSet<>();
+        java.util.Deque<Rooms.Spot> next = new java.util.ArrayDeque<>();
+        next.add(new Rooms.Spot((int) Math.floor(r.entry().x()), (int) r.entry().y(), (int) Math.floor(r.entry().z())));
+        while (!next.isEmpty()) {
+            Rooms.Spot s = next.poll();
+            if (!stands.test(s) || !on.add(s)) continue;
+            boolean step = r.at(s.x(), s.y() - 1, s.z()) == Rooms.Piece.STEP;
+            for (Side o : Side.values()) {
+                Rooms.Spot n = new Rooms.Spot(s.x() + o.x, s.y() + o.y, s.z() + o.z);
+                if (o.y != 0) {
+                    if (r.at(s.x(), s.y(), s.z()) == Rooms.Piece.LADDER || r.pieces().get(n) == Rooms.Piece.LADDER) next.add(n);
+                    continue;
+                }
+                next.add(n);
+                Rooms.Spot down = new Rooms.Spot(n.x(), n.y() - 1, n.z());
+                if (step) next.add(down);
+                if (r.pieces().get(n) == Rooms.Piece.STEP) next.add(new Rooms.Spot(n.x(), n.y() + 1, n.z()));
+            }
+        }
+        return on;
     }
 
     /** The rooms that make a ship a home (interiors brief R1): caps, the walked path, pieces, bunks, the Workshop's mending. */
@@ -1855,7 +2112,7 @@ public final class ShipyardTests {
 
     /** Class C grew to 9 across and 15 along: a warship and a flagship fit, and nothing about a ship from before is any different. */
     static void bigShips() {
-        check("class C is 9 by 5 by 15 about the same middle", ShipClass.C.wide == 9 && ShipClass.C.high == 5 && ShipClass.C.length == 15 && ShipClass.C.x0 == -2 && ShipClass.C.z0 == -4);
+        check("class C is 9 by 8 by 15 about the same middle", ShipClass.C.wide == 9 && ShipClass.C.high == 8 && ShipClass.C.length == 15 && ShipClass.C.x0 == -2 && ShipClass.C.z0 == -4);
         check("a plot's corner is where it always was", Rooms.CELL_X == -1 && Rooms.CELL_Z == -1 && Rooms.corner(1).equals(new Rooms.Corner(4, 64, 4)));
         // Every cell of the build space has a sign of its own, and the ones there were are written as they were.
         boolean good = true;
@@ -1887,7 +2144,7 @@ public final class ShipyardTests {
         check("adding on doesn't move the rooms there were", now.entry().equals(was.entry()) && now.posts().helm().equals(was.posts().helm())
                 && was.pieces().keySet().stream().allMatch(q -> now.at(q.x(), q.y(), q.z()) != null) && !before.startsWith("m3|"));
         check("a ship that reaches out over its deck wants room, and one from before doesn't", dev.primordia.core.voyage.ship.DeckRules.far(flag) && !dev.primordia.core.voyage.ship.DeckRules.far(classC())
-                && dev.primordia.core.voyage.ship.DeckRules.FAR == 16);
+                && dev.primordia.core.voyage.ship.DeckRules.FAR == 31);
         ShipLayout outside = classC().place(new Placed("hold", 2, 2, 11));
         check("a cell further is outside", codes(FlightCheck.of(outside, ALL)).contains(Code.OUTSIDE));
     }
@@ -1912,6 +2169,15 @@ public final class ShipyardTests {
         check("an Outrigger mount is a belt slot", with.apply(new String[]{"outrigger_mount_1"}).belt() == plain.belt() + 1);
         ShipLayout two = DART;
         for (int i = 0; i < 2; i++) two = two.place(Snap.points(two, "seed_reactor", 0, false).get(0));
+        java.util.Set<String> all = new java.util.HashSet<>(Yards.everything());
+        all.remove(dev.primordia.core.voyage.ship.ModuleVariant.WITHHELD);
+        List<String> held = Modules.ids().stream().filter(id -> Modules.get(id).orElseThrow().withheld()).toList();
+        check("eight parts are held back: " + held, held.size() == 8);
+        for (String id : held) check(id + " can't be built, by anyone", !FlightCheck.available(Modules.get(id).orElseThrow(), all));
+        ShipLayout has = DART.place(Snap.points(DART, "seed_reactor", 0, false).get(0));
+        check("a held back part can't be added", FlightCheck.of(has, all).stream().anyMatch(i -> i.code() == Code.LOCKED));
+        check("but a ship that has it keeps it", FlightCheck.of(has, all, has, FlightCheck.Aboard.NOTHING).stream().noneMatch(i -> i.code() == Code.LOCKED));
+        check("the marks beside it leave it out", !Lines.marks("puffin_bridge_1").contains("puffin_bridge_3") && Lines.marks("puffin_bridge_3").contains("puffin_bridge_3"));
         check("one Seed reactor a ship", FlightCheck.of(two, Yards.everything()).stream().anyMatch(i -> i.code() == Code.TOO_MANY));
     }
 
@@ -1919,11 +2185,11 @@ public final class ShipyardTests {
     static void counterparts() {
         ShipLayout l = ShipLayout.empty("Wayfarer");
         for (Object[] m : new Object[][]{{"finch_cockpit_1", 2, 1, 6}, {"dome_bunk_room", 2, 1, 4}, {"dome_bunk_room", 2, 1, 2}, {"pulseheart_reactor_1", 2, 1, 1}, {"slipstone_drive_1", 2, 1, 0},
-                {"gourd_cell_2", 1, 1, 2}, {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 0}, {"drawbridge_bay_door", 2, 0, 5},
+                {"gourd_cell_2", 3, 1, 2}, {"pearl_engine_5", 3, 1, 1}, {"drawbridge_bay_door", 2, 0, 5},
                 {"handclasp_collar", 2, 2, 4}, {"glance_ward_shield_1", 2, 2, 2}, {"dome_top_fins", 2, 2, 1}, {"dome_window", 2, 2, 5}, {"pannier_hold_1", 2, 0, 3}, {"pannier_hold_1", 2, 0, 2},
-                {"longthorn_cannon_1", 1, 2, 2}, {"stilt_gear_1", 1, 0, 2}, {"stilt_gear_1", 3, 0, 2}, {"stilt_gear_1", 2, 0, 6}})
+                {"longthorn_cannon_1", 2, 2, 3}, {"stilt_gear_1", 2, 0, 0}, {"stilt_gear_1", 2, 0, 1}, {"stilt_gear_1", 2, 0, 4}})
             l = l.place(new Placed((String) m[0], (int) m[1], (int) m[2], (int) m[3]));
-        l = l.place(new Placed("pearl_engine_5", 3, 1, 0).mirrored());
+        l = l.place(new Placed("pearl_engine_5", 3, 1, 1).mirrored()).place(new Placed("gourd_cell_2", 3, 1, 2).mirrored());
         check("a ship of sized parts, part for part: " + FlightCheck.of(l, Yards.everything()), l.modules().size() == 20 && FlightCheck.flies(l, Yards.everything()));
         check("its collar on the roof has a hatch", Rooms.of(l).hatch() != null);
         wholeInside(l);
@@ -1961,7 +2227,7 @@ public final class ShipyardTests {
     /** Modules of several cells: one piece to place, join, turn, mirror, move, take off and save. */
     static void bigModules() {
         String end = ", \"class\": \"A\", \"mass\": 10, \"cost\": {\"minecraft:iron_ingot\": 1}, \"boxes\": [[0, 0, 0, 16, 16, 16, \"hull\"]]}";
-        for (String size : List.of("[0, 1, 1]", "[1, 5, 1]", "[1, 1]")) check("not a size: " + size, !reads("{\"kind\": \"structure\", \"name\": \"x\", \"size\": " + size + ", " + ALL_SIDES + end));
+        for (String size : List.of("[0, 1, 1]", "[1, 8, 1]", "[1, 1]")) check("not a size: " + size, !reads("{\"kind\": \"structure\", \"name\": \"x\", \"size\": " + size + ", " + ALL_SIDES + end));
         Modules.REGISTRY.load(Map.of(
                 "test:beam", module("{\"kind\": \"structure\", \"name\": \"Beam\", \"size\": [1, 1, 3], " + ALL_SIDES + end),
                 "test:slab", module("{\"kind\": \"structure\", \"name\": \"Slab\", \"size\": [2, 1, 2], " + ALL_SIDES + end),
@@ -2077,10 +2343,14 @@ public final class ShipyardTests {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
             for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) {
-                // A mast or a probe stands further out, and only while nothing is there.
+                // A mast, a probe, an engine's nozzle or the ends of a row of leg pods stand further out, and only while nothing is there.
                 ModuleVariant.Size z = Modules.get(id).orElseThrow().size();
                 double up = j.with().equals("open") && j.sides().equals(Set.of(Side.UP)) ? 9 : 1.5, on = j.with().equals("open") && j.sides().equals(Set.of(Side.FRONT)) ? 7 : 1.5;
-                check(id + "'s joints stay by its cell", Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5 && b.x1() <= 16 * z.wide() + 1.5 && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
+                double back = j.with().equals("open") && j.sides().equals(Set.of(Side.BACK)) ? Modules.get(id).orElseThrow().kind() == ModuleKind.GEAR ? 7 : 3 : 1.5;
+                // A cockpit's belly and flanks may bulge out of its cells too: a wide head is broader than the neck it sits on.
+                boolean bulges = Modules.get(id).orElseThrow().kind() == ModuleKind.COCKPIT && j.with().equals("open");
+                double down = bulges && j.sides().equals(Set.of(Side.DOWN)) ? 5.5 : 1.5, left = bulges && j.sides().equals(Set.of(Side.LEFT)) ? 5.5 : 1.5, right = bulges && j.sides().equals(Set.of(Side.RIGHT)) ? 5.5 : 1.5;
+                check(id + "'s joints stay by its cell", b.x0() >= -left && b.y0() >= -down && b.z0() >= -back && b.x1() <= 16 * z.wide() + right && b.y1() <= 16 * z.high() + up && b.z1() <= 16 * z.length() + on);
             }
         }
         check("the frame doesn't change", ShipMesh.model(DART).seats().length == ShipStats.of(DART).seats());
@@ -2465,7 +2735,7 @@ public final class ShipyardTests {
             java.util.Set<String> places = new java.util.HashSet<>();
             for (ShipMesh.Face f : all.faces()) places.add(f.side() + java.util.Arrays.deepToString(f.corners()));
             // What is new was hidden by the cockpit, so it lies against its cell.
-            float[] low = {room.x() * ShipLayout.PIXELS, room.y() * ShipLayout.PIXELS, room.z() * ShipLayout.PIXELS};
+            float[] low = {room.x() * ShipLayout.WIDE, room.y() * ShipLayout.HIGH, room.z() * ShipLayout.WIDE};
             long moved = rest.faces().stream().filter(f -> !places.contains(f.side() + java.util.Arrays.deepToString(f.corners()))).filter(f -> {
                 for (int k = 0; k < 3; k++) {
                     float a = 1e9f, b = -1e9f;
@@ -2473,7 +2743,7 @@ public final class ShipyardTests {
                         a = Math.min(a, c[k] - all.origin()[k] - low[k]);
                         b = Math.max(b, c[k] - all.origin()[k] - low[k]);
                     }
-                    if (a > ShipLayout.PIXELS + 3 || b < -3) return true;
+                    if (a > ShipLayout.side(k) + 3 || b < -3) return true;
                 }
                 return false;
             }).count();

@@ -20,6 +20,7 @@ import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.HullWalk;
 import dev.primordia.core.voyage.ship.ShipLayout;
@@ -481,12 +482,24 @@ public final class VehicleFrameTests {
         check("even where the ship is said to have had it", FlightCheck.of(with(ship, at("v_beam", 0, 0, 0)), Set.of(), with(ship, at("v_beam", 0, 0, 0)), FlightCheck.Aboard.NOTHING).stream().anyMatch(i -> i.code() == FlightCheck.Code.UNKNOWN));
         check("a ship builds in its class's space, a vehicle in its own", ship.space().equals(ShipLayout.Space.of(ship.shipClass())) && old(CART, WHEELS).space().equals(ShipLayout.Space.VEHICLE));
         ShipLayout none = ShipLayout.empty("");
-        check("a vehicle's first part stands on the ground, up to the fourth row", Snap.best(none, "v_beam").orElseThrow().y() == 0 && Snap.at(none, "v_beam", 2, 3, 3, 0, false).isPresent() && Snap.at(none, "truss", 2, 3, 3, 0, false).isEmpty());
+        check("a vehicle's first part stands on the ground, up to the fourth row", Snap.best(none, "v_beam").orElseThrow().y() == 0 && Snap.at(none, "v_beam", 2, 3, 3, 0, false).isPresent() && Snap.at(none, "truss", 2, ShipClass.A.high, 3, 0, false).isEmpty());
         ShipLayout beam = layout(at("v_beam", 2, 0, 3));
         Placed left = Snap.at(beam, "v_wheel", 1, 0, 3, 0, false).orElseThrow();
         check("a wheel on the left is flipped, never turned round", left.flip() && left.turn() == 0 && Snap.at(beam, "v_wheel", 2, 0, 4, 0, false).isEmpty());
         everyPartGoesOn();
         check("with the mirror a wheel brings its twin", Snap.placed(beam, left, true).size() == 2);
+        // A part is drawn where it is stood on: its picture fills what its boxes do.
+        float[] lo = {99, 99, 99}, hi = {-99, -99, -99};
+        for (var f : dev.primordia.core.voyage.ShipMesh.model(beam).faces()) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k], c[k] / ShipLayout.side(k));
+            hi[k] = Math.max(hi[k], c[k] / ShipLayout.side(k));
+        }
+        float[] all = {99, 99, 99, -99, -99, -99};
+        for (float[] b : dev.primordia.core.voyage.ShipMesh.cells(beam.modules().get(0))) for (int k = 0; k < 3; k++) {
+            all[k] = Math.min(all[k], b[k]);
+            all[k + 3] = Math.max(all[k + 3], b[k + 3]);
+        }
+        for (int k = 0; k < 3; k++) check("a vehicle's part is drawn as large as it is: " + (hi[k] - lo[k]) + " and " + (all[k + 3] - all[k]), Math.abs(hi[k] - lo[k] - all[k + 3] + all[k]) < 0.01);
         var skin = dev.primordia.core.voyage.ship.ModuleSkin.current();
         check("every part has its faces on the texture, " + skin.height + " high", VehicleParts.BUNDLED.stream().noneMatch(id -> skin.faces(id).isEmpty()) && skin.height <= 8192);
     }

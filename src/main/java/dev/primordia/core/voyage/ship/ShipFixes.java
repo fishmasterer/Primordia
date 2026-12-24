@@ -73,7 +73,7 @@ public final class ShipFixes {
                 case COLLAR -> "Every ship docks with one. Join one to a room, facing out.";
                 default -> "The ship doesn't fly without one.";
             };
-            case TOO_MANY -> "Only one works at a time. Take the extra off.";
+            case TOO_MANY -> i.kind() == ModuleKind.HARDPOINT ? "Guns of a kind come one or two a ship, and two must match." : "Only one works at a time. Take the extra off.";
             case CLASS -> "The reactor sets how big a module the ship can run.";
             case LOOSE -> "It would fall off. Everything has to join up with the cockpit.";
             case OUTSIDE -> "A bigger class of reactor allows a bigger ship.";

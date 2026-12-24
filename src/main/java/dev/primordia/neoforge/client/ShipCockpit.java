@@ -31,7 +31,7 @@ final class ShipCockpit {
     private ShipCockpit() {}
 
     /** A module is this many blocks to a side. */
-    private static final float CELL = ShipLayout.PIXELS / 16f;
+    private static final float CELL = (float) ShipLayout.ACROSS, UP = (float) ShipLayout.UP;
     /** Where the eyes are in the module: over the dash of a cockpit, whatever the size of the body. */
     private static final double EYE_UP = 1.32, EYE_ALONG = 0.95;
 
@@ -48,7 +48,7 @@ final class ShipCockpit {
     /** The low corner of a module's cell with the seat in, in blocks, as the ship's model has it. */
     private static float[] corner(ShipMesh.Model m, ShipLayout.Placed of) {
         ShipLayout.Placed p = of.heart();
-        return new float[]{p.x() * CELL + m.origin()[0] / 16, p.y() * CELL + m.origin()[1] / 16, p.z() * CELL + m.origin()[2] / 16};
+        return new float[]{p.x() * CELL + m.origin()[0] / 16, p.y() * UP + m.origin()[1] / 16, p.z() * CELL + m.origin()[2] / 16};
     }
 
     /** Where a viewer's eyes are on the ship. Everyone in a cockpit looks out over its dash: the gunner has to see what they shoot at. */

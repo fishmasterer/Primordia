@@ -24,7 +24,7 @@ public final class ShipPreview {
     /** As {@link #draw}, {@code zoom} times as large. */
     public static org.joml.Matrix4f draw(GuiGraphics g, ShipLayout d, int x0, int y0, int x1, int y1, float yaw, float pitch, int paint, float zoom) {
         ShipMesh.Frame f = ShipMesh.model(d).frame();
-        double reach = Math.hypot(f.hl() + 0.2, f.hw() + 0.2), high = f.high();
+        double reach = Math.hypot(f.hl() + 0.2, f.hw() + 0.2), high = f.high() * (d.vehicle() ? ShipLayout.VEHICLE_TALL : 1);
         double rad = Math.toRadians(pitch);
         double tall = high * Math.cos(rad) + reach * Math.sin(rad) * 2;
         float scale = (float) Math.min((x1 - x0) * 0.92 / (2 * reach), (y1 - y0) * 0.8 / Math.max(1, tall)) * zoom;
@@ -40,7 +40,7 @@ public final class ShipPreview {
         ps.mulPose(Axis.ZP.rotationDegrees(180));
         ps.mulPose(Axis.XP.rotationDegrees(-pitch));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
-        ps.scale(-1, 1, 1);
+        ps.scale(-1, d.vehicle() ? ShipLayout.VEHICLE_TALL : 1, 1);
         Lighting.setupForEntityInInventory();
         ShipClient.ShipRenderer.draw(d, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint);
         g.flush();
@@ -69,9 +69,10 @@ public final class ShipPreview {
      * inside the box. A ship stays where it is on the grid whatever is added to it. Solid layers come first. Returns the transform from the build
      * space, in cells, to the screen; a larger z is nearer.
      *
+     * @param tall  how much higher its cells are than a ship's: {@link ShipLayout#VEHICLE_TALL} for a vehicle, else 1
      * @param pilot draws whoever sits in it, with the pose at the build space's corner, a cell a unit; or null
      */
-    static org.joml.Matrix4f build(GuiGraphics g, java.util.List<Layer> layers, java.util.List<Plate> plates, int cx, int cy, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, int paint, java.util.function.Consumer<PoseStack> pilot) {
+    static org.joml.Matrix4f build(GuiGraphics g, java.util.List<Layer> layers, java.util.List<Plate> plates, int cx, int cy, int x0, int y0, int x1, int y1, float yaw, float pitch, float scale, float[] focus, float tall, int paint, java.util.function.Consumer<PoseStack> pilot) {
         g.enableScissor(x0, y0, x1, y1);
         PoseStack ps = g.pose();
         ps.pushPose();
@@ -81,8 +82,8 @@ public final class ShipPreview {
         ps.mulPose(Axis.XP.rotationDegrees(-pitch));
         ps.mulPose(Axis.YP.rotationDegrees(yaw));
         ps.scale(-1, 1, 1);
-        float cell = ShipLayout.PIXELS / 16f;
-        ps.scale(cell, cell, cell);
+        float cell = (float) ShipLayout.ACROSS, up = (float) ShipLayout.UP * tall;
+        ps.scale(cell, up, cell);
         ps.translate(-focus[0], -focus[1], -focus[2]);
         org.joml.Matrix4f grid = new org.joml.Matrix4f(ps.last().pose());
         Lighting.setupForEntityInInventory();
@@ -93,14 +94,14 @@ public final class ShipPreview {
             g.flush();
             Lighting.setupForEntityInInventory();
         }
-        for (Layer l : layers) if (l.alpha >= 1) layer(g, l, cell, paint);
+        for (Layer l : layers) if (l.alpha >= 1) layer(g, l, paint);
         var sheet = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
         for (Plate p : plates) for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {
             int c = (way == 0 ? k : 3 - k) * 3;
             sheet.addVertex(grid, p.at[c], p.at[c + 1], p.at[c + 2]).setColor(p.argb).setLight(LightTexture.FULL_BRIGHT);
         }
         g.flush();
-        for (Layer l : layers) if (l.alpha < 1) layer(g, l, cell, paint);
+        for (Layer l : layers) if (l.alpha < 1) layer(g, l, paint);
         Lighting.setupFor3DItems();
         ps.popPose();
         g.disableScissor();
@@ -110,11 +111,11 @@ public final class ShipPreview {
     /** How far the gear and the ramp are folded up in the Shipyard's view, 0 to 1: the Test button plays them. */
     static float gear, ramp;
 
-    private static void layer(GuiGraphics g, Layer l, float cell, int paint) {
+    private static void layer(GuiGraphics g, Layer l, int paint) {
         if (l.ship.modules().isEmpty()) return;
         PoseStack ps = g.pose();
         ps.pushPose();
-        ps.scale(1 / cell, 1 / cell, 1 / cell);
+        ps.scale(1 / (float) ShipLayout.ACROSS, 1 / (float) ShipLayout.UP, 1 / (float) ShipLayout.ACROSS);
         float[] o = ShipMesh.model(l.ship).origin();
         ps.translate(-o[0] / 16f, -o[1] / 16f, -o[2] / 16f);
         if (l.alpha >= 1) ShipClient.ShipRenderer.draw(l.ship, ps, g.bufferSource(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, paint, gear, ramp);

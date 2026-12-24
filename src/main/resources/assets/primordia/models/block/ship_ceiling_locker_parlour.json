@@ -1,0 +1,215 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "kit": "primordia:block/ship_kit_parlour",
+    "screen": "primordia:block/ship_screen_parlour",
+    "particle": "primordia:block/ship_kit_parlour"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        -2,
+        0
+      ],
+      "to": [
+        7,
+        0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9,
+        -2,
+        0
+      ],
+      "to": [
+        11,
+        0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4,
+        -2.4,
+        7
+      ],
+      "to": [
+        12,
+        0,
+        8.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        }
+      }
+    }
+  ]
+}

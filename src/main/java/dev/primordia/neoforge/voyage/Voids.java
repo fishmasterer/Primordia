@@ -280,7 +280,7 @@ public final class Voids {
         java.util.Set<ShipEntity> ships = new java.util.HashSet<>();
         for (ServerPlayer o : p.serverLevel().players())
             if (o.getVehicle() instanceof ShipEntity s && !(s instanceof CorsairEntity) && !s.crippled() && o.distanceTo(p) <= VoidRules.GROUP_RANGE) ships.add(s);
-        int n = Math.max(1, ships.size());
+        int n = Math.max(1, ships.size()) + (ship.design().paired() ? 1 : 0); // a pair of guns does two ships' work, and brings as many
         corsairs(p, VoidRules.corsairPack(Deeds.rankAround(p), n, r), false, null, RaidRules.budget(n));
     }
 
@@ -902,7 +902,7 @@ public final class Voids {
             var sys = aim.system().orElse(null);
             if (sys != null && source instanceof ShipShot shot && dev.primordia.core.voyage.ship.Combat.kind(shot.weapon) == dev.primordia.core.voyage.ship.Combat.Kind.EM) {
                 if (isInvulnerableTo(source) || isDeadOrDying() || !(level() instanceof ServerLevel sl)) return false;
-                knock(sys, true); // EM takes pips only, from the system it is aimed at
+                for (int i = 0; i < dev.primordia.core.voyage.ship.Combat.pips(amount); i++) knock(sys, true); // EM takes pips only, from the system it is aimed at
                 ShipTools.lanced(sl, this, source);
                 return true;
             }

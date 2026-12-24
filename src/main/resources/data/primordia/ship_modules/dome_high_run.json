@@ -1,18 +1,17 @@
 {
   "kind": "structure",
-  "name": "Dome high run",
-  "description": "A tall block between two tall slopes.",
+  "name": "Dome long run",
+  "description": "A straight crested roof piece, to go between two long slopes.",
   "class": "A",
-  "mass": 5,
-  "gives": {"hull": 3},
+  "mass": 3,
+  "gives": {"hull": 2},
   "cost": {"minecraft:iron_ingot": 2},
-  "size": [1, 2, 1],
   "join": ["front", "back", "down"],
   "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
   "boxes": [
-    [2.0, 0.0, 0.0, 14.0, 31.5, 16.0, "hull"],
-    [0.0, 0.0, 0.0, 2.0, 29.5, 16.0, "hull"],
-    [14.0, 0.0, 0.0, 16.0, 29.5, 16.0, "hull"],
-    [4.8, 31.5, 1.5, 11.2, 31.9, 14.5, "trim"]
+    [2, 0, 0, 14, 10, 16, "hull"],
+    [3, 10, 0, 13, 12, 16, "hull"],
+    [4, 12, 0, 12, 14, 16, "hull"],
+    [5, 14, 0, 11, 16, 16, "hull"]
   ]
 }

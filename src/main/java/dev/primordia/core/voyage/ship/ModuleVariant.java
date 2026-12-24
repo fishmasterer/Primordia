@@ -36,10 +36,12 @@ import java.util.Set;
  * @param skin      the metal it comes in when it isn't the plain one or its maker's, or null
  * @param size      how many cells it fills, its first cell at its left, bottom and back; its boxes go over all of them
  * @param gun       for a hardpoint that is a weapon of its own, which and how good, or null
+ * @param inside   whose rooms it has inside, or null to be fitted out as the ship's cockpit is
+ * @param fit     what stands in its rooms and where, or empty for what any module of its kind has
  */
 public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
                             Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base,
-                            List<Joint> joints, RoomKind room, String line, Maker.Skin skin, Gun gun, Size size) {
+                            List<Joint> joints, RoomKind room, String line, Maker.Skin skin, Gun gun, Size size, Inside inside, List<Fit> fit) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
@@ -55,7 +57,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
     public record Size(int wide, int high, int length, List<Integer> heart) {
         public static final Size ONE = new Size(1, 1, 1, List.of());
         /** The most cells a side. */
-        public static final int MOST = 4;
+        public static final int MOST = 7;
 
         public int cells() {
             return wide * high * length;
@@ -91,6 +93,14 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
         return unlock.isEmpty() ? List.of() : List.of(unlock.split("\\+"));
     }
 
+    /** The find of a module held back for now. Nobody is ever given it, so only ships that have the module already keep it. */
+    public static final String WITHHELD = "withheld";
+
+    /** Whether it is held back: no list shows it, and no pad builds it. */
+    public boolean withheld() {
+        return needs().contains(WITHHELD);
+    }
+
     /** The first of {@link #needs} that isn't among these finds, or "" when it is open. */
     public String missing(Set<String> found) {
         return needs().stream().filter(n -> !found.contains(n)).findFirst().orElse("");
@@ -105,10 +115,12 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
      *              the id of a {@link ModuleKind}
      * @param hide  the boxes left out, by their place in {@code boxes}
      * @param boxes the ones put on
+     * @param unless with any module joined on one of these sides, it isn't so: a gun that stands on something doesn't also hang
      */
-    public record Joint(Set<Side> sides, String with, Set<Integer> hide, List<ShipMesh.Box> boxes) {
+    public record Joint(Set<Side> sides, String with, Set<Integer> hide, List<ShipMesh.Box> boxes, Set<Side> unless) {
         public Joint {
             sides = Collections.unmodifiableSet(EnumSet.copyOf(sides));
+            unless = Set.copyOf(unless);
             hide = Set.copyOf(hide);
             boxes = List.copyOf(boxes);
         }
@@ -195,7 +207,8 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                     new Gives(n[0], n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], n[9], n[10], n[11], n[12], n[13], n[14], n[15], n[16], n[17], n[18], n[19], n[20]), cost, text(o, "unlock", ""),
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
-                    text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null, gun(o, kind), size(o));
+                    text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null, gun(o, kind), size(o),
+                    o.has("inside") ? Inside.byId(text(o, "inside", "")).orElseThrow(() -> bad("unknown inside \"" + text(o, "inside", "") + "\"")) : null, Fit.read(o, kind, size(o)));
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw bad("a field is missing or of the wrong sort: " + e.getMessage());
         }
@@ -235,6 +248,8 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             JsonObject j = e.getAsJsonObject();
             Set<Side> sides = EnumSet.noneOf(Side.class);
             for (JsonElement s : j.getAsJsonArray("side")) sides.add(side(s.getAsString()));
+            Set<Side> unless = EnumSet.noneOf(Side.class);
+            if (j.has("unless")) for (JsonElement s : j.getAsJsonArray("unless")) unless.add(side(s.getAsString()));
             String with = text(j, "with", "joined");
             if (sides.isEmpty()) throw bad("a joint names no side");
             if (!Set.of("open", "joined", "room").contains(with) && ModuleKind.byId(with).isEmpty()) throw bad("a joint is with \"open\", \"joined\", \"room\" or a kind, not \"" + with + "\"");
@@ -243,7 +258,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
             if (hide.stream().anyMatch(h -> h < 0 || h >= own)) throw bad("a joint hides a box that isn't there");
             List<ShipMesh.Box> boxes = new ArrayList<>();
             if (j.has("boxes")) for (JsonElement b : j.getAsJsonArray("boxes")) boxes.add(box(b.getAsJsonArray()));
-            out.add(new Joint(sides, with, hide, boxes));
+            out.add(new Joint(sides, with, hide, boxes, unless));
         }
         return out;
     }

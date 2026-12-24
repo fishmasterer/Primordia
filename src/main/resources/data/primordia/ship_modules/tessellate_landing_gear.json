@@ -15,12 +15,12 @@
   },
   "join": ["up"],
   "boxes": [
-    [6, 9, 6, 10, 16, 10, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
-    [4, 7.5, 4, 12, 9, 12, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}],
+    [6, 9, 6, 10, 16, 10, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 6, "span": [0.6, 0.85], "ease": true}],
+    [4, 7.5, 4, 12, 9, 12, "engine", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 6, "span": [0.6, 0.85], "ease": true}],
     [5, 14, 5, 11, 16, 11, "trim"],
     [3.25, 9.6, 4.5, 4, 13.6, 11.5, "hull", "gear", {"do": "swing", "on": "gear", "axis": "z", "at": [4, 13.6, 8], "to": 90, "span": [0.82, 1], "ease": true, "sided": true}],
     [12, 9.6, 4.5, 12.75, 13.6, 11.5, "hull", "gear", {"do": "swing", "on": "gear", "axis": "z", "at": [12, 13.6, 8], "to": -90, "span": [0.82, 1], "ease": true, "sided": true}],
-    [7, 10.5, 10, 9, 11.5, 10.5, "glow", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 4, "span": [0.6, 0.85], "ease": true}, {"do": "glow", "on": "gear", "from": 1, "to": 0}]
+    [7, 10.5, 10, 9, 11.5, 10.5, "glow", "gear", {"do": "swing", "on": "gear", "axis": "x", "at": [8, 15, 8], "to": 90, "span": [0.15, 0.75], "ease": true}, {"do": "slide", "on": "gear", "axis": "y", "to": 6, "span": [0.6, 0.85], "ease": true}, {"do": "glow", "on": "gear", "from": 1, "to": 0}]
   ],
   "unlock": "maker:tessellate:landing_gear"
 }

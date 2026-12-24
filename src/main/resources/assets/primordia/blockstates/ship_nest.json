@@ -1,18 +1,93 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,style=plain": {
       "model": "primordia:block/ship_nest"
     },
-    "facing=east": {
+    "facing=east,style=plain": {
       "model": "primordia:block/ship_nest",
       "y": 90
     },
-    "facing=south": {
+    "facing=south,style=plain": {
       "model": "primordia:block/ship_nest",
       "y": 180
     },
-    "facing=west": {
+    "facing=west,style=plain": {
       "model": "primordia:block/ship_nest",
+      "y": 270
+    },
+    "facing=north,style=iron": {
+      "model": "primordia:block/ship_nest_iron"
+    },
+    "facing=east,style=iron": {
+      "model": "primordia:block/ship_nest_iron",
+      "y": 90
+    },
+    "facing=south,style=iron": {
+      "model": "primordia:block/ship_nest_iron",
+      "y": 180
+    },
+    "facing=west,style=iron": {
+      "model": "primordia:block/ship_nest_iron",
+      "y": 270
+    },
+    "facing=north,style=dome": {
+      "model": "primordia:block/ship_nest_dome"
+    },
+    "facing=east,style=dome": {
+      "model": "primordia:block/ship_nest_dome",
+      "y": 90
+    },
+    "facing=south,style=dome": {
+      "model": "primordia:block/ship_nest_dome",
+      "y": 180
+    },
+    "facing=west,style=dome": {
+      "model": "primordia:block/ship_nest_dome",
+      "y": 270
+    },
+    "facing=north,style=parlour": {
+      "model": "primordia:block/ship_nest_parlour"
+    },
+    "facing=east,style=parlour": {
+      "model": "primordia:block/ship_nest_parlour",
+      "y": 90
+    },
+    "facing=south,style=parlour": {
+      "model": "primordia:block/ship_nest_parlour",
+      "y": 180
+    },
+    "facing=west,style=parlour": {
+      "model": "primordia:block/ship_nest_parlour",
+      "y": 270
+    },
+    "facing=north,style=lantern": {
+      "model": "primordia:block/ship_nest_lantern"
+    },
+    "facing=east,style=lantern": {
+      "model": "primordia:block/ship_nest_lantern",
+      "y": 90
+    },
+    "facing=south,style=lantern": {
+      "model": "primordia:block/ship_nest_lantern",
+      "y": 180
+    },
+    "facing=west,style=lantern": {
+      "model": "primordia:block/ship_nest_lantern",
+      "y": 270
+    },
+    "facing=north,style=works": {
+      "model": "primordia:block/ship_nest_works"
+    },
+    "facing=east,style=works": {
+      "model": "primordia:block/ship_nest_works",
+      "y": 90
+    },
+    "facing=south,style=works": {
+      "model": "primordia:block/ship_nest_works",
+      "y": 180
+    },
+    "facing=west,style=works": {
+      "model": "primordia:block/ship_nest_works",
       "y": 270
     }
   }

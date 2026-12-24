@@ -266,9 +266,8 @@ public final class WalkClient {
         float[] o = ShipMesh.model(s.design()).origin();
         double yaw = s.getYRot() * Mth.DEG_TO_RAD;
         Vec3 rig = eye.subtract(s.position()).yRot((float) yaw), dir = look.yRot((float) yaw);
-        double k = 16.0 / ShipLayout.PIXELS;
-        return new double[][]{{(rig.x * 16 - o[0]) / ShipLayout.PIXELS, (rig.y * 16 - o[1]) / ShipLayout.PIXELS, (rig.z * 16 - o[2]) / ShipLayout.PIXELS},
-                {dir.x * k, dir.y * k, dir.z * k}};
+        return new double[][]{{(rig.x * 16 - o[0]) / ShipLayout.WIDE, (rig.y * 16 - o[1]) / ShipLayout.HIGH, (rig.z * 16 - o[2]) / ShipLayout.WIDE},
+                {dir.x / ShipLayout.ACROSS, dir.y / ShipLayout.UP, dir.z / ShipLayout.ACROSS}};
     }
 
     private static void aim(Minecraft mc) {
@@ -278,7 +277,7 @@ public final class WalkClient {
         if (s == null || mc.player == null) return;
         double[][] look = lookInCells(s, mc.player.getEyePosition(), mc.player.getViewVector(1));
         ShipLayout plan = plan();
-        hit = WalkRules.look(plan, look[0], look[1], WalkRules.REACH * 16 / ShipLayout.PIXELS).orElse(null);
+        hit = WalkRules.look(plan, look[0], look[1], WalkRules.REACH * Math.sqrt(look[1][0] * look[1][0] + look[1][1] * look[1][1] + look[1][2] * look[1][2])).orElse(null);
         String id = slot(selected());
         if (hit == null || id.isEmpty()) return;
         int[] at = hit.beyond();
@@ -369,8 +368,8 @@ public final class WalkClient {
             pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partial, s.yRotO, s.getYRot())));
             pose.translate(ob[0] / 16, ob[1] / 16, ob[2] / 16);
-            double c = ShipLayout.PIXELS / 16.0;
-            var box = new net.minecraft.world.phys.AABB(ghost.x() * c, ghost.y() * c, ghost.z() * c, (ghost.x() + 1) * c, (ghost.y() + 1) * c, (ghost.z() + 1) * c).inflate(0.02);
+            double c = ShipLayout.ACROSS, up = ShipLayout.UP;
+            var box = new net.minecraft.world.phys.AABB(ghost.x() * c, ghost.y() * up, ghost.z() * c, (ghost.x() + 1) * c, (ghost.y() + 1) * up, (ghost.z() + 1) * c).inflate(0.02);
             int rgb = ghostOk ? 0xFFD65A : 0xFF4A3A;
             net.minecraft.client.renderer.LevelRenderer.renderLineBox(pose, buffers.getBuffer(RenderType.lines()), box, (rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, 0.9f);
             pose.popPose();

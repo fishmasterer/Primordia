@@ -27,7 +27,7 @@ public final class DeckRules {
     }
 
     /** Blocks from the pad that have to be clear for a ship that reaches further than class C did before it grew: it stands out over its deck. */
-    public static final int FAR = ShipClass.C.length * ShipLayout.PIXELS / 16 / 2 + 1;
+    public static final int FAR = ShipClass.C.length * ShipLayout.WIDE / 16 / 2 + 1;
 
     /** Whether a ship is one of those. */
     public static boolean far(ShipLayout l) {
@@ -41,7 +41,7 @@ public final class DeckRules {
 
     /** Blocks over the deck that have to be clear. */
     public static int clear(ShipClass c) {
-        return (int) Math.ceil(Math.min(5, c.high * ShipLayout.PIXELS / 16.0)) + LIFT_OFF;
+        return (int) Math.ceil(Math.min(5, c.high * ShipLayout.UP)) + LIFT_OFF;
     }
 
     /** The smallest class whose deck has this place in it, in blocks from the pad, or null if none does. */

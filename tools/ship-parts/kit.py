@@ -22,8 +22,9 @@ class Shape:
         self.add(x0, y0, z0, x1, y1, z1, mat, *how, side=side)
         return self.add(wide - x1, y0, z0, wide - x0, y1, z1, mat, *how, side={'right': 'left'}.get(side, side))
 
-    def when(self, side, with_, boxes=(), hide=()):
+    def when(self, side, with_, boxes=(), hide=(), unless=()):
         j = {'side': side, 'with': with_}
+        if unless: j['unless'] = list(unless)
         if hide: j['hide'] = list(hide)
         if boxes: j['boxes'] = [list(b) for b in boxes]
         self.joints.append(j)
@@ -46,41 +47,10 @@ class Shape:
 def fold(b):
     middle = int((b[2] + b[5]) / 2 // 16) * 16 + 8  # of the cell this leg is in
     return [{'do': 'swing', 'on': 'gear', 'axis': 'x', 'at': [8, 15, middle], 'to': 90, 'span': [0.15, 0.75], 'ease': True},
-            {'do': 'slide', 'on': 'gear', 'axis': 'y', 'to': 4, 'span': [0.6, 0.85], 'ease': True}]
+            {'do': 'slide', 'on': 'gear', 'axis': 'y', 'to': 6, 'span': [0.6, 0.85], 'ease': True}]
 
 
 # ---- one-cell shapes over more cells ---------------------------------------------------------------------------------
-
-def _mapped(b, mx, mz):
-    out = [round(v, 2) for v in (mx(b[0]), b[1], mz(b[2]), mx(b[3]), b[4], mz(b[5]))] + [b[6]]
-    for h in b[7:]:
-        if isinstance(h, dict) and 'at' in h: h = {**h, 'at': [round(mx(h['at'][0]), 2), h['at'][1], round(mz(h['at'][2]), 2)]}
-        out.append(h)
-    return out
-
-
-def _between(cells):
-    """Ends stay as they are, and only what lies between them is drawn out."""
-    more = 16 * (cells - 1)
-    return lambda v: v if v <= 5 else v + more if v >= 11 else v + more * (v - 5) / 6
-
-
-def grow(s, size, repeat=False):
-    """A one-cell shape over more cells: drawn out in the middle, or, for one made of the same thing again and again, that many times along."""
-    wide, high, long_ = size
-    s.size = size
-    if (wide, long_) == (1, 1): return s
-    mx, same = _between(wide), lambda v: v
-    n, mz = len(s.boxes), _between(long_)
-    s.joints = [{**j, **({'boxes': [_mapped(b, mx, mz) for b in j['boxes']]} if 'boxes' in j else {})} for j in s.joints]
-    if not repeat:
-        s.boxes = [_mapped(b, mx, mz) for b in s.boxes]
-        return s
-    s.boxes = [_mapped(b, mx, lambda v, k=k: v + 16 * k) for k in range(long_) for b in s.boxes]
-    s.on = {side: [i + n * k for k in ([0] if side == 'back' else [long_ - 1] if side == 'front' else range(long_)) for i in at] for side, at in s.on.items()}
-    for j in s.joints:
-        if 'hide' in j: j['hide'] = [i + n * k for k in range(long_) for i in j['hide']]
-    return s
 
 
 # ---- big parts drawn as they are -------------------------------------------------------------------------------------

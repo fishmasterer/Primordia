@@ -1,7 +1,148 @@
 {
-  "variants": {
-    "": {
-      "model": "primordia:block/ship_lamp"
+  "multipart": [
+    {
+      "when": {
+        "style": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_top_plain"
+      }
+    },
+    {
+      "when": {
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_lamp_plain"
+      }
+    },
+    {
+      "when": {
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_plain"
+      }
+    },
+    {
+      "when": {
+        "style": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_top_iron"
+      }
+    },
+    {
+      "when": {
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_lamp_iron"
+      }
+    },
+    {
+      "when": {
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_iron"
+      }
+    },
+    {
+      "when": {
+        "style": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_top_dome"
+      }
+    },
+    {
+      "when": {
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_lamp_dome"
+      }
+    },
+    {
+      "when": {
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_dome"
+      }
+    },
+    {
+      "when": {
+        "style": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_top_parlour"
+      }
+    },
+    {
+      "when": {
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_lamp_parlour"
+      }
+    },
+    {
+      "when": {
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_parlour"
+      }
+    },
+    {
+      "when": {
+        "style": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_top_lantern"
+      }
+    },
+    {
+      "when": {
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_lamp_lantern"
+      }
+    },
+    {
+      "when": {
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_lantern"
+      }
+    },
+    {
+      "when": {
+        "style": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_top_works"
+      }
+    },
+    {
+      "when": {
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_lamp_works"
+      }
+    },
+    {
+      "when": {
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_works"
+      }
     }
-  }
+  ]
 }

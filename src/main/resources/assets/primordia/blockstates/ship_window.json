@@ -1,7 +1,1944 @@
 {
-  "variants": {
-    "": {
-      "model": "primordia:block/ship_window"
+  "multipart": [
+    {
+      "apply": {
+        "model": "primordia:block/ship_window"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "0"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_0_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "1"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_1_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "2"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_2_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "3"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_3_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "4"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_4_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "5"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_5_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "6"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_6_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "7"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_7_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "pane": "8"
+      },
+      "apply": {
+        "model": "primordia:block/ship_window_8_works",
+        "y": 270
+      }
     }
-  }
+  ]
 }

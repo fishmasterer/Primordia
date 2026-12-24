@@ -90,6 +90,12 @@ public final class Rooms {
         STUDY_BENCH,
         /** In the Chart room: the chart table, which opens the galaxy map for anyone aboard to read. */
         CHART_TABLE,
+        /** One step of a stair between the decks of one module. */
+        STEP,
+        /** For looks, in parts fitted out one by one ({@link Fit}): a bank of screens on a wall, and one that hangs from the ceiling. */
+        SCREENS, OVERHEAD,
+        /** A post or strut from floor to ceiling, a railing, a low cabinet, a tall one, a lit table and a bench along a wall. */
+        PILLAR, RAIL, COUNTER, CABINET, TABLE, COUCH,
         /** Where players put blocks of their own. */
         FREE;
 
@@ -132,8 +138,9 @@ public final class Rooms {
      * @param hatch where someone who comes over from another ship stands, or null with no docking collar to walk to
      * @param facing which way the dashboards and seats look
      * @param posts where the ship's crew is seen at work
+     * @param looks how the shell's blocks look, by the maker of the room they are of
      */
-    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts) {
+    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts, Map<Spot, Inside.Look> looks) {
         /** What is at a place, or null outside every room. */
         public Piece at(int dx, int dy, int dz) {
             return pieces.get(new Spot(dx, dy, dz));
@@ -183,12 +190,7 @@ public final class Rooms {
         /** Someone at a wall of it, a step back and looking at it, {@code up} from the floor. */
         Entry facing(Side wall, int along, double up) {
             Spot s = by(wall, 2, along, 1);
-            return new Entry(s.x + 0.5, s.y + up, s.z + 0.5, switch (wall) {
-                case BACK -> 180;
-                case RIGHT -> -90;
-                case LEFT -> 90;
-                default -> 0;
-            });
+            return new Entry(s.x + 0.5, s.y + up, s.z + 0.5, yaw(wall));
         }
 
         /** A place by one of its walls: how far in from it (0 is the wall), how far along it and how high. */
@@ -237,8 +239,8 @@ public final class Rooms {
             if (!c.passage() && right != null && front != null && right.same(c) && front.same(c)
                     && joined(all, right, Side.FRONT) instanceof Cell far && far.same(c) && joined(all, front, Side.RIGHT) == far)
                 for (int up = 1; up < UP; up++) out.put(c.at(ACROSS, up, ACROSS), Piece.FREE);
-            if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
-            if (c.heart) switch (c.kind) {
+            if (joined(all, c, Side.UP) instanceof Cell over && !(over.module == c.module && fitted(c))) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
+            if (c.heart && !fitted(c)) switch (c.kind) {
                 case COCKPIT -> {
                     panel(out, facing, c, ahead == null ? Side.LEFT : ahead, ahead == null ? 1 : 2, Piece.HELM);
                     // To each side of the two there is room to walk up to the glass: the smallest body can't see over them.
@@ -262,6 +264,12 @@ public final class Rooms {
                 default -> {}
             }
         }
+        for (Cell c : cells.values()) if (c.heart && fitted(c)) {
+            List<Entry> seats = fit(out, facing, all, c);
+            if (c.kind != ModuleKind.COCKPIT || helm != null) continue;
+            helm = seats.removeFirst();
+            beside.addAll(seats);
+        }
         Entry entry = null;
         for (Cell c : doors) {
             Side s = c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT);
@@ -271,7 +279,138 @@ public final class Rooms {
         }
         Entry hatch = null;
         for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
-        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
+        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console), Map.copyOf(looks(cells, out, facing)));
+    }
+
+    /** How each block of the shell looks: as the maker of its room fits rooms out. */
+    private static Map<Spot, Inside.Look> looks(Map<Spot, Cell> cells, Map<Spot, Piece> out, Map<Spot, Side> facing) {
+        Inside cockpit = cells.values().stream().filter(c -> c.kind == ModuleKind.COCKPIT).map(c -> own(c.module)).filter(java.util.Objects::nonNull).findFirst().orElse(Inside.PLAIN);
+        Map<Spot, Inside.Look> looks = new HashMap<>();
+        for (Cell c : cells.values()) {
+            Inside style = own(c.module) == null ? cockpit : own(c.module);
+            // Inside it, with the thick walls of a passage, and its furniture.
+            for (int x = 1; x < ACROSS; x++) for (int y = 1; y < UP; y++) for (int z = 1; z < ACROSS; z++)
+                if (out.get(c.at(x, y, z)) != Piece.FREE) looks.put(c.at(x, y, z), new Inside.Look(style, style, Inside.Detail.NONE, facing.getOrDefault(c.at(x, y, z), Side.BACK), 0));
+            for (int x = 0; x <= ACROSS; x++) for (int z = 0; z <= ACROSS; z++) {
+                Spot floor = c.at(x, 0, z), top = c.at(x, UP, z);
+                looks.merge(floor, new Inside.Look(style, style, Inside.Detail.NONE, Side.BACK, 0), (was, now) -> new Inside.Look(style, was.other(), was.detail(), was.facing(), 0));
+                // Pipes run the length of the ceiling, to either side of the lamps.
+                boolean pipes = (x == 1 || x == 4) && z > 0 && z < ACROSS && !c.passage() && out.get(top) != Piece.LIGHT && out.get(top) != Piece.LADDER;
+                Inside.Look under = new Inside.Look(style, style, pipes ? c.kind == ModuleKind.COCKPIT || x == 1 ? Inside.Detail.PIPES : Inside.Detail.LOCKER : Inside.Detail.NONE, Side.BACK, 0);
+                looks.merge(top, under, (was, now) -> new Inside.Look(was.style(), style, now.detail(), now.facing(), 0));
+            }
+            for (Side s : FLAT) for (int along = 0; along <= ACROSS; along++) for (int up = 1; up < UP; up++) {
+                Spot at = c.by(s, 0, along, up);
+                Inside.Look was = looks.get(at);
+                if (was != null) {
+                    if (was.facing() == s) looks.put(at, was.with(style)); // drawn for the room behind it
+                    continue;
+                }
+                // As one looks at the wall from the room, along runs to the left at a front or a left wall and to the right at the others.
+                boolean flips = s == Side.BACK || s == Side.RIGHT;
+                Inside.Detail detail = Inside.Detail.NONE;
+                int pane = 0;
+                Piece piece = out.get(at);
+                if (piece == Piece.WINDOW) {
+                    boolean first = out.get(c.by(s, 0, along - 1, up)) != Piece.WINDOW, last = out.get(c.by(s, 0, along + 1, up)) != Piece.WINDOW;
+                    pane = (first ? flips ? 2 : 0 : last ? flips ? 0 : 2 : 1) + 3 * (up - 1);
+                } else if (along > 0 && along < ACROSS && (piece == Piece.WALL || piece == Piece.WALL_LOW || piece == Piece.WALL_HIGH)) {
+                    if (along < 4 && out.get(c.by(s, 0, along + 1, up)) == Piece.FREE) detail = flips ? Inside.Detail.RIM_RIGHT : Inside.Detail.RIM_LEFT;
+                    else if (along > 1 && out.get(c.by(s, 0, along - 1, up)) == Piece.FREE) detail = flips ? Inside.Detail.RIM_LEFT : Inside.Detail.RIM_RIGHT;
+                    else if (!c.passage()) detail = fixed(c, s, along, up);
+                }
+                looks.put(at, new Inside.Look(style, style, detail, s.opposite(), pane));
+            }
+        }
+        looks.keySet().removeIf(s -> !out.containsKey(s) || out.get(s) == Piece.FREE);
+        return looks;
+    }
+
+    /** Whether its file says what stands in it. */
+    private static boolean fitted(Cell c) {
+        return c.module.variant().filter(v -> !v.fit().isEmpty()).isPresent();
+    }
+
+    /**
+     * Puts what a module's file has where it says, but for what would stand in a way through to another module or before a
+     * ladder. Returns where those who sit there are seen, whoever is at the helm first.
+     */
+    private static List<Entry> fit(Map<Spot, Piece> out, Map<Spot, Side> facing, Map<Spot, Cell> all, Cell heart) {
+        Set<Spot> ways = new java.util.HashSet<>();
+        for (Cell c : all.values()) if (c.module == heart.module) {
+            for (Side s : FLAT) if (joined(all, c, s) instanceof Cell n && n.module != c.module) for (int along = 2; along <= 3; along++) for (int up = 1; up < UP; up++) ways.add(c.by(s, 1, along, up));
+            for (Side s : new Side[]{Side.UP, Side.DOWN}) if (joined(all, c, s) instanceof Cell n && n.module != c.module) for (int up = 1; up < UP; up++) ways.addAll(List.of(c.at(4, up, 4), c.at(4, up, 3), c.at(3, up, 4)));
+        }
+        Map<Spot, Side> seats = new LinkedHashMap<>();
+        Spot pilot = null;
+        List<Fit> things = heart.module.variant().orElseThrow().fit();
+        // What the room is for is always there: with a way through where its file has it, it stands in a corner that is clear.
+        Map<Spot, Spot> moved = new HashMap<>();
+        Set<Spot> given = new java.util.HashSet<>();
+        if (heart.room != null) {
+            Set<Spot> kept = new java.util.HashSet<>();
+            for (Fit f : things) if (heart.room.pieces.contains(f.piece()) && !ways.contains(f.in(heart.module))) kept.add(foot(f.in(heart.module)));
+            for (Fit f : things) if (heart.room.pieces.contains(f.piece()) && ways.contains(f.in(heart.module))) moved.computeIfAbsent(foot(f.in(heart.module)), k -> {
+                for (Cell c : all.values()) if (c.module == heart.module) for (Spot s : new Spot[]{c.at(1, 1, 1), c.at(4, 1, 1), c.at(1, 1, 4), c.at(4, 1, 4)})
+                    if (!ways.contains(s) && kept.add(s)) return s;
+                return k;
+            });
+            kept.addAll(moved.values());
+            for (Fit f : things) if (!heart.room.pieces.contains(f.piece()) && kept.contains(foot(f.in(heart.module)))) given.add(f.in(heart.module));
+        }
+        for (Fit f : things) {
+            Spot at = f.in(heart.module);
+            if (heart.room != null && heart.room.pieces.contains(f.piece()) && moved.get(foot(at)) instanceof Spot to) at = new Spot(to.x, at.y, to.z);
+            if (given.contains(at) && !heart.room.pieces.contains(f.piece())) continue;
+            boolean deck = f.y() % UP == 0;
+            if (!out.containsKey(at) || !deck && (out.get(at) != Piece.FREE && f.piece() != Piece.HELM || ways.contains(at) && f.piece() != Piece.HELM)) continue;
+            Side to = f.to(heart.module);
+            out.put(at, f.piece());
+            if (f.piece() == Piece.FREE || f.piece() == Piece.LADDER) continue;
+            facing.put(at, to);
+            if (f.piece() == Piece.HELM) pilot = new Spot(at.x - to.x, at.y, at.z - to.z);
+            if (f.piece() == Piece.SEAT) seats.put(at, to);
+        }
+        List<Entry> crew = new ArrayList<>();
+        for (Map.Entry<Spot, Side> e : seats.entrySet()) {
+            Spot s = e.getKey();
+            Entry sits = new Entry(s.x + 0.5, s.y + PAD, s.z + 0.5, yaw(e.getValue()));
+            if (s.equals(pilot)) crew.addFirst(sits);
+            else crew.add(sits);
+        }
+        return crew;
+    }
+
+    /** The place on the floor below one. */
+    private static Spot foot(Spot s) {
+        return new Spot(s.x, Math.floorDiv(s.y, UP) * UP + 1, s.z);
+    }
+
+    private static float yaw(Side to) {
+        return switch (to) {
+            case BACK -> 180;
+            case RIGHT -> -90;
+            case LEFT -> 90;
+            default -> 0;
+        };
+    }
+
+    /** Whose inside a module has, or null for nobody's. */
+    private static Inside own(Placed p) {
+        return p.variant().map(ModuleVariant::inside).orElse(null);
+    }
+
+    /** What is fixed at a place on a room's wall, by what the room is for. The same place always has the same. */
+    private static Inside.Detail fixed(Cell c, Side wall, int along, int up) {
+        if (up == 3) return Inside.Detail.PIPES; // along the top of every wall
+        int pick = Math.floorMod(c.x * 7 + c.y * 5 + c.z * 11 + wall.ordinal() * 3 + along * 13, 6);
+        boolean ends = along == 1 || along == 4;
+        return switch (c.kind) {
+            case COCKPIT -> up == 2 ? ends && pick < 2 ? Inside.Detail.LOCKER : Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+            case REACTOR, STATION -> up == 2 && !ends ? Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.PIPES : Inside.Detail.LOCKER;
+            case HOLD, BAY_DOOR, COLLAR -> pick == 0 ? Inside.Detail.PIPES : up == 1 && pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+            default -> up == 2 ? pick == 0 ? Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE : pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+        };
     }
 
     /**

@@ -311,11 +311,16 @@ public final class ShipFightTests {
     /** The design's bands: each fight lasts as long as 4.6 asks, and an average pilot ends it with 40 to 70% of their hull. */
     static void fightBands() {
         for (FightModel.Band b : FightModel.BANDS) {
-            FightModel.Outcome o = FightModel.fight(b);
+            FightModel.Outcome o = FightModel.fight(b, 1), pair = FightModel.fight(b, 2);
+            System.out.printf("  with a pair: %.0f s, %.0f%% hull left%n", pair.seconds(), pair.hullLeft() * 100);
+            check(b.name() + " lasts " + b.pairLeast() + " to " + b.pairMost() + " s with a pair of guns (" + Math.round(pair.seconds()) + ")", pair.seconds() >= b.pairLeast() && pair.seconds() <= b.pairMost());
+            check(b.name() + " goes better with a pair", pair.hullLeft() > o.hullLeft());
             System.out.printf("  %s: %.0f s under fire, %d breaks (%.0f s in all), %.0f%% hull left%n", b.name(), o.seconds(), o.breaks(), o.total(), o.hullLeft() * 100);
             check(b.name() + " lasts " + b.least() + " to " + b.most() + " s (" + Math.round(o.seconds()) + ")", o.seconds() >= b.least() && o.seconds() <= b.most());
             check(b.name() + " leaves 40 to 70% hull (" + Math.round(o.hullLeft() * 100) + ")", o.hullLeft() >= FightModel.HULL_LEFT_LEAST && o.hullLeft() <= FightModel.HULL_LEFT_MOST);
         }
+        FightModel.Outcome three = FightModel.fight(java.util.Collections.nCopies(3, NpcShips.of(ShipKind.FIGHTER)), ShipClass.A, 0, 2);
+        check("a pilot with a pair, who meets one fighter more, comes out of it well (" + Math.round(three.hullLeft() * 100) + "%)", three.hullLeft() >= FightModel.HULL_LEFT_LEAST);
         NpcShip fighter = NpcShips.of(ShipKind.FIGHTER), gun = NpcShips.of(ShipKind.GUNSHIP), flag = NpcShips.of(ShipKind.FLAGSHIP), icpt = NpcShips.of(ShipKind.INTERCEPTOR);
         check("a gunship's hit is at least twice a fighter's, a flagship's three times (design 4.8)", gun.damage() >= FightModel.GUNSHIP_HITS * fighter.damage()
                 && flag.damage() >= FightModel.FLAGSHIP_HITS * fighter.damage());

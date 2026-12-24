@@ -1,0 +1,39 @@
+{
+  "kind": "engine",
+  "name": "Dayfly engine 1",
+  "description": "Small nozzles that swivel. The quickest turn there is, on a frail frame.",
+  "class": "A",
+  "mass": 27,
+  "line": "dayfly_engine",
+  "power": 1,
+  "gives": {"thrust": 5, "turn": 10, "hull": 3},
+  "cost": {"minecraft:iron_ingot": 1, "minecraft:copper_ingot": 3, "minecraft:blaze_rod": 2, "minecraft:feather": 4},
+  "join": ["front", "left", "right"],
+  "open": "back",
+  "skin": {"hull": "F0F0EA", "trim": "8AB04A", "engine": "464C48", "glow": "D0FF7A"},
+  "boxes": [
+    [1, 0, 1, 15, 16, 15, "hull"],
+    [1, 2, 0, 15, 6, 1, "engine"],
+    [0, 2, 1, 1, 10, 16, "hull"],
+    [15, 2, 1, 16, 10, 16, "hull"],
+    [1, 2, 15, 15, 14, 16, "engine"],
+    [1, 6, 0, 4, 14, 1, "engine"],
+    [4, 6, 0, 7, 10, 1, "glow", {"do": "glow", "on": "throttle", "from": 0.55, "to": 1}],
+    [7, 6, 0, 9, 14, 1, "engine"],
+    [9, 6, 0, 12, 10, 1, "glow", {"do": "glow", "on": "throttle", "from": 0.55, "to": 1}],
+    [12, 6, 0, 15, 14, 1, "engine"],
+    [4, 10, 0, 7, 14, 1, "engine"],
+    [9, 10, 0, 12, 14, 1, "engine"],
+    [0, 10, 1, 1, 14, 6, "hull"],
+    [15, 10, 1, 16, 14, 6, "hull"],
+    [0, 10, 6, 1, 12, 9, "trim"],
+    [15, 10, 6, 16, 12, 9, "trim"],
+    [0, 10, 9, 1, 14, 16, "hull"],
+    [15, 10, 9, 16, 14, 16, "hull"],
+    [0, 12, 6, 1, 14, 9, "hull"],
+    [15, 12, 6, 16, 14, 9, "hull"]
+  ],
+  "joints": [
+    {"side": ["back"], "with": "open", "boxes": [[10.02, 5.08, -9.52, 13.98, 10.46, -0.4, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}], [10.91, 6.29, -5.97, 13.09, 9.25, -0.4, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}], [10.4, 5.6, -17.13, 13.6, 9.94, -0.4, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}], [4.06, 5.65, -7.2, 6.54, 9.9, 0.0, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.35, "to": 0.5}, {"do": "flicker", "on": "throttle", "to": 0.3}], [4.62, 6.61, -4.45, 5.98, 8.94, 0.0, "flame", {"do": "stretch", "on": "throttle", "axis": "-z", "to": 1}, {"do": "glow", "on": "throttle", "from": 0.66, "to": 0.95}, {"do": "flicker", "on": "throttle", "to": 0.3}], [4.3, 6.06, -13.05, 6.3, 9.49, 0.0, "flame", {"do": "stretch", "on": "boost", "axis": "-z", "to": 1}, {"do": "glow", "on": "boost", "from": 0.42, "to": 0.6}, {"do": "flicker", "on": "boost", "to": 0.3}], [10, 2, -1.4, 14, 4, -1, "hull"], [9, 4, -1.4, 10, 10, -1, "hull"], [14, 4, -1.4, 15, 10, -1, "hull"], [3, 4, -1, 4, 10, 0, "engine"], [6, 4, -1, 7, 10, 0, "engine"], [9, 4, -1, 10, 10, 0, "engine"], [10, 4, -1, 11, 6, 0, "glow", {"do": "glow", "on": "throttle", "from": 0.55, "to": 1}], [11, 4, -1, 13, 12, 0, "engine"], [13, 4, -1, 14, 6, 0, "glow", {"do": "glow", "on": "throttle", "from": 0.55, "to": 1}], [14, 4, -1, 15, 10, 0, "engine"], [4, 6, -1, 6, 10, 0, "engine"], [10, 6, -1, 11, 12, 0, "engine"], [13, 6, -1, 14, 12, 0, "engine"], [10, 10, -1.4, 14, 12, -1, "hull"], [3, 10, -1, 4, 12, 0, "hull"], [6, 10, -1, 7, 12, 0, "hull"], [11.51, 4.99, -0.99, 12.51, 10.99, -0.49, "engine", {"do": "swing", "on": "turn", "axis": "y", "at": [12.0, 7.78, -0.2], "to": 28}], [5.02, 4.98, -0.48, 5.52, 9.98, 0.02, "engine", {"do": "swing", "on": "turn", "axis": "y", "at": [5.3, 7.77, 0.2], "to": 28}]]}
+  ]
+}

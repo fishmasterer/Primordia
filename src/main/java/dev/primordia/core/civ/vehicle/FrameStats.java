@@ -210,7 +210,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
      */
     public static List<double[]> solid(ShipLayout l) {
         if (l.modules().stream().filter(p -> VehicleParts.spec(p).map(VehiclePartSpec::deck).orElse(false)).count() < VehicleTuning.WALK_DECKS) return List.of();
-        return dev.primordia.core.voyage.ship.HullWalk.boxes(l, 1, p -> VehicleParts.spec(p).map(s -> !s.soft()).orElse(false));
+        return dev.primordia.core.voyage.ship.HullWalk.boxes(l, 1, 1, p -> VehicleParts.spec(p).map(s -> !s.soft()).orElse(false));
     }
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
@@ -233,8 +233,8 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 // Two on a bench sit side by side, across the way it faces.
                 double side = n > 1 && cells.size() == 1 ? i == 0 ? -SIDE : SIDE : 0;
                 boolean across = p.turn() % 2 == 0;
-                out.add(new double[]{c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.PIXELS, c.y() + SEAT + o[1] / ShipLayout.PIXELS,
-                        c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.PIXELS, p.turn()});
+                out.add(new double[]{c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE, c.y() + SEAT + o[1] / ShipLayout.HIGH,
+                        c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE, p.turn()});
             }
         }
         return out;

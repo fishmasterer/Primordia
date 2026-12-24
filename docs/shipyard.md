@@ -26,15 +26,16 @@ Pad opens to build it. The design is https://claude.ai/artifact/LNmsbNXS6V5q6TzS
 
 ## The grid
 
-- A cell is two blocks. Everything that measures one asks `ShipLayout.PIXELS` (32). Cells count from the left, bottom, back
+- A cell is four blocks across and along and two high, about the shape of the cells in the games whose ships people rebuild. Everything that measures one asks
+  `ShipLayout.WIDE` (64) and `HIGH` (32), or `ShipLayout.side(axis)`. Up to 0.34 it was two blocks each way: ships kept their cells and grew. Cells count from the left, bottom, back
   corner of a class A ship; the nose points along z. Bigger classes also have cells before 0 (class C from -2 across and -4 along). A share code writes -1 as 9.
 - The reactor sets the class (`ShipClass`), and the class sets the build space:
 
   | Class | Cells wide, high, long | Blocks | Reactor makes | Opens at rank |
   | --- | --- | --- | --- | --- |
-  | A | 5 x 3 x 7 | 10 x 6 x 14 | 10 | 1 |
-  | B | 5 x 4 x 9 | 10 x 8 x 18 | 16 | 4 |
-  | C | 9 x 5 x 15 | 18 x 10 x 30 | 22 | 7 |
+  | A | 5 x 5 x 7 | 20 x 10 x 28 | 10 | 1 |
+  | B | 5 x 6 x 9 | 20 x 12 x 36 | 16 | 4 |
+  | C | 9 x 8 x 15 | 36 x 16 x 60 | 22 | 7 |
 
   Nothing else has a limit of its own for each class.
 - Two modules are joined when each lets the other's side snap (`join` in both files). Everything has to be joined, by
@@ -325,8 +326,9 @@ step 4). Its pips go to what the stance wants. Its hits are ballistic pulses, an
 takes a pip from their Weapons or Shield one time in three, never their Engines or Drive, so a player can always run.
 
 `FightModel` holds the design's bands (4.6 and 4.8) with the kinds' data, on time under fire: a fighter pair 62 s
-(band 40 to 70), a merchant and two interceptors 149 s (110 to 160), a gunship party 164 s (120 to 180), a flagship
-party 269 s (240 to 300). The pilot breaks away once a minute to fill their shield, and ends each fight with 53 to 59%
+(band 40 to 70), a merchant and two interceptors 149 s (110 to 160), a gunship party 190 s (120 to 200), a flagship
+party 336 s (240 to 340). With a pair of guns they take 31, 75, 95 and 168 s. Gunships and flagships have a quarter more hull
+and shield than the design's, for pairs' sake, and a pilot with a pair counts as two ships to Corsairs that find them. The pilot breaks away once a minute to fill their shield, and ends each fight with 42 to 59%
 of their hull (band 40 to 70%). Heavy ships hit hard and slowly: a gunship 8 every 6 seconds, a flagship 18, each after
 a charge that can be seen (1 and 1.5 seconds) so a pilot can break away. A lone Corsair fighter takes about 31
 seconds, so the Corsair job for three pays 900 credits and 300 a ring. Corsairs that find a lone pilot come one at a time at ranks 1
@@ -410,7 +412,7 @@ A datapack or mod file, `data/<ns>/ship_modules/<name>.json`:
  "boxes": [[2, 2, 0, 14, 14, 16, "ENGINE"]]}
 ```
 
-`"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 4 each, with `boxes` over all of them (32 wide
+`"size": [2, 1, 3]` makes it fill several cells as one piece: across, up and along, 1 to 7 each, with `boxes` over all of them (32 wide
 and 48 long here). It joins and is open on whole sides. The work is done in one cell, the middle of its open side
 (`ModuleVariant.heart`): that is where a wide cockpit's helm or a long door's way out is, so a big cockpit needs `"open": "front"`, or `"heart": [1, 1, 1]` to put its helm upstairs.
 A ship saves only the first cell, the left, bottom, back one before it is turned, so never change the size of a module that is out:
@@ -426,21 +428,42 @@ A mark of a line has `"line": "gourd_cell"`, the same in every mark, in the orde
 `phase` is 1 when it is in the game, else the later phase it is planned for. Don't edit the files it writes, or
 `primordia/ship_lines.txt`, by hand. An id is for good: ships are saved with it.
 
-How many cells a part takes and which sides it joins on are in `PLACES` in the script (`COCKPITS`, `ROOMS` and `HULLS` in
-`tools/ship-parts/hulls.py` for those): each has the footprint, outline and joining sides of the part it answers to, so that
-a ship people know can be laid out the same way. They are judged by eye, not measured, and a part half a cell high still
-takes a whole one. A size can change until the part has been in a release, and not after. (The reactors, engines, drives, shields, cells, holds and guns that
-0.33.0 had in one cell each got theirs right after it: ships built with them fly on, and at their next refit whatever no longer joins has to be put right.)
+Every part is drawn by hand, whole and in metres (`metres.py`: a cell is 8 m wide and long and 3.5 m high), to the outline, size and
+joining sides of the part it answers to, so that a ship people know can be laid out the same way. One shape serves a series: its
+marks differ in their numbers and in a small tally on the back.
 
-Hull shapes are in `tools/ship-parts/plates.py`: families (cowl, run, cap, nose, wing, spine, bumper, brace, ...) that are told
-their maker and size, and a table of every design with its words. They add hull and mass and nothing else. One for a flank
-joins to its left; flipping it makes the other side's.
+`blocks.py` then rebuilds every drawing from whole cubes on one grid (it needs numpy), so that the ships look like Minecraft: a
+slope is a flight of stairs, and nothing is thinner than a few pixels. A cell is 64 pixels wide and long and 32 high, sixteen to
+a block. What stands still is built from cubes of 4 pixels; guns, gear, shields and what moves from cubes of 2. A thin plate
+that lies on a hull becomes the colour of the cubes under it. `ModuleSkin` paints the parts as walls of blocks, whose edges meet
+from part to part, and `ShipMesh.shaded` darkens corners and gaps as the game does between blocks. A coat of paint is the colour a part gets, whatever its maker's own is; without one it keeps its maker's.
+
+`whole_part` in `make.py` says where each is:
+
+| File | What |
+|---|---|
+| `engines.py`, `drives.py`, `landers.py` | engines, star drives, landing gear and bay doors |
+| `stores.py` | reactors, energy cells and holds |
+| `arms.py` | guns and ward shields. A gun stands on what is below it, else hangs from what is at its left (flipped: at its right), else upside down from what is over it |
+| `cabs_and_rooms.py` | cockpits, bridges, rooms and docking collars. What bulges out of a cockpit's cells shows only while nothing is there |
+| `iron_and_dome.py`, `parlour_lantern_works.py` | the hull shapes of those makers |
+| `from_pictures.py` | parts that no model shows, drawn from pictures and measured against the builder's own grid in them |
+| `the_rest.py` | the first gears, the equipment, and the great bows and noses |
+| `plates.py`, `hulls.py` | the words for every hull shape, cockpit and room |
+
+Eight parts are held back, because nothing shows what their counterparts look like (`WITHHELD` in `make.py`): their find,
+`withheld`, is never given, so no list shows them and no pad builds them, while a ship that has one keeps it.
+
+A part half a cell high still takes a whole one. A size or a joining side should not change once a part has been in a release. It
+has changed twice so far, the second time when every part got its true size: ships built before fly on, and at their next refit
+whatever no longer joins has to be put right. Hull shapes add hull and mass and nothing else. One for a flank joins to its left;
+flipping it makes the other side's. A nozzle may stand up to 3 sixteenths out behind.
 
 No part may be the best at everything: `ShipyardTests.makes` checks that no reactor, engine, drive, shield, cell or hold
 opens as early, costs as little and does as well at every number as one of a line. Shields stop at 65.
 
 **What hundreds of modules cost**: faces painted alike share one spot on the modules' texture (`ModuleSkin.shared`), so it
-grows with the number of different looks, not of modules. It is 1,024 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
+grows with the number of different looks, not of modules. It is 4,096 wide (`ModuleSkin.WIDTH`), and a test keeps it under 4,096 high. A joining client is sent only the modules a datapack changed or
 added (`ContentPipeline.syncPayload`), because it has the mod's own.
 
 A maker is `data/<ns>/ship_makers/<name>.json`: `name`, `blurb`, `standing` (what a licence needs), `allies` (needs an
@@ -467,6 +490,7 @@ skipped with the reason in the log. A ship with a module nobody has any more kee
 ```
 
 `with` is `open` (nothing there), `joined` (any module it joins), `room` (one people walk through) or a module's kind.
+With `"unless": ["down"]` it isn't so while a module is joined below: a gun that stands on something doesn't also hang from the wall beside it.
 `hide` leaves out some of its own boxes by number and `boxes` adds others, at most a sixteenth and a half outside the cell.
 They are looks only: they never move a seat, a hit box or a number. A module on its own shows none of them, and a maker's
 variant with as many boxes goes by its base's. Plates that face each other over a small gap run on across it
@@ -624,8 +648,11 @@ its edge or a flap that drops on one wing as it rises on the other. Boxes are dr
   Vanes swing with the turn and the climb. Reactors pulse faster with load, drive rings spin up with the spool, and lamps
   dim as the cells run low.
 - Landing gear goes in steps, as on an aircraft: the doors swing open, the leg folds back and up into its well, and the
-  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down.
-- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed.
+  doors shut under it. Coming down it runs the other way. A lamp on each leg is lit while it is down. Legs are full length: a
+  landed ship's belly stands about a cell (two blocks) off the ground, and gear on a flank reaches a cell further down than gear
+  under the belly.
+- The bay door's ramp swings up shut before take-off and leans down to the ground once the ship has landed. However high the
+  ship stands, `ShipMesh.ramps` lays it to the ground: its leaves run out as far as they are needed, at up to 55 degrees.
 - Wings have a flap at the back that rises in a climb and works as an aileron in a turn, opposite on each side. A fin's rudder
   swings with the turn.
 - Tools follow the pilot's eye: a turret under a tool mount all the way round and from a little above level to well down, a
@@ -666,10 +693,10 @@ Ship against ship (`core/voyage/ship/Combat`; design: project file `handoff/ship
 | EM | none | the **Static lance** (rank 3 tool) harms no hull and no shield but always knocks a pip, out of the engines first. A Corsair whose engines lose all they want (at most 3) gives up its cargo and limps away, and has nothing more to drop | ours |
 | Particle beam | none | the late weapon (rank 6): hold attack to strike within 56 blocks, 1 on shields and 1 on hulls. Less a second than the Beam up close, and the thirstiest weapon there is | ours (Starfield's particle beams) |
 | Turrets | none: the pilot fires one tool at a time | a **Turret** module (a hardpoint, rank 3) sits on the ship's top, sees all round and overhead but never down through its deck, and reaches 32 blocks. It never picks a target: it fires at the ship's **mark**, what a crew weapon last hit or locked (for 10 seconds), or a monster or Corsair the gunner in seat 2 looks at. Up to 4 a ship. All turrets that see the mark fire as one volley every 1.5 seconds (2.5 each, slugs; the WEAPONS pips set the pace), for 0.02 energy a turret, paid only when it lands; a volley waits while the mark has just been hit, so it never adds to the crew's own shot. It counts as the crew's shot for standing and burns. Only with someone at the helm or the gunner's seat, never on a crippled ship | ours: turrets that follow the crew, so nothing aboard starts a fight by itself |
-| Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One of each tool a ship. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects | Starfield's 155 ship weapons by maker, class and style |
+| Guns that are modules | none: a weapon is a belt tool shown on a hardpoint | a hardpoint with a `gun` (`{"tool", "energy", "cooldown", "range", "damage"}`) **is** its weapon: it puts that tool on the belt with its own numbers (`ShipLayout.tool`), and takes it along when it goes. One gun of each tool a ship, or a **pair**: the same gun twice (`ShipLayout.guns`), which fires as one shot from both barrels with twice the damage and the energy, and weighs, costs and draws power twice. A pair of launchers sends two missiles, and a pair of lances takes two pips, both from the system it aims at or the engines. Its cooldown is never under 10 ticks, as long as a hit protects, and its range never over 64. With `turret` instead of `belt` it fires by itself; turrets of different tools take turns, sooner after each other. The ship's guns share a trigger (`ShipLayout.waits`): changing guns doesn't skip a reload. Plain belt weapons keep their own. `ShipyardTests.balance` holds the best belt of every class and rank to 1.25 times what the best plain belt does, counting the time a hit protects, and with pairs to twice that | Starfield's 155 ship weapons by maker, class and style |
 | Weapons by rank | stronger lasers, pulses and missiles are unlocked and bought | a ship gets stronger by its parts: nothing multiplies a gun's own numbers. Each rank from 3 to 10 opens weapons, and in every line a mark that opens later is no weaker than the ones before (`ShipyardTests.ranksOpenStronger`). Mark numbers go by class first, so a class B mark 3 can open before a class A mark 2 | Starfield's weapons, unlocked as Spore's are |
 | Weapon groups | one tool at a time | every belt tool already has its own key, so each weapon is its own group, and they share the one WEAPONS system | Starfield's three groups are the belt's keys here |
-| Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
+| Multiplayer | single player | the gunner fires, the pilot may too; the engine station mends. A player's ship weapons do three quarters of their damage to another player's ship (`Combat.BETWEEN_PLAYERS`), so that a pair doesn't end a fight before a shield matters. PvP keeps its rules (`BeltRules.mayHurtOwned`) | none |
 
 The Gunner station is the **Gunnery** room (`docs/ship-interiors.md`): it adds a seat, and its desk takes a player from inside to the gunner's seat.
 

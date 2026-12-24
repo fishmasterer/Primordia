@@ -1034,8 +1034,12 @@ public class ShipEntity extends LivingEntity implements Decked {
 
     /** Where a tool on the belt works from, in the world: its mount, or under the middle of a ship without one. */
     public Vec3 muzzle(dev.primordia.core.voyage.ShipPart tool) {
-        double[] at = ShipMesh.muzzle(design, tool);
-        return position().add(new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+        return muzzles(tool).get(0);
+    }
+
+    /** As above for each gun of a pair. */
+    public java.util.List<Vec3> muzzles(dev.primordia.core.voyage.ShipPart tool) {
+        return ShipMesh.muzzles(design, tool).stream().map(at -> position().add(new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD))).toList();
     }
 
     @Override
@@ -1760,9 +1764,11 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (kind == Combat.Kind.EM) {
             if (!(level() instanceof ServerLevel sl)) return false;
             if (!knock(PowerSystem.ENGINES, true)) nearestSystem(source.getSourcePosition() != null ? source.getSourcePosition() : position()).ifPresent(sys -> knock(sys, true));
+            else for (int i = 1; i < Combat.pips(amount); i++) knock(PowerSystem.ENGINES, true); // a pair's second pip is the engines' or nobody's
             ShipTools.lanced(sl, this, source);
             return true;
         }
+        if (source instanceof ShipShot && source.getEntity() instanceof Player && !(this instanceof Voids.CorsairEntity)) amount *= Combat.BETWEEN_PLAYERS;
         // A raised Ward shield's pool takes the hit first, at the weapon's rate against shields; what it can't hold
         // reaches the hull at the rate against hulls. The pool and the hull only mend once the fight has been quiet a while.
         Combat.Hit hit = Combat.hit(amount, kind, wardUp() ? shieldPool() : 0);

@@ -579,7 +579,7 @@ public final class ShipTools {
     private static void fire(ServerPlayer p, ShipEntity ship, ShipPart part, ParticleOptions trail, SoundEvent sound, float pitch) {
         var t = ship.design().tool(part);
         Aim a = aim(p, ship, t.range());
-        Voids.trail((ServerLevel) ship.level(), ship.muzzle(part), a.end(), trail);
+        for (Vec3 from : ship.muzzles(part)) Voids.trail((ServerLevel) ship.level(), from, a.end(), trail);
         sound(ship, sound, pitch);
         if (a.target() == null) {
             Vec3 eye = p.getEyePosition();
@@ -663,16 +663,16 @@ public final class ShipTools {
         return best;
     }
 
-    /** The Static lance: a bolt of static where the crew member aims, harmless to hull and shield, that knocks a pip out. */
+    /** The Static lance: a bolt of static where the crew member aims, harmless to hull and shield, that knocks a pip out (a pair knocks two). */
     private static boolean lance(ServerPlayer p, ShipEntity ship) {
         var t = ship.design().tool(ShipPart.STATIC_LANCE);
         Aim a = aim(p, ship, t.range());
-        Voids.trail((ServerLevel) ship.level(), ship.muzzle(ShipPart.STATIC_LANCE), a.end(), ParticleTypes.ELECTRIC_SPARK);
+        for (Vec3 from : ship.muzzles(ShipPart.STATIC_LANCE)) Voids.trail((ServerLevel) ship.level(), from, a.end(), ParticleTypes.ELECTRIC_SPARK);
         sound(ship, SoundEvents.TRIDENT_THUNDER.value(), 1.8f);
         if (!(a.target() instanceof ShipEntity hit)) return true; // it only troubles ships; a miss still spends the bolt
         if (mayHurt(p, ship, hit)) {
             Turrets.mark(ship, hit);
-            hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), 1);
+            hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), Math.max(1, ship.design().guns(ShipPart.STATIC_LANCE).size()));
         }
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
         return true;
@@ -702,15 +702,21 @@ public final class ShipTools {
     }
 
     private static boolean launch(ServerPlayer p, ShipEntity ship, ShipPart part, @Nullable LivingEntity target, Vec3 speed) {
-        ShotEntity s = SHOT.get().create(ship.level());
-        if (s == null) return false;
-        s.arm(part, p, ship, target);
         if (target != null) Turrets.mark(ship, target);
-        Vec3 from = ship.muzzle(part);
-        s.moveTo(from.x, Math.min(from.y, ship.getY() + 1) - 0.4, from.z);
-        s.setDeltaMovement(speed);
+        // A pair of launchers sends two missiles. A struck ship can't be hurt again at once, so the first carries what both do.
+        boolean gone = false;
+        for (Vec3 from : ship.muzzles(part)) {
+            ShotEntity s = SHOT.get().create(ship.level());
+            if (s == null) break;
+            s.arm(part, p, ship, target);
+            if (gone) s.damage = 0;
+            s.moveTo(from.x, Math.min(from.y, ship.getY() + 1) - 0.4, from.z);
+            s.setDeltaMovement(speed);
+            gone |= ship.level().addFreshEntity(s);
+        }
+        if (!gone) return false;
         sound(ship, part == ShipPart.SEEKER ? SoundEvents.FIREWORK_ROCKET_LAUNCH : SoundEvents.DISPENSER_LAUNCH, 0.8f);
-        return ship.level().addFreshEntity(s);
+        return true;
     }
 
     /** A Seeker on its way to what it locked, or a Ground bomb falling. Never saved. */
@@ -720,7 +726,7 @@ public final class ShipTools {
         @Nullable private ShipEntity ship;
         @Nullable private LivingEntity target;
         private int life = 200;
-        /** What it does where it hits, by the launcher it left. */
+        /** What it does where it hits, by the launcher it left; 0 for the second of a pair. */
         private float damage;
 
         public ShotEntity(EntityType<?> type, Level level) {
@@ -753,8 +759,8 @@ public final class ShipTools {
                 Vec3 to = target.getBoundingBox().getCenter().subtract(position());
                 v = v.lerp(to.normalize().scale(1.3), 0.35);
                 if (to.length() <= Math.max(1.4, target.getBbWidth())) {
-                    ClimateTools.mark(shooter, ship, level, part.sideEffect(), SideEffect.Hit.COMBATANT);
-                    if (mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), damage);
+                    if (damage > 0) ClimateTools.mark(shooter, ship, level, part.sideEffect(), SideEffect.Hit.COMBATANT);
+                    if (damage > 0 && mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), damage);
                     burst(level);
                     return;
                 }

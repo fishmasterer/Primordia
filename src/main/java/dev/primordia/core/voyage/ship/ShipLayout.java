@@ -24,10 +24,22 @@ import java.util.Set;
 public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt, int hullPaint, int trimPaint, int glowPaint, List<Coat> coats) {
     /** The column down the middle of every ship, which the mirror turns about. */
     public static final int MIDDLE = 2;
-    /** A cell's side in pixels, 16 to a block: two blocks. Everything that measures a ship asks this. */
-    public static final int PIXELS = 32;
-    /** Pixels to a sixteenth of a cell, which module files count in. */
-    public static final int SCALE = PIXELS / 16;
+    /**
+     * A cell in pixels, 16 to a block: four blocks across and along, and two high, wide and flat as the cells are of the games whose
+     * ships people build again here. Everything that measures a ship asks these. Module files count in sixteenths of a cell either way.
+     */
+    public static final int WIDE = 64, HIGH = 32;
+    /** The same in blocks. */
+    public static final double ACROSS = WIDE / 16.0, UP = HIGH / 16.0;
+    /** How much taller a vehicle is drawn than a ship of the same cells: a vehicle's are as high as they are wide. */
+    public static final float VEHICLE_TALL = WIDE / (float) HIGH;
+    /** Pixels to one that a belt tool's or a vehicle part's shape is drawn in. */
+    public static final int SCALE = 2;
+
+    /** A cell's size in pixels one way: 1 is up. */
+    public static int side(int axis) {
+        return axis == 1 ? HIGH : WIDE;
+    }
     /** The most characters a share code may have: a ship of some hundreds of modules fits. A design that needs more is refused wherever one is taken. */
     public static final int MAX_CODE = 8000;
 
@@ -356,9 +368,26 @@ public record ShipLayout(String name, List<Placed> modules, List<ShipPart> belt,
         return Optional.empty();
     }
 
-    /** A belt tool's numbers on this ship: its gun's own, else the plain tool's. */
+    /** Every module a belt weapon comes with: one gun, or a pair that fires together. Empty for a plain tool of the belt's own. */
+    public List<Placed> guns(ShipPart tool) {
+        return modules.stream().filter(p -> p.variant().map(v -> v.fired() && v.gun().tool() == tool).orElse(false)).toList();
+    }
+
+    /** Whether any of its guns is one of a pair. */
+    public boolean paired() {
+        return belt.stream().anyMatch(t -> guns(t).size() > 1);
+    }
+
+    /**
+     * A belt tool's numbers on this ship: its gun's own, else the plain tool's. A pair of guns ({@link Combat#MOST_ALIKE})
+     * is one shot with the damage and the energy of both.
+     */
     public BeltRules.Tool tool(ShipPart tool) {
-        return gun(tool).flatMap(Placed::variant).map(v -> v.gun().numbers()).orElseGet(() -> BeltRules.tool(tool));
+        List<Placed> guns = guns(tool);
+        if (guns.isEmpty()) return BeltRules.tool(tool);
+        BeltRules.Tool one = guns.get(0).variant().orElseThrow().gun().numbers();
+        int n = Math.min(Combat.MOST_ALIKE, guns.size());
+        return n == 1 ? one : new BeltRules.Tool(one.weapon(), one.held(), one.energy() * n, one.cooldown(), one.range(), one.damage() * n);
     }
 
     /**

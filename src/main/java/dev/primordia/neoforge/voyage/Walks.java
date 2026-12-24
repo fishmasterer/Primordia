@@ -335,16 +335,18 @@ public final class Walks {
         return true;
     }
 
-    /** Whether a cell's middle is within {@link WalkRules#REACH} of the builder's eye. */
+    /** How far a cell's middle can lie behind the side of it that a builder points at, in blocks. */
+    private static final double INTO = Math.sqrt(2 * ShipLayout.ACROSS * ShipLayout.ACROSS + ShipLayout.UP * ShipLayout.UP) / 2;
+
+    /** Whether a cell is within {@link WalkRules#REACH} of the builder's eye. */
     static boolean inReach(ServerPlayer p, ShipEntity ship, int x, int y, int z) {
-        return p.getEyePosition().distanceToSqr(cell(ship, x, y, z)) <= (WalkRules.REACH + 1) * (WalkRules.REACH + 1);
+        return p.getEyePosition().distanceToSqr(cell(ship, x, y, z)) <= (WalkRules.REACH + INTO) * (WalkRules.REACH + INTO);
     }
 
     /** The middle of a cell of a ship's build space in the world, as its body is drawn (its saved design's model). */
     public static Vec3 cell(ShipEntity ship, double x, double y, double z) {
         float[] o = ShipMesh.model(ship.design()).origin();
-        double half = ShipLayout.PIXELS / 2.0;
-        Vec3 rig = new Vec3((x * ShipLayout.PIXELS + half + o[0]) / 16, (y * ShipLayout.PIXELS + half + o[1]) / 16, (z * ShipLayout.PIXELS + half + o[2]) / 16);
+        Vec3 rig = new Vec3((x + 0.5) * ShipLayout.ACROSS + o[0] / 16, (y + 0.5) * ShipLayout.UP + o[1] / 16, (z + 0.5) * ShipLayout.ACROSS + o[2] / 16);
         return ship.position().add(rig.yRot(-ship.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
     }
 

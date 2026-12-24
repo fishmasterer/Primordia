@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Works riser 1",
-  "description": "A solid step between two decks. No one walks in it.",
+  "description": "A banded crate between two decks, long or small. No one walks in it.",
   "class": "A",
   "mass": 3,
   "line": "works_riser",
@@ -10,11 +10,18 @@
   "join": ["up", "down"],
   "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},
   "boxes": [
-    [0.5, 0.0, 0.5, 15.5, 2.5, 15.5, "trim"],
-    [0.5, 13.5, 0.5, 15.5, 16.0, 15.5, "trim"],
-    [2.5, 2.5, 2.5, 13.5, 13.5, 13.5, "hull"],
-    [2.0, 4.5, 4.0, 14.0, 5.75, 12.0, "engine"],
-    [2.0, 7.5, 4.0, 14.0, 8.75, 12.0, "engine"],
-    [2.0, 10.5, 4.0, 14.0, 11.75, 12.0, "engine"]
+    [4, 0, 1, 12, 4, 15, "engine"],
+    [5, 2, 0, 6, 6, 1, "trim"],
+    [10, 2, 0, 11, 6, 1, "trim"],
+    [5, 2, 15, 6, 6, 16, "trim"],
+    [10, 2, 15, 11, 6, 16, "trim"],
+    [4, 4, 1, 12, 6, 15, "hull"],
+    [4, 6, 1, 12, 8, 15, "engine"],
+    [4, 8, 1, 12, 12, 15, "hull"],
+    [5, 10, 0, 6, 14, 1, "trim"],
+    [10, 10, 0, 11, 14, 1, "trim"],
+    [5, 10, 15, 6, 14, 16, "trim"],
+    [10, 10, 15, 11, 14, 16, "trim"],
+    [4, 12, 1, 12, 16, 15, "engine"]
   ]
 }

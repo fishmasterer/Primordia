@@ -20,14 +20,17 @@ import java.util.List;
 public final class FightModel {
     private FightModel() {}
 
-    /** The design's bands, in seconds, and the share of hull an average pilot ends a fight with. */
-    public record Band(String name, ShipClass playerClass, List<ShipKind> party, int least, int most) {}
+    /**
+     * The design's bands, in seconds, and the share of hull an average pilot ends a fight with. A pair of guns does twice
+     * the damage, so it has a band of its own; heavy ships are tough enough that it doesn't halve what these fights were.
+     */
+    public record Band(String name, ShipClass playerClass, List<ShipKind> party, int least, int most, int pairLeast, int pairMost) {}
 
     public static final List<Band> BANDS = List.of(
-            new Band("fighter pair", ShipClass.A, List.of(ShipKind.FIGHTER, ShipKind.FIGHTER), 40, 70),
-            new Band("merchant and two interceptors", ShipClass.B, List.of(ShipKind.INTERCEPTOR, ShipKind.INTERCEPTOR, ShipKind.MERCHANT), 110, 160),
-            new Band("gunship party", ShipClass.B, List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.GUNSHIP), 120, 180),
-            new Band("flagship party", ShipClass.C, List.of(ShipKind.GUNSHIP, ShipKind.FLAGSHIP), 240, 300));
+            new Band("fighter pair", ShipClass.A, List.of(ShipKind.FIGHTER, ShipKind.FIGHTER), 40, 70, 25, 40),
+            new Band("merchant and two interceptors", ShipClass.B, List.of(ShipKind.INTERCEPTOR, ShipKind.INTERCEPTOR, ShipKind.MERCHANT), 110, 160, 60, 90),
+            new Band("gunship party", ShipClass.B, List.of(ShipKind.FIGHTER, ShipKind.FIGHTER, ShipKind.GUNSHIP), 120, 200, 80, 120),
+            new Band("flagship party", ShipClass.C, List.of(ShipKind.GUNSHIP, ShipKind.FLAGSHIP), 240, 340, 140, 200));
     public static final double HULL_LEFT_LEAST = 0.4, HULL_LEFT_MOST = 0.7;
 
     /** The share of the time an average pilot keeps a ship of this kind under fire (design 4.7). */
@@ -59,12 +62,17 @@ public final class FightModel {
     /** A Ward shield's share of the hull. */
     public static final int PLAYER_WARD = 50;
 
-    /** Seconds the pilot takes to bring one ship down. */
+    /** Seconds the pilot takes to bring one ship down with one gun. */
     public static double secondsToDown(NpcShip s, int step) {
+        return secondsToDown(s, step, 1);
+    }
+
+    /** As above with this many guns that fire together: 1, or 2 for a pair. */
+    public static double secondsToDown(NpcShip s, int step, int guns) {
         BeltRules.Tool gun = BeltRules.tool(ShipPart.PULSE_CANNON);
         Combat.Kind k = Combat.kind(ShipPart.PULSE_CANNON);
         double raw = s.shieldAt(step) / k.vsShield + s.hullAt(step) / k.vsHull; // the cannon's damage it takes, all told
-        double shots = raw / gun.damage();
+        double shots = raw / (gun.damage() * guns);
         return shots * gun.cooldown() / 20.0 / onTarget(s.kind());
     }
 
@@ -88,11 +96,16 @@ public final class FightModel {
     }
 
     public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step) {
+        return fight(party, playerClass, step, 1);
+    }
+
+    /** @param guns 1, or 2 for a pilot with a pair */
+    public static Outcome fight(List<NpcShip> party, ShipClass playerClass, int step, int guns) {
         Combat.Kind k = Combat.kind(ShipPart.PULSE_CANNON); // AI ships fire pulses (VoidRules' Corsair pulse)
         double full = Combat.capacity(PLAYER_WARD, playerHull(playerClass)), hull = playerHull(playerClass), pool = full, clock = 0, dt = 0.05;
         int breaks = 0;
         for (int i = 0; i < party.size(); i++) {
-            double t = secondsToDown(party.get(i), step), perSecond = 0;
+            double t = secondsToDown(party.get(i), step, guns), perSecond = 0;
             for (int j = i; j < party.size(); j++) perSecond += perSecond(party.get(j));
             for (double x = 0; x < t - 1e-9; ) {
                 double step2 = Math.min(dt, t - x);
@@ -115,8 +128,8 @@ public final class FightModel {
     }
 
     /** A band's fight, with the kinds' data. */
-    public static Outcome fight(Band b) {
-        return fight(b.party().stream().map(NpcShips::of).toList(), b.playerClass(), 0);
+    public static Outcome fight(Band b, int guns) {
+        return fight(b.party().stream().map(NpcShips::of).toList(), b.playerClass(), 0, guns);
     }
 
     /** A Corsair (a fighter) at a strength step against a Dart: for the docs and the jobs' pay. */

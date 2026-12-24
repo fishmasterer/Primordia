@@ -66,7 +66,7 @@ public final class VoidRules {
 
     /**
      * How many come for pilots flying together: the lone pilot's pack, and one more for each more piloted ship, up to
-     * {@link #MOST_IN_GROUP_PACK}. So two ships meet one to three, never more than one more than either would alone.
+     * {@link #MOST_IN_GROUP_PACK}. A ship with a pair of guns counts as two. So two ships meet one to three, never more than one more than either would alone.
      */
     public static int corsairPack(int rank, int ships, Random r) {
         int most = Math.min(dev.primordia.core.voyage.fight.RankScale.pack(rank), MOST_IN_PACK) + Math.max(0, ships - 1);

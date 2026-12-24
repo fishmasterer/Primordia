@@ -1,7 +1,238 @@
 {
-  "variants": {
-    "": {
-      "model": "primordia:block/ship_deck_cockpit"
+  "multipart": [
+    {
+      "when": {
+        "style": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_cockpit_top_plain"
+      }
+    },
+    {
+      "when": {
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_plain"
+      }
+    },
+    {
+      "when": {
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_plain"
+      }
+    },
+    {
+      "when": {
+        "style": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_cockpit_top_iron"
+      }
+    },
+    {
+      "when": {
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_iron"
+      }
+    },
+    {
+      "when": {
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_iron"
+      }
+    },
+    {
+      "when": {
+        "other": "iron",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_pipes_iron"
+      }
+    },
+    {
+      "when": {
+        "other": "iron",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_locker_iron"
+      }
+    },
+    {
+      "when": {
+        "style": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_cockpit_top_dome"
+      }
+    },
+    {
+      "when": {
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_dome"
+      }
+    },
+    {
+      "when": {
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_dome"
+      }
+    },
+    {
+      "when": {
+        "other": "dome",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_pipes_dome"
+      }
+    },
+    {
+      "when": {
+        "other": "dome",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_locker_dome"
+      }
+    },
+    {
+      "when": {
+        "style": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_cockpit_top_parlour"
+      }
+    },
+    {
+      "when": {
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_parlour"
+      }
+    },
+    {
+      "when": {
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_parlour"
+      }
+    },
+    {
+      "when": {
+        "other": "parlour",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_pipes_parlour"
+      }
+    },
+    {
+      "when": {
+        "other": "parlour",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_locker_parlour"
+      }
+    },
+    {
+      "when": {
+        "style": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_cockpit_top_lantern"
+      }
+    },
+    {
+      "when": {
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_lantern"
+      }
+    },
+    {
+      "when": {
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_lantern"
+      }
+    },
+    {
+      "when": {
+        "other": "lantern",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_pipes_lantern"
+      }
+    },
+    {
+      "when": {
+        "other": "lantern",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_locker_lantern"
+      }
+    },
+    {
+      "when": {
+        "style": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_cockpit_top_works"
+      }
+    },
+    {
+      "when": {
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_works"
+      }
+    },
+    {
+      "when": {
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_deck_edge_works"
+      }
+    },
+    {
+      "when": {
+        "other": "works",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_pipes_works"
+      }
+    },
+    {
+      "when": {
+        "other": "works",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_ceiling_locker_works"
+      }
     }
-  }
+  ]
 }

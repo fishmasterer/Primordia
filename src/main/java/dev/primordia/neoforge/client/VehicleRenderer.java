@@ -65,9 +65,9 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
 
     /** Draws a vehicle built from parts, whose cells are a block a side where a ship's are more. */
     static void drawFrame(dev.primordia.core.voyage.ship.ShipLayout l, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
-        float block = 16f / dev.primordia.core.voyage.ship.ShipLayout.PIXELS;
+        float block = (float) (1 / dev.primordia.core.voyage.ship.ShipLayout.ACROSS), up = (float) (1 / dev.primordia.core.voyage.ship.ShipLayout.UP);
         pose.pushPose();
-        pose.scale(block, block, block);
+        pose.scale(block, up, block);
         ShipClient.ShipRenderer.draw(l, pose, buffers, light, overlay, dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT.accent());
         pose.popPose();
     }
