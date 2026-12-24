@@ -585,6 +585,13 @@ tasks.register('breedingTests', JavaExec) {
 }
 tasks.named('check') { dependsOn 'breedingTests' }
 
+// ./gradlew townPreview -q > /tmp/blocks.txt   (cities whole, wrecked and rebuilding, and town buildings, for tools/town-preview/render.py)
+tasks.register('townPreview', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TownPreviewExport'
+}
+
 // ./gradlew tribeLifePreview -Pout=/tmp/tribe-life   (a tribe camp before and after camp life, software rasteriser)
 tasks.register('tribeLifePreview', JavaExec) {
     group = 'verification'

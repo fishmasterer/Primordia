@@ -98,6 +98,9 @@ public final class CivTests {
             var d = dev.primordia.core.civ.rival.RoadParties.design(kind);
             for (var g : new dev.primordia.core.civ.vehicle.VehicleRules.Ground[]{dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROAD, dev.primordia.core.civ.vehicle.VehicleRules.Ground.ROUGH})
                 check(kind + " keeps up on " + g, dev.primordia.core.civ.vehicle.VehicleRules.speedOn(d, g) > dev.primordia.core.civ.rival.RoadParties.SPEED);
+            var painted = dev.primordia.core.civ.rival.RoadParties.design(kind, 0x123456);
+            check(kind + " flies its city's colour, and is no faster or stronger for it", painted.looks().paint() == 0x123456 && !painted.looks().trims().isEmpty()
+                    && dev.primordia.core.civ.vehicle.VehicleRules.stats(painted).equals(dev.primordia.core.civ.vehicle.VehicleRules.stats(d)));
             check(kind + " can be driven by anyone, two aboard", dev.primordia.core.civ.vehicle.VehicleRules.canDrive(d, 0.5) && dev.primordia.core.civ.vehicle.VehicleRules.stats(d).seats() >= 2);
         }
     }
@@ -2201,13 +2204,40 @@ public final class CivTests {
         int[] left = {0, 0, 0, 0};
         old.forEach((x, y, z, b) -> {
             int piece = CityDress.pieceAt(x, z);
-            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { if (!b.equals(ruin.get(x, y, z))) left[0]++; return; }
+            if (piece >= CityDress.HALL || y <= 0 || !all.contains(piece)) { // only an eave that reached over a street comes down there
+                if (!b.equals(ruin.get(x, y, z)) && !(ruin.get(x, y, z) == null && y > 1)) left[0]++;
+                return;
+            }
             left[1]++;
             if (ruin.get(x, y, z) == null) return;
             left[2]++;
             if (y > 3 || y > 1 && ruin.get(x, y - 1, z) == null) left[3]++;
         });
         check("What is left is low broken walls that stand on the ground (" + left[2] + " of " + left[1] + ")", left[0] == 0 && left[3] == 0 && left[2] > 50 && left[2] < left[1] * 0.35);
+        var up = new java.util.HashSet<java.util.List<Integer>>();
+        var next = new java.util.ArrayDeque<java.util.List<Integer>>();
+        ruin.forEach((x, y, z, b) -> { if (y <= 1 && !b.startsWith("minecraft:air")) { up.add(java.util.List.of(x, y, z)); next.add(java.util.List.of(x, y, z)); } });
+        while (!next.isEmpty()) {
+            var a = next.poll();
+            for (int[] d : new int[][]{{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}}) {
+                var n = java.util.List.of(a.get(0) + d[0], a.get(1) + d[1], a.get(2) + d[2]);
+                String b = ruin.get(n.get(0), n.get(1), n.get(2));
+                if (b != null && !b.startsWith("minecraft:air") && up.add(n)) next.add(n);
+            }
+        }
+        int[] free = {0, 0, 0};
+        ruin.forEach((x, y, z, b) -> {
+            if (y > 3 && all.contains(CityDress.pieceAt(x, z)) && !b.startsWith("minecraft:air")) free[0]++;
+            if (y > 1 && !b.startsWith("minecraft:air") && !up.contains(java.util.List.of(x, y, z)) && all.contains(CityDress.pieceAt(x, z))) free[1]++;
+            if (y == 1 && b.startsWith("minecraft:campfire") && !b.equals(old.get(x, y, z))) free[2]++;
+        });
+        ruin.forEach((x, y, z, b) -> { // an eave over a street has nothing under it down to the ground, and nothing beside it that has
+            int piece = CityDress.pieceAt(x, z);
+            if (piece < CityDress.HALL || y < 4 || b.startsWith("minecraft:air") || up.contains(java.util.List.of(x, y, z))) return;
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) if (all.contains(CityDress.pieceAt(x + dx, z + dz))) { free[1]++; return; }
+        });
+        check("No roof hangs in the air over a wrecked city (" + free[0] + ", " + free[1] + ")", free[0] == 0 && free[1] == 0);
+        check("Smoke rises from the ruins, one fire a building at most (" + free[2] + ")", free[2] > 5 && free[2] <= all.size());
         check("Nothing in ruins is the city as it was", dev.primordia.core.civ.rival.CityRuins.ruined(old, java.util.List.of(), 7) == old);
         check("One building goes up a day, seen or not", dev.primordia.core.civ.rival.CityRuins.after(all, 0).equals(all) && dev.primordia.core.civ.rival.CityRuins.after(all, 3).size() == all.size() - 3
                 && dev.primordia.core.civ.rival.CityRuins.after(all, 999).isEmpty());
