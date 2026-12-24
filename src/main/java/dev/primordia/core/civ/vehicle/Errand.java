@@ -19,6 +19,11 @@ public enum Errand {
     ROUTE("route", true, Purpose.TRADER),
     GIFT("gift", true, Purpose.TRADER),
     WELL("well", false, Purpose.HARVESTER),
+    /** Home with what it loaded at a wellspring, and back there for more. No whistle gives this order. */
+    HAUL("haul", false, Purpose.HARVESTER),
+    SWAY_WELL("sway_well", false, Purpose.MISSIONARY),
+    BUY_WELL("buy_well", false, Purpose.TRADER),
+    BRIBE_WELL("bribe_well", false, Purpose.TRADER),
     HOME("home", false);
 
     public final String id;
@@ -39,12 +44,22 @@ public enum Errand {
 
     /** Whether the crew stays there until told otherwise. The others come home when they are done. */
     public boolean stays() {
-        return this != TRADE && this != ROUTE && this != GIFT && this != HOME;
+        return this != TRADE && this != ROUTE && this != GIFT && this != HOME && this != HAUL && this != BUY_WELL && this != BRIBE_WELL;
     }
 
     /** Whether its work goes on with nobody near, so the place is kept loaded while a member of the town is on. */
     public boolean worksAlone() {
-        return this == SWAY || this == WELL;
+        return this == SWAY || this == WELL || atCityWell();
+    }
+
+    /** Whether it is about a wellspring that a city holds. */
+    public boolean atCityWell() {
+        return this == SWAY_WELL || this == BUY_WELL || this == BRIBE_WELL;
+    }
+
+    /** Whether the whistle offers it. */
+    public boolean ordered() {
+        return this != HAUL;
     }
 
     public static Optional<Errand> byId(String id) {

@@ -105,6 +105,8 @@ recap card at each stage change.
   citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
 - Crew orders (`docs/vehicle-orders.md`, `core/civ/vehicle/ErrandRules`, `neoforge/civ/vehicle/Errands`): guards take a vehicle to a city or a
   wellspring by themselves, driving while seen and arriving in the time the road takes when not.
+- Wellsprings (`docs/wellsprings.md`, `core/civ/WellspringRules`, `WellspringDeals`, `WellspringHaul`): each has a store that vehicles
+  fetch from, and a city's is bought, bribed, preached or fought for. What a vehicle has aboard is saved with the wellsprings, by vehicle.
 - Harbours (`core/civ/war/HarbourRules`, `neoforge/civ/war/Harbours`): nothing is dug or built. When a siege starts, a walled
   city with open water within 20 blocks of a gate has its harbour there, and that is saved with the siege. The chain is a
   row of entities that boats collide with; a boat's ram on it fills that gate's meter.

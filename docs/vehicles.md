@@ -54,6 +54,7 @@ land and Skiff or Barge at sea, by whether it is heavy (over 30 weight); `has(RA
 - **A Banner mast** brings 3 loyalty a day to cities within 64 blocks of where it is parked, once a day for each town and city.
 - **Horns, drums, harps and stages** preach: see `docs/preaching.md`. With a weapon aboard they are silent.
 - **A tap rig** parked within 12 blocks of your town's Claim Post adds a quarter to what the post pays that day, at least 1.
+  At a wellspring it fetches what is in the store instead (`docs/wellsprings.md`).
   A post counts one rig, and a rig works one post.
 
 A mast and a rig count only while the vehicle is loaded, not knocked out, and nobody drives it.

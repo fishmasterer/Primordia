@@ -865,7 +865,23 @@ public final class SaveFormats {
     /** World data {@code primordia_wellsprings} (WellspringWorld). */
     public static final Migrations<CompoundTag> WELLSPRINGS = Versioned.nbt("wellsprings")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::wellspringStores)
             .build();
+
+    /**
+     * v2 (wellsprings worked like Spore's sites): each has a {@code Store}, and a list of the towns winning it from its city.
+     * An old one starts a dawn short of full, so that the town holding it hears the next morning that there is something to fetch.
+     */
+    static CompoundTag wellspringStores(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sites", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.putInt("Store", 48);
+            c.put("Claims", new net.minecraft.nbt.ListTag());
+        }
+        in.put("Loads", new net.minecraft.nbt.ListTag());
+        in.put("Bribed", new net.minecraft.nbt.ListTag());
+        return in;
+    }
 
     /** World data {@code primordia_signal_posts} (SignalPosts). */
     public static final Migrations<CompoundTag> SIGNAL_POSTS = Versioned.nbt("signal_posts")

@@ -1,7 +1,9 @@
 # Wellsprings
 
 Rich resource sites that towns and rival cities race for. Rules are in `core/civ/Wellsprings`, the world side in
-`neoforge/civ/rival/WellspringWorld`.
+`neoforge/civ/rival/WellspringWorld`. Working one and dealing for one are `core/civ/WellspringRules`, `WellspringDeals`,
+`civ/vehicle/WellspringHaul` and `WellspringSermons`; the numbers are the `wellsprings` section of `civ_tuning.json`. Tests:
+`./gradlew civTests` and `WellspringGameTests`.
 
 ## What they are
 
@@ -11,23 +13,59 @@ Rich resource sites that towns and rival cities race for. Rules are in `core/civ
 - The Atlas marks them with a diamond: pale free, gold with a city on its way, red held, green yours. Within 32 blocks
   a town's member sees a column of light at the centre and reads its state above the hotbar.
 
+## Working one
+
+A wellspring gives nothing until someone fetches it. It has a **store**, and vehicles carry what is in it home.
+
+| What | Number | From |
+| --- | --- | --- |
+| The store | 60, and 12 more each dawn | ours |
+| A harvester's load | 2 to 20 | Spore's 100 to 1,000 of money, at 50 to one good |
+| Lost on the way home | three tenths | Spore |
+| Any other vehicle's load, with a member or a crew aboard | 6 | ours |
+| Loading one good | 3 seconds | ours |
+| What a city that holds one takes a day | 6 | ours |
+
+- A vehicle loads when it stands within 12 blocks of the wellspring's Claim Post, and unloads by itself within 40 blocks of the
+  town's Hall or its own Workshop.
+- A harvester's crew told to work a wellspring goes back and forth alone. It leaves when it is full, or with at least 2 when
+  there is no more. One harvester's trips take all that a wellspring gives.
+- Fetched every day, a wellspring gives about 8 a day, as it did before it had a store.
+- What is aboard is lost with the vehicle. Nothing loads for a town with no member on.
+- The post still costs its upkeep, and fades after 5 online days unvisited.
+
 ## Taking one
 
-- **A town** places an ordinary Claim Post within 12 blocks of the centre. No survey is needed. The post pays 8 of the
-  good a day at any distance. The post's own rules apply: it counts toward the cap, costs upkeep, and fades after 5
-  online days unvisited, which frees the wellspring.
+- **A free one: a Claim Post** within 12 blocks of the centre. No survey is needed. It counts toward the town's cap.
+- **A city's**, in any of Spore's four ways. The guards' screen and the crews' screens show how far you are as the three bars.
+  Whichever way, the town's Claim Post then goes up there by itself, so there must be room under the cap.
+
+| Way | How | What it takes | What the city thinks |
+| --- | --- | --- | --- |
+| Buy it | a trader, or you at a guard | 2,000 money, relation 0 or better | nothing |
+| Bribe the guards | a trader, or you at a guard | 1,000 money; not from a Martial city hostile to you | -20, heard at the next dawn |
+| Preach | a horn, drum, harp or stage within 24 blocks | its 6 people, as in `docs/preaching.md` | -5 |
+| Fight | beat its 3 guards, who fight only when struck | then place a post; the city stays away 4 days | -20 |
+
+A Merchant city's prices are a quarter higher, and so are all prices in person with no trader near. A trader hands the money
+over in about 30 seconds. Called off, it brings back what is left, and what was paid counts next time. The prices are ours.
+
 - **A rival city** without one (Hermits excepted, and never a held or free city) sets out for the nearest free
   wellspring within 900 blocks and holds it 3 days later. Towns whose Atlas shows the city are told when it sets out
   and when it arrives. A post placed first turns the city back (relation -5).
-- A city's wellspring adds 4 a day to its stock and is kept by 3 guards, who stand while a town's member is near and
-  fight only when struck. Kill them all and the wellspring is free; the city loses 20 relation with the towns present
-  and stays away from that wellspring for 4 days.
-- Win the city and its wellspring pays your town 4 a day, with no guards and no post.
+- **A post nobody visits** may be lost: when it fades, a city with none and with the money pays its keeper and holds the
+  wellspring at once. The town is warned one online day before.
+- Win the city and its wellspring pays your town about 4 a day, with no guards, no post and no fetching.
+
+The server setting `wellspringStores` turns stores and deals off: a post then pays 8 a day by itself, and a city's wellspring
+is only taken by force.
 
 ## Multiplayer
 
 - Wellsprings are shared by every town on the server: the first post holds it.
 - Another team's wellspring sits behind its Claim Post on claimed land, so the usual land rules protect it. Only towns
-  at war can break each other's posts, so a Peaceful town's wellsprings are safe.
+  at war can break each other's posts, so a Peaceful town's wellsprings are safe. Nobody can preach at them or bribe anyone there.
+- **Buying one from another town.** Use its post with an empty hand to make an offer of 2,000. That town's leader or a
+  steward answers within 5 minutes. No money moves until they agree, and then the post changes hands.
 - A city one team holds works its wellspring for that team; other teams can't drive its guards off because it has none
   to fight. Taking it means taking the city.

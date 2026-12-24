@@ -102,7 +102,11 @@ public final class Preaching {
         MinecraftServer server = level.getServer();
         RivalCity c = inEarshot(level, v);
         Town t = TownSavedData.get(server).get(v.town()).orElse(null);
-        if (c == null || t == null || !anyoneOn(server, t)) return;
+        if (t == null || !anyoneOn(server, t)) return;
+        if (c == null) {
+            WellspringSermons.hear(level, v, t);
+            return;
+        }
         long now = level.getGameTime();
         String deaf = refusal(server, c, t);
         if (deaf != null) {
@@ -179,6 +183,7 @@ public final class Preaching {
     /** One tick of preaching everywhere: citizens won over where a town preaches, and drifting back where it doesn't. */
     public static void count(MinecraftServer server) {
         if (!enabled()) return;
+        WellspringSermons.count(server);
         RivalCityData data = RivalCityData.get(server);
         for (Town t : TownSavedData.get(server).all()) {
             if (!anyoneOn(server, t)) continue;

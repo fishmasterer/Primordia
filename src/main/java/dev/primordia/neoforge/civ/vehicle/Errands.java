@@ -2,6 +2,10 @@ package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.WellspringRules;
+import dev.primordia.core.civ.WellspringRules.Deal;
+import dev.primordia.core.civ.Wellsprings.Site;
+import dev.primordia.core.civ.Wellsprings.State;
 import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.CoastRules;
@@ -18,12 +22,15 @@ import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.ClaimPosts;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
+import dev.primordia.neoforge.civ.rival.WellspringDeals;
+import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.civ.road.Roads;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -81,9 +88,14 @@ public final class Errands {
         boolean there;
         /** The gift it carries, by size, or -1. */
         int gift = -1;
+        /** The wellspring it is sent to, and what is left of the money it carries for it. */
+        @Nullable UUID site;
+        int paid;
 
         /** Memory only. */
         @Nullable UUID foe;
+        /** Back for another load, which is no news. */
+        private boolean again;
         private boolean halted;
         private int aside, side = 1, stuck;
         private double wasX, wasZ;
@@ -108,6 +120,8 @@ public final class Errands {
             t.putDouble("Left", left);
             t.putBoolean("There", there);
             t.putInt("Gift", gift);
+            if (site != null) t.putUUID("Site", site);
+            if (paid > 0) t.putInt("Paid", paid);
             return t;
         }
 
@@ -118,6 +132,8 @@ public final class Errands {
             e.left = t.getDouble("Left");
             e.there = t.getBoolean("There");
             e.gift = t.getInt("Gift");
+            e.site = t.hasUUID("Site") ? t.getUUID("Site") : null;
+            e.paid = t.getInt("Paid");
             return e;
         }
     }
@@ -327,7 +343,18 @@ public final class Errands {
                 goHome(level, v, t);
             }
             case ATTACK -> {}
-            default -> tell(server, town, "civ.errands.there." + t.what.id, name, c == null ? "" : c.name());
+            case HAUL -> {
+                WellspringHaul.unload(level, v, town);
+                Site s = site(server, t);
+                if (s == null || !toWell(level, v, town, s)) {
+                    tell(server, town, "civ.errands.well_gone", name);
+                    VehicleSavedData.get(server).setOut(v.getUUID(), null);
+                    v.setCrew(CrewOrders.Mode.WORK, null);
+                }
+            }
+            default -> {
+                if (!t.again) tell(server, town, "civ.errands.there." + t.what.id, name, c == null ? "" : c.name());
+            }
         }
     }
 
@@ -347,8 +374,14 @@ public final class Errands {
                 yield c == null || held(server, c, town) || !Preaching.enabled() || Preaching.refusal(server, c, town) != null ? "civ.errands.done_preaching" : null;
             }
             case ATTACK_CITY -> besieged(server, t.city, town) ? null : "civ.errands.siege_over";
-            case WELL -> TownSavedData.get(server).posts(town.id()).stream().anyMatch(p -> p.dim().equals(dim(level))
+            case WELL -> t.site != null && WellspringWorld.stores() ? (WellspringHaul.at(level, v).filter(s -> s.id().equals(t.site)).isPresent() ? null : "civ.errands.well_gone")
+                    : TownSavedData.get(server).posts(town.id()).stream().anyMatch(p -> p.dim().equals(dim(level))
                     && v.distanceToSqr(p.x() + 0.5, p.y(), p.z() + 0.5) <= ClaimNodes.RIG_RANGE * ClaimNodes.RIG_RANGE) ? null : "civ.errands.well_gone";
+            case SWAY_WELL -> {
+                Site s = site(server, t);
+                yield s == null || WellspringSermons.refusal(server, s, town).isPresent() ? "civ.errands.done_preaching" : null;
+            }
+            case BUY_WELL, BRIBE_WELL -> pay(level, t, town);
             default -> null;
         };
         if (over != null) {
@@ -356,7 +389,136 @@ public final class Errands {
             goHome(level, v, t);
             return;
         }
+        Site well = t.what == Errand.WELL ? site(server, t) : null;
+        if (well != null && WellspringHaul.leaves(server, v, well)) {
+            double[] at = homeOf(level, v, t);
+            if (at != null) {
+                Trip home = new Trip(Errand.HAUL, null, at[0], at[1], t.fromX, t.fromZ);
+                home.site = t.site;
+                start(level, v, home);
+                return;
+            }
+        }
         fight(level, v, t);
+    }
+
+    // ---- wellsprings ------------------------------------------------------------------------------------------
+
+    @Nullable
+    private static Site site(MinecraftServer server, Trip t) {
+        return t.site == null ? null : WellspringWorld.Data.get(server).get(t.site).orElse(null);
+    }
+
+    private static Deal deal(Errand what) {
+        return what == Errand.BUY_WELL ? Deal.BUY : Deal.BRIBE;
+    }
+
+    /** One second of handing the money over. Returns what to say when that is over, one way or the other; what is still carried then goes back. */
+    @Nullable
+    private static String pay(ServerLevel level, Trip t, Town town) {
+        MinecraftServer server = level.getServer();
+        WellspringWorld.Data d = WellspringWorld.Data.get(server);
+        Site s = site(server, t);
+        Deal deal = deal(t.what);
+        if (s == null || WellspringDeals.refusal(server, s, town, deal).isPresent() || ClaimPosts.plantSpot(level, town, s).isEmpty()) return "civ.errands.no_deal";
+        WellspringRules.Claim c = d.claim(s.id(), town.id());
+        int sum = c.hands(t.paid);
+        c = c.paidOn();
+        if (c.paid() >= 100 && !WellspringDeals.take(level, s, town, deal.id)) return "civ.errands.no_deal";
+        t.paid -= sum;
+        WellspringDeals.paid(server, s, deal, sum);
+        if (c.paid() >= 100) return "civ.errands.deal_done";
+        d.putClaim(s.id(), town.id(), c);
+        return null;
+    }
+
+    /** Sends a harvester to one of the town's own wellsprings, to go back and forth from there. */
+    private static boolean toWell(ServerLevel level, VehicleEntity v, Town town, Site s) {
+        ClaimNodes.Post post = s.state() != State.TOWN || !town.id().equals(s.who()) ? null
+                : TownSavedData.get(level.getServer()).posts(town.id()).stream().filter(p -> p.id().equals(s.post())).findFirst().orElse(null);
+        if (post == null) return false;
+        toPost(level, v, post, s, true);
+        return true;
+    }
+
+    private static void toPost(ServerLevel level, VehicleEntity v, ClaimNodes.Post post, @Nullable Site s, boolean again) {
+        double dx = v.getX() - post.x(), dz = v.getZ() - post.z(), far = Math.max(1, Math.hypot(dx, dz));
+        Trip t = new Trip(Errand.WELL, null, post.x() + dx / far * 6, post.z() + dz / far * 6, v.getX(), v.getZ());
+        if (s != null) t.site = s.id();
+        t.again = again;
+        start(level, v, t);
+    }
+
+    /** Whether another of the town's vehicles goes back and forth from this wellspring. */
+    private static boolean taken(ServerLevel level, VehicleEntity but, UUID site) {
+        return !level.getEntities(Vehicles.VEHICLE.get(), v -> v != but && v.trip() != null && site.equals(v.trip().site)
+                && (v.trip().what == Errand.WELL || v.trip().what == Errand.HAUL)).isEmpty();
+    }
+
+    /** Why this can't be done about a city's wellspring now, apart from the way there. */
+    private static Optional<Component> refusal(MinecraftServer server, Errand what, Site s, Town t) {
+        return what == Errand.SWAY_WELL ? WellspringSermons.refusal(server, s, t) : WellspringDeals.refusal(server, s, t, deal(what));
+    }
+
+    private static Optional<Component> way(ServerLevel level, VehicleEntity v, Site s) {
+        if (sea(v)) return Optional.of(Notify.text("civ.errands.well_by_land"));
+        CoastRules.Land land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
+        return ErrandRules.seaBetween(land, v.getX(), v.getZ(), s.x(), s.z()) ? Optional.of(Notify.text("civ.errands.sea_between", s.kind().displayName)) : Optional.empty();
+    }
+
+    /** The price of what a trader is sent for, and that this player can pay it for the town. */
+    private static Optional<Component> poor(ServerPlayer p, Errand what, Site s, Town t) {
+        if (what == Errand.SWAY_WELL) return Optional.empty();
+        if (!Money.spends(p, t.id())) return Optional.of(Notify.text("civ.dealings.rank", t.name()));
+        int price = WellspringDeals.price(p.server, s, t, deal(what), false);
+        return Money.payer(p, t.id(), price).isEmpty() ? Optional.of(Notify.text("civ.dealings.no_money", Money.text(price))) : Optional.empty();
+    }
+
+    /** Sends a crew to a city's wellspring, to preach there, buy it or bribe its guards. The money for it is taken now. */
+    public static Optional<Component> sendToWell(ServerPlayer p, VehicleEntity v, Errand what, UUID site) {
+        Optional<Component> no = unfit(p, v);
+        if (no.isPresent()) return no;
+        ServerLevel level = p.serverLevel();
+        Town t = TownSavedData.get(p.server).get(v.town()).orElse(null);
+        Site s = WellspringWorld.Data.get(p.server).get(site).filter(x -> x.dim().equals(dim(level))).orElse(null);
+        if (t == null || s == null || !what.atCityWell() || !what.suits(purpose(v))) return Optional.of(Notify.text("civ.errands.not_now"));
+        no = refusal(p.server, what, s, t);
+        if (no.isEmpty()) no = way(level, v, s);
+        if (no.isEmpty()) no = poor(p, what, s, t);
+        if (no.isPresent()) return no;
+        int price = what == Errand.SWAY_WELL ? 0 : WellspringDeals.price(p.server, s, t, deal(what), false);
+        if (price > 0 && !Money.payForTown(p, t.id(), price, MoneyRules.WELLSPRING)) return Optional.of(Notify.text("civ.dealings.no_money", Money.text(price)));
+        double dx = v.getX() - s.x(), dz = v.getZ() - s.z(), far = Math.max(1, Math.hypot(dx, dz));
+        double a = Math.atan2(dz, dx) + (Math.floorMod(v.getUUID().hashCode(), 5) - 2) * 0.5;
+        Trip trip = new Trip(what, null, s.x() + Math.cos(a) * Math.min(far, 9), s.z() + Math.sin(a) * Math.min(far, 9), v.getX(), v.getZ());
+        trip.site = s.id();
+        trip.paid = price;
+        start(level, v, trip);
+        return Optional.empty();
+    }
+
+    /** The cities' wellsprings a crew can be sent to for this, the nearest few; those it can't are greyed and say why. */
+    private static List<CityTalkPayload.Action> wells(ServerPlayer p, VehicleEntity v, Errand what, Town t) {
+        var atlas = RivalCityData.get(p.server).atlas(t.id());
+        List<CityTalkPayload.Action> open = new ArrayList<>(), shut = new ArrayList<>();
+        WellspringWorld.Data.get(p.server).all().stream().filter(s -> s.state() == State.CITY && s.dim().equals(dim(p.serverLevel())) && atlas.contains(s.who()))
+                .sorted(Comparator.comparingDouble(s -> s.distanceTo(v.getBlockX(), v.getBlockZ()))).limit(16).forEach(s -> {
+                    RivalCity c = RivalCityData.get(p.server).get(s.who()).orElse(null);
+                    if (c == null) return;
+                    Optional<Component> no = refusal(p.server, what, s, t);
+                    if (no.isEmpty()) no = way(p.serverLevel(), v, s);
+                    if (no.isEmpty()) no = poor(p, what, s, t);
+                    String label = c.name() + "'s " + s.kind().displayName;
+                    if (no.isEmpty() && what != Errand.SWAY_WELL) label += " (" + Money.number(WellspringDeals.price(p.server, s, t, deal(what), false)) + " [money])";
+                    Trip there = new Trip(what, null, s.x(), s.z(), 0, 0);
+                    String hint = no.map(Component::getString).orElseGet(() -> words("minutes",
+                            Math.max(1, (int) Math.ceil(seconds(p.server, v, there, s.distanceTo(v.getBlockX(), v.getBlockZ())) / 60))));
+                    (no.isEmpty() ? open : shut).add(new CityTalkPayload.Action(CREW + what.id + ":" + key(s.id()), label, hint, no.isEmpty()));
+                });
+        open.addAll(shut);
+        List<CityTalkPayload.Action> out = new ArrayList<>(open.subList(0, Math.min(open.size(), CityTalkPayload.MAX_ACTIONS - 1)));
+        out.add(choice(BACK, "back", Optional.empty()));
+        return out;
     }
 
     /** An aggressive crew with a bolt thrower goes for the nearest foe round its post, and one told to attack for the foe it was shown. */
@@ -423,11 +585,17 @@ public final class Errands {
         step(level, v);
     }
 
-    /** An errand ends before its time: a gift that never got there goes to the town's fund. */
+    /** An errand ends before its time: a gift that never got there, or money for a wellspring, goes to the town's fund. */
     static void dropped(VehicleEntity v, Trip t) {
         if (!(v.level() instanceof ServerLevel level)) return;
         MinecraftServer server = level.getServer();
         VehicleSavedData.get(server).setOut(v.getUUID(), null);
+        if (t.paid > 0 && v.town() != null) {
+            int back = t.paid;
+            t.paid = 0;
+            Money.earnFund(server, v.town(), back, MoneyRules.WELLSPRING);
+            TownSavedData.get(server).get(v.town()).ifPresent(town -> tell(server, town, "civ.errands.money_back", v.design().name(), Money.text(back)));
+        }
         if (t.gift < 0 || t.gift >= CityDealings.gifts().size() || v.town() == null) return;
         int sum = CityDealings.gifts().get(t.gift);
         t.gift = -1;
@@ -533,11 +701,12 @@ public final class Errands {
         ServerLevel level = p.serverLevel();
         List<ClaimNodes.Post> posts = TownSavedData.get(p.server).posts(v.town());
         var tapped = Vehicles.tapped(p.server, v.town(), posts);
-        Optional<ClaimNodes.Post> post = posts.stream().filter(x -> x.dim().equals(dim(level)) && !tapped.test(x))
-                .min(Comparator.comparingDouble(x -> v.distanceToSqr(x.x(), x.y(), x.z())));
+        java.util.function.Function<ClaimNodes.Post, Site> well = x -> WellspringWorld.stores() ? WellspringWorld.at(p.server, x.dim(), x.x(), x.z()).filter(s -> x.id().equals(s.post())).orElse(null) : null;
+        // A wellspring gives nothing until someone fetches it, so those come first.
+        Optional<ClaimNodes.Post> post = posts.stream().filter(x -> x.dim().equals(dim(level)) && (well.apply(x) == null ? !tapped.test(x) : !sea(v) && !taken(level, v, well.apply(x).id())))
+                .min(Comparator.<ClaimNodes.Post>comparingInt(x -> well.apply(x) == null ? 1 : 0).thenComparingDouble(x -> v.distanceToSqr(x.x(), x.y(), x.z())));
         if (post.isEmpty()) return Optional.of(Notify.text("civ.errands.no_well"));
-        double dx = v.getX() - post.get().x(), dz = v.getZ() - post.get().z(), far = Math.max(1, Math.hypot(dx, dz));
-        start(level, v, new Trip(Errand.WELL, null, post.get().x() + dx / far * 6, post.get().z() + dz / far * 6, v.getX(), v.getZ()));
+        toPost(level, v, post.get(), well.apply(post.get()), false);
         return Optional.empty();
     }
 
@@ -609,7 +778,7 @@ public final class Errands {
         acts.add(choice(PARK, "park", Optional.empty()));
         acts.add(choice(SHOW, "show", no));
         for (Errand e : Errand.values())
-            if (e.suits(is) && (e.toCity || e == Errand.WELL)) acts.add(choice(CREW + e.id, e.id, no));
+            if (e.suits(is) && (e.toCity || e == Errand.WELL || e.atCityWell() && WellspringWorld.stores())) acts.add(choice(CREW + e.id, e.id, no));
         if (v.stats().boltThrower()) acts.add(choice(STANCE, v.aggressive() ? "hold" : "chase", Optional.empty()));
         acts.add(choice(CREW + Errand.HOME.id, Errand.HOME.id, no));
         acts.add(choice(DOWN, "down", Optional.empty()));
@@ -661,7 +830,11 @@ public final class Errands {
 
     /** Enough of a city's id to tell it from the others in the short id of a button. */
     private static String key(RivalCity c) {
-        return c.id().toString().substring(0, 13);
+        return key(c.id());
+    }
+
+    private static String key(UUID id) {
+        return id.toString().substring(0, 13);
     }
 
     /** A button on the crew's screen. Returns whether it was one. */
@@ -687,7 +860,17 @@ public final class Errands {
             default -> {
                 String[] at = action.split(":");
                 Errand what = Errand.byId(at[1]).orElse(null);
-                if (what == null || t == null || !what.suits(purpose(v))) return true;
+                if (what == null || t == null || !what.ordered() || !what.suits(purpose(v))) return true;
+                if (what.atCityWell()) {
+                    if (at.length == 2) {
+                        List<CityTalkPayload.Action> all = wells(p, v, what, t);
+                        talk(p, v, (LivingEntity) speaker, Notify.text(all.size() == 1 ? "civ.errands.nowhere.wells" : "civ.errands.which_well"), List.of(), all);
+                        return true;
+                    }
+                    WellspringWorld.Data.get(p.server).all().stream().filter(s -> key(s.id()).equals(at[2])).findFirst()
+                            .ifPresent(s -> done(p, v, sendToWell(p, v, what, s.id()).orElseGet(() -> status(p.server, v))));
+                    return true;
+                }
                 if (!what.toCity) {
                     Optional<Component> no = what == Errand.HOME ? sendHome(p, v) : what == Errand.WELL ? sendToWell(p, v) : Optional.of(Notify.text("civ.errands.not_now"));
                     done(p, v, no.orElseGet(() -> status(p.server, v)));
