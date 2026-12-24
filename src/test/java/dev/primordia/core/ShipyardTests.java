@@ -506,13 +506,47 @@ public final class ShipyardTests {
             + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,124,324,1232,3232,232;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
             + "farlight_lance_3=0044,404;hammerfall_cannon_1=134,334;longwing_launcher_3=242";
 
+    /** Five more, small and middling, each of another maker's parts and painted by the section. */
+    static final List<String> MORE_COPIED = List.of(
+            "m2|Homestead|-,-,-||curlew_cockpit_3=113;dome_bunk_room=111;pulseheart_reactor_1=110;dome_high_cowl=122;handclasp_collar=121;farstep_drive_1=120;"
+                    + "drawbridge_bay_door=101;sandpiper_gear_1=212,211,0124,0114;pearl_engine_4=210,0104;gourd_cell_1=221;longwing_launcher_1=222;longthorn_repeater_1=0224;"
+                    + "cinder_lance_1=213;pannier_hold_1=100;glance_ward_shield_1=0214|d8e4ff,a0302c,-=113;e8e8e4,4a5058,-=121;c8ccd0,7a2c28,-=210,010;b0b4b8,5a606a,-=222,"
+                    + "213,022;5a606a,3a3e46,-=120",
+            "m2|Nightjar|-,-,-||kestrel_cockpit_1=113;iron_quarters=112;iron_slab=111;pulseheart_reactor_5=110;iron_cowl=122;handclasp_slim_collar=121;"
+                    + "slipstone_drive_1=120;long_tongue_bay_door=101;stilt_gear_2=202,201,0024,0014;marlin_engine_1=200,0004;glance_ward_shield_1=211;cinder_lance_1=123,"
+                    + "104;longwing_launcher_1=0224;gourd_cell_1=0114|5a606a,3a4048,-=121,120;b0b4b8,8a6a3a,-=123,104,022",
+            "m2|Wagtail|-,-,-||mantis_cockpit_1=114;lantern_bunk_room=112;iron_quarters=103;pulseheart_reactor_3=111;slipstone_drive_1=110;lantern_retro=104;"
+                    + "broad_step_bay_door=1012;pin_gear_1=203,202,201,0034,0024,0014;creel_hold_3=211,0114;marlin_engine_1=210,0104;palisade_ward_shield_1=021;"
+                    + "barb_launcher_1=123;crossing_hatch=122;riptide_beam_1=212,0124;waterskin_cell_1=102|a4a8ae,5a6068,-=114,112;8a9098,4a5058,-=104;b4b8bc,3a6078,-=203,"
+                    + "202,201,003,002,001;b8e0e4,4a5a60,-=211,011;2c2e32,8a5a30,-=123;c8d0d4,a8322c,-=212,012;c0c8d0,5a6068,-=122;4a4e56,3a3e46,-=110",
+            "m2|Greatcoat|d4e2ff,6a7078,-||puffin_cockpit_1=214;parlour_nose_5=314,1144;parlour_nose_4=304,1044;parlour_retro=205;dome_bunk_room=212;"
+                    + "parlour_cowl_2=313,1134,311;parlour_quarters=111;cabin=211,204,203,202,201,301;cat_paw_gear=303,103,101;velvet_bay_door=302;"
+                    + "parlour_engine_brace_1=312;glance_ward_shield_1=412;crossing_hatch=221;dayfly_engine_4=310,300,1104,1004;slipstone_drive_1=210;pinlock_reactor_3=200;"
+                    + "gourd_cell_4=112;longwing_launcher_1=224;undertow_beam_1=324,1244|b02a2c,6a1a1c,-=311,211,111,301,201,101,221;30b0a4,e4e6e6,-=412;8a9098,4a5058,-=312,"
+                    + "112,210;3a3e44,b07a30,-=324,124",
+            "m2|Moorhound|-,-,-||finch_cockpit_1=123;works_workshop=112;iron_quarters=122;anvil_collar=1143;foreman_bay_door=102;pulseheart_reactor_5=120;"
+                    + "slipstone_drive_1=111;barrow_hold_2=121;truss=110;pearl_engine_1=220,210,0204,0104;glance_ward_shield_1=221;creel_hold_3=211,0114;"
+                    + "waterskin_cell_1=131;longwing_launcher_1=132;riptide_beam_1=222,0224;anvil_walker_gear=212,0124;cat_paw_gear=101|6e737a,b06a30,-=123,122;5c6068,"
+                    + "3a3e46,-=112,102,110,121;5a5e66,a07038,-=131;b8a888,5a5648,-=220,210,020,010;9aa0a8,4a5058,-=211,011;7a8088,9a8a58,-=212,012;c8d0d4,a8322c,-=222,022;"
+                    + "b0b4b8,5a606a,-=132,221,114");
+
     static void copied() {
-        ShipLayout l = ShipLayout.decode(COPIED).orElseThrow();
+        copied(COPIED, ShipClass.B, 52);
+        for (String code : MORE_COPIED) {
+            ShipLayout l = ShipLayout.decode(code).orElseThrow();
+            copied(code, l.name().equals("Greatcoat") ? ShipClass.B : ShipClass.A, l.modules().size());
+            check(l.name() + " has all it needs: " + FlightCheck.of(l, ALL), FlightCheck.of(l, ALL).stream().allMatch(i -> i.code() == Code.LOCKED && !i.text().contains("No Shipyard")));
+            check(l.name() + " reads back the same", ShipLayout.decode(l.encode()).orElseThrow().equals(l));
+        }
+    }
+
+    static void copied(String code, ShipClass class_, int parts) {
+        ShipLayout l = ShipLayout.decode(code).orElseThrow();
         List<FlightCheck.Issue> wrong = FlightCheck.of(l, ALL).stream().filter(i -> i.error() && i.code() != Code.LOCKED).toList();
-        check("a ship laid out as another game's flies: " + wrong, wrong.isEmpty() && l.shipClass() == ShipClass.B && l.modules().size() == 52 && l.paired());
+        check("a ship laid out as another game's flies, " + l.name() + ": " + wrong, wrong.isEmpty() && l.shipClass() == class_ && l.modules().size() == parts && (l.paired() || !code.equals(COPIED)));
         // Nothing on the hull hangs over it on a post: every gun and shield lies right against what it is fitted to.
         for (Placed p : l.modules()) if (Set.of(ModuleKind.HARDPOINT, ModuleKind.SHIELD).contains(p.variant().orElseThrow().kind()))
-            check("the " + p.variant().orElseThrow().name() + " sits on the hull", l.touching(p).stream().filter(t -> t.joined(p)).anyMatch(t -> ShipMesh.rests(l, p, t.other())));
+            check(l.name() + ": the " + p.variant().orElseThrow().name() + " sits on the hull", l.touching(p).stream().filter(t -> t.joined(p)).anyMatch(t -> ShipMesh.rests(l, p, t.other())));
         // It stands a cell off the ground on its legs, and its ramp comes down to where they stand; in flight nothing hangs below the hull.
         ShipMesh.Model m = ShipMesh.model(l);
         ShipAnim.Moment down = ShipAnim.Moment.still(0, 0), up = ShipAnim.Moment.still(1, 1);
@@ -524,9 +558,9 @@ public final class ShipyardTests {
             if (f.box().moves() == ShipMesh.Moves.RAMP) ramp = Math.min(ramp, open[1]);
             if (f.box().moves() != ShipMesh.Moves.STILL) low = Math.min(low, shut[1]);
         }
-        check("real legs lift it about a cell: " + lift, Math.abs(lift - ShipLayout.HIGH) < 2);
-        check("its ramp reaches the ground: " + ramp, Math.abs(ramp) < 3);
-        check("its gear and ramp fold away in flight: " + low + " of " + lift, low > lift - 1);
+        check(l.name() + ": real legs lift it about a cell: " + lift, Math.abs(lift - ShipLayout.HIGH) < 2);
+        check(l.name() + ": its ramp reaches the ground: " + ramp, Math.abs(ramp) < 3);
+        check(l.name() + ": its gear and ramp fold away in flight: " + low + " of " + lift, low > lift - 1);
     }
 
     static void classes() {
@@ -2286,10 +2320,10 @@ public final class ShipyardTests {
             int n = Modules.get(id).orElseThrow().boxes().size();
             check(id + "'s joints hide what it has", j.hide().stream().allMatch(i -> i >= 0 && i < n));
             for (ShipMesh.Box b : j.boxes()) if (b.mat() != ShipMesh.Mat.FLAME) {
-                // A mast, a probe or an engine's nozzle stands further out, and only while nothing is there.
+                // A mast, a probe, an engine's nozzle or the ends of a row of leg pods stand further out, and only while nothing is there.
                 ModuleVariant.Size z = Modules.get(id).orElseThrow().size();
                 double up = j.with().equals("open") && j.sides().equals(Set.of(Side.UP)) ? 9 : 1.5, on = j.with().equals("open") && j.sides().equals(Set.of(Side.FRONT)) ? 7 : 1.5;
-                double back = j.with().equals("open") && j.sides().equals(Set.of(Side.BACK)) ? 3 : 1.5;
+                double back = j.with().equals("open") && j.sides().equals(Set.of(Side.BACK)) ? Modules.get(id).orElseThrow().kind() == ModuleKind.GEAR ? 7 : 3 : 1.5;
                 // A cockpit's belly and flanks may bulge out of its cells too: a wide head is broader than the neck it sits on.
                 boolean bulges = Modules.get(id).orElseThrow().kind() == ModuleKind.COCKPIT && j.with().equals("open");
                 double down = bulges && j.sides().equals(Set.of(Side.DOWN)) ? 5.5 : 1.5, left = bulges && j.sides().equals(Set.of(Side.LEFT)) ? 5.5 : 1.5, right = bulges && j.sides().equals(Set.of(Side.RIGHT)) ? 5.5 : 1.5;

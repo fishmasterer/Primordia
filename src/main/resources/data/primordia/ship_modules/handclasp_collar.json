@@ -8,7 +8,7 @@
   "cost": {"minecraft:iron_ingot": 6, "minecraft:copper_ingot": 4},
   "inside": "dome",
   "limit": 1,
-  "join": ["down"],
+  "join": ["down", "left", "right", "front", "back"],
   "open": "up",
   "skin": {"hull": "E8E8E2", "trim": "5AA0A0", "engine": "464A54", "glow": "78FFE0"},
   "boxes": [

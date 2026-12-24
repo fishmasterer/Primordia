@@ -93,6 +93,7 @@ SAYS = {
     'Pantry hold': 'Shelves behind round lids. Sturdy, and well laid out in its later marks.',
     'Stilt gear': 'Struts that reach out from a slab to a broad foot.',
     'Cat paw gear': 'A soft paw that carries more than its size says.',
+    'Anvil walker gear': 'A barrel-shouldered leg on a hub at the flank. It reaches two storeys down.',
     'Anvil gear': 'A heavy tank or deck on short, thick legs: hull as much as gear.',
     'Sandpiper gear': 'A round-shouldered pod or keel with its feet tucked under it.',
     'Pin gear': 'A smooth pod with small nozzles under it, light and lit.',
@@ -104,6 +105,7 @@ SAYS = {
     'Handclasp collar': 'Joins two ships so their crews can cross.',
     'Handclasp slim collar': 'A light collar that lies low on a roof.',
     'Crossing collar': 'A framed collar that also shields its door.',
+    'Crossing hatch': 'The framed collar laid flat on a roof, for a ship that is boarded from above.',
     'Reach collar': 'A low rim, flat against a flank, that reaches out to meet the other ship.',
     'Anvil collar': 'A collar built like a wall.',
     'Pulseheart reactor': 'One great core in a cage. Plain and dependable.',
@@ -205,7 +207,7 @@ GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', '
 # Whose rooms each line with an inside has (Inside.java): the maker its real one is from. The rest are fitted out as the cockpit is.
 INSIDE = {**dict.fromkeys(('Kestrel cockpit', 'Kestrel bridge', 'Long tongue bay door', 'Handclasp slim collar'), 'iron'),
           **dict.fromkeys(('Curlew cockpit', 'Curlew bridge', 'Heron bridge', 'Drawbridge bay door', 'Handclasp collar'), 'dome'),
-          **dict.fromkeys(('Puffin cockpit', 'Puffin bridge', 'Velvet bay door', 'Crossing collar'), 'parlour'),
+          **dict.fromkeys(('Puffin cockpit', 'Puffin bridge', 'Velvet bay door', 'Crossing collar', 'Crossing hatch'), 'parlour'),
           **dict.fromkeys(('Mantis cockpit', 'Mantis bridge', 'Broad step bay door', 'Reach collar'), 'lantern'),
           **dict.fromkeys(('Finch cockpit', 'Finch bridge', 'Mantis command bridge', 'Foreman bay door', 'Anvil collar'), 'works')}
 SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')

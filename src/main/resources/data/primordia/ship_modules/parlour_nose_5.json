@@ -8,7 +8,7 @@
   "gives": {"hull": 3},
   "cost": {"minecraft:iron_ingot": 2},
   "size": [1, 1, 2],
-  "join": ["back", "left"],
+  "join": ["back", "left", "up", "down"],
   "skin": {"hull": "E2D6BE", "trim": "C4963C", "engine": "46403A", "glow": "FFE28A"},
   "boxes": [
     [0.0, 0.14, 0.0, 11.0, 2.01, 21.0, "hull"],

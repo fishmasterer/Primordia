@@ -428,6 +428,7 @@ coffer_vault_2
 handclasp_collar
 handclasp_slim_collar
 crossing_collar
+crossing_hatch
 reach_collar
 anvil_collar
 drawbridge_bay_door
@@ -442,6 +443,7 @@ cat_paw_gear
 anvil_gear_1
 anvil_gear_2
 anvil_gear_3
+anvil_walker_gear
 sandpiper_gear_1
 sandpiper_gear_2
 sandpiper_gear_3

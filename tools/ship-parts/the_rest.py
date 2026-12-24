@@ -29,15 +29,21 @@ def anvil_1(i):  # one tank under a short rack, on one heavy leg
     return legs(d, column(-2.2, 4))
 
 
-def sandpiper_1(i):  # a tall ribbed pod on the flank, an arm out from its shoulder and one bent leg
+def sandpiper_1(i):  # a braced arm out from the flank, a long fluted shroud hung from its shoulder, and one bent leg inside it
     d = Draw(NOVA, join=['left', 'up'])
-    d.b(-4, 0.35, 2.5, -3.75, 3.4, 5.5, 'engine')
-    for z0, z1 in ((2.4, 3.5), (3.7, 4.3), (4.5, 5.6)): layers(d, [(0.4, 0.9, -3.9, -2.8), (0.9, 2.7, -3.9, -2.5), (2.7, 3.2, -3.9, -2.7), (3.2, 3.5, -3.9, -3.1)], z0, z1)
-    d.b(-3.8, 0.5, 2.6, -2.7, 3.3, 5.4, 'engine').b(-2.62, 0.9, 3.7, -2.42, 1.2, 4.3, 'trim')
-    for k in range(4): d.b(-2.6 + 0.55 * k, 2.55 - 0.2 * k, 3.2, -1.95 + 0.55 * k, 3.4 - 0.2 * k, 4.8, 'hull' if k in (1, 2) else 'engine')
-    d.b(-0.5, 1.75, 3, 0.1, 2.7, 5, 'hull').b(0.05, 1.95, 3.4, 0.2, 2.45, 4.6, 'trim')
-    d.b(-2.6, 0.9, 3.84, -1.9, 1.3, 4.16, 'engine').b(-2, 1.2, 3.84, -1.3, 1.6, 4.16, 'engine')
-    return legs(d, shank(-1.6, 4))
+    d.b(-4, 0.35, 1.2, -3.6, 3.4, 6.6, 'engine').b(-3.7, 1.9, 0.6, -2.9, 3.2, 1.8, 'hull').b(-3.7, 1.9, 6.2, -2.9, 3.2, 7.4, 'hull')
+    d.b(-3.6, 0.6, 2.8, -2.2, 2.3, 5.2, 'engine').b(-3.6, 2.4, 2.4, -1.2, 3.4, 5.6, 'hull').b(-1.6, 1.4, 3, 0, 3.3, 5, 'engine').b(-3.4, 3.38, 3, -1.4, 3.5, 5, 'engine')
+    for s in (-1, 1): slant(d, (-3.2, 3, 4 + s * 2.6), (-0.4, 3, 4 + s * 1), 5, 0.14, 'engine', both=False)
+    d.b(-3.55, 0.2, 3.1, -2.4, 0.6, 4.9, 'trim')
+    # the shroud leans out as it goes down, round-shouldered, with three flutes and a sooty hem
+    hang = []
+    for k in range(13):
+        y, x, w, deep = 2.95 - 0.5 * k, -0.35 + 0.13 * k, (0.8, 1.5, 1.9)[min(k, 2)] + 0.05 * k, (0.7, 1.1, 1.3)[min(k, 2)]
+        mat = 'engine' if k > 10 else 'hull'
+        hang += [slab(x + 0.6, 4, 2 * deep - 0.5, 2 * w, y, y + 0.54, mat), slab(x + 0.6, 4, 2 * deep, 2 * w - 0.8, y, y + 0.54, mat)]
+        if 1 < k < 11: hang += [slab(x + 0.6 + deep, 4 + s * w * 0.62, 0.3, 0.5, y, y + 0.54, 'hull') for s in (-1, 1)]
+        if k == 1: hang += [slab(x + 0.7 + deep, 4, 0.3, 1.1, y - 0.6, y + 0.4, 'engine')]
+    return legs(d, hang + shank(-2, 4))
 
 
 def pin_3(i):  # two cells high: flat to the ship and round outside, two nozzles low on its curve

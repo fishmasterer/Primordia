@@ -67,15 +67,16 @@ def stilt_2(i):  # a slab on the ship's flank with three round struts out to a f
     d.b(-3, 2, 2.4, -1.2, 3.1, 5.6, 'hull').b(-1.2, 2.2, 2.8, -0.6, 2.9, 5.2, 'engine')
     for s in (-1, 1): slant(d, (-2.9, 3, 4 + s * 2.4), (0.5, 1.9, 4 + s * 0.5), 6, 0.2, 'engine', both=False)
     slant(d, (-2.9, 1.2, 4), (0.4, 1.2, 4.01), 1, 0.25, 'engine', both=False)
+    d.s.when(['up'], 'joined', Draw(DEIMOS, other=False).b(-3, 3.1, 2.4, 1.8, 3.5, 5.6, 'engine').s.boxes)
     # the shell hangs outside, leaning out to its foot, over a braced frame that stands under the slab
     out = []
     for k in range(12):
-        x, y = -0.1 + 0.2 * k, 2.3 - 0.52 * k
+        x, y = -0.1 + 0.2 * k, 2.3 - 0.4 * k
         out += [[x, y, 2, x + 1.7, y + 0.54, 6, 'hull'], [x + 0.15, y, 1.8, x + 1.5, y + 0.54, 6.2, 'hull' if k % 4 else 'trim']]
     f = -2.4
-    out += foot(f, 4, 2.4, 4.2, FLANK) + rod(f, 4, 0.42, FLANK + 0.4, -2.6, 'hull') + [slab(f, 4, 1.9, 4, -2.9, -2.2, 'hull'), slab(f, 4, 1.5, 3, -2.2, 1.2, 'engine')]
-    for s in (-1, 1): out += [slab(f - 0.1, 4 + s * 1.8, 0.8, 0.4, FLANK + 0.4, -2.6, 'hull')] + lean((f, FLANK + 0.6, 4 + s * 0.4), (f, -2.8, 4 + s * 1.6), 0.18, 'engine')
-    out += [[-1.8, -2.8, 3.2, 1.2, -2.3, 4.8, 'engine']]
+    out += foot(f, 4, 2.4, 4.2, UNDER) + rod(f, 4, 0.42, UNDER + 0.4, -1.2, 'hull') + [slab(f, 4, 1.9, 4, -1.5, -0.8, 'hull'), slab(f, 4, 1.5, 3, -0.8, 1.2, 'engine')]
+    for s in (-1, 1): out += [slab(f - 0.1, 4 + s * 1.8, 0.8, 0.4, UNDER + 0.4, -1.2, 'hull')] + lean((f, UNDER + 0.6, 4 + s * 0.4), (f, -1.4, 4 + s * 1.6), 0.18, 'engine')
+    out += [[-1.8, -1.4, 3.2, 1.2, -0.9, 4.8, 'engine']]
     return legs(d, out)
 
 
@@ -140,6 +141,29 @@ def anvil_3(i):  # a flat deck, broad to the bow, on engines, with one long bent
         out += lean((x, UNDER + 0.6, 3.6), (x * 0.8, 2.6, 7.6), 0.32, 'hull', 14, 0.7) + lean((x, UNDER + 0.7, 2.7), (x * 0.8, 2.4, 5.4), 0.16, 'engine', 14, 0.4) + [slab(x, 5.2, 0.8, 1, -1, -0.4, 'trim')]
         out += foot(x * 1.55, 3.2, 2, 3.4, UNDER) + [slab(x * 1.3, 3.2, 1, 1.5, UNDER + 0.5, UNDER + 0.95, 'hull')]
     return legs(d, out, 2.9)
+
+
+def walker(i):  # a great barrel-shouldered leg on a hub at the ship's flank: three funnels on its top, a greave down either side
+    d = Draw(HOPE, join=['left'])
+    d.body([(2.2, -3.7, 1.75, 0.3, 1.6), (2.21, -3.7, 1.75, 0.3, 1.6), (5.8, -3.7, 1.75, 0.3, 1.6)], 'hull', n=5)
+    for r, a, b, mat in ((1.85, -3.5, -2.2, 'engine'), (1.6, -2.2, -1.4, 'hull'), (2.02, -1.4, -0.9, 'engine')):
+        d.b(a, 1.72 - r * 0.45, 4 - r, b, 1.72 + r * 0.45, 4 + r, mat).b(a, 1.72 - r * 0.8, 4 - r * 0.8, b, 1.72 + r * 0.8, 4 + r * 0.8, mat).b(a, 1.72 - r, 4 - r * 0.45, b, 1.72 + r, 4 + r * 0.45, mat)
+    # the arch: it goes up from the hub and over, and is as long as the cell; in flight it draws up a little with its feet
+    arch = []
+    for y0, y1, long_ in ((2.95, 3.4, 4.6), (2.4, 2.95, 6.2), (1.8, 2.4, 7.2), (0.9, 1.8, 7.9)):
+        arch.append([-0.9, y0, 4 - long_ / 2, 2.2, y1, 4 + long_ / 2, 'hull'])
+        arch.append([-0.6, y0, 4 - long_ / 2 - 0.12, 1.9, y1 - 0.1, 4 + long_ / 2 + 0.12, 'hull'])
+    for b in arch: d.b(*b)
+    for z in (2.9, 5.1): d.b(0, 3.4, z - 0.6, 1.2, 3.78, z + 0.6, 'engine').b(0.15, 3.78, z - 0.45, 1.05, 3.82, z + 0.45, 'trim')
+    d.b(1.1, 3.3, 3.5, 2, 3.7, 4.5, 'engine').b(2.2, 1, 2.4, 2.35, 2.4, 5.6, 'engine').b(2.3, 1.3, 2.9, 2.45, 2.1, 5.1, 'trim')
+    out = []
+    for s in (-1, 1):  # the greaves, in steps, with a brass band round each
+        for k in range(9): out.append(slab(0.75 + 0.07 * k, 4 + s * (2.95 + 0.02 * k), 2.7 - 0.06 * k, 1.9 - 0.05 * k, 0.9 - 0.56 * (k + 1), 0.94 - 0.56 * k, 'trim' if k == 3 else 'hull'))
+        out += [slab(1, 4 + s * 1.7, 1.3, 1, -2.9, -0.6, 'engine')]
+    for x, s in ((0.1, 0), (1.7, -1), (1.7, 1)):
+        z = 4 + s * 0.95
+        out += foot(x, z, 1.5, 1.7, FLANK) + rod(x, z, 0.3, FLANK + 0.5, FLANK + 2.2, 'engine') + rod(x, z, 0.42, FLANK + 2, -1.6, 'hull') + [slab(x, z, 0.6, 0.6, -1.6, 0.6, 'engine')]
+    return legs(d, out)
 
 
 def shank(x, z, y=FLANK):
@@ -210,13 +234,21 @@ def truss(x, z, y=UNDER):
     return out
 
 
-def pin_1(i):  # a tapered pod for one flank: flat to the ship, round on top, a ball nozzle at its side
-    d = Draw(TAIYO, join=['left', 'up'])
+def pin_1(i):  # a tapered pod for one flank: flat to the ship, round on top, a ball nozzle at its side; they go in a row
+    d = Draw(TAIYO, join=['left', 'up', 'front', 'back'])
     layers(d, [(0.9, 1.4, -3.9, 0.2), (1.4, 1.9, -3.9, 0.55), (1.9, 2.4, -3.9, 0.3), (2.4, 2.9, -3.7, -0.1), (2.9, 3.3, -3.4, -0.7), (3.3, 3.5, -2.9, -1.4)], 0, 8)
     d.b(-4, 1.2, 0.1, -3.85, 2.6, 7.9, 'engine').b(-2.6, 3.45, 3.6, -1.7, 3.6, 4.4, 'trim').b(0.3, 1.45, 0.5, 0.62, 1.6, 7.5, 'trim')
     d.b(0.1, 2, 3.2, 0.5, 2.8, 5, 'hull').b(0.15, 0.6, 3.4, 0.75, 1.3, 4.6, 'engine').b(0.25, 0.4, 3.6, 0.65, 0.6, 4.4, 'glow')
     for z in (1.3, 6.5): d.b(-3.6, 2.88, z, -0.6, 2.95, z + 0.12, 'engine')
-    return legs(d, pins(-2, 2) + pins(-2, 6)).tally(i, 3.5, 2.2, -2.1)
+    # The first of a row runs out to a round nose with a dark port in its cheek, and the last to a pair of nozzles.
+    nose = Draw(TAIYO).loft([(8, -3.9, 0.5, 0.9, 3.45), (9.4, -3.9, 0.1, 1, 3.25), (10.5, -3.9, -0.9, 1.2, 2.8), (11, -3.8, -1.7, 1.45, 2.4)], [(0, 0.2, 0, 0.5), (0.2, 0.6, 0, 0), (0.6, 0.8, 0.1, 0.5), (0.8, 1, 0.5, 1.2)], 'hull', 0.3)
+    nose.b(-0.6, 1.5, 9, 0.3, 2.2, 10, 'engine').b(-3.6, 1.6, 10.9, -2.2, 2.1, 11.08, 'glow')
+    tail = Draw(TAIYO)
+    for x in (-2.9, -0.7): tail.ring(x, 2.1, 1, 1, 8, 9.6, 0.25, 'hull').ring(x, 2.1, 0.85, 0.85, 9.6, 10.6, 0.2, 'engine').b(x - 0.7, 1.4, 8, x + 0.7, 2.8, 8.3, 'glow')
+    tail.b(-3.6, 3, 8, 0, 3.3, 9.2, 'hull')
+    d.s.when(['front'], 'open', nose.s.boxes).when(['back'], 'open', tail.back_to_front().s.boxes)
+    d.s.when(['up'], 'joined', Draw(TAIYO).b(-1.8, 2.6, 2.6, 1.8, 3.5, 5.4, 'engine').b(-1.4, 2, 3, 1.4, 2.6, 5, 'hull').s.boxes)
+    return legs(d, pins(-2, 2, UNDER) + pins(-2, 6, UNDER)).tally(i, 3.5, 2.2, -2.1)
 
 
 def pin_2(i):  # a whole cell, round below, with three nozzles under either edge
@@ -264,7 +296,7 @@ def drawbridge(i):  # the long white boat with a sharp bow
 
 
 def long_tongue(i):  # a dark coffer that narrows to the bow
-    d = Draw(DEIMOS, (1, 1, 2), ['up'])
+    d = Draw(DEIMOS, (1, 1, 2), ['up', 'left', 'right'])
     layers(d, [(0.9, 2.9, -4, 4), (0.4, 0.9, -3.5, 3.5), (0.05, 0.4, -2.6, 2.6), (2.9, 3.3, -3.5, 3.5), (3.3, 3.5, -2.8, 2.8)], 0.5, 8.4)
     for k in range(5):
         w, up, z = 4 - 0.34 * (k + 1), 0.28 * (k + 1), 8.4 + 1.5 * k
@@ -313,7 +345,7 @@ def velvet(i):  # a cushioned slab, cut away under one flank, that opens on the 
 
 
 SERIES = {
-    'Stilt gear 2': stilt_2, 'Stilt gear 3': stilt_3, 'Cat paw gear 1': cat_paw, 'Anvil gear 2': anvil_2, 'Anvil gear 3': anvil_3, 'Sandpiper gear 2': sandpiper_2,
+    'Stilt gear 2': stilt_2, 'Stilt gear 3': stilt_3, 'Cat paw gear 1': cat_paw, 'Anvil gear 2': anvil_2, 'Anvil gear 3': anvil_3, 'Anvil walker gear': walker, 'Sandpiper gear 2': sandpiper_2,
     'Sandpiper gear 3': sandpiper_3, 'Sandpiper gear 4': sandpiper_4, 'Pin gear 1': pin_1, 'Pin gear 2': pin_2,
     'Drawbridge bay door': drawbridge, 'Long tongue bay door': long_tongue, 'Broad step bay door': broad_step, 'Foreman bay door': foreman, 'Velvet bay door': velvet,
 }

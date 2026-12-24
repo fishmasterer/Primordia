@@ -312,7 +312,7 @@ def crown(d, half, y0, y1, wall, move):  # the ring that rises to meet the other
 
 
 def handclasp():  # a round-shouldered white room with a square well in its roof
-    d = Draw(('E8E8E2', '5AA0A0', '464A54', '78FFE0'), (1, 1, 1), ['down'], 'up')
+    d = Draw(('E8E8E2', '5AA0A0', '464A54', '78FFE0'), (1, 1, 1), ['down', 'left', 'right', 'front', 'back'], 'up')
     d.loft([(0, -2.6, 2.6, 0.3, 3), (1, -3.4, 3.4, 0, 3), (7, -3.4, 3.4, 0, 3), (8, -2.6, 2.6, 0.3, 3)], [(0, 0.12, 0.6, 0.6), (0.12, 0.88, 0, 0), (0.88, 1, 0.6, 0.6)], 'hull')
     d.m(3.2, 0.35, 2.7, 4, 2.9, 5.3, 'hull').m(3.9, 0.7, 3.1, 4.03, 2.6, 4.9, 'engine').b(-1.5, 0.4, 0, 1.5, 2.9, 0.05, 'engine').b(-1.5, 0.4, 7.95, 1.5, 2.9, 8, 'engine')
     for z in (1, 7): d.m(2.3, 0.2, z - 0.45, 3.3, 2.9, z + 0.45, 'hull').m(2.3, 1.2, z - 0.5, 3.36, 1.5, z + 0.5, 'trim')
@@ -345,6 +345,14 @@ def crossing():  # a slim oval room, square on the side it opens, with the ring 
     return ring_out(d, 3.4, 3.8, 1.75, 1.6, 0.3, out('x', 2)).s
 
 
+def crossing_hatch():  # the same ring on a roof: a low eight-sided skirt with a bolt block on each side
+    d = Draw(('E2DCD0', 'B07A3A', '54483C', 'FFC870'), (1, 1, 1), ['down'], 'up')
+    for y0, y1, r in ((0, 0.25, 2.65), (0.25, 0.5, 2.45), (0.5, 0.75, 2.25), (0.75, 1, 2.05)): d.m(0, y0, 4 - r, r * 0.6, y1, 4 + r, 'hull').m(0, y0, 4 - r * 0.6, r, y1, 4 + r * 0.6, 'hull').m(0, y0, 4 - r * 0.82, r * 0.82, y1, 4 + r * 0.82, 'hull')
+    for z in (4 - 2.4, 4 + 1.8): d.b(-0.5, 0.2, z, 0.5, 0.9, z + 0.6, 'engine')
+    d.m(1.8, 0.2, 3.5, 2.4, 0.9, 4.5, 'engine')
+    return crown(d, 1.5, 0.98, 1.35, 0.3, out('y', 1.5)).s
+
+
 def reach():  # a low rim round the way out, flat against the flank it is fixed to
     d = Draw(('E8E4F0', '7A6AC0', '4A4660', 'C0A8FF'), (1, 1, 1), ['left'], 'right')
     d.b(-4, 0.3, 1.7, -3.6, 3.2, 6.3, 'hull').b(-4, 0, 2.3, -3.6, 3.5, 5.7, 'hull')
@@ -363,7 +371,7 @@ def anvil():  # a steel drum on its side between two square shoulders
     return ring_out(d, 1.05, 1.45, 1.75, 1.3, 0.3, out('x', 1.5)).s
 
 
-COLLARS = {'Handclasp collar': handclasp, 'Handclasp slim collar': slim, 'Crossing collar': crossing, 'Reach collar': reach, 'Anvil collar': anvil}
+COLLARS = {'Handclasp collar': handclasp, 'Handclasp slim collar': slim, 'Crossing collar': crossing, 'Crossing hatch': crossing_hatch, 'Reach collar': reach, 'Anvil collar': anvil}
 
 
 def cab_or_room(name, design, k):

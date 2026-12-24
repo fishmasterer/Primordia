@@ -477,6 +477,7 @@ Holds,Coffer,Coffer vault 2,1,A,6,cargo=18;mass=36;hull=4;power=1;found=80
 Docking collars,Handclasp,Handclasp collar,1,A,1,hull=6;mass=12
 Docking collars,Handclasp slim,Handclasp slim collar,1,A,1,hull=3;mass=7
 Docking collars,Crossing,Crossing collar,1,A,3,hull=8;mass=15
+Docking collars,Crossing,Crossing hatch,1,A,3,hull=5;mass=10
 Docking collars,Reach,Reach collar,1,A,3,hull=5;mass=11
 Docking collars,Anvil,Anvil collar,1,A,3,hull=12;mass=20
 Bay doors,Drawbridge,Drawbridge bay door,1,A,1,hull=10;mass=10
@@ -491,6 +492,7 @@ Landing gear,Cat paw,Cat paw gear 1,1,A,1,carry=200;mass=14;hull=2
 Landing gear,Anvil,Anvil gear 1,1,A,1,carry=165;mass=12;hull=5
 Landing gear,Anvil,Anvil gear 2,1,B,4,carry=300;mass=24;hull=8
 Landing gear,Anvil,Anvil gear 3,1,C,7,carry=520;mass=42;hull=12
+Landing gear,Anvil,Anvil walker gear,1,A,4,carry=220;mass=20;hull=6
 Landing gear,Sandpiper,Sandpiper gear 1,1,A,1,carry=160;mass=10;hull=2
 Landing gear,Sandpiper,Sandpiper gear 2,1,A,2,carry=210;mass=15;hull=3
 Landing gear,Sandpiper,Sandpiper gear 3,1,B,5,carry=330;mass=25;hull=5

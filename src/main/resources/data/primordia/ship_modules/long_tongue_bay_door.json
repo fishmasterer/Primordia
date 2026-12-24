@@ -8,7 +8,7 @@
   "cost": {"minecraft:iron_ingot": 2, "minecraft:copper_ingot": 1},
   "inside": "iron",
   "size": [1, 1, 2],
-  "join": ["up"],
+  "join": ["up", "left", "right"],
   "open": "front",
   "skin": {"hull": "8C929A", "trim": "AA2C28", "engine": "33363E", "glow": "78DCFF"},
   "boxes": [

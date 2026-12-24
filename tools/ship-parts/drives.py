@@ -233,7 +233,7 @@ def sgd_3(i):  # two cells high: a thick eight-sided ring about a disc, with gra
 
 ENDS = ['front', 'back', 'down']
 SERIES = {
-    ('Slipstone drive', 'A'): (helios, ENDS), ('Slipstone drive', 'B'): (aurora, ENDS), ('Slipstone drive', 'C'): (apollo, ENDS),
+    ('Slipstone drive', 'A'): (helios, ENDS + ['left', 'right']), ('Slipstone drive', 'B'): (aurora, ENDS), ('Slipstone drive', 'C'): (apollo, ENDS),
     ('Farstep drive', 'A'): (nova_1, ENDS), ('Farstep drive', 'B'): (nova_2, ENDS), ('Farstep drive', 'C'): (nova_3, ENDS),
     ('Bellows drive', 'B'): (beta, ENDS), ('Bellows drive', 'C'): (gamma, ENDS),
     ('Thimble drive', 'A'): (sgd_1, ENDS + ['up']), ('Thimble drive', 'B'): (sgd_2, ENDS + ['up']), ('Thimble drive', 'C'): (sgd_3, ENDS + ['up']),

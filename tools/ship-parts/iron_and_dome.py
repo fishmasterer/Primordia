@@ -66,6 +66,8 @@ def iron_cowl():  # full height behind, down to a low blunt lip, a raised wedge 
     d.b(-0.8, 2.75, 3.6, 0.8, 2.95, 4.2, 'engine').b(-2.4, 0.25, 7.95, 2.4, 1.1, 8.08, 'engine').b(-2.5, 0.5, 8, -1.7, 0.8, 8.12, 'glow').b(1.7, 0.5, 8, 2.5, 0.8, 8.12, 'glow')
     d.b(-0.5, 0.3, 8, 0.5, 0.9, 8.15, 'hull')
     for z in (0.9, 2.2): d.m(3.9 - 0.16 * z, 0.3, z, 4.06 - 0.16 * z, 1.5, z + 0.12, 'engine')
+    # a bracket out to the wall for a gun or a ward beside it, where its shoulder slopes away
+    d.s.when(['left'], 'joined', iron().b(-4, 0.5, 2.4, -2.4, 2, 5.6, 'engine').s.boxes).when(['right'], 'joined', iron().b(2.4, 0.5, 2.4, 4, 2, 5.6, 'engine').s.boxes)
     return d.b(-1.4, 3.45, 0.2, -0.4, 3.58, 0.9, 'trim')
 
 

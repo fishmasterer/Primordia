@@ -1,4 +1,6 @@
 """The hull shapes of three more makers, drawn as iron_and_dome.py draws its two. A piece for a flank is drawn for the right one."""
+import copy
+
 from drives import disc, slant
 from iron_and_dome import AFTER, FLANK, OVER, PLAIN
 from kit import SKINS
@@ -106,13 +108,13 @@ def nose_c():  # two cells long: a step in its back, a lit slot under it and a d
 
 
 def nose_d():  # two cells long: one cheek cut away to a raked, ribbed end
-    d = parlour((1, 1, 2), AFTER + FLANK).loft([(0, -4, 4, 0, 3.5), (8, -4, 4, 0.05, 3.5), (13, -4, 2.8, 0.3, 3.3), (14.9, -4, 1.6, 0.5, 3)], SOFT[:-1] + [(0.88, 1, 0.2, 1.7)], 'hull')
+    d = parlour((1, 1, 2), AFTER + FLANK + ['up', 'down']).loft([(0, -4, 4, 0, 3.5), (8, -4, 4, 0.05, 3.5), (13, -4, 2.8, 0.3, 3.3), (14.9, -4, 1.6, 0.5, 3)], SOFT[:-1] + [(0.88, 1, 0.2, 1.7)], 'hull')
     for y in (0.8, 1.4, 2, 2.6): d.b(-3.6, y, 14.8, 1.2, y + 0.2, 15, 'engine')
     return d.b(3.9, 1.3, 2, 4.04, 2.3, 3.6, 'engine').b(3.9, 1.3, 5.2, 4.04, 2.3, 6, 'glow').b(3.92, 0.9, 0.3, 4.03, 1.02, 8, 'trim').b(-3, 3.44, 6.9, 1.6, 3.55, 7.05, 'trim')
 
 
 def nose_e():  # the same, slimmer, with bands from end to end round its outer edge
-    d = parlour((1, 1, 2), AFTER + FLANK).loft([(0, -4, 2.3, 0, 3.5), (10.5, -4, 2.3, 0.05, 3.5), (13.4, -4, 1.6, 0.2, 3.3), (15, -4, 0.4, 0.4, 3.1)], [(0, 0.12, 0, 0.8), (0.12, 0.88, 0, 0), (0.88, 1, 0, 0.8)], 'hull')
+    d = parlour((1, 1, 2), AFTER + FLANK + ['up', 'down']).loft([(0, -4, 2.3, 0, 3.5), (10.5, -4, 2.3, 0.05, 3.5), (13.4, -4, 1.6, 0.2, 3.3), (15, -4, 0.4, 0.4, 3.1)], [(0, 0.12, 0, 0.8), (0.12, 0.88, 0, 0), (0.88, 1, 0, 0.8)], 'hull')
     for y in (0.9, 2.3): d.b(2.2, y, 0, 2.42, y + 0.25, 10.5, 'trim').loft([(10.5, 0, 2.42, y, y + 0.25), (13.4, 0, 1.72, y, y + 0.25), (14.6, 0, 0.8, y, y + 0.25)], PLAIN, 'trim')
     return d.b(2.2, 1.35, 1.5, 2.38, 2.1, 9, 'engine').b(-3.4, 0.9, 14.9, -0.2, 2.6, 15.1, 'engine')
 
@@ -140,10 +142,14 @@ def lantern_cowl():
     return d.m(3.9, 0.35, 0.2, 4.05, 0.5, 2.4, 'trim').m(1.4, 3.42, 0, 2, 3.56, 0.5, 'engine').b(-1, 3.38, 0.6, 1, 3.53, 1.6, 'trim')
 
 
-def lantern_retro():  # the same bow with a long scoop in either cheek
-    d = boat(lantern(join=OVER + AFTER), 7.9, 3.5)
+def lantern_retro():  # the same bow with a long scoop in either cheek; under a cockpit it lies the other way up, its flat side against it
+    d = boat(lantern(join=['down', 'back', 'up']), 7.9, 3.5)
     for k in range(5): d.m(3.4 - 0.32 * k, 1.1 - 0.06 * k, 3.6 + 0.8 * k, 3.98 - 0.3 * k, 2 - 0.17 * k, 4.5 + 0.8 * k, 'engine')
-    return d.m(2.2, 0.75, 7, 2.75, 1.35, 7.25, 'glow').m(3.9, 2.35, 0.3, 4.03, 2.5, 3.2, 'trim').b(-1, 3.38, 0.6, 1, 3.53, 1.6, 'trim')
+    d.m(2.2, 0.75, 7, 2.75, 1.35, 7.25, 'glow').m(3.9, 2.35, 0.3, 4.03, 2.5, 3.2, 'trim').b(-1, 3.38, 0.6, 1, 3.53, 1.6, 'trim')
+    own, over = list(range(len(d.s.boxes))), copy.deepcopy(d.s.boxes)
+    for b in over: b[1], b[4] = round(16 - b[4], 2), round(16 - b[1], 2)
+    d.s.when(['up'], 'joined', over, own)
+    return d
 
 
 def side_retro():  # two cells high on a flank: a round shell that closes in forward to one deep mouth, two spheres within
