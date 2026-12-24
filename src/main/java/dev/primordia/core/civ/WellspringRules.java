@@ -67,15 +67,19 @@ public final class WellspringRules {
         }
     }
 
-    /** What is left to pay with this much of it paid already, in our money. */
-    public static int price(Deal deal, RivalTrait trait, int paid, boolean inPerson) {
-        double sum = (deal == Deal.BUY ? t().buy() : t().bribe()) * (trait == RivalTrait.MERCHANT ? t().merchant() : 1) * (inPerson ? t().inPerson() : 1);
+    /**
+     * What is left to pay with this much of it paid already, in our money. As in Spore it costs more the more is in the store,
+     * and the more cities the buyer has, its own counted.
+     */
+    public static int price(Deal deal, RivalTrait trait, int store, int cities, int paid, boolean inPerson) {
+        double full = Math.max(0, Math.min(1, store / (double) t().store()));
+        double sum = (full + 1) / 2 * (t().buy() + t().buyACity() * Math.max(1, cities)) * (deal == Deal.BUY ? 1 : t().bribe()) * (trait == RivalTrait.MERCHANT ? t().merchant() : 1) * (inPerson ? t().inPerson() : 1);
         return (int) Math.max(1, Math.round(sum * CivTuning.now().moneyScale() * (100 - Math.max(0, Math.min(100, paid))) / 100));
     }
 
     /** What a town wants for its own: what a city would. The two towns must agree on it. */
-    public static int price() {
-        return price(Deal.BUY, RivalTrait.BUILDER, 0, false);
+    public static int price(int store, int cities) {
+        return price(Deal.BUY, RivalTrait.BUILDER, store, cities, 0, false);
     }
 
     public enum Refusal {

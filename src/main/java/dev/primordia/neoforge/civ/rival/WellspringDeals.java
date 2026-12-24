@@ -123,7 +123,12 @@ public final class WellspringDeals {
 
     /** What is left to pay for it. */
     public static int price(MinecraftServer server, Site s, Town t, Deal deal, boolean inPerson) {
-        return WellspringRules.price(deal, RivalCityData.get(server).get(s.who()).orElseThrow().trait(), WellspringWorld.Data.get(server).claim(s.id(), t.id()).paid(), inPerson);
+        return WellspringRules.price(deal, RivalCityData.get(server).get(s.who()).orElseThrow().trait(), s.store(), cities(server, t), WellspringWorld.Data.get(server).claim(s.id(), t.id()).paid(), inPerson);
+    }
+
+    /** The cities a buyer has, its own counted. */
+    private static int cities(MinecraftServer server, Town t) {
+        return 1 + RivalCityData.get(server).held(t.id());
     }
 
     /** Money handed over: the city's own stock gets what it sold for, and the guards keep a bribe. */
@@ -223,7 +228,7 @@ public final class WellspringDeals {
         }
         Town holder = TownSavedData.get(p.server).get(s.who()).orElse(null);
         if (holder == null) return false;
-        int price = WellspringRules.price();
+        int price = WellspringRules.price(s.store(), cities(p.server, t));
         p.sendSystemMessage(Notify.text(Notify.Tone.NEWS, "civ.wellsprings.theirs", holder.name(), s.kind().displayName));
         if (may(p, t)) p.sendSystemMessage(button("civ.wellsprings.offer", "/town wellspring offer", Notify.text("civ.wellsprings.offer_hover", Money.text(price), holder.name())));
         return true;
@@ -252,7 +257,7 @@ public final class WellspringDeals {
         if (!WellspringWorld.stores() || t == null || holder == null || holder.id().equals(t.id())) return Optional.of(Notify.text("civ.wellsprings.none_here"));
         if (!may(p, t)) return Optional.of(Notify.text("civ.dealings.rank", t.name()));
         if (ClaimPosts.atCap(server, t)) return Optional.of(Notify.text("civ.wellsprings.at_cap", t.name()));
-        int price = WellspringRules.price();
+        int price = WellspringRules.price(s.store(), cities(server, t));
         if (Money.payer(p, t.id(), price).isEmpty()) return Optional.of(Notify.text("civ.dealings.no_money", Money.text(price)));
         long now = server.overworld().getGameTime();
         Offer was = offers.get().get(holder.id());

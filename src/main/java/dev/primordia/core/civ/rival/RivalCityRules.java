@@ -223,7 +223,7 @@ public final class RivalCityRules {
     public record Modifier(String text, int amount) {}
 
     public static final int CLAIM_NEAR = 128, CLAIM_NEAR_PENALTY = -10, SHARED_ENEMY = 15;
-    public static final int DELIVERY = 2, RAIDED = -40, BROKE_TREATY = -50;
+    public static final int DELIVERY = 1, BROKE_TREATY = -50, PREACHED = -1;
     /** At or below: hostile (raids, loyalty capped). At or above: a treaty is offered. */
     public static final int HOSTILE = -50, TREATY = 50;
     /** Neither loyalty nor a bar can pass this while the relation is hostile (9.5). */

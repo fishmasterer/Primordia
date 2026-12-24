@@ -97,7 +97,7 @@ public final class CityMissionGameTests {
         helper.assertTrue(w.state(1) == State.ACTIVE, "Its last day");
         TownSavedData.get(w.server).tickOnlineDay(w.town.id());
         CityAsks.dawn(w.server, w.town);
-        helper.assertTrue(w.state(1) == State.FAILED && w.relation(1) == other - 5, "Late: " + w.state(1) + ", " + other + " to " + w.relation(1));
+        helper.assertTrue(w.state(1) == State.FAILED && w.relation(1) == other - 10, "Late: " + w.state(1) + ", " + other + " to " + w.relation(1));
         TownGameTests.cleanUp(helper, w.tribe);
         helper.succeed();
     }

@@ -7,8 +7,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The grand acts' numbers, from the {@code acts} section of {@code data/primordia/civ_tuning.json}. Cities needed and
- * prices are Spore's; the rests, strengths and the vote are ours. Prices are before the money scale.
+ * The grand acts' numbers, from the {@code acts} section of {@code data/primordia/civ_tuning.json}. Cities needed,
+ * prices and rests (3 and 5 of its minutes, a minute being one of our days) are Spore's, and so are the Dark Sky's seconds
+ * and a Golden Week filling the bar; the other strengths and the vote are ours. Prices are before the money scale.
  */
 public record GrandActTuning(Map<String, Double> numbers) {
     public static final GrandActTuning USUAL = new GrandActTuning(usual());
@@ -17,19 +18,19 @@ public record GrandActTuning(Map<String, Double> numbers) {
     private static Map<String, Double> usual() {
         Map<String, Double> m = new LinkedHashMap<>();
         act(m, "stonefall", 2, 4000, 3);
-        act(m, "broken_gates", 4, 16000, 6);
+        act(m, "broken_gates", 4, 16000, 5);
         act(m, "quiet_day", 1, 2000, 3);
-        act(m, "dark_sky", 4, 16000, 6);
+        act(m, "dark_sky", 4, 16000, 5);
         act(m, "fat_purse", 2, 4000, 3);
-        act(m, "golden_week", 4, 16000, 6);
+        act(m, "golden_week", 4, 16000, 5);
         m.put("last_cities", 6.0);
         m.put("last_price", 12000.0);
         m.put("last_force_loyalty", 50.0);
         m.put("last_loyalty", 100.0);
         m.put("stonefall_gate", 0.75);
-        m.put("dark_sky_seconds", 60.0);
+        m.put("dark_sky_seconds", 120.0);
         m.put("quiet_day_mood", 60.0);
-        m.put("golden_week_trade", 50.0);
+        m.put("golden_week_trade", 100.0);
         m.put("vote_minutes", 5.0);
         m.put("vote_again_days", 1.0);
         return m;

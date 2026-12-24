@@ -97,7 +97,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         Purpose purpose = armed ? Purpose.MILITARY : any(all, Group.SWAY) ? Purpose.MISSIONARY : any(all, Group.HARVEST) ? Purpose.HARVESTER : any(all, Group.TRADE) ? Purpose.TRADER : Purpose.NONE;
         return new FrameStats(domain, weight, pull, ground, domain == Domain.SEA && ground > 0 ? speed(top(all, Group.BOAT) + sail, over, crate, 1) : ground,
                 flies ? speed(air, over, crate, 1) : 0, steps ? 1 : rough, carry, floats, wing > 0 ? wing : burner ? bag : 0,
-                Math.min(MOST_HULL, hull), cargo, Math.max(1, crew), !flies ? heavy ? TURN_HEAVY : TURN_LIGHT : wing > 0 ? TURN_PLANE + turn : TURN_BALLOON,
+                Math.min(MOST_HULL, (int) Math.round(hull * (domain == Domain.SEA ? SEA_HULL : domain == Domain.AIR ? AIR_HULL : 1))), cargo, Math.max(1, crew), !flies ? heavy ? TURN_HEAVY : TURN_LIGHT : wing > 0 ? TURN_PLANE + turn : TURN_BALLOON,
                 steps, heavy, engine, decks, power, armed ? 0 : voice, purpose,
                 flies ? AIR_BUILD_TICKS : heavy ? VehicleRules.HEAVY_BUILD_TICKS : VehicleRules.LIGHT_BUILD_TICKS);
     }

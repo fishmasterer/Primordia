@@ -221,10 +221,12 @@ public final class CivTests {
 
         var BUY = WellspringRules.Deal.BUY;
         var BRIBE = WellspringRules.Deal.BRIBE;
-        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 0, false) == 2000
-                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 0, false) == 2500
-                && WellspringRules.price(BUY, RivalTrait.BUILDER, 0, true) == 2500);
-        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 40, false) == 1200);
+        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 0, false) == 2000
+                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 60, 1, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 60, 1, 0, false) == 2500
+                && WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 0, true) == 2500);
+        check("wellspring deals: Spore's price, more for a buyer with more cities and half for one run dry", WellspringRules.price(60, 4) == 3800
+                && WellspringRules.price(0, 1) == 1000 && WellspringRules.price(30, 1) == 1500);
+        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 60, 1, 40, false) == 1200);
         check("wellspring deals: a city that dislikes you doesn't sell, but its guards can be bribed", WellspringRules.refusal(BUY, RivalTrait.BUILDER, -1).isPresent()
                 && WellspringRules.refusal(BUY, RivalTrait.BUILDER, 0).isEmpty() && WellspringRules.refusal(BRIBE, RivalTrait.BUILDER, -100).isEmpty());
         check("wellspring deals: a hostile Martial city's guards take nothing", WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -50).isPresent()

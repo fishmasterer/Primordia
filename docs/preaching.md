@@ -11,12 +11,13 @@ crew work it or go there by itself (`docs/vehicle-orders.md`). Citizens come out
 | What | Number | From |
 | --- | --- | --- |
 | Citizens one small horn, drum or harp wins in a tick | 0.15 | Spore |
-| All of them together, for each vehicle after the first | x1.1 | Spore |
+| All of them together, for each vehicle after the first | +15% | Spore's number; how it is added is ours |
 | A big horn, gong, organ or stage | x1.5 | ours |
 | A held Devout city | one step better, +0.5 | ours |
 | The city's mood (`TownMood.sway`) | x1.5 angry to x0.5 joyful | ours |
 | Its trait | Devout x1.5, Hermit x0.5, a Builder city of more Renown x0.5 | as other Influence |
 | Turned back in a tick, preaching or not | 0.02, and 0.02 for each Temple or Playhouse | ours |
+| What the city thinks of the town, for each citizen won over | -1 relation | Spore |
 | How long a tick is | 10 seconds | ours |
 
 Outshining and the Welcoming mark count as they do for all Influence.

@@ -13,7 +13,7 @@ import java.util.Map;
  * @param harvesters    vehicles that harvest for each, counted apart
  * @param cheaper       the share off a vehicle's cost when a held city is best at its purpose
  * @param strength      citizens one vehicle with the least fitting wins over in a tick
- * @param together      and all of them this many times that for each vehicle after the first
+ * @param together      the share all of them gain for each vehicle after the first
  * @param tier          how much stronger each step of a better fitting is
  * @param tickSeconds   the seconds in a tick
  * @param turnBack      citizens a city turns back in a tick
@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public record FleetTuning(int perCity, int harvesters, double cheaper, double strength, double together, double tier, int tickSeconds,
                           double turnBack, double turnBackEach, int reach, double angryBelow, double dancingFrom, double driveOff, int driveOffSeconds) {
-    public static final FleetTuning USUAL = new FleetTuning(4, 2, 0.25, 0.15, 1.1, 0.5, 10, 0.02, 0.02, 24, 35, 60, 0.5, 60);
+    public static final FleetTuning USUAL = new FleetTuning(4, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.02, 0.02, 24, 35, 60, 0.5, 60);
     private static volatile FleetTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -34,7 +34,7 @@ public record FleetTuning(int perCity, int harvesters, double cheaper, double st
         Map<String, Double> left = new LinkedHashMap<>(section);
         FleetTuning u = USUAL;
         FleetTuning t = new FleetTuning((int) of(left, "per_city", u.perCity, 0, 1000), (int) of(left, "harvesters_per_city", u.harvesters, 0, 1000),
-                of(left, "cheaper", u.cheaper, 0, 0.5), of(left, "preach_strength", u.strength, 0, 100), of(left, "preach_together", u.together, 1, 10),
+                of(left, "cheaper", u.cheaper, 0, 0.5), of(left, "preach_strength", u.strength, 0, 100), of(left, "preach_together", u.together, 0, 10),
                 of(left, "preach_tier", u.tier, 0, 10), (int) of(left, "preach_tick_seconds", u.tickSeconds, 1, 600),
                 of(left, "turn_back", u.turnBack, 0, 100), of(left, "turn_back_each", u.turnBackEach, 0, 100), (int) of(left, "preach_reach", u.reach, 0, 128),
                 of(left, "angry_below", u.angryBelow, 0, 100), of(left, "dancing_from", u.dancingFrom, 0, 100),

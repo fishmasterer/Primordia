@@ -193,7 +193,7 @@ public final class WellspringGameTests {
         VehicleEntity v = vehicle(helper, t, new BlockPos(6, 1, 6), VehiclePart.CARGO_CRATE, null);
         var guard = crew(level, p, v);
         try {
-            int buy = WellspringRules.price(WellspringRules.Deal.BUY, RivalTrait.MERCHANT, 0, false), bribe = WellspringRules.price(WellspringRules.Deal.BRIBE, RivalTrait.MERCHANT, 0, false);
+            int buy = WellspringRules.price(WellspringRules.Deal.BUY, RivalTrait.MERCHANT, now(helper, s).store(), 1, 0, false), bribe = WellspringRules.price(WellspringRules.Deal.BRIBE, RivalTrait.MERCHANT, now(helper, s).store(), 1, 0, false);
             RivalCities.addRelation(server, c.id(), t.id(), -5 - RivalCities.relation(server, c, t), "test");
             Money.earn(p, 100000, "test");
             helper.assertTrue(Errands.sendToWell(p, v, Errand.BUY_WELL, s.id()).isPresent(), "A city that dislikes the town doesn't sell");
@@ -290,7 +290,7 @@ public final class WellspringGameTests {
             BlockPos at = helper.absolutePos(new BlockPos(5, 1, 5));
             p.moveTo(at.getX(), at.getY(), at.getZ(), 0, 0);
             helper.assertTrue(WellspringDeals.offer(p).isPresent(), "No offer without the money");
-            int price = WellspringRules.price();
+            int price = WellspringRules.price(now(helper, s).store(), 1);
             Money.earn(p, price, "test");
             var no = WellspringDeals.offer(p);
             helper.assertTrue(no.isEmpty() && Money.balance(p) + Money.fund(server, mine.id()) == price, "An offer moves no money: " + no.map(Component::getString).orElse(""));

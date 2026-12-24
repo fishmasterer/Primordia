@@ -8,20 +8,21 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 | Act | Route | Cities | Price | Rest | What it does |
 | --- | --- | --- | --- | --- | --- |
 | Stonefall | Force | 2 | 4,000 | 3 days | Every engine of a walled city you besiege is out, and each gate is at least 75% broken |
-| Broken Gates | Force | 4 | 16,000 | 6 days | Every outer gate opens, engines are out, guards go down (each gets up once, as usual) |
+| Broken Gates | Force | 4 | 16,000 | 5 days | Every outer gate opens, engines are out, guards go down (each gets up once, as usual) |
 | The Last March | Force | 6 | 12,000 a city | once ever | Takes every city left; they join as Occupied, loyalty 50 |
 | Quiet Day | Influence | 1 | 2,000 | 3 days | Your town's mood is 60 at least, a protest or riot ends, members and citizens within 64 blocks of the Hall are healed |
-| Dark Sky | Influence | 4 | 16,000 | 6 days | For 60 seconds a besieged city's guards and engines stop, and guards don't hold the square |
+| Dark Sky | Influence | 4 | 16,000 | 5 days | For 120 seconds a besieged city's guards and engines stop, and guards don't hold the square |
 | The Great Chorus | Influence | 6 | 12,000 a city | once ever | Takes every city left; they join as Befriended, loyalty 100 |
 | Fat Purse | Trade | 2 | 4,000 | 3 days | For one night of siege the war wagon and skiffs stay in and no relief comes |
-| Golden Week | Trade | 4 | 16,000 | 6 days | Trade bar +50 at a city you have met that no town holds (a Hermit city: half) |
+| Golden Week | Trade | 4 | 16,000 | 5 days | Fills the Trade bar (+100) of a city you have met that no town holds (a Hermit city: half) |
 | The Grand Bargain | Trade | 6 | 12,000 a city | once ever | Takes every city left; they join as Partners, loyalty 100 |
 
 ## Where the numbers come from
 
-Cities needed, prices, and "one last act for a side, ever" are Spore's, read from a public reconstruction of its code and
-not yet checked against a copy of the game. How long each rests isn't in what we could
-read, so the rests are ours, as are the strengths above, the vote and the loyalty a last act leaves.
+Cities needed, prices, and "one last act for a side, ever" are Spore's, read from a public reconstruction of its code. How long each rests is
+from Sky's copy of the game: 3 and 5 minutes, and one of our days stands in for a minute. Its list also gives the Dark Sky's 120 and the
+Golden Week's 100, which no label explains; a guide says the first lasts a while and the second fills the bar. The other strengths, the
+vote and the loyalty a last act leaves are ours.
 
 - **Which act a town has earned.** Spore counts all of a side's cities and gives the last act of the side's own speciality.
   Ours counts Atlas cities the town holds itself (never free or Charter cities, nor an ally's). At least one must have been won
