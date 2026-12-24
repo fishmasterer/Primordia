@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "kit": "primordia:block/ship_kit_iron",
+    "screen": "primordia:block/ship_screen_iron",
+    "particle": "primordia:block/ship_kit_iron"
+  },
+  "elements": []
+}

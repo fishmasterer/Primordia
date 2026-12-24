@@ -8,6 +8,7 @@
   "gives": {"seats": 3, "hull": 13, "belt": 2, "stations": 3},
   "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 8},
   "unlock": "rank6",
+  "inside": "works",
   "limit": 1,
   "join": ["back", "down"],
   "open": "front",

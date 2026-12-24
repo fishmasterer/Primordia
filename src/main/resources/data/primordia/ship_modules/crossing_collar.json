@@ -7,6 +7,7 @@
   "gives": {"hull": 8},
   "cost": {"minecraft:iron_ingot": 7, "minecraft:copper_ingot": 4},
   "unlock": "rank3",
+  "inside": "parlour",
   "limit": 1,
   "join": ["down", "left"],
   "open": "right",

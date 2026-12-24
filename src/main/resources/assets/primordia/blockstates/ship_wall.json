@@ -1,7 +1,1547 @@
 {
-  "variants": {
-    "": {
-      "model": "primordia:block/ship_wall"
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "style": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_plain"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_plain"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_plain",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_plain",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_plain",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_plain",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_plain",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "other": "plain"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_plain",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "iron",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_iron"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "iron",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_iron",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "iron",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_iron",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "other": "iron"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "iron",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_iron",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "dome",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_dome"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "dome",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_dome",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "dome",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_dome",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "other": "dome"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "dome",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_dome",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "parlour",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_parlour"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "parlour",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_parlour",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "parlour",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_parlour",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "other": "parlour"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "parlour",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_parlour",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "lantern",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_lantern"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "lantern",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_lantern",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "lantern",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_lantern",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "other": "lantern"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "lantern",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_lantern",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "style": "works",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_works"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "style": "works",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_works",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "style": "works",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_works",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_near_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "other": "works"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_far_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "detail": "screen"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_screen_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "detail": "locker"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_locker_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "detail": "pipes"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_pipes_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "detail": "rim_left"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_left_works",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "style": "works",
+        "detail": "rim_right"
+      },
+      "apply": {
+        "model": "primordia:block/ship_wall_rim_right_works",
+        "y": 270
+      }
     }
-  }
+  ]
 }

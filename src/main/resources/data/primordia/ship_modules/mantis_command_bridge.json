@@ -7,6 +7,7 @@
   "gives": {"seats": 5, "hull": 32, "belt": 2, "stations": 5},
   "cost": {"minecraft:iron_block": 6, "minecraft:glass": 24, "minecraft:diamond": 4},
   "unlock": "rank7",
+  "inside": "lantern",
   "limit": 1,
   "size": [1, 2, 1],
   "heart": [0, 0, 0],

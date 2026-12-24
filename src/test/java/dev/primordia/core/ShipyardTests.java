@@ -25,6 +25,7 @@ import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.ship.Lines;
 import dev.primordia.core.voyage.ship.Maker;
 import dev.primordia.core.voyage.ship.Makers;
+import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.ModuleKind;
 import dev.primordia.core.voyage.ship.ModuleSkin;
 import dev.primordia.core.voyage.ship.ModuleVariant;
@@ -100,6 +101,7 @@ public final class ShipyardTests {
         records();
         rooms();
         livingRooms();
+        insides();
         ride();
         land();
         reasons();
@@ -1671,6 +1673,48 @@ public final class ShipyardTests {
             if (Rooms.walked(with, true).size() > Rooms.walked(l, true).size()) return with;
         }
         return l;
+    }
+
+    /** Rooms are fitted out as their maker does, each side of a wall as its own room's, and every look has its models. */
+    static void insides() throws Exception {
+        Set<Inside.Look> looks = new HashSet<>();
+        Set<String> used = new HashSet<>();
+        for (String[] m : new String[][]{{"kestrel_cockpit_1", "iron_quarters", "iron"}, {"curlew_cockpit_1", "dome_quarters", "dome"}, {"puffin_cockpit_1", "parlour_quarters", "parlour"},
+                {"mantis_cockpit_1", "lantern_bunk_room", "lantern"}, {"finch_cockpit_1", "works_workshop", "works"}}) {
+            Inside own = Inside.byId(m[2]).orElseThrow();
+            check(m[0] + " and " + m[1] + " are by " + own, Modules.get(m[0]).orElseThrow().inside() == own && Modules.get(m[1]).orElseThrow().inside() == own);
+            int back = Modules.get(m[1]).orElseThrow().size().length();
+            ShipLayout l = ShipLayout.empty(own.id).place(new Placed("bay_door", 3, 1, 4)).place(new Placed("cabin", 2, 1, 4)).place(new Placed(m[1], 2, 1, 4 - back)).place(new Placed(m[0], 2, 1, 5));
+            Rooms.Shell s = Rooms.of(l);
+            check("every room of a ship by " + own + " is fitted out so, and all of its shell", s.looks().values().stream().allMatch(k -> k.style() == own && k.other() == own)
+                    && s.pieces().entrySet().stream().allMatch(e -> (e.getValue() == Rooms.Piece.FREE) != s.looks().containsKey(e.getKey())));
+            looks.addAll(s.looks().values());
+            // Beside a cabin of another maker: the wall between is by each on its own side.
+            String other = own == Inside.IRON ? "dome_quarters" : "iron_quarters";
+            Inside next = own == Inside.IRON ? Inside.DOME : Inside.IRON;
+            Rooms.Shell two = Rooms.of(l.place(new Placed(other, 1, 1, 4)));
+            check("a wall between " + own + " and " + next + " is each on its side", two.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.WALL)
+                    .map(e -> two.looks().get(e.getKey())).anyMatch(k -> k.style() != k.other() && Set.of(k.style(), k.other()).equals(Set.of(own, next))));
+            check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("quarters", 1, 1, 4))).pieces()));
+            looks.addAll(two.looks().values());
+        }
+        Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
+        check("a ship of plain parts looks as it always did", plain.looks().values().stream().allMatch(k -> k.style() == Inside.PLAIN && k.other() == Inside.PLAIN));
+        for (Inside.Detail d : Inside.Detail.values()) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
+        var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
+        for (String b : List.of("ship_wall", "ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine", "ship_lamp", "ship_window", "ship_helm",
+                "ship_dash", "ship_seat", "ship_console", "ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench", "ship_gun_desk", "ship_medic", "ship_engine_board", "ship_study_bench", "ship_chart_table")) {
+            String t = java.nio.file.Files.readString(assets.resolve("blockstates/" + b + ".json"));
+            for (Inside i : Inside.values()) check(b + " has a look for " + i, i == Inside.PLAIN && b.equals("ship_window") || t.contains("\"style\": \"" + i.id + "\"") || t.contains("style=" + i.id));
+            var model = java.util.regex.Pattern.compile("\"model\": \"primordia:block/([a-z0-9_]+)\"").matcher(t);
+            while (model.find()) used.add(model.group(1));
+        }
+        for (String m : used) {
+            var at = assets.resolve("models/block/" + m + ".json");
+            check("there is a model " + m, java.nio.file.Files.exists(at));
+            var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
+            while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
+        }
     }
 
     /** The rooms that make a ship a home (interiors brief R1): caps, the walked path, pieces, bunks, the Workshop's mending. */

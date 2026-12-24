@@ -132,8 +132,9 @@ public final class Rooms {
      * @param hatch where someone who comes over from another ship stands, or null with no docking collar to walk to
      * @param facing which way the dashboards and seats look
      * @param posts where the ship's crew is seen at work
+     * @param looks how the shell's blocks look, by the maker of the room they are of
      */
-    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts) {
+    public record Shell(Map<Spot, Piece> pieces, Map<Spot, Side> facing, Entry entry, Entry hatch, int rooms, Posts posts, Map<Spot, Inside.Look> looks) {
         /** What is at a place, or null outside every room. */
         public Piece at(int dx, int dy, int dz) {
             return pieces.get(new Spot(dx, dy, dz));
@@ -271,7 +272,69 @@ public final class Rooms {
         }
         Entry hatch = null;
         for (Cell c : cells.values()) if (c.kind == ModuleKind.COLLAR && c.heart && hatch == null) hatch = way(out, c, c.module.open().filter(o -> o.y == 0).orElse(Side.RIGHT), Piece.HATCH);
-        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console));
+        return new Shell(Map.copyOf(out), Map.copyOf(facing), entry, hatch, cells.size(), new Posts(helm, List.copyOf(beside), console), Map.copyOf(looks(cells, out, facing)));
+    }
+
+    /** How each block of the shell looks: as the maker of its room fits rooms out. */
+    private static Map<Spot, Inside.Look> looks(Map<Spot, Cell> cells, Map<Spot, Piece> out, Map<Spot, Side> facing) {
+        Inside cockpit = cells.values().stream().filter(c -> c.kind == ModuleKind.COCKPIT).map(c -> own(c.module)).filter(java.util.Objects::nonNull).findFirst().orElse(Inside.PLAIN);
+        Map<Spot, Inside.Look> looks = new HashMap<>();
+        for (Cell c : cells.values()) {
+            Inside style = own(c.module) == null ? cockpit : own(c.module);
+            // Inside it, with the thick walls of a passage, and its furniture.
+            for (int x = 1; x < ACROSS; x++) for (int y = 1; y < UP; y++) for (int z = 1; z < ACROSS; z++)
+                if (out.get(c.at(x, y, z)) != Piece.FREE) looks.put(c.at(x, y, z), new Inside.Look(style, style, Inside.Detail.NONE, facing.getOrDefault(c.at(x, y, z), Side.BACK), 0));
+            for (int x = 0; x <= ACROSS; x++) for (int z = 0; z <= ACROSS; z++) {
+                Spot floor = c.at(x, 0, z), top = c.at(x, UP, z);
+                looks.merge(floor, new Inside.Look(style, style, Inside.Detail.NONE, Side.BACK, 0), (was, now) -> new Inside.Look(style, was.other(), was.detail(), was.facing(), 0));
+                // Pipes run the length of the ceiling, to either side of the lamps.
+                boolean pipes = (x == 1 || x == 4) && z > 0 && z < ACROSS && !c.passage() && out.get(top) != Piece.LIGHT && out.get(top) != Piece.LADDER;
+                Inside.Look under = new Inside.Look(style, style, pipes ? c.kind == ModuleKind.COCKPIT || x == 1 ? Inside.Detail.PIPES : Inside.Detail.LOCKER : Inside.Detail.NONE, Side.BACK, 0);
+                looks.merge(top, under, (was, now) -> new Inside.Look(was.style(), style, now.detail(), now.facing(), 0));
+            }
+            for (Side s : FLAT) for (int along = 0; along <= ACROSS; along++) for (int up = 1; up < UP; up++) {
+                Spot at = c.by(s, 0, along, up);
+                Inside.Look was = looks.get(at);
+                if (was != null) {
+                    if (was.facing() == s) looks.put(at, was.with(style)); // drawn for the room behind it
+                    continue;
+                }
+                // As one looks at the wall from the room, along runs to the left at a front or a left wall and to the right at the others.
+                boolean flips = s == Side.BACK || s == Side.RIGHT;
+                Inside.Detail detail = Inside.Detail.NONE;
+                int pane = 0;
+                Piece piece = out.get(at);
+                if (piece == Piece.WINDOW) {
+                    boolean first = out.get(c.by(s, 0, along - 1, up)) != Piece.WINDOW, last = out.get(c.by(s, 0, along + 1, up)) != Piece.WINDOW;
+                    pane = (first ? flips ? 2 : 0 : last ? flips ? 0 : 2 : 1) + 3 * (up - 1);
+                } else if (along > 0 && along < ACROSS && (piece == Piece.WALL || piece == Piece.WALL_LOW || piece == Piece.WALL_HIGH)) {
+                    if (along < 4 && out.get(c.by(s, 0, along + 1, up)) == Piece.FREE) detail = flips ? Inside.Detail.RIM_RIGHT : Inside.Detail.RIM_LEFT;
+                    else if (along > 1 && out.get(c.by(s, 0, along - 1, up)) == Piece.FREE) detail = flips ? Inside.Detail.RIM_LEFT : Inside.Detail.RIM_RIGHT;
+                    else if (!c.passage()) detail = fixed(c, s, along, up);
+                }
+                looks.put(at, new Inside.Look(style, style, detail, s.opposite(), pane));
+            }
+        }
+        looks.keySet().removeIf(s -> !out.containsKey(s) || out.get(s) == Piece.FREE);
+        return looks;
+    }
+
+    /** Whose inside a module has, or null for nobody's. */
+    private static Inside own(Placed p) {
+        return p.variant().map(ModuleVariant::inside).orElse(null);
+    }
+
+    /** What is fixed at a place on a room's wall, by what the room is for. The same place always has the same. */
+    private static Inside.Detail fixed(Cell c, Side wall, int along, int up) {
+        if (up == 3) return Inside.Detail.PIPES; // along the top of every wall
+        int pick = Math.floorMod(c.x * 7 + c.y * 5 + c.z * 11 + wall.ordinal() * 3 + along * 13, 6);
+        boolean ends = along == 1 || along == 4;
+        return switch (c.kind) {
+            case COCKPIT -> up == 2 ? ends && pick < 2 ? Inside.Detail.LOCKER : Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+            case REACTOR, STATION -> up == 2 && !ends ? Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.PIPES : Inside.Detail.LOCKER;
+            case HOLD, BAY_DOOR, COLLAR -> pick == 0 ? Inside.Detail.PIPES : up == 1 && pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+            default -> up == 2 ? pick == 0 ? Inside.Detail.SCREEN : pick < 4 ? Inside.Detail.LOCKER : Inside.Detail.NONE : pick < 3 ? Inside.Detail.LOCKER : Inside.Detail.NONE;
+        };
     }
 
     /**

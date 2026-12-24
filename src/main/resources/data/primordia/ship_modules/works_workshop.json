@@ -9,6 +9,7 @@
   "cost": {"minecraft:iron_ingot": 6, "minecraft:crafting_table": 1, "minecraft:anvil": 1},
   "room": "workshop",
   "unlock": "rank2",
+  "inside": "works",
   "size": [1, 1, 2],
   "join": ["back", "front", "left", "right", "up", "down"],
   "skin": {"hull": "969AA0", "trim": "E2A028", "engine": "32343C", "glow": "FFE27A"},

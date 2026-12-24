@@ -6,6 +6,7 @@
   "mass": 12,
   "gives": {"hull": 6},
   "cost": {"minecraft:iron_ingot": 6, "minecraft:copper_ingot": 4},
+  "inside": "dome",
   "limit": 1,
   "join": ["down"],
   "open": "up",

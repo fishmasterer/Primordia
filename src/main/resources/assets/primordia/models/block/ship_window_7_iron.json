@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "kit": "primordia:block/ship_kit_iron",
+    "screen": "primordia:block/ship_screen_iron",
+    "particle": "primordia:block/ship_kit_iron"
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        13.5,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        6
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            0.2,
+            4.2,
+            3.8,
+            7.8
+          ]
+        }
+      }
+    }
+  ]
+}

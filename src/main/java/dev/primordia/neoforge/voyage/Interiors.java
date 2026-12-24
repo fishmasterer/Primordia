@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.ship.Inside;
 import dev.primordia.core.voyage.ship.Rooms;
 import dev.primordia.core.voyage.ship.ShipLayout;
 import dev.primordia.neoforge.Primordia;
@@ -84,17 +85,20 @@ public final class Interiors {
     private static final ResourceLocation NAME = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "aboard");
     public static final ResourceKey<Level> KEY = ResourceKey.create(Registries.DIMENSION, NAME);
 
+    /** Whose rooms a block of the shell is fitted out as, and what is behind it: a wall's other side, or a deck's underside. */
+    public static final Word<Inside> STYLE = new Word<>("style", Inside.class, Inside.values()), OTHER = new Word<>("other", Inside.class, Inside.values());
+
     /** The shell. Nobody breaks, moves or blows up any of it, and it has no items. */
-    public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new Block(shell()));
-    public static final DeferredBlock<Block> WALL_LOW = Voyage.BLOCKS.register("ship_wall_low", () -> new Block(shell()));
-    public static final DeferredBlock<Block> WALL_HIGH = Voyage.BLOCKS.register("ship_wall_high", () -> new Block(shell()));
-    public static final DeferredBlock<Block> DECK = Voyage.BLOCKS.register("ship_deck", () -> new Block(shell()));
-    public static final DeferredBlock<Block> DECK_COCKPIT = Voyage.BLOCKS.register("ship_deck_cockpit", () -> new Block(shell()));
-    public static final DeferredBlock<Block> DECK_CABIN = Voyage.BLOCKS.register("ship_deck_cabin", () -> new Block(shell()));
-    public static final DeferredBlock<Block> DECK_HOLD = Voyage.BLOCKS.register("ship_deck_hold", () -> new Block(shell()));
-    public static final DeferredBlock<Block> DECK_ENGINE = Voyage.BLOCKS.register("ship_deck_engine", () -> new Block(shell()));
-    public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new Block(shell().lightLevel(s -> 15)));
-    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new net.minecraft.world.level.block.TransparentBlock(shell()
+    public static final DeferredBlock<Block> WALL = Voyage.BLOCKS.register("ship_wall", () -> new WallBlock(shell()));
+    public static final DeferredBlock<Block> WALL_LOW = Voyage.BLOCKS.register("ship_wall_low", () -> new WallBlock(shell()));
+    public static final DeferredBlock<Block> WALL_HIGH = Voyage.BLOCKS.register("ship_wall_high", () -> new WallBlock(shell()));
+    public static final DeferredBlock<Block> DECK = Voyage.BLOCKS.register("ship_deck", () -> new DeckBlock(shell()));
+    public static final DeferredBlock<Block> DECK_COCKPIT = Voyage.BLOCKS.register("ship_deck_cockpit", () -> new DeckBlock(shell()));
+    public static final DeferredBlock<Block> DECK_CABIN = Voyage.BLOCKS.register("ship_deck_cabin", () -> new DeckBlock(shell()));
+    public static final DeferredBlock<Block> DECK_HOLD = Voyage.BLOCKS.register("ship_deck_hold", () -> new DeckBlock(shell()));
+    public static final DeferredBlock<Block> DECK_ENGINE = Voyage.BLOCKS.register("ship_deck_engine", () -> new DeckBlock(shell()));
+    public static final DeferredBlock<Block> LAMP = Voyage.BLOCKS.register("ship_lamp", () -> new DeckBlock(shell().lightLevel(s -> 15)));
+    public static final DeferredBlock<Block> WINDOW = Voyage.BLOCKS.register("ship_window", () -> new WindowBlock(shell()
             .sound(SoundType.GLASS).noOcclusion().isViewBlocking((s, l, p) -> false).isSuffocating((s, l, p) -> false).isRedstoneConductor((s, l, p) -> false)));
     public static final DeferredBlock<Block> LADDER = Voyage.BLOCKS.register("ship_ladder", () -> new Rungs(shell().noCollission().noOcclusion()));
     public static final DeferredBlock<Block> CORE = Voyage.BLOCKS.register("ship_core", () -> new Block(shell().lightLevel(s -> 12)));
@@ -519,6 +523,21 @@ public final class Interiors {
     /** Setting a block of the shell tells no neighbour: nothing of a player's falls off a wall that is only being mended. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 
+    /** A block of the shell as it looks at its place: which way it faces, and as the room's maker fits it out. */
+    private static BlockState dressed(BlockState as, Rooms.Shell now, Rooms.Spot s) {
+        Inside.Look look = now.looks().get(s);
+        if (look != null) {
+            as = as.trySetValue(STYLE, look.style()).trySetValue(OTHER, look.other()).trySetValue(WindowBlock.PANE, look.pane());
+            as = as.trySetValue(WallBlock.DETAIL, look.detail()).trySetValue(PanelBlock.FACING, side(look.facing()));
+            if (as.getBlock() instanceof DeckBlock && DeckBlock.DETAIL.getPossibleValues().contains(look.detail())) as = as.setValue(DeckBlock.DETAIL, look.detail());
+        }
+        return now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side ? as.setValue(PanelBlock.FACING, side(side)) : as;
+    }
+
+    private static net.minecraft.core.Direction side(dev.primordia.core.voyage.ship.Side s) {
+        return net.minecraft.core.Direction.getNearest(s.x, 0, s.z);
+    }
+
     /**
      * Draws a plot's rooms as the design has them, mending what is missing. Blocks of players are left alone where there is
      * still room for them. A refit is refused over those ({@link #refitRefusal}), so the rest is only what was put down
@@ -547,7 +566,7 @@ public final class Interiors {
                 if (isShell(there)) level.setBlock(at, Blocks.AIR.defaultBlockState(), QUIET);
             } else {
                 BlockState as = want.defaultBlockState();
-                if (now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side) as = as.setValue(PanelBlock.FACING, net.minecraft.core.Direction.getNearest(side.x, 0, side.z));
+                as = dressed(as, now, s);
                 if (there != as) {
                     pack(level, at, loose);
                     level.setBlock(at, as, QUIET);
@@ -824,7 +843,7 @@ public final class Interiors {
             Block want = PIECES.get().get(piece);
             if (want == null) return;
             BlockState as = want.defaultBlockState();
-            if (now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side) as = as.setValue(PanelBlock.FACING, net.minecraft.core.Direction.getNearest(side.x, 0, side.z));
+            as = dressed(as, now, s);
             level.setBlock(place(plot, s), as, QUIET);
         });
     }
@@ -1194,6 +1213,87 @@ public final class Interiors {
         }
     }
 
+    /** A block state's property that is one of the words of a plain enum of the rules' side. */
+    public static final class Word<T extends Enum<T>> extends net.minecraft.world.level.block.state.properties.Property<T> {
+        private final Map<String, T> words = new java.util.LinkedHashMap<>();
+
+        @SafeVarargs
+        Word(String name, Class<T> of, T... values) {
+            super(name, of);
+            for (T v : values) words.put(getName(v), v);
+        }
+
+        @Override
+        public java.util.Collection<T> getPossibleValues() {
+            return words.values();
+        }
+
+        @Override
+        public String getName(T value) {
+            return value.name().toLowerCase(java.util.Locale.ROOT);
+        }
+
+        @Override
+        public Optional<T> getValue(String word) {
+            return Optional.ofNullable(words.get(word));
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            return this == o || o instanceof Word<?> w && super.equals(o) && words.equals(w.words);
+        }
+
+        @Override
+        public int generateHashCode() {
+            return 31 * super.generateHashCode() + words.hashCode();
+        }
+    }
+
+    /** A wall: fitted out by the maker of the room on each of its sides, with something fixed to the first. */
+    public static class WallBlock extends Block {
+        static final Word<Inside.Detail> DETAIL = new Word<>("detail", Inside.Detail.class, Inside.Detail.values());
+
+        WallBlock(Properties props) {
+            super(props);
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN).setValue(OTHER, Inside.PLAIN).setValue(DETAIL, Inside.Detail.NONE));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(PanelBlock.FACING, STYLE, OTHER, DETAIL);
+        }
+    }
+
+    /** A deck, which is the ceiling of the room below it: each side is fitted out by its own room's maker. */
+    public static class DeckBlock extends Block {
+        static final Word<Inside.Detail> DETAIL = new Word<>("detail", Inside.Detail.class, Inside.Detail.NONE, Inside.Detail.PIPES, Inside.Detail.LOCKER);
+
+        DeckBlock(Properties props) {
+            super(props);
+            registerDefaultState(defaultBlockState().setValue(STYLE, Inside.PLAIN).setValue(OTHER, Inside.PLAIN).setValue(DETAIL, Inside.Detail.NONE));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(STYLE, OTHER, DETAIL);
+        }
+    }
+
+    /** A window, with its maker's frame round the whole of it: each block knows which part it is. */
+    public static class WindowBlock extends net.minecraft.world.level.block.TransparentBlock {
+        static final net.minecraft.world.level.block.state.properties.IntegerProperty PANE = net.minecraft.world.level.block.state.properties.IntegerProperty.create("pane", 0, 8);
+
+        WindowBlock(Properties props) {
+            super(props);
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN).setValue(PANE, 0));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(PanelBlock.FACING, STYLE, PANE);
+        }
+    }
+
     /** A piece of the shell that does something when it is used. */
     public static class PieceBlock extends Block {
         private final Rooms.Piece piece;
@@ -1236,12 +1336,12 @@ public final class Interiors {
 
         PanelBlock(Rooms.Piece piece, Properties props) {
             super(piece, props);
-            registerDefaultState(defaultBlockState().setValue(FACING, net.minecraft.core.Direction.NORTH));
+            registerDefaultState(defaultBlockState().setValue(FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN));
         }
 
         @Override
         protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-            b.add(FACING);
+            b.add(FACING, STYLE);
         }
 
         @Override
@@ -1262,12 +1362,12 @@ public final class Interiors {
 
         SeatBlock(Properties props) {
             super(Rooms.Piece.SEAT, props);
-            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH));
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN));
         }
 
         @Override
         protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-            b.add(PanelBlock.FACING);
+            b.add(PanelBlock.FACING, STYLE);
         }
 
         @Override
@@ -1288,12 +1388,12 @@ public final class Interiors {
         FurnitureBlock(Rooms.Piece piece, Properties props, double x0, double y0, double z0, double x1, double y1, double z1) {
             super(piece, props);
             shape = turned(x0, y0, z0, x1, y1, z1);
-            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH));
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN));
         }
 
         @Override
         protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
-            b.add(PanelBlock.FACING);
+            b.add(PanelBlock.FACING, STYLE);
         }
 
         @Override

@@ -9,6 +9,7 @@
   "cost": {"minecraft:white_wool": 6, "minecraft:oak_planks": 8, "minecraft:glass": 2},
   "room": "quarters",
   "unlock": "rank2",
+  "inside": "dome",
   "join": ["back", "front", "left", "right", "up", "down"],
   "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},
   "boxes": [

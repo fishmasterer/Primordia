@@ -54,6 +54,28 @@ hold and bay, engines, and plain. `tools/art/make_ship_rooms.py` writes the text
 walls and pieces the next time someone goes in; a player's block that stands where a seat or the dashboard now goes is taken up with
 all it holds and lies by the door.
 
+### Every maker its own rooms
+
+A module's file may say whose rooms it has (`"inside"`, `Inside`); one that doesn't is fitted out as the ship's cockpit is. So
+a ship of one maker is of one piece, and in a mixed one each side of a wall belongs to its own room. A ship of plain parts looks as before.
+
+| Inside | Cockpits | What it is like |
+| --- | --- | --- |
+| Iron | Kestrel | steel floors, pale equipment walls with red lines, bundled pipes, square doors, red seats |
+| Dome | Curlew | white quilted walls, many small lockers, a navy floor, round hatches and windows, green seats |
+| Parlour | Puffin | white floors, grey-green panels, yellow lines, windows like a lattice, tan seats with ladder backs |
+| Lantern | Mantis | white floors with dark grilles, off-white between dark ribs, lines of light, grey seats edged in red |
+| Works | Finch, Heron | near-black, scuffed and striped, amber posts that lean in, amber lamps, orange seats in a cage |
+
+Screens, lockers and pipes on the walls, pipes and lamps under the ceiling and the rims of doorways only stand out by a few
+pixels and nobody bumps into them: they take no room from what players place, so old ships get them with nothing moved.
+`Rooms.looks` picks them by what the room is for, and `tools/art/make_ship_insides.py` draws them all.
+
+| Starfield | Ours | Differences |
+| --- | --- | --- |
+| three sets of rooms: two makers share one with steel or white floors, two another in black or white, the fifth has its own | the same three, in five colourings | our own drawings; the furniture is what our rooms do |
+| cockpits differ from maker to maker and mark to mark, some with stairs | each maker's seats, consoles, windows and walls | one arrangement for all: the helm and the map side by side at the glass |
+
 The pieces and walls can't be broken, pushed or blown up, not even in creative, and have no items. Going in puts back
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night
 outside it if nobody is awake out there.

@@ -201,6 +201,12 @@ def cost(kind, line, m):
 
 GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'particle', 'missile', 'em')}, 'Reactors': 'reactor', 'Engines': 'engine', 'Star drives': 'drive', 'Cockpits': 'cockpit', 'Rooms': 'cabin', 'Structure': 'structure', 'Ward shields': 'shield', 'Energy cells': 'cell', 'Holds': 'hold', 'Landing gear': 'gear', 'Bay doors': 'bay_door', 'Docking collars': 'collar', 'Equipment': 'fitting'}
 GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill', 'stations', 'found', 'em', 'lock']
+# Whose rooms each line with an inside has (Inside.java): the maker its real one is from. The rest are fitted out as the cockpit is.
+INSIDE = {**dict.fromkeys(('Kestrel cockpit', 'Kestrel bridge', 'Long tongue bay door', 'Handclasp slim collar'), 'iron'),
+          **dict.fromkeys(('Curlew cockpit', 'Curlew bridge', 'Drawbridge bay door', 'Handclasp collar'), 'dome'),
+          **dict.fromkeys(('Puffin cockpit', 'Puffin bridge', 'Velvet bay door', 'Crossing collar'), 'parlour'),
+          **dict.fromkeys(('Mantis cockpit', 'Mantis bridge', 'Mantis command bridge', 'Broad step bay door', 'Reach collar'), 'lantern'),
+          **dict.fromkeys(('Finch cockpit', 'Finch bridge', 'Heron bridge', 'Foreman bay door', 'Anvil collar'), 'works')}
 SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
 
 
@@ -262,6 +268,8 @@ def parts():
             elif not room and int(r['rank']) > 1: finds.append('rank' + r['rank'])
             if name in WITHHELD: finds.insert(0, 'withheld')
             if finds: d['unlock'] = '+'.join(finds)
+            inside = design.split()[0].lower() if kind == 'cabin' else INSIDE.get(design)
+            if inside: d['inside'] = inside
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
             d.update(whole.json())
             out.append((id_, d))

@@ -7,6 +7,7 @@
   "gives": {"hull": 4},
   "cost": {"minecraft:white_wool": 4, "minecraft:oak_planks": 6},
   "room": "bunks",
+  "inside": "dome",
   "size": [1, 1, 2],
   "join": ["back", "front", "left", "right", "up", "down"],
   "skin": {"hull": "EAEAE4", "trim": "368CA0", "engine": "464A54", "glow": "78DCFF"},

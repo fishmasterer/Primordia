@@ -115,6 +115,10 @@ public class InteriorGameTests {
             helper.assertTrue(in.getEntitiesOfClass(ItemEntity.class, new AABB(p.blockPosition()).inflate(6), e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 7).size() == 1, "And what the chest held is by the door");
             shell.facing().forEach((q, side) -> helper.assertTrue(in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepX() == side.x
                     && in.getBlockState(place.apply(q)).getValue(Interiors.PanelBlock.FACING).getStepZ() == side.z, "It looks " + side));
+            shell.looks().forEach((q, look) -> {
+                var as = in.getBlockState(place.apply(q));
+                helper.assertTrue(!as.hasProperty(Interiors.STYLE) || as.getValue(Interiors.STYLE) == look.style(), "It is fitted out as " + look.style());
+            });
             helper.assertTrue(in.getBlockEntity(one.apply(Rooms.Piece.HELM)) instanceof Interiors.PanelBlockEntity, "The helm has a screen");
             p.teleportTo(in, seat.getX() + 0.5, seat.getY() + 0.4, seat.getZ() + 0.5, 0, 0);
             Interiors.forTestsSecond(p);

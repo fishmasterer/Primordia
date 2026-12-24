@@ -7,6 +7,7 @@
   "gives": {"hull": 5},
   "cost": {"minecraft:iron_ingot": 5, "minecraft:copper_ingot": 4},
   "unlock": "rank3",
+  "inside": "lantern",
   "limit": 1,
   "join": ["left"],
   "open": "right",

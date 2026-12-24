@@ -2,11 +2,14 @@
 dashboards and seats. Every wall and deck texture meets itself without a seam, so that a room reads as panels and not as
 single blocks.
 
+How each maker fits its rooms out is in make_ship_insides.py, which this runs: it makes the furniture once more in each maker's colours.
+
 Usage: python3 tools/art/make_ship_rooms.py   (from the repository root)
 """
 import json
 import os
 import random
+import sys
 
 from PIL import Image
 
@@ -17,6 +20,15 @@ CHAR, CHAR_LIGHT, CHAR_DARK, INK = 0x3A3F4A, 0x4B515E, 0x2C3039, 0x1C1F26
 ORANGE, ORANGE_DARK, GLOW, TEAL = 0xD8942E, 0xA56B1E, 0xFFF2C8, 0x6AE8D8
 WOOD, WOOD_LIGHT, WOOD_DARK = 0x8A5F3C, 0x9C6E48, 0x6E4A2E
 HIDE, HIDE_LIGHT, HIDE_DARK = 0x7A4A32, 0x925C40, 0x5C3624
+
+
+STYLE = ""  # "_iron" and so on while a maker's own are made
+SHELL = ("ship_wall", "ship_deck", "ship_ceiling", "ship_window", "ship_lamp", "ship_locker")  # nobody's but the plain ones
+
+
+def own(name):
+    """A texture or a model by its name in the style being made: the shell's come from make_ship_insides.py."""
+    return name + ("" if name.startswith(SHELL) and name != "ship_deck_cockpit" else STYLE)
 
 
 def rgba(c, a=255):
@@ -39,7 +51,8 @@ class Tile:
         return self
 
     def save(self, name):
-        self.img.save(os.path.join(ASSETS, "textures", "block", name + ".png"))
+        if not STYLE or own(name) != name:
+            self.img.save(os.path.join(ASSETS, "textures", "block", own(name) + ".png"))
 
 
 def clear():
@@ -174,13 +187,15 @@ def textures():
 
 
 def write(kind, name, what):
-    with open(os.path.join(ASSETS, kind, name + ".json"), "w") as f:
+    if STYLE and (kind != "models/block" or own(name) == name or name.startswith("ship_deck")):
+        return
+    with open(os.path.join(ASSETS, kind, own(name) + ".json"), "w") as f:
         json.dump(what, f, indent=2)
         f.write("\n")
 
 
 def tex(n):
-    return "primordia:block/" + n
+    return "primordia:block/" + own(n)
 
 
 def element(a, b, t, turn=None, uv=None):
@@ -194,7 +209,21 @@ def element(a, b, t, turn=None, uv=None):
 
 
 def facing(name):
-    write("blockstates", name, {"variants": {"facing=" + d: ({"model": tex(name), "y": y} if y else {"model": tex(name)}) for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+    styles = [("", "")] if name == "ship_locker" else [(",style=" + i, "" if i == "plain" else "_" + i) for i in ("plain", "iron", "dome", "parlour", "lantern", "works")]
+    write("blockstates", name, {"variants": {"facing=" + d + of: ({"model": tex(name) + end, "y": y} if y else {"model": tex(name) + end})
+                                             for of, end in styles for d, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270))}})
+
+
+# What each maker's seats have besides: a pedestal and arms, a tall ladder of a back, side consoles, a cage of tubes.
+SEATS = {
+    "_iron": [element([3, 0, 14.5], [13, 9, 16], "#frame"), element([1, 7, 9], [2.5, 8, 14], "#frame"), element([13.5, 7, 9], [15, 8, 14], "#frame"), element([4.5, 14, 13], [11.5, 18, 14.5], "#pad")],
+    "_dome": [element([3.5, 11, 12.5], [12.5, 20, 14.5], "#pad"), element([5, 20, 12.75], [11, 22, 14.25], "#pad"), element([2.5, 6, 14.5], [4, 20, 15.5], "#frame"), element([12, 6, 14.5], [13.5, 20, 15.5], "#frame")],
+    "_parlour": [element([4, 11, 13], [12, 19, 14.5], "#pad"), element([3, 5, 14.5], [4.25, 23, 15.75], "#frame"), element([11.75, 5, 14.5], [13, 23, 15.75], "#frame")]
+                + [element([4.25, y, 14.75], [11.75, y + 0.8, 15.5], "#frame") for y in (12, 15, 18, 21)],
+    "_lantern": [element([3.5, 11, 12.5], [12.5, 19, 14.5], "#pad"), element([2.5, 5, 14.5], [13.5, 18, 15.75], "#frame"), element([0, 7, 3], [2, 8.5, 9], "#frame"), element([14, 7, 3], [16, 8.5, 9], "#frame")],
+    "_works": [element([3.5, 11, 12.5], [12.5, 18, 14.5], "#pad"), element([1.5, 2, 14.75], [3, 21, 15.75], "#frame"), element([13, 2, 14.75], [14.5, 21, 15.75], "#frame"), element([1.5, 20, 14.75], [14.5, 21.25, 15.75], "#frame"),
+               element([1.5, 14, 9], [2.75, 15.25, 15], "#frame"), element([13.25, 14, 9], [14.5, 15.25, 15], "#frame")],
+}
 
 
 def models():
@@ -207,8 +236,6 @@ def models():
     write("models/block", "ship_lamp", {"parent": "minecraft:block/block", "ambientocclusion": False, "elements": [lamp],
                                         "textures": {"side": tex("ship_ceiling"), "top": tex("ship_deck"), "lamp": tex("ship_lamp"), "particle": tex("ship_lamp")}})
     write("models/block", "ship_window", {"parent": "minecraft:block/cube_all", "render_type": "minecraft:translucent", "textures": {"all": tex("ship_window")}})
-    for n in ("ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine"):
-        write("blockstates", n, {"variants": {"": {"model": tex(n)}}})
     # The glass is to the north, whoever sits there looks that way. PanelRenderer draws on the screen, where it is here.
     body = {"all": "#side", "up": "#top", "down": "#top"}
     screen = {"angle": -22.5, "axis": "x", "origin": [8, 11, 6]}
@@ -238,7 +265,7 @@ def models():
     pad, frame = "#pad", "#frame"
     write("models/block", "ship_seat", {"parent": "minecraft:block/block", "textures": {"pad": tex("ship_seat"), "frame": tex("ship_deck_cockpit"), "particle": tex("ship_seat")}, "elements": [
         element([4, 0, 4], [12, 2, 12], frame), element([1, 2, 1], [15, 5, 14], pad), element([3, 5, 12.5], [13, 11, 15], pad), element([5, 11, 12.75], [11, 14, 14.75], pad),
-        element([0, 4, 3], [2, 7, 13], frame), element([14, 4, 3], [16, 7, 13], frame)]})
+        element([0, 4, 3], [2, 7, 13], frame), element([14, 4, 3], [16, 7, 13], frame)] + SEATS.get(STYLE, [])})
     facing("ship_seat")
     # The rooms' pieces, each with its back to the wall at the north.
     write("models/block", "ship_nest", {"parent": "minecraft:block/block", "textures": {"face": tex("ship_nest"), "side": tex("ship_dash_side"), "particle": tex("ship_nest")}, "elements": [
@@ -263,3 +290,5 @@ def models():
 if __name__ == "__main__":
     textures()
     models()
+    import make_ship_insides
+    make_ship_insides.make(sys.modules[__name__])

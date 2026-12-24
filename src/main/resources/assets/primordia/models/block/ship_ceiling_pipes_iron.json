@@ -1,0 +1,283 @@
+{
+  "parent": "minecraft:block/block",
+  "ambientocclusion": false,
+  "textures": {
+    "kit": "primordia:block/ship_kit_iron",
+    "screen": "primordia:block/ship_screen_iron",
+    "particle": "primordia:block/ship_kit_iron"
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        -2,
+        0
+      ],
+      "to": [
+        7,
+        0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.5,
+        -3,
+        0
+      ],
+      "to": [
+        9,
+        0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            4.2,
+            4.2,
+            7.8,
+            7.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        9.3,
+        -2.4,
+        0
+      ],
+      "to": [
+        11.8,
+        0,
+        16
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            12.2,
+            11.8,
+            15.8
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        4.5,
+        -3.2,
+        7
+      ],
+      "to": [
+        12,
+        0,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            4.2,
+            11.8,
+            7.8
+          ]
+        },
+        "south": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            4.2,
+            11.8,
+            7.8
+          ]
+        },
+        "east": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            4.2,
+            11.8,
+            7.8
+          ]
+        },
+        "west": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            4.2,
+            11.8,
+            7.8
+          ]
+        },
+        "up": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            4.2,
+            11.8,
+            7.8
+          ]
+        },
+        "down": {
+          "texture": "#kit",
+          "uv": [
+            8.2,
+            4.2,
+            11.8,
+            7.8
+          ]
+        }
+      }
+    }
+  ]
+}

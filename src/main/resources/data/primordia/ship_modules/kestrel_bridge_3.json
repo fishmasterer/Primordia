@@ -8,6 +8,7 @@
   "gives": {"seats": 3, "hull": 48, "belt": 2, "stations": 3},
   "cost": {"minecraft:iron_ingot": 24, "minecraft:glass": 16, "minecraft:diamond": 2},
   "unlock": "rank7",
+  "inside": "iron",
   "limit": 1,
   "size": [1, 1, 2],
   "heart": [0, 0, 1],

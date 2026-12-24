@@ -7,6 +7,7 @@
   "gives": {"hull": 14},
   "cost": {"minecraft:iron_ingot": 3, "minecraft:copper_ingot": 1},
   "unlock": "rank3",
+  "inside": "lantern",
   "join": ["up"],
   "open": "front",
   "skin": {"hull": "DCE0EA", "trim": "585CB0", "engine": "3E4058", "glow": "B4C8FF"},

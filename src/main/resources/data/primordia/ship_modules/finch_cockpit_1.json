@@ -7,6 +7,7 @@
   "line": "finch_cockpit",
   "gives": {"seats": 2, "hull": 8, "belt": 2, "stations": 2},
   "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 8},
+  "inside": "works",
   "limit": 1,
   "join": ["back", "down"],
   "open": "front",
