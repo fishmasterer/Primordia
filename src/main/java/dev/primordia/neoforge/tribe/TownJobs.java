@@ -149,6 +149,7 @@ public final class TownJobs {
             trips++;
             c.setActivity(Activity.NONE);
             load.add(new ItemStack(Items.COBBLESTONE, Fetching.STONE_PER_TRIP));
+            dev.primordia.neoforge.job.JobToday.add(c, Fetching.STONE_PER_TRIP);
             if (trips % COAL_EVERY == 0) load.add(new ItemStack(Items.COAL, 2));
             if (trips % IRON_EVERY == 0) load.add(new ItemStack(Items.RAW_IRON, 1));
         }
@@ -207,8 +208,11 @@ public final class TownJobs {
             if (town.isEmpty()) return;
             Long last = CHEERED.get().get(town.get().id());
             if (last != null && now - last < CheerRules.CRIER_TICKS) return;
-            if (Cheer.dropForMembers(level, town.get(), c.blockPosition(), CheerRules.CRIER, CheerRules.CRIER_REACH) > 0)
+            int cheered = Cheer.dropForMembers(level, town.get(), c.blockPosition(), CheerRules.CRIER, CheerRules.CRIER_REACH);
+            if (cheered > 0) {
                 CHEERED.get().put(town.get().id(), now);
+                dev.primordia.neoforge.job.JobToday.add(c, cheered);
+            }
         }
     }
 }

@@ -211,6 +211,7 @@ public final class TribeGoals {
         CARRIED.get().remove(c.getUUID());
         if (load > 0 && c.getServer() != null) {
             int stored = Tribes.storeFood(c.getServer(), t.id(), load);
+            dev.primordia.neoforge.job.JobToday.add(c.getServer(), t.id(), TribeRoles.roleOf(t, c.getUUID()), stored);
             // Meat and fish a full store turns away go on the Smoke Rack (brief T extra).
             if (stored < load && SmokeRack.smokes(TribeRoles.roleOf(t, c.getUUID())))
                 SmokeRack.keep(c.getServer(), t, load - stored);

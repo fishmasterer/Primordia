@@ -30,8 +30,19 @@ import java.util.List;
 public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk,
                                   int citizens, int huts, int claimFrom, int claimTo, List<Check> checks, long foundedDay,
                                   List<Good> goods, int level, String size, String nextSize, List<Check> growth, String city,
-                                  List<Held> held, int offers, Mood mood, String look, boolean paints)
+                                  List<Held> held, int offers, Mood mood, String look, boolean paints, List<String> needs)
         implements CustomPacketPayload {
+    /**
+     * Without the Town page's "Needs you" list. {@code needs} (Town Hall design, step 3) holds one line a fix:
+     * "page|lang key|argument", the page being the {@code HallDoors} page that fixes it.
+     */
+    public OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk, int citizens, int huts,
+                               int claimFrom, int claimTo, List<Check> checks, long foundedDay, List<Good> goods, int level, String size,
+                               String nextSize, List<Check> growth, String city, List<Held> held, int offers, Mood mood, String look, boolean paints) {
+        this(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods, level, size, nextSize,
+                growth, city, held, offers, mood, look, paints, List.of());
+    }
+
     public OpenTownHallPayload(BlockPos pos, boolean founded, String name, String refusal, String style, String perk, int citizens, int huts,
                                int claimFrom, int claimTo, List<Check> checks, long foundedDay, List<Good> goods, int level, String size,
                                String nextSize, List<Check> growth, String city, List<Held> held, int offers) {
@@ -130,6 +141,8 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         m.mood.write(b);
         b.writeUtf(m.look);
         b.writeBoolean(m.paints);
+        b.writeVarInt(m.needs.size());
+        for (String s : m.needs) b.writeUtf(s);
     }
 
     static void writeChecks(FriendlyByteBuf b, List<Check> checks) {
@@ -169,7 +182,14 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
             held.add(new Held(b.readUtf(), b.readUtf(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readVarInt(), b.readUtf(), b.readUtf(),
                     b.readVarLong(), b.readVarLong()));
         return new OpenTownHallPayload(pos, founded, name, refusal, style, perk, citizens, huts, claimFrom, claimTo, checks, foundedDay, goods,
-                level, size, nextSize, growth, city, held, b.readVarInt(), Mood.read(b), b.readUtf(), b.readBoolean());
+                level, size, nextSize, growth, city, held, b.readVarInt(), Mood.read(b), b.readUtf(), b.readBoolean(), readLines(b));
+    }
+
+    private static List<String> readLines(FriendlyByteBuf b) {
+        int n = b.readVarInt();
+        List<String> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) out.add(b.readUtf());
+        return out;
     }
 
     @Override
