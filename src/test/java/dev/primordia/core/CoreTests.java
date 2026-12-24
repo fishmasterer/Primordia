@@ -107,6 +107,22 @@ public final class CoreTests {
         check("no sample on a high roll", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.99, 0) == null);
         check("a sample on a low roll", "primordia:leg_insect".equals(dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:leg_insect"), 0.01, 3)));
         check("nothing left to learn, nothing dropped", dev.primordia.core.progress.MobParts.pick(java.util.List.of(), 0.0, 0) == null);
+        check("a boss's first kill always leaves a sample", dev.primordia.core.progress.MobParts.pick(java.util.List.of("primordia:tail_blade"), 0.99,
+                0, dev.primordia.core.progress.MobParts.chance("minecraft:ender_dragon", false)) != null);
+        check("a boss already taken from is an ordinary kill", dev.primordia.core.progress.MobParts.chance("minecraft:wither", true) == dev.primordia.core.progress.MobParts.SAMPLE_CHANCE
+                && dev.primordia.core.progress.MobParts.chance("minecraft:cow", false) == dev.primordia.core.progress.MobParts.SAMPLE_CHANCE);
+        check("newer mobs teach parts", !dev.primordia.core.progress.MobParts.of("minecraft:breeze").isEmpty() && !dev.primordia.core.progress.MobParts.of("minecraft:piglin").isEmpty());
+        boolean fishOk = true;
+        for (String id : dev.primordia.core.progress.FishingParts.PARTS) {
+            var f = java.nio.file.Path.of("src/main/resources/data/primordia/parts/" + id.substring(id.indexOf(':') + 1) + ".json");
+            try {
+                String j = java.nio.file.Files.readString(f).replaceAll("\\s", "");
+                fishOk &= !j.contains("\"type\":\"none\"") && !j.contains("\"type\":\"alien\"") && !j.contains("\"type\":\"space\"");
+            } catch (java.io.IOException e) { fishOk = false; }
+        }
+        check("every sea part fishing teaches exists and can be found", fishOk);
+        check("fishing: a sample only on a low roll", dev.primordia.core.progress.FishingParts.pick(java.util.List.of("primordia:fin_side"), 0.04, 0) == null
+                && dev.primordia.core.progress.FishingParts.pick(java.util.List.of("primordia:fin_side"), 0.02, 0) != null);
     }
 
     public static void main(String[] args) throws java.io.IOException {
