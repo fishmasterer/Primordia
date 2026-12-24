@@ -12,5 +12,6 @@
   "diet": "herbivore",
   "unlock": {
     "type": "alien"
-  }
+  },
+ "chores": ["water"]
 }

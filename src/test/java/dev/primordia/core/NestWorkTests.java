@@ -72,7 +72,24 @@ public final class NestWorkTests {
         check(NestOnPlanet.spice(salt, stages[0], 1, false) == 1 && NestOnPlanet.spice(salt, stages[0], 9, false) == dev.primordia.core.voyage.SpiceRules.GATHERED, "Builders find a spice a pip, up to what a colony finds by hand");
         check(NestOnPlanet.spice(salt, stages[3], 9, true) == 0 && NestOnPlanet.spice(java.util.Optional.empty(), stages[3], 9, false) == 0, "None once a colony stands, or where none grows");
 
+        tending();
         System.out.println("Nest work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Chores at vanilla blocks (Palworld audit, ideas 1, 2 and 9): the audit's balance notes as numbers. */
+    private static void tending() {
+        check(dev.primordia.core.nest.Tending.chores(List.of(List.of("kindle"), List.of("water", "nonsense"), List.of()))
+                .equals(java.util.EnumSet.allOf(dev.primordia.core.nest.Tending.Chore.class)), "Chores from part lists, unknown names skipped");
+        check(dev.primordia.core.nest.Tending.chores(List.of()).isEmpty(), "No parts, no chores");
+        check(dev.primordia.core.nest.Tending.keeps(0) == 1 && dev.primordia.core.nest.Tending.keeps(3) == 3
+                && dev.primordia.core.nest.Tending.keeps(4) == 4 && dev.primordia.core.nest.Tending.keeps(9) == 4, "One block for each work pip, the fourth for service");
+        check(dev.primordia.core.nest.Tending.craftTicks(1) == 160 && dev.primordia.core.nest.Tending.craftTicks(2) == 120
+                && dev.primordia.core.nest.Tending.craftTicks(3) == 80 && dev.primordia.core.nest.Tending.craftTicks(4) == 80, "A craft every 8 s at one pip, 4 s at three");
+        check(dev.primordia.core.nest.Tending.heatTicks(200) == 1600, "A visit gives a coal's worth of heat: 8 items");
+        check(dev.primordia.core.nest.Tending.fuelFor(8, 200, 1600) == 1 && dev.primordia.core.nest.Tending.fuelFor(9, 200, 1600) == 2
+                && dev.primordia.core.nest.Tending.fuelFor(3, 200, 300) == 2 && dev.primordia.core.nest.Tending.fuelFor(0, 200, 1600) == 0, "Kin load real fuel for what they cook");
+        int patch = (2 * dev.primordia.core.nest.Tending.PATCH_REACH + 1);
+        check(patch * patch < 81, "A watering patch is smaller than what a water block keeps wet");
     }
 }

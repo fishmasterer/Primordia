@@ -2560,6 +2560,10 @@ public class EditorScreen extends Screen {
         if (s.jump() != 0) bits.add(Tidepool.tr("editor.d.jump", String.format(Locale.ROOT, "%+.2f", s.jump())));
         for (String a : def.abilities()) bits.add(Tidepool.tr("editor.d.ability", prettyName(a)));
         if (def.diet() != dev.primordia.core.progress.Diet.NONE) bits.add(Tidepool.tr("editor.d.diet", Tidepool.tr("diet." + def.diet().id())));
+        // What it lets a Nest's resident tend (core/nest/Tending): from the part file's "chores".
+        dev.primordia.neoforge.data.PartDataLoader.INSTANCE.renderData(def.id()).ifPresent(j -> j.chores().forEach(c -> {
+            if (dev.primordia.core.nest.Tending.Chore.parse(c) != null) bits.add(Tidepool.tr("editor.d.chore." + c));
+        }));
         bits.add(Tidepool.tr("editor.d.complexity", def.complexity()));
         return Tidepool.tr("editor.d.title", prettyName(def.id()), def.cost()) + "\n" + String.join(", ", bits);
     }

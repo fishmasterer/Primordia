@@ -117,3 +117,23 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - **Job Boards** open the town's Jobs page with the town's tabs (`HallDoors.fromBoard`, `TownViewPayload`), and the other pages then work from beside that board too. A tribe with no Hall standing gets the Totem's Jobs tab as before.
 - **What a job does:** the Jobs tab shows the picked job's line (`jobs.does.<job>`) under its name, and the whole line over a job row.
 - Still to come from the design: the Totem opening the Hall after founding (its Tribe tab's card ability, chief powers and Take a meal need a page first), seats always set on the Jobs tab, the Players page with ranks, Buildings under Plan, "Needs you" and the Hall Desk.
+
+## Kin tend the camp (Dec 2026)
+
+Palworld audit idea 9, with idea 2's Crafter (`tribe/CampChores`, numbers in `core/nest/Tending`). Both are on the Help
+out rung, after carrying what lies about.
+
+- **Furnaces:** a member with nothing from its own job loads a furnace, smoker or blast furnace on the tribe's land
+  with ore, raw metal or raw food (`c:ores`, `c:raw_materials`, food) and fuel from the Totem's stores, eight at a
+  time, then brings back what a finished or stuck furnace made. Sand, logs and stone stay for the builders. Fuel is
+  coal or charcoal first, then a coal block, then planks; logs are the Firepit's. A furnace holding a fuel kin don't
+  use is left to the chief.
+- **Kin always burn real fuel**, never a heat part: every member wears the chief's body, so one heat part would light
+  the whole camp for free. Vanilla cooking speed.
+- **Cooked food** goes into the tribe's food at what its raw food was worth (`CampChores.rawWorth`), the same points the
+  Firepit's meals use, so the dawn meal bonus is not doubled. Kin take it out only as far as the food store and the
+  day's intake have room.
+- **The Crafter:** a Builder with nothing to build works a Crafter on the tribe's land from the Totem's stores, at a
+  Nest's pace, and carries the results to the Totem.
+- Blocked members say why with the codes jobs already use: `no_materials:minecraft:coal`, `no_materials:<item>`,
+  `store_full`.
