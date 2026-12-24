@@ -3215,8 +3215,11 @@ public final class TownGameTests {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
-        Town a = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        Town founded = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
         var server = p.server;
+        // Every mock player is on the one scoreboard team, other tests' town leaders too: make this the team's oldest town.
+        Town a = new Town(founded.id(), founded.leader(), founded.name(), founded.hall(), founded.style(), founded.citizensAtFounding(), Long.MIN_VALUE, founded.level());
+        TownSavedData.get(server).put(a);
         ServerPlayer r = TestPlayers.mock(helper);
         var board = helper.getLevel().getScoreboard();
         var team = board.getPlayerTeam("primordia_town_test") != null ? board.getPlayerTeam("primordia_town_test") : board.addPlayerTeam("primordia_town_test");
