@@ -84,6 +84,8 @@ public final class NestDawnPay {
             if (look.guards() > 0) yard.guardNights++;
             yard.thriving = look.thrives();
             if (yard.thriving) yard.thrived++;
+            // A Thriving Nest's residents moult one item each into the store (Palworld audit, idea 3). Never food.
+            Moults.dawn(level, yard, living, day, yard.thriving, (id, n) -> putAway(yard, NestBlockEntity.FOOD_CAPACITY, id, n));
             // Yesterday's work is paid for: now the new day's meal.
             yard.unfed.clear();
             for (Resident r : living) {

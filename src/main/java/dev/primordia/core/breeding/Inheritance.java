@@ -37,6 +37,11 @@ public final class Inheritance {
     public static final int MUTATION_ROLLS = 3;
     /** ...each with this chance. */
     public static final double MUTATION_CHANCE = 0.025;
+    /**
+     * Each roll's chance when both parents were courted with a golden carrot (Palworld audit, idea 5): 5%, about 14% for
+     * at least one. A mutation is still one bigger part inside the validator's limit, or one colour.
+     */
+    public static final double MUTATION_CHANCE_COURTED = 0.05;
     /** A size mutation makes one part this much bigger (capped by the validator's limit). */
     public static final double MUTATION_GROWTH = 0.15;
 
@@ -54,6 +59,11 @@ public final class Inheritance {
 
     /** Mixes two parents into a child. Same seed, same child. */
     public static Offspring breed(Genome a, Genome b, PartLookup parts, RandomGenerator rng) {
+        return breed(a, b, parts, rng, MUTATION_CHANCE);
+    }
+
+    /** {@link #breed(Genome, Genome, PartLookup, RandomGenerator)} with each mutation roll at {@code mutationChance}. */
+    public static Offspring breed(Genome a, Genome b, PartLookup parts, RandomGenerator rng, double mutationChance) {
         List<String> mutations = new ArrayList<>();
 
         // Body slots: each whole slot from one parent, the bigger one 55% of the time.
@@ -83,7 +93,7 @@ public final class Inheritance {
                 pickOf(a.paint().detail(), b.paint().detail(), rng), rng.nextBoolean() ? a.paint().pattern() : b.paint().pattern());
 
         for (int roll = 0; roll < MUTATION_ROLLS; roll++) {
-            if (rng.nextDouble() >= MUTATION_CHANCE) continue;
+            if (rng.nextDouble() >= mutationChance) continue;
             if (rng.nextBoolean() && !childParts.isEmpty()) {
                 int i = rng.nextInt(childParts.size());
                 PartPlacement p = childParts.get(i);

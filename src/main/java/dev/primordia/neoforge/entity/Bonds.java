@@ -59,7 +59,11 @@ public final class Bonds {
     }
 
     public static void openPouch(CreatureEntity c, ServerPlayer p) {
-        p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(MenuType.GENERIC_9x2, id, inv, c.pouch, 2),
+        if (c.wearsBags()) // the pouch above, the saddlebags' open slots below (Palworld audit, idea 4)
+            p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(MenuType.GENERIC_9x4, id, inv,
+                    new net.minecraft.world.CompoundContainer(c.pouch, c.bags), 4),
+                    Notify.text("entity.bonds.pouch_and_bags", c.getName().getString(), c.bagSlots())));
+        else p.openMenu(new SimpleMenuProvider((id, inv, pl) -> new ChestMenu(MenuType.GENERIC_9x2, id, inv, c.pouch, 2),
                 Notify.text("entity.bonds.pouch", c.getName().getString())));
         c.playSound(PrimordiaSounds.GOODS_DROP.get(), 0.6f, 1.0f);
     }

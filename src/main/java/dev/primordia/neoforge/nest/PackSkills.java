@@ -382,11 +382,21 @@ public final class PackSkills {
         boolean took = false;
         for (ItemEntity i : p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(reach),
                 i -> i.isAlive() && !i.hasPickUpDelay() && i.getAge() >= FieldSkills.LAIN_TICKS && i.getOwner() == null && i.getTarget() == null)) {
-            if (room <= 0) break;
             ItemStack left = i.getItem().copy();
-            ItemStack taken = left.split(Math.min(room, left.getCount()));
-            room -= taken.getCount();
-            c.work.carry(taken);
+            // Saddlebags (Palworld audit, idea 4) take what they can; what doesn't fit is carried as before.
+            int before = left.getCount();
+            if (c.wearsBags()) left = c.putInBags(left);
+            boolean bagged = left.getCount() < before;
+            if (!left.isEmpty() && room > 0) {
+                ItemStack taken = left.split(Math.min(room, left.getCount()));
+                room -= taken.getCount();
+                c.work.carry(taken);
+                bagged = true;
+            }
+            if (!bagged) {
+                if (room <= 0 && !c.wearsBags()) break;
+                continue;
+            }
             if (left.isEmpty()) i.discard();
             else i.setItem(left);
             took = true;
