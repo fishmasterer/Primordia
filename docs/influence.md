@@ -31,8 +31,8 @@ then a display key near it). Players can't hurt visitors. A chat line says why o
 
 ## Festivals
 
-1. **Prepare.** Build a Temple: its lectern is the stage. The table takes 120 food from the town's store and 10
-   wealth (a Hearthbound town's first festival is free). Foods in a barrel or chest within 4 blocks of the lectern add
+1. **Prepare.** Build a Temple: its lectern is the stage. The table takes 120 food from the town's store and 500
+   credits from the fund (a Hearthbound town's first festival is free). Foods in a barrel or chest within 4 blocks of the lectern add
    variety (one of each kind is eaten); a jukebox or note block, a banner, and fireworks during the festival add +2 each.
 2. **Invite.** Open the Towns menu (your Hall's Towns button, or a rival city's Hall), pick the city and press
    *Invite to next festival*; the same button withdraws it. `/festival invite` standing in the city still works. Up to

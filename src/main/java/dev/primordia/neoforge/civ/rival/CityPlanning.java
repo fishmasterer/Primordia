@@ -12,10 +12,13 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownStores;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
@@ -216,14 +219,13 @@ public final class CityPlanning {
     /** Why this player can't put {@code kind} in a ward now, if anything. */
     static Optional<CityPlans.Refusal> refusal(ServerPlayer p, Town t, RivalCity c, int ward, TownBuilding kind) {
         MinecraftServer server = p.server;
-        var ledger = TownSavedData.get(server).ledger(t.id());
         return CityPlans.refusal(CityLooks.decider(server, c.id()).filter(x -> x.id().equals(t.id())).isPresent(),
                 Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD), Sieges.on(server, c.id()).isPresent(), c.size(),
                 CityLooks.ruins(server, c.id()).contains(CityDress.WARDS + ward), pending(server, c.id()).containsKey(ward), placed(server, c.id()), ward, kind,
-                c.level(), ledger.amount(Resource.MATERIALS) >= kind.materials && ledger.amount(Resource.WEALTH) >= kind.wealth);
+                c.level(), TownStores.affords(p, t.id(), kind.materials, kind.money()));
     }
 
-    /** Puts a building in a ward, paid from the town's stockpile. Returns what to tell the player. */
+    /** Puts a building in a ward, materials from the town's stockpile and money from its fund. Returns what to tell the player. */
     public static Component place(ServerPlayer p, UUID city, int ward, TownBuilding kind) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         Optional<RivalCity> c = RivalCityData.get(p.server).get(city);
@@ -231,7 +233,7 @@ public final class CityPlanning {
         Optional<CityPlans.Refusal> no = refusal(p, t.get(), c.get(), ward, kind);
         if (no.isPresent()) return say(no.get(), kind, c.get().level());
         TownSavedData towns = TownSavedData.get(p.server);
-        towns.putLedger(t.get().id(), towns.ledger(t.get().id()).spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
+        TownStores.spend(p, t.get().id(), kind.materials, kind.money(), MoneyRules.BUILDING);
         long left = order(p.server, city, ward, kind, towns.onlineDays(t.get().id()));
         return Notify.text("civ.planner.placed", kind.displayName, c.get().name(), left);
     }
@@ -254,14 +256,13 @@ public final class CityPlanning {
         boolean off = pending(p.server, city).containsKey(ward);
         Data.get(p.server).put(city, Data.get(p.server).of(city).without(ward));
         if (!off) return Notify.text("civ.planner.cleared", kind.displayName);
-        TownSavedData towns = TownSavedData.get(p.server);
-        towns.putLedger(t.get().id(), towns.ledger(t.get().id()).receive(Resource.MATERIALS, kind.materials).receive(Resource.WEALTH, kind.wealth));
+        TownStores.refund(p.server, t.get().id(), kind.materials, kind.money());
         return Notify.text("civ.planner.called_off", kind.displayName);
     }
 
     private static Component say(CityPlans.Refusal r, TownBuilding kind, int level) {
         return switch (r) {
-            case COST -> Notify.text("civ.planner.no.cost", kind.materials, kind.wealth);
+            case COST -> Notify.text("civ.planner.no.cost", kind.materials, Money.text(kind.money()));
             case WORKS_FULL -> Notify.text("civ.planner.no.works_full", CityPlans.mostWorks(level));
             default -> Notify.text("civ.planner.no." + r.name().toLowerCase(java.util.Locale.ROOT));
         };
@@ -330,7 +331,7 @@ public final class CityPlanning {
         if (pick.isEmpty()) return;
         TownBuilding kind = pick.get().kind();
         RivalCityData data = RivalCityData.get(server);
-        var paid = data.get(c.id()).flatMap(x -> x.stock().take(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)).map(x::withStock));
+        var paid = data.get(c.id()).flatMap(x -> x.stock().take(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, dev.primordia.core.civ.rival.RivalCityRules.goods(kind.money()))).map(x::withStock));
         if (paid.isEmpty()) return;
         data.put(paid.get());
         order(server, c.id(), pick.get().ward(), kind, online);

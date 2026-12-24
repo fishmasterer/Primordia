@@ -28,7 +28,7 @@ building to level 2 or 3, which changes what it does: `docs/building-levels.md`.
 ## Look and colour
 
 One of six looks and one of eight colours, picked at the Town Hall block when it is founded and changed later by the
-leader on the Hall's **Look** page, or with `/town look <look> [colour]`. Another look costs 40 wealth, another colour alone 10.
+leader on the Hall's **Look** page, or with `/town look <look> [colour]`. Another look costs 2,000 credits, another colour alone 500.
 The wall and its banners change at once. The Hall, square and avenues change as the citizens get to them. Buildings
 change as work orders, two at a time; they count all the while. `Placed.from` keeps the form a building is changed from,
 so builders clear only blocks of the old form.

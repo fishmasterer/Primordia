@@ -34,7 +34,7 @@ import java.util.function.UnaryOperator;
 
 /**
  * Every player town in the world ({@code primordia_towns}), keyed by town id (the id of the tribe it grew from), and
- * each town's goods ledger (materials, wealth and today's Town Chest intake, {@link TownGoods.Ledger}).
+ * each town's goods ledger (materials, and today's Town Chest intake, {@link TownGoods.Ledger}).
  *
  * <p>Version 2 added the ledgers; a version 1 file reads with every ledger empty.
  */
@@ -87,13 +87,14 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
     static final Codec<Pair<UUID, TownGoods.Ledger>> LEDGER = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
             WorldCodecs.field(Codec.LONG, "Materials", 0L).forGetter(p -> p.getSecond().goods().amount(Resource.MATERIALS)),
-            WorldCodecs.field(Codec.LONG, "Wealth", 0L).forGetter(p -> p.getSecond().goods().amount(Resource.WEALTH)),
+            WorldCodecs.field(Codec.LONG, "Wealth", 0L).forGetter( // only a town from before one money has any (TownStores.fold)
+                    p -> p.getSecond().goods().amount(Resource.WEALTH)),
             WorldCodecs.field(Codec.LONG, "Cap", Stockpile.DEFAULT_CAP).forGetter(p -> p.getSecond().goods().cap()),
             WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(p -> p.getSecond().day()),
             WorldCodecs.field(Codec.INT, "MaterialsToday", 0).forGetter(p -> p.getSecond().materialsToday()),
-            WorldCodecs.field(Codec.INT, "WealthToday", 0).forGetter(p -> p.getSecond().wealthToday()),
+            WorldCodecs.field(Codec.INT, "MoneyToday", 0).forGetter(p -> p.getSecond().moneyToday()),
             WorldCodecs.field(Codec.INT, "MaterialsOver", 0).forGetter(p -> p.getSecond().materialsOver()),
-            WorldCodecs.field(Codec.INT, "WealthOver", 0).forGetter(p -> p.getSecond().wealthOver())
+            WorldCodecs.field(Codec.INT, "MoneyOver", 0).forGetter(p -> p.getSecond().moneyOver())
     ).apply(i, (town, materials, wealth, cap, day, mToday, wToday, mOver, wOver) -> {
         Map<Resource, Long> amounts = new EnumMap<>(Resource.class);
         amounts.put(Resource.MATERIALS, materials);

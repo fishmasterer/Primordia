@@ -344,10 +344,10 @@ public class PlannerScreen extends Screen {
             line(g, Tidepool.tr("planner.village"), x, y + 2, w, T.cardMuted(), bottom);
             return;
         }
-        y = line(g, Tidepool.tr("planner.stock", data.getLong("Materials"), data.getLong("Wealth")), x, y, w, T.cardText(), bottom);
+        y = line(g, Tidepool.tr("planner.stock", data.getLong("Materials"), Tidepool.number((int) data.getLong("Money"))), x, y, w, T.cardText(), bottom);
         if (pick != null) {
-            y = line(g, pick.displayName + ": " + Tidepool.tr("town.cost_line", pick.materials, pick.wealth), x, y, w,
-                    data.getLong("Materials") >= pick.materials && data.getLong("Wealth") >= pick.wealth ? GOOD : BAD, bottom);
+            y = line(g, pick.displayName + ": " + Tidepool.tr("town.cost_line", pick.materials, Tidepool.number(pick.money())), x, y, w,
+                    data.getLong("Materials") >= pick.materials && data.getLong("Money") >= pick.money() ? GOOD : BAD, bottom);
             line(g, town() ? pick.effect : Tidepool.tr("planner.does." + pick.id, c.getInt("MostWorks")), x, y, w, T.cardMuted(), bottom);
         } else line(g, Tidepool.tr(town() ? "planner.help_town" : "planner.help_city"), x, y, w, T.cardMuted(), bottom);
     }

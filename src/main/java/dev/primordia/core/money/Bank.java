@@ -63,6 +63,11 @@ public record Bank(Map<UUID, Purse> purses, Map<UUID, TownFund> funds, Map<UUID,
         return withFund(town, fund(town).earn(day, who, n, reason));
     }
 
+    /** The bank after a town paid for something by itself, such as its vehicles' upkeep. */
+    public Optional<Bank> charge(UUID town, long day, String who, int price, String reason) {
+        return fund(town).charge(day, who, price, reason).map(f -> withFund(town, f));
+    }
+
     /**
      * Who pays for something that belongs to the town: its fund if this member may spend it and it holds the whole
      * price, else the member. Empty if neither can. A price is never split.

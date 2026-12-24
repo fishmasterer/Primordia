@@ -10,8 +10,8 @@
     "minecraft:clay_ball": { "good": "materials", "amount": 1, "per": 2 },
     "minecraft:copper_ingot": { "good": "materials", "amount": 2 },
     "minecraft:iron_ingot": { "good": "materials", "amount": 8 },
-    "minecraft:emerald": { "good": "wealth", "amount": 1, "per": 4 },
-    "minecraft:gold_ingot": { "good": "wealth", "amount": 1, "per": 2 },
-    "minecraft:diamond": { "good": "wealth", "amount": 2 }
+    "minecraft:emerald": { "good": "money", "amount": 50 },
+    "minecraft:gold_ingot": { "good": "money", "amount": 25 },
+    "minecraft:diamond": { "good": "money", "amount": 100 }
   }
 }

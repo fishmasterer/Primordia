@@ -84,7 +84,7 @@ public final class MoodTests {
         boolean falls = true;
         for (int i = 1; i < Band.values().length; i++)
             falls &= Band.values()[i].pay() < Band.values()[i - 1].pay() && Band.values()[i].work() < Band.values()[i - 1].work();
-        check("the lower the mood, the less wealth and the slower the work", falls);
+        check("the lower the mood, the less money and the slower the work", falls);
         check("a content town is the town as it was", Band.CONTENT.pay() == 1 && Band.CONTENT.work() == 1);
         check("a new town is content", MoodState.NEW.band() == Band.CONTENT && MoodState.NEW.pay(0, false) == 1);
         check("mood stays in 0 to 100, whatever a save says", MoodState.of(400).mood() == 100 && MoodState.of(-3).mood() == 0 && MoodState.of(Double.NaN).mood() == 50);
@@ -132,21 +132,22 @@ public final class MoodTests {
 
     static void links() {
         CityPlan.Plot a = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 0), b = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1);
-        check("a Market and a House earn, whichever comes first", wealth(TownBuilding.HOUSE, a, TownBuilding.MARKET, b) == 1 && wealth(TownBuilding.MARKET, a, TownBuilding.HOUSE, b) == 1);
-        check("so do a Workshop and a Market", wealth(TownBuilding.WORKSHOP, a, TownBuilding.MARKET, b) == 1 && wealth(TownBuilding.MARKET, a, TownBuilding.WORKSHOP, b) == 1);
-        check("a Temple and a House earn nothing", wealth(TownBuilding.TEMPLE, a, TownBuilding.HOUSE, b) == 0);
+        CityPlan.Plot far = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 1);
+        check("a Market and a House earn, whichever comes first", money(TownBuilding.HOUSE, a, TownBuilding.MARKET, b) == 50 && money(TownBuilding.MARKET, a, TownBuilding.HOUSE, b) == 50);
+        check("so do a Workshop and a Market", money(TownBuilding.WORKSHOP, a, TownBuilding.MARKET, b) == 50 && money(TownBuilding.MARKET, a, TownBuilding.WORKSHOP, b) == 50);
+        check("a Temple and a House earn nothing", money(TownBuilding.TEMPLE, a, TownBuilding.HOUSE, b) == 0);
         check("a Temple minds a Workshop next door", TownEffects.links(town(TownBuilding.WORKSHOP, a), b, TownBuilding.TEMPLE, 3).stream().anyMatch(l -> l.cheer() == -1)
                 && TownEffects.links(town(TownBuilding.TEMPLE, a), b, TownBuilding.WORKSHOP, 3).stream().anyMatch(l -> l.cheer() == -1));
-        check("a Works and a House earn, whichever comes first, and the Works is one unhappy point by itself", wealth(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == 1 && wealth(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == 1
+        check("a Works and a House earn, whichever comes first, and the Works is one unhappy point by itself", works(TownBuilding.WORKS, far, TownBuilding.HOUSE, b) == 400 && works(TownBuilding.HOUSE, far, TownBuilding.WORKS, b) == 400
                 && cheer(TownBuilding.WORKS, a, TownBuilding.HOUSE, b) == -1 && cheer(TownBuilding.HOUSE, a, TownBuilding.WORKS, b) == -1);
-        CityPlan.Plot far = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 1);
         check("a Playhouse and a House lift the mood", cheer(TownBuilding.PLAYHOUSE, far, TownBuilding.HOUSE, b) == 1 && cheer(TownBuilding.HOUSE, far, TownBuilding.PLAYHOUSE, b) == 1);
         check("a Works and a Playhouse lower it, beside the Works' own", cheer(TownBuilding.WORKS, far, TownBuilding.PLAYHOUSE, b) == -2 && cheer(TownBuilding.PLAYHOUSE, far, TownBuilding.WORKS, b) == -2);
         check("a Playhouse beside the Hall lifts it too", cheer(TownBuilding.PLAYHOUSE, a, TownBuilding.HOUSE, b) == 2);
         CityPlan.Plot anchor = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 0, 2), beside = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 2);
         List<TownBuilding.Placed> wide = new ArrayList<>(town(TownBuilding.HOUSE, beside));
         wide.add(new TownBuilding.Placed(TownBuilding.WORKS, anchor, UUID.randomUUID(), true, true));
-        check("one that fills its ward links from all four plots, whichever came first", TownEffects.wealth(wide, 4) == 1 && TownEffects.wealth(List.of(wide.get(1), wide.get(0)), 4) == 1);
+        check("one that fills its ward links from all four plots, whichever came first", dev.primordia.core.civ.TownIncome.works(wide, 4, 5) == dev.primordia.core.civ.TownIncome.works(List.of(wide.get(1), wide.get(0)), 4, 5)
+                && dev.primordia.core.civ.TownIncome.works(wide, 4, 5) >= 400);
         check("a finished Works gives five citizens a job", TownEffects.jobs(town(TownBuilding.WORKS, a)) == 5 && TownEffects.jobs(town(TownBuilding.HOUSE, a)) == 0);
         check("a Playhouse entertains", TownEffects.leisure(town(TownBuilding.PLAYHOUSE, a)) == 1 && TownEffects.leisure(town(TownBuilding.WORKS, a)) == 0);
         List<TownBuilding.Placed> pretty = new ArrayList<>(town(TownBuilding.FOUNTAIN, a));
@@ -166,7 +167,7 @@ public final class MoodTests {
         JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/civ_tuning.json"))).getAsJsonObject()
                 .getAsJsonObject("income").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
         List<String> problems = new ArrayList<>();
-        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 9);
+        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 11);
         IncomeTuning bad = IncomeTuning.read(Map.of("gold", 3.0, "start", Double.NaN, "crate", -5.0), problems);
         check("an unknown name is reported, a number that is none left out, and none is below 0", problems.size() == 1 && bad.start() == 1000 && bad.crate() == 0);
 
@@ -203,22 +204,28 @@ public final class MoodTests {
         return TownEffects.cheer(t, 3);
     }
 
-    private static int wealth(TownBuilding k, CityPlan.Plot p, TownBuilding l, CityPlan.Plot q) {
+    private static int money(TownBuilding k, CityPlan.Plot p, TownBuilding l, CityPlan.Plot q) {
         List<TownBuilding.Placed> t = new ArrayList<>(town(k, p));
         t.addAll(town(l, q));
-        return TownEffects.wealth(t, 3);
+        return dev.primordia.core.civ.TownIncome.trade(t, 3);
+    }
+
+    private static int works(TownBuilding k, CityPlan.Plot p, TownBuilding l, CityPlan.Plot q) {
+        List<TownBuilding.Placed> t = new ArrayList<>(town(k, p));
+        t.addAll(town(l, q));
+        return dev.primordia.core.civ.TownIncome.works(t, 3, 5);
     }
 
     static void pay() {
         MoodState happy = MoodState.of(60).party(4), sad = MoodState.of(40).party(4);
-        check("a party doubles the day's wealth over 50", happy.pay(4, false) == 2 && happy.pay(5, false) == 1);
+        check("a party doubles the day's money over 50", happy.pay(4, false) == 2 && happy.pay(5, false) == 1);
         check("but not at 50 or under", MoodState.of(50).party(4).pay(4, false) == 1 && sad.pay(4, false) == Band.RESTLESS.pay());
         check("a festival does the same", MoodState.of(60).festival(4, 3).pay(4, false) == 2);
         MoodState riot = riot(10, 30);
         check("a riot halves it under 50", riot.pay(10, false) == Band.WEARY.pay() * 0.5);
         check("until the second dusk", riot.rioting(10, true) && riot.rioting(11, false) && !riot.rioting(11, true) && riot.pay(11, true) == Band.WEARY.pay());
         check("but not over 50", riot(10, 60).pay(10, false) == 1);
-        check("the chests' daily wealth follows, their materials don't", TownGoods.dailyCap(Resource.WEALTH, 10, 1, 2) == 2 * TownGoods.dailyCap(Resource.WEALTH, 10, 1)
+        check("the chests' daily money follows, their materials don't", TownGoods.dailyCap(Resource.WEALTH, 10, 1, 2) == 2 * TownGoods.dailyCap(Resource.WEALTH, 10, 1)
                 && TownGoods.dailyCap(Resource.MATERIALS, 10, 1, 2) == TownGoods.dailyCap(Resource.MATERIALS, 10, 1));
         check("an angry town still takes some", TownGoods.dailyCap(Resource.WEALTH, 1, 1, 0.01) >= 1);
         check("a joyful town is spoken of, and a riot too", MoodState.of(90).renown(0, false) == 2 && riot.renown(10, false) == -5 && MoodState.NEW.renown(0, false) == 0);

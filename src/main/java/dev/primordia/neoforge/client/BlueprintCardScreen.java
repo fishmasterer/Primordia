@@ -72,7 +72,7 @@ public class BlueprintCardScreen extends Screen {
         Tidepool.centred(g, font, Tidepool.fit(font, kind.displayName, 110), x + 75, top + 6, T.head(), false);
         g.drawString(font, kind.civic() ? Tidepool.tr("town.civic_object") : Tidepool.tr("town.district", kind.district.displayName), x + 6, y, T.cardText(), false);
         y += 14;
-        g.drawString(font, Tidepool.tr("town.cost_line", kind.materials, kind.wealth), x + 6, y, T.cardText(), false);
+        g.drawString(font, Tidepool.tr("town.cost_line", kind.materials, Tidepool.number(kind.money())), x + 6, y, T.cardText(), false);
         y += 14;
         for (var line : font.split(Component.literal(kind.effect), 138)) {
             g.drawString(font, line, x + 6, y, GOOD, false);

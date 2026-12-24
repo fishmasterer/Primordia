@@ -22,8 +22,8 @@ public final class VehicleRules {
     public static final int LIGHT_BUILD_TICKS = 2 * 60 * 20, HEAVY_BUILD_TICKS = 4 * 60 * 20;
     /** A player body at least this tall (blocks) can pull a heavy chassis without an engine. */
     public static final double LARGE_BODY_HEIGHT = 1.8;
-    /** Each vehicle costs this much wealth a day, like a Claim Post (section 9.4). */
-    public static final int UPKEEP_WEALTH = 1;
+    /** Each vehicle costs this much money a day, like a Claim Post (section 9.4). */
+    public static final int UPKEEP_MONEY = 50;
     /** Saved designs per team (section 14.2's blueprint cap). */
     public static final int BOOK_SIZE = 24;
     /** The most item slots a hold can have (a double chest). */

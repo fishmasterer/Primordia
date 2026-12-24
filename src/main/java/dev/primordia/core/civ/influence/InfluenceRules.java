@@ -168,8 +168,8 @@ public final class InfluenceRules {
         }
     }
 
-    /** The feast table: food from the town's store (the tribe's food points) and wealth. */
-    public static final int FESTIVAL_WEALTH = 10;
+    /** The feast table: food from the town's store (the tribe's food points) and money from its fund. */
+    public static final int FESTIVAL_MONEY = 500;
     public static final int BASE = 10, PER_STAR = 4, EXTRA = 2, VARIETY_FREE = 3, MAX_VARIETY = 4, MAX_GUESTS = 2;
     /** Online days between festivals. */
     public static final int COOLDOWN_DAYS = 2;
@@ -394,8 +394,8 @@ public final class InfluenceRules {
 
     // ---- rival towns at the Games (rival multiplayer design, step 7) ---------------------------------------------
 
-    /** Wealth each leader may put in the pot, at most. */
-    public static final int MAX_STAKE = 20;
+    /** Money each leader may put in the pot, at most. */
+    public static final int MAX_STAKE = 1000;
     /** Players a guest town may send. */
     public static final int GUEST_PLAYERS = 4;
 
@@ -405,8 +405,8 @@ public final class InfluenceRules {
     }
 
     /** The stake both towns actually put in: the asked stake if both can pay it, else nothing. */
-    public static int stakePaid(int stake, long hostWealth, long guestWealth) {
-        return hostWealth >= stake && guestWealth >= stake ? stake : 0;
+    public static int stakePaid(int stake, long hostMoney, long guestMoney) {
+        return hostMoney >= stake && guestMoney >= stake ? stake : 0;
     }
 
     /**

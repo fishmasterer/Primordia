@@ -21,7 +21,7 @@ import java.util.Optional;
 
 /**
  * Your town's palette: one of six looks and a colour, picked when its Hall founds it and changed there later for some of
- * the town's wealth. A change puts the wall and its banners in the new palette at once; the citizens then rebuild the
+ * the town's money. A change puts the wall and its banners in the new palette at once; the citizens then rebuild the
  * standing buildings in it, two at a time ({@link TownRefits}), and the Hall and streets a few blocks at a time.
  */
 public final class TownLooks {
@@ -51,7 +51,7 @@ public final class TownLooks {
         return c.colour().equals(c.look().defaultColour) ? "" : c.colour();
     }
 
-    /** The leader changes the town's palette for its price in wealth; returns whether it changed. */
+    /** The leader changes the town's palette for its price in money; returns whether it changed. */
     public static boolean choose(ServerPlayer p, TownDress.Choice to) {
         Optional<Town> led = Roles.townFor(p, TownRoles.Act.LEAD);
         if (led.isEmpty()) {
@@ -66,12 +66,11 @@ public final class TownLooks {
             return false;
         }
         int cost = was.cost(to);
-        var ledger = data.ledger(t.id());
-        if (ledger.amount(Resource.WEALTH) < cost) {
-            Notify.bar(p, Notify.Tone.DANGER, "civ.looks.short", cost, ledger.amount(Resource.WEALTH));
+        if (!TownStores.spend(p, t.id(), 0, cost, dev.primordia.core.money.MoneyRules.TOWN_LOOK)) {
+            Notify.bar(p, Notify.Tone.DANGER, "civ.looks.short", dev.primordia.neoforge.money.Money.text(cost),
+                    dev.primordia.neoforge.money.Money.text(dev.primordia.neoforge.money.Money.reach(p, t.id())));
             return false;
         }
-        data.putLedger(t.id(), ledger.spend(Map.of(Resource.WEALTH, (long) cost)));
         data.setLook(t.id(), to.look());
         data.setDress(t.id(), own(to), true);
         TownWallLayer.redress(p.server, t, was.look());

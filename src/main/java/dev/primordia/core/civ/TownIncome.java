@@ -14,7 +14,7 @@ public final class TownIncome {
     private TownIncome() {}
 
     private static int money(double sum) {
-        return (int) Math.min(Integer.MAX_VALUE, Math.round(sum * CivTuning.now().moneyScale()));
+        return CivTuning.money(sum);
     }
 
     /** What a new town's fund holds. */
@@ -34,13 +34,18 @@ public final class TownIncome {
         return money(links * staffed(placed, citizens));
     }
 
+    /** What the town's Markets and Workshops earn a day by who they stand beside, and by themselves when raised. */
+    public static int trade(List<TownBuilding.Placed> placed, int rings) {
+        return money(TownEffects.trade(placed, rings));
+    }
+
     /** What the town's mood makes of a day's money: held between a least and a most, so a party in a joyful town isn't both at once. */
     public static int paid(int sum, double mood) {
         IncomeTuning t = IncomeTuning.now();
         return (int) Math.round(sum * Math.max(t.payLeast(), Math.min(t.payMost(), mood)));
     }
 
-    /** What a held city pays a day, before the town's mood. Its trait and its governor change its wealth, not this. */
+    /** What a held city pays a day, before the town's mood and {@link #ways}. */
     public static int city(HeldKind kind, int level, long daysHeld, int overCap) {
         return city(kind, IncomeTuning.now().cityLevel() * level, daysHeld, overCap);
     }
@@ -55,6 +60,12 @@ public final class TownIncome {
             default -> 1;
         };
         return money(n * Math.max(0, 1 - RivalCityRules.OVER_CAP * Math.max(0, overCap)));
+    }
+
+    /** What a held city's day of money is multiplied by for being a Merchant city, and for a governor told to trade. */
+    public static double ways(boolean merchant, boolean trade) {
+        IncomeTuning t = IncomeTuning.now();
+        return (merchant ? t.merchant() : 1) * (trade ? t.trade() : 1);
     }
 
     /** What a city pays for a crate: more for one it wants, half when it has had plenty of the same. */

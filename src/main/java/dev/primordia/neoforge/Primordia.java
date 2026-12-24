@@ -353,6 +353,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
         dev.primordia.neoforge.civ.Cheer.register(modBus);
         dev.primordia.neoforge.civ.Moods.register();
+        dev.primordia.neoforge.civ.TownStores.register(NeoForge.EVENT_BUS);
         dev.primordia.neoforge.civ.travel.Waystations.register(modBus);
         dev.primordia.neoforge.civ.road.RoadBlocks.register(modBus);
         dev.primordia.neoforge.civ.rival.Robbery.register();

@@ -17,21 +17,21 @@ public enum MoodValue {
 
     // The mood each word starts at; Angry is everything below Weary.
     JOYFUL_FROM(80), CONTENT_FROM(50), RESTLESS_FROM(35), WEARY_FROM(20),
-    // The day's wealth, by word.
+    // The day's money, by word.
     JOYFUL_PAY(1.2), CONTENT_PAY(1), RESTLESS_PAY(0.9), WEARY_PAY(0.75), ANGRY_PAY(0.5),
     // How fast citizens work, by word.
     JOYFUL_WORK(1.1), CONTENT_WORK(1), RESTLESS_WORK(0.95), WEARY_WORK(0.85), ANGRY_WORK(0.75),
-    /** The day's wealth is multiplied by this on a party's day while the mood is over {@link #NEUTRAL}. */
+    /** The day's money is multiplied by this on a party's day while the mood is over {@link #NEUTRAL}. */
     PARTY_PAY(2),
     /** And by this in a riot while the mood is under {@link #NEUTRAL}. */
     RIOT_PAY(0.5),
 
     /** Mood for each happy or unhappy point, one face on the Hall. */
     FACE(3), LINKS_MOST(20),
-    // Wealth a day and mood from buildings side by side, on top of the older links.
-    LINK_MARKET_HOUSE_WEALTH(1), LINK_WORKSHOP_MARKET_WEALTH(1), LINK_TEMPLE_WORKSHOP_MOOD(-1),
+    // Money a day and mood from buildings side by side, on top of the older links.
+    LINK_MARKET_HOUSE_MONEY(50), LINK_WORKSHOP_MARKET_MONEY(50), LINK_TEMPLE_WORKSHOP_MOOD(-1),
     // Spore's own links, between a factory, a house and an entertainment building.
-    LINK_WORKS_HOUSE_WEALTH(1), LINK_PLAYHOUSE_HOUSE_MOOD(1), LINK_WORKS_PLAYHOUSE_MOOD(-1),
+    LINK_PLAYHOUSE_HOUSE_MOOD(1), LINK_WORKS_PLAYHOUSE_MOOD(-1),
     /** What a Works does to the mood by itself, as Spore's factory does. */
     WORKS_MOOD(-1),
 

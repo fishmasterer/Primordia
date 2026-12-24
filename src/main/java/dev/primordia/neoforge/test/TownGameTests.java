@@ -253,18 +253,18 @@ public final class TownGameTests {
         helper.assertTrue(!menu.getSlot(3).mayPlace(dirt) && menu.slots.size() == 27 + 36, "Its slots refuse what it won't take");
         menu.removed(p);
         int matCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.MATERIALS, citizens);
-        int wealthCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.WEALTH, citizens);
+        int moneyCap = dev.primordia.core.civ.TownGoods.dailyCap(dev.primordia.core.sim.Resource.WEALTH, citizens);
         int over = dev.primordia.core.civ.TownGoods.overflowCap(dev.primordia.core.sim.Resource.MATERIALS, citizens, 1);
 
         helper.runAfterDelay(45, () -> {
             var ledger = TownSavedData.get(p.server).ledger(tribe.id());
-            long mats = ledger.amount(dev.primordia.core.sim.Resource.MATERIALS), wealth = ledger.amount(dev.primordia.core.sim.Resource.WEALTH);
+            long mats = ledger.amount(dev.primordia.core.sim.Resource.MATERIALS), money = dev.primordia.neoforge.money.Money.fund(p.server, tribe.id());
             // 10 logs: 8 fill the 32 cap; the quarter band takes logs 4 at a time, so the last 2 wait.
             helper.assertTrue(matCap == 32 && over == citizens && mats == 32, "Logs filled the cap " + matCap + ": " + mats);
             helper.assertTrue(chest.getItem(0).getCount() == 2, "The last 2 logs wait for a whole quarter-value lot: " + chest.getItem(0).getCount());
-            // 20 emeralds make 5 wealth, under the cap of 1 per citizen.
-            helper.assertTrue(wealthCap == citizens && wealth == 5 && chest.getItem(1).isEmpty(),
-                    "Emeralds became wealth, 4 each, under the cap " + wealthCap + ": " + wealth + ", " + chest.getItem(1).getCount());
+            // Emeralds make 50 each for the fund, up to an emerald a citizen; past it a quarter.
+            helper.assertTrue(moneyCap == 50 * citizens && money == Math.min(20, citizens) * 50 + (20 - citizens) / 4 * 50 && ledger.amount(dev.primordia.core.sim.Resource.WEALTH) == 0,
+                    "Emeralds became money in the fund, under the cap " + moneyCap + ": " + money + ", " + chest.getItem(1).getCount());
             helper.assertTrue(chest.getItem(2).getCount() == 5, "Dirt is worth nothing and stays");
             var hud = dev.primordia.neoforge.tribe.TribeHud.build(p);
             helper.assertTrue(hud.shown() && hud.goods().size() == 2 && hud.goods().get(0).amount() == mats
@@ -331,7 +331,7 @@ public final class TownGameTests {
         helper.assertTrue(steps.get(0).text().startsWith("Build a House"), "After level 1 the tracker says what to build: " + steps);
         helper.assertTrue(steps.stream().anyMatch(g -> g.text().startsWith("Level 2 needs")), "And what level 2 waits for: " + steps);
         dev.primordia.neoforge.civ.CivHints.check(p);
-        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Level 1 queues the build and wealth hints: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Level 1 queues the build and money hints: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
         dev.primordia.neoforge.civ.CivHints.check(p);
         helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Each one-off hint is told once");
         helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).hasLearned(dev.primordia.core.civ.CivGuide.Hint.BUILD.mark()), "The journal remembers it");
@@ -501,6 +501,34 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A town from before one money: its wealth goes into its fund once, at 50 each, and its materials stay. */
+    @GameTest(template = "floor", batch = "town_old_treasury")
+    public static void anOldTownsWealthBecomesMoneyOnce(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        UUID id = UUID.randomUUID();
+        var old = new net.minecraft.nbt.CompoundTag();
+        old.putUUID("Town", id);
+        old.putLong("Materials", 40);
+        old.putLong("Wealth", 12);
+        old.putLong("Day", 3);
+        old.putInt("WealthToday", 7);
+        var ledger = TownSavedData.readLedger(old);
+        helper.assertTrue(ledger.amount(dev.primordia.core.sim.Resource.WEALTH) == 12 && ledger.moneyToday() == 0, "An old save still reads: " + ledger);
+        TownSavedData data = TownSavedData.get(server);
+        BlockPos at = helper.absolutePos(new BlockPos(8, 1, 8));
+        data.put(new Town(id, UUID.randomUUID(), "Oldhoard", new Town.Hall(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()), dev.primordia.core.civ.TownStyle.parse(""), 10, 0, 1));
+        data.putLedger(id, ledger);
+        dev.primordia.neoforge.civ.TownStores.fold(server);
+        dev.primordia.neoforge.civ.TownStores.fold(server);
+        boolean ok = dev.primordia.neoforge.money.Money.fund(server, id) == 600 && data.ledger(id).amount(dev.primordia.core.sim.Resource.WEALTH) == 0
+                && data.ledger(id).amount(dev.primordia.core.sim.Resource.MATERIALS) == 40;
+        String is = dev.primordia.neoforge.money.Money.fund(server, id) + ", " + data.ledger(id);
+        data.remove(id);
+        dev.primordia.neoforge.money.Money.forget(server, UUID.randomUUID(), id);
+        helper.assertTrue(ok, "12 wealth is 600 in the fund, once, and the materials stay: " + is);
+        helper.succeed();
+    }
+
     /** A big building aimed into a free ward fills exactly that ward, facing its avenue or the outside, in the town's wood. */
     @GameTest(template = "floor", batch = "town_blueprint")
     public static void aWardBuildingFillsItsWard(GameTestHelper helper) {
@@ -597,11 +625,11 @@ public final class TownGameTests {
         helper.assertTrue(post.isPresent() && post.get().kind() == dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, "20 farmland is a field node");
         helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.place(p, helper.getLevel(), at.offset(4, 0, 0)).isEmpty(), "Too close to the first post");
 
-        helper.assertTrue(!dev.primordia.neoforge.civ.ClaimPosts.pay(server, town), "No wealth for the upkeep: nothing paid");
-        data.putLedger(tribe.id(), data.ledger(tribe.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 3));
+        helper.assertTrue(!dev.primordia.neoforge.civ.ClaimPosts.pay(server, town), "No money for the upkeep: nothing paid");
+        dev.primordia.neoforge.money.Money.earnFund(server, tribe.id(), 150, "debug");
         int food = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow().food();
         helper.assertTrue(dev.primordia.neoforge.civ.ClaimPosts.pay(server, town), "Upkeep paid");
-        helper.assertTrue(data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == 2, "1 wealth upkeep");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, tribe.id()) == 100, "50 credits upkeep");
         int now = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow().food();
         helper.assertTrue(now == food + 4 || now == dev.primordia.neoforge.tribe.Tribes.foodCap(server, dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(tribe.id()).orElseThrow()),
                 "The field fed the tribe 4 food (" + food + " -> " + now + ")");
@@ -745,12 +773,12 @@ public final class TownGameTests {
                 0, 0, 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met()));
         var towns = TownSavedData.get(server);
         boolean mercantile = town.style() == dev.primordia.core.civ.TownStyle.MERCANTILE;
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
-        long wealth = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 500, "debug");
+        long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
 
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "No route, no delivery");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
-        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth - (mercantile ? 0 : 5), "For 5 wealth, free if Mercantile");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth - (mercantile ? 0 : 250), "For 250 credits, free if Mercantile");
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "Once");
         var book = dev.primordia.neoforge.civ.rival.TradeRoutes.book(server, data.get(cityId).orElseThrow(), town);
         helper.assertTrue(book.get(0).startsWith("Route: ") && book.stream().anyMatch(l -> l.startsWith("Deliver: "))
@@ -884,16 +912,15 @@ public final class TownGameTests {
             helper.assertTrue(ours.state() == dev.primordia.core.civ.Wellsprings.State.TOWN && a.id().equals(ours.who()) && post.id().equals(ours.post())
                     && post.kind() == dev.primordia.core.civ.ClaimNodes.Kind.CROSSING, "The post holds the wellspring");
             // It fills its store at dawn and pays nothing by itself, unless the server has that turned off.
-            var W0 = dev.primordia.core.sim.Resource.WEALTH;
             dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsPut(server, ours.withStore(10));
-            long wealth = towns.ledger(a.id()).amount(W0);
+            long wealth = dev.primordia.neoforge.money.Money.fund(server, a.id());
             dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
-            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth && dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow().store()
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == wealth && dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow().store()
                     == dev.primordia.core.civ.WellspringRules.refilled(10), "Its store fills, and it pays nothing until someone fetches it");
             try {
                 dev.primordia.neoforge.PrimordiaConfig.WELLSPRING_STORES.set(false);
                 dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
-                helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
+                helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
                         dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "With stores off it pays the bonus over the post's own yield");
             } finally {
                 dev.primordia.neoforge.PrimordiaConfig.WELLSPRING_STORES.set(true);
@@ -923,7 +950,7 @@ public final class TownGameTests {
         UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
         var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
         cities.put(withTrait(cities.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER));
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 500, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         // A strip of grass with a stream across it, and the route's line along it.
         for (int x = 0; x < 7; x++) for (int z = 1; z < 6; z++) {
@@ -1364,7 +1391,7 @@ public final class TownGameTests {
         data.put(data.get(robberId).orElseThrow().at(h.getX() - 400, h.getY(), h.getZ()));
         city = data.get(cityId).orElseThrow();
         var robber = data.get(robberId).orElseThrow();
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 500, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, robberId, town.id(), -200, "a test grudge");
 
@@ -1434,7 +1461,7 @@ public final class TownGameTests {
         var city = data.get(cityId).orElseThrow();
         city = city.withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", city.wantsDay());
         data.put(withTrait(city, dev.primordia.core.civ.rival.RivalTrait.BUILDER));
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 10));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 500, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
 
         var plot = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0);
@@ -1657,7 +1684,7 @@ public final class TownGameTests {
         helper.assertTrue(data.get(weak.id()).orElseThrow().amount(W) == 64 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund - price, "A city a town holds is never raided for pay: the money comes back");
 
         // Trade stopped: crews stay home and nothing robs them; started again, they go.
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 50));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 2500, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, strong.id()) && Dealings.trade(p, strong, town, true).isPresent() && Dealings.paused(server, strong.id(), town.id()), "Trade stops");
         helper.assertTrue(Dealings.trade(p, strong, town, true).isEmpty() && Dealings.trade(p, strong, town, false).isPresent() && !Dealings.paused(server, strong.id(), town.id()), "and starts again");
         cleanUp(helper, tribe);
@@ -1745,7 +1772,7 @@ public final class TownGameTests {
                 city.dim(), city.x(), city.y(), city.z(), city.ringLevel(), city.level(), city.citizens(), city.buildings(), city.stock(),
                 0, 0, 0, -1, city.wants(), city.speciality(), city.wantsDay(), city.lastDay(), city.met());
         data.put(city);
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(dev.primordia.core.sim.Resource.WEALTH, 200));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 10000, "debug");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, cityId), "The route opens");
         dev.primordia.neoforge.civ.rival.TradeRoutes.arriveForTest(p, town, cityId, 100, 0, 100); // a rail: 3 a day
 
@@ -1932,15 +1959,15 @@ public final class TownGameTests {
         helper.assertTrue(siege.phase() == dev.primordia.core.civ.war.SiegeRules.Phase.BELL, "Then the bell");
 
         // Hold the bell rope 5 seconds: Occupied, with a fifth of its wealth.
-        long wealth = towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+        long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
         p.moveTo(centre.getX() + 1.5, centre.getY() + 1, centre.getZ() + 0.5);
         for (int i = 0; i < 5; i++) dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, cityId, true);
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.on(server, cityId).isEmpty(), "The siege is won");
         var s = data.existing(cityId, town.id()).orElseThrow();
         helper.assertTrue(s.held().map(h -> h.kind() == dev.primordia.core.civ.rival.HeldKind.OCCUPIED).orElse(false) && s.loyalty() == 50 && s.bar(Bar.FORCE) == 100,
                 "It joins as Occupied at 50");
-        helper.assertTrue(towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH) == wealth + 20,
-                "A fifth of its wealth: " + wealth + " -> " + towns.ledger(town.id()).amount(dev.primordia.core.sim.Resource.WEALTH)
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 1000,
+                "A fifth of its treasure: " + wealth + " -> " + dev.primordia.neoforge.money.Money.fund(server, town.id())
                         + ", city has " + data.get(cityId).map(x -> x.amount(dev.primordia.core.sim.Resource.WEALTH)).orElse(-1L));
         helper.assertTrue(s.noVisitorsUntil() > towns.onlineDays(town.id()), "No visitors for a while");
         helper.assertTrue(!level.getBlockState(banner).is(dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get()), "The banner comes down");
@@ -2187,10 +2214,10 @@ public final class TownGameTests {
         for (var g : dev.primordia.neoforge.civ.war.Sieges.forTestsDefenders(level, merchant)) { g.invulnerableTime = 0; g.hurt(level.damageSources().playerAttack(p), 1000); }
         dev.primordia.neoforge.civ.war.Sieges.forTestsSetMeter(server, merchant, 0.499);
         dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, merchant, true);
-        long wealth = towns.ledger(town.id()).amount(W);
+        long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.forTestsTakePayoff(p, banner), "The pay-off is taken");
-        helper.assertTrue(towns.ledger(town.id()).amount(W) == wealth + 16 && dev.primordia.neoforge.civ.war.Sieges.on(server, merchant).isEmpty()
-                && !data.existing(merchant, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false), "16 wealth, the siege over, the city not won");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth + 800 && dev.primordia.neoforge.civ.war.Sieges.on(server, merchant).isEmpty()
+                && !data.existing(merchant, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false), "800 credits, the siege over, the city not won");
 
         // A Devout city rings its second bell at three quarters: its downed guards rise.
         UUID devout = besiege.apply(1, dev.primordia.core.civ.rival.RivalTrait.DEVOUT);
@@ -2234,7 +2261,7 @@ public final class TownGameTests {
         // The city stands well away to the east; it hates the town. The rest of the ring is neutral.
         data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 400, h.getY(), h.getZ()));
         dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, cityId, town.id(), -60, "test");
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 100));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 5000, "debug");
 
         // Before day 3 nothing happens; the day before, a messenger.
         dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
@@ -2259,7 +2286,7 @@ public final class TownGameTests {
         var plan = raids.of(town.id());
         long online = towns.onlineDays(town.id());
         helper.assertTrue(plan.announced().isEmpty() && plan.next >= online + 3 && plan.next <= online + 5, "The next raid is 3 to 5 days on: " + plan.next);
-        helper.assertTrue(towns.ledger(town.id()).amount(W) == 100, "Nothing taken");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == 5000, "Nothing taken");
 
         // A lost raid: a raider holds the square while the chief stands off.
         var city = data.get(cityId).orElseThrow();
@@ -2278,7 +2305,7 @@ public final class TownGameTests {
         raid.meter = 0.9999;
         dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid ends");
-        helper.assertTrue(towns.ledger(town.id()).amount(W) == 80, "A fifth is carried off: " + towns.ledger(town.id()).amount(W));
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == 4000, "A fifth is carried off: " + dev.primordia.neoforge.money.Money.fund(server, town.id()));
         helper.assertTrue(data.get(cityId).orElseThrow().amount(W) == stock + 20, "to the raiding city");
         helper.assertTrue(raids.of(town.id()).adaptation == dev.primordia.core.civ.war.TownRaidRules.BEATEN, "Next raids are weaker for a while");
         helper.assertTrue(r0.isRemoved(), "The raiders leave");
@@ -2286,7 +2313,7 @@ public final class TownGameTests {
         // Away from home: the guards settle it by numbers (none here, so it is lost).
         p.moveTo(h.getX() + 500.5, h.getY(), h.getZ() + 0.5);
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.start(server, town, city).isEmpty(), "No raiders come with nobody home");
-        helper.assertTrue(towns.ledger(town.id()).amount(W) == 64, "The unguarded town loses a fifth again: " + towns.ledger(town.id()).amount(W));
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == 3200, "The unguarded town loses a fifth again: " + dev.primordia.neoforge.money.Money.fund(server, town.id()));
 
         // A town's tribe no longer gets the old Totem raids.
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalRaids.raidOn(tribe.id()).isEmpty(), "No tribe raid");
@@ -2436,14 +2463,14 @@ public final class TownGameTests {
 
         // Day 1: the joined city's governor keeps +5 (Grow: its materials stay to build); the occupied city is in unrest.
         long cityM = data.get(joined).orElseThrow().amount(M);
-        long townM = towns.ledger(town.id()).amount(M), townW = towns.ledger(town.id()).amount(W);
+        long townM = towns.ledger(town.id()).amount(M), townW = dev.primordia.neoforge.money.Money.fund(server, town.id());
         towns.tickOnlineDay(town.id());
         dev.primordia.neoforge.civ.rival.RivalCities.newDay(server);
         helper.assertTrue(loyalty.apply(joined) == 65, "A governor keeps +5: " + loyalty.apply(joined));
         helper.assertTrue(loyalty.apply(occupied) == 46, "No governor in unrest: " + loyalty.apply(occupied));
         helper.assertTrue(data.get(joined).orElseThrow().amount(M) > cityM, "Grow: the city raises materials for itself");
         helper.assertTrue(towns.ledger(town.id()).amount(M) > townM, "and the town still gets its tribute");
-        helper.assertTrue(towns.ledger(town.id()).amount(W) > townW, "The wealth still comes home");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) > townW, "The money still comes home");
 
         // Sneak-use at the Hall: Grow -> Defend -> Trade.
         var jc = data.get(joined).orElseThrow();
@@ -2465,7 +2492,7 @@ public final class TownGameTests {
         // A held city's ways: the leader pays to change them from the Other towns menu.
         var MERCHANT = dev.primordia.core.civ.rival.RivalTrait.MERCHANT;
         int cost = dev.primordia.core.civ.rival.CityWays.cost(data.get(joined).orElseThrow().level());
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 500));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 25000, "debug");
         var menu = dev.primordia.neoforge.civ.TownsMenu.view(p, joined.toString(), true).orElseThrow();
         var card = menu.entries().stream().filter(e -> e.id().equals(joined.toString())).findFirst().orElseThrow();
         helper.assertTrue(card.actions().stream().anyMatch(x -> x.id().equals("ways:merchant") && x.enabled())
@@ -2473,19 +2500,19 @@ public final class TownGameTests {
         ServerPlayer stranger = TestPlayers.mock(helper);
         helper.assertFalse(dev.primordia.neoforge.civ.rival.Governors.changeWays(stranger, joined, MERCHANT), "Nobody outside the town changes it");
         int was = loyalty.apply(joined);
-        long wealth = towns.ledger(town.id()).amount(W);
+        long wealth = dev.primordia.neoforge.money.Money.fund(server, town.id());
         var built = data.get(joined).orElseThrow().founded(); // whatever the seed made it
         helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, joined.toString(), "ways:merchant"), "The leader makes it a Merchant city");
         var changed = data.get(joined).orElseThrow();
         helper.assertTrue(changed.trait() == MERCHANT && changed.founded() == built, "Its ways change, its streets stay: " + changed.trait() + " " + changed.founded());
-        helper.assertTrue(loyalty.apply(joined) == was && towns.ledger(town.id()).amount(W) == wealth, "The first choice is free");
+        helper.assertTrue(loyalty.apply(joined) == was && dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth, "The first choice is free");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(dev.primordia.neoforge.civ.rival.RivalCityData.write(changed)).equals(changed),
                 "A changed city saves and loads");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.waysRefusal(server, p.getUUID(), town, changed, dev.primordia.core.civ.rival.RivalTrait.BUILDER)
                 .filter(r -> r == dev.primordia.core.civ.rival.CityWays.Refusal.REST).isPresent(), "Then its ways rest");
         for (int i = 0; i < dev.primordia.core.civ.rival.CityWays.REST_DAYS; i++) towns.tickOnlineDay(town.id());
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.changeWays(p, joined, dev.primordia.core.civ.rival.RivalTrait.BUILDER)
-                && loyalty.apply(joined) == was - dev.primordia.core.civ.rival.CityWays.LOYALTY_DIP && towns.ledger(town.id()).amount(W) == wealth - cost, "A later change costs wealth and loyalty");
+                && loyalty.apply(joined) == was - dev.primordia.core.civ.rival.CityWays.LOYALTY_DIP && dev.primordia.neoforge.money.Money.fund(server, town.id()) == wealth - cost, "A later change costs money and loyalty");
         // The occupied city, governed now, becomes Martial and beats off raids itself; any further would make it rebel.
         helper.assertFalse(dev.primordia.neoforge.civ.rival.Governors.defends(server, occupied, town), "A Hermit city needs your guards");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.Governors.changeWays(p, occupied, dev.primordia.core.civ.rival.RivalTrait.MARTIAL)
@@ -3116,11 +3143,10 @@ public final class TownGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.declare(p, b.id(), true), "A siege is set");
             dev.primordia.neoforge.civ.war.PlayerSieges.dusk(server);
             helper.assertTrue(dev.primordia.neoforge.civ.war.PlayerSieges.pending(server, b.id()).isPresent() && dev.primordia.neoforge.civ.war.PlayerSieges.active(server, b.id()).isEmpty(), "No defender was on at midday: it waits");
-            var WEALTH = dev.primordia.core.sim.Resource.WEALTH;
-            towns.putLedger(b.id(), towns.ledger(b.id()).receive(WEALTH, 50));
-            long mine = towns.ledger(a.id()).amount(WEALTH);
+            dev.primordia.neoforge.money.Money.earnFund(server, b.id(), 2500, "debug");
+            long mine = dev.primordia.neoforge.money.Money.fund(server, a.id());
             dev.primordia.neoforge.civ.war.PlayerSieges.finish(server, a.id(), b.id(), true, false);
-            helper.assertTrue(towns.ledger(a.id()).amount(WEALTH) == mine + 10 && towns.ledger(b.id()).amount(WEALTH) == 40, "A fifth of their wealth");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == mine + 500 && dev.primordia.neoforge.money.Money.fund(server, b.id()) == 2000, "A fifth of their money");
             helper.assertTrue(dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty() && dev.primordia.neoforge.civ.Diplomacy.inTruce(server, a.id(), b.id())
                     && !dev.primordia.neoforge.faction.Relations.atWar(server, dev.primordia.core.faction.Side.town(a.id()), dev.primordia.core.faction.Side.town(b.id())),
                     "One siege ends the war in a truce");
@@ -3141,15 +3167,15 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.war.PlayerSieges.forTestsForget(server, b.id());
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = true;
             dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), null, today - dev.primordia.core.civ.TownDiplomacy.QUIET_WAR_DAYS);
-            towns.putLedger(a.id(), towns.ledger(a.id()).receive(WEALTH, 100 - towns.ledger(a.id()).amount(WEALTH)));
+            dev.primordia.neoforge.money.Money.charge(server, a.id(), dev.primordia.neoforge.money.Money.fund(server, a.id()) - 500, "debug");
             dev.primordia.neoforge.civ.war.TownWars.newDay(server);
-            helper.assertTrue(towns.ledger(a.id()).amount(WEALTH) == 90 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "A quiet war costs its attacker");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == 450 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "A quiet war costs its attacker");
 
             // Kept from fighting by the defender's safe days: nothing to pay.
             dev.primordia.neoforge.civ.war.PlayerSieges.finish(server, UUID.randomUUID(), b.id(), true, false);
             dev.primordia.neoforge.civ.war.TownWars.forTestsWar(server, a.id(), b.id(), null, today - dev.primordia.core.civ.TownDiplomacy.QUIET_WAR_DAYS);
             dev.primordia.neoforge.civ.war.TownWars.newDay(server);
-            helper.assertTrue(towns.ledger(a.id()).amount(WEALTH) == 90 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "Barred from fighting, it ends free");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) == 450 && dev.primordia.neoforge.civ.war.TownWars.war(server, a.id(), b.id()).isEmpty(), "Barred from fighting, it ends free");
         } finally {
             dev.primordia.neoforge.civ.war.TownWars.forTestsSwitch = null;
             dev.primordia.neoforge.civ.war.TownWars.forTestsForget(server, a.id());
@@ -3363,10 +3389,10 @@ public final class TownGameTests {
 
             dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, a.id(), 40, "test");
             dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 30, "test");
-            long before = towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+            long before = dev.primordia.neoforge.money.Money.fund(server, a.id());
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
             helper.assertTrue(dev.primordia.neoforge.civ.rival.FreeCities.holder(server, city).equals(java.util.Optional.of(a.id())), "Most loyalty holds it");
-            helper.assertTrue(towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH) > before, "The holder takes tribute");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, a.id()) > before, "The holder takes tribute");
 
             dev.primordia.neoforge.civ.rival.RivalCities.setLoyalty(server, city, b.id(), 40, "test");
             dev.primordia.neoforge.civ.rival.FreeCities.newDay(server);
@@ -3409,15 +3435,15 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.Diplomacy.meet(server, a.id(), b.id());
             helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.open(q, a.id()), "Rivalton opens a route to Oakmere");
 
-            long wealthB = towns.ledger(b.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
-            long wealthA = towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH);
+            long wealthB = dev.primordia.neoforge.money.Money.fund(server, b.id());
+            long wealthA = dev.primordia.neoforge.money.Money.fund(server, a.id());
             q.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.GLASS, 40));
             helper.assertTrue(dev.primordia.neoforge.civ.TownTrade.handOver(q, a) && q.getMainHandItem().getCount() == 24, "A crate handed over");
             int glass = 0;
             for (int i = 0; i < chest.getContainerSize(); i++) if (chest.getItem(i).is(net.minecraft.world.item.Items.GLASS)) glass += chest.getItem(i).getCount();
             helper.assertTrue(glass == dev.primordia.core.civ.PlayerTrade.CRATE, "It lands in Oakmere's Market");
-            helper.assertTrue(towns.ledger(b.id()).amount(dev.primordia.core.sim.Resource.WEALTH) - wealthB == dev.primordia.core.civ.PlayerTrade.senderPay(true)
-                    && towns.ledger(a.id()).amount(dev.primordia.core.sim.Resource.WEALTH) - wealthA == dev.primordia.core.civ.PlayerTrade.RECEIVER_PAY,
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, b.id()) - wealthB == dev.primordia.core.civ.PlayerTrade.senderPay(true)
+                    && dev.primordia.neoforge.money.Money.fund(server, a.id()) - wealthA == dev.primordia.core.civ.PlayerTrade.RECEIVER_PAY,
                     "Both towns are paid, the sender more for a want");
             helper.assertTrue(dev.primordia.neoforge.civ.Diplomacy.relation(server, a.id(), b.id()).meter() == dev.primordia.core.civ.PlayerTrade.METER,
                     "The towns warm to each other");
@@ -3459,7 +3485,7 @@ public final class TownGameTests {
         UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
         BlockPos h = helper.absolutePos(HALL);
         data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 400, h.getY(), h.getZ()));
-        towns.putLedger(town.id(), towns.ledger(town.id()).receive(W, 100));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 5000, "debug");
         p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
         dev.primordia.neoforge.civ.war.TownRaids.start(server, town, data.get(cityId).orElseThrow()).orElseThrow();
         var raiders = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id());
@@ -3467,7 +3493,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.TownRaids.stopping(server);
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid is over");
         helper.assertTrue(raiders.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "Its raiders are gone before the world is saved");
-        helper.assertTrue(towns.ledger(town.id()).amount(W) == 80, "No guards: the raiders carried off a fifth, as when everyone leaves");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, town.id()) == 4000, "No guards: the raiders carried off a fifth, as when everyone leaves");
         helper.assertTrue(!dev.primordia.neoforge.util.Notices.waiting(server, p.getUUID()).isEmpty(), "The member is told at their next login");
         dev.primordia.neoforge.util.Notices.deliver(p);
         cleanUp(helper, tribe);
@@ -4469,7 +4495,8 @@ public final class TownGameTests {
 
             // The Town Blueprint builds it: the town's own buildings and stockpile, on the outpost's plots.
             var data = dev.primordia.neoforge.civ.TownSavedData.get(server);
-            data.putLedger(town.id(), data.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 300).receive(dev.primordia.core.sim.Resource.WEALTH, 60));
+            data.putLedger(town.id(), data.ledger(town.id()).receive(dev.primordia.core.sim.Resource.MATERIALS, 300));
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 3000, "debug");
             long before = data.ledger(town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
             var plan = dev.primordia.neoforge.civ.TownBuildings.planOf(p).orElseThrow();
             helper.assertTrue(plan.hall().equals(site) && plan.rings() == dev.primordia.core.voyage.ColonyRules.RINGS, "The blueprint's ghost snaps to the outpost's plots");

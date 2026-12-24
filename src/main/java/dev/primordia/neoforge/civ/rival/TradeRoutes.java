@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
@@ -106,7 +107,7 @@ public final class TradeRoutes {
         List<String> out = new ArrayList<>();
         if (!isOpen(server, c.id(), town.id())) {
             boolean free = town.style() == TownStyle.MERCANTILE;
-            out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : TradeRoute.OPEN_COST + " wealth")
+            out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString())
                     + ", once your relation is at least " + c.trait().routeOpensAt() + ".");
             out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
@@ -157,19 +158,18 @@ public final class TradeRoutes {
     public static Optional<String> refusal(MinecraftServer server, RivalCity c, Town town) {
         int relation = RivalCities.relation(server, c, town);
         return TradeRoute.openRefusal(isOpen(server, c.id(), town.id()), relation, c.trait(),
-                TownSavedData.get(server).ledger(town.id()).amount(Resource.WEALTH), town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
+                Money.fund(server, town.id()), town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
                     case ALREADY_OPEN -> "Your route to " + c.name() + " is already open.";
                     case RELATION -> c.name() + " won't trade with you: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + ".";
-                    case WEALTH -> "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.";
+                    case MONEY -> "Opening a route costs " + Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString() + " from your town's fund.";
                 });
     }
 
-    /** Opens the town's route to a city from its stockpile, whoever is there to do it. Returns why not, if it can't. */
+    /** Opens the town's route to a city from its fund, whoever is there to do it. Returns why not, if it can't. */
     public static Optional<String> open(MinecraftServer server, RivalCity c, Town town) {
         Optional<String> no = refusal(server, c, town);
         if (no.isPresent()) return no;
-        TownSavedData towns = TownSavedData.get(server);
-        if (town.style() != TownStyle.MERCANTILE) towns.putLedger(town.id(), towns.ledger(town.id()).spend(Map.of(Resource.WEALTH, (long) TradeRoute.OPEN_COST)));
+        if (town.style() != TownStyle.MERCANTILE) Money.charge(server, town.id(), CivTuning.money(TradeRoute.OPEN_COST), MoneyRules.TRADE);
         put(server, c.id(), town.id(), TradeRoute.OPEN, 1);
         put(server, c.id(), town.id(), "opened", (int) online(server, town.id()));
         return Optional.empty();

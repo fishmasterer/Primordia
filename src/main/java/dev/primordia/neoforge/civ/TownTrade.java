@@ -1,15 +1,18 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.PlayerTrade;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.faction.Side;
 import dev.primordia.core.faction.Stance;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
@@ -42,7 +45,7 @@ import java.util.UUID;
  * Trade routes between player towns (rival-multiplayer design, step 3; rules in {@link PlayerTrade}). Any member
  * opens a route at the other town's Hall (or from the town list). Crates of 16 go in person (use their Hall with the
  * crate in hand) or by your Market's crews at dawn, their wants first. The goods land in the receiver's Market
- * chests; the sender is paid wealth, the receiver a little, and the meter between the towns rises.
+ * chests; the sender is paid, the receiver a little, and the meter between the towns rises.
  */
 public final class TownTrade {
     private TownTrade() {}
@@ -133,7 +136,7 @@ public final class TownTrade {
 
     /**
      * One crate of {@code item} goes from {@code from} to {@code to}: the goods into their Market (returns empty if
-     * there is no room, the route is shut or today's crates are used up), wealth to both, and the meter.
+     * there is no room, the route is shut or today's crates are used up), money to both, and the meter.
      */
     public static Optional<Delivered> deliver(MinecraftServer server, Town from, Town to, String item) {
         if (!isOpen(server, from.id(), to.id()) || Diplomacy.relation(server, from.id(), to.id()).stance() == Stance.WAR) return Optional.empty();
@@ -146,10 +149,9 @@ public final class TownTrade {
         d.bump(d.routeDone, Data.key(from.id(), to.id()), day);
         d.bump(d.received, to.id().toString(), day);
         boolean wanted = wants(server, to.id()).contains(item);
-        int paid = PlayerTrade.senderPay(wanted);
-        TownSavedData towns = TownSavedData.get(server);
-        towns.putLedger(from.id(), towns.ledger(from.id()).receive(Resource.WEALTH, paid));
-        towns.putLedger(to.id(), towns.ledger(to.id()).receive(Resource.WEALTH, PlayerTrade.RECEIVER_PAY));
+        int paid = CivTuning.money(PlayerTrade.senderPay(wanted));
+        Money.earnFund(server, from.id(), paid, MoneyRules.CRATES);
+        Money.earnFund(server, to.id(), CivTuning.money(PlayerTrade.RECEIVER_PAY), MoneyRules.CRATES);
         String pair = Data.key(from.id(), to.id()).compareTo(Data.key(to.id(), from.id())) < 0 ? Data.key(from.id(), to.id()) : Data.key(to.id(), from.id());
         int meter = PlayerTrade.meterGain(d.today(d.meterGained, pair, day));
         if (meter > 0) {

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Server → client, every second while the player is near their tribe (or a tribe they live in): its header line and
  * up to {@link #STRIP} nearest members for the HUD strip. {@link #NONE} hides the strip. Once the tribe is a town,
- * {@code goods} carries its materials and wealth with today's Town Chest intake; it is empty for a tribe.
+ * {@code goods} carries its materials and money with today's Town Chest intake; it is empty for a tribe.
  */
 public record TribeHudPayload(boolean shown, String name, int population, int cap, int food, int foodCap, boolean starving,
                               List<Member> members, String order, String raid,

@@ -416,10 +416,7 @@ public final class WellspringWorld {
     public static void pay(MinecraftServer server, Town t, Resource good, int n) {
         if (n <= 0) return;
         if (good == Resource.FOOD) dev.primordia.neoforge.tribe.Tribes.storeFood(server, t.id(), n);
-        else {
-            TownSavedData towns = TownSavedData.get(server);
-            towns.putLedger(t.id(), towns.ledger(t.id()).receive(good, n));
-        }
+        else dev.primordia.neoforge.civ.TownStores.add(server, t.id(), good, n, dev.primordia.core.money.MoneyRules.WELLSPRING);
     }
 
     /** Every town whose Atlas shows the city hears of it. */

@@ -83,7 +83,7 @@ public class TownBlueprintItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> lines, TooltipFlag flag) {
         TownBuilding k = TownBuildings.kindOf(stack);
         lines.add(Component.literal(k.effect).withStyle(ChatFormatting.GREEN));
-        lines.add(Notify.text("civ.town_blueprint_item.materials_from_stockpile", k.materials, (k.wealth > 0 ? ", " + k.wealth + " wealth" : ""))
+        lines.add(Notify.text("civ.town_blueprint_item.materials_from_stockpile", k.materials, (k.money() > 0 ? net.minecraft.network.chat.Component.literal(", ").append(dev.primordia.neoforge.money.Money.text(k.money())) : ""))
                 .withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));

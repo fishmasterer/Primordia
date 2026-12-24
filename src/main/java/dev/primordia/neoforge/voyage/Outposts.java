@@ -340,9 +340,7 @@ public final class Outposts {
             Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build.level", stage.title, stage.buildings);
             return Optional.empty();
         }
-        TownSavedData data = TownSavedData.get(p.server);
-        var ledger = data.ledger(o.town());
-        if (ledger.amount(Resource.MATERIALS) < kind.materials || ledger.amount(Resource.WEALTH) < kind.wealth)
+        if (!dev.primordia.neoforge.civ.TownStores.affords(p, o.town(), kind.materials, kind.money()))
             return refuse(p, ColonyRules.BuildRefusal.SHORT, kind);
         TownBuildings.Site site = TownBuildings.site(core, plot.get(), kind, palette(p.server, o, level), ColonyRules.RINGS, q -> true, ground.getY());
         Optional<Blueprint> bp = Blueprints.get(site.blueprint());
@@ -358,7 +356,7 @@ public final class Outposts {
             return refuse(p, ColonyRules.BuildRefusal.BUSY, kind);
         board.restore(order);
         WorkData.get(p.server).setDirty();
-        data.putLedger(o.town(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
+        dev.primordia.neoforge.civ.TownStores.spend(p, o.town(), kind.materials, kind.money(), dev.primordia.core.money.MoneyRules.BUILDING);
         Voyage.Data.get(p.server).putOutpost(current(p.server, o).add(new TownBuilding.Placed(kind, plot.get(), order.id(), false)));
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "voyage.outpost.build.planned", kind.displayName, ColonyRules.effect(kind).orElse(""));
@@ -367,7 +365,7 @@ public final class Outposts {
 
     private static Optional<WorkOrder> refuse(ServerPlayer p, ColonyRules.BuildRefusal r, TownBuilding kind) {
         Notify.bar(p, Notify.Tone.DANGER, "voyage.outpost.build." + r.name().toLowerCase(java.util.Locale.ROOT), kind.displayName,
-                kind.materials, kind.wealth);
+                kind.materials, dev.primordia.neoforge.money.Money.text(kind.money()));
         return Optional.empty();
     }
 

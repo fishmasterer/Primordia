@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -313,6 +315,11 @@ public final class TownBuildings {
         return Work.turnsToFace(face(plot.front()));
     }
 
+    /** " and " with an amount of money, for a message that has named the materials; nothing for no money. */
+    static net.minecraft.network.chat.MutableComponent andMoney(int n) {
+        return n > 0 ? Component.literal(" and ").append(Money.text(n)) : Component.empty();
+    }
+
     /** One chat line for a refusal. */
     static String describe(TownBuilding.Refusal r, TownBuilding kind) {
         return switch (r) {
@@ -322,8 +329,7 @@ public final class TownBuildings {
             case TAKEN -> "That plot already has a building.";
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
             case SMALL -> "A " + kind.displayName + " needs a town of Town size or larger.";
-            case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.wealth > 0 ? " and " + kind.wealth + " wealth" : "")
-                    + " in the stockpile.";
+            case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.money() > 0 ? " from the stockpile and " + Money.text(kind.money()).getString() + "." : " from the stockpile.");
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
         };
     }
@@ -369,7 +375,7 @@ public final class TownBuildings {
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
-                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : ledger.amount(Resource.WEALTH));
+                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : Money.reach(p, town.id()));
         Optional<Blueprint> bp = site.flatMap(st -> Blueprints.get(st.blueprint()));
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos origin = site.map(Site::origin).orElse(ground);
@@ -390,7 +396,7 @@ public final class TownBuildings {
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
-        if (!packed) data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
+        if (!packed) TownStores.spend(p, town.id(), kind.materials, kind.money(), MoneyRules.BUILDING);
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed).atLevel(stands));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, packed ? "civ.town_buildings.moved_builders_raise" : "civ.town_buildings.planned_builders_raise_from", kind.displayName);
@@ -478,7 +484,7 @@ public final class TownBuildings {
 
     /**
      * Cancels a building still being built (playtest 19 Dec: "cannot cancel plan to build"): what the builders put
-     * up comes down, its plot is freed, and the stockpile gets its materials and wealth back. A packed-up building
+     * up comes down, its plot is freed, and the town gets its materials and money back. A packed-up building
      * being raised again goes back onto the blueprint instead. Returns whether it was cancelled.
      */
     public static boolean cancel(ServerPlayer p, ServerLevel level, BlockPos ground, ItemStack blueprint) {
@@ -503,9 +509,8 @@ public final class TownBuildings {
             carry(blueprint, b);
             Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
         } else {
-            data.putLedger(town.id(), data.ledger(town.id()).receive(Resource.MATERIALS, b.kind().materials).receive(Resource.WEALTH, b.kind().wealth));
-            Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.cancelled", b.kind().displayName, b.kind().materials,
-                    b.kind().wealth > 0 ? " and " + b.kind().wealth + " wealth" : "");
+            TownStores.refund(p.server, town.id(), b.kind().materials, b.kind().money());
+            Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.cancelled", b.kind().displayName, b.kind().materials, andMoney(b.kind().money()));
         }
         o.ifPresent(w -> level.playSound(null, new BlockPos(w.x(), w.y(), w.z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.7f));
         return true;
@@ -531,7 +536,7 @@ public final class TownBuildings {
         var ledger = TownSavedData.get(p.server).ledger(town.id());
         Optional<Site> site = plotAt(hall, ground, CitySize.CITY.rings).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
                 q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0));
-        return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), ledger.amount(Resource.WEALTH))
+        return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), Money.reach(p, town.id()))
                 .map(r -> Component.literal(describe(r, kind)));
     }
 

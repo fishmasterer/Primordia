@@ -54,7 +54,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
         return TownMood.band(mood);
     }
 
-    // ---- the day's wealth -----------------------------------------------------------------------------------------
+    // ---- the day's money -----------------------------------------------------------------------------------------
 
     /** Whether a party or festival was held on this day. */
     public boolean partying(long online) {
@@ -67,7 +67,7 @@ public record MoodState(double mood, int angry, int low, Civic civic, boolean wa
         return unrest.kind == Kind.RIOT && (day < RIOT_DAYS.whole() - 1 || day == RIOT_DAYS.whole() - 1 && !pastDusk);
     }
 
-    /** What the town's wealth is multiplied by: its band's, doubled by a party while happy, halved by a riot while not. */
+    /** What the town's daily money is multiplied by: its band's, doubled by a party while happy, halved by a riot while not. */
     public double pay(long online, boolean pastDusk) {
         double p = band().pay();
         if (partying(online) && mood > NEUTRAL.get()) p *= PARTY_PAY.get();

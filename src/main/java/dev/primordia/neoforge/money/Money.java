@@ -112,6 +112,11 @@ public final class Money {
         if (n > 0) settle(server, bank(server).earnFund(town, WorldClock.day(server), "", n, reason), reason, null, town);
     }
 
+    /** The town pays for something by itself, such as a day's upkeep. False, and nothing paid, if its fund holds too little. */
+    public static boolean charge(MinecraftServer server, UUID town, int n, String reason) {
+        return n <= 0 || settle(server, bank(server).charge(town, WorldClock.day(server), "", n, reason), reason, null, town);
+    }
+
     private static TownRoles.Rank rank(ServerPlayer p, UUID town) {
         return TownSavedData.get(p.server).get(town).filter(t -> RivalCities.members(p.server, t).contains(p.getUUID())).map(t -> Roles.acting(p.server, t, p.getUUID())).orElse(TownRoles.Rank.CITIZEN);
     }

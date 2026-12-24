@@ -43,8 +43,8 @@ It also sets how much rivals resent a town that holds many cities and wellspring
 again on HARD, as in Spore ([rivals-act.md](rivals-act.md)).
 
 **Selling a building**: pack it up with the Town Blueprint, then sneak-use the blueprint on the Hall, twice. Its materials
-and wealth, those of its raised levels too, come back to the stockpile by the share. The iron and diamonds do not.
+and money, those of its raised levels too, come back to the town by the share. The iron and diamonds do not.
 **Selling a vehicle**: park it by a Workshop, choose the parked vehicle, press Sell it twice. The parts are handed over by
 the share, reckoned from the least it can have cost, with everything it carried. The leader or a steward may do either.
 
-Crates sold to a city's market pay wealth by the trade route's own rules and are not scaled.
+Crates sold to a city's market pay money by the trade route's own rules and are not scaled.

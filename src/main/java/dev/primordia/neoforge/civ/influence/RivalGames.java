@@ -5,11 +5,13 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.influence.InfluenceRules;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.Diplomacy;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.particles.ParticleTypes;
@@ -30,7 +32,7 @@ import java.util.UUID;
 
 /**
  * Rival towns at the Games (rival multiplayer design, step 7). A host town's leader or a steward names another town
- * as guests, with an optional stake of up to {@link InfluenceRules#MAX_STAKE} wealth; the guest town's leader
+ * as guests, with an optional stake of up to {@link InfluenceRules#MAX_STAKE} money; the guest town's leader
  * accepts. When the host then holds the Games, up to {@link InfluenceRules#GUEST_PLAYERS} of the guests' players at
  * the stage meet the host's players, side against side, in three events: a spar, a race round the posts about the
  * stage (on foot or by vehicle), and a display round answering the crowd's calls. Nobody is hurt and the server's
@@ -64,8 +66,8 @@ public final class RivalGames {
         if (!Diplomacy.met(server, host.get().id(), guest)) { Notify.bar(p, Notify.Tone.NOTE, "civ.rival_games.not_met", g.get().name()); return false; }
         int s = InfluenceRules.stake(stake);
         invites.get().put(host.get().id(), new Invite(guest, s, false));
-        Notify.chatAll(server, RivalCities.members(server, host.get()), Notify.Tone.NEWS, "civ.rival_games.invited", g.get().name(), s);
-        Notify.chatAll(server, RivalCities.members(server, g.get()), Notify.Tone.NEWS, "civ.rival_games.invitation", host.get().name(), s, host.get().name());
+        Notify.chatAll(server, RivalCities.members(server, host.get()), Notify.Tone.NEWS, "civ.rival_games.invited", g.get().name(), Money.text(s));
+        Notify.chatAll(server, RivalCities.members(server, g.get()), Notify.Tone.NEWS, "civ.rival_games.invitation", host.get().name(), Money.text(s), host.get().name());
         return true;
     }
 
@@ -99,17 +101,16 @@ public final class RivalGames {
         if (g.isEmpty()) return;
         invites.get().remove(t.id());
         s.guestTown = inv.guest();
-        TownSavedData towns = TownSavedData.get(server);
-        int paid = InfluenceRules.stakePaid(inv.stake(), towns.ledger(t.id()).amount(Resource.WEALTH), towns.ledger(inv.guest()).amount(Resource.WEALTH));
+        int paid = InfluenceRules.stakePaid(inv.stake(), Money.fund(server, t.id()), Money.fund(server, inv.guest()));
         if (paid > 0) {
-            towns.putLedger(t.id(), towns.ledger(t.id()).spend(Map.of(Resource.WEALTH, (long) paid)));
-            towns.putLedger(inv.guest(), towns.ledger(inv.guest()).spend(Map.of(Resource.WEALTH, (long) paid)));
+            Money.charge(server, t.id(), paid, MoneyRules.GAMES);
+            Money.charge(server, inv.guest(), paid, MoneyRules.GAMES);
         }
         s.stake = paid;
         List<UUID> both = new ArrayList<>(RivalCities.members(server, t));
         both.addAll(RivalCities.members(server, g.get()));
-        Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.begin", t.name(), g.get().name(), paid * 2);
-        if (inv.stake() > 0 && paid == 0) Notify.barAll(server, both, Notify.Tone.NOTE, "civ.rival_games.no_stake", inv.stake());
+        Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.begin", t.name(), g.get().name(), Money.text(paid * 2));
+        if (inv.stake() > 0 && paid == 0) Notify.barAll(server, both, Notify.Tone.NOTE, "civ.rival_games.no_stake", Money.text(inv.stake()));
     }
 
     /** The guest town's players at the stage, at most {@link InfluenceRules#GUEST_PLAYERS}, in a fixed order. */
@@ -344,7 +345,7 @@ public final class RivalGames {
             if (result == 0) refund(server, s);
             else {
                 UUID to = result > 0 ? t.id() : s.guestTown;
-                towns.putLedger(to, towns.ledger(to).receive(Resource.WEALTH, 2L * s.stake));
+                Money.earnFund(server, to, 2 * s.stake, MoneyRules.GAMES);
             }
         }
         int pot = s.stake * 2;
@@ -354,15 +355,14 @@ public final class RivalGames {
         String guestName = g.map(Town::name).orElse("?");
         if (result == 0) Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.draw", t.name(), guestName, s.wins, s.guestWins);
         else Notify.newsAll(server, both, Notify.Tone.NEWS, "civ.rival_games.result", result > 0 ? t.name() : guestName,
-                Math.max(s.wins, s.guestWins), Math.min(s.wins, s.guestWins), pot);
+                Math.max(s.wins, s.guestWins), Math.min(s.wins, s.guestWins), Money.text(pot));
     }
 
     /** The Games ended early: each town gets its stake back. */
     static void refund(MinecraftServer server, Festivals.Session s) {
         if (s.stake <= 0 || s.guestTown == null) return;
-        TownSavedData towns = TownSavedData.get(server);
-        towns.putLedger(s.town, towns.ledger(s.town).receive(Resource.WEALTH, s.stake));
-        towns.putLedger(s.guestTown, towns.ledger(s.guestTown).receive(Resource.WEALTH, s.stake));
+        Money.earnFund(server, s.town, s.stake, MoneyRules.GAMES);
+        Money.earnFund(server, s.guestTown, s.stake, MoneyRules.GAMES);
         s.stake = 0;
     }
 

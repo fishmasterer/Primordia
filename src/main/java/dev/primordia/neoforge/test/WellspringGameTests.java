@@ -140,13 +140,13 @@ public final class WellspringGameTests {
         helper.assertTrue(no.isEmpty(), "It is sent to work it: " + no.map(Component::getString).orElse(""));
         if (!Errands.forTestsAt(v).equals("well there")) Errands.forTestsStep(level, v, true);
         helper.assertTrue(Errands.forTestsAt(v).equals("well there"), "It is there: " + Errands.forTestsAt(v));
-        long before = TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH);
+        long before = dev.primordia.neoforge.money.Money.fund(server, t.id());
         helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Errands.forTestsAt(v).equals("haul"), "It takes all there is and goes home: " + Errands.forTestsAt(v) + ", "
                 + now(helper, s).store() + " left")).thenExecute(() -> {
             helper.assertTrue(now(helper, s).store() == 0 && WellspringWorld.Data.get(server).load(v.getUUID()).orElseThrow().n() == 3, "The store went down by what it has aboard");
-            helper.assertTrue(TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH) == before, "Nothing has come in yet");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == before, "Nothing has come in yet");
             Errands.forTestsStep(level, v, true);
-            helper.assertTrue(TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH) == before + WellspringRules.delivered(3), "Home, it unloads what wasn't lost on the way");
+            helper.assertTrue(dev.primordia.neoforge.money.Money.fund(server, t.id()) == before + WellspringRules.delivered(3), "Home, it unloads what wasn't lost on the way");
             helper.assertTrue(WellspringWorld.Data.get(server).load(v.getUUID()).isEmpty() && Errands.forTestsAt(v).startsWith("well"), "And goes back for more by itself: " + Errands.forTestsAt(v));
             WellspringWorld.forTestsForget(server, s.id());
             TownSavedData.get(server).posts(t.id()).forEach(x -> TownSavedData.get(server).removePost(t.id(), x.id()));

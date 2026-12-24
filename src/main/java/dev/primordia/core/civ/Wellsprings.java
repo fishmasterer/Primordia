@@ -185,7 +185,7 @@ public final class Wellsprings {
 
     /** One line on a wellspring for the Atlas and the action bar. {@code whoName} names the city or town in {@code who}. */
     public static String describe(Site s, String whoName, boolean yours, long today) {
-        String good = s.kind().good.name().toLowerCase();
+        String good = s.kind().good == Resource.WEALTH ? "treasure" : s.kind().good.name().toLowerCase();
         String left = "It holds " + s.store() + " " + good + ". ";
         return switch (s.state()) {
             case FREE -> "Free. " + left + "A Claim Post within " + RADIUS + " blocks takes it.";
@@ -200,7 +200,7 @@ public final class Wellsprings {
 
     /** The same on a server where nobody has to fetch it ({@code wellspringStores} off). */
     public static String describeSimple(Site s, String whoName, boolean yours, long today) {
-        String good = s.kind().good.name().toLowerCase();
+        String good = s.kind().good == Resource.WEALTH ? "treasure" : s.kind().good.name().toLowerCase();
         return switch (s.state()) {
             case FREE -> "Free. A Claim Post within " + RADIUS + " blocks takes it: " + RICH + " " + good + " a day.";
             case EYED -> describe(s, whoName, yours, today);

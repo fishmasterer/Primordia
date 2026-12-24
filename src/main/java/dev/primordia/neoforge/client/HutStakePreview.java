@@ -145,7 +145,7 @@ public final class HutStakePreview {
         buffers.endBatch(RenderType.lines());
         if (ok && bp.isPresent()) GhostBlocks.render(pose, cam, ghosts(bp.get(), origin, turns, mc, false), GhostBlocks.ALPHA);
         label(e, mc, Vec3.atBottomCenterOf(origin).add(0, (bp.map(Blueprint::sizeY).orElse(3)) + 0.8, 0),
-                ok ? kind.displayName + ": " + kind.materials + " materials" + (kind.wealth > 0 ? ", " + kind.wealth + " wealth" : "")
+                ok ? kind.displayName + ": " + kind.materials + " materials" + (kind.money() > 0 ? ", " + dev.primordia.neoforge.client.ui.Tidepool.money(kind.money()) : "")
                         : built.isPresent() ? stands(built.get(), kind) : "Past your town's edge", ok ? 0xFFFFE7A3 : 0xFFFF8060);
         if (!ok) return;
         var placed = plan.placed();
@@ -158,10 +158,9 @@ public final class HutStakePreview {
             y -= 0.3;
             List<String> gives = new java.util.ArrayList<>();
             if (link.cheer() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.mood", signed(link.cheer())));
-            if (link.wealth() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.wealth", signed(link.wealth())));
             if (link.credits() > 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.money", dev.primordia.neoforge.client.ui.Tidepool.money((int) Math.round(link.credits() * dev.primordia.core.civ.CivTuning.now().moneyScale()))));
             label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), String.join(", ", gives) + ": " + link.text(),
-                    link.cheer() + link.wealth() + link.credits() >= 0 ? 0xFF8CE08C : 0xFFFF8060);
+                    link.cheer() + link.trade() + link.credits() >= 0 ? 0xFF8CE08C : 0xFFFF8060);
         }
     }
 

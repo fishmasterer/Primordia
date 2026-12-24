@@ -29,7 +29,7 @@ public final class TribeThanks {
     public static final int SAVES_CAP = 4;
 
     public enum Kind {
-        MATERIALS("materials"), FOOD("food"), WEALTH("wealth"), CHAMPION("champion");
+        MATERIALS("materials"), FOOD("food"), MONEY("money"), CHAMPION("champion");
 
         public final String id;
 
@@ -72,7 +72,7 @@ public final class TribeThanks {
     /** What it sends: a champion some of the time once it has been saved twice, otherwise goods; more saves, more goods. */
     public static Kind kind(int saves, double roll) {
         if (saves >= CHAMPION_SAVES && roll < CHAMPION_SHARE) return Kind.CHAMPION;
-        Kind[] goods = {Kind.MATERIALS, Kind.FOOD, Kind.WEALTH};
+        Kind[] goods = {Kind.MATERIALS, Kind.FOOD, Kind.MONEY};
         return goods[Math.min(2, (int) (Math.max(0, roll - (saves >= CHAMPION_SAVES ? CHAMPION_SHARE : 0))
                 / (1 - (saves >= CHAMPION_SAVES ? CHAMPION_SHARE : 0)) * 3))];
     }
@@ -82,7 +82,7 @@ public final class TribeThanks {
         return switch (kind) {
             case MATERIALS -> 16 + 8 * s;
             case FOOD -> 12 + 6 * s;
-            case WEALTH -> 2 + 2 * s;
+            case MONEY -> 100 + 100 * s;
             case CHAMPION -> 1;
         };
     }
