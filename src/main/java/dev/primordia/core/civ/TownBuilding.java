@@ -7,8 +7,8 @@ import java.util.Optional;
  * districts). Each fills one 7x7 plot of the {@link CityPlan} and is built by the town's builders from its blueprint
  * in {@code data/primordia/blueprints/town_<id>.json}. Playhouse, Works, House and Watchtower keep Spore's order of cost
  * in materials (2 to 3 to 4 to 5 for entertainment, factory, house and turret), as the Temple and Workshop do; wealth is
- * our own. A civic object costs next to nothing, as in Spore: its price is the plot. It is paid up front from the stockpile. The Shaper's Hall and the
- * Monument come later with landshaping and the Influence route.
+ * our own. A civic object costs next to nothing, as in Spore: its price is the plot. It is paid up front from the stockpile. The
+ * Monument comes later with the Influence route.
  *
  * @param district the district a building of this kind names when it is the first in its quarter; null for a civic object,
  *                 which names none
@@ -28,6 +28,8 @@ public enum TownBuilding {
     FOUNTAIN("fountain", "Fountain", null, 1, 0, "A decoration: keeps 5 citizens content"),
     STATUE("statue", "Statue", null, 1, 0, "A decoration: keeps 5 citizens content"),
     GARDEN("garden", "Garden", null, 1, 0, "A decoration: keeps 5 citizens content"),
+    /** The Shaper's Hall ({@link dev.primordia.core.civ.road.ShapeRules}): earthwork orders and road tunnels. */
+    SHAPER("shaper", "Shaper's Hall", District.WORKS, 120, 40, "Orders earthworks on your land, and road tunnels. Needs Town size"),
     /** The Unity Spire (unity-spire-design.md): one per town, a hook for each city on the Atlas. */
     SPIRE("spire", "Unity Spire", District.TEMPLE, 160, 60, "Hangs a banner for each city that joins you");
 
@@ -119,7 +121,7 @@ public enum TownBuilding {
     }
 
     /** Why a building can't go on a plot, checked in this order. */
-    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SHORT, BLOCKED }
+    public enum Refusal { NOT_LEADER, NO_PLOT, OUTSIDE_GRID, TAKEN, ONE_ONLY, SMALL, SHORT, BLOCKED }
 
     /** Whether it entertains the town's citizens: the Playhouse, and the Temple with its stage. */
     public boolean leisure() {
@@ -136,7 +138,12 @@ public enum TownBuilding {
 
     /** Only one of this kind per town. */
     public boolean unique() {
-        return this == SPIRE;
+        return this == SPIRE || this == SHAPER;
+    }
+
+    /** Plot rings the town must have before it can build this: the Shaper's Hall waits for Town size. */
+    public int minRings() {
+        return this == SHAPER ? CitySize.TOWN.rings : 0;
     }
 
     /**
@@ -156,6 +163,7 @@ public enum TownBuilding {
         for (CityPlan.Plot p : need) if (p.ex() >= rings || p.ez() >= rings) return Optional.of(Refusal.OUTSIDE_GRID);
         for (Placed b : placed) for (CityPlan.Plot p : need) if (b.plots().contains(p)) return Optional.of(Refusal.TAKEN);
         if (kind.unique()) for (Placed b : placed) if (b.kind() == kind) return Optional.of(Refusal.ONE_ONLY);
+        if (rings < kind.minRings()) return Optional.of(Refusal.SMALL);
         if (materials < kind.materials || wealth < kind.wealth) return Optional.of(Refusal.SHORT);
         return Optional.empty();
     }

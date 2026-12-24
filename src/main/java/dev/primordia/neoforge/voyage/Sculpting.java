@@ -58,7 +58,7 @@ import java.util.UUID;
 /**
  * The Shaper and the River line at work ({@link Sculpt}): they move a planet's own blocks under the ship, a column at a
  * time, and every column is checked again just before it changes. What anybody built, claimed or settled stays, and so does what the
- * planet was made with.
+ * planet was made with. A town's Earthworks crew shapes its own land through {@link Crew}, by the same checks.
  *
  * <p>These are changes a player made, so {@code PlanetChanges} keeps their chunks through a prune, and each column is
  * marked in {@link TerraChunks} so the planet's level doesn't turn it afterwards.
@@ -185,7 +185,10 @@ public final class Sculpting {
     /** What must be left alone in one world for one player, gathered once for each pass over the ground. */
     static final class Scene {
         final ServerLevel level;
-        final ServerPlayer p;
+        /** Who shapes it; for a town's crew the player who ordered it, or null once they are at work. */
+        @Nullable final ServerPlayer p;
+        /** The town whose crew this is, or null for a player in a ship. */
+        @Nullable private final UUID crew;
         final boolean planet;
         final Set<Block> own;
         final BlockState stone, sea;
@@ -201,8 +204,13 @@ public final class Sculpting {
 
         /** @param reach blocks from (x, z) this will be asked about */
         Scene(ServerLevel level, ServerPlayer p, int x, int z, int reach) {
+            this(level, p, null, x, z, reach);
+        }
+
+        private Scene(ServerLevel level, @Nullable ServerPlayer p, @Nullable UUID crew, int x, int z, int reach) {
             this.level = level;
             this.p = p;
+            this.crew = crew;
             MinecraftServer server = level.getServer();
             var here = Planets.entryAt(level);
             planet = here.isPresent();
@@ -212,7 +220,7 @@ public final class Sculpting {
             String dim = Planets.dim(level);
             if (planet) {
                 String id = here.get().getKey();
-                Optional<UUID> town = RivalCities.townOf(server, p.getUUID()).map(Town::id);
+                Optional<UUID> town = crew != null ? Optional.of(crew) : RivalCities.townOf(server, p.getUUID()).map(Town::id);
                 for (Outpost o : Climates.colonies(server, id)) {
                     if (!o.dim().equals(dim)) continue;
                     if (town.filter(o.town()::equals).isPresent()) {
@@ -237,7 +245,7 @@ public final class Sculpting {
 
         /** Why this column's place rules it out, whatever its blocks are. */
         @Nullable Refusal place(int x, int z, int y) {
-            if (!on()) return Refusal.OFF;
+            if (crew == null && !on()) return Refusal.OFF;
             long at = ChunkPos.asLong(x >> 4, z >> 4);
             // One answer for the chunk, which holds as long as claims are whole chunks.
             Optional<Refusal> theirs = land.computeIfAbsent(at, k -> Optional.ofNullable(claim(new BlockPos(x, y, z))));
@@ -247,12 +255,15 @@ public final class Sculpting {
                 // What lies deep underneath, such as a mine, is in nobody's way.
                 if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ() && b.maxY() >= y - FLOOR) return Refusal.STRUCTURE;
             for (Outpost o : ownColonies) if (TerraChunks.plot(o, x, z)) return Refusal.BUILT;
-            return level.mayInteract(p, new BlockPos(x, y, z)) ? null : Refusal.CLAIMED;
+            BlockPos pos = new BlockPos(x, y, z);
+            return (p == null ? level.getWorldBorder().isWithinBounds(pos) : level.mayInteract(p, pos)) ? null : Refusal.CLAIMED;
         }
 
         @Nullable private Refusal claim(BlockPos pos) {
             MinecraftServer server = level.getServer();
             Optional<Claimant> owner = Claims.ownerAt(server, level.dimension(), pos);
+            // A crew works its town's own land and no other, a member's own nest land included.
+            if (crew != null) return owner.filter(new Claimant(Claimant.SETTLEMENT, crew)::equals).isPresent() ? null : Refusal.CLAIMED;
             if (owner.isEmpty()) return planet ? null : Refusal.HOME;
             boolean ours = Claims.relation(server, p.getUUID(), owner.get()) == Relation.MEMBER
                     && Claims.may(p, level.dimension(), pos, ClaimAction.BREAK) && Claims.may(p, level.dimension(), pos, ClaimAction.PLACE);
@@ -346,6 +357,19 @@ public final class Sculpting {
         return null;
     }
 
+    /**
+     * Makes one column {@code to} high, or says why it can't be. Ground that goes under the sea's height lets the sea in,
+     * and ground that rises pushes it out.
+     *
+     * @param y its ground now
+     */
+    @Nullable private static Refusal shape(Scene s, LevelChunk chunk, int x, int z, int y, int to, boolean change) {
+        int seaTop = seaTop(s.level, x, z), water = seaTop != Sculpt.NONE && to < seaTop && to < y ? seaTop : Sculpt.NONE;
+        Refusal no = refusal(s, chunk, x, z, y, to, water);
+        if (no == null && change) set(s, chunk, x, z, y, to, water, s.sea);
+        return no;
+    }
+
     /** Whether fluid stands beside a column between two heights, or on it, so that digging there would let it run. */
     private static boolean beside(ServerLevel level, int x, int z, int from, int to) {
         for (int y = from; y <= to; y++) {
@@ -395,18 +419,18 @@ public final class Sculpting {
 
     /**
      * Works through the ground while this player and this tick have any left. Each {@code one} says how many columns it
-     * changed: none, or {@code each}.
+     * changed: none, or {@code each}. A ship pays for it in energy; a town's crew has none.
      */
-    static int run(ServerLevel level, UUID who, ShipEntity ship, int done, int each, java.util.function.BooleanSupplier more, java.util.function.IntSupplier one) {
+    static int run(ServerLevel level, UUID who, @Nullable ShipEntity ship, int done, int each, java.util.function.BooleanSupplier more, java.util.function.IntSupplier one) {
         Tick t = now(level);
         Sculpt.Allowance mine = t.players.computeIfAbsent(who, k -> new Sculpt.Allowance());
         int left = mine.left(t.at), changed = 0;
         long start = System.nanoTime();
-        int energy = ShipTools.energy(ship);
+        int energy = ship == null ? Integer.MAX_VALUE : ShipTools.energy(ship);
         while (more.getAsBoolean() && changed < left && Sculpt.energy(done, changed + each) <= energy && (forTestsNoClock || t.nanos + System.nanoTime() - start < BUDGET)) changed += one.getAsInt();
         t.nanos += System.nanoTime() - start;
         mine.spend(changed);
-        if (changed > 0) ShipTools.setEnergy(ship, energy - Sculpt.energy(done, changed));
+        if (changed > 0 && ship != null) ShipTools.setEnergy(ship, energy - Sculpt.energy(done, changed));
         return changed;
     }
 
@@ -451,15 +475,11 @@ public final class Sculpting {
             LevelChunk chunk = level.getChunkSource().getChunkNow(at[0] >> 4, at[1] >> 4);
             int y = chunk == null ? Sculpt.NONE : ground(level, at[0], at[1]);
             if (y == Sculpt.NONE) return 0;
-            int to = y + at[2];
-            // Ground that goes under the sea's height lets the sea in, and ground that rises pushes it out.
-            int seaTop = seaTop(level, at[0], at[1]), water = seaTop != Sculpt.NONE && to < seaTop && to < y ? seaTop : Sculpt.NONE;
-            Refusal no = refusal(s.scene, chunk, at[0], at[1], y, to, water);
+            Refusal no = shape(s.scene, chunk, at[0], at[1], y, y + at[2], true);
             if (no != null) {
                 s.no = worse(s.no, no);
                 return 0;
             }
-            set(s.scene, chunk, at[0], at[1], y, to, water, s.scene.sea);
             s.moved++;
             return 1;
         });
@@ -490,6 +510,49 @@ public final class Sculpting {
             if (by != 0) s.left.add(new int[]{s.x + c[0], s.z + c[1], by});
         }
         ship.belt.ground.pass++;
+    }
+
+    // ---- a town's crew ------------------------------------------------------------------------------------------
+
+    /**
+     * One look at the ground round a town's site, for its Earthworks crew ({@code neoforge.civ.road.Shaping}). Everything a
+     * ship may not touch a crew may not either, and it works on its town's own claimed land alone.
+     */
+    public static final class Crew {
+        private final Scene scene;
+        private final UUID town;
+
+        /**
+         * @param by    the player ordering the work, whose own rights are asked too; null once the crew is at it
+         * @param reach blocks from (x, z) this will be asked about
+         */
+        public Crew(ServerLevel level, UUID town, @Nullable ServerPlayer by, int x, int z, int reach) {
+            this.town = town;
+            scene = new Scene(level, by, town, x, z, reach);
+            scene.dry = scene.floods(x, z, reach);
+        }
+
+        /** Why a column can't become {@code to} high, or empty if it can. */
+        public Optional<Refusal> refusal(int x, int z, int to) {
+            return at(x, z, to, false);
+        }
+
+        /** Makes a column {@code to} high, or says why it stays as it is. */
+        public Optional<Refusal> shape(int x, int z, int to) {
+            return at(x, z, to, true);
+        }
+
+        private Optional<Refusal> at(int x, int z, int to, boolean change) {
+            LevelChunk chunk = scene.level.getChunkSource().getChunkNow(x >> 4, z >> 4);
+            int y = chunk == null ? Sculpt.NONE : ground(scene.level, x, z);
+            if (y == Sculpt.NONE) return Optional.of(Refusal.HOLLOW);
+            return y == to ? Optional.empty() : Optional.ofNullable(Sculpting.shape(scene, chunk, x, z, y, to, change));
+        }
+
+        /** Works while the tick has time left, within the same limits as a player's tools. {@code one} says how many columns it changed. */
+        public int run(java.util.function.BooleanSupplier more, java.util.function.IntSupplier one) {
+            return Sculpting.run(scene.level, town, null, 0, 1, more, one);
+        }
     }
 
     // ---- the River line ---------------------------------------------------------------------------------------
@@ -604,6 +667,12 @@ public final class Sculpting {
                 forTestsNoClock = false;
             }
         }
+    }
+
+    /** Gives everyone's sculpting a tick's worth again, with no clock running (a crew's work done at once). */
+    public static void forTestsFreshTick() {
+        TICK.get().players.clear();
+        TICK.get().nanos = 0;
     }
 
     /** Stands a planet's Waymark or its Trade Post somewhere, by name only, or takes it away again with null. */

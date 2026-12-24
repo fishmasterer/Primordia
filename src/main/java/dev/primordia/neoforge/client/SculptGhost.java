@@ -2,10 +2,13 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.voyage.Ranks;
 import dev.primordia.core.voyage.Sculpt;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.road.RoadBlocks;
+import dev.primordia.neoforge.network.ShapeSitePayload;
 import dev.primordia.neoforge.voyage.Sculpting;
 import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
@@ -16,6 +19,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,7 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The ground as the Shaper or the River line in hand would leave it, and the land the Tinter reaches, drawn see-through over the ground as it is: blue-green for ground
+ * The ground as the Shaper or the River line in hand would leave it, and the land the Tinter reaches, or as a Shaper's Hall's crew would leave a marked site, drawn see-through over the ground as it is: blue-green for ground
  * that rises, orange for ground that goes, blue for water, and red for a river that can't be. It goes by the same rules as
  * the server ({@link Sculpt}), but doesn't know whose land it is: what may not be touched is the server's to say.
  */
@@ -45,6 +50,10 @@ public final class SculptGhost {
     private static BlockPos from;
     private static Level fromIn;
     private static int sea;
+    private static ShapeSitePayload site;
+    private static Level siteIn;
+    private static List<Box> siteBoxes = List.of();
+    private static long siteAt = Long.MIN_VALUE;
 
     /** The server's word of the river's first point. */
     public static void from(VoyagePayloads.RiverFrom msg) {
@@ -54,13 +63,29 @@ public final class SculptGhost {
         madeAt = Long.MIN_VALUE;
     }
 
+    /** The server's word of the site this player's Shaper's Stake has marked. */
+    public static void site(ShapeSitePayload msg) {
+        site = msg.corners() == 0 ? null : msg;
+        siteIn = Minecraft.getInstance().level;
+        siteAt = Long.MIN_VALUE;
+    }
+
     @SubscribeEvent
     public static void render(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        if (site != null && siteIn == mc.level && mc.player.isHolding(RoadBlocks.SHAPER_STAKE.get())) {
+            long now = mc.level.getGameTime();
+            if (now < siteAt || now - siteAt >= EVERY) {
+                siteAt = now;
+                siteBoxes = marked(mc, mc.level);
+            }
+            draw(e, siteBoxes);
+        }
         ShipEntity ship = BeltClient.working();
         ShipPart part = BeltClient.inHand();
-        if (ship == null || part != ShipPart.SHAPER && part != ShipPart.RIVER_LINE && part != ShipPart.TINTER || mc.level == null) return;
+        if (ship == null || part != ShipPart.SHAPER && part != ShipPart.RIVER_LINE && part != ShipPart.TINTER) return;
         long now = mc.level.getGameTime();
         if (part != madeFor || now < madeAt || now - madeAt >= EVERY) {
             madeFor = part;
@@ -68,7 +93,12 @@ public final class SculptGhost {
             int rank = Ranks.rank(ShipClient.deeds().points());
             boxes = part == ShipPart.TINTER ? cells(mc.level, ship.blockPosition(), Sculpt.radius(rank)) : part == ShipPart.SHAPER ? disc(mc.level, ship.blockPosition(), Sculpt.radius(rank)) : river(mc.level, ship.blockPosition(), rank);
         }
+        draw(e, boxes);
+    }
+
+    private static void draw(RenderLevelStageEvent e, List<Box> boxes) {
         if (boxes.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
         Vec3 cam = e.getCamera().getPosition();
         PoseStack pose = e.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
@@ -93,6 +123,31 @@ public final class SculptGhost {
             if (by > 0) out.add(new Box(new AABB(top.above()).deflate(0.02), 0.35f, 0.95f, 0.85f, 0.35f));
             else if (by < 0) out.add(new Box(new AABB(top).inflate(0.01), 1f, 0.55f, 0.25f, 0.35f));
             else out.add(new Box(sheet(top), 0.9f, 0.95f, 1f, 0.18f));
+        }
+        return out;
+    }
+
+    /** The marked site as the crew would leave it; with one corner set, out to the block looked at. */
+    private static List<Box> marked(Minecraft mc, Level level) {
+        ShapeRules.Site s = site.site();
+        List<Box> out = new ArrayList<>();
+        Sculpt.Ground ground = (x, z) -> Sculpting.ground(level, x, z);
+        if (site.corners() == 1) {
+            BlockPos to = mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos() : new BlockPos(s.x0(), s.y(), s.z0());
+            s = new ShapeRules.Site(s.x0(), s.z0(), to.getX(), to.getZ(), s.y());
+            if (s.tooBig()) {
+                mark(ground, new BlockPos(s.x0(), 0, s.z0()), 0, out, 1f, 0.3f, 0.25f);
+                mark(ground, to, 0, out, 1f, 0.3f, 0.25f);
+                return out;
+            }
+        }
+        int[] targets = ShapeRules.targets(ShapeRules.Choice.of(site.choice()), s, ground);
+        for (int i = 0; i < targets.length; i++) {
+            int x = s.x(i), z = s.z(i), y = ground.at(x, z), to = targets[i];
+            if (y == Sculpt.NONE) continue;
+            if (to > y) out.add(new Box(new AABB(x, y + 1, z, x + 1, to + 1, z + 1).deflate(0.02), 0.35f, 0.95f, 0.85f, 0.35f));
+            else if (to < y) out.add(new Box(new AABB(x, to + 1, z, x + 1, y + 1, z + 1).inflate(0.01), 1f, 0.55f, 0.25f, 0.35f));
+            else out.add(new Box(sheet(new BlockPos(x, y, z)), 0.9f, 0.95f, 1f, 0.18f));
         }
         return out;
     }
