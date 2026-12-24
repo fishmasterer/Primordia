@@ -40,6 +40,7 @@ public final class ActiveAbility {
     /** What this ability is on one body: the Spit key carries whichever {@link Shot} the body has. */
     public ActiveAbility on(Set<String> abilities) {
         if (!effect.equals("primordia:spit")) return this;
+        if (EarthThrow.live(abilities)) return new ActiveAbility(id, EarthThrow.DISPLAY_NAME, EarthThrow.ABILITY, effect, EarthThrow.RULE.every(), key);
         Shot s = Shot.of(abilities).orElse(Shot.SPIT);
         return s == Shot.SPIT ? this : new ActiveAbility(id, s.displayName, s.ability, effect, s.cooldownTicks, key);
     }
@@ -55,7 +56,7 @@ public final class ActiveAbility {
     public boolean availableWith(Set<String> abilities) {
         // A Warp Gland turns Dash into Blink, and gives it to a body without sprinting legs too.
         if (effect.equals(DASH.effect) && abilities.contains(Abilities.BLINK)) return true;
-        if (effect.equals("primordia:spit") && Shot.isRanged(abilities)) return true;
+        if (effect.equals("primordia:spit") && (Shot.isRanged(abilities) || EarthThrow.live(abilities))) return true;
         return abilities.contains(requires);
     }
 

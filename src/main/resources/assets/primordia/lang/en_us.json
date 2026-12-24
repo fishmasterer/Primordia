@@ -8338,5 +8338,7 @@
   "entity.minecraft.villager.primordia.paleontologist": "Paleontologist",
   "primordia.msg.vanilla.pack_rations.tooltip": "Heals your own hurt creature by %s hearts. Nothing more.",
   "primordia.msg.vanilla.lair_rumour.tooltip": "Read it to learn where the apex lair is, once you reach level %s.",
-  "primordia.msg.vanilla.lair_rumour.not_yet": "The rumour makes no sense to you yet. Come back at level %s."
+  "primordia.msg.vanilla.lair_rumour.not_yet": "The rumour makes no sense to you yet. Come back at level %s.",
+  "primordia.msg.form.earth_throw.no_ground": "You need solid ground underfoot to tear some up.",
+  "primordia.msg.vanilla.guard_gear.not_yours": "Only a guard at a post of your own town takes gear from you."
 }

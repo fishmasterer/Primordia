@@ -53,3 +53,21 @@ Game tests: `VanillaBridgeGameTests`. Pure rules: `vanillaBridgeTests`.
   mash into a Pack Ration). Used on your own hurt tame creature that isn't downed or knocked out, it heals 4 hearts,
   with a 1 second cooldown. No buff, no growth, no bond, no DNA. A buff waits for a playthrough.
 - Code: `vanilla/Paleontology.java`, `vanilla/PackRations.java`. Tests: `VillageBridgeGameTests`.
+
+## Guard gear and the earth throw (after a Fable review, 24 Dec 2026)
+
+- **Guard gear** (after MineColonies). Sneak and use a helmet, chestplate or sword on a guard at a post of your own
+  town: it puts it on and hands back what it wore. It is drawn on the body, saved, and dropped if the guard dies.
+  Numbers (`core/civ/war/GuardGear`): helmet and chestplate points summed and capped at iron's 8, counted against the
+  body's defence as a player's armour is (`CombatRules.bodyBonusWithGear`, half the smaller); swords +1 (wood, stone,
+  gold) or +2 (iron and up), bows nothing; 3 durability per blow taken. Gear counts for nothing against a player or a
+  creature, so town wars and fights with neighbours are unchanged (stricter than the review's "during a town war").
+  Rival city guards never get gear; tribe outfits keep their own rules. Vanilla's own item modifiers are cancelled
+  by ours (`vanilla/GuardGearing`).
+- **Earth throw** (after Mowzie's Mobs). The clawed arm grants `primordia:earth_throw`. With no shooting part, the
+  Spit key tears up the ground underfoot and lobs it (`core/companion/EarthThrow`): 0.7 of attack to everyone within
+  1.5 blocks of where it lands, knockback 0.5, one every 30 ticks, 3 throws to overheat, 220 ticks to cool, 14 blocks
+  of reach, only from solid ground (not swimming or flying). A shooting part always comes first. It is not a `Shot`,
+  so creatures never throw it: no wild clawed creature gains a ranged attack. If it crowds the spitter in play,
+  raise the clawed arm's cost from 70 to 80.
+- Tests: `TownGameTests.guardsWearGivenGear`, `EarthThrowGameTests`, `VanillaBridgeTests` (rules).
