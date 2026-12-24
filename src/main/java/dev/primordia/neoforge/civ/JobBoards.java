@@ -84,7 +84,6 @@ public final class JobBoards {
             if (e.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) e.accept(JOB_BOARD_ITEM.get());
         });
         // Guard posts come and go without telling the boards, so the counts are refreshed now and then too.
-        WorldClock.every(600, JobBoards::applyAll);
     }
 
     // ---- saved state --------------------------------------------------------------------------------------------
@@ -184,7 +183,6 @@ public final class JobBoards {
         Data d = Data.get(p.server);
         d.boards.put(at(p.level(), pos), new Board(t.get().id(), List.of()));
         d.setDirty();
-        apply(p.server, t.get().id());
         Notify.news(p, Notify.Tone.HINT, "civ.job_boards.job_board_set_hang");
     }
 
@@ -200,7 +198,7 @@ public final class JobBoards {
         d.boards.put(at(p.level(), pos), b.with(next));
         d.setDirty();
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_POSTED.get(), SoundSource.BLOCKS, 1, 1);
-        apply(p.server, b.town());
+        seat(p.server, b.town(), one, 1);
         describe(p, pos);
         return true;
     }
@@ -216,7 +214,7 @@ public final class JobBoards {
         d.setDirty();
         if (!p.getInventory().add(last.copy())) p.drop(last.copy(), false);
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.JOB_TAKEN_DOWN.get(), SoundSource.BLOCKS, 1, 1);
-        apply(p.server, b.town());
+        seat(p.server, b.town(), last, -1);
         describe(p, pos);
     }
 
@@ -226,8 +224,10 @@ public final class JobBoards {
         Board b = d.boards.remove(at(level, pos));
         if (b == null) return;
         d.setDirty();
-        for (ItemStack s : b.tools()) Block.popResource(level, pos, s.copy());
-        apply(level.getServer(), b.town());
+        for (ItemStack s : b.tools()) {
+            Block.popResource(level, pos, s.copy());
+            seat(level.getServer(), b.town(), s, -1);
+        }
     }
 
     static void describe(ServerPlayer p, BlockPos pos) {
@@ -302,32 +302,26 @@ public final class JobBoards {
 
     // ---- the counts ---------------------------------------------------------------------------------------------
 
-    /** Whether a tribe's jobs are set by its town's boards (the Totem's numbers are then read-only). */
+    /** Whether a town has job boards (they add seats now; the Jobs tab always sets them too). */
     public static boolean governs(MinecraftServer server, UUID tribe) {
         return !Data.get(server).of(tribe).isEmpty();
     }
 
-    /** Writes the boards' job counts into the tribe's targets, and lets the tribe re-pick its roles. */
-    public static void apply(MinecraftServer server, UUID town) {
+    /**
+     * One rule for seats (Town Hall design, Dec 2026): hanging a tool adds a seat of its job and locks it, as + and the
+     * lock on the Jobs tab do; taking it down takes the seat away again. The Jobs tab sets seats as well.
+     */
+    static void seat(MinecraftServer server, UUID town, ItemStack stack, int by) {
+        Optional<JobBoardRules.Tool> kind = tool(stack);
         Optional<Tribe> tribe = TribeSavedData.get(server).get(town);
-        if (tribe.isEmpty()) return;
-        List<Board> boards = Data.get(server).of(town);
-        List<JobBoardRules.Tool> hung = new ArrayList<>();
-        for (Board b : boards) for (ItemStack s : b.tools()) tool(s).ifPresent(hung::add);
-        var targets = JobBoardRules.targets(boards.size(), hung, GuardPosts.Data.get(server).of(town).size());
-        if (targets.isEmpty()) return;
+        if (kind.isEmpty() || tribe.isEmpty()) return;
+        String role = JobBoardRules.role(kind.get());
         TribeWorkData data = TribeWorkData.get(server);
         var w = data.of(tribe.get());
-        int max = Tribes.maxMembers(server, town);
-        for (var e : targets.get().entrySet()) w = w.withTarget(e.getKey(), RoleAssignment.clampTarget(e.getValue(), max));
-        if (!w.equals(data.of(tribe.get()))) {
-            data.put(w);
-            TribeRoles.recheck(server, tribe.get());
-        }
-    }
-
-    static void applyAll(MinecraftServer server) {
-        for (Town t : TownSavedData.get(server).all()) apply(server, t.id());
+        int n = w.targets().getOrDefault(role, 0) + by;
+        if (role.equals(dev.primordia.core.sim.Roles.EARTHWORKS)) n = Math.min(n, JobBoardRules.MAX_EARTHWORKS);
+        data.put(w.withChiefTarget(role, RoleAssignment.clampTarget(Math.max(0, n), Tribes.maxMembers(server, town))));
+        TribeRoles.recheck(server, tribe.get());
     }
 
     // ---- the block ----------------------------------------------------------------------------------------------

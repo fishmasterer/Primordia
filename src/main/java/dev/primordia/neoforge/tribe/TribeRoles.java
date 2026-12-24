@@ -365,16 +365,10 @@ public final class TribeRoles {
         return true;
     }
 
-    /** The tribe, if this player may change this job's settings (a town with job boards sets its jobs there). */
+    /** The tribe, if this player may change this job's settings (a town's Jobs tab too: boards only add seats). */
     private static Optional<Tribe> commandable(ServerPlayer p, UUID tribe, String role) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         if (t.isEmpty() || !RoleSkills.JOBS.contains(role) || !mayCommand(p, t.get())) return Optional.empty();
-        // A town with job boards sets its jobs there instead (civilization: whistle-orders-design.md, job boards).
-        if (dev.primordia.neoforge.civ.JobBoards.governs(p.server, tribe)) {
-            p.displayClientMessage(Notify.text("tribe.tribe_roles.town_job_boards_set")
-                    .withStyle(net.minecraft.ChatFormatting.YELLOW), true);
-            return Optional.empty();
-        }
         return t;
     }
 
@@ -484,7 +478,7 @@ public final class TribeRoles {
                     staff.map(at -> c.position().distanceToSqr(at) <= dev.primordia.core.tribe.TribeRules.STAFF_RANGE * dev.primordia.core.tribe.TribeRules.STAFF_RANGE).orElse(false)),
                     RoleSkills.hasArms(f), m.kin()));
         }
-        if (cleaned.auto() && !dev.primordia.neoforge.civ.JobBoards.governs(server, t.id())) {
+        if (cleaned.auto()) {
             Map<String, Integer> want = AutoCounts.targets(needs(server, t, cleaned, members.size()), u, cleaned.targets(), cleaned.locked());
             if (!want.equals(cleaned.targets())) cleaned = cleaned.withTargets(want);
         }
