@@ -154,8 +154,12 @@ public final class ChampionGameTests {
                 CreatureEntity guard = c.guards().get(0);
                 c.strike(guard, 1);
                 helper.assertFalse(RivalCamps.holdsOff(c.p.server, c.rival), "A blow ends the peace");
-                later(40, () -> {
-                    helper.assertTrue(c.guards().stream().anyMatch(g -> g.getTarget() != null), "and they fight");
+                // The camp looks for someone to fight once a second, and a guard may drop a target between looks: wait for
+                // a guard to have one, rather than look on one fixed tick. With none, the test runs out of time and fails.
+                boolean[] fought = {false};
+                eachTick(() -> {
+                    if (fought[0] || c.guards().stream().noneMatch(g -> g.getTarget() != null)) return;
+                    fought[0] = true;
                     c.done(chief);
                 });
             });
