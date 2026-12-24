@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Song stage",
-  "description": "Parked within 64 blocks of a city, +2 loyalty a day there, on top of a mast's. Nobody listens to it on an armed vehicle.",
+  "description": "Parked within 24 blocks of a rival city with someone aboard, it wins over the people there, half as fast again as a horn. Nobody listens to it on an armed vehicle.",
   "mass": 8,
   "cost": {"#minecraft:planks": 12, "#minecraft:wool": 4, "minecraft:note_block": 2},
   "join": ["down"],

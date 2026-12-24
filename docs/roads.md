@@ -12,8 +12,9 @@ Tests: `CivTests`, and in `TownGameTests` `earthworksPaveTheRouteLineAndDeckAStr
   1 material for 4 columns. The books move at dawn; the blocks go down when that land is loaded (`RoadLayer`). A
   finished road counts as a Road grade without a ride (`TradeRoutes.grade`).
 - **Stops.** Water or a ravine wider than 24, a rise of 4 to 10, or a hill stops the crew at a Road Marker, which any
-  member can pay at. A Survey Flag moves a stretch of the line. A hill needing a tunnel only takes a new line until
-  the Shaper's Hall is built.
+  member can pay at. A Survey Flag moves a stretch of the line. A hill
+  needs a tunnel, which a town with a Shaper's Hall (`docs/landshaping.md`) can pay for: 20 materials and 4 a column, 48 long at most. Tunnels get a
+  timber frame every 4 columns and a lantern on every other one.
 - **Only natural ground changes**, on wild land or the town's own, never on another owner's claim: every block
   goes through `RoadLayer.set`, which asks `mayWork`. A city's crew never changes a player town's land.
 - **Holes** are filled once a day, each stretch of 16 columns on its own when it is loaded, for a material per 4 columns.

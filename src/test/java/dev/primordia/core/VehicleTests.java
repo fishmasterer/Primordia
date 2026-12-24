@@ -2,7 +2,16 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.vehicle.FleetRules;
+import dev.primordia.core.civ.vehicle.FleetTuning;
+import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
+import dev.primordia.core.civ.vehicle.PreachRules;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.Mount;
@@ -42,12 +51,88 @@ public final class VehicleTests {
         engines();
         mesh();
         crew();
+        fleet();
+        preaching();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 
     static VehicleDesign d(VehiclePart chassis, VehiclePart... parts) {
         return VehicleDesign.of("Test", chassis, List.of(parts), VehicleLooks.DEFAULT);
+    }
+
+    static void fleet() {
+        check("a crate is a trader, a ram a war vehicle and a mast a preacher, before the vehicle editor too",
+                FleetRules.purpose(d(CART, WHEELS, CARGO_CRATE)) == Purpose.TRADER && FleetRules.purpose(d(WAGON, WHEELS, RAM, CARGO_CRATE)) == Purpose.MILITARY
+                        && FleetRules.purpose(d(CART, WHEELS, BANNER_MAST)) == Purpose.MISSIONARY);
+        check("4 vehicles for each city, its own counted, and 2 harvesters apart", FleetRules.most(false, 0) == 4 && FleetRules.most(false, 2) == 12 && FleetRules.most(true, 0) == 2);
+        check("the fourth fits, the fifth doesn't, and a town over its limit builds no more", FleetRules.room(false, 3, 0) && !FleetRules.room(false, 4, 0) && !FleetRules.room(false, 9, 1));
+        var crate = d(CART, WHEELS, CARGO_CRATE);
+        var full = VehicleRules.cost(crate);
+        var less = FleetRules.cost(crate, List.of(Purpose.TRADER));
+        check("a Merchant city takes a quarter off a trader, rounded up, and never all of anything", less.keySet().equals(full.keySet())
+                && full.entrySet().stream().allMatch(e -> less.get(e.getKey()) == (int) Math.ceil(e.getValue() * 0.75)) && !less.equals(full));
+        check("and nothing off anything else", FleetRules.cost(crate, List.of(Purpose.MILITARY, Purpose.MISSIONARY)).equals(full));
+        check("taking one apart never pays", full.entrySet().stream().allMatch(e -> VehicleRules.wreck(crate).getOrDefault(e.getKey(), 0) <= less.get(e.getKey())));
+        check("each trait but the Hermit's is best at one thing", java.util.Arrays.stream(RivalTrait.values()).map(FleetRules::speciality).flatMap(java.util.Optional::stream).distinct().count() == 4
+                && FleetRules.speciality(RivalTrait.HERMIT).isEmpty());
+        List<String> problems = new java.util.ArrayList<>();
+        var t = FleetTuning.read(java.util.Map.of("per_city", 6.0, "nonsense", 1.0), problems);
+        check("a data pack's numbers are read, and a wrong name is reported", t.perCity() == 6 && t.strength() == 0.15 && problems.size() == 1);
+    }
+
+    static RivalCity city(int citizens, int foodDays, RivalTrait trait, List<TownBuilding> buildings, long beaten) {
+        return new RivalCity(java.util.UUID.randomUUID(), "Listen", java.util.UUID.randomUUID(), 0, trait, "minecraft:overworld", 0, 64, 0, 2, 2, citizens, buildings,
+                Stockpile.of(java.util.Map.of(Resource.FOOD, (long) citizens * 6 * foodDays), Stockpile.DEFAULT_CAP), 0, 0, 0, beaten, List.of(), "minecraft:wheat", 0, 0, true);
+    }
+
+    static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    static void preaching() {
+        check("one horn wins 0.15 a tick", near(PreachRules.strength(List.of(1), false), 0.15));
+        check("each more vehicle makes all of them a tenth stronger", near(PreachRules.strength(List.of(1, 1), false), 0.3 * 1.1) && near(PreachRules.strength(List.of(1, 1, 1, 1), false), 0.6 * 1.1 * 1.1 * 1.1));
+        check("a stage is half as strong again as a horn, and a Devout city makes either a step better", near(PreachRules.strength(List.of(2), false), 0.225) && near(PreachRules.strength(List.of(1), true), 0.225));
+        check("a vehicle with no voice adds nothing, nor to the others", PreachRules.strength(List.of(0), true) == 0 && near(PreachRules.strength(List.of(1, 0), false), 0.15));
+
+        var homes = java.util.Collections.nCopies(4, TownBuilding.HOUSE);
+        var content = city(24, 3, RivalTrait.MERCHANT, homes, -1);
+        var hungry = city(40, 0, RivalTrait.MERCHANT, List.of(TownBuilding.HOUSE), 9);
+        double glad = PreachRules.mood(content, 10), sad = PreachRules.mood(hungry, 10);
+        check("a fed city is no angry one, a starved and beaten one is: " + glad + ", " + sad, PreachRules.crowd(glad) != PreachRules.Crowd.ANGRY && PreachRules.crowd(sad) == PreachRules.Crowd.ANGRY);
+        check("an unhappy city is easier to sway", PreachRules.ease(sad, RivalTrait.MERCHANT, false) > PreachRules.ease(glad, RivalTrait.MERCHANT, false));
+        check("a Devout city likes a preacher and a Hermit one doesn't", PreachRules.ease(50, RivalTrait.DEVOUT, false) == 1.5 && PreachRules.ease(50, RivalTrait.HERMIT, false) == 0.5);
+        for (int level : new int[]{1, 2, 4}) {
+            var s = RivalCityRules.start(level);
+            double m = PreachRules.mood(city(s.citizens(), 3, RivalTrait.MERCHANT, s.buildings(), -1), 10);
+            check("a city that starts at level " + level + " isn't angry: " + m, PreachRules.crowd(m) != PreachRules.Crowd.ANGRY);
+        }
+
+        check("a city with a temple turns more back", PreachRules.turnedBack(1) > PreachRules.turnedBack(0));
+        check("nobody preaching, they drift back, and never past none", PreachRules.after(100, 0, 1, 0, 9999) == 98 && PreachRules.after(1, 0, 1, 0, 9999) == 0);
+        check("all of them is the whole bar", PreachRules.points(2400, 24) == 100 && PreachRules.points(1200, 24) == 50 && PreachRules.points(1, 24) == 0);
+        check("what festivals won leaves less to preach for", PreachRules.room(40, 0, 100, 24) == 60 * 24 && PreachRules.room(50, 1200, 100, 24) == 2400);
+        check("under a cap nobody more comes over, and nobody is thrown out", PreachRules.after(1200, 5, 1, 0, 600) == 1200);
+        int swayed = 0, ticks = 0;
+        double ease = PreachRules.ease(glad, RivalTrait.MERCHANT, false);
+        while (PreachRules.points(swayed, 24) < 100 && ticks < 10000) {
+            swayed = PreachRules.after(swayed, PreachRules.strength(List.of(1, 1, 1, 1), false), ease, 0, 2400);
+            ticks++;
+        }
+        double minutes = ticks * FleetTuning.now().tickSeconds() / 60.0;
+        check("four horns win a town of 24 in 5 to 15 minutes: " + minutes, minutes >= 5 && minutes <= 15);
+        var a = java.util.UUID.nameUUIDFromBytes(new byte[]{1});
+        int days = 0;
+        for (int i = 0; i < 1000; i++) {
+            var b = new java.util.UUID(i * 7919L, i * 104729L);
+            if (PreachRules.drivesOff(a, b, i)) days++;
+            if (PreachRules.drivesOff(a, b, i) != PreachRules.drivesOff(a, b, i)) days = -100000;
+        }
+        check("an angry crowd drives them off about every other day, and a day's answer stays: " + days, days > 420 && days < 580);
+
+        var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x").tallied(3, 2, "x").tallied(4, 1, "x");
+        check("little gains share a line of the log each day", s.events().size() == 2 && s.events().get(1).amount() == 3);
     }
 
     static void validation() {

@@ -21,7 +21,7 @@ Each level adds half of what the building does at level 1.
 | Market, Workshop | As before | 1 wealth a day more | 2 more |
 
 The town's wealth is added up first and then rounded down, so two Works at level 2 earn 3. Fountains, Statues, Gardens and
-the Unity Spire have one level.
+what a town has only one of (the Shaper's Hall, the Unity Spire) have one level.
 
 ## Raising one
 

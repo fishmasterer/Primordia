@@ -882,13 +882,20 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_shaping} (Shaping): the Shaper's Halls' orders, and the day of each town's last. */
+    public static final Migrations<CompoundTag> SHAPING = Versioned.nbt("shaping")
+            .step(0, Versioned.introduced())
+            .build();
+
     /**
      * World data {@code primordia_vehicles} (VehicleSavedData). From v2 a design in the book may be a {@code v3} line, one
      * built from parts; older lines stay as they were written and are read as before.
+     * From v3 it says which vehicles harvest and what is being built, for the limit on a town's vehicles.
      */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
             .step(1, t -> t)
+            .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */

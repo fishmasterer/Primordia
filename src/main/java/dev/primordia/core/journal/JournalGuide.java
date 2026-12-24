@@ -241,12 +241,15 @@ public final class JournalGuide {
                     "Place a Signal Post in your town and one in each city you hold. Once a Road or Rail route joins them, use a post to pick a destination, then sneak-use it and stand still for 5 seconds to travel.",
                     "Robbers prey on trade routes. A Waystation costs your town 20 materials and guards every route that passes within 64 blocks, for 128 blocks either way.",
                     "Your first ride to a city with an open route draws the line of your road. Hang a shovel on a job board and an Earthworks citizen paves it each dawn from your town's materials. A finished road counts as a Road.",
-                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge or cutting, build it by hand, or walk a new line with a Survey Flag.")),
+                    "The crew waits at a wide crossing, a steep rise or a hill, with a Road Marker. Sneak-use the marker to pay for a bridge, a cutting or, with a Shaper's Hall, a tunnel. Or build it by hand, or walk a new line with a Survey Flag.",
+                    "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
                     "Any body can drive a light vehicle. A heavy one needs a large body or an engine. Crates, weapons, horns and a tap rig say what it is for.",
-                    "Each vehicle costs your town 1 wealth a day. Designs you save go in your town's blueprint book.")),
+                    "Each vehicle costs your town 1 wealth a day. Your town may have 4, and 2 harvesters more, for each city it holds, its own counted. Designs you save go in your town's blueprint book.",
+                    "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
+                    "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city and stay aboard, or whistle a guard crew to work it. Its citizens come over while it plays and drift back after. Several are stronger together.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",

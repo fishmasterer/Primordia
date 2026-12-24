@@ -138,6 +138,8 @@ takes at most 3 ms a tick, besides the column it is on. Ten columns cost a hundr
 `turned_ground` (v2) as `used`, so the planet's level never turns it, and as `shaped`, so a ship may shape it again. Placing or
 breaking a block there clears `shaped`, and then it is somebody's.
 
+A town's Shaper's Hall shapes ground at home by the same code (`Sculpting.Crew`): `docs/landshaping.md`.
+
 ## Colouring
 
 **The Tinter** (from rank 3) paints the biome of the land under the ship, from the ground to the sky: its grass, leaves, water, sky and fog

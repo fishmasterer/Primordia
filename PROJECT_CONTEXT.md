@@ -54,7 +54,8 @@ don't: ships, vehicles, outfits and buildings a player came near.
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
-Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The Shaper's Hall comes next, on the same crew.
+Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
+crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 
 Captain's gear (`docs/captains-gear.md`) is worn on foot in three slots beside armour; weapons on foot are body parts.
 
@@ -98,6 +99,8 @@ recap card at each stage change.
   come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
   vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
   townless `VehicleEntity` with a `sortie` city, and is discarded when its night is over or the world closed on it.
+- Preaching (`docs/preaching.md`, `core/civ/vehicle/PreachRules`, `neoforge/civ/vehicle/Preaching`): crewed horns and stages win a rival city's
+  citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
 - Harbours (`core/civ/war/HarbourRules`, `neoforge/civ/war/Harbours`): nothing is dug or built. When a siege starts, a walled
   city with open water within 20 blocks of a gate has its harbour there, and that is saved with the siege. The chain is a
   row of entities that boats collide with; a boat's ram on it fills that gate's meter.

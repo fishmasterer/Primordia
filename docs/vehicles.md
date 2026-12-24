@@ -51,13 +51,26 @@ land and Skiff or Barge at sea, by whether it is heavy (over 30 weight); `has(RA
 
 ## What the new jobs do
 
-- **Horns, drums, harps and stages** bring 1 or 2 loyalty a day to cities within 64 blocks of where the vehicle is parked,
-  on top of a Banner mast's 3, or alone. With a weapon aboard they bring none. A city hears one vehicle of a town a day,
-  the one that brings the most.
+- **A Banner mast** brings 3 loyalty a day to cities within 64 blocks of where it is parked, once a day for each town and city.
+- **Horns, drums, harps and stages** preach: see `docs/preaching.md`. With a weapon aboard they are silent.
 - **A tap rig** parked within 12 blocks of your town's Claim Post adds a quarter to what the post pays that day, at least 1.
   A post counts one rig, and a rig works one post.
 
-Both count only while the vehicle is loaded, not knocked out, and nobody drives it.
+A mast and a rig count only while the vehicle is loaded, not knocked out, and nobody drives it.
+
+## What a vehicle is for, and how many
+
+`FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
+else a tap rig Harvester, else a crate Trader.
+
+- **Limit.** A town may have 4 vehicles for each city it holds, its own counted, and 2 harvesters for each, counted apart. What its
+  Workshops and siege camps are building counts. A town over its limit keeps what it has and builds no more. `Vehicles.fleet` and
+  `Vehicles.full` answer for the world; the server setting `vehicleLimits` turns it off.
+- **What a held city is best at.** Martial: Military. Devout: Missionary. Merchant: Trader. Builder: Harvester. Hermit: nothing. New
+  vehicles of that kind cost a quarter less at the Workshop, and a Devout city also makes the town's preachers a step better.
+  Refits and siege camps cost the same as ever.
+
+The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).
 
 ## In the world
 

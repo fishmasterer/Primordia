@@ -27,9 +27,11 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
+    public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
+    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
@@ -109,6 +111,8 @@ public final class PrimordiaConfig {
                 .define("cityDealings", true);
         ROADS = b.comment("Towns' Earthworks crews, and rival cities, pave roads in the world along their trade routes, on natural ground nobody else has claimed.",
                 "Off: nobody paves, and no road, bridge or road outpost is built or mended. Roads already laid stay.").define("roads", true);
+        TOWN_SHAPING = b.comment("Let a town with a Shaper's Hall order its Earthworks crew to level, raise, lower or smooth ground on its own claimed land, once a day.",
+                "Off: no new orders, and those under way wait. Road tunnels go by the roads setting.").define("townShaping", true);
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
@@ -116,6 +120,10 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily wealth and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its wealth or work, and nobody protests.").define("townMoods", true);
+        PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
+                "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
+        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",
+                "Off: as many as it can pay for.").define("vehicleLimits", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
         BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",
