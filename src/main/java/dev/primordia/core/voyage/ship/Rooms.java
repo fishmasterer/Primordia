@@ -90,6 +90,12 @@ public final class Rooms {
         STUDY_BENCH,
         /** In the Chart room: the chart table, which opens the galaxy map for anyone aboard to read. */
         CHART_TABLE,
+        /** One step of a stair between the decks of one module. */
+        STEP,
+        /** For looks, in parts fitted out one by one ({@link Fit}): a bank of screens on a wall, and one that hangs from the ceiling. */
+        SCREENS, OVERHEAD,
+        /** A post or strut from floor to ceiling, a railing, a low cabinet, a tall one, a lit table and a bench along a wall. */
+        PILLAR, RAIL, COUNTER, CABINET, TABLE, COUCH,
         /** Where players put blocks of their own. */
         FREE;
 
@@ -184,12 +190,7 @@ public final class Rooms {
         /** Someone at a wall of it, a step back and looking at it, {@code up} from the floor. */
         Entry facing(Side wall, int along, double up) {
             Spot s = by(wall, 2, along, 1);
-            return new Entry(s.x + 0.5, s.y + up, s.z + 0.5, switch (wall) {
-                case BACK -> 180;
-                case RIGHT -> -90;
-                case LEFT -> 90;
-                default -> 0;
-            });
+            return new Entry(s.x + 0.5, s.y + up, s.z + 0.5, yaw(wall));
         }
 
         /** A place by one of its walls: how far in from it (0 is the wall), how far along it and how high. */
@@ -238,8 +239,8 @@ public final class Rooms {
             if (!c.passage() && right != null && front != null && right.same(c) && front.same(c)
                     && joined(all, right, Side.FRONT) instanceof Cell far && far.same(c) && joined(all, front, Side.RIGHT) == far)
                 for (int up = 1; up < UP; up++) out.put(c.at(ACROSS, up, ACROSS), Piece.FREE);
-            if (joined(all, c, Side.UP) != null) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
-            if (c.heart) switch (c.kind) {
+            if (joined(all, c, Side.UP) instanceof Cell over && !(over.module == c.module && fitted(c))) for (int up = 1; up <= UP; up++) out.put(c.at(4, up, 4), Piece.LADDER);
+            if (c.heart && !fitted(c)) switch (c.kind) {
                 case COCKPIT -> {
                     panel(out, facing, c, ahead == null ? Side.LEFT : ahead, ahead == null ? 1 : 2, Piece.HELM);
                     // To each side of the two there is room to walk up to the glass: the smallest body can't see over them.
@@ -262,6 +263,12 @@ public final class Rooms {
                 }
                 default -> {}
             }
+        }
+        for (Cell c : cells.values()) if (c.heart && fitted(c)) {
+            List<Entry> seats = fit(out, facing, all, c);
+            if (c.kind != ModuleKind.COCKPIT || helm != null) continue;
+            helm = seats.removeFirst();
+            beside.addAll(seats);
         }
         Entry entry = null;
         for (Cell c : doors) {
@@ -317,6 +324,75 @@ public final class Rooms {
         }
         looks.keySet().removeIf(s -> !out.containsKey(s) || out.get(s) == Piece.FREE);
         return looks;
+    }
+
+    /** Whether its file says what stands in it. */
+    private static boolean fitted(Cell c) {
+        return c.module.variant().filter(v -> !v.fit().isEmpty()).isPresent();
+    }
+
+    /**
+     * Puts what a module's file has where it says, but for what would stand in a way through to another module or before a
+     * ladder. Returns where those who sit there are seen, whoever is at the helm first.
+     */
+    private static List<Entry> fit(Map<Spot, Piece> out, Map<Spot, Side> facing, Map<Spot, Cell> all, Cell heart) {
+        Set<Spot> ways = new java.util.HashSet<>();
+        for (Cell c : all.values()) if (c.module == heart.module) {
+            for (Side s : FLAT) if (joined(all, c, s) instanceof Cell n && n.module != c.module) for (int along = 2; along <= 3; along++) for (int up = 1; up < UP; up++) ways.add(c.by(s, 1, along, up));
+            for (Side s : new Side[]{Side.UP, Side.DOWN}) if (joined(all, c, s) instanceof Cell n && n.module != c.module) for (int up = 1; up < UP; up++) ways.addAll(List.of(c.at(4, up, 4), c.at(4, up, 3), c.at(3, up, 4)));
+        }
+        Map<Spot, Side> seats = new LinkedHashMap<>();
+        Spot pilot = null;
+        List<Fit> things = heart.module.variant().orElseThrow().fit();
+        // What the room is for is always there: with a way through where its file has it, it stands in a corner that is clear.
+        Map<Spot, Spot> moved = new HashMap<>();
+        Set<Spot> given = new java.util.HashSet<>();
+        if (heart.room != null) {
+            Set<Spot> kept = new java.util.HashSet<>();
+            for (Fit f : things) if (heart.room.pieces.contains(f.piece()) && !ways.contains(f.in(heart.module))) kept.add(foot(f.in(heart.module)));
+            for (Fit f : things) if (heart.room.pieces.contains(f.piece()) && ways.contains(f.in(heart.module))) moved.computeIfAbsent(foot(f.in(heart.module)), k -> {
+                for (Cell c : all.values()) if (c.module == heart.module) for (Spot s : new Spot[]{c.at(1, 1, 1), c.at(4, 1, 1), c.at(1, 1, 4), c.at(4, 1, 4)})
+                    if (!ways.contains(s) && kept.add(s)) return s;
+                return k;
+            });
+            kept.addAll(moved.values());
+            for (Fit f : things) if (!heart.room.pieces.contains(f.piece()) && kept.contains(foot(f.in(heart.module)))) given.add(f.in(heart.module));
+        }
+        for (Fit f : things) {
+            Spot at = f.in(heart.module);
+            if (heart.room != null && heart.room.pieces.contains(f.piece()) && moved.get(foot(at)) instanceof Spot to) at = new Spot(to.x, at.y, to.z);
+            if (given.contains(at) && !heart.room.pieces.contains(f.piece())) continue;
+            boolean deck = f.y() % UP == 0;
+            if (!out.containsKey(at) || !deck && (out.get(at) != Piece.FREE && f.piece() != Piece.HELM || ways.contains(at) && f.piece() != Piece.HELM)) continue;
+            Side to = f.to(heart.module);
+            out.put(at, f.piece());
+            if (f.piece() == Piece.FREE || f.piece() == Piece.LADDER) continue;
+            facing.put(at, to);
+            if (f.piece() == Piece.HELM) pilot = new Spot(at.x - to.x, at.y, at.z - to.z);
+            if (f.piece() == Piece.SEAT) seats.put(at, to);
+        }
+        List<Entry> crew = new ArrayList<>();
+        for (Map.Entry<Spot, Side> e : seats.entrySet()) {
+            Spot s = e.getKey();
+            Entry sits = new Entry(s.x + 0.5, s.y + PAD, s.z + 0.5, yaw(e.getValue()));
+            if (s.equals(pilot)) crew.addFirst(sits);
+            else crew.add(sits);
+        }
+        return crew;
+    }
+
+    /** The place on the floor below one. */
+    private static Spot foot(Spot s) {
+        return new Spot(s.x, Math.floorDiv(s.y, UP) * UP + 1, s.z);
+    }
+
+    private static float yaw(Side to) {
+        return switch (to) {
+            case BACK -> 180;
+            case RIGHT -> -90;
+            case LEFT -> 90;
+            default -> 0;
+        };
     }
 
     /** Whose inside a module has, or null for nobody's. */

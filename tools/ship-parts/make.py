@@ -17,6 +17,7 @@ import drives
 import engines
 import from_pictures
 import hulls
+import insides
 import iron_and_dome
 import parlour_lantern_works
 import stores
@@ -203,10 +204,10 @@ GROUPS = {**{'Weapons: ' + k: 'hardpoint' for k in ('ballistic', 'laser', 'parti
 GIVES = ['thrust', 'turn', 'seats', 'cargo', 'pens', 'hull', 'energy', 'make', 'ring', 'belt', 'carry', 'shield', 'turret', 'mend', 'throw', 'spool', 'refill', 'stations', 'found', 'em', 'lock']
 # Whose rooms each line with an inside has (Inside.java): the maker its real one is from. The rest are fitted out as the cockpit is.
 INSIDE = {**dict.fromkeys(('Kestrel cockpit', 'Kestrel bridge', 'Long tongue bay door', 'Handclasp slim collar'), 'iron'),
-          **dict.fromkeys(('Curlew cockpit', 'Curlew bridge', 'Drawbridge bay door', 'Handclasp collar'), 'dome'),
+          **dict.fromkeys(('Curlew cockpit', 'Curlew bridge', 'Heron bridge', 'Drawbridge bay door', 'Handclasp collar'), 'dome'),
           **dict.fromkeys(('Puffin cockpit', 'Puffin bridge', 'Velvet bay door', 'Crossing collar'), 'parlour'),
-          **dict.fromkeys(('Mantis cockpit', 'Mantis bridge', 'Mantis command bridge', 'Broad step bay door', 'Reach collar'), 'lantern'),
-          **dict.fromkeys(('Finch cockpit', 'Finch bridge', 'Heron bridge', 'Foreman bay door', 'Anvil collar'), 'works')}
+          **dict.fromkeys(('Mantis cockpit', 'Mantis bridge', 'Broad step bay door', 'Reach collar'), 'lantern'),
+          **dict.fromkeys(('Finch cockpit', 'Finch bridge', 'Mantis command bridge', 'Foreman bay door', 'Anvil collar'), 'works')}
 SINGLE = ('collar', 'reactor', 'drive', 'shield', 'cockpit')
 
 
@@ -270,6 +271,7 @@ def parts():
             if finds: d['unlock'] = '+'.join(finds)
             inside = design.split()[0].lower() if kind == 'cabin' else INSIDE.get(design)
             if inside: d['inside'] = inside
+            if insides.fit(id_): d['fit'] = insides.fit(id_)
             if kind in SINGLE or kind == 'fitting': d['limit'] = 1
             d.update(whole.json())
             out.append((id_, d))
@@ -282,7 +284,7 @@ def write():
     for id_ in old:
         if id_ and not id_.startswith('#') and id_ not in dict(all_): os.remove(os.path.join(OUT, id_ + '.json'))
     for id_, d in all_:
-        lines = ',\n'.join(f'  {json.dumps(k)}: ' + ('[\n' + ',\n'.join('    ' + json.dumps(b) for b in v) + '\n  ]' if k in ('boxes', 'joints') else json.dumps(v)) for k, v in d.items())
+        lines = ',\n'.join(f'  {json.dumps(k)}: ' + ('[\n' + ',\n'.join('    ' + json.dumps(b) for b in v) + '\n  ]' if k in ('boxes', 'joints', 'fit') else json.dumps(v)) for k, v in d.items())
         with open(os.path.join(OUT, id_ + '.json'), 'w') as f: f.write('{\n' + lines + '\n}\n')
     with open(LIST, 'w') as f: f.write('# Written by tools/ship-parts/make.py: every mark of every line, in the order the Shipyard lists them.\n' + '\n'.join(i for i, _ in all_) + '\n')
     return all_

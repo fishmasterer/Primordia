@@ -62,10 +62,10 @@ a ship of one maker is of one piece, and in a mixed one each side of a wall belo
 | Inside | Cockpits | What it is like |
 | --- | --- | --- |
 | Iron | Kestrel | steel floors, pale equipment walls with red lines, bundled pipes, square doors, red seats |
-| Dome | Curlew | white quilted walls, many small lockers, a navy floor, round hatches and windows, green seats |
+| Dome | Curlew, Heron | white quilted walls, many small lockers, a navy floor, round hatches and windows, green seats |
 | Parlour | Puffin | white floors, grey-green panels, yellow lines, windows like a lattice, tan seats with ladder backs |
 | Lantern | Mantis | white floors with dark grilles, off-white between dark ribs, lines of light, grey seats edged in red |
-| Works | Finch, Heron | near-black, scuffed and striped, amber posts that lean in, amber lamps, orange seats in a cage |
+| Works | Finch, Mantis command bridge | near-black, scuffed and striped, amber posts that lean in, amber lamps, orange seats in a cage |
 
 Screens, lockers and pipes on the walls, pipes and lamps under the ceiling and the rims of doorways only stand out by a few
 pixels and nobody bumps into them: they take no room from what players place, so old ships get them with nothing moved.
@@ -74,7 +74,15 @@ pixels and nobody bumps into them: they take no room from what players place, so
 | Starfield | Ours | Differences |
 | --- | --- | --- |
 | three sets of rooms: two makers share one with steel or white floors, two another in black or white, the fifth has its own | the same three, in five colourings | our own drawings; the furniture is what our rooms do |
-| cockpits differ from maker to maker and mark to mark, some with stairs | each maker's seats, consoles, windows and walls | one arrangement for all: the helm and the map side by side at the glass |
+| cockpits differ from line to line, some with stairs; the marks of one line share theirs | 14 layouts for the 47 cockpits and bridges by makers, each after pictures of its own counterpart | on our blocks: a room is as big as our hull is, the helm is off the middle by half a block in a room four wide, floors are level |
+| a captain's quarters, a workshop | laid out after pictures of one that shares the design | the other rooms, bay doors and collars have their maker's look and our own arrangement: no picture of theirs was found |
+
+**One part's own layout.** A module's file may say what stands in it and where (`"fit"`, `Fit`): rows of a piece, its place in blocks
+from the module's left, bottom and back corner, and the side it has its back to. It turns and mirrors with its module. The game
+leaves out whatever would stand in a doorway or before a ladder, but never the helm, and moves what the room is for to a clear
+corner. A chair on its own seats someone as one before a dashboard does. `tools/ship-parts/insides.py` holds every layout, with
+what it is after; `make.py` writes them into the module files. Between its own decks a part has only the stairs or ladder of its
+layout. Tests walk the smallest and the biggest body from the bay door to every seat and deck of each.
 
 The pieces and walls can't be broken, pushed or blown up, not even in creative, and have no items. Going in puts back
 whatever of them is missing. Players place and break ordinary blocks in the free space. Sleeping in a ship passes the night

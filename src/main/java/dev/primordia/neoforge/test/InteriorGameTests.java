@@ -701,6 +701,60 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** Parts laid out one by one ({@link dev.primordia.core.voyage.ship.Fit}): all of each is drawn, and the smallest body and the biggest both get from the door to its helm, its seats and its decks. */
+    @GameTest(template = "floor", batch = "inside_fits", timeoutTicks = 200, skyAccess = true)
+    public static void everyBodyGetsAboutInEveryBridge(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        try {
+            helper.assertTrue(Interiors.enter(w.p, w.a), "In");
+            ServerLevel in = rooms(w.p);
+            int plot = record(w.p).plot();
+            Rooms.Corner c = Rooms.corner(plot);
+            java.util.Set<Object> seen = new java.util.HashSet<>();
+            for (String id : dev.primordia.core.voyage.ship.Modules.ids()) {
+                var v = dev.primordia.core.voyage.ship.Modules.get(id).orElseThrow();
+                if (v.kind() != ModuleKind.COCKPIT || v.fit().isEmpty() || !seen.add(java.util.List.of(v.fit(), v.inside()))) continue;
+                ShipLayout l = ShipLayout.empty(id).place(new ShipLayout.Placed("cabin", 1, 1, 2)).place(new ShipLayout.Placed("bay_door", 2, 1, 2)).place(new ShipLayout.Placed(id, v.size().wide() > 2 ? 0 : 1, 1, 3));
+                Interiors.forTestsRoom(w.p, plot, l);
+                Rooms.Shell shell = Rooms.of(l);
+                shell.pieces().forEach((at, piece) -> helper.assertTrue(in.getBlockState(new BlockPos(c.x() + at.x(), c.y() + at.y(), c.z() + at.z())).isAir() == (piece == Rooms.Piece.FREE), id + ": " + piece + " is drawn"));
+                for (double[] body : new double[][]{{0.3, 0.5}, {0.9, 2.5}}) {
+                    java.util.Deque<Vec3> next = new java.util.ArrayDeque<>();
+                    java.util.Set<Vec3> been = new java.util.HashSet<>();
+                    next.add(new Vec3(c.x() + Math.floor(shell.entry().x()) + 0.5, c.y() + shell.entry().y(), c.z() + Math.floor(shell.entry().z()) + 0.5));
+                    while (!next.isEmpty()) {
+                        Vec3 at = next.poll();
+                        if (!been.add(at)) continue;
+                        if (Interiors.pieceAt(w.p.server, BlockPos.containing(at)) == Rooms.Piece.LADDER && in.noBlockCollision(null, body(at, body).expandTowards(0, 1, 0))) next.add(at.add(0, 1, 0));
+                        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) for (double lift : new double[]{0, 0.375, 0.6, 1.2}) { // walks, steps up, jumps
+                            Vec3 over = at.add(0, lift, 0), to = over.relative(d, 0.5);
+                            if (!in.noBlockCollision(null, body(at, body).minmax(body(over, body))) || !in.noBlockCollision(null, body(over, body).minmax(body(to, body)))) continue;
+                            for (int i = 0; i < 64 && in.noBlockCollision(null, body(to.add(0, -1 / 16.0, 0), body)); i++) to = to.add(0, -1 / 16.0, 0);
+                            next.add(new Vec3(to.x, Math.round(to.y * 16) / 16.0, to.z));
+                            break;
+                        }
+                    }
+                    String who = id + ": a body " + body[1] + " high";
+                    shell.pieces().forEach((at, piece) -> {
+                        if (piece != Rooms.Piece.HELM && piece != Rooms.Piece.SEAT) return;
+                        Vec3 mid = new Vec3(c.x() + at.x() + 0.5, c.y() + at.y() + 0.5, c.z() + at.z() + 0.5);
+                        helper.assertTrue(been.stream().anyMatch(b -> b.add(0, body[1] * 0.85, 0).distanceTo(mid) < 3 && Math.abs(b.y - mid.y) < 1.5), who + " gets to the " + piece + " at " + at + ", but only to " + been.stream().map(b -> b.subtract(c.x(), c.y(), c.z())).sorted(java.util.Comparator.comparingDouble(b -> -b.z)).limit(6).toList());
+                    });
+                    for (ShipLayout.Placed m : l.modules()) for (ShipLayout.Cell cell : m.cells()) helper.assertTrue(been.stream().anyMatch(b -> Math.floorDiv((int) Math.floor(b.x) - c.x(), Rooms.ACROSS) + Rooms.CELL_X == cell.x()
+                            && Math.floorDiv((int) Math.floor(b.z) - c.z(), Rooms.ACROSS) + Rooms.CELL_Z == cell.z() && Math.floorDiv((int) Math.floor(b.y) - c.y(), Rooms.UP) == cell.y()), who + " gets to every part of it, but not to " + cell);
+                }
+            }
+            helper.assertTrue(seen.size() >= 14, "Every layout was tried: " + seen.size());
+        } finally {
+            w.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static AABB body(Vec3 v, double[] body) {
+        return new AABB(v.x - body[0] / 2, v.y, v.z - body[0] / 2, v.x + body[0] / 2, v.y + body[1], v.z + body[0] / 2);
+    }
+
     /** The rooms of a home aboard (interiors brief R1): the Galley feeds, the bench crafts, and the Workshop mends a little for iron. */
     @GameTest(template = "floor", batch = "inside_home", timeoutTicks = 100, skyAccess = true)
     public static void theRoomsOfAHomeAboardWork(GameTestHelper helper) {

@@ -37,10 +37,11 @@ import java.util.Set;
  * @param size      how many cells it fills, its first cell at its left, bottom and back; its boxes go over all of them
  * @param gun       for a hardpoint that is a weapon of its own, which and how good, or null
  * @param inside   whose rooms it has inside, or null to be fitted out as the ship's cockpit is
+ * @param fit     what stands in its rooms and where, or empty for what any module of its kind has
  */
 public record ModuleVariant(ModuleKind kind, String name, String description, ShipClass shipClass, int mass, int power, Gives gives,
                             Map<String, Integer> cost, String unlock, int limit, Set<Side> joins, Side open, List<ShipMesh.Box> boxes, String maker, String base,
-                            List<Joint> joints, RoomKind room, String line, Maker.Skin skin, Gun gun, Size size, Inside inside) {
+                            List<Joint> joints, RoomKind room, String line, Maker.Skin skin, Gun gun, Size size, Inside inside, List<Fit> fit) {
     public ModuleVariant {
         cost = Collections.unmodifiableMap(new LinkedHashMap<>(cost));
         joins = Collections.unmodifiableSet(EnumSet.copyOf(joins));
@@ -207,7 +208,7 @@ public record ModuleVariant(ModuleKind kind, String name, String description, Sh
                     number(o, "limit", 0), joins, o.has("open") ? side(o.get("open").getAsString()) : null, boxes,
                     text(o, "maker", ""), text(o, "base", ""), joints(o, boxes.size()), room,
                     text(o, "line", ""), o.has("skin") ? Maker.skin(o.getAsJsonObject("skin")) : null, gun(o, kind), size(o),
-                    o.has("inside") ? Inside.byId(text(o, "inside", "")).orElseThrow(() -> bad("unknown inside \"" + text(o, "inside", "") + "\"")) : null);
+                    o.has("inside") ? Inside.byId(text(o, "inside", "")).orElseThrow(() -> bad("unknown inside \"" + text(o, "inside", "") + "\"")) : null, Fit.read(o, kind, size(o)));
         } catch (IllegalStateException | ClassCastException | NullPointerException | UnsupportedOperationException | IndexOutOfBoundsException e) {
             throw bad("a field is missing or of the wrong sort: " + e.getMessage());
         }

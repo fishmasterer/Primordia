@@ -305,6 +305,70 @@ def frame(n, pane):
     return out
 
 
+# ---- what stands in single parts (Fit.java) -------------------------------------------------------------------------------
+
+def thing(x0, y0, z0, x1, y1, z1, colour, lit=()):
+    """A box of furniture, which has its back to the north: with the screen on the sides named, for a screen."""
+    e = box(x0, y0, z0, x1, y1, z1, colour)
+    faces = e["faces"]
+    if colour == "SCREEN":
+        plain = {"texture": "#kit", "uv": [SWATCH.index("INK") % 4 * 4 + 0.2, SWATCH.index("INK") // 4 * 4 + 0.2, SWATCH.index("INK") % 4 * 4 + 3.8, SWATCH.index("INK") // 4 * 4 + 3.8]}
+        for d in faces: faces[d] = {"texture": "#screen", "uv": [0, 0, 16, 16]} if d in (lit or ("south",)) else plain
+    return e
+
+
+def fittings(n):
+    """What there is besides panels and seats, as this maker has it: a list of boxes to each name."""
+    T = thing
+    pale, dark = ("CREAM", "CHAR") if n != "works" else ("CHAR_LIGHT", "CHAR_DARK")
+    out = {"ship_step": [T(0, 6, 0, 16, 8, 16, "CHAR"), T(0, 14, 0, 16, 16, 8, "CHAR"), T(0, 0, 0, 1.5, 14, 8, "CHAR_LIGHT"), T(14.5, 0, 0, 16, 14, 8, "CHAR_LIGHT"), T(0, 0, 8, 1.5, 6, 16, "CHAR_LIGHT"),
+                         T(14.5, 0, 8, 16, 6, 16, "CHAR_LIGHT"), T(1.5, 7, 15, 14.5, 8.1, 16, "ORANGE"), T(1.5, 15, 7, 14.5, 16.1, 8, "ORANGE")]}
+    # Railings: a tube over a low one, square and pale, or dark with a loop.
+    bar = {"iron": "METAL", "dome": "CHAR_LIGHT", "parlour": "CHAR", "lantern": "CREAM", "works": "METAL"}.get(n, "CREAM_DARK")
+    out["ship_rail"] = [T(0, 13, 0.5, 16, 14.5, 2, bar), T(0, 7, 0.8, 16, 8, 1.7, bar), T(1, 0, 0.5, 2.5, 13, 2, bar), T(13.5, 0, 0.5, 15, 13, 2, bar), T(0, 0, 0, 16, 1, 2.5, "ORANGE" if n in ("dome", "works") else "CHAR")]
+    if n == "iron":
+        out["ship_pillar"] = [T(4, 0, 4, 12, 16, 12, "CREAM"), T(5, 0, 12, 11, 16, 12.6, "CREAM_LIGHT")] + [T(3, y, 3, 13, y + 3, 13, "CREAM_DARK") for y in (0.5, 4.5, 8.5, 12.5)]
+        out["ship_screens"] = [T(0.5, 1, 0, 15.5, 15, 1.5, "CREAM_DARK"), T(1.5, 5, 1.5, 9, 14, 2.4, "SCREEN"), T(10, 5, 1.5, 14.5, 14, 2, "SEAM"), T(10.5, 11, 2, 12, 13, 2.8, "ORANGE"), T(12.5, 11, 2, 14, 13, 2.8, "CREAM_LIGHT"),
+                               T(10.5, 6, 2, 14, 9, 2.6, "SCREEN"), T(1, 2, 1.5, 15, 4, 3.5, "CHAR")]
+        out["ship_cabinet"] = [T(0, 0, 0, 16, 16, 9, "CREAM"), T(1.5, 1, 9, 14.5, 15, 10.5, "CREAM_LIGHT"), T(3, 9, 10.5, 13, 13.5, 11, "CREAM_DARK"), T(3, 6.5, 10.5, 6, 7.7, 11.6, "INK"), T(8, 2.5, 10.5, 13, 5.5, 11, "SEAM"), T(12, 6.5, 10.5, 13, 7.7, 11, "ORANGE"), T(0, 0, 9, 1.5, 16, 11, "METAL")]
+        out["ship_counter"] = [T(0, 0, 1, 16, 11, 12, "CREAM"), T(0, 11, 0, 16, 13, 13.5, "CREAM_DARK"), T(1, 2, 12, 7.5, 10, 12.6, "CREAM_LIGHT"), T(8.5, 2, 12, 15, 10, 12.6, "CREAM_LIGHT"), T(5, 8, 12.6, 7, 9, 13.2, "ORANGE"), T(13, 8, 12.6, 14.5, 9, 13.2, "INK")]
+        out["ship_overhead"] = [T(1, 8, 4, 15, 16, 12, "CREAM_DARK"), T(0, 14, 2, 16, 15.5, 3.5, "METAL"), T(2, 9, 12, 14, 15, 13, "ORANGE"), T(3, 10.5, 13, 5, 13, 13.5, "INK"), T(0, 6.5, 6, 16, 8, 7.5, "METAL")]
+    elif n == "dome":
+        out["ship_pillar"] = [T(5.5, 0, 5.5, 10.5, 16, 10.5, "CHAR"), T(4.5, 0, 4.5, 11.5, 2, 11.5, "CREAM")] + [T(5, y, 5, 11, y + 1.6, 11, "CREAM_LIGHT") for y in (4, 8, 12)]
+        out["ship_screens"] = [T(1, 1, 0, 15, 15, 1.4, "CREAM"), T(2, 8, 1.4, 9.5, 14, 2, "SCREEN"), T(2, 2, 1.4, 9.5, 7, 2, "SCREEN"), T(10.5, 9, 1.4, 14, 14, 2, "CHAR")] + [T(10.5, y, 1.4, 14, y + 1.2, 2.4, k) for y, k in ((2, "ORANGE"), (4, "CREAM_LIGHT"), (6, "HIDE"))]
+        out["ship_cabinet"] = [T(0, 0, 0, 16, 16, 9, "CREAM")] + [T(x, y, 9, x + 7, y + 4.6, 10, k) for x, y, k in ((0.6, 0.6, "CREAM_LIGHT"), (8.4, 0.6, "CHAR_LIGHT"), (0.6, 5.7, "ORANGE"), (8.4, 5.7, "CREAM_LIGHT"), (0.6, 10.8, "CREAM_LIGHT"), (8.4, 10.8, "CREAM_LIGHT"))] \
+            + [T(x, y, 10, x + 2, y + 0.8, 10.6, "SEAM") for x in (3, 10.8) for y in (3.6, 8.7, 13.8)]
+        out["ship_counter"] = [T(0, 0, 0, 16, 9, 11, "CREAM"), T(0, 9, 0, 16, 12, 12.5, "CREAM_LIGHT"), T(0, 12, 0, 16, 13, 10, "CREAM_LIGHT"), T(2, 2, 11, 14, 7.5, 11.6, "CREAM_DARK"), T(6, 5.5, 11.6, 10, 6.4, 12.2, "CHAR"), T(12, 10, 12.5, 14, 11, 12.9, "ORANGE")]
+        out["ship_overhead"] = [T(7, 13, 7, 9, 16, 9, "CREAM_LIGHT"), T(1, 5, 6, 15, 13.5, 8, "CREAM"), T(2, 6, 8, 14, 12.5, 8.6, "SCREEN"), T(0, 7, 6.5, 1, 12, 7.5, "CREAM_LIGHT"), T(15, 7, 6.5, 16, 12, 7.5, "CREAM_LIGHT")]
+    elif n == "parlour":
+        out["ship_pillar"] = [T(5, 0, 4, 11, 16, 12, "CREAM"), T(4.5, 0, 6, 5, 16, 10, "CHAR"), T(11, 0, 6, 11.5, 16, 10, "CHAR"), T(7, 0, 12, 9, 16, 12.4, "LAMP")]
+        out["ship_screens"] = [T(0, 1, 0, 16, 15, 1.4, "CHAR"), T(0.8, 6, 1.4, 10, 14, 2, "SCREEN"), T(10.8, 6, 1.4, 15.2, 14, 1.8, "CREAM_DARK"), T(0.5, 2, 1.4, 15.5, 5, 3.4, "CREAM")] + [T(x, y, 1.8, x + 1.2, y + 1.2, 2.3, k) for x, y, k in ((11.4, 12, "HIDE"), (13.4, 12, "ORANGE"), (11.4, 9.5, "ORANGE"), (13.4, 9.5, "CREAM_LIGHT"), (11.4, 7, "CREAM_LIGHT"), (13.4, 7, "HIDE"))]
+        out["ship_cabinet"] = [T(0, 0, 0, 16, 16, 10, "CREAM"), T(1, 1, 10, 15, 15, 10.6, "CREAM_LIGHT"), T(2.5, 2.5, 10.6, 13.5, 13.5, 11, "WOOD"), T(13.9, 6, 10.6, 14.6, 10, 11.6, "ORANGE")]
+        out["ship_counter"] = [T(0, 0, 0, 16, 10.5, 11, "CREAM"), T(0, 10.5, 0, 16, 12.5, 14, "CREAM_LIGHT"), T(1, 1, 11, 15, 5, 11.6, "WOOD_LIGHT"), T(1, 5.8, 11, 15, 9.8, 11.6, "WOOD_LIGHT"), T(6, 3.8, 11.6, 10, 4.5, 12.2, "ORANGE"), T(6, 8.6, 11.6, 10, 9.3, 12.2, "ORANGE")]
+        out["ship_overhead"] = [T(0, 13, 4, 16, 16, 9, "CHAR"), T(0.5, 5.5, 6, 15.5, 13, 8, "CHAR_LIGHT"), T(1, 6.2, 8, 9.5, 12.4, 8.6, "SCREEN"), T(10, 6.2, 8, 15, 12.4, 8.4, "CREAM_DARK"), T(11, 9, 8.4, 14, 11.4, 8.8, "LAMP")]
+    elif n == "lantern":
+        out["ship_pillar"] = [T(4, 0, 4, 12, 16, 12, "CREAM"), T(3.4, 0, 6, 12.6, 16, 10, "CREAM_LIGHT"), T(7.2, 0, 12, 8.8, 16, 12.4, "LAMP")]
+        out["ship_screens"] = [T(2, 0.5, 0, 14, 15.5, 1.8, "CREAM_LIGHT"), T(3, 8.6, 1.8, 13, 14.6, 2.4, "SCREEN"), T(3, 3, 1.8, 13, 7.8, 2.4, "SCREEN"), T(3, 1.2, 1.8, 8, 2.2, 2.4, "LAMP"), T(11, 1.2, 1.8, 13, 2.2, 2.4, "HIDE")]
+        out["ship_cabinet"] = [T(0, 0, 0, 16, 16, 9, "CREAM"), T(0.8, 0.8, 9, 15.2, 15.2, 10, "CREAM_LIGHT"), T(2.5, 4, 10, 4, 12, 10.9, "CHAR"), T(8, 3, 10, 13, 4.2, 10.3, "LAMP"), T(12, 12.5, 10, 13.5, 14, 10.3, "HIDE")]
+        out["ship_counter"] = [T(0, 0, 0, 16, 8, 10, "CREAM"), T(0, 8, 0, 16, 12, 13, "CREAM_LIGHT"), T(2, 2, 10, 14, 6.5, 10.5, "CHAR_LIGHT"), T(1, 12, 1, 15, 12.6, 5, "CREAM_DARK"), T(0, 8.6, 13, 16, 9.2, 13.3, "HIDE")]
+        out["ship_overhead"] = [T(0, 9, 3, 16, 16, 9, "CREAM"), T(1, 10, 9, 10, 15, 9.6, "SCREEN"), T(11, 11, 9, 15, 14, 9.4, "INK"), T(11.6, 12.2, 9.4, 14.4, 12.9, 9.7, "ORANGE"), T(2, 8.6, 4, 14, 9, 8, "LAMP")]
+    elif n == "works":
+        out["ship_pillar"] = [T(1, 0, 3, 15, 16, 13, "HIDE_DARK"), T(3, 0, 1, 13, 16, 15, "HIDE_DARK"), T(0.6, 13, 2.6, 15.4, 14.5, 13.4, "ORANGE"), T(2.6, 13, 0.6, 13.4, 14.5, 15.4, "ORANGE"), T(5, 3, 15, 11, 11, 15.6, "HIDE"), T(6, 5, 15.6, 7, 9, 16, "INK")]
+        out["ship_screens"] = [T(x, y, 0, x + 7.4, y + 6.6, 3, "HIDE_DARK") for x, y in ((0.3, 1), (8.3, 1), (0.3, 8.6), (8.3, 8.6))] + [T(x + 0.8, y + 0.8, 3, x + 6.6, y + 5.8, 3.6, "SCREEN") for x, y in ((0.3, 1), (8.3, 1), (0.3, 8.6), (8.3, 8.6))]
+        out["ship_cabinet"] = [T(0, 0, 0, 16, 16, 9, "CHAR"), T(1, 1, 9, 15, 15, 10, "WOOD"), T(1, 1, 10, 3, 15, 10.8, "CHAR_DARK"), T(13, 1, 10, 15, 15, 10.8, "CHAR_DARK"), T(6, 7, 10, 10, 9.5, 11, "ORANGE"), T(4, 12, 10, 12, 13, 10.5, "CHAR_LIGHT")]
+        out["ship_counter"] = [T(0, 0, 0, 16, 10, 11, "CHAR"), T(0, 10, 0, 16, 12.5, 13, "WOOD_LIGHT"), T(0, 11, 13, 16, 12, 13.4, "ORANGE"), T(1, 1, 11, 7.4, 9, 11.8, "WOOD"), T(8.6, 1, 11, 15, 9, 11.8, "WOOD"), T(3, 6.5, 11.8, 5.5, 7.5, 12.5, "ORANGE"), T(10.7, 6.5, 11.8, 13.2, 7.5, 12.5, "ORANGE")]
+        out["ship_overhead"] = [T(2, 12, 6, 4, 16, 8, "CHAR"), T(12, 12, 6, 14, 16, 8, "CHAR"), T(0.5, 5, 6, 15.5, 12, 8, "HIDE_DARK"), T(1.2, 5.7, 8, 7.6, 11.3, 8.6, "SCREEN"), T(8.4, 5.7, 8, 14.8, 11.3, 8.6, "SCREEN")]
+    else:
+        out["ship_pillar"] = [T(4, 0, 4, 12, 16, 12, "CREAM"), T(3.5, 0, 3.5, 12.5, 1.5, 12.5, "CHAR")]
+        out["ship_screens"] = [T(1, 1, 0, 15, 15, 1.5, "CREAM"), T(2, 3, 1.5, 14, 14, 2.1, "SCREEN")]
+        out["ship_cabinet"] = [T(0, 0, 0, 16, 16, 9, "CREAM"), T(1, 1, 9, 7.6, 15, 9.8, "CREAM_LIGHT"), T(8.4, 1, 9, 15, 15, 9.8, "CREAM_LIGHT"), T(6, 6, 9.8, 7, 10, 10.6, "ORANGE"), T(9, 6, 9.8, 10, 10, 10.6, "ORANGE")]
+        out["ship_counter"] = [T(0, 0, 0, 16, 11, 11, "CREAM"), T(0, 11, 0, 16, 13, 13, "WOOD"), T(1, 2, 11, 15, 9.5, 11.6, "CREAM_LIGHT"), T(6, 7, 11.6, 10, 8, 12.3, "ORANGE")]
+        out["ship_overhead"] = [T(7, 12, 7, 9, 16, 9, "CHAR"), T(1, 5, 6, 15, 12.5, 8, "CREAM"), T(2, 6, 8, 14, 11.5, 8.6, "SCREEN")]
+    out["ship_table"] = [T(1.5, 0, 1.5, 14.5, 11, 14.5, pale), T(1, 3, 1, 15, 8, 15, dark), T(0, 11, 0, 16, 13, 16, "CHAR"), T(0.8, 13, 0.8, 15.2, 13.6, 15.2, "LAMP")]
+    out["ship_couch"] = [T(0, 0, 0, 16, 5, 11, pale), T(0, 5, 0, 16, 7, 12.5, "HIDE"), T(0, 7, 0, 16, 14, 2.5, "HIDE_DARK"), T(7.7, 6, 2.5, 8.3, 7.3, 12.6, "INK"), T(2, 1.5, 11, 14, 4, 11.5, dark)]
+    return out
+
+
 # ---- all of it ------------------------------------------------------------------------------------------------------------
 
 def make(r):
@@ -317,6 +381,8 @@ def make(r):
     for k, v in keep.items(): setattr(r, k, v)
     tex = r.tex
 
+    turned = lambda model, y: {"model": tex(model), **({"y": y} if y else {})}
+
     def fixed(name, n, elements):
         r.write("models/block", name, {"parent": "minecraft:block/block", "ambientocclusion": False, "textures": {"kit": tex("ship_kit_" + n), "screen": tex("ship_screen_" + n), "particle": tex("ship_kit_" + n)}, "elements": elements})
 
@@ -328,10 +394,16 @@ def make(r):
             for left in (True, False): fixed(f"{h}_rim_{'left' if left else 'right'}_{n}", n, rim(n, h, left))
         for d in ("pipes", "locker"): fixed(f"ship_ceiling_{d}_{n}", n, under(n, d))
         for p in range(9): fixed(f"ship_window_{p}_{n}", n, frame(n, p))
+    c = {k: getattr(r, k) for k in keep}  # nobody's, for a plain ship's
+    LAMPS["plain"], SCREENS["plain"] = 0xF4F6EE, 0x6AE8D8
+    screens(r, "plain", c); swatches(r, "plain", c)
+    made = {n: fittings(n) for n in SIX}
+    for name in made["plain"]:
+        for n in SIX: fixed(name + "_" + n, n, made[n][name])
+        r.write("blockstates", name, {"variants": {f"facing={d},style={n}": turned(f"{name}_{n}", y) for n in SIX for d, y in TURNS}})
     of = lambda name, n: tex(name if n == "plain" else name + "_" + n)
     whole = lambda faces: [{"from": [0, 0, 0], "to": [16, 16, 16], "faces": {f: {"texture": t, "cullface": f} for f, t in faces.items()}}]
     side = lambda name, faces, textures, **more: r.write("models/block", name, {"parent": "minecraft:block/block", **more, "textures": {**textures, "particle": next(iter(textures.values()))}, "elements": whole(faces)})
-    turned = lambda model, y: {"model": tex(model), **({"y": y} if y else {})}
     for h in HEIGHTS:
         parts = []
         for n in SIX:

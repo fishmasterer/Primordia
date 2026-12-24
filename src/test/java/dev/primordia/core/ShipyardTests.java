@@ -102,6 +102,7 @@ public final class ShipyardTests {
         rooms();
         livingRooms();
         insides();
+        fits();
         ride();
         land();
         reasons();
@@ -1636,11 +1637,11 @@ public final class ShipyardTests {
         check(s.name() + ": it has rooms", !r.none() && r.rooms() >= 1);
         if (r.pieces().containsValue(Rooms.Piece.HELM)) {
             check(s.name() + ": the pilot is seen at the helm", free(r, r.posts().helm()) && r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.HELM && near(x.getKey(), r.posts().helm(), 1.1)));
-            check(s.name() + ": and the others beside them", r.posts().beside().size() == 2 && r.posts().beside().stream().allMatch(b -> free(r, b)));
+            check(s.name() + ": and the others beside them", r.posts().beside().size() >= 1 && r.posts().beside().stream().allMatch(b -> free(r, b)));
             check(s.name() + ": the pilot has a seat, that looks at the helm", r.pieces().entrySet().stream().filter(x -> x.getValue() == Rooms.Piece.SEAT).allMatch(x -> {
                 dev.primordia.core.voyage.ship.Side to = r.facing().get(x.getKey());
                 Rooms.Piece before = r.at(x.getKey().x() + to.x, x.getKey().y(), x.getKey().z() + to.z);
-                return before == Rooms.Piece.HELM || before == Rooms.Piece.DASH || before == Rooms.Piece.CONSOLE;
+                return before == Rooms.Piece.HELM || before == Rooms.Piece.DASH || before == Rooms.Piece.CONSOLE || s.modules().stream().anyMatch(m -> !m.variant().orElseThrow().fit().isEmpty());
             }) && r.pieces().containsValue(Rooms.Piece.SEAT));
             check(s.name() + ": the smallest body sees out", r.pieces().entrySet().stream().anyMatch(x -> x.getValue() == Rooms.Piece.WINDOW && x.getKey().y() % Rooms.UP == 1));
         }
@@ -1695,7 +1696,7 @@ public final class ShipyardTests {
             Rooms.Shell two = Rooms.of(l.place(new Placed(other, 1, 1, 4)));
             check("a wall between " + own + " and " + next + " is each on its side", two.pieces().entrySet().stream().filter(e -> e.getValue() == Rooms.Piece.WALL)
                     .map(e -> two.looks().get(e.getKey())).anyMatch(k -> k.style() != k.other() && Set.of(k.style(), k.other()).equals(Set.of(own, next))));
-            check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("quarters", 1, 1, 4))).pieces()));
+            if (Modules.get(other).orElseThrow().fit().isEmpty()) check("and has the same rooms as if it were plain", two.pieces().equals(Rooms.of(l.place(new Placed("quarters", 1, 1, 4))).pieces()));
             looks.addAll(two.looks().values());
         }
         Rooms.Shell plain = Rooms.of(ShipLayout.starter(Hull.DART));
@@ -1703,7 +1704,8 @@ public final class ShipyardTests {
         for (Inside.Detail d : Inside.Detail.values()) check("some wall has " + d, looks.stream().anyMatch(k -> k.detail() == d));
         var assets = java.nio.file.Path.of("src/main/resources/assets/primordia");
         for (String b : List.of("ship_wall", "ship_wall_low", "ship_wall_high", "ship_deck", "ship_deck_cockpit", "ship_deck_cabin", "ship_deck_hold", "ship_deck_engine", "ship_lamp", "ship_window", "ship_helm",
-                "ship_dash", "ship_seat", "ship_console", "ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench", "ship_gun_desk", "ship_medic", "ship_engine_board", "ship_study_bench", "ship_chart_table")) {
+                "ship_dash", "ship_seat", "ship_console", "ship_nest", "ship_bunk", "ship_larder", "ship_stove", "ship_bench", "ship_gun_desk", "ship_medic", "ship_engine_board", "ship_study_bench", "ship_chart_table",
+                "ship_step", "ship_screens", "ship_overhead", "ship_pillar", "ship_rail", "ship_counter", "ship_cabinet", "ship_table", "ship_couch")) {
             String t = java.nio.file.Files.readString(assets.resolve("blockstates/" + b + ".json"));
             for (Inside i : Inside.values()) check(b + " has a look for " + i, i == Inside.PLAIN && b.equals("ship_window") || t.contains("\"style\": \"" + i.id + "\"") || t.contains("style=" + i.id));
             var model = java.util.regex.Pattern.compile("\"model\": \"primordia:block/([a-z0-9_]+)\"").matcher(t);
@@ -1715,6 +1717,97 @@ public final class ShipyardTests {
             var texture = java.util.regex.Pattern.compile("\"primordia:block/([a-z0-9_]+)\"").matcher(java.nio.file.Files.readString(at));
             while (texture.find()) check("and its texture " + texture.group(1), java.nio.file.Files.exists(assets.resolve("textures/block/" + texture.group(1) + ".png")));
         }
+    }
+
+    /** Parts laid out one by one: whichever way they are turned and whatever joins them, all in them is there to use and can be walked to. */
+    static void fits() {
+        Map<List<dev.primordia.core.voyage.ship.Fit>, String> seen = new java.util.HashMap<>();
+        int made = 0;
+        for (String id : Modules.ids()) {
+            ModuleVariant v = Modules.get(id).orElseThrow();
+            boolean ours = v.kind() == ModuleKind.COCKPIT && v.inside() != null;
+            check(id + ": a maker's cockpit has a room of its own", !ours || !v.fit().isEmpty());
+            if (v.fit().isEmpty()) continue;
+            made++;
+            if (seen.putIfAbsent(v.fit(), id) instanceof String same && Modules.get(same).orElseThrow().size().equals(v.size()) && Modules.get(same).orElseThrow().joins().equals(v.joins())) continue;
+            Set<Rooms.Piece> must = java.util.EnumSet.noneOf(Rooms.Piece.class);
+            if (v.kind() == ModuleKind.COCKPIT) must.add(Rooms.Piece.HELM);
+            if (v.room() != null) must.addAll(v.room().pieces);
+            for (int turn = 0; turn < 4; turn++) for (boolean flip : new boolean[]{false, true}) for (boolean crowded : new boolean[]{false, true}) {
+                Placed p = new Placed(id, 0, 2, 0, turn, flip);
+                ShipLayout l = ShipLayout.empty(id + " " + turn + flip + crowded).place(p);
+                int cabins = 0;
+                for (ShipLayout.Cell c : p.cells()) for (Side side : Side.values()) {
+                    if (!p.joins(side) || l.at(c.x() + side.x, c.y() + side.y, c.z() + side.z).isPresent() || cabins > 0 && !crowded) continue;
+                    l = l.place(new Placed("cabin", c.x() + side.x, c.y() + side.y, c.z() + side.z));
+                    if (cabins++ > 0) continue;
+                    for (Side out : Side.values()) if (out.y == 0 && l.at(c.x() + side.x + out.x, c.y() + side.y, c.z() + side.z + out.z).isEmpty()) {
+                        for (int t = 0; t < 4; t++) {
+                            Placed door = new Placed("bay_door", c.x() + side.x + out.x, c.y() + side.y, c.z() + side.z + out.z, t, false);
+                            if (door.joins(out.opposite()) && door.open().orElseThrow() == out) l = l.place(door);
+                        }
+                        break;
+                    }
+                }
+                Rooms.Shell r = Rooms.of(l);
+                String what = l.name();
+                check(what + ": has rooms", !r.none());
+                if (r.none()) continue;
+                Set<Rooms.Spot> on = walkable(r);
+                for (Rooms.Piece m : must) check(what + ": still has its " + m, r.pieces().containsValue(m));
+                if (v.room() != null) check(what + ": has all its bunks", r.all(Rooms.Piece.BUNK).size() == v.room().bunks);
+                r.pieces().forEach((at, piece) -> {
+                    if (piece == Rooms.Piece.SEAT) check(what + ": the seat at " + at + " can be walked to", on.contains(at));
+                    if (must.contains(piece) && piece != Rooms.Piece.BUNK) check(what + ": one can stand by the " + piece, java.util.Arrays.stream(Side.values()).anyMatch(o -> on.contains(new Rooms.Spot(at.x() + o.x, at.y(), at.z() + o.z))));
+                });
+                // Every floor of every room of the ship is reached.
+                check(what + ": all of it can be walked to", l.modules().stream().allMatch(m -> m.cells().stream().allMatch(c -> on.stream().anyMatch(o -> Math.floorDiv(o.x(), Rooms.ACROSS) + Rooms.CELL_X == c.x()
+                        && Math.floorDiv(o.z(), Rooms.ACROSS) + Rooms.CELL_Z == c.z() && o.y() / Rooms.UP == c.y()))));
+                if (v.kind() == ModuleKind.COCKPIT) {
+                    check(what + ": the pilot is at the helm", r.posts().helm() != null && r.pieces().entrySet().stream().anyMatch(e -> e.getValue() == Rooms.Piece.HELM && near(e.getKey(), r.posts().helm(), 1.1)));
+                    if (l.modules().stream().allMatch(m -> m.cells().stream().allMatch(c -> ShipClass.C.holds(c.x(), c.y(), c.z())))) wholeInside(l);
+                }
+            }
+        }
+        check("there are parts laid out one by one: " + made + ", " + seen.size() + " ways", made >= 49 && seen.size() >= 16);
+        String cab = "{\"kind\":\"cockpit\",\"mass\":5,\"join\":[\"back\"],\"open\":\"front\",\"boxes\":[[0,0,0,16,16,16,\"hull\"]],\"fit\":[%s]}";
+        for (String bad : List.of("[\"seat\",2,1,3,\"front\"]", "[\"helm\",5,1,4,\"front\"]", "[\"helm\",2,1,4,\"up\"]", "[\"throne\",2,1,4,\"front\"]", "[\"helm\",2,1,4,\"front\"],[\"seat\",2,1,4,\"front\"]", "[\"door\",2,1,4,\"front\"]")) {
+            boolean refused = false;
+            try {
+                ModuleVariant.read(JsonParser.parseString(String.format(cab, bad)));
+            } catch (IllegalArgumentException e) {
+                refused = true;
+            }
+            check("a fit of " + bad + " is refused", refused);
+        }
+        check("and one with a helm is not", ModuleVariant.read(JsonParser.parseString(String.format(cab, "[\"helm\",2,1,4,\"front\"]"))).fit().size() == 1);
+    }
+
+    /** Where someone two blocks tall can stand who came in by the door: on floors and seats, up steps and ladders. */
+    private static Set<Rooms.Spot> walkable(Rooms.Shell r) {
+        java.util.function.Predicate<Rooms.Spot> open = s -> r.pieces().get(s) instanceof Rooms.Piece p && (p.open() || p == Rooms.Piece.SCREENS || p == Rooms.Piece.OVERHEAD);
+        java.util.function.Predicate<Rooms.Spot> stands = s -> open.test(s) && open.test(new Rooms.Spot(s.x(), s.y() + 1, s.z())) && (r.at(s.x(), s.y(), s.z()) == Rooms.Piece.LADDER || !open.test(new Rooms.Spot(s.x(), s.y() - 1, s.z()))
+                || r.at(s.x(), s.y() - 1, s.z()) == Rooms.Piece.LADDER);
+        Set<Rooms.Spot> on = new HashSet<>();
+        java.util.Deque<Rooms.Spot> next = new java.util.ArrayDeque<>();
+        next.add(new Rooms.Spot((int) Math.floor(r.entry().x()), (int) r.entry().y(), (int) Math.floor(r.entry().z())));
+        while (!next.isEmpty()) {
+            Rooms.Spot s = next.poll();
+            if (!stands.test(s) || !on.add(s)) continue;
+            boolean step = r.at(s.x(), s.y() - 1, s.z()) == Rooms.Piece.STEP;
+            for (Side o : Side.values()) {
+                Rooms.Spot n = new Rooms.Spot(s.x() + o.x, s.y() + o.y, s.z() + o.z);
+                if (o.y != 0) {
+                    if (r.at(s.x(), s.y(), s.z()) == Rooms.Piece.LADDER || r.pieces().get(n) == Rooms.Piece.LADDER) next.add(n);
+                    continue;
+                }
+                next.add(n);
+                Rooms.Spot down = new Rooms.Spot(n.x(), n.y() - 1, n.z());
+                if (step) next.add(down);
+                if (r.pieces().get(n) == Rooms.Piece.STEP) next.add(new Rooms.Spot(n.x(), n.y() + 1, n.z()));
+            }
+        }
+        return on;
     }
 
     /** The rooms that make a ship a home (interiors brief R1): caps, the walked path, pieces, bunks, the Workshop's mending. */

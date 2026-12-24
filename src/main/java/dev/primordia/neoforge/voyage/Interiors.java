@@ -123,6 +123,17 @@ public final class Interiors {
     public static final DeferredBlock<PieceBlock> STUDY_BENCH = Voyage.BLOCKS.register("ship_study_bench", () -> new PanelBlock(Rooms.Piece.STUDY_BENCH, shell().noOcclusion().lightLevel(s -> 5)));
     public static final DeferredBlock<PieceBlock> CHART_TABLE = Voyage.BLOCKS.register("ship_chart_table", () -> new TableBlock(Rooms.Piece.CHART_TABLE, shell().noOcclusion().lightLevel(s -> 5)));
 
+    /** What single parts are fitted out with besides ({@link dev.primordia.core.voyage.ship.Fit}). For looks, but for the steps. */
+    public static final DeferredBlock<Block> STEP = Voyage.BLOCKS.register("ship_step", () -> new StepBlock(shell().noOcclusion()));
+    public static final DeferredBlock<PieceBlock> SCREENS = Voyage.BLOCKS.register("ship_screens", () -> new FurnitureBlock(Rooms.Piece.SCREENS, shell().noCollission().noOcclusion().lightLevel(s -> 5), 0, 1, 0, 16, 15, 4));
+    public static final DeferredBlock<PieceBlock> OVERHEAD = Voyage.BLOCKS.register("ship_overhead", () -> new FurnitureBlock(Rooms.Piece.OVERHEAD, shell().noCollission().noOcclusion().lightLevel(s -> 5), 0, 4, 5, 16, 16, 10));
+    public static final DeferredBlock<PieceBlock> PILLAR = Voyage.BLOCKS.register("ship_pillar", () -> new FurnitureBlock(Rooms.Piece.PILLAR, shell().noOcclusion(), 3, 0, 3, 13, 16, 13));
+    public static final DeferredBlock<PieceBlock> RAIL = Voyage.BLOCKS.register("ship_rail", () -> new FurnitureBlock(Rooms.Piece.RAIL, shell().noOcclusion(), 0, 0, 0, 16, 15, 2));
+    public static final DeferredBlock<PieceBlock> COUNTER = Voyage.BLOCKS.register("ship_counter", () -> new FurnitureBlock(Rooms.Piece.COUNTER, shell().noOcclusion(), 0, 0, 0, 16, 13, 14));
+    public static final DeferredBlock<PieceBlock> CABINET = Voyage.BLOCKS.register("ship_cabinet", () -> new FurnitureBlock(Rooms.Piece.CABINET, shell().noOcclusion(), 0, 0, 0, 16, 16, 12));
+    public static final DeferredBlock<PieceBlock> TABLE = Voyage.BLOCKS.register("ship_table", () -> new FurnitureBlock(Rooms.Piece.TABLE, shell().noOcclusion().lightLevel(s -> 8), 0, 0, 0, 16, 14, 16));
+    public static final DeferredBlock<PieceBlock> COUCH = Voyage.BLOCKS.register("ship_couch", () -> new FurnitureBlock(Rooms.Piece.COUCH, shell().sound(SoundType.WOOL).noOcclusion(), 0, 0, 0, 16, 7, 13));
+
     /** A dashboard's screen, which each client draws for itself. It holds nothing. */
     public static final class PanelBlockEntity extends BlockEntity {
         PanelBlockEntity(BlockPos at, BlockState s) {
@@ -144,7 +155,10 @@ public final class Interiors {
             Map.entry(Rooms.Piece.BUNK, BUNK.get()), Map.entry(Rooms.Piece.LARDER, LARDER.get()), Map.entry(Rooms.Piece.STOVE, STOVE.get()),
             Map.entry(Rooms.Piece.BENCH, BENCH.get()), Map.entry(Rooms.Piece.GUN_DESK, GUN_DESK.get()),
             Map.entry(Rooms.Piece.MEDIC, MEDIC.get()), Map.entry(Rooms.Piece.ENGINE_BOARD, ENGINE_BOARD.get()),
-            Map.entry(Rooms.Piece.STUDY_BENCH, STUDY_BENCH.get()), Map.entry(Rooms.Piece.CHART_TABLE, CHART_TABLE.get()))));
+            Map.entry(Rooms.Piece.STUDY_BENCH, STUDY_BENCH.get()), Map.entry(Rooms.Piece.CHART_TABLE, CHART_TABLE.get()),
+            Map.entry(Rooms.Piece.STEP, STEP.get()), Map.entry(Rooms.Piece.SCREENS, SCREENS.get()), Map.entry(Rooms.Piece.OVERHEAD, OVERHEAD.get()),
+            Map.entry(Rooms.Piece.PILLAR, PILLAR.get()), Map.entry(Rooms.Piece.RAIL, RAIL.get()), Map.entry(Rooms.Piece.COUNTER, COUNTER.get()),
+            Map.entry(Rooms.Piece.CABINET, CABINET.get()), Map.entry(Rooms.Piece.TABLE, TABLE.get()), Map.entry(Rooms.Piece.COUCH, COUCH.get()))));
 
     /** How long a ship that isn't loaded is waited for at the door, in ticks. */
     private static final int WAIT = 100;
@@ -1377,7 +1391,27 @@ public final class Interiors {
 
         @Override
         Rooms.Piece piece(BlockState state, Level level, BlockPos pos) {
-            return level.getBlockState(pos.relative(state.getValue(PanelBlock.FACING))).getBlock() instanceof PanelBlock before ? ((PieceBlock) before).piece : Rooms.Piece.SEAT;
+            return level.getBlockState(pos.relative(state.getValue(PanelBlock.FACING))).getBlock() instanceof PanelBlock before ? ((PieceBlock) before).piece : Rooms.Piece.DASH; // a chair on its own is a crew's too
+        }
+    }
+
+    /** A step of a stair between two decks. It goes up the way it faces. */
+    public static class StepBlock extends Block {
+        private static final Map<net.minecraft.core.Direction, VoxelShape> HIGH = turned(0, 8, 0, 16, 16, 8);
+
+        StepBlock(Properties props) {
+            super(props);
+            registerDefaultState(defaultBlockState().setValue(PanelBlock.FACING, net.minecraft.core.Direction.NORTH).setValue(STYLE, Inside.PLAIN));
+        }
+
+        @Override
+        protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> b) {
+            b.add(PanelBlock.FACING, STYLE);
+        }
+
+        @Override
+        protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+            return net.minecraft.world.phys.shapes.Shapes.or(Block.box(0, 0, 0, 16, 8, 16), HIGH.get(s.getValue(PanelBlock.FACING)));
         }
     }
 
