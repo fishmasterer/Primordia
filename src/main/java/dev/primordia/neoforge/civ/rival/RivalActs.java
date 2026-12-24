@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.RivalActRules;
 import dev.primordia.core.civ.rival.RivalAims;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.GuardPosts;
@@ -324,7 +325,7 @@ public final class RivalActs {
 
     /** Raids a city, by road if it can. */
     static void raidCity(MinecraftServer server, RivalCity raider, RivalCity victim, boolean byRoad) {
-        if (!byRoad || !RivalRoads.send(server, RivalRoads.Kind.RAID, raider, victim)) raidCity(server, raider, victim);
+        if (!byRoad || !RivalRoads.send(server, RoadParties.Kind.RAID, raider, victim)) raidCity(server, raider, victim);
     }
 
     /** A Martial city's raid on another city: beaten off by a holder's guards, otherwise a fifth of its stock goes. */

@@ -228,7 +228,8 @@ public final class JournalGuide {
             new Page("giants", "Giants", List.of(
                     "From level 2, a giant of a local species now and then wanders in. You feel it first: heavy footfalls, a tremor, and wild creatures running from it.",
                     "A giant roams for a few days and hits hard. It never notices a sneaking player, and players Allied with its species may walk beside it.",
-                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.")),
+                    "Fill its stagger bar to knock it down. Felled, it leaves DNA, a part sample and bones.",
+                    "Giants come back in the Civilization stage and go for vehicles too. A vehicle with a horn, drum, harp or stage can charm one: for 90 seconds it follows you, spares your town and breaks the gates of a city you besiege.")),
             new Page("wild_events", "Things that happen", List.of(
                     "Now and then the wild puts on a show. Each one warns you first: a sound, a sight and a line above your hotbar, ten seconds before it starts. Everyone near sees the same one.",
                     "At night, away from any Nest, a Night Lurker may come out of the dark: glowing eyes, a growl, then a big hunter. Torchlight and fire hold it off. Beat it with friends for DNA and a fang.",

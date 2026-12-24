@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.neoforge.civ.vehicle.Errands;
+import dev.primordia.neoforge.civ.vehicle.GiantSongs;
 import dev.primordia.neoforge.civ.vehicle.Preaching;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.core.civ.vehicle.FleetTuning;
@@ -969,5 +970,41 @@ public final class VehicleGameTests {
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_giant", timeoutTicks = 600)
+    public static void aHornCharmsAGiantForItsTown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, true);
+        BlockPos out = helper.absolutePos(new BlockPos(2, 1, 40));
+        VehicleEntity v = Vehicles.spawn(level, out, parts(design(VehiclePart.CART, VehiclePart.WHEELS), at("v_horn", 2, 1, 1)), t.id(), 0);
+        var guard = crew(level, p, v);
+        var giant = dev.primordia.neoforge.progress.Giants.spawnAt(level, out.offset(0, 0, 9));
+        float whole = v.getHealth();
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(giant.getTarget() == v || v.getHealth() < whole, "A wild giant goes for a vehicle that comes close: " + giant.getTarget())).thenExecute(() -> {
+            v.setHealth(v.getMaxHealth());
+            Errands.act(p, guard, "crew:park");
+        }).thenWaitUntil(() -> {
+            v.setHealth(v.getMaxHealth());
+            helper.assertTrue(t.id().equals(GiantSongs.town(giant)), "Its horn charms the giant");
+        }).thenExecute(() -> {
+            helper.assertTrue(giant.isAlliedTo(v) && giant.isAlliedTo(p) && giant.getTarget() == null, "It spares the town: " + giant.getTarget());
+            v.setHealth(v.getMaxHealth());
+        }).thenIdle(60).thenExecute(() -> {
+            helper.assertTrue(v.getHealth() == v.getMaxHealth() && t.id().equals(GiantSongs.town(giant)), "And goes on sparing it: " + v.getHealth());
+            GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 1);
+            helper.assertTrue(giant.isAlive(), "Its town's own great blow spares it");
+            giant.hurt(level.damageSources().playerAttack(p), 5);
+            helper.assertTrue(GiantSongs.town(giant) == null, "Striking it breaks the charm");
+            GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 0.6);
+            helper.assertTrue(giant.isAlive() && giant.getHealth() < giant.getMaxHealth() * 0.45, "Stonefall takes 60% of a wild one: " + giant.getHealth() + " of " + giant.getMaxHealth());
+            GiantSongs.blow(level, giant.getBoundingBox().inflate(4), t.id(), 1);
+            helper.assertTrue(!giant.isAlive(), "And Broken Gates kills it");
+            giant.discard();
+            guard.discard();
+            v.discard();
+            cleanUp(helper, t);
+        }).thenSucceed();
     }
 }

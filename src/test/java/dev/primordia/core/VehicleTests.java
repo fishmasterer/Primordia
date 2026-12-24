@@ -39,6 +39,7 @@ public final class VehicleTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        giantCharm();
         validation();
         stats();
         ground();
@@ -583,4 +584,21 @@ public final class VehicleTests {
         check("a working catapult stays parked", dev.primordia.core.civ.vehicle.CrewOrders.work(false, false, 0).throttle() == 0);
     }
 
+
+    private static void giantCharm() {
+        var a = new java.util.UUID(0, 1);
+        var b = new java.util.UUID(0, 2);
+        dev.primordia.core.civ.vehicle.GiantCharm c = null;
+        for (int i = 0; i < 3; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, a, dev.primordia.core.civ.vehicle.GiantCharm.song(1), 100);
+        check("three songs of 10 don't charm a giant", c.points() == 30 && !c.holds(100));
+        var other = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, b, 10, 100);
+        check("another town starts from nothing", other.points() == 10);
+        c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, a, 10, 100);
+        check("the fourth does, for 90 seconds", c.holds(a, 100) && !c.holds(b, 100) && c.holds(100 + 1799) && !c.holds(100 + 1800));
+        for (int i = 0; i < 2; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, a, dev.primordia.core.civ.vehicle.GiantCharm.song(2), 1000);
+        check("singing on starts them anew", c.holds(a, 2799));
+        for (int i = 0; i < 4; i++) c = dev.primordia.core.civ.vehicle.GiantCharm.sung(c, b, 10, 1000);
+        check("another town can take it over", c.holds(b, 1000) && !c.holds(a, 1000));
+        check("no voice, no song", dev.primordia.core.civ.vehicle.GiantCharm.song(0) == 0);
+    }
 }

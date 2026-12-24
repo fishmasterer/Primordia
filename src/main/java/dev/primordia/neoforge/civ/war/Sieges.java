@@ -1005,7 +1005,7 @@ public final class Sieges {
     static boolean attacker(Siege s, Entity who) {
         Night n = nights.get().get(s.city);
         if (who == null || n == null) return false;
-        if (n.attackers.contains(who.getUUID())) return true;
+        if (n.attackers.contains(who.getUUID()) || s.town.equals(dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who))) return true;
         return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
     }
 
@@ -1241,6 +1241,13 @@ public final class Sieges {
         Night n = night(s.get(), c.get());
         for (SiegeRules.Gate gate : SiegeRules.Gate.values())
             if (flat(Vec3.atBottomCenterOf(at), g.face(gate, 1)) <= SiegeRules.AT_GATE + 2) n.ramUntil[gate.ordinal()] = WorldClock.now(server) + 2 * SECOND;
+    }
+
+    /** A giant charmed by a town is at a gate its town fights for: it breaks it as a ram does. */
+    public static void giantAtGate(ServerLevel level, UUID town, LivingEntity giant) {
+        String dim = level.dimension().location().toString();
+        for (Siege s : List.copyOf(Data.get(level.getServer()).all()))
+            if (s.town.equals(town) && s.dim.equals(dim) && s.fighting()) ramAtGate(level.getServer(), s.city, giant.blockPosition());
     }
 
     /** A crewed catapult sees the square: the meter doesn't drain for the next 2 seconds. */

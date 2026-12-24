@@ -512,6 +512,7 @@ public final class Vehicles {
         WellspringHaul.step(level, v);
         Errands.step(level, v);
         Preaching.hear(level, v);
+        GiantSongs.sing(level, v);
         ram(level, v);
     }
 

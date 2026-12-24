@@ -183,6 +183,7 @@
     "stonefall_price": 4000,
     "stonefall_rest": 3,
     "stonefall_gate": 0.75,
+    "stonefall_giant": 0.6,
     "broken_gates_cities": 4,
     "broken_gates_price": 16000,
     "broken_gates_rest": 5,

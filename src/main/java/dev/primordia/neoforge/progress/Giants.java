@@ -74,10 +74,11 @@ public final class Giants {
         if (player.tickCount % GiantRules.CHECK_TICKS != 0) return;
         if (!PrimordiaConfig.get(PrimordiaConfig.ROAMING_GIANTS) || !PrimordiaConfig.hostileAllowed(player.server)) return;
         ServerLevel level = player.serverLevel();
-        boolean creature = dev.primordia.core.stage.Stage.CREATURE.equals(dev.primordia.neoforge.stage.Stages.current(player))
+        String stage = dev.primordia.neoforge.stage.Stages.current(player);
+        boolean roamed = (dev.primordia.core.stage.Stage.CREATURE.equals(stage) || dev.primordia.core.stage.Stage.CIVILIZATION.equals(stage))
                 && dev.primordia.neoforge.form.Forms.isEvolved(player) && !player.isCreative();
         boolean cooling = dev.primordia.neoforge.clock.WorldClock.cooldownLeft(player.server, SIGHTING_COOLDOWN, player.getUUID()) > 0;
-        if (!GiantRules.shouldSpawn(Evolution.get(player).level(), level.dimension() == Level.OVERWORLD, creature,
+        if (!GiantRules.shouldSpawn(Evolution.get(player).level(), level.dimension() == Level.OVERWORLD, roamed,
                 count(level), nearby(level, player.position(), GiantRules.NEARBY_RADIUS) != null, cooling, level.getRandom().nextDouble())) return;
         spawnNear(player);
     }
@@ -155,7 +156,10 @@ public final class Giants {
         if (giant.tickCount % GiantRules.STEP_TICKS == 0 && giant.getDeltaMovement().horizontalDistanceSqr() > 4e-4) step(giant, level);
         if (giant.tickCount % 10 == 0) trample(giant, level);
         if (giant.roams()) dev.primordia.neoforge.voyage.PlanetGiants.tick(giant);
-        else if (giant.tickCount % 100 == 0) maybeLeave(giant, level);
+        else {
+            if (giant.tickCount % 20 == 0) dev.primordia.neoforge.civ.vehicle.GiantSongs.second(giant, level);
+            if (giant.tickCount % 100 == 0) maybeLeave(giant, level);
+        }
     }
 
     /** A heavy footstep, felt by players nearby. */
@@ -211,7 +215,7 @@ public final class Giants {
 
         @Override
         public boolean canUse() {
-            if (!giant.isGiant() || giant.roams() || giant.isTame() || giant.getTarget() != null) return false;
+            if (!giant.isGiant() || giant.roams() || giant.isTame() || giant.getTarget() != null || dev.primordia.neoforge.civ.vehicle.GiantSongs.town(giant) != null) return false;
             if (giant.getRandom().nextInt(40) != 0) return false;
             return pickAndGo();
         }

@@ -1,5 +1,11 @@
 package dev.primordia.core.civ.rival;
 
+import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehiclePart;
+
+import java.util.List;
+
 /**
  * Where rival cities' traders, preachers and raiders are on their way (docs/rivals-act.md, "On the road"). It comes from the time
  * alone, so a party nobody sees goes on all the same. The numbers are ours: Spore's vehicles simply drive.
@@ -7,8 +13,23 @@ package dev.primordia.core.civ.rival;
 public final class RoadParties {
     private RoadParties() {}
 
-    /** Blocks a second, seen or not. */
-    public static final double SPEED = 4;
+    public enum Kind { TRADE, PREACH, RAID }
+
+    /** What each drives: a cart on legs, which rough ground doesn't slow. */
+    public static VehicleDesign design(Kind kind) {
+        return switch (kind) {
+            case TRADE -> cart("Trade cart", VehiclePart.CARGO_CRATE);
+            case PREACH -> cart("Preachers' cart", VehiclePart.BANNER_MAST);
+            case RAID -> cart("War cart", VehiclePart.IRON_PLATING);
+        };
+    }
+
+    private static VehicleDesign cart(String name, VehiclePart load) {
+        return VehicleDesign.of(name, VehiclePart.CART, List.of(VehiclePart.LEGS, load), VehicleLooks.DEFAULT);
+    }
+
+    /** Blocks a second, seen or not: a little less than the slowest of them drives, so that one that was held up catches up. */
+    public static final double SPEED = 3.5;
     /** Ticks a trader waits at each end. */
     public static final int WAIT = 600;
     /** A party sets out within this many ticks of dawn. */

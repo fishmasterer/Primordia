@@ -28,6 +28,7 @@ public record GrandActTuning(Map<String, Double> numbers) {
         m.put("last_force_loyalty", 50.0);
         m.put("last_loyalty", 100.0);
         m.put("stonefall_gate", 0.75);
+        m.put("stonefall_giant", 0.6);
         m.put("dark_sky_seconds", 120.0);
         m.put("quiet_day_mood", 60.0);
         m.put("golden_week_trade", 100.0);

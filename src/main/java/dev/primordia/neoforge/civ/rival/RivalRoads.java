@@ -4,10 +4,8 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.RoadParties;
+import dev.primordia.core.civ.rival.RoadParties.Kind;
 import dev.primordia.core.civ.vehicle.CrewOrders;
-import dev.primordia.core.civ.vehicle.VehicleDesign;
-import dev.primordia.core.civ.vehicle.VehicleLooks;
-import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
@@ -57,8 +55,6 @@ public final class RivalRoads {
     private static final int CREW = 2;
     private static final double SPEAR = 2;
 
-    public enum Kind { TRADE, PREACH, RAID }
-
     private static final class Party {
         final Kind kind;
         final UUID from, to;
@@ -85,9 +81,15 @@ public final class RivalRoads {
     public static void register() {
         WorldClock.every(20, RivalRoads::tick);
         NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
-            if (parties.get().isEmpty() || !(e.getSource().getEntity() instanceof ServerPlayer by) || by.gameMode.isCreative()) return;
+            if (parties.get().isEmpty()) return;
+            Entity who = e.getSource().getEntity();
+            ServerPlayer by = who instanceof ServerPlayer p && !p.gameMode.isCreative() ? p : null;
+            UUID charmed = who == null ? null : dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who); // a town's giant strikes for it
+            if (by == null && charmed == null) return;
             for (Party p : parties.get().values()) {
                 if (p.vehicle != e.getEntity() && !p.crew.contains(e.getEntity())) continue;
+                if (charmed != null) p.struckBy.add(charmed);
+                if (by == null) return;
                 RivalCities.townOf(by.server, by.getUUID()).ifPresent(t -> p.struckBy.add(t.id()));
                 // They defend themselves from where they sit.
                 p.crew.stream().filter(c -> c.isAlive() && !c.isDowned()).findFirst().ifPresent(c -> ThrownSpear.launch(c, by, SPEAR));
@@ -108,6 +110,11 @@ public final class RivalRoads {
     /** Whether a vehicle is one of these, out now: any other a closing world left behind goes. */
     public static boolean owns(VehicleEntity v) {
         return parties.get().values().stream().anyMatch(p -> p.vehicle == v);
+    }
+
+    /** Whether this is one of these and the town's people have struck it. */
+    public static boolean struckBy(VehicleEntity v, UUID town) {
+        return parties.get().values().stream().anyMatch(p -> p.vehicle == v && p.struckBy.contains(town));
     }
 
     /** A city sends preachers or raiders to another. Returns false if none can go by road, and then what they were to do is done at once. */
@@ -206,14 +213,6 @@ public final class RivalRoads {
 
     // ---- as real vehicles --------------------------------------------------------------------------------------
 
-    private static VehicleDesign design(Kind kind) {
-        return switch (kind) {
-            case TRADE -> VehicleDesign.of("Trade wagon", VehiclePart.WAGON, List.of(VehiclePart.WHEELS, VehiclePart.SPRING_ENGINE, VehiclePart.CARGO_CRATE, VehiclePart.CARGO_CRATE), VehicleLooks.DEFAULT);
-            case PREACH -> VehicleDesign.of("Preachers' cart", VehiclePart.CART, List.of(VehiclePart.WHEELS, VehiclePart.BANNER_MAST), VehicleLooks.DEFAULT);
-            case RAID -> VehicleDesign.of("War wagon", VehiclePart.WAGON, List.of(VehiclePart.LEGS, VehiclePart.SPRING_ENGINE, VehiclePart.IRON_PLATING), VehicleLooks.DEFAULT);
-        };
-    }
-
     /** Whether a party is there to be seen: a player is near its place, which is dry, loaded ground. */
     private static boolean show(ServerLevel level, Party p, RivalCity c, RoadParties.Spot at) {
         int range = p.vehicle == null ? SHOW : HIDE;
@@ -225,7 +224,7 @@ public final class RivalRoads {
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
-        v.setDesign(design(p.kind), null, true);
+        v.setDesign(RoadParties.design(p.kind), null, true);
         v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
         v.setYBodyRot(yaw);
         v.setYHeadRot(yaw);

@@ -225,27 +225,27 @@ public final class RivalAimGameTests {
         BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
         p.teleportTo(helper.getLevel(), by.getX() + 0.5, by.getY() + 3, by.getZ() + 8.5, 0, 0);
         int before = RivalCities.relation(server, hawk, t);
-        RivalRoads.forTestsSend(server, RivalRoads.Kind.RAID, hawk, free, half);
+        RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, half);
         double[] from = new double[1];
         helper.startSequence().thenExecute(() -> {
             RivalRoads.forTestsTick(server);
-            VehicleEntity v = RivalRoads.forTestsVehicle(RivalRoads.Kind.RAID, hawk.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Raiders near a player are there to be seen"));
+            VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("Raiders near a player are there to be seen"));
             helper.assertTrue(v.getPassengers().size() == 2, "With a crew of two: " + v.getPassengers().size());
             from[0] = v.getX();
         }).thenIdle(60).thenExecute(() -> {
-            VehicleEntity v = RivalRoads.forTestsVehicle(RivalRoads.Kind.RAID, hawk.id()).orElseThrow();
+            VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow();
             helper.assertTrue(v.isAlive() && v.getX() > from[0] + 4 && v.getX() < from[0] + 30, "It drives on: " + (v.getX() - from[0]));
             v.invulnerableTime = 0;
             v.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
         }).thenIdle(25).thenExecute(() -> {
             RivalRoads.forTestsTick(server);
-            helper.assertTrue(!RivalRoads.forTestsOut(RivalRoads.Kind.RAID, hawk.id()), "Knocked out, it goes no further");
+            helper.assertTrue(!RivalRoads.forTestsOut(RoadParties.Kind.RAID, hawk.id()), "Knocked out, it goes no further");
             helper.assertTrue(RivalCities.relation(server, hawk, t) == before + RoadParties.ATTACKED, "Its city holds it against the town: " + before + " to " + RivalCities.relation(server, hawk, t));
             helper.assertTrue(food(helper, free) == 100, "And nobody is raided");
             // One that nobody stops arrives.
-            RivalRoads.forTestsSend(server, RivalRoads.Kind.RAID, hawk, free, 2 * half + 10);
+            RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, 2 * half + 10);
             RivalRoads.forTestsTick(server);
-            helper.assertTrue(food(helper, free) == 80 && !RivalRoads.forTestsOut(RivalRoads.Kind.RAID, hawk.id()), "Raiders who arrive carry off a fifth: " + food(helper, free));
+            helper.assertTrue(food(helper, free) == 80 && !RivalRoads.forTestsOut(RoadParties.Kind.RAID, hawk.id()), "Raiders who arrive carry off a fifth: " + food(helper, free));
             cleanUp(helper, t);
         }).thenSucceed();
     }

@@ -7,8 +7,8 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 
 | Act | Route | Cities | Price | Rest | What it does |
 | --- | --- | --- | --- | --- | --- |
-| Stonefall | Force | 2 | 4,000 | 3 days | Every engine of a walled city you besiege is out, and each gate is at least 75% broken |
-| Broken Gates | Force | 4 | 16,000 | 5 days | Every outer gate opens, engines are out, guards go down (each gets up once, as usual) |
+| Stonefall | Force | 2 | 4,000 | 3 days | Every engine of a walled city you besiege is out, and each gate is at least 75% broken. A giant there loses 60% of its health |
+| Broken Gates | Force | 4 | 16,000 | 5 days | Every outer gate opens, engines are out, guards go down (each gets up once, as usual). A giant there dies |
 | The Last March | Force | 6 | 12,000 a city | once ever | Takes every city left; they join as Occupied, loyalty 50 |
 | Quiet Day | Influence | 1 | 2,000 | 3 days | Your town's mood is 60 at least, a protest or riot ends, members and citizens within 64 blocks of the Hall are healed |
 | Dark Sky | Influence | 4 | 16,000 | 5 days | For 120 seconds a besieged city's guards and engines stop, and guards don't hold the square |

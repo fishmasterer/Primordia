@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalAims.Leaning;
 import dev.primordia.core.civ.rival.RivalAims.Side;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.RoadParties;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -194,7 +195,7 @@ public final class RivalMinds {
         RivalCity o = at.city();
         Town holder = at.town();
         RivalActs.Data.get(server).went(c.id(), f.get().id());
-        if (!byRoad || !RivalRoads.send(server, RivalRoads.Kind.PREACH, c, o)) preached(server, c, o, holder);
+        if (!byRoad || !RivalRoads.send(server, RoadParties.Kind.PREACH, c, o)) preached(server, c, o, holder);
         return true;
     }
 

@@ -49,8 +49,8 @@ gives the first of those. As cities come to answer to it, a Merchant or Builder 
 
 ## On the road
 
-As in Spore, rival cities' vehicles cross the map. A trade route has a wagon that goes back and forth all day. Raiders and preachers
-set out within 4 minutes of dawn. All drive straight from one city to the other at 4 blocks a second, whether or not anyone sees them;
+As in Spore, rival cities' vehicles cross the map. A trade route has a cart that goes back and forth all day. Raiders and preachers
+set out within 4 minutes of dawn. All drive straight from one city to the other at 3.5 blocks a second, whether or not anyone sees them;
 within 80 blocks of a player, on dry ground, one is a real vehicle with a crew of two.
 
 - Knock out the vehicle or bring down its crew and it goes no further: no raid, no preaching. A stopped trader is off the road until the

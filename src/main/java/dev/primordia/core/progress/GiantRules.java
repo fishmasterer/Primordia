@@ -29,10 +29,10 @@ public final class GiantRules {
     public static final long ROAM_TICKS = 3 * 24_000L;
     public static final double LEAVE_RANGE = 64;
 
-    /** Whether a giant should appear near this player on this check. {@code roll} is uniform in [0, 1). */
-    public static boolean shouldSpawn(int level, boolean overworld, boolean creatureStage, int giantsInWorld,
+    /** Whether a giant should appear near this player on this check; {@code roamedStage} is Creature or Civilization, as in Spore. {@code roll} is uniform in [0, 1). */
+    public static boolean shouldSpawn(int level, boolean overworld, boolean roamedStage, int giantsInWorld,
                                       boolean giantNearby, boolean onCooldown, double roll) {
-        return overworld && creatureStage && level >= MIN_LEVEL && giantsInWorld < WORLD_CAP && !giantNearby
+        return overworld && roamedStage && level >= MIN_LEVEL && giantsInWorld < WORLD_CAP && !giantNearby
                 && !onCooldown && roll < SPAWN_CHANCE;
     }
 
