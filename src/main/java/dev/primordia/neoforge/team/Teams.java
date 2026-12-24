@@ -328,8 +328,11 @@ public final class Teams {
         var d = data(p.server);
         var team = d.roster.teamOf(p.getUUID());
         boolean wasLeader = d.roster.isLeader(p.getUUID());
+        // Leaving a team is not leaving a town: whoever lives in a town keeps that home (civ.Residents).
+        var homes = dev.primordia.neoforge.civ.Residents.homes(p.server, d.roster.membersWith(p.getUUID()));
         var rest = d.roster.leave(p.getUUID());
         departed(p.server, team.orElse(null), p.getUUID(), rest, "team.teams.left_team_2");
+        dev.primordia.neoforge.civ.Residents.keep(p.server, homes, null, rest);
         if (!rest.isEmpty()) {
             Notify.chat(p, Notify.Tone.NOTE, "team.teams.left_team");
             // If they led, say who leads now.
@@ -348,10 +351,13 @@ public final class Teams {
         if (scoreboardMode() || target == null) return;
         var d = data(leader.server);
         var team = d.roster.teamOf(leader.getUUID());
+        var homes = dev.primordia.neoforge.civ.Residents.homes(leader.server, d.roster.membersWith(leader.getUUID()));
         var rest = d.roster.kick(leader.getUUID(), target);
         if (rest.isEmpty()) { sendInfo(leader); return; }
         String name = d.names.getOrDefault(target, "?");
         departed(leader.server, team.orElse(null), target, rest.get(), "team.teams.was_removed");
+        // The one removed loses a home on the team's land; nobody else loses theirs.
+        dev.primordia.neoforge.civ.Residents.keep(leader.server, homes, target, rest.get());
         ServerPlayer gone = leader.server.getPlayerList().getPlayer(target);
         if (gone != null) {
             Notify.chat(gone, Notify.Tone.NOTE, "team.teams.you_were_removed", leader.getName().getString());
@@ -457,7 +463,10 @@ public final class Teams {
             if (guest > 0) state += " · Guest for " + Math.max(1, guest / 1200) + " min";
             members.add(new TeamInfoPayload.Member(id, d.names.getOrDefault(id, "?"), d.levels.getOrDefault(id, 1), state,
                     o != null && Forms.isDowned(o), id.equals(p.getUUID()), id.equals(leader), guest > 0,
-                    scoreboardMode() || ids.size() < 2 ? "" : String.join("\n", loses(p.server, id))));
+                    scoreboardMode() || ids.size() < 2 ? "" : String.join("\n", loses(p.server, id, id.equals(p.getUUID()))),
+                    // A town this player could make their home: the row of a teammate who leads one they don't live in.
+                    id.equals(p.getUUID()) || dev.primordia.neoforge.civ.Residents.moveRefusal(p.server, p.getUUID(), id).isPresent() ? ""
+                            : dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledBy(id).map(dev.primordia.core.civ.Town::name).orElse("")));
         }
         return new TeamInfoPayload(name, members, maxSize(), scoreboardMode(), p.getUUID().equals(leader));
     }
@@ -481,13 +490,23 @@ public final class Teams {
      * nothing warned a teammate who lived in another's town that they would be left with no tribe or town).
      */
     public static List<String> loses(MinecraftServer server, UUID who) {
+        return loses(server, who, false);
+    }
+
+    /**
+     * The same, for leaving by their own choice ({@code byChoice}) or for being removed by the leader. Leaving a team
+     * is not leaving a town: only the one removed loses their home in a teammate's town (civ.Residents).
+     */
+    public static List<String> loses(MinecraftServer server, UUID who, boolean byChoice) {
         List<String> out = new ArrayList<>();
         out.add("Revive, shared Nests, pack defence and ship crew with the team.");
         var towns = dev.primordia.neoforge.civ.TownSavedData.get(server);
         var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
         var own = towns.ledBy(who);
         var home = own.isPresent() ? java.util.Optional.<dev.primordia.core.civ.Town>empty() : dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, who);
-        if (home.isPresent()) {
+        if (home.isPresent() && (byChoice || !allied(server, home.get().leader(), who)) && !isGuest(server, who)) {
+            out.add("Not the home in " + home.get().name() + ": that is kept, with its Hall, Launch Pad and standing, until its leader says otherwise.");
+        } else if (home.isPresent()) {
             out.add("A home in " + home.get().name() + ". The stage reached is kept, but a Hall, a Launch Pad and standing with empires need a town: a new tribe, then Tribe and Civilization again.");
         } else if (own.isEmpty() && tribes.ledBy(who).isEmpty()) {
             tribes.all().stream().filter(t -> allied(server, t.chief(), who)).min(java.util.Comparator.comparing(dev.primordia.core.tribe.Tribe::foundedDay))

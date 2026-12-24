@@ -141,6 +141,12 @@ public class TeamScreen extends Screen {
         return new int[][] {{lx, my, leadW}, {rx, my, removeW}};
     }
 
+    /** "Live here" on the row of a teammate whose town the viewer may make their home: {x, y, w}, left of the leader's buttons. */
+    private int[] moveButton(TeamInfoPayload.Member m, int x, int y, int w) {
+        int moveW = 52, my = y + (CARD - MINI_H) / 2;
+        return new int[] {(controls(m) ? miniButtons(x, y, w)[0][0] - 3 : x + w - 6) - moveW, my, moveW};
+    }
+
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) return true;
@@ -155,6 +161,11 @@ public class TeamScreen extends Screen {
         var members = last.members();
         for (int i = scroll; i < members.size() && i < scroll + visibleRows(); i++, y += ROW) {
             var m = members.get(i);
+            if (!m.move().isEmpty() && inside(mx, my, moveButton(m, x, y, w))) {
+                Tidepool.click();
+                PacketDistributor.sendToServer(TeamActionPayload.live(m.id()));
+                return true;
+            }
             if (!controls(m)) continue;
             int[][] b = miniButtons(x, y, w);
             if (inside(mx, my, b[0])) {
@@ -274,8 +285,8 @@ public class TeamScreen extends Screen {
         Tidepool.glyph(g, m.downed() ? "rapport" : "team", x + 5, y + 5);
         if (m.downed()) Tidepool.icon(g, "downed", x + 8, y + 8);
         Tidepool.medallionRim(g, x + 1, y + 1, m.downed());
-        boolean buttons = controls(m);
-        int textW = buttons ? w - 30 - 100 : w - 30 - 40;
+        boolean buttons = controls(m), move = !m.move().isEmpty();
+        int textW = (buttons ? w - 30 - 100 : w - 30 - 40) - (move ? 58 : 0);
         int nx = x + 30;
         if (m.leader()) {
             String crown = Tidepool.tr("team.leader_tag");
@@ -286,9 +297,15 @@ public class TeamScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, nameLine, textW), nx, y + 4, m.downed() ? DOWN : T.cardText(), false);
         String lv = Tidepool.tr("level_short", m.level());
         String state = buttons ? m.state() + "  ·  " + lv : m.state();
-        g.drawString(font, Tidepool.fit(font, state, buttons ? w - 30 - 100 : w - 30 - 40), x + 30, y + 15, m.downed() ? DOWN : T.cardMuted(), false);
+        g.drawString(font, Tidepool.fit(font, state, (buttons ? w - 30 - 100 : w - 30 - 40) - (move ? 58 : 0)), x + 30, y + 15, m.downed() ? DOWN : T.cardMuted(), false);
+        if (move) {
+            int[] b = moveButton(m, x, y, w);
+            mini(g, b, Tidepool.tr("team.live_here"), mouseX, mouseY, false);
+            if (inside(mouseX, mouseY, b))
+                g.renderTooltip(font, font.split(Component.literal(Tidepool.tr("team.live_here_tip", m.move())), 210), mouseX, mouseY);
+        }
         if (!buttons) {
-            Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
+            if (!move) Tidepool.right(g, font, lv, x + w - 8, y + 10, T.head(), false);
             return;
         }
         int[][] b = miniButtons(x, y, w);

@@ -247,6 +247,13 @@ Anything new that hands out a team's goods asks `Teams.isGuest` first.
 Allied towns' people use doors on each other's land and nothing else (`ClaimPolicy.DEFAULT`, `Claims.townAlly`); a leader
 opens the town's chests to allies with `/town allychests on`. Allies don't live in the town: `Towns.friendly` stays false.
 The team menu shows what leaving or being removed costs before it is done (`Teams.loses`).
+A town has a saved member list (`neoforge/civ/Residents`, kept in `primordia_town_roles` v2 as `Residents`): a player who
+leads no town may have a home saved in one, and that comes before the oldest-town rule, which stays as the fallback for
+everyone who never chose (so older worlds load unchanged). A home is saved when a teammate picks a town ("Live here" on
+the team menu) and when a team changes around them: leaving a team is not leaving a town, so nobody loses a home because
+they or its leader left. Only the player a team's leader removes loses a home on that team's land, a town's leader can turn
+out a resident who is no teammate (`/town citizens`), and a guest saves no home. A resident who is no teammate has a
+member's rights on the town's land (`Claims.resident`) and none of the team's.
 
 Server-authoritative. Each player owns their creatures; DNA and unlocks are per player (data attachment) and
 synced only to that player. Part definitions are synced to all clients on login and /reload. Saves are checked
