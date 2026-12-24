@@ -45,6 +45,11 @@ public final class GrandActRules {
         return Optional.empty();
     }
 
+    /** Whether a member may call the vote on a last act: a steward may not while nobody else of the town is on to answer, since it can be used only once. */
+    public static boolean mayCallVote(boolean leader, int members, int online) {
+        return leader || members <= 1 || online > 1;
+    }
+
     /** What a last act costs for this many cities. */
     public static int lastPrice(GrandAct act, int cities) {
         return (int) Math.min(Integer.MAX_VALUE, (long) act.price() * cities);

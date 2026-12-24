@@ -94,6 +94,8 @@ public final class GrandActTests {
         UUID a = new UUID(0, 1), b = new UUID(0, 2), c = new UUID(0, 3), d = new UUID(0, 4), late = new UUID(0, 5);
         List<UUID> cities = List.of(new UUID(1, 1));
         check("a town of one needs no vote", ActVote.call(GrandAct.LAST_MARCH, a, cities, Set.of(a), 100).result(0) == ActVote.Result.PASSED);
+        check("a steward alone can't call it, a leader can", !GrandActRules.mayCallVote(false, 3, 1) && GrandActRules.mayCallVote(true, 3, 1)
+                && GrandActRules.mayCallVote(false, 3, 2) && GrandActRules.mayCallVote(true, 1, 1));
         ActVote two = ActVote.call(GrandAct.LAST_MARCH, a, cities, Set.of(a, b), 100);
         check("half is not enough", two.needed() == 2 && two.result(0) == ActVote.Result.OPEN && two.result(100) == ActVote.Result.FAILED);
         check("of two, a no ends it and a yes passes it", two.answer(b, false).result(0) == ActVote.Result.FAILED && two.answer(b, true).result(0) == ActVote.Result.PASSED);

@@ -385,6 +385,10 @@ public final class GrandActs {
                 change(server, t.id(), a -> a.withWaiting(WorldCodecs.plus(a.waiting(), new Waiting(act, c.id(), price))));
                 tell(server, t, Notify.Tone.NEWS, "called", who, name(act), c.name());
                 strike(server, t);
+                // In a war for the city its holders hear of it now, while they can still come; one that fell at once has told them.
+                if (of(server, t.id()).waiting().stream().anyMatch(w -> w.act() == act))
+                    RivalCities.holder(server, c.id()).flatMap(TownSavedData.get(server)::get).ifPresent(h ->
+                            Notify.alertAll(server, RivalCities.members(server, h), "civ.acts.coming", t.name(), name(act), c.name()));
             }
         }
         return true;
@@ -482,6 +486,8 @@ public final class GrandActs {
 
     private static boolean callVote(ServerPlayer p, Town t, GrandAct act, List<RivalCity> cities, int price) {
         MinecraftServer server = p.server;
+        if (!GrandActRules.mayCallVote(t.leader().equals(p.getUUID()), RivalCities.members(server, t).size(), online(server, t).size()))
+            return refuse(p, Notify.text("civ.acts.alone"));
         if (Money.payer(p, t.id(), price).isEmpty()) return refuse(p, Notify.text("civ.acts.no_money", Money.text(price)));
         Set<UUID> on = new HashSet<>();
         for (ServerPlayer m : online(server, t)) on.add(m.getUUID());
@@ -589,6 +595,12 @@ public final class GrandActs {
             RivalActs.Data.get(server).free(c.id());
             RivalCities.join(server, c.id(), t.id(), act.route.wins, loyalty); // one that came along with a neighbour is in already
             if (RivalCities.holder(server, c.id()).filter(t.id()::equals).isPresent()) joined.add(c);
+        }
+        // A city that could not join after all is not paid for.
+        int back = GrandActRules.lastPrice(act, cities.size() - joined.size());
+        if (back > 0) {
+            Money.earnFund(server, t.id(), back, MoneyRules.GRAND_ACT);
+            tell(server, t, Notify.Tone.NOTE, "not_joined", cities.size() - joined.size(), Money.text(back));
         }
         Spire.Data.get(server).stone(t.id()).ifPresent(s -> {
             ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim())));

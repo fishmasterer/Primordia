@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.api.event.CityEvent;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.act.GrandAct;
@@ -295,6 +296,55 @@ public final class GrandActGameTests {
             RivalActs.Data.get(server).free(f.city());
             GrandActs.forget(server, t.id());
             Spire.Data.get(server).forget(t.id());
+            f.done();
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "grand_acts_refund", timeoutTicks = 400)
+    public static void aStewardAloneCantCallItAndACityThatDoesntJoinIsPaidBack(GameTestHelper helper) {
+        SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, 13800);
+        MinecraftServer server = f.server();
+        ServerPlayer p = f.p();
+        Town t = f.town(), other = new Town(UUID.randomUUID(), UUID.randomUUID(), "Rivalton", t.hall(), TownStyle.MERCANTILE, 14, 0);
+        UUID away = UUID.randomUUID();
+        var data = RivalCityData.get(server);
+        var towns = TownSavedData.get(server);
+        List<UUID> left = new ArrayList<>();
+        // The moment the first city joins, another town wins the last one.
+        java.util.function.Consumer<CityEvent.Joined> thief = e -> {
+            if (e.getTown().equals(t.id()) && left.size() > 1 && e.getCity().equals(left.get(0))) RivalCities.join(server, left.get(left.size() - 1), other.id(), HeldKind.PARTNER, 90);
+        };
+        try {
+            Teams.roster(server).restore(UUID.randomUUID(), List.of(p.getUUID(), away), "Actors", p.getUUID());
+            towns.put(other);
+            spire(p, t, 100_000);
+            RivalCities.ensureRing(server, t);
+            win(server, t, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED, HeldKind.OCCUPIED);
+            GrandActs.targets(server, t, GrandAct.LAST_MARCH).forEach(c -> left.add(c.id()));
+            helper.assertTrue(left.size() == 3, "Three left: " + left.size());
+
+            Town led = new Town(t.id(), away, t.name(), t.hall(), t.style(), t.citizensAtFounding(), t.foundedDay(), t.level());
+            towns.put(led);
+            helper.assertFalse(GrandActs.forTestsCall(p, led, GrandAct.LAST_MARCH, null), "Not a steward with nobody else on");
+            helper.assertTrue(GrandActs.forTestsVote(t.id()).isEmpty() && GrandActs.of(server, t.id()).last().isEmpty(), "No vote, nothing used");
+            towns.put(t);
+
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, CityEvent.Joined.class, thief);
+            helper.assertTrue(GrandActs.forTestsCall(p, t, GrandAct.LAST_MARCH, null), "Their leader may, alone");
+            helper.assertTrue(data.existing(left.get(0), t.id()).orElseThrow().holds() && data.existing(left.get(1), t.id()).orElseThrow().holds()
+                    && data.existing(left.get(2), other.id()).orElseThrow().holds() && !data.existing(left.get(2), t.id()).map(CityStanding::holds).orElse(false), "Two join, the third is another town's");
+            helper.assertTrue(Money.fund(server, t.id()) == 100_000 - 2 * 12_000, "Only two are paid for: " + Money.fund(server, t.id()));
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(thief);
+            Teams.roster(server).leave(p.getUUID());
+            Teams.roster(server).leave(away);
+            GrandActs.forget(server, t.id());
+            Spire.Data.get(server).forget(t.id());
+            Contest.forTestsForget(server, t.id());
+            Contest.forTestsForget(server, other.id());
+            data.forgetTown(other.id());
+            towns.remove(other.id());
             f.done();
         }
         helper.succeed();

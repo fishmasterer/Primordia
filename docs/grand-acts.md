@@ -19,7 +19,8 @@ of `data/primordia/civ_tuning.json`, before the money scale. Server setting: `gr
 
 ## Where the numbers come from
 
-Cities needed, prices, and "one last act for a side, ever" are Spore's. How long each rests isn't in what we could
+Cities needed, prices, and "one last act for a side, ever" are Spore's, read from a public reconstruction of its code and
+not yet checked against a copy of the game. How long each rests isn't in what we could
 read, so the rests are ours, as are the strengths above, the vote and the loyalty a last act leaves.
 
 - **Which act a town has earned.** Spore counts all of a side's cities and gives the last act of the side's own speciality.
@@ -27,7 +28,7 @@ read, so the rests are ours, as are the strengths above, the vote and the loyalt
   by the act's route, and for a last act no other route may have won more. A town here has no fixed speciality, so how it won its cities stands in for one.
 - **Sieges.** Spore's weapons strike any city at any time. Ours strike only a city the town besieges itself, because a
   city here fights only in a siege. An act called by day waits, saved, until the night's fighting has begun and besiegers are there. If
-  the siege ends first the fund gets the price back and the act is ready again.
+  the siege ends first the fund gets the price back, even if a member paid it, and the act is ready again.
 - **Dark Sky** also waits until an outer gate is open (and a Builder city's inner one), so it isn't spent on a shut wall.
 - **Fat Purse.** Spore's bribe takes over a city's vehicles. Ours sends them in for the night, with the relief.
 
@@ -39,7 +40,8 @@ said yes, within 5 minutes. No answer is a no, and whoever called it counts as a
 
 - Nothing is paid until it passes. Then the caller pays as for any town purchase. If the caller has left, the fund pays
   through any leader or steward online; nobody else's purse is touched.
-- Only cities that were on the card, and that nobody holds by then, are taken and paid for.
+- A steward can't call it while no other member is online: only the leader may use it alone.
+- Only cities that were on the card, and that nobody holds by then, are taken and paid for. One that can't join after all is paid back.
 - A failed vote can be called again after one of the town's online days. A restart drops an open vote.
 - The leader still raises the last banner, and at least half of the banners must still be the town's own.
 
@@ -47,7 +49,7 @@ said yes, within 5 minutes. No answer is a no, and whoever called it counts as a
 
 - No act touches a player's town: not its Hall, buildings, chests, land or people.
 - A city another town holds can be struck only by a siege act, and only while `TownWars.cityWar` says there is a war for it
-  (setting `townWar`). That is asked when the act is called and again when it falls. Every member of the holding town who is on is told.
+  (setting `townWar`). That is asked when the act is called and again when it falls. Every member of the holding town who is on is told both times.
   Dark Sky doesn't stop players: a defender in the square still holds it.
 - Golden Week and the last acts reach only cities no town holds. A city another town besieges, or one that a held city took in, is left out.
 - Everything counts the town's online days, and belongs to the town. Members are told who called what.
