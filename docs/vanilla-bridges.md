@@ -28,3 +28,15 @@ Game tests: `VanillaLifeGameTests`.
 The stand shows the creature standing still and does not take the stand's poses.
 
 Game tests: `CardDisplayGameTests`. The drawing is client-only and is checked in the release's client run.
+
+## Dispensers, Way Signs and the Seam Pick
+
+| Tie | From | Where | Balance guard |
+| --- | --- | --- | --- |
+| A dispenser sets a creature egg down in front of it. It hatches to the nearest player within 16 blocks who may build there | Quark | `vanilla/VanillaDispensers.placeEgg` | Nobody near, nothing happens; the hatchling teaches its parts only to that player, as a hand-set egg does |
+| A dispenser with food feeds a hurt tame creature in front of it, if it eats that food; otherwise the food is thrown out as before | Quark | `VanillaDispensers.feed` | Heal and growing only: no DNA, no bond, no courting. Never a wild creature, so befriending stays by hand |
+| A dispenser with a Bone Whistle calls the pack of the nearest player who may build there to it, within 16 blocks | Ars Nouveau (spell turret) | `VanillaDispensers.whistle` | No order is changed; a sitting creature stays; wild creatures are never called |
+| A compass used on a sign writes how far and which way your Nest, Totem and town lie, then the nearest rival camps and cities you have met | Supplementaries (Way Sign) | `vanilla/WaySigns`, `core/vanilla/WayLines` | Only places already met. Never an apex lair, fossil or unmet place. No travel. The compass is not used up; using it again brings the sign up to date. Not on a waxed sign, and only where you may build |
+| The Seam Pick (iron ingot, stick and any mineral) tapped on stone names the nearest mineral seam within 32 blocks and its way, and marks it on a map held in the other hand | Immersive Engineering (core sample drill) | `vanilla/SeamPickItem` | 32 blocks, 30 seconds between taps, 64 taps before it breaks. It reads only the world you stand on. Seams are still mined by hand |
+
+Game tests: `VanillaBridgeGameTests`. Pure rules: `vanillaBridgeTests`.

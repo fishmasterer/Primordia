@@ -8321,5 +8321,14 @@
   "primordia.jade.town_hall.citizens": "Citizens: %s",
   "config.jade.plugin_primordia.nest": "Primordia: Nest",
   "config.jade.plugin_primordia.totem": "Primordia: Totem",
-  "config.jade.plugin_primordia.town_hall": "Primordia: Town Hall"
+  "config.jade.plugin_primordia.town_hall": "Primordia: Town Hall",
+  "item.primordia.seam_pick": "Seam Pick",
+  "primordia.msg.vanilla.seam_pick.tooltip": "Strike stone to hear the nearest ore seam within %s blocks. It marks the seam on a held map.",
+  "primordia.msg.vanilla.seam_pick.none": "The stone rings hollow. No seam within %s blocks.",
+  "primordia.msg.vanilla.seam_pick.found": "%s rings %s blocks %s %s",
+  "primordia.msg.vanilla.seam_pick.below": "and %s below",
+  "primordia.msg.vanilla.seam_pick.above": "and %s above",
+  "primordia.msg.vanilla.way_signs.nowhere": "Nothing worth pointing to is known yet.",
+  "primordia.msg.vanilla.way_signs.nest": "Nest",
+  "primordia.msg.vanilla.way_signs.totem": "Totem"
 }
