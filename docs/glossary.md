@@ -109,11 +109,16 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
 | Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved to the blueprint book or refitted | vehicle editor, garage |
 | Part (of a vehicle) | One piece of a vehicle: a bench, a wheel, a crate, a ram. Not a module, which is a ship's | module, component, chassis |
+| Preach; preacher | To win over a rival city's citizens with a parked vehicle that has a horn, drum, harp or stage; the vehicle that does | convert, missionary work, brainwash |
+| Harvester | A vehicle with a tap rig, for working Claim Posts and carrying home what a wellspring's store holds | miner, extractor |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
 | Harbour | The water outside one gate of a walled city, with a chain across it in a siege | port, dock |
+| Balloon; Plane | The two vehicles of the air: one with a gas bag, which hovers, and one with wings, which needs a run to take off | airship, blimp, aircraft |
+| Shut sky | The air over a walled city or town that isn't yours, where you may not fly | no-fly zone, airspace |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
+| Crew order | What you tell a vehicle's guards with the whistle: go there, go home, attack, defend, preach, trade, take a gift, work, buy or bribe for a wellspring. "Hold your place" and "Go for foes" say what they do about foes | errand, mission, stance |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
 | Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |
 | Overheat | A shooting part fired too often: it steams and won't fire until it is cold | reload, magazine, ammo |
@@ -134,12 +139,19 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Look | The style a town or city is built in: Hearth, Merchant, Devout, Martial, Builder or Hermit | theme, skin, architecture |
 | Colour (of a town) | The one of eight that its banners, doors and awnings show. Look and colour are picked together at the Town Hall (in code, the palette) | palette, livery |
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
+| Building level, raise a building | A town building at level 1, 2 (iron) or 3 (diamond), raised with the Town Blueprint; it does more on the same plot. The town has a level of its own | tier, rank, upgrade |
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
 | Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
 | Playhouse | The town building that entertains citizens | theatre, entertainment building |
 | Works (in a town) | The town building that gives jobs, and wealth beside a House; vehicles come from the Workshop | factory |
 | Civic object; Fountain, Statue, Garden | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
+| Ask (of a city) | What a rival city's chief, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
+| Trader (of a city) | The one a city sends to your Hall, for you to see there safely | merchant, envoy |
+| Scene; Scene Stand | A few citizens acting something out for a moment; the block that has one played where you like | vignette, skit |
+| Anthem; Anthem Stand | A town's or city's own tune of 8 to 16 notes; the block where it is played in on note blocks | jingle, song (a Song is a festival) |
+| Horn (a vehicle's) | The first notes of its town's anthem, as it sets off; not the part that preaches | |
+| Sell | Give a packed-up building or a parked vehicle back for a share of what it cost | scrap, refund |
 | Street party | A small feast in the square that lifts a town's mood; not a festival | celebration |
 | Rival tribe, rival city | Other tribes and towns in the world | enemy, NPC |
 | Chronicle | The Journal's dated list of your firsts, the first row of the Lineage tab; kept for good | log, diary, history |
@@ -253,6 +265,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
+| Grand act | One of nine things a town can call at its Unity Spire, three for each route, earned by the cities it holds | super weapon, power (that is a ship's) |
+| Last act | The third grand act of each route: it takes every city on the Atlas that no town holds, once ever, by a vote | finisher, ultimate |
 | Tribute (to a city) | What a hostile, stronger rival city demands of your town; paid, it leaves you be for three days | ransom, protection money |
 | Surrender | What the last cities on your Atlas do once you hold three quarters of it: they join by themselves | mop-up |
 | Chain | Two moves an apex makes without resting between them. On screen it "links" them | combo |
@@ -356,9 +370,11 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Badge; tier | A count of one kind of deed, with three tiers; each tier pays DNA once and is worth its number in points | achievement, medal |
 | Rank | 1 to 10, from badge points; opens better ship tools (names are placeholders) | level, reputation |
 | Road | A trade route's line paved in ordinary blocks by the Earthworks crew | highway, path (a path is the dirt block) |
-| Earthworks | The job-board job (the shovel) whose citizens pave roads | road crew, diggers |
+| Earthworks | The job-board job (the shovel) whose citizens pave roads and do the Shaper's Hall's orders | road crew, diggers |
 | Survey Stake | The marker every 32 blocks along a road still to be paved, in the town's colour | |
 | Survey Flag | The item that moves a stretch of a road to the way you walk | |
+| Shaper's Hall | The town building (Town size and up) that orders earthworks on the town's land: Level, Smooth, Raise, Lower; and road tunnels | terraformer |
+| Shaper's Stake | The item that marks a site's two corners and gives the Shaper's Hall its order | wand |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 

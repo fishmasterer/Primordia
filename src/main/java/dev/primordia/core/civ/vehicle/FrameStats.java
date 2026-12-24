@@ -138,7 +138,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
             case ROAD -> speed;
             case AIR -> domain == Domain.AIR ? airSpeed : speed;
             case ROUGH -> speed * rough;
-            case OPEN_SEA, RIVER -> domain == Domain.AIR && floats > 0 ? speed : speed * 0.25;
+            case OPEN_SEA, RIVER -> domain != Domain.AIR ? speed * 0.25 : floats > 0 ? speed : Math.max(1, speed * 0.25);
         };
     }
 

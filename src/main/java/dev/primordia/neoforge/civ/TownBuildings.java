@@ -90,6 +90,14 @@ public final class TownBuildings {
             return false;
         }
 
+        /** Between a kind and its level in {@link #kinds}: "house@2". A building at level 1 is the kind alone. */
+        static final String LEVEL = "@";
+
+        /** The building standing on a plot, or on the ward it is part of. */
+        public Optional<TownBuilding.Placed> on(CityPlan.Plot p) {
+            return placed().stream().filter(b -> b.plots().contains(p)).findFirst();
+        }
+
         /** The buildings in the order placed, for the links shown on the ghost. */
         public List<TownBuilding.Placed> placed() {
             List<TownBuilding.Placed> out = new java.util.ArrayList<>();
@@ -97,7 +105,9 @@ public final class TownBuildings {
                 long k = taken.get(i);
                 CityPlan.Plot plot = new CityPlan.Plot(CityPlan.Quarter.values()[(int) (k >> 16)], (int) (k >> 8) & 0xFF, (int) k & 0xFF);
                 int at = i;
-                TownBuilding.byId(kinds.get(i)).ifPresent(kind -> out.add(new TownBuilding.Placed(kind, plot, new UUID(0, at), true, wards.contains(k))));
+                String[] kind = kinds.get(i).split(LEVEL, 2);
+                int level = kind.length == 2 && kind[1].matches("[1-9]") ? kind[1].charAt(0) - '0' : 1;
+                TownBuilding.byId(kind[0]).ifPresent(b -> out.add(new TownBuilding.Placed(b, plot, new UUID(0, at), true, wards.contains(k)).atLevel(level)));
             }
             return out;
         }
@@ -113,6 +123,24 @@ public final class TownBuildings {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> PACKED =
             COMPONENTS.registerComponentType("town_blueprint_packed", b -> b.persistent(com.mojang.serialization.Codec.STRING)
                     .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8));
+
+    /** The level of the building it carries packed up; absent for level 1. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PACKED_LEVEL =
+            COMPONENTS.registerComponentType("town_blueprint_packed_level", b -> b.persistent(com.mojang.serialization.Codec.INT)
+                    .networkSynchronized(net.minecraft.network.codec.ByteBufCodecs.VAR_INT));
+
+    /** The level of the building a blueprint carries, 1 when it carries none. */
+    public static int packedLevel(ItemStack stack) {
+        return stack.has(PACKED.get()) ? stack.getOrDefault(PACKED_LEVEL.get(), 1) : 1;
+    }
+
+    /** Puts a building on the blueprint, to be placed again as it was. */
+    private static void carry(ItemStack blueprint, TownBuilding.Placed b) {
+        blueprint.set(PACKED.get(), b.kind().id);
+        blueprint.set(KIND.get(), b.kind().id);
+        if (b.level() > 1) blueprint.set(PACKED_LEVEL.get(), b.level());
+        else blueprint.remove(PACKED_LEVEL.get());
+    }
 
     /**
      * Quarter turns the leader has added to the building the blueprint places, 0 to 3 (playtest 19 Dec: "cannot rotate
@@ -167,7 +195,7 @@ public final class TownBuildings {
         Town t = town.get();
         var built = TownSavedData.get(p.server).buildings(t.id());
         List<Long> taken = built.stream().map(b -> key(b.plot())).toList();
-        List<String> kinds = built.stream().map(b -> b.kind().id).toList();
+        List<String> kinds = built.stream().map(b -> b.level() > 1 ? b.kind().id + Plan.LEVEL + b.level() : b.kind().id).toList();
         List<Long> wards = built.stream().filter(TownBuilding.Placed::ward).map(b -> key(b.plot())).toList();
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
         return Optional.of(new Plan(hall, Towns.size(p.server, t).rings, taken, kinds, wards, palette(p.server, t, p.serverLevel(), hall)));
@@ -293,6 +321,7 @@ public final class TownBuildings {
             case OUTSIDE_GRID -> "That plot is past the edge of your town. Grow the town to reach it.";
             case TAKEN -> "That plot already has a building.";
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
+            case SMALL -> "A " + kind.displayName + " needs a town of Town size or larger.";
             case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.wealth > 0 ? " and " + kind.wealth + " wealth" : "")
                     + " in the stockpile.";
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
@@ -317,11 +346,17 @@ public final class TownBuildings {
 
     /** As above, turned {@code extra} quarter turns by the leader ({@link #TURN}). */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed, int extra) {
+        return place(p, level, kind, ground, packed, extra, 1);
+    }
+
+    /** As above; a {@code packed} building goes up again at the level it had, or the highest the town may hold if that is less. */
+    public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed, int extra, int packedLevel) {
         var colony = dev.primordia.neoforge.voyage.Outposts.here(p, level);
         if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground);
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, TownBuilding.Refusal.NOT_LEADER, kind);
         Town town = led.get();
+        int stands = packed ? Math.min(dev.primordia.core.civ.BuildingLevels.clamp(kind, packedLevel), dev.primordia.core.civ.BuildingLevels.most(kind, town.level())) : 1;
         if (!level.dimension().location().toString().equals(town.hall().dim())) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int rings = Towns.size(p.server, town).rings;
@@ -348,7 +383,7 @@ public final class TownBuildings {
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
 
-        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), site.get().blueprint(), town.hall().dim(),
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.get().blueprint(), stands), town.hall().dim(),
                 origin.getX(), origin.getY(), origin.getZ(), turns, true);
         if (WorkData.get(p.server).board().add(o, 3).isPresent()) {
             Notify.bar(p, Notify.Tone.DANGER, "civ.town_buildings.builders_already_have_too");
@@ -356,7 +391,7 @@ public final class TownBuildings {
         }
         WorkData.get(p.server).setDirty();
         if (!packed) data.putLedger(town.id(), ledger.spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
-        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed));
+        data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed).atLevel(stands));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, packed ? "civ.town_buildings.moved_builders_raise" : "civ.town_buildings.planned_builders_raise_from", kind.displayName);
         return Optional.of(o);
@@ -435,8 +470,7 @@ public final class TownBuildings {
         o.get().retire();
         WorkData.get(p.server).setDirty();
         TownSavedData.get(p.server).removeBuilding(town.id(), b.order());
-        blueprint.set(PACKED.get(), b.kind().id);
-        blueprint.set(KIND.get(), b.kind().id);
+        carry(blueprint, b);
         level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
         Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
         return true;
@@ -466,8 +500,7 @@ public final class TownBuildings {
         TownSavedData data = TownSavedData.get(p.server);
         data.removeBuilding(town.id(), b.order());
         if (b.repairing()) {
-            blueprint.set(PACKED.get(), b.kind().id);
-            blueprint.set(KIND.get(), b.kind().id);
+            carry(blueprint, b);
             Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
         } else {
             data.putLedger(town.id(), data.ledger(town.id()).receive(Resource.MATERIALS, b.kind().materials).receive(Resource.WEALTH, b.kind().wealth));
@@ -502,7 +535,9 @@ public final class TownBuildings {
                 Optional<WorkOrder> o = board.get(b.order());
                 if (o.isEmpty() || o.get().status() == WorkOrder.Status.CANCELLED) data.removeBuilding(t.id(), b.order());
                 else if (o.get().status() == WorkOrder.Status.DONE) {
-                    data.putBuilding(t.id(), b.finished());
+                    int stands = Math.max(b.level(), dev.primordia.core.civ.BuildingLevels.levelOf(o.get().blueprint())); // a level paid for is never lost
+                    data.putBuilding(t.id(), b.finished(stands));
+                    if (stands > b.level()) TownRefits.raised(server, t, b, stands);
                     if (b.refitting()) continue; // the same building in another form: it never stopped counting
                     if (b.repairing()) { // a repair gets its effect back, not a second celebration
                         ServerPlayer leader = server.getPlayerList().getPlayer(t.leader());

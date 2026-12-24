@@ -1,0 +1,48 @@
+{
+  "where": "firepit",
+  "weight": 3,
+  "when": {
+    "stage": "tribe"
+  },
+  "places": [
+    {
+      "x": 2.4,
+      "z": 0.0
+    },
+    {
+      "x": 0.0,
+      "z": 2.4,
+      "young": true
+    },
+    {
+      "x": -2.4,
+      "z": 0.0,
+      "young": true
+    },
+    {
+      "x": -0.0,
+      "z": -2.4,
+      "young": true
+    }
+  ],
+  "steps": [
+    {
+      "do": "talk",
+      "for": 120,
+      "actor": 0
+    },
+    {
+      "do": "look_out",
+      "for": 50
+    },
+    {
+      "do": "talk",
+      "for": 80,
+      "actor": 0
+    },
+    {
+      "do": "cheer",
+      "for": 30
+    }
+  ]
+}

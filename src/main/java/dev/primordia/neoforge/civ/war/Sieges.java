@@ -143,6 +143,8 @@ public final class Sieges {
         int nights;
         /** The day the banner went up, and the last day a member of the town that holds the city was online at midday (for a war between towns). */
         long declaredDay, seenDay = -1;
+        /** Until when a Dark Sky keeps the guards and engines still ({@link SiegeActs}). */
+        long darkUntil;
         /** Begun in a war between towns, for a city the other one held. */
         boolean war;
         /** The city's engines that have been hit, by place ({@link EngineRules.Place#key}); the rest are whole. */
@@ -198,6 +200,13 @@ public final class Sieges {
         }
     }
 
+    /** Vehicles a town's siege camps are assembling now. */
+    public static int assembling(MinecraftServer server, UUID town) {
+        int n = 0;
+        for (Siege s : Data.get(server).sieges.values()) if (town.equals(s.town)) n += s.builds.size();
+        return n;
+    }
+
     public static final class Data extends SavedData {
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
         final Map<UUID, Siege> sieges = new LinkedHashMap<>();
@@ -242,6 +251,7 @@ public final class Sieges {
                 t.putLong("Declared", s.declaredDay);
                 t.putLong("Seen", s.seenDay);
                 if (s.war) t.putBoolean("War", true);
+                if (s.darkUntil > 0) t.putLong("DarkUntil", s.darkUntil);
                 ListTag engines = new ListTag();
                 s.engines.forEach((key, state) -> {
                     CompoundTag e = new CompoundTag();
@@ -281,6 +291,7 @@ public final class Sieges {
                 s.nights = t.getInt("Nights");
                 s.declaredDay = t.getLong("Declared");
                 s.war = t.getBoolean("War");
+                s.darkUntil = t.getLong("DarkUntil");
                 if (t.contains("Seen")) s.seenDay = t.getLong("Seen");
                 for (Tag y : t.getList("Engines", Tag.TAG_COMPOUND)) {
                     CompoundTag e = (CompoundTag) y;
@@ -825,15 +836,16 @@ public final class Sieges {
             n.spawned = true;
         }
         CityGuards.recover(level, n, now);
-        CityEngines.tick(level, s, g, n, now);
+        boolean dark = now < s.darkUntil;
+        if (!dark) CityEngines.tick(level, s, g, n, now);
         Harbours.chain(level, s, g, n);
-        if (n.spawned) Sortie.tick(level, s, c, t, g, n, now);
-        if (n.spawned) Harbours.patrol(level, s, c, t, g, n, now);
+        if (n.spawned && !dark) Sortie.tick(level, s, c, t, g, n, now);
+        if (n.spawned && !dark) Harbours.patrol(level, s, c, t, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
         n.strongPoint = strongPoint(level, g, t);
         if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
-        if (CityGuards.atBanner(level, n, s.banner)) {
+        if (!dark && CityGuards.atBanner(level, n, s.banner)) {
             n.sallyTicks += SECOND;
             if (n.sallyTicks >= SiegeRules.SALLY_TICKS && level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) {
                 tell(server, t, Notify.text("civ.sieges.sally_has_knocked_down", c.name()).withStyle(ChatFormatting.RED));
@@ -891,7 +903,7 @@ public final class Sieges {
                     attacker = true;
                     if (a.getBbHeight() >= SiegeRules.LARGE_HEIGHT) large = true;
                 }
-                for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
+                if (!dark) for (CreatureEntity d : CityGuards.standing(level, n)) if (g.inSquare(d)) defender = true;
                 if (holderIn(level, s, g)) defender = true;
                 n.inSquare = attacker || held && attackers.stream().anyMatch(g::inSquare);
                 n.guarded = defender;
@@ -1312,6 +1324,11 @@ public final class Sieges {
             return false;
         }
         return true;
+    }
+
+    /** Whether a town's own siege of a city is being fought now. */
+    public static boolean besieges(MinecraftServer server, UUID town, UUID city) {
+        return Data.get(server).on(city).filter(s -> s.town.equals(town) && s.fighting()).isPresent();
     }
 
     /** Whether a war wagon or a patrol skiff belongs to a night of siege going on now. */

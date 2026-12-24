@@ -48,7 +48,7 @@ public final class KnockOuts {
 
     static void knockOut(ServerLevel level, VehicleEntity v) {
         v.setHealth(1);
-        v.ejectPassengers();
+        if (!v.aloft()) v.ejectPassengers(); // from the air they ride it down
         v.setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         v.setDeltaMovement(Vec3.ZERO);
         v.setKnockedOut(true);
@@ -59,14 +59,15 @@ public final class KnockOuts {
 
     /** One second of lying there: smoke, and the tow home once nobody fights here any more. */
     static void lying(ServerLevel level, VehicleEntity v) {
+        if (!v.aloft() && v.isVehicle()) v.ejectPassengers();
         level.sendParticles(ParticleTypes.SMOKE, v.getX(), v.getY() + 0.8, v.getZ(), 4, 0.4, 0.2, 0.4, 0.01);
-        if (v.town() == null || level.getGameTime() - v.knockedAt() < EngineRules.TOW_AFTER || atHome(level, v)
+        if (v.town() == null || level.getGameTime() - v.knockedAt() < EngineRules.TOW_AFTER || v.aloft() || atHome(level, v)
                 || in(level.getServer(), level, v.town(), v.position(), true)) return;
         tow(level, v);
     }
 
     /** Where it belongs: the Workshop it was built at, or its town's Hall. */
-    private static Optional<GlobalPos> home(MinecraftServer server, VehicleEntity v) {
+    static Optional<GlobalPos> home(MinecraftServer server, VehicleEntity v) {
         if (v.home().isPresent()) return v.home();
         return TownSavedData.get(server).get(v.town()).map(Town::hall).map(h -> GlobalPos.of(
                 ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(h.dim())), new BlockPos(h.x(), h.y(), h.z())));
@@ -78,6 +79,11 @@ public final class KnockOuts {
     }
 
     static void tow(ServerLevel level, VehicleEntity v) {
+        tow(level, v, "civ.vehicles.towed_home");
+    }
+
+    /** Takes a vehicle back to where it belongs, and tells its town so in these words. */
+    static void tow(ServerLevel level, VehicleEntity v, String says) {
         GlobalPos home = home(level.getServer(), v).orElse(null);
         ServerLevel to = home == null ? null : level.getServer().getLevel(home.dimension());
         if (to == null) return;
@@ -91,7 +97,7 @@ public final class KnockOuts {
             z = home.pos().getZ();
             y = home.pos().getY() + 1;
         }
-        tell(level.getServer(), v, "civ.vehicles.towed_home");
+        tell(level.getServer(), v, says);
         Vec3 at = new Vec3(x + 0.5, y, z + 0.5);
         if (to == level) v.teleportTo(at.x, at.y, at.z);
         else v.changeDimension(new DimensionTransition(to, at, Vec3.ZERO, v.getYRot(), 0, DimensionTransition.DO_NOTHING));

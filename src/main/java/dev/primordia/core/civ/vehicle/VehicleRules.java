@@ -37,7 +37,12 @@ public final class VehicleRules {
 
     /** Every reason a design can't be built, in plain words; empty when it can. */
     public static List<String> problems(VehicleDesign d) {
-        if (d.frame() != null) return VehicleCheck.of(d.frame().layout(), false).stream().filter(VehicleCheck.Issue::error).map(VehicleCheck.Issue::text).toList();
+        return problems(d, false);
+    }
+
+    /** The same, for a town that may ({@code air}) or may not yet build what flies. */
+    public static List<String> problems(VehicleDesign d, boolean air) {
+        if (d.frame() != null) return VehicleCheck.of(d.frame().layout(), air).stream().filter(VehicleCheck.Issue::error).map(VehicleCheck.Issue::text).toList();
         List<String> out = new ArrayList<>();
         VehiclePart c = d.chassis();
         if (!c.chassis()) {
@@ -217,7 +222,12 @@ public final class VehicleRules {
      * stays (a new chassis is a new vehicle), or for one from the vehicle editor whether it goes by land or sea; the new design must be buildable, and it must change something.
      */
     public static List<String> refitProblems(VehicleDesign from, VehicleDesign to) {
-        List<String> out = new ArrayList<>(problems(to));
+        return refitProblems(from, to, false);
+    }
+
+    /** The same, for a town that may ({@code air}) or may not yet build what flies. */
+    public static List<String> refitProblems(VehicleDesign from, VehicleDesign to, boolean air) {
+        List<String> out = new ArrayList<>(problems(to, air));
         if (to.frame() != null) {
             VehiclePart.Domain was = FrameStats.domain(from.layout()), now = to.frame().stats().domain();
             if (was != now) out.add(0, "A refit keeps it " + kind(was) + ". Build a new one instead.");

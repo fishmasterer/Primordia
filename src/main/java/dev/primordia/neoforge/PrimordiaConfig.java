@@ -27,10 +27,15 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
+    public static final ModConfigSpec.BooleanValue TOWN_SHAPING;
+    public static final ModConfigSpec.BooleanValue GRAND_ACTS;
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
+    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS;
+    public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
+    public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_PEOPLES;
@@ -58,12 +63,19 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue CLUE_HUNTS;
     public static final ModConfigSpec.BooleanValue CLUE_HELP;
     public static final ModConfigSpec.BooleanValue SHARED_SHELF;
+    /** Whether towns may build what flies. */
+    public static final ModConfigSpec.BooleanValue CIV_AIR;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_RAIN_STORM;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_CREATURE_ATTACK;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_SUMMON_HELP;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_TRIBE_RAID;
     public static final ModConfigSpec.BooleanValue WILD_EVENT_NIGHT_PROWLERS;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
+
+    public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS;
+    public static final ModConfigSpec.BooleanValue CITY_MISSIONS;
+    public static final ModConfigSpec.BooleanValue TOWN_SCENES;
+    public static final ModConfigSpec.EnumValue<dev.primordia.core.civ.CivDifficulty.Setting> CIV_DIFFICULTY;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -108,6 +120,11 @@ public final class PrimordiaConfig {
                 .define("cityDealings", true);
         ROADS = b.comment("Towns' Earthworks crews, and rival cities, pave roads in the world along their trade routes, on natural ground nobody else has claimed.",
                 "Off: nobody paves, and no road, bridge or road outpost is built or mended. Roads already laid stay.").define("roads", true);
+        TOWN_SHAPING = b.comment("Let a town with a Shaper's Hall order its Earthworks crew to level, raise, lower or smooth ground on its own claimed land, once a day.",
+                "Off: no new orders, and those under way wait. Road tunnels go by the roads setting.").define("townShaping", true);
+        GRAND_ACTS = b.comment("Let a town call grand acts at its Unity Spire: strikes in its own sieges, a calm at home, a push for trade, and, once ever and by a vote of",
+                "the members online, one that takes every city on its Atlas that nobody holds. A city another town holds can only be struck in a war for it (townWar).",
+                "Off: none can be called, and one that waits for a siege is paid back.").define("grandActs", true);
         LAND_CLAIMS = b.comment("Nest and tribe land protects blocks, containers and animals from outsiders, mobs and explosions.")
                 .define("landClaims", true);
         TOWN_WAR = b.comment("Let player towns declare war on each other and besiege each other (both towns must be Open, and rivals for a day).",
@@ -115,8 +132,28 @@ public final class PrimordiaConfig {
                 "Off by default: towns then compete by trade, festivals, the Games and loyalty only.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily wealth and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its wealth or work, and nobody protests.").define("townMoods", true);
+        TOWN_ANTHEMS = b.comment("Towns can write a tune of their own, which plays when the bell rings, a festival opens or a member comes home, and rival cities have theirs.",
+                "Off: none are played or written, and those written are kept.").define("townAnthems", true);
+        CITY_MISSIONS = b.comment("Rival cities ask towns for deliveries, an escort, a festival or a war on a third city, and unhappy citizens ask for what they miss.",
+                "Off: nothing new is asked, and missions already taken on wait until it is on again.").define("cityMissions", true);
+        TOWN_SCENES = b.comment("Citizens with nothing to do act out small scenes that show how a town, a camp or a city is doing. Off: they only go about their day.").define("townScenes", true);
+        CIV_DIFFICULTY = b.comment("How much rival cities pay a town, and how much it gets back for buildings and vehicles it sells: EASY all of it, NORMAL three quarters,",
+                "HARD half. WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
+        PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
+                "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
+        VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city it holds (4, and 2 more that harvest, unless a data pack says otherwise).",
+                "Off: as many as it can pay for.").define("vehicleLimits", true);
+        VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",
+                "Vehicles on the road or preaching with nobody near keep the chunk they are in loaded while a member of their town is on.",
+                "Off: the whistle only has a crew follow, park and work, or climb down.").define("vehicleOrders", true);
+        WELLSPRING_STORES = b.comment("A wellspring gives only what a town's vehicles fetch from it, and one a city holds can be bought, had by bribing its guards, or won by preaching.",
+                "Off: a Claim Post on a wellspring pays 8 a day by itself, and only beating the guards takes one from a city.").define("wellspringStores", true);
+        RIVAL_AIMS = b.comment("Rival cities weigh up whom to raid or send preachers to, keep a nemesis, and like a town less the more cities it holds.",
+                "Off: a Martial city raids the weakest neighbour it dislikes, a Devout one holds festivals and a Merchant trades.").define("rivalAims", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
+        BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",
+                "those already raised keep their level.").define("buildingLevels", true);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
         GALAXY_REACH = b.comment("How many stars the galaxy has in all, with those past its core: as many as Spore's unless this says otherwise. 0: only the core.",
@@ -193,6 +230,10 @@ public final class PrimordiaConfig {
                 "Off: only the clues' words, to work out yourself.").define("clueHelp", true);
         SHARED_SHELF = b.comment("The journal's Catalogue has a shared shelf: creature, vehicle and ship designs players chose to share, for others to copy.",
                 "Off: nothing can be shared and the shelf is not shown. What is on it is kept.").define("sharedShelf", true);
+        b.push("civ");
+        CIV_AIR = b.comment("A town that holds " + dev.primordia.core.civ.vehicle.VehicleTuning.AIR_CITIES + " cities, its own counted, may build balloons and planes.",
+                "Off: none can be built and their parts are not shown. Those that were built stay, and fly.").define("air", true);
+        b.pop();
         SPEC = b.build();
     }
 

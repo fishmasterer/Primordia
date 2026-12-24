@@ -131,12 +131,12 @@ public final class Moods {
     static TownMood.Needs needs(MinecraftServer server, Town t, TownMood.Civic civic, boolean walls) {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
-        int citizens = tribe.map(Tribe::population).orElse(0), homes = 0, leisure = TownEffects.leisure(placed), builders = 0, criers = 0;
-        for (TownBuilding.Placed b : placed) if (b.done() && b.kind() == TownBuilding.HOUSE) homes++;
+        int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, builders = 0, criers = 0;
+        double leisure = TownEffects.leisure(placed);
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
                 if (!h.done()) continue;
-                if (h.kind() == HutKind.DEN) homes++;
+                if (h.kind() == HutKind.DEN) dens++;
                 if (h.kind() == HutKind.DRUM_CIRCLE) leisure++;
             }
             for (TribeMember m : tribe.get().members()) {
@@ -147,8 +147,8 @@ public final class Moods {
         boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings)),
                 tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population(), TribeRules.UPKEEP_PER_MEMBER)).orElse(0.0),
-                citizens, homes * TribeRules.POPULATION_PER_DEN, Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
-                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls);
+                citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
+                leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()));
     }
 
     private static TownMood.Needs needs(MinecraftServer server, Town t) {
@@ -157,7 +157,8 @@ public final class Moods {
     }
 
     public static List<TownMood.Row> rows(MinecraftServer server, Town t) {
-        return TownMood.rows(needs(server, t), of(server, t.id()), online(server, t.id()));
+        List<TownMood.Row> rows = TownMood.rows(needs(server, t), of(server, t.id()), online(server, t.id()));
+        return Anthems.on() ? rows : rows.stream().filter(r -> r.source() != TownMood.Source.ANTHEM).toList();
     }
 
     private static Optional<ServerLevel> level(MinecraftServer server, Town t) {
@@ -273,6 +274,11 @@ public final class Moods {
             data.putMood(t.id(), seen);
             s = seen;
             tell(server, t, "protest_over", t.name());
+        }
+        Optional<MoodState> cheered = dev.primordia.neoforge.civ.rival.CityAsks.cheered(server, t, s, rows);
+        if (cheered.isPresent()) {
+            s = cheered.get();
+            data.putMood(t.id(), s);
         }
         long online = data.onlineDays(t.id());
         if (!party && protesting(s, online, DayRoutine.time(WorldClock.dayTime(server)))) {
@@ -392,6 +398,13 @@ public final class Moods {
         if (!enabled()) return;
         TownSavedData data = TownSavedData.get(server);
         data.putMood(t.id(), data.mood(t.id()).festival(data.onlineDays(t.id()), stars));
+    }
+
+    /** A Quiet Day ({@code act.GrandActs}): nobody in the town is unhappier than {@code least}, and everyone goes home. */
+    public static void quiet(MinecraftServer server, Town t, double least) {
+        if (!enabled()) return;
+        TownSavedData data = TownSavedData.get(server);
+        data.putMood(t.id(), data.mood(t.id()).quieted(least));
     }
 
     /** A raid on the town was beaten or lost. */

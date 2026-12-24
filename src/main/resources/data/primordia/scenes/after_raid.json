@@ -1,0 +1,52 @@
+{
+  "where": "square",
+  "weight": 2,
+  "when": {
+    "after": "raid"
+  },
+  "places": [
+    {
+      "x": 1.8,
+      "z": 0.0,
+      "holds": "tribe_spear"
+    },
+    {
+      "x": 0.0,
+      "z": 1.8
+    },
+    {
+      "x": -1.8,
+      "z": 0.0
+    },
+    {
+      "x": -0.0,
+      "z": -1.8
+    }
+  ],
+  "steps": [
+    {
+      "do": "talk",
+      "for": 50,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 1
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 2
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 3
+    },
+    {
+      "do": "look_out",
+      "for": 60
+    }
+  ]
+}

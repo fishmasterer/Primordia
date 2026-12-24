@@ -895,7 +895,7 @@ public final class DevShots {
                 String saved = dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[3].layout(looks)).encode();
                 String old = dev.primordia.core.civ.vehicle.VehicleDesign.starter(looks).encode();
                 mc.setScreen(new VehicleEditorScreen(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open(net.minecraft.core.BlockPos.ZERO,
-                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(saved), "", 0, "", old)));
+                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(saved), "", 0, "", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2)));
                 if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[0].layout(looks), "STARTERS", null, 0, 0, 0); s.devOpen(1, ""); }
             }
             case 70 -> shot(mc, "vehicle-1-starters");

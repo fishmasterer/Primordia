@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
@@ -78,6 +79,8 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** The vehicle parked by the Workshop that could be refitted, or null; and whether that is what is being changed. */
     private VehicleDesign parked;
     private boolean refitting;
+    /** Sell was pressed once. */
+    private boolean selling;
     /** The starter on the screen while nothing was changed on it, so that another may take its place. */
     private ShipLayout untouched;
     private ShipLayout statsOf, costOf;
@@ -108,6 +111,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     private void hear(WorkshopPayloads.Open msg) {
         open = msg;
+        costOf = null;
         book.clear();
         for (String s : msg.book()) VehicleDesign.decode(s).ifPresent(book::add);
         parked = VehicleDesign.decode(msg.refit()).orElse(null);
@@ -133,7 +137,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     /** Works on a new vehicle, and not on the one that is parked. */
     private void anew() {
-        refitting = false;
+        refitting = selling = false;
         from = ShipLayout.empty("");
         costOf = checked = null;
     }
@@ -141,6 +145,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** Works on the parked vehicle, from how it is now. */
     private void refitParked() {
         refitting = true;
+        selling = false;
         from = design = parked.layout();
         nameValue = parked.name();
         untouched = null;
@@ -191,7 +196,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     @Override
     ShipCost.Change cost() {
         if (costOf != design) {
-            cost = refitting ? VehicleRules.refitCost(parked, made()) : FrameStats.cost(design);
+            cost = refitting ? VehicleRules.refitCost(parked, made()) : FleetRules.cost(made(), open.fleet().purposes());
             costOf = design;
         }
         return new ShipCost.Change(cost, Map.of(), Map.of());
@@ -201,8 +206,8 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     List<Line> check() {
         ShipLayout l = design;
         List<Line> out = new ArrayList<>();
-        if (refitting && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(parked, made()).get(0), true, null, null, null, false, "", Optional::empty));
-        for (VehicleCheck.Issue i : VehicleCheck.of(l, false)) {
+        if (refitting && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(parked, made(), air()).get(0), true, null, null, null, false, "", Optional::empty));
+        for (VehicleCheck.Issue i : VehicleCheck.of(l, air())) {
             Optional<ShipFixes.Fix> fix = VehicleCheck.fix(i, l);
             out.add(new Line(i.text(), i.error(), i.where(), null, null, false, i.error() ? fix.map(ShipFixes.Fix::says).orElse("") : "", () -> fix));
         }
@@ -219,6 +224,10 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         if (FrameStats.armour(design, Mount.FRONT) < 1) out.add(Tidepool.tr("vehicle.editor.fine.front"));
         if (FrameStats.armour(design, Mount.SIDES) < 1) out.add(Tidepool.tr("vehicle.editor.fine.sides"));
         out.add(Tidepool.tr("vehicle.editor.fine.upkeep", VehicleRules.UPKEEP_WEALTH));
+        if (!refitting && open.fleet().purposes().contains(s.purpose()))
+            out.add(Tidepool.tr("vehicle.editor.fine.cheaper", (int) Math.round(dev.primordia.core.civ.vehicle.FleetTuning.now().cheaper() * 100)));
+        if (open.fleet().most(harvests()) >= 0)
+            out.add(Tidepool.tr(harvests() ? "vehicle.editor.fine.harvesters" : "vehicle.editor.fine.vehicles", open.fleet().have(harvests()), open.fleet().most(harvests())));
         return out;
     }
 
@@ -234,7 +243,13 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     private String waits() {
         if (!refitting && !open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 1199) / 1200));
         if (!open.status().isEmpty()) return open.status();
+        if (!refitting && !open.fleet().room(harvests()))
+            return dev.primordia.neoforge.util.Notify.text(harvests() ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests()), open.fleet().most(harvests())).getString();
         return paid() ? "" : Tidepool.tr("vehicle.editor.short");
+    }
+
+    private boolean harvests() {
+        return stats().purpose() == FrameStats.Purpose.HARVESTER;
     }
 
     private boolean sound() {
@@ -305,8 +320,10 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     /** "What is it for?": with nothing built yet a starter for it, and else the list that helps. */
     @Override
     List<Ask> asks() {
-        return List.of(ask("haul", VehicleStarter.CART_STARTER, Group.TRADE), ask("fight", VehicleStarter.RAM_WAGON, Group.FIGHT), ask("sway", VehicleStarter.BANNER_CART, Group.SWAY),
-                ask("harvest", VehicleStarter.TAP_WAGON, Group.HARVEST), ask("crew", VehicleStarter.CREW_WAGON, Group.SEATS), ask("sail", VehicleStarter.SKIFF_STARTER, Group.BOAT));
+        List<Ask> out = new ArrayList<>(List.of(ask("haul", VehicleStarter.CART_STARTER, Group.TRADE), ask("fight", VehicleStarter.RAM_WAGON, Group.FIGHT), ask("sway", VehicleStarter.BANNER_CART, Group.SWAY),
+                ask("harvest", VehicleStarter.TAP_WAGON, Group.HARVEST), ask("crew", VehicleStarter.CREW_WAGON, Group.SEATS), ask("sail", VehicleStarter.SKIFF_STARTER, Group.BOAT)));
+        if (air()) out.add(ask("fly", VehicleStarter.BALLOON, Group.AIR));
+        return out;
     }
 
     private Ask ask(String id, VehicleStarter starter, Group helps) {
@@ -325,13 +342,14 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             if (parked != null) out.add(Entry.of(new Own(Own.Kind.OUT, parked.layout(), -1, Tidepool.tr("vehicle.editor.parked"))));
             List<Entry> starters = new ArrayList<>();
             VehicleLooks looks = looks();
-            for (VehicleStarter s : VehicleStarter.values()) starters.add(Entry.of(new Own(Own.Kind.PLAN, s.layout(looks), row++, s.about)));
+            for (VehicleStarter s : VehicleStarter.values()) if (!s.flies() || air()) starters.add(Entry.of(new Own(Own.Kind.PLAN, s.layout(looks), row++, s.about)));
             for (VehicleDesign d : book) out.add(Entry.of(new Own(Own.Kind.PLAN, d.layout(), row++, Tidepool.tr("vehicle.editor.in_book"))));
             out.addAll(starters);
             out.add(new Entry(null, null, null));
             return out;
         }
         for (String id : VehicleParts.ids()) {
+            if (open.air() == WorkshopPayloads.Open.AIR_OFF && airOnly(VehicleParts.get(id).map(VehicleParts.Part::does).orElse(null))) continue;
             Entry e = Entry.of(id);
             if (want.isEmpty() ? of(group(id)) == group : e.title().toLowerCase(Locale.ROOT).contains(want)) out.add(e);
         }
@@ -344,11 +362,20 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         return e.module() == null ? null : VehicleParts.get(e.module()).map(VehicleParts.Part::does).orElse(null);
     }
 
+    /** Whether the town builds what flies. */
+    private boolean air() {
+        return open.air() == WorkshopPayloads.Open.AIR_OPEN;
+    }
+
+    private static boolean airOnly(VehiclePartSpec s) {
+        return s != null && s.on().equals(Set.of(Domain.AIR));
+    }
+
     /** What flies waits for the town to hold enough cities. */
     @Override
     String unlock(Entry e) {
         VehiclePartSpec s = spec(e);
-        return s != null && s.on().equals(Set.of(Domain.AIR)) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
+        return !air() && airOnly(s) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
     }
 
     @Override
@@ -428,7 +455,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         int heldA = held(a), heldB = held(b);
         List<Number> out = new ArrayList<>();
         out.add(number("weight", a.weight(), b.weight(), a.weight() / pull, b.weight() / pull, -1, false, b.weight(), b.pull()));
-        out.add(number("speed", a.speed(), b.speed(), a.speedBar(), b.speedBar(), 1, false, says(b.on(VehicleRules.Ground.ROAD)), says(b.on(VehicleRules.Ground.ROUGH)), says(b.on(VehicleRules.Ground.RIVER)), says(b.on(VehicleRules.Ground.OPEN_SEA))));
+        out.add(number(b.domain() == Domain.AIR ? "airspeed" : "speed", Math.max(a.speed(), a.airSpeed()), Math.max(b.speed(), b.airSpeed()), a.speedBar(), b.speedBar(), 1, false, says(b.on(VehicleRules.Ground.ROAD)), says(b.on(VehicleRules.Ground.ROUGH)), says(b.on(VehicleRules.Ground.RIVER)), says(b.on(VehicleRules.Ground.OPEN_SEA)), says(b.airSpeed())));
         out.add(number("holds", heldA, heldB, heldA / 120.0, heldB / 120.0, 1, heldB < b.weight(), heldB, b.weight()));
         out.add(number("hull", a.hull(), b.hull(), a.healthBar(), b.healthBar(), 1, false));
         out.add(number("cargo", a.cargo(), b.cargo(), a.cargo() / (double) VehicleRules.MAX_HOLD, b.cargo() / (double) VehicleRules.MAX_HOLD, 1, false, VehicleRules.holdSlots(b.cargo())));
@@ -498,6 +525,19 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             Tidepool.click();
             rebuildWidgets();
         }, refitting, refitting ? "vehicle.editor.refit_parked.off.tip" : "vehicle.editor.refit_parked.tip"));
+        if (refitting) row.add(hint("", Tidepool.tr(selling ? "vehicle.editor.sell_sure" : "vehicle.editor.sell"), b -> sell(), selling, "vehicle.editor.sell.tip"));
+    }
+
+    /** Sells the parked vehicle, on the second press. */
+    private void sell() {
+        Tidepool.click();
+        if (!selling) {
+            selling = true;
+            rebuildWidgets();
+            return;
+        }
+        PacketDistributor.sendToServer(new WorkshopPayloads.Action(open.pos(), WorkshopPayloads.Action.SELL, parked.encode()));
+        onClose();
     }
 
     @Override

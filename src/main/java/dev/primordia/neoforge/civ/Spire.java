@@ -273,7 +273,9 @@ public final class Spire {
             case RAISED -> t.name() + " is one. " + Skyfall.fellLine(server, t.id(), pos).orElse("The last banner is raised.");
             case NOT_FULL -> missing(server, t, pos);
         };
-        out.line(Component.literal(next).withStyle(ChatFormatting.GRAY)).send(p);
+        out.line(Component.literal(next).withStyle(ChatFormatting.GRAY));
+        dev.primordia.neoforge.civ.act.GrandActs.lines(out, p, t);
+        out.send(p);
     }
 
     /** The nearest city still out, and which way it lies. */
@@ -431,6 +433,15 @@ public final class Spire {
     }
 
     // ---- tests --------------------------------------------------------------------------------------------------
+
+    /** A town's Spire as if it stood finished with its stone there; no block is placed. */
+    public static void forTestsBuilt(MinecraftServer server, UUID town, String dim, BlockPos stone) {
+        TownSavedData.get(server).addBuilding(town, new TownBuilding.Placed(TownBuilding.SPIRE,
+                new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 2, 2), UUID.randomUUID(), true));
+        Data d = Data.get(server);
+        d.stones.put(town, new Stone(dim, stone));
+        d.setDirty();
+    }
 
     /** Uses the stone as a player would. */
     public static void forTestsUse(ServerPlayer p, BlockPos pos) {

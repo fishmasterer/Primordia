@@ -24,7 +24,7 @@ import java.util.Map;
  */
 public class TownsScreen extends Screen {
     private static final Theme T = Theme.CIV;
-    private static final int W = 400, H = 226, LIST_W = 150, ROW_H = 30, TOP = 24, FOOT = 22;
+    private static final int W = 400, H = 226, LIST_W = 150, ROW_H = 30, TOP = 24, FOOT = 22, TUNE_W = 72;
     private static final int GOOD = 0xFF3E8E4E;
 
     private OpenTownsPayload towns;
@@ -96,6 +96,19 @@ public class TownsScreen extends Screen {
         var e = entry();
         if (e == null) return;
         int dx = f.x() + 12 + LIST_W + 6, dw = f.right() - 12 - dx;
+        // Whether this player hears its anthem: a setting of their own, so it never goes to the server.
+        try {
+            java.util.UUID place = java.util.UUID.fromString(e.id());
+            boolean off = AnthemPlayer.muted(place);
+            var tune = TidepoolButton.of(Tidepool.tr(off ? "towns.anthem_off" : "towns.anthem_on"), b -> {
+                AnthemPlayer.mute(place, !off);
+                rebuildWidgets();
+            }, dx + dw - 6 - TUNE_W, f.y() + TOP + 3, TUNE_W);
+            hints.put(tune.theme(T), Tidepool.tr("towns.anthem_tip"));
+            addRenderableWidget(tune);
+        } catch (IllegalArgumentException notATown) {
+            // an entry with no town or city behind it has no anthem
+        }
         int ay = f.bottom() - FOOT - 10 - e.actions().size() * (Tidepool.BUTTON_H + 3);
         for (var a : e.actions()) {
             var b = TidepoolButton.of(Tidepool.fit(font, a.label(), dw - 24), x -> send(e.id(), a.id()), dx + 6, ay, dw - 12);
@@ -172,7 +185,7 @@ public class TownsScreen extends Screen {
         int x = f.x() + 12 + LIST_W + 6, top = f.y() + TOP, w = f.right() - 12 - x, h = f.h() - TOP - FOOT - 8;
         T.card(g, x, top, w, h);
         if (e == null) return;
-        T.heading(g, font, e.name(), x + 6, top + 4, w - 12);
+        T.heading(g, font, e.name(), x + 6, top + 4, w - 16 - TUNE_W);
         int y = top + 16;
         g.drawString(font, Tidepool.fit(font, e.sub() + (e.state().isEmpty() ? "" : "  ·  " + e.state()), w - 12), x + 6, y, T.cardMuted(), false);
         y += 12;

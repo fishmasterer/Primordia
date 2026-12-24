@@ -12,10 +12,10 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 | Bar | Filled by | When full |
 | --- | --- | --- |
 | Trade | crates, Fairs | the city can be bought, and joins as a Partner |
-| Influence | Feasts, Songs, the Games, Temples, visitors, a parked banner mast | the city joins as Kindred; the Grand Festival can win it from 75 |
+| Influence | Feasts, Songs, the Games, Temples, visitors, a parked banner mast, preaching vehicles (`docs/preaching.md`) | the city joins as Kindred; the Grand Festival can win it from 75 |
 | Force | a won siege, all at once | the city joins as Occupied |
 
-- Three online days without a crate and Trade falls 2 a day. The other two don't fall.
+- Three online days without a crate and Trade falls 2 a day. Citizens won by preaching drift back; nothing else falls.
 - While the relation is -50 or worse, no bar passes 50. While another town holds the city, none passes 75.
 - Where one number is needed (who holds a free city, who is ahead in a contest, how many guards stand down) a town's
   fullest bar counts, or its loyalty if it holds the city: `CityStanding.footing`.
@@ -40,7 +40,7 @@ One offer an online day for each town. A refusal costs no money and leaves the b
 buyer's own purse if the fund can't. The contracts at 25, 50 and 75 are as before; the third now earns a hint at the
 day's price instead of the old fixed-price buyout.
 
-What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
+The nine grand acts are in [grand-acts.md](grand-acts.md). What else a town may agree on with a city, at its chief, is in [city-dealings.md](city-dealings.md).
 
 ## Old saves
 

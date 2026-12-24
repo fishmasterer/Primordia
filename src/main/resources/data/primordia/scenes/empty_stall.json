@@ -1,0 +1,43 @@
+{
+  "where": "square",
+  "prop": "minecraft:barrel",
+  "weight": 4,
+  "when": {
+    "mood_most": 35,
+    "time": "day",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": 0,
+      "z": -1.6
+    },
+    {
+      "x": 0,
+      "z": -3.0
+    },
+    {
+      "x": 0,
+      "z": -4.4
+    }
+  ],
+  "steps": [
+    {
+      "do": "wait",
+      "for": 100
+    },
+    {
+      "do": "argue",
+      "for": 50,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 40
+    },
+    {
+      "do": "wait",
+      "for": 40
+    }
+  ]
+}

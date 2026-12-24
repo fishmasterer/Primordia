@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.vehicle.AirRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.LegacyVehicles;
 import dev.primordia.core.civ.vehicle.Mount;
@@ -49,6 +50,7 @@ public final class VehicleFrameTests {
         designs();
         check();
         decks();
+        flight();
         seam();
         words();
         System.out.println("Vehicle frame tests: " + passed + " passed, " + failed + " failed");
@@ -68,7 +70,7 @@ public final class VehicleFrameTests {
         Set<FrameStats.Purpose> for_ = new HashSet<>();
         for (VehicleStarter s : VehicleStarter.values()) {
             ShipLayout l = s.layout(VehicleLooks.DEFAULT);
-            check(s.title + " builds: " + VehicleCheck.error(VehicleCheck.of(l, false)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(l, false));
+            check(s.title + " builds: " + VehicleCheck.error(VehicleCheck.of(l, true)).map(VehicleCheck.Issue::text).orElse(""), VehicleCheck.builds(l, true) && VehicleCheck.builds(l, false) == !s.flies());
             check(s.title + " is painted and named", l.hullPaint() == VehicleLooks.DEFAULT.paint() && l.name().equals(s.title));
             check(s.title + " comes back from its code", VehicleDesign.decode(VehicleDesign.framed(l).encode()).map(VehicleDesign::layout).filter(l::equals).isPresent());
             for_.add(FrameStats.of(l).purpose());
@@ -381,6 +383,58 @@ public final class VehicleFrameTests {
     }
 
     /** Each part snaps on to something, the right way round, and is no fault of its own there. */
+    /** Climbing, taking off, ceilings, landings and the skies that are shut. */
+    static void flight() {
+        AirRules.Kind up = AirRules.Kind.BALLOON, wing = AirRules.Kind.PLANE;
+        check("wings make a plane, a bag a balloon, wheels neither", AirRules.kind(plane()).orElseThrow() == wing && AirRules.kind(balloon()).orElseThrow() == up && AirRules.kind(old(CART, WHEELS)).isEmpty());
+        FrameStats p = FrameStats.of(plane());
+        check("a plane takes off from a road and not from rough ground", AirRules.lifts(wing, p.on(VehicleRules.Ground.ROAD), false, false) && !AirRules.lifts(wing, p.on(VehicleRules.Ground.ROUGH), false, false));
+        check("a balloon lifts from anywhere, but not in a storm or under a shut sky", AirRules.lifts(up, 0, false, false) && !AirRules.lifts(up, 0, true, false) && !AirRules.lifts(up, 0, false, true));
+        check("it creeps on water without floats", p.on(VehicleRules.Ground.RIVER) >= 1 && FrameStats.of(balloon()).on(VehicleRules.Ground.RIVER) == 1);
+        check("a balloon hovers, climbs and sinks", AirRules.climb(up, 0, 10, 0, true, false, false) == 0 && AirRules.climb(up, 0, 10, 1, true, false, false) == 1.5 && AirRules.climb(up, 0, 10, -1, true, false, false) == -1.5);
+        check("each has its ceiling", AirRules.climb(up, 0, 40, 1, true, false, false) == 0 && AirRules.climb(wing, 12, 63, 1, true, false, false) == 2 && AirRules.climb(wing, 12, 64, 1, true, false, false) == 0);
+        check("a slow plane sinks whatever it is told", AirRules.climb(wing, 4, 20, 1, true, false, false) == -2 && AirRules.climb(wing, 5, 20, 0, true, false, false) == 0);
+        check("a storm brings a balloon down", AirRules.climb(up, 4, 20, 1, true, true, false) == -2);
+        check("with nobody at the helm both come down slowly, too slowly for harm", AirRules.climb(up, 0, 20, 1, false, false, false) == -1 && AirRules.climb(wing, 12, 20, 1, false, false, false) == -2
+                && AirRules.landed(20, 20, AirRules.ahead(wing, 12, 1, false, 12), false) == 20);
+        check("a rough landing costs a tenth, a smooth or slow one nothing", AirRules.landed(40, 40, 6, false) == 36 && AirRules.landed(40, 40, 6, true) == 40 && AirRules.landed(40, 40, 4, false) == 40);
+        check("and never the last tenth", AirRules.landed(5, 40, 12, false) == 4 && AirRules.landed(3, 40, 12, false) == 3);
+
+        List<AirRules.Shut> sky = List.of(AirRules.over(0, 0, 44, false));
+        check("a city's sky is shut to 20 blocks outside its wall, and to the wall for who besieges it", AirRules.shut(sky, 63, 0) && !AirRules.shut(sky, 64, 0) && !AirRules.shut(List.of(AirRules.over(0, 0, 40, true)), 41, 0));
+        double[] by = AirRules.slide(sky, 64.2, 10, -0.6, 0.3);
+        check("it slides along the edge", Math.abs(64.2 + by[0] - 64) < 1e-9 && by[1] == 0.3);
+        by = AirRules.slide(sky, -10, -64.1, 0.2, 0.5);
+        check("on every side", by[0] == 0.2 && Math.abs(-64.1 + by[1] + 64) < 1e-9);
+        double x = 90, z = 80;
+        boolean kept = true;
+        for (int i = 0; i < 400; i++) {
+            double far = Math.hypot(x, z);
+            by = AirRules.slide(sky, x, z, -0.6 * x / far, -0.6 * z / far);
+            x += by[0];
+            z += by[1];
+            kept &= !AirRules.shut(sky, x, z);
+        }
+        check("nobody gets in, however they fly", kept);
+        by = AirRules.slide(sky, 30, 5, 0.6, 0.1);
+        check("who is in it may leave, and go no deeper", by[0] == 0.6 && AirRules.slide(sky, 30, 5, -0.6, 0.1)[0] == 0 && !AirRules.trespasses(sky, 30, 5, 30, 5, 0));
+        check("between two shut skies nothing goes into either", !AirRules.trespasses(List.of(sky.get(0), new AirRules.Shut(100, 0, 36)), 64, 0, 64 + AirRules.slide(List.of(sky.get(0), new AirRules.Shut(100, 0, 36)), 64, 0, 0.5, 0)[0], 0, 0));
+        check("the pilot's game hears of it", AirRules.decode(AirRules.encode(sky)).equals(sky) && AirRules.decode("").isEmpty() && AirRules.decode("a,b;1,2,3").equals(List.of(new AirRules.Shut(1, 2, 3))));
+        double saved = 0;
+        for (int i = 0; i < 100; i++) saved = AirRules.refill(saved, 12);
+        check("a pilot saves up two seconds of flight", Math.abs(saved - 40 * 12 / 20.0 * 1.2) < 1e-9);
+        AirRules.Purse purse = new AirRules.Purse();
+        double level = 0, rise = 0;
+        for (int i = 0; i < 2000; i++) {
+            purse.tick(up, 4);
+            while (purse.spend(0.1, 0, true)) level += 0.1;
+            while (purse.spend(0, 0.06, true)) rise += 0.06;
+        }
+        check("over 100 seconds a balloon is held to 1.2 times its speed and its climb, " + level + ", " + rise, level > 470 && level < 482 && rise > 175 && rise < 182);
+        purse.tick(up, 4);
+        check("steps on the ground are no climb, but only so many", purse.spend(0, 1, false) && purse.spend(0, 1, false) && !purse.spend(0, 1, false));
+    }
+
     /** Four Deck parts make a vehicle to walk on, a block to a cell; soft parts let you through. */
     static void decks() {
         ShipLayout cart = layout(at("v_beam", 2, 0, 3));

@@ -141,6 +141,10 @@ public final class JournalScenes {
                     step("Ring the bell for level 1.", "Carry 16 logs to the Town Hall.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:bell", Spot.ABOVE_MID)),
                     step("Build a House.", "Take its Blueprint at the Town Hall.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("Then meet a rival city.", "Your Atlas shows the way.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
+            new Scene("anthem", List.of(
+                    step("Write your town's tune.", "The Hall's Mood page, then Anthem.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID), item("minecraft:note_block", Spot.RIGHT)),
+                    step("Or play it in.", "8 to 16 note blocks by an Anthem Stand.", you(Spot.LEFT), item("minecraft:note_block", Spot.MID), item("primordia:anthem_stand", Spot.RIGHT)),
+                    step("Hear it at the bell.", "And at festivals, and when you come home.", item("minecraft:bell", Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("winning", List.of(
                     step("Read the city's card.", "Your Atlas shows what it likes.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), bar(0.4, Spot.RIGHT)),
                     step("Trade.", "Open a route at its market keeper.", you(Spot.LEFT), item("primordia:trade_tally", Spot.MID), wild(Spot.RIGHT)),
@@ -150,6 +154,14 @@ public final class JournalScenes {
                     step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
                     step("Stand together.", "It goes to war beside you.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("scenes", List.of(
+                    step("Watch your citizens.", "What they act shows how they feel.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Stand in a circle.", "Three seconds, and you have joined.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
+                    step("Place a Scene Stand.", "It plays the scene you choose.", you(Spot.LEFT), item("primordia:scene_stand", Spot.MID), kin(Spot.RIGHT)))),
+            new Scene("asks", List.of(
+                    step("Hear what a chief asks.", "Hear its ask, on the chief's screen.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
+                    step("Bring it, or see to it.", "A crate, a festival, a war or an escort.", you(Spot.LEFT), item("minecraft:barrel", Spot.MID), wild(Spot.RIGHT)),
+                    step("See a trader home.", "It follows you to your Hall.", item("primordia:town_hall", Spot.LEFT), you(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("goods", List.of(
                     step("Craft a Town Chest.", "Place it on your town's land.", you(Spot.LEFT), item("primordia:town_chest", Spot.RIGHT)),
                     step("Logs, stone and iron.", "They turn into materials.", item("minecraft:oak_log", Spot.LEFT), item("minecraft:stone", Spot.MID), item("minecraft:iron_ingot", Spot.RIGHT)),
@@ -206,9 +218,9 @@ public final class JournalScenes {
                     step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("wellsprings", List.of(
                     step("Diamonds on your Atlas.", "Rich sites between the cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("minecraft:gold_ingot", Spot.RIGHT)),
-                    step("Plant a Claim Post there.", "8 a day, however far.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
+                    step("Plant a Claim Post there.", "Then send a harvester to fetch from it.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
                     step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
-                    step("Beat the guards, or win the city.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+                    step("Buy it, bribe, preach or fight.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
             new Scene("travel", List.of(
                     step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Better roads, more deliveries.", "Trail 1, Road 2, Rail 3 a day.", item("minecraft:dirt_path", Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:rail", Spot.RIGHT)),
@@ -238,6 +250,11 @@ public final class JournalScenes {
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),
                     step("Raise the last banner.", "Your leader uses the Spire Stone.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID), item("minecraft:white_banner", Spot.ABOVE_MID)),
                     step("A star falls at nightfall.", "Take the Star Core from the crater.", you(Spot.LEFT), item("primordia:star_core", Spot.RIGHT), glyph("gem_dna", Spot.ABOVE_LEFT)))),
+            new Scene("grand_acts", List.of(
+                    step("Win cities, and build the Spire.", "How you win them sets what you earn.", item("minecraft:white_banner", Spot.LEFT), item("primordia:spire_stone", Spot.MID), wild(Spot.RIGHT)),
+                    step("Pick a grand act at the Spire Stone.", "Your leader or a steward calls it.", you(Spot.LEFT), item("primordia:spire_stone", Spot.MID)),
+                    step("Some wait for your siege.", "They fall once the fighting starts.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("A last act needs a vote.", "More than half of you must say yes.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("voyage", List.of(
                     step("Craft a Launch Pad from the Star Core.", "Place it on your town's land.", item("primordia:star_core", Spot.LEFT), item("minecraft:crafting_table", Spot.MID), item("primordia:launch_pad", Spot.RIGHT)),
                     step("Use the pad to build a Dart.", "Iron, glass and more.", you(Spot.LEFT), item("primordia:launch_pad", Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)),

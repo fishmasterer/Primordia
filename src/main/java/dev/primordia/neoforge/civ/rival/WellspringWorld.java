@@ -2,6 +2,9 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.WellspringRules;
+import dev.primordia.core.civ.WellspringRules.Claim;
+import dev.primordia.core.civ.WellspringTuning;
 import dev.primordia.core.civ.Wellsprings;
 import dev.primordia.core.civ.Wellsprings.Site;
 import dev.primordia.core.civ.Wellsprings.State;
@@ -11,6 +14,7 @@ import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -48,8 +52,9 @@ import java.util.UUID;
 
 /**
  * Wellsprings in the world ({@link Wellsprings} has the rules): where they are, who has each, the rival cities' race
- * for the free ones each day, the guards a city keeps at its own, and what each pays. A town takes one by placing an
- * ordinary Claim Post on it ({@code ClaimPosts.place} asks {@link #claimable} and {@link #claimed}).
+ * for the free ones each day, the guards a city keeps at its own, and what is in each one's store. A town takes a free one by
+ * placing an ordinary Claim Post on it ({@code ClaimPosts.place} asks {@link #claimable} and {@link #claimed}), or a city's
+ * through {@link WellspringDeals}; its vehicles bring home what it gives ({@code vehicle.WellspringHaul}).
  */
 public final class WellspringWorld {
     private WellspringWorld() {}
@@ -61,6 +66,17 @@ public final class WellspringWorld {
         final Map<UUID, Site> sites = new LinkedHashMap<>();
         /** How many wellsprings each town's Atlas has been given, so a growing Atlas gets more and nothing is redone. */
         final Map<UUID, Integer> seeded = new HashMap<>();
+        /** How far each town has got with a city's wellspring, by wellspring and town. */
+        final Map<UUID, Map<UUID, Claim>> claims = new HashMap<>();
+        /** What vehicles are carrying home, by vehicle. */
+        final Map<UUID, Load> loads = new LinkedHashMap<>();
+        /** Bribes a city hasn't heard of yet. */
+        final List<Bribed> bribed = new ArrayList<>();
+
+        /** Goods from a wellspring aboard a vehicle. */
+        public record Load(Resource good, int n) {}
+
+        record Bribed(UUID city, UUID town, String kind) {}
 
         public static Data get(MinecraftServer server) {
             return server.overworld().getDataStorage().computeIfAbsent(FACTORY, "primordia_wellsprings");
@@ -70,8 +86,37 @@ public final class WellspringWorld {
             return List.copyOf(sites.values());
         }
 
-        void put(Site s) {
-            sites.put(s.id(), s);
+        /** A wellspring as it is now. Whoever was winning it from a city starts over once that city has lost it. */
+        public void put(Site s) {
+            Site was = sites.put(s.id(), s);
+            if (was != null && (s.state() != State.CITY || !java.util.Objects.equals(was.who(), s.who()))) claims.remove(s.id());
+            setDirty();
+        }
+
+        public Optional<Site> get(UUID site) {
+            return Optional.ofNullable(sites.get(site));
+        }
+
+        public Claim claim(UUID site, UUID town) {
+            return claims.getOrDefault(site, Map.of()).getOrDefault(town, Claim.NONE);
+        }
+
+        public void putClaim(UUID site, UUID town, Claim c) {
+            if (c.empty()) {
+                Map<UUID, Claim> m = claims.get(site);
+                if (m == null || m.remove(town) == null) return;
+                if (m.isEmpty()) claims.remove(site);
+            } else if (c.equals(claims.computeIfAbsent(site, k -> new HashMap<>()).put(town, c))) return;
+            setDirty();
+        }
+
+        public Optional<Load> load(UUID vehicle) {
+            return Optional.ofNullable(loads.get(vehicle));
+        }
+
+        public void putLoad(UUID vehicle, @javax.annotation.Nullable Load l) {
+            if (l == null || l.n() <= 0) loads.remove(vehicle);
+            else loads.put(vehicle, l);
             setDirty();
         }
 
@@ -89,12 +134,40 @@ public final class WellspringWorld {
                 if (s.who() != null) e.putUUID("Who", s.who());
                 e.putLong("Day", s.day());
                 if (s.post() != null) e.putUUID("Post", s.post());
+                e.putInt("Store", s.store());
+                ListTag by = new ListTag();
+                claims.getOrDefault(s.id(), Map.of()).forEach((t, c) -> {
+                    CompoundTag k = new CompoundTag();
+                    k.putUUID("Town", t);
+                    k.putInt("Swayed", c.swayed());
+                    k.putInt("Paid", c.paid());
+                    by.add(k);
+                });
+                e.put("Claims", by);
                 list.add(e);
             }
             tag.put("Sites", list);
             CompoundTag n = new CompoundTag();
             seeded.forEach((t, c) -> n.putInt(t.toString(), c));
             tag.put("Seeded", n);
+            ListTag carried = new ListTag();
+            loads.forEach((v, l) -> {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("Vehicle", v);
+                e.putString("Good", l.good().name().toLowerCase());
+                e.putInt("N", l.n());
+                carried.add(e);
+            });
+            tag.put("Loads", carried);
+            ListTag bribes = new ListTag();
+            for (Bribed b : bribed) {
+                CompoundTag e = new CompoundTag();
+                e.putUUID("City", b.city());
+                e.putUUID("Town", b.town());
+                e.putString("Kind", b.kind());
+                bribes.add(e);
+            }
+            tag.put("Bribed", bribes);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.WELLSPRINGS);
         }
 
@@ -105,11 +178,24 @@ public final class WellspringWorld {
                 CompoundTag e = (CompoundTag) t;
                 Site s = new Site(e.getUUID("Id"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), Wellsprings.Kind.byId(e.getString("Kind")),
                         State.byId(e.getString("State")), e.hasUUID("Who") ? e.getUUID("Who") : null, e.getLong("Day"),
-                        e.hasUUID("Post") ? e.getUUID("Post") : null);
+                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"));
                 d.sites.put(s.id(), s);
+                for (Tag k : e.getList("Claims", Tag.TAG_COMPOUND)) {
+                    CompoundTag c = (CompoundTag) k;
+                    d.claims.computeIfAbsent(s.id(), i -> new HashMap<>()).put(c.getUUID("Town"), new Claim(c.getInt("Swayed"), c.getInt("Paid")));
+                }
             }
             CompoundTag n = tag.getCompound("Seeded");
             for (String k : n.getAllKeys()) d.seeded.put(UUID.fromString(k), n.getInt(k));
+            for (Tag t : tag.getList("Loads", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                for (Resource good : Resource.values())
+                    if (good.name().equalsIgnoreCase(e.getString("Good"))) d.loads.put(e.getUUID("Vehicle"), new Load(good, e.getInt("N")));
+            }
+            for (Tag t : tag.getList("Bribed", Tag.TAG_COMPOUND)) {
+                CompoundTag e = (CompoundTag) t;
+                d.bribed.add(new Bribed(e.getUUID("City"), e.getUUID("Town"), e.getString("Kind")));
+            }
             return d;
         }
     }
@@ -118,7 +204,13 @@ public final class WellspringWorld {
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<CreatureEntity>>> standing = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: guard entities at a wellspring now, the holding itself is saved
     private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> ours = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: entities spawned this session
 
+    /** Whether what a wellspring gives has to be fetched, and one can be had for money or by preaching. Off: it pays each day by itself. */
+    public static boolean stores() {
+        return RivalCities.enabled() && PrimordiaConfig.get(PrimordiaConfig.WELLSPRING_STORES);
+    }
+
     public static void register() {
+        WellspringDeals.register();
         WorldClock.every(20, WellspringWorld::tick);
         WorldClock.everyPlayer(100, WellspringWorld::near);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
@@ -147,7 +239,7 @@ public final class WellspringWorld {
             for (int k = 0; k < 12; k++) {
                 int[] xz = k == 0 ? spots.get(i) : Wellsprings.resite(spots.get(i), k);
                 if (!fits(server, level.get(), dim, xz[0], xz[1])) continue;
-                d.put(new Site(UUID.randomUUID(), dim, xz[0], xz[1], Wellsprings.Kind.values()[xz[2]], State.FREE, null, 0, null));
+                d.put(new Site(UUID.randomUUID(), dim, xz[0], xz[1], Wellsprings.Kind.values()[xz[2]]));
                 break;
             }
         }
@@ -183,7 +275,7 @@ public final class WellspringWorld {
             if (holder.isPresent()) return Optional.of(holder.get().id().equals(town.id())
                     ? name + " answers to you and already works this wellspring for your town."
                     : name + " works this wellspring for " + holder.get().name() + ".");
-            return Optional.of(name + " holds this wellspring. Beat its guards to free it, or win the city.");
+            return Optional.of(name + (stores() ? " holds this wellspring. Talk to one of its guards." : " holds this wellspring. Beat its guards to free it, or win the city."));
         }
         return Optional.empty();
     }
@@ -214,21 +306,45 @@ public final class WellspringWorld {
         RivalCityData cities = RivalCityData.get(server);
         TownSavedData towns = TownSavedData.get(server);
         long today = WorldClock.day(server);
-        for (Site s : d.all()) {
+        boolean stores = stores();
+        hearOfBribes(server, d);
+        fleetGone(server, d);
+        for (Site was : d.all()) {
+            Site s = was.withStore(WellspringRules.refilled(was.store()));
+            if (s.store() != was.store()) d.put(s);
             switch (s.state()) {
                 case TOWN -> {
                     Optional<Town> t = towns.get(s.who());
                     Optional<ClaimNodes.Post> post = t.flatMap(x -> towns.posts(x.id()).stream().filter(p -> p.id().equals(s.post())).findFirst());
-                    if (post.isEmpty() || post.get().faded(towns.onlineDays(s.who()))) { d.put(s.free()); continue; }
-                    int own = ClaimNodes.dailyYield(post.get().kind(), post.get().distanceTo(t.get().hall().x(), t.get().hall().z()));
-                    pay(server, t.get(), s.kind().good, Wellsprings.bonus(own));
+                    long online = towns.onlineDays(s.who());
+                    if (post.isEmpty()) { d.put(s.free()); continue; }
+                    if (post.get().faded(online)) {
+                        if (!stores || !boughtOff(server, d, s, t.get(), today)) d.put(s.free());
+                        continue;
+                    }
+                    if (!stores) {
+                        int own = ClaimNodes.dailyYield(post.get().kind(), post.get().distanceTo(t.get().hall().x(), t.get().hall().z()));
+                        pay(server, t.get(), s.kind().good, Wellsprings.bonus(own));
+                        continue;
+                    }
+                    if (online - post.get().lastVisit() == ClaimNodes.FADE_DAYS - 1)
+                        buyer(server, d, s, today).ifPresent(c -> Notify.eventAll(server, RivalCities.members(server, t.get()), "town",
+                                "civ.wellsprings.keeper_tempted", c.name(), s.kind().displayName, s.x(), s.z()));
+                    if (s.store() > was.store() && s.store() >= WellspringTuning.now().store())
+                        Notify.newsAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.wellsprings.full", s.kind().displayName, s.x(), s.z());
                 }
                 case CITY -> {
                     Optional<RivalCity> c = cities.get(s.who());
                     if (c.isEmpty()) { d.put(s.free()); continue; }
+                    int n = Wellsprings.CITY_YIELD;
+                    if (stores) {
+                        int take = WellspringRules.cityTakes(s.store());
+                        d.put(s.withStore(s.store() - take));
+                        n = WellspringRules.delivered(take);
+                    }
                     Optional<Town> holder = RivalActs.holder(server, s.who());
-                    if (holder.isPresent()) pay(server, holder.get(), s.kind().good, Wellsprings.CITY_YIELD);
-                    else RivalCities.payStock(server, s.who(), s.kind().good, Wellsprings.CITY_YIELD);
+                    if (holder.isPresent()) pay(server, holder.get(), s.kind().good, n);
+                    else RivalCities.payStock(server, s.who(), s.kind().good, n);
                 }
                 case EYED -> {
                     Optional<RivalCity> c = cities.get(s.who());
@@ -252,7 +368,51 @@ public final class WellspringWorld {
         }
     }
 
-    static void pay(MinecraftServer server, Town t, Resource good, int n) {
+    /** Cities hear of the bribes their guards took, once a member of the town that paid is on. */
+    private static void hearOfBribes(MinecraftServer server, Data d) {
+        for (Data.Bribed b : List.copyOf(d.bribed)) {
+            Optional<Town> t = TownSavedData.get(server).get(b.town());
+            Optional<RivalCity> c = RivalCityData.get(server).get(b.city());
+            if (t.isPresent() && c.isPresent() && RivalCities.members(server, t.get()).stream().noneMatch(m -> server.getPlayerList().getPlayer(m) != null)) continue;
+            d.bribed.remove(b);
+            d.setDirty();
+            if (t.isEmpty() || c.isEmpty()) continue;
+            int by = WellspringRules.bribeRelation();
+            RivalCities.addRelation(server, b.city(), b.town(), by, "you bribed its guards");
+            Notify.newsAll(server, RivalCities.members(server, t.get()), Notify.Tone.DANGER, "civ.wellsprings.bribe_heard", c.get().name(),
+                    Wellsprings.Kind.byId(b.kind()).displayName, by);
+        }
+    }
+
+    /** What was aboard a vehicle that is no more is lost. */
+    private static void fleetGone(MinecraftServer server, Data d) {
+        if (d.loads.isEmpty()) return;
+        var fleets = dev.primordia.neoforge.civ.vehicle.VehicleSavedData.get(server);
+        Set<UUID> all = new HashSet<>();
+        for (Town t : TownSavedData.get(server).all()) all.addAll(fleets.fleet(t.id()).keySet());
+        if (d.loads.keySet().retainAll(all)) d.setDirty();
+    }
+
+    /** The nearest city with none that would pay the keeper of a post nobody visits. */
+    private static Optional<RivalCity> buyer(MinecraftServer server, Data d, Site s, long today) {
+        long price = Math.round(WellspringTuning.now().bribe() / WellspringRules.MONEY_A_GOOD);
+        return RivalCityData.get(server).all().stream().filter(c -> c.placed() && c.dim().equals(s.dim()) && c.trait() != RivalTrait.HERMIT && c.amount(Resource.WEALTH) >= price
+                        && s.distanceTo(c.x(), c.z()) <= Wellsprings.REACH && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id()) && !Wellsprings.busy(c.id(), d.all()))
+                .min(java.util.Comparator.comparingDouble(c -> s.distanceTo(c.x(), c.z())));
+    }
+
+    /** A post nobody visited for days: a city that wants the wellspring pays its keeper, and holds it at once. */
+    private static boolean boughtOff(MinecraftServer server, Data d, Site s, Town t, long today) {
+        Optional<RivalCity> c = buyer(server, d, s, today);
+        if (c.isEmpty()) return false;
+        RivalCities.takeStock(server, c.get().id(), Resource.WEALTH, Math.round(WellspringTuning.now().bribe() / WellspringRules.MONEY_A_GOOD));
+        d.put(s.eyedBy(c.get().id(), today).heldByCity(today));
+        Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.wellsprings.keeper_bought", c.get().name(), s.kind().displayName, s.x(), s.z());
+        return true;
+    }
+
+    /** Goods from a wellspring come to a town. */
+    public static void pay(MinecraftServer server, Town t, Resource good, int n) {
         if (n <= 0) return;
         if (good == Resource.FOOD) dev.primordia.neoforge.tribe.Tribes.storeFood(server, t.id(), n);
         else {
@@ -275,15 +435,48 @@ public final class WellspringWorld {
         if (!RivalCities.enabled()) return;
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) return;
+        if (p.getVehicle() != null && Data.get(p.server).load(p.getVehicle().getUUID()).isPresent()) return; // it reads how full its vehicle is
         String dim = p.level().dimension().location().toString();
         for (Site s : Data.get(p.server).all()) {
             if (!s.dim().equals(dim) || s.distanceTo(p.getBlockX(), p.getBlockZ()) > Wellsprings.SPRING) continue;
             ServerLevel level = p.serverLevel();
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x(), s.z());
             level.sendParticles(p, ParticleTypes.END_ROD, true, s.x() + 0.5, y + 2.5, s.z() + 0.5, 30, 0.2, 2.0, 0.2, 0.01);
-            Notify.bar(p, Component.literal(s.kind().displayName + ". " + line(p.server, s, t.get())).withStyle(ChatFormatting.GOLD));
+            Notify.bar(p, Component.literal(s.kind().displayName + ". " + (stores() ? brief(p.server, s, t.get()) : line(p.server, s, t.get()))).withStyle(ChatFormatting.GOLD));
             return;
         }
+    }
+
+    /** Few enough words for the action bar. */
+    private static String brief(MinecraftServer server, Site s, Town viewer) {
+        String who = s.state() == State.TOWN ? TownSavedData.get(server).get(s.who()).map(Town::name).orElse("Another town")
+                : s.who() == null ? "" : RivalCityData.get(server).get(s.who()).map(RivalCity::name).orElse("A city");
+        String how = switch (s.state()) {
+            case FREE -> "Free";
+            case EYED -> who + " is on its way";
+            case CITY -> who + " holds it";
+            case TOWN -> viewer.id().equals(s.who()) ? "Yours" : who + " holds it";
+        };
+        return how + ". " + s.store() + " " + s.kind().good.name().toLowerCase() + " in it.";
+    }
+
+    /** The three bars a town has at a city's wellspring. */
+    public static dev.primordia.core.civ.rival.Bars bars(MinecraftServer server, Site s, UUID town) {
+        List<CreatureEntity> guards = standing.get().get(s.id());
+        int down = guards == null ? 0 : (int) guards.stream().filter(g -> g.getRemovalReason() == Entity.RemovalReason.KILLED || !g.isRemoved() && !g.isAlive()).count();
+        return Data.get(server).claim(s.id(), town).bars(down);
+    }
+
+    /** The wellspring this creature guards. */
+    static Optional<Site> guardedBy(MinecraftServer server, Entity e) {
+        for (var g : standing.get().entrySet())
+            if (g.getValue().stream().anyMatch(x -> x == e)) return Data.get(server).get(g.getKey());
+        return Optional.empty();
+    }
+
+    /** Whether nobody but the city itself has a say in who gets this wellspring: a city holds it, and no town holds the city. */
+    static boolean cityOwn(MinecraftServer server, Site s) {
+        return s.state() == State.CITY && RivalActs.holder(server, s.who()).isEmpty();
     }
 
     /** How a wellspring stands for a town, in one line. */
@@ -299,7 +492,9 @@ public final class WellspringWorld {
             Optional<Town> other = s.state() == State.CITY && !yours ? RivalActs.holder(server, s.who()) : Optional.empty();
             if (other.isPresent()) return who + " works it for " + other.get().name() + ".";
         }
-        return Wellsprings.describe(s, who, yours, WorldClock.day(server));
+        if (!stores()) return Wellsprings.describeSimple(s, who, yours, WorldClock.day(server));
+        String line = Wellsprings.describe(s, who, yours, WorldClock.day(server));
+        return s.state() == State.CITY && !yours ? line + " " + dev.primordia.core.civ.rival.AtlasView.bars(bars(server, s, viewer.id())) + "." : line;
     }
 
     static void tick(MinecraftServer server) {
@@ -390,6 +585,7 @@ public final class WellspringWorld {
         }
     }
 
+    /** Its guards go home. */
     static void despawn(UUID site) {
         List<CreatureEntity> guards = standing.get().remove(site);
         if (guards == null) return;
@@ -402,7 +598,7 @@ public final class WellspringWorld {
     // ---- tests ----------------------------------------------------------------------------------------------------
 
     public static Site forTestsAdd(MinecraftServer server, String dim, int x, int z, Wellsprings.Kind kind) {
-        Site s = new Site(UUID.randomUUID(), dim, x, z, kind, State.FREE, null, 0, null);
+        Site s = new Site(UUID.randomUUID(), dim, x, z, kind);
         Data.get(server).put(s);
         return s;
     }
@@ -426,6 +622,7 @@ public final class WellspringWorld {
     public static void forTestsForget(MinecraftServer server, UUID id) {
         despawn(id);
         Data d = Data.get(server);
+        d.claims.remove(id);
         if (d.sites.remove(id) != null) d.setDirty();
     }
 }

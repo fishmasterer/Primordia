@@ -1,0 +1,38 @@
+{
+    DataVersion: 1,
+    Towns: {
+        398b3862-e98a-46e6-884f-b5a120031ec7: [
+            {
+                At: 0L,
+                Due: 9L,
+                From: 0,
+                Giver: "4b2155d9-9abd-4747-a706-9f1c7dd708a3",
+                Kind: "DELIVER",
+                State: "ACTIVE",
+                Target: "minecraft:sand",
+                Window: 2L
+            },
+            {
+                At: 1099512676352L,
+                Due: 8L,
+                From: 0,
+                Giver: "5b2155d9-9abd-4747-a706-9f1c7dd708a3",
+                Kind: "ESCORT",
+                Sprung: 1b,
+                State: "ACTIVE",
+                Target: "",
+                Window: 2L
+            },
+            {
+                At: 0L,
+                Due: 9223372036854775807L,
+                From: -5,
+                Giver: "398b3862-e98a-46e6-884f-b5a120031ec7",
+                Kind: "SPIRITS",
+                State: "ACTIVE",
+                Target: "food",
+                Window: 2L
+            }
+        ]
+    }
+}

@@ -51,13 +51,29 @@ land and Skiff or Barge at sea, by whether it is heavy (over 30 weight); `has(RA
 
 ## What the new jobs do
 
-- **Horns, drums, harps and stages** bring 1 or 2 loyalty a day to cities within 64 blocks of where the vehicle is parked,
-  on top of a Banner mast's 3, or alone. With a weapon aboard they bring none. A city hears one vehicle of a town a day,
-  the one that brings the most.
+- **A Banner mast** brings 3 loyalty a day to cities within 64 blocks of where it is parked, once a day for each town and city.
+- **Horns, drums, harps and stages** preach: see `docs/preaching.md`. With a weapon aboard they are silent.
 - **A tap rig** parked within 12 blocks of your town's Claim Post adds a quarter to what the post pays that day, at least 1.
+  At a wellspring it fetches what is in the store instead (`docs/wellsprings.md`).
   A post counts one rig, and a rig works one post.
 
-Both count only while the vehicle is loaded, not knocked out, and nobody drives it.
+A mast and a rig count only while the vehicle is loaded, not knocked out, and nobody drives it.
+
+## What a vehicle is for, and how many
+
+`FleetRules.purpose` says what any design is for, old ones too: a weapon makes it Military, else a mast, horn or stage Missionary,
+else a tap rig Harvester, else a crate Trader.
+
+- **Limit.** A town may have 4 vehicles for each city it holds, its own counted, and 2 harvesters for each, counted apart. What its
+  Workshops and siege camps are building counts. A town over its limit keeps what it has and builds no more. `Vehicles.fleet` and
+  `Vehicles.full` answer for the world; the server setting `vehicleLimits` turns it off.
+- **What a held city is best at.** Martial: Military. Devout: Missionary. Merchant: Trader. Builder: Harvester. Hermit: nothing. New
+  vehicles of that kind cost a quarter less at the Workshop, and a Devout city also makes the town's preachers a step better.
+  Refits and siege camps cost the same as ever.
+
+The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).
+
+A crew can be sent places on its own: `docs/vehicle-orders.md`.
 
 ## In the world
 
@@ -66,6 +82,33 @@ is looks. Riders sit on the seat parts, and the front bench drives (`FrameStats.
 `ShipClient.ShipRenderer`, at half the size, and its wheels, oars, arms and rudders move by the ship's channels
 (`ShipAnim`): SPEED for what rolls, DRIFT for a stroke or a step, SPOOL for a catapult's arm, a ram and a tower's ramp, TURN
 for rudders, AIM for a bolt thrower.
+
+## In the air
+
+A town that holds 4 cities, its own counted (`VehicleTuning.AIR_CITIES`), may build what flies, unless the server has the
+option `civ.air` off; then the parts aren't shown, and what was built stays and flies. `Vehicles.air` says which it is.
+
+`AirRules` (pure) holds the numbers. Jump climbs and sprint sinks. The pilot's own game moves the vehicle
+(`VehicleEntity.fly`), and the server holds each of its messages to what the vehicle can do (`VehicleEntity.mayFly`, asked by
+`VehicleSpeedMixin`): how far it goes, its ceiling and the shut skies.
+
+| | Balloon | Plane |
+| --- | --- | --- |
+| Takes off | from anywhere | at 5 blocks a second, so from a road, or from water on floats |
+| Goes | 4, or 6 with a propeller; stands still in the air | 12; under 5 it sinks 2 a second |
+| Climbs, sinks | 1.5, 1.5 | 2, 3 |
+| Ceiling over the ground | 40 | 64 |
+| Nobody at the helm | sinks 1 a second | glides down at 2 |
+
+- **Landing** on a road or water costs nothing. Elsewhere, faster than 4.5 a second, it costs a tenth of the hull, and never
+  the last tenth.
+- **Shut skies** (`Skies`): nobody flies inside the wall of a city or town that isn't theirs, at any height, nor within 20
+  blocks outside it unless their own town is fighting a siege of it. The pilot's game is told of the skies within 72 blocks
+  once a second and slides along their edge.
+- **Storms**: nothing takes off, and balloons come down.
+- **On the ground only**: opening the hold, trade, preaching, banners, refits and crew orders.
+- **Beaten** in a siege, it sinks with its riders and lies knocked out where it lands. Elsewhere it breaks up as any vehicle
+  does, and its riders fall slowly.
 
 ## Walking on one
 

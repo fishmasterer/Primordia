@@ -338,12 +338,40 @@ public final class Robbery {
         return out;
     }
 
+    /** One of a city's people out on the road, not in the world yet; null if its species is gone. */
+    @org.jetbrains.annotations.Nullable
+    static CreatureEntity creature(ServerLevel level, UUID species, UUID city, int x, int y, int z) {
+        Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(species).map(s -> s.body());
+        CreatureEntity e = body.isEmpty() ? null : Primordia.CREATURE.get().create(level);
+        if (e == null) return null;
+        e.setGenome(body.get());
+        e.moveTo(x + 0.5, y, z + 0.5, level.getRandom().nextFloat() * 360, 0);
+        e.setGroupOwner(Owner.settlement(city));
+        e.setPersistenceRequired();
+        return e;
+    }
+
+    /** A city's robber, put in the world. */
+    @org.jetbrains.annotations.Nullable
+    static CreatureEntity robber(ServerLevel level, UUID species, UUID city, String cityName, int x, int y, int z) {
+        CreatureEntity e = creature(level, species, city, x, y, z);
+        if (e == null) return null;
+        e.getPersistentData().putBoolean(TAG, true);
+        e.setCustomName(net.minecraft.network.chat.Component.literal(cityName + " robber").withStyle(ChatFormatting.RED));
+        ours.get().add(e.getUUID());
+        if (!level.addFreshEntity(e)) {
+            ours.get().remove(e.getUUID());
+            return null;
+        }
+        e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
+        return e;
+    }
+
     static void spawn(ServerLevel level, Town town, Ambush a) {
         Optional<RivalCity> robber = RivalCityData.get(level.getServer()).get(a.robber());
-        Optional<Genome> body = robber.flatMap(r -> SpeciesRegistry.get(level.getServer()).find(r.species()).map(s -> s.body()));
         List<CreatureEntity> out = new ArrayList<>();
         standing.get().put(town.id(), out);
-        if (body.isEmpty()) return; // nobody to fight: cleared at the next step
+        if (robber.isEmpty()) return; // nobody to fight: cleared at the next step
         var rng = level.getRandom();
         int n = RobberyRules.raiders(rng.nextDouble());
         for (int i = 0; i < n; i++) {
@@ -351,18 +379,8 @@ public final class Robbery {
             int x = a.x() + (int) Math.round(Math.cos(angle) * dist), z = a.z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            CreatureEntity e = Primordia.CREATURE.get().create(level);
-            if (e == null) continue;
-            e.setGenome(body.get());
-            e.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
-            e.setGroupOwner(Owner.settlement(a.robber()));
-            e.setPersistenceRequired();
-            e.getPersistentData().putBoolean(TAG, true);
-            e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(a.robberName()) + " robber").withStyle(ChatFormatting.RED));
-            ours.get().add(e.getUUID());
-            if (!level.addFreshEntity(e)) { ours.get().remove(e.getUUID()); continue; }
-            e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
-            out.add(e);
+            CreatureEntity e = robber(level, robber.get().species(), a.robber(), a.robberName(), x, y, z);
+            if (e != null) out.add(e);
         }
         dev.primordia.neoforge.civ.road.Outposts.ambush(level, town, new BlockPos(a.x(), 0, a.z()));
         level.playSound(null, new BlockPos(a.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, a.x(), a.z()), a.z()),

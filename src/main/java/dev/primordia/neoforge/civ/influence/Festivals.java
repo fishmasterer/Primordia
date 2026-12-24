@@ -358,6 +358,7 @@ public final class Festivals {
             s.lots = Fair.lots(level.getRandom().nextLong(), s.rival == null ? null : rd.get(s.rival).orElse(null));
         running.get().put(t.id(), s);
         level.playSound(null, stage, PrimordiaSounds.TOWN_BELL.get(), SoundSource.BLOCKS, 1.5f, 1.0f);
+        dev.primordia.neoforge.clock.WorldClock.later(server, 40, () -> dev.primordia.neoforge.civ.Anthems.play(server, t.id())); // after the bell
         String who = guests.isEmpty() ? "no guests of honour" : guests.size() + (guests.size() == 1 ? " guest" : " guests") + " of honour";
         Influence.tell(server, t, Notify.text("civ.festivals.begins_at_temple_with", (grand != null ? "The Grand Festival" : "A " + kind.displayName), t.name(), who, foods, (foods == 1 ? " food" : " foods"))
                 .withStyle(ChatFormatting.GOLD));
@@ -482,6 +483,7 @@ public final class Festivals {
         int stars = s.stars();
         dev.primordia.neoforge.civ.Moods.festival(server, t, stars);
         guests(server, t, s);
+        dev.primordia.neoforge.civ.rival.CityAsks.festival(server, t, java.util.Set.copyOf(s.guests), stars);
         // Cheer for every member at the stage (cheer-design.md): stars earn it, being there collects it.
         ServerLevel cheerLevel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                 net.minecraft.resources.ResourceLocation.parse(s.dim)));

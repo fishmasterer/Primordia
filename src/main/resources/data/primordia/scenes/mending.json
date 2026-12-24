@@ -1,0 +1,43 @@
+{
+  "where": "street",
+  "prop": "minecraft:composter",
+  "weight": 3,
+  "when": {
+    "mood_least": 30,
+    "mood_most": 80,
+    "time": "day"
+  },
+  "places": [
+    {
+      "x": -1.4,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 1.4,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 90,
+      "actor": 0
+    },
+    {
+      "do": "talk",
+      "for": 40,
+      "actor": 1
+    },
+    {
+      "do": "work",
+      "for": 70,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 1
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "where": "square",
+  "prop": "minecraft:hay_block",
+  "joy": true,
+  "weight": 2,
+  "when": {
+    "time": "day",
+    "speciality": "farm",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": 1.9,
+      "z": 0.0,
+      "holds": "tribe_basket"
+    },
+    {
+      "x": 0.0,
+      "z": 1.9
+    },
+    {
+      "x": -1.9,
+      "z": 0.0
+    },
+    {
+      "x": -0.0,
+      "z": -1.9
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 50,
+      "actor": 0
+    },
+    {
+      "do": "eat",
+      "for": 80
+    },
+    {
+      "do": "cheer",
+      "for": 30,
+      "actor": 1
+    },
+    {
+      "do": "eat",
+      "for": 50
+    }
+  ]
+}

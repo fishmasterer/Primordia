@@ -341,8 +341,11 @@ public final class Primordia {
         dev.primordia.neoforge.civ.war.WhistleOrders.register();
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
+        dev.primordia.neoforge.civ.Anthems.register(modBus);
+        dev.primordia.neoforge.civ.SceneStands.register(modBus);
         dev.primordia.neoforge.civ.Charters.register(modBus);
         dev.primordia.neoforge.civ.Spire.register(modBus);
+        dev.primordia.neoforge.civ.act.GrandActs.register();
         dev.primordia.neoforge.civ.Skyfall.register(modBus);
         dev.primordia.neoforge.wild.events.WildEventDirector.register(modBus);
         dev.primordia.neoforge.voyage.Voyage.register(modBus);
@@ -473,6 +476,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.NotifyNewsPayload.TYPE, dev.primordia.neoforge.network.NotifyNewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.news(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.ShapeSitePayload.TYPE, dev.primordia.neoforge.network.ShapeSitePayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.SculptGhost.site(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityTalkPayload.TYPE, dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTalk(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.CityTalkActionPayload.TYPE, dev.primordia.neoforge.network.CityTalkActionPayload.STREAM_CODEC,
@@ -547,6 +552,12 @@ public final class Primordia {
                 dev.primordia.neoforge.network.TownsActionPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.AnthemPayloads.Play.TYPE, dev.primordia.neoforge.network.AnthemPayloads.Play.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AnthemPlayer.hear(msg)));
+        r.playToClient(dev.primordia.neoforge.network.AnthemPayloads.Open.TYPE, dev.primordia.neoforge.network.AnthemPayloads.Open.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.AnthemScreen.open(msg)));
+        r.playToServer(dev.primordia.neoforge.network.AnthemPayloads.Write.TYPE, dev.primordia.neoforge.network.AnthemPayloads.Write.STREAM_CODEC,
+                dev.primordia.neoforge.network.AnthemPayloads.Write::handle);
         r.playToClient(dev.primordia.neoforge.network.OpenTownHallPayload.TYPE, dev.primordia.neoforge.network.OpenTownHallPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTownHall(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.OpenAtlasPayload.TYPE, dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC,

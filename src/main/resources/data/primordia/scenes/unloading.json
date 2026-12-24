@@ -1,0 +1,59 @@
+{
+  "where": "gate",
+  "prop": "minecraft:barrel",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "time": "day",
+    "speciality": "trade",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -2.7,
+      "z": 0,
+      "holds": "tribe_basket"
+    },
+    {
+      "x": -0.9,
+      "z": 0,
+      "holds": "tribe_basket"
+    },
+    {
+      "x": 0.9,
+      "z": 0,
+      "holds": "tribe_basket"
+    },
+    {
+      "x": 2.7,
+      "z": 0,
+      "holds": "tribe_basket"
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 1
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 2
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 3
+    },
+    {
+      "do": "cheer",
+      "for": 30
+    }
+  ]
+}

@@ -45,7 +45,7 @@ public final class MoodGameTests {
     private MoodGameTests() {}
 
     /** A founded town with {@code n} citizens beside its Hall, all idle. */
-    private static List<CreatureEntity> citizens(GameTestHelper helper, Tribe t, ServerPlayer p, int n) {
+    static List<CreatureEntity> citizens(GameTestHelper helper, Tribe t, ServerPlayer p, int n) {
         List<CreatureEntity> out = new ArrayList<>();
         List<TribeMember> members = new ArrayList<>();
         for (int i = 0; i < n; i++) {

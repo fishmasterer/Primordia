@@ -1,0 +1,50 @@
+{
+  "where": "firepit",
+  "joy": true,
+  "weight": 3,
+  "when": {
+    "needs": [
+      "drum_circle"
+    ],
+    "stage": "tribe"
+  },
+  "places": [
+    {
+      "x": 2.4,
+      "z": 0.0
+    },
+    {
+      "x": 0.0,
+      "z": 2.4
+    },
+    {
+      "x": -2.4,
+      "z": 0.0
+    },
+    {
+      "x": -0.0,
+      "z": -2.4
+    }
+  ],
+  "steps": [
+    {
+      "do": "work",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 1
+    },
+    {
+      "do": "work",
+      "for": 40,
+      "actor": 2
+    },
+    {
+      "do": "dance",
+      "for": 80
+    }
+  ]
+}

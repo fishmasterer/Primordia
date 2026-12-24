@@ -1,0 +1,40 @@
+{
+  "where": "square",
+  "prop": "minecraft:cauldron",
+  "weight": 2,
+  "when": {
+    "after": "request",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -0.9,
+      "z": 0
+    },
+    {
+      "x": 0.9,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "look_out",
+      "for": 60,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "talk",
+      "for": 50,
+      "actor": 1
+    },
+    {
+      "do": "wait",
+      "for": 50
+    }
+  ]
+}

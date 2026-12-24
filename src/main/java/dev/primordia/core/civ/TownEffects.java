@@ -31,23 +31,61 @@ public final class TownEffects {
         return count(placed, kind) > 0;
     }
 
+    /** The highest level a finished building of a kind has, 0 with none. */
+    public static int best(Collection<TownBuilding.Placed> placed, TownBuilding kind) {
+        int best = 0;
+        for (TownBuilding.Placed b : placed) if (b.done() && b.kind() == kind) best = Math.max(best, b.level());
+        return best;
+    }
+
+    private static int sum(Collection<TownBuilding.Placed> placed, TownBuilding kind, java.util.function.IntUnaryOperator ofLevel) {
+        int n = 0;
+        for (TownBuilding.Placed b : placed) if (b.done() && b.kind() == kind) n += ofLevel.applyAsInt(b.level());
+        return n;
+    }
+
+    /** Citizens a House of a level makes room for. */
+    public static int citizens(int level) {
+        return (int) (CITIZENS_PER_HOUSE * BuildingLevels.factor(level));
+    }
+
+    /** Guard posts a Barracks of a level gives. */
+    public static int guards(int level) {
+        return (int) (GUARDS_PER_BARRACKS * BuildingLevels.factor(level));
+    }
+
+    /** How far a Watchtower shoots at level 1, in blocks. */
+    public static final int TOWER_RANGE = 24;
+
+    /** How far a Watchtower of a level sees and shoots. */
+    public static int towerRange(int level) {
+        return TOWER_RANGE + LevelTuning.now().sight() * (level - 1);
+    }
+
     /** Citizens the town's Houses add to the tribe's population cap. */
     public static int extraCitizens(Collection<TownBuilding.Placed> placed) {
-        return CITIZENS_PER_HOUSE * count(placed, TownBuilding.HOUSE);
+        return sum(placed, TownBuilding.HOUSE, TownEffects::citizens);
+    }
+
+    /** How many times its size the food store is, by the town's best Granary: 1 with none, 2, 2.5 and 3 by its level. */
+    public static double foodFactor(Collection<TownBuilding.Placed> placed) {
+        int best = best(placed, TownBuilding.GRANARY);
+        return best == 0 ? 1 : 1 + (GRANARY_FOOD_FACTOR - 1) * BuildingLevels.factor(best);
     }
 
     /** The food store's cap with the town's Granary. */
     public static int foodCap(int tribeCap, Collection<TownBuilding.Placed> placed) {
-        return has(placed, TownBuilding.GRANARY) ? tribeCap * GRANARY_FOOD_FACTOR : tribeCap;
+        return (int) (tribeCap * foodFactor(placed));
     }
 
     public static int guardPosts(Collection<TownBuilding.Placed> placed) {
-        return GUARDS_PER_BARRACKS * count(placed, TownBuilding.BARRACKS);
+        return sum(placed, TownBuilding.BARRACKS, TownEffects::guards);
     }
 
-    /** Raids are warned of one dusk earlier with a Watchtower. */
+    /** Raids are warned of one dusk earlier with a Watchtower, two with one at the highest level. */
     public static int raidWarningDusks(Collection<TownBuilding.Placed> placed) {
-        return has(placed, TownBuilding.WATCHTOWER) ? 1 : 0;
+        int best = best(placed, TownBuilding.WATCHTOWER);
+        return best == 0 ? 0 : best < BuildingLevels.MAX ? 1 : 2;
     }
 
     /**
@@ -78,8 +116,8 @@ public final class TownEffects {
         return Optional.ofNullable(districts(placedInOrder).get(quarter)).or(() -> Optional.ofNullable(kind.district));
     }
 
-    /** One + or - a plot gets from a neighbour or its district (section 12's links): points of mood, and wealth a day. */
-    public record Link(String text, int cheer, int wealth) {
+    /** One + or - a plot gets from a neighbour or its district (section 12's links): points of mood, and wealth a day (a raised Works earns halves). */
+    public record Link(String text, int cheer, double wealth) {
         public Link(String text, int cheer) {
             this(text, cheer, 0);
         }
@@ -101,13 +139,24 @@ public final class TownEffects {
     /** The same for a building standing on all of {@code plots}, as one that fills its ward does: whatever touches any of them is next to it. */
     public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, java.util.List<CityPlan.Plot> plots,
                                              TownBuilding kind, int rings) {
+        return links(placedInOrder, plots, kind, 1, rings);
+    }
+
+    /** The same for a building of a level: a Works earns more beside a House with each. */
+    public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, java.util.List<CityPlan.Plot> plots,
+                                             TownBuilding kind, int level, int rings) {
         java.util.List<Link> out = new java.util.ArrayList<>();
         java.util.Set<TownBuilding> near = java.util.EnumSet.noneOf(TownBuilding.class);
+        int works = kind == TownBuilding.WORKS ? level : 1; // of the Works in the link: this one, or the best next door
         for (CityPlan.Plot plot : plots) for (CityPlan.Plot n : plot.neighbours(rings))
-            for (TownBuilding.Placed b : placedInOrder) if (b.plots().contains(n)) near.add(b.kind());
+            for (TownBuilding.Placed b : placedInOrder) if (b.plots().contains(n)) {
+                near.add(b.kind());
+                if (b.kind() == TownBuilding.WORKS && kind != TownBuilding.WORKS) works = Math.max(works, b.level());
+            }
         int sales = MoodValue.LINK_MARKET_HOUSE_WEALTH.whole(), wares = MoodValue.LINK_WORKSHOP_MARKET_WEALTH.whole(),
                 din = MoodValue.LINK_TEMPLE_WORKSHOP_MOOD.whole(),
-                made = MoodValue.LINK_WORKS_HOUSE_WEALTH.whole(), fun = MoodValue.LINK_PLAYHOUSE_HOUSE_MOOD.whole(), smoke = MoodValue.LINK_WORKS_PLAYHOUSE_MOOD.whole();
+                fun = MoodValue.LINK_PLAYHOUSE_HOUSE_MOOD.whole(), smoke = MoodValue.LINK_WORKS_PLAYHOUSE_MOOD.whole();
+        double made = MoodValue.LINK_WORKS_HOUSE_WEALTH.whole() * BuildingLevels.factor(works);
         switch (kind) {
             case HOUSE -> {
                 if (near.contains(TownBuilding.MARKET)) out.add(new Link("Customers for the Market", 0, sales));
@@ -149,7 +198,7 @@ public final class TownEffects {
         java.util.List<Link> out = new java.util.ArrayList<>();
         for (int i = 0; i < placedInOrder.size(); i++) {
             TownBuilding.Placed b = placedInOrder.get(i);
-            if (b.done()) out.addAll(links(placedInOrder.subList(0, i), b.plots(), b.kind(), rings));
+            if (b.done()) out.addAll(links(placedInOrder.subList(0, i), b.plots(), b.kind(), b.level(), rings));
         }
         return out;
     }
@@ -159,21 +208,23 @@ public final class TownEffects {
         return links(placedInOrder, rings).stream().mapToInt(Link::cheer).sum();
     }
 
-    /** The wealth a day the town's links earn. */
+    /** The wealth a day the town's links earn, and its raised Markets and Workshops by themselves. */
     public static int wealth(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
-        return links(placedInOrder, rings).stream().mapToInt(Link::wealth).sum();
+        java.util.function.IntUnaryOperator raised = level -> LevelTuning.now().earns() * (level - 1);
+        return (int) links(placedInOrder, rings).stream().mapToDouble(Link::wealth).sum()
+                + sum(placedInOrder, TownBuilding.MARKET, raised) + sum(placedInOrder, TownBuilding.WORKSHOP, raised);
     }
 
-    /** Finished buildings that entertain the town. */
-    public static int leisure(Collection<TownBuilding.Placed> placed) {
-        int n = 0;
-        for (TownBuilding.Placed b : placed) if (b.done() && b.kind().leisure()) n++;
+    /** Finished buildings that entertain the town, a raised one counting for more. */
+    public static double leisure(Collection<TownBuilding.Placed> placed) {
+        double n = 0;
+        for (TownBuilding.Placed b : placed) if (b.done() && b.kind().leisure()) n += BuildingLevels.factor(b.level());
         return n;
     }
 
     /** Citizens the town's finished Works give a job. */
     public static int jobs(Collection<TownBuilding.Placed> placed) {
-        return MoodValue.WORKS_WORKERS.whole() * count(placed, TownBuilding.WORKS);
+        return sum(placed, TownBuilding.WORKS, level -> (int) (MoodValue.WORKS_WORKERS.whole() * BuildingLevels.factor(level)));
     }
 
     /** The town's finished civic objects, by kind. */

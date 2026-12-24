@@ -21,6 +21,15 @@ public final class VehicleClient {
         e.registerEntityRenderer(dev.primordia.neoforge.civ.war.Harbours.CHAIN.get(), HarbourChainRenderer::new);
     }
 
+    /** The pilot of a vehicle of the air: the jump key climbs, the sprint key sinks. */
+    @SubscribeEvent
+    public static void fly(net.neoforged.neoforge.client.event.ClientTickEvent.Pre e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || !(mc.player.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v) || v.flies() == null) return;
+        boolean keys = mc.screen == null && v.getControllingPassenger() == mc.player;
+        v.lift = !keys ? 0 : mc.options.keyJump.isDown() ? 1 : mc.options.keySprint.isDown() ? -1 : 0;
+    }
+
     public static void open(dev.primordia.neoforge.civ.war.SiegeCamp.Open msg) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof SiegeCampScreen s && s.banner().equals(msg.banner())) s.refresh(msg);

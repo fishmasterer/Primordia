@@ -20,7 +20,7 @@ import java.util.List;
 public record CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes,
                               List<Action> actions) implements CustomPacketPayload {
     /** As many buttons as the screen has room for. */
-    public static final int MAX_ACTIONS = 8;
+    public static final int MAX_ACTIONS = 10;
 
     public static final Type<CityTalkPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "city_talk"));
 

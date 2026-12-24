@@ -17,6 +17,10 @@ public enum LoyaltySource {
     UPKEEP("your care for the city", true, Bar.SWAY),
     REQUEST("a citizen's request filled", true, Bar.TRADE),
     BANNER_MAST("your banner mast", true, Bar.SWAY),
+    /** Vehicles that preach ({@code vehicle.PreachRules}): the trait counts toward how fast, not in each change. */
+    PREACHING("your preachers", true, Bar.SWAY),
+    /** The Golden Week ({@code core.civ.act.GrandAct}). */
+    GRAND_ACT("your Golden Week", true, Bar.TRADE),
     PUSHBACK("a rival's pull", false, Bar.SWAY),
     DECAY("no route for days", false, Bar.TRADE),
     ROUTE_CUT("the route was cut", false, Bar.TRADE),

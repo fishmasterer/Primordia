@@ -117,6 +117,8 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
         dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.road.Shaping.Data.get(server).forgetTown(t.id());
+        dev.primordia.neoforge.civ.act.GrandActs.forget(server, t.id());
         for (var siege : dev.primordia.neoforge.civ.war.Sieges.Data.get(server).all())
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
@@ -875,11 +877,21 @@ public final class TownGameTests {
             var ours = dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow();
             helper.assertTrue(ours.state() == dev.primordia.core.civ.Wellsprings.State.TOWN && a.id().equals(ours.who()) && post.id().equals(ours.post())
                     && post.kind() == dev.primordia.core.civ.ClaimNodes.Kind.CROSSING, "The post holds the wellspring");
+            // It fills its store at dawn and pays nothing by itself, unless the server has that turned off.
             var W0 = dev.primordia.core.sim.Resource.WEALTH;
+            dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsPut(server, ours.withStore(10));
             long wealth = towns.ledger(a.id()).amount(W0);
             dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
-            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
-                    dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "It pays the bonus over the post's own yield");
+            helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth && dev.primordia.neoforge.civ.rival.WellspringWorld.forTestsGet(server, site.id()).orElseThrow().store()
+                    == dev.primordia.core.civ.WellspringRules.refilled(10), "Its store fills, and it pays nothing until someone fetches it");
+            try {
+                dev.primordia.neoforge.PrimordiaConfig.WELLSPRING_STORES.set(false);
+                dev.primordia.neoforge.civ.rival.WellspringWorld.newDay(server);
+                helper.assertTrue(towns.ledger(a.id()).amount(W0) == wealth + dev.primordia.core.civ.Wellsprings.bonus(
+                        dev.primordia.core.civ.ClaimNodes.dailyYield(post.kind(), 0)), "With stores off it pays the bonus over the post's own yield");
+            } finally {
+                dev.primordia.neoforge.PrimordiaConfig.WELLSPRING_STORES.set(true);
+            }
             var view = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
             helper.assertTrue(view.springs().stream().anyMatch(s -> s.state().equals("yours") && s.x() == site.x()), "The Atlas shows it as yours");
             towns.removePost(a.id(), post.id());
@@ -941,6 +953,152 @@ public final class TownGameTests {
             dev.primordia.neoforge.civ.road.Roads.forTestsCrew = -1;
         }
         for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 12; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /**
+     * A Shaper's Hall's order: paid once, one a day, worked by the crew at dawn, on the town's own bare ground alone. What
+     * is built, a street and a neighbour's land stay. With the Hall, a road's tunnel can be paid for, and gets its frames.
+     */
+    @GameTest(template = "floor", batch = "town_shaper", timeoutTicks = 200)
+    public static void shapersHallShapesTheTownsOwnGround(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Moundham").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var towns = TownSavedData.get(server);
+        var materials = dev.primordia.core.sim.Resource.MATERIALS;
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(materials, 300));
+        // Beyond the town's streets, still on its land: grass on stone, a mound, a plank on the grass and a gravel road.
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
+        int off = dev.primordia.core.civ.CityPlan.edge(dev.primordia.core.civ.CitySize.VILLAGE.rings) + 4;
+        BlockPos o = new BlockPos(hall.getX() + off, 100, hall.getZ() + 2);
+        BlockPos from = o.offset(-2, 0, -2), to = o.offset(9, 0, 9);
+        for (int cx = from.getX() - 24 >> 4; cx <= to.getX() + 24 >> 4; cx++) for (int cz = from.getZ() - 24 >> 4; cz <= to.getZ() + 24 >> 4; cz++) level.getChunk(cx, cz);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> had = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(from.below(12), to.above(8))) {
+            had.put(at.immutable(), level.getBlockState(at));
+            level.setBlock(at, at.getY() > 100 ? Blocks.AIR.defaultBlockState() : at.getY() == 100 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState(), 2);
+        }
+        try {
+            for (int x = 2; x <= 3; x++) for (int z = 2; z <= 3; z++) {
+                level.setBlock(o.offset(x, 0, z), Blocks.DIRT.defaultBlockState(), 2);
+                level.setBlock(o.offset(x, 1, z), Blocks.DIRT.defaultBlockState(), 2);
+                level.setBlock(o.offset(x, 2, z), Blocks.GRASS_BLOCK.defaultBlockState(), 2);
+            }
+            level.setBlock(o.offset(5, 1, 5), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+            p.moveTo(o.getX() + 0.5, 103, o.getZ() - 1.5);
+            for (int[] c : new int[][]{{0, 0}, {5, 5}, {0, 5}, {5, 0}}) helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), o.offset(c[0], 0, c[1]))
+                    .filter(land::equals).isPresent(), "The site is the town's own land");
+            var flat = dev.primordia.core.civ.road.ShapeRules.Choice.FIRST;
+            dev.primordia.neoforge.civ.road.Shaping.forTestsMark(p, o, o.offset(5, 0, 5), flat);
+            helper.assertFalse(dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(p), "No order without a Shaper's Hall");
+            towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.SHAPER,
+                    new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_WEST, 1, 0), UUID.randomUUID(), true));
+            dev.primordia.neoforge.civ.road.Shaping.forTestsMark(p, o, o.offset(5, 0, 5), flat);
+            long stock = towns.ledger(town.id()).amount(materials);
+            helper.assertTrue(dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(p), "Ordered");
+            helper.assertTrue(stock - towns.ledger(town.id()).amount(materials) == 1, "Eight blocks of mound for one material: " + (stock - towns.ledger(town.id()).amount(materials)));
+            dev.primordia.neoforge.civ.road.Shaping.forTestsWork(server, town.id());
+            helper.assertTrue(level.getBlockState(o.offset(2, 2, 2)).is(Blocks.GRASS_BLOCK), "Nothing moves before dawn");
+            dev.primordia.neoforge.civ.road.Roads.forTestsCrew = 1;
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, town);
+            dev.primordia.neoforge.civ.road.Shaping.forTestsWork(server, town.id());
+            for (int x = 2; x <= 3; x++) for (int z = 2; z <= 3; z++)
+                helper.assertTrue(level.getBlockState(o.offset(x, 0, z)).is(Blocks.GRASS_BLOCK) && level.getBlockState(o.offset(x, 1, z)).isAir(), "The mound is gone and its grass kept");
+            helper.assertTrue(level.getBlockState(o.offset(5, 1, 5)).is(Blocks.OAK_PLANKS), "What was built stays");
+            helper.assertTrue(dev.primordia.neoforge.civ.road.Shaping.forTestsProgress(server, town.id()).isEmpty(), "The order is done");
+
+            var up = dev.primordia.core.civ.road.ShapeRules.Choice.of(3); // Raise by 2
+            dev.primordia.neoforge.civ.road.Shaping.forTestsMark(p, o, o.offset(5, 0, 5), up);
+            helper.assertFalse(dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(p), "One order a day");
+            dev.primordia.neoforge.civ.road.Shaping.forTestsNextDay(server, town.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(p), "The next day it takes another");
+            int columns = dev.primordia.neoforge.civ.road.Shaping.forTestsProgress(server, town.id()).orElseThrow()[1];
+            helper.assertTrue(columns == 35, "All but the column with the plank: " + columns);
+            level.setBlock(o.offset(1, 1, 1), Blocks.TORCH.defaultBlockState(), 2); // put there since the order
+            dev.primordia.neoforge.civ.road.Roads.dawn(server, town);
+            dev.primordia.neoforge.civ.road.Shaping.forTestsWork(server, town.id());
+            helper.assertTrue(level.getBlockState(o.offset(0, 2, 0)).is(Blocks.GRASS_BLOCK) && level.getBlockState(o.offset(0, 1, 0)).is(Blocks.STONE), "Raised two on stone");
+            helper.assertTrue(level.getBlockState(o.offset(1, 1, 1)).is(Blocks.TORCH), "What was put there since stays");
+            helper.assertTrue(level.getBlockState(o.offset(5, 0, 5)).is(Blocks.GRASS_BLOCK), "And so does the ground under the plank");
+            helper.assertTrue(level.getBlockState(o.offset(6, 1, 3)).isAir(), "Nothing past the corners");
+
+            // The town's own square is never shaped, whatever it is made of, nor is anybody else's land.
+            dev.primordia.neoforge.civ.road.Shaping.forTestsNextDay(server, town.id());
+            stock = towns.ledger(town.id()).amount(materials);
+            dev.primordia.neoforge.civ.road.Shaping.forTestsMark(p, hall.offset(2, 0, 2), hall.offset(3, 0, 3), up);
+            helper.assertFalse(dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(p), "Not the square");
+            var other = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, UUID.randomUUID());
+            var chunk = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), o.offset(2, 0, 2));
+            helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), o.offset(2, 0, 2)).filter(land::equals).isPresent(), "The town holds that chunk");
+            dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, land);
+            dev.primordia.neoforge.claim.Claims.claim(server, chunk, other, 10, null);
+            try {
+                dev.primordia.neoforge.civ.road.Shaping.forTestsMark(p, o.offset(2, 0, 2), o.offset(2, 0, 2), up);
+                helper.assertFalse(dev.primordia.neoforge.civ.road.Shaping.forTestsOrder(p), "Not another town's land");
+            } finally {
+                dev.primordia.neoforge.claim.Claims.unclaim(server, chunk, other);
+                dev.primordia.neoforge.claim.Claims.claim(server, chunk, land, 99, null);
+            }
+            helper.assertTrue(towns.ledger(town.id()).amount(materials) == stock, "A refused order costs nothing");
+        } finally {
+            dev.primordia.neoforge.civ.road.Roads.forTestsCrew = -1;
+            had.forEach((at, s) -> level.setBlock(at, s, 2));
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** A hill too big to cut stops a road until the town has a Shaper's Hall; the tunnel is paid at the marker and framed. */
+    @GameTest(template = "floor", batch = "town_tunnel", timeoutTicks = 200)
+    public static void shapersHallPaysForATunnel(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Delve").orElseThrow();
+        var server = p.server;
+        var towns = TownSavedData.get(server);
+        var materials = dev.primordia.core.sim.Resource.MATERIALS;
+        towns.putLedger(town.id(), towns.ledger(town.id()).receive(materials, 300));
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        // Grass, and from x = 2 a hill twelve high.
+        for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 16; y++)
+            helper.setBlock(new BlockPos(x, y, z), x < 2 ? y == 0 ? Blocks.GRASS_BLOCK : Blocks.AIR : y < 12 ? Blocks.STONE : y == 12 ? Blocks.GRASS_BLOCK : Blocks.AIR);
+        BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
+        var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
+                new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        try {
+            var road = dev.primordia.neoforge.civ.road.Roads.lay(server, helper.getLevel(), town.id(), cityId, line);
+            var stop = road.plan().stop().orElseThrow();
+            helper.assertTrue(stop.kind() == dev.primordia.core.civ.road.RoadRules.StopKind.TUNNEL && stop.length() == 5, "A hill too big to cut: " + stop);
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(road, road.plan().reach());
+            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, helper.getLevel(), town, road, 100);
+            BlockPos marker = dev.primordia.neoforge.civ.road.Roads.forTestsMarker(road).orElseThrow();
+            long stock = towns.ledger(town.id()).amount(materials);
+            dev.primordia.neoforge.civ.road.Roads.forTestsMarkerUsed(p, marker);
+            helper.assertTrue(towns.ledger(town.id()).amount(materials) == stock && road.plan().stop().isPresent(), "No tunnel without a Shaper's Hall");
+            towns.addBuilding(town.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.SHAPER,
+                    new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_WEST, 1, 0), UUID.randomUUID(), true));
+            dev.primordia.neoforge.civ.road.Roads.forTestsMarkerUsed(p, marker);
+            long paid = stock - towns.ledger(town.id()).amount(materials);
+            helper.assertTrue(paid == dev.primordia.core.civ.road.ShapeRules.tunnelPrice(5).orElseThrow() && road.plan().reach() == 7, "Paid: " + paid + ", " + road.plan());
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(road, 7);
+            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, helper.getLevel(), town, road, 100);
+            // A road climbs a block as it meets a rise, so the tunnel's floor is one up.
+            helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(5, 1, 3));
+            for (int y = 2; y <= 4; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, y, 3));
+            helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(5, 12, 3));
+            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 1));
+            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 5));
+            helper.assertBlockPresent(Blocks.SPRUCE_PLANKS, new BlockPos(4, 6, 3));
+        } finally {
+            for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 16; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
+        }
         cleanUp(helper, tribe);
         helper.succeed();
     }
@@ -1448,7 +1606,7 @@ public final class TownGameTests {
             helper.assertTrue(Dealings.askPact(p, strong, town, weak.id()).isEmpty(), "One answer a day");
             towns.tickOnlineDay(town.id());
         }
-        helper.assertTrue(agreed && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + CityDealings.pactPays(), "It agrees and pays its share");
+        helper.assertTrue(agreed && dev.primordia.neoforge.money.Money.fund(server, town.id()) == fund + Dealings.pactPays(server), "It agrees and pays its share");
         helper.assertTrue(data.existing(strong.id(), town.id()).orElseThrow().treaty() && Dealings.pact(server, strong.id(), town.id()).filter(o -> o.id().equals(weak.id())).isPresent(), "A pact against the weak city");
         helper.assertTrue(dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()), dev.primordia.core.faction.Side.city(weak.id())).meter() <= -40, "which counts it as our war");
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
@@ -2146,35 +2304,40 @@ public final class TownGameTests {
         while (towns.onlineDays(town.id()) < 3) towns.tickOnlineDay(town.id());
         long today = dev.primordia.neoforge.clock.WorldClock.day(server);
 
-        // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
-        dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
-        boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
-        dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
-        helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
-                + " relation " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, martial, town) + " placed " + martial.placed()
-                + " strength " + martial.strength() + " town " + tribe.population());
-        helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.Data.get(server).of(town.id()).announced().filter(martial.id()::equals).isPresent(),
-                "It calls a raid on the weaker town");
-        helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today + 1), "Not again for 3 days");
-        // Its raid on your held city, with no guards there: a fifth of the stock and 10 loyalty.
-        dev.primordia.neoforge.civ.rival.RivalActs.raidCity(server, martial, held);
-        helper.assertTrue(data.get(held.id()).orElseThrow().amount(W) == 80, "A fifth of the held city's stock goes");
-        helper.assertTrue(data.get(martial.id()).orElseThrow().amount(W) == 120, "to the raider");
-        helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == 50, "and 10 loyalty: "
-                + data.existing(held.id(), town.id()).orElseThrow().loyalty());
+        dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(false); // by trait alone; RivalAimGameTests has the rest
+        try {
+            // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
+            dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
+            boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
+            dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
+            helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
+                    + " relation " + dev.primordia.neoforge.civ.rival.RivalCities.relation(server, martial, town) + " placed " + martial.placed()
+                    + " strength " + martial.strength() + " town " + tribe.population());
+            helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.Data.get(server).of(town.id()).announced().filter(martial.id()::equals).isPresent(),
+                    "It calls a raid on the weaker town");
+            helper.assertTrue(!dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today + 1), "Not again for 3 days");
+            // Its raid on your held city, with no guards there: a fifth of the stock and 10 loyalty.
+            dev.primordia.neoforge.civ.rival.RivalActs.raidCity(server, martial, held);
+            helper.assertTrue(data.get(held.id()).orElseThrow().amount(W) == 80, "A fifth of the held city's stock goes");
+            helper.assertTrue(data.get(martial.id()).orElseThrow().amount(W) == 120, "to the raider");
+            helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == 50, "and 10 loyalty: "
+                    + data.existing(held.id(), town.id()).orElseThrow().loyalty());
 
-        // Merchant: a route to the nearest free city that isn't a Hermit; its first want is filled today.
-        dev.primordia.neoforge.civ.rival.RivalActs.act(server, merchant, today);
-        var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
-        helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
-        var pc = data.get(partner.get()).orElseThrow();
-        helper.assertTrue(pc.wants().isEmpty() || data.wantFilled(pc.id(), pc.wants().get(0)) == today, "Its caravan fills a want today");
-        helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
+            // Merchant: a route to the nearest free city that isn't a Hermit; its first want is filled today.
+            dev.primordia.neoforge.civ.rival.RivalActs.act(server, merchant, today);
+            var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
+            helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
+            var pc = data.get(partner.get()).orElseThrow();
+            helper.assertTrue(pc.wants().isEmpty() || data.wantFilled(pc.id(), pc.wants().get(0)) == today, "Its caravan fills a want today");
+            helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
 
-        // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
-        int before = data.existing(held.id(), town.id()).orElseThrow().loyalty();
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, devout, today), "The Devout city holds a festival");
-        helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
+            // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
+            int before = data.existing(held.id(), town.id()).orElseThrow().loyalty();
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalActs.act(server, devout, today), "The Devout city holds a festival");
+            helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
+        } finally {
+            dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(true);
+        }
         cleanUp(helper, tribe);
         helper.succeed();
     }

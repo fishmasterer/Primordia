@@ -92,10 +92,15 @@ public final class SaveFiles {
         world("primordia_signal_posts", SaveFormats.SIGNAL_POSTS, dev.primordia.neoforge.civ.travel.SignalPosts.Data.FACTORY);
         world("primordia_waystations", SaveFormats.WAYSTATIONS, dev.primordia.neoforge.civ.travel.Waystations.Data.FACTORY);
         world("primordia_roads", SaveFormats.ROADS, dev.primordia.neoforge.civ.road.Roads.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.road.Shaping.Data.NAME, SaveFormats.SHAPING, dev.primordia.neoforge.civ.road.Shaping.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.act.GrandActs.Data.NAME, SaveFormats.GRAND_ACTS, dev.primordia.neoforge.civ.act.GrandActs.Data.FACTORY);
         world(dev.primordia.neoforge.civ.vehicle.VehicleSavedData.NAME, SaveFormats.VEHICLES, dev.primordia.neoforge.civ.vehicle.VehicleSavedData.FACTORY);
         world(dev.primordia.neoforge.civ.Roles.Data.NAME, SaveFormats.TOWN_ROLES, dev.primordia.neoforge.civ.Roles.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.FreeCities.Data.NAME, SaveFormats.FREE_CITIES, dev.primordia.neoforge.civ.rival.FreeCities.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.Anthems.Data.NAME, SaveFormats.ANTHEMS, dev.primordia.neoforge.civ.Anthems.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.SceneStands.Data.NAME, SaveFormats.SCENES, dev.primordia.neoforge.civ.SceneStands.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.CityAsks.Data.NAME, SaveFormats.MISSIONS, dev.primordia.neoforge.civ.rival.CityAsks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityLooks.Data.NAME, SaveFormats.CITY_LOOKS, dev.primordia.neoforge.civ.rival.CityLooks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Contest.Data.NAME, SaveFormats.CITY_CONTESTS, dev.primordia.neoforge.civ.rival.Contest.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.TownWars.Data.NAME, SaveFormats.TOWN_WARS, dev.primordia.neoforge.civ.war.TownWars.Data.FACTORY);

@@ -649,6 +649,11 @@ public final class SaveFormats {
                 t.put("Moods", moods);
                 return t;
             })
+            // Version 3: each building has a level. All that stood before are at the first.
+            .step(2, t -> {
+                for (net.minecraft.nbt.Tag b : t.getList("Buildings", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((CompoundTag) b).putInt("Level", 1);
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */
@@ -659,7 +664,14 @@ public final class SaveFormats {
     /** World data {@code primordia_rival_acts} (RivalActs). */
     public static final Migrations<CompoundTag> RIVAL_ACTS = Versioned.nbt("rival_acts")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::rivalMinds)
             .build();
+
+    /** v2 (rival cities choose whom to go for): {@code Minds}, the side each went for last and its nemesis. Nobody has one until the next dawn. */
+    static CompoundTag rivalMinds(CompoundTag in) {
+        in.put("Minds", new CompoundTag());
+        return in;
+    }
 
     /** World data {@code primordia_rival_cities} (RivalCityData). */
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
@@ -860,7 +872,23 @@ public final class SaveFormats {
     /** World data {@code primordia_wellsprings} (WellspringWorld). */
     public static final Migrations<CompoundTag> WELLSPRINGS = Versioned.nbt("wellsprings")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::wellspringStores)
             .build();
+
+    /**
+     * v2 (wellsprings worked like Spore's sites): each has a {@code Store}, and a list of the towns winning it from its city.
+     * An old one starts a dawn short of full, so that the town holding it hears the next morning that there is something to fetch.
+     */
+    static CompoundTag wellspringStores(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sites", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            c.putInt("Store", 48);
+            c.put("Claims", new net.minecraft.nbt.ListTag());
+        }
+        in.put("Loads", new net.minecraft.nbt.ListTag());
+        in.put("Bribed", new net.minecraft.nbt.ListTag());
+        return in;
+    }
 
     /** World data {@code primordia_signal_posts} (SignalPosts). */
     public static final Migrations<CompoundTag> SIGNAL_POSTS = Versioned.nbt("signal_posts")
@@ -877,17 +905,44 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_shaping} (Shaping): the Shaper's Halls' orders, and the day of each town's last. */
+    public static final Migrations<CompoundTag> SHAPING = Versioned.nbt("shaping")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_grand_acts} (GrandActs): each town's rests, the acts that wait for a siege, and its last act. */
+    public static final Migrations<CompoundTag> GRAND_ACTS = Versioned.nbt("grand_acts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /**
      * World data {@code primordia_vehicles} (VehicleSavedData). From v2 a design in the book may be a {@code v3} line, one
      * built from parts; older lines stay as they were written and are read as before.
+     * From v3 it says which vehicles harvest and what is being built, for the limit on a town's vehicles.
      */
     public static final Migrations<CompoundTag> VEHICLES = Versioned.nbt("vehicles")
             .step(0, Versioned.introduced())
             .step(1, t -> t)
+            .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
             .build();
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
     public static final Migrations<CompoundTag> CITY_LOOKS = Versioned.nbt("city_looks")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_scenes} (SceneStands): each Scene Stand, what it plays and when. */
+    public static final Migrations<CompoundTag> SCENES = Versioned.nbt("scenes")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_missions} (CityAsks): each town's answered asks, and how each stands. */
+    public static final Migrations<CompoundTag> MISSIONS = Versioned.nbt("missions")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_anthems} (Anthems): each town's tune and who wrote it, and when each player was last at home. */
+    public static final Migrations<CompoundTag> ANTHEMS = Versioned.nbt("anthems")
             .step(0, Versioned.introduced())
             .build();
 

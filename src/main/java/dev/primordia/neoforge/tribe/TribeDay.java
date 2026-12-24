@@ -57,9 +57,26 @@ public final class TribeDay {
         }
         double days = AutoCounts.foodDays(t.food(), t.population(), TribeRules.UPKEEP_PER_MEMBER);
         boolean urgent = alarm || (!c.isBaby() && Needs.onFood(job, days));
+        if (!alarm && dev.primordia.neoforge.civ.TownScenes.holds(c.getUUID())) return DayRoutine.Doing.SCENE; // food can wait the few seconds it lasts
         int i = TribeLife.indexOf(t, c.getUUID());
         int watch = job.equals(Roles.GUARD) ? guardIndex(t, c.getUUID()) : 0;
         return DayRoutine.doing(now, new DayRoutine.Who(c.isBaby(), job, i % 2, watch, late(t, now), raid.isPresent() && !alarm, urgent));
+    }
+
+    /** Whether this member, asked into a scene, is still free for it: no alarm, order or fight has it. */
+    public static boolean inScene(CreatureEntity c, Tribe t) {
+        return TribeLife.free(c).isPresent() && doing(c, t) == DayRoutine.Doing.SCENE;
+    }
+
+    /** Whether this member has nothing to do and may be asked into a scene: no job, a break, the evening fire, or for guards the night watch. */
+    public static boolean atLeisure(CreatureEntity c, Tribe t) {
+        if (TribeLife.free(c).isEmpty()) return false;
+        String job = TribeRoles.roleOf(t, c.getUUID());
+        return switch (doing(c, t)) {
+            case BREAK, FIRE -> true;
+            case WORK -> c.isBaby() || job.isEmpty() || job.equals(Roles.IDLE) || job.equals(Roles.GUARD) && DayRoutine.part(c.level().getDayTime()) == DayRoutine.Part.NIGHT;
+            default -> false;
+        };
     }
 
     /** This guard's place among the tribe's guards, so they split evenly into two watches. */

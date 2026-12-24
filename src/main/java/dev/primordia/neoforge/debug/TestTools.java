@@ -446,6 +446,7 @@ public final class TestTools {
         SpaceTests.forget(p, town);
         town.ifPresent(t -> {
             RivalCityData.get(server).forgetTown(t.id());
+            dev.primordia.neoforge.civ.act.GrandActs.forget(server, t.id());
             TownSavedData.get(server).remove(t.id());
         });
         TribeSavedData.get(server).ledBy(p.getUUID()).ifPresent(t -> Tribes.disband(server, t));

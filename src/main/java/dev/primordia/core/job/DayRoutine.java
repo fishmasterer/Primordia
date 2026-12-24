@@ -36,7 +36,9 @@ public final class DayRoutine {
     public enum Doing {
         WORK(""), MEAL("meal"), BREAK("break"), FIRE("fire"), SLEEP("sleep"),
         /** Standing in the town's square, unhappy, or at a street party there. The town's mood asks for these, not the hour. */
-        PROTEST("protest"), PARTY("party");
+        PROTEST("protest"), PARTY("party"),
+        /** Acting out a scene with others ({@code core.civ.Scene}). */
+        SCENE("scene");
 
         /** The task code shown on screen ({@code primordia.ui.jobs.task.<task>}). */
         public final String task;

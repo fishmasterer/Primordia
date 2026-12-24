@@ -156,10 +156,82 @@ public final class ClaimPosts {
         level.playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         if (spring.isPresent()) {
             WellspringWorld.claimed(p.server, spring.get(), town, post.id());
-            Notify.event(p, "town", "civ.wellsprings.claimed", spring.get().kind().displayName, town.name(), Wellsprings.RICH,
-                    kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
+            String good = kind.get().good.name().toLowerCase();
+            if (WellspringWorld.stores()) Notify.event(p, "town", "civ.wellsprings.claimed_store", spring.get().kind().displayName, town.name(), spring.get().store(), good, ClaimNodes.FADE_DAYS);
+            else Notify.event(p, "town", "civ.wellsprings.claimed", spring.get().kind().displayName, town.name(), Wellsprings.RICH, good, ClaimNodes.FADE_DAYS);
         } else Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
         return Optional.of(post);
+    }
+
+    /** How far from a wellspring's centre its new holder's post may be put up. */
+    private static final int PLANT = 8;
+
+    /** Why a town can't have a post by a wellspring that it is about to get by a deal, or empty. */
+    public static Optional<ClaimNodes.Refusal> plantRefusal(MinecraftServer server, Town town, Wellsprings.Site s) {
+        TownSavedData data = TownSavedData.get(server);
+        return ClaimNodes.refusal(data.posts(town.id()), data.allPosts(), data.onlineDays(town.id()), TownChests.citizens(server, town.id()), s.dim(), s.x(), s.z());
+    }
+
+    /** Where a post can be put up by a wellspring: open, dry ground that is nobody's or the town's own. Only where chunks are loaded. */
+    public static Optional<BlockPos> plantSpot(ServerLevel level, Town town, Wellsprings.Site s) {
+        for (int r = 0; r <= PLANT; r += 2)
+            for (int dx = -r; dx <= r; dx += 2)
+                for (int dz = -r; dz <= r; dz += 2) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r || !level.isLoaded(new BlockPos(s.x() + dx, 0, s.z() + dz))) continue;
+                    BlockPos at = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(s.x() + dx, 0, s.z() + dz));
+                    BlockState here = level.getBlockState(at);
+                    if (!here.canBeReplaced() || !here.getFluidState().isEmpty() || !level.getBlockState(at.below()).isFaceSturdy(level, at.below(), net.minecraft.core.Direction.UP)) continue;
+                    Optional<Claimant> owner = Claims.ownerAt(level.getServer(), level.dimension(), at);
+                    if (owner.isEmpty() || owner.get().equals(land(town.id()))) return Optional.of(at);
+                }
+        return Optional.empty();
+    }
+
+    /** Puts up a town's post by a wellspring it got by a deal, and claims the wellspring with it. Returns whether it stands. */
+    public static boolean plant(ServerLevel level, Town town, Wellsprings.Site s) {
+        MinecraftServer server = level.getServer();
+        Optional<BlockPos> at = plantRefusal(server, town, s).isPresent() ? Optional.empty() : plantSpot(level, town, s);
+        if (at.isEmpty()) return false;
+        boolean own = false;
+        if (Claims.ownerAt(server, level.dimension(), at.get()).isEmpty()) {
+            if (Claims.claim(server, Claims.chunk(level.dimension(), at.get()), land(town.id()), 0, null) != ClaimMap.Result.CLAIMED) return false;
+            own = true;
+        }
+        TownSavedData data = TownSavedData.get(server);
+        ClaimNodes.Post post = new ClaimNodes.Post(UUID.randomUUID(), s.dim(), at.get().getX(), at.get().getY(), at.get().getZ(), s.kind().node, data.onlineDays(town.id()), own);
+        level.setBlockAndUpdate(at.get(), CLAIM_POST.get().defaultBlockState());
+        data.putPost(town.id(), post);
+        WellspringWorld.claimed(server, s, town, post.id());
+        return true;
+    }
+
+    /** One town's post on a wellspring becomes another's, with the chunk it claimed. Returns whether it did. */
+    public static boolean handOver(MinecraftServer server, Town from, Town to, Wellsprings.Site s) {
+        TownSavedData data = TownSavedData.get(server);
+        Optional<ClaimNodes.Post> post = data.posts(from.id()).stream().filter(p -> p.id().equals(s.post())).findFirst();
+        Optional<ServerLevel> level = level(server, s.dim());
+        if (post.isEmpty() || level.isEmpty() || atCap(server, to)) return false;
+        ClaimNodes.Post was = post.get();
+        boolean own = false;
+        if (was.ownChunk()) {
+            ChunkRef chunk = Claims.chunk(level.get().dimension(), new BlockPos(was.x(), was.y(), was.z()));
+            Claims.unclaim(server, chunk, land(from.id()));
+            if (Claims.claim(server, chunk, land(to.id()), 0, null) != ClaimMap.Result.CLAIMED) {
+                Claims.claim(server, chunk, land(from.id()), 0, null);
+                return false;
+            }
+            own = true;
+        }
+        data.removePost(from.id(), was.id());
+        data.putPost(to.id(), new ClaimNodes.Post(was.id(), was.dim(), was.x(), was.y(), was.z(), was.kind(), data.onlineDays(to.id()), own));
+        WellspringWorld.claimed(server, s, to, was.id());
+        return true;
+    }
+
+    /** Whether a town has as many posts as it may. */
+    public static boolean atCap(MinecraftServer server, Town t) {
+        TownSavedData data = TownSavedData.get(server);
+        return ClaimNodes.active(data.posts(t.id()), data.onlineDays(t.id())) >= ClaimNodes.cap(TownChests.citizens(server, t.id()));
     }
 
     private static Optional<ClaimNodes.Post> refuse(ServerPlayer p, String why) {
@@ -214,6 +286,7 @@ public final class ClaimPosts {
             if (online) {
                 data.tickOnlineDay(t.id());
                 Moods.dawn(server, t);
+                dev.primordia.neoforge.civ.rival.CityAsks.dawn(server, t);
             }
             pay(server, t);
         }
@@ -224,7 +297,8 @@ public final class ClaimPosts {
         TownSavedData data = TownSavedData.get(server);
         var posts = data.posts(t.id());
         if (posts.isEmpty()) return true;
-        ClaimNodes.Day d = ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z(), dev.primordia.neoforge.civ.vehicle.Vehicles.tapped(server, t.id(), posts));
+        ClaimNodes.Day d = ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z(), dev.primordia.neoforge.civ.vehicle.Vehicles.tapped(server, t.id(), posts),
+                post -> WellspringWorld.stores() && WellspringWorld.at(server, post.dim(), post.x(), post.z()).isPresent());
         var ledger = data.ledger(t.id());
         if (d.upkeep() > 0) {
             var paid = ledger.spend(Map.of(Resource.WEALTH, (long) d.upkeep()));

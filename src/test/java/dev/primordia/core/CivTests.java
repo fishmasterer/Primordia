@@ -1,9 +1,14 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.WellspringRules;
+import dev.primordia.core.civ.TownEffects;
+import dev.primordia.core.civ.LevelTuning;
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.LookTuning;
+import dev.primordia.core.civ.road.ShapeRules;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
@@ -30,6 +35,9 @@ public final class CivTests {
     private static int passed, failed;
 
     public static void main(String[] args) {
+        AnthemTests.run();
+        CityMissionTests.run();
+        SceneTests.run();
         townChestGoods();
         townRoles();
         townDiplomacy();
@@ -49,6 +57,8 @@ public final class CivTests {
         townStreets();
         claimNodes();
         wellsprings();
+        workingWellsprings();
+        rivalAims();
         cityWays();
         tribeThanks();
         rivalCities();
@@ -77,6 +87,7 @@ public final class CivTests {
         cityWards();
         livingCities();
         roads();
+        shaping();
         System.out.println("Civ tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -139,6 +150,110 @@ public final class CivTests {
                 && changed.founded() == RivalTrait.DEVOUT);
     }
 
+    static void rivalAims() {
+        var T = AimTuning.now();
+        var plain = new RivalAims.Side<>("plain", 0, 4, 1, 1, 0, false);
+        check("rival score: 2 a city, half its strength, 4 by land", RivalAims.score(plain) == 2 + 2 + 4);
+        check("rival score: 3 by sea, 5 for last time's", RivalAims.score(new RivalAims.Side<>("sea", 0, 4, 1, 0, 1, true)) == 2 + 2 + 3 + 5);
+        check("rival score: a point for each step it is disliked", RivalAims.score(new RivalAims.Side<>("foe", -3, 4, 1, 1, 0, false)) == 11);
+        check("rival stock: (strength + 1) / 2 times 600 a city and 1,400, at 50 to a good", RivalAims.needs(4, 1) == 100 && RivalAims.needs(9, 3) == 320);
+        var big = new RivalAims.Side<>("big", -1, 10, 3, 2, 0, false);
+        var liked = new RivalAims.Side<>("liked", 2, 30, 5, 5, 0, true);
+        var far = new RivalAims.Side<>("far", -10, 30, 5, 0, 0, false);
+        var all = java.util.List.of(plain, big, liked, far);
+        check("rival choice: the highest score, of those it can reach and doesn't like", RivalAims.choose(1000, all).orElseThrow().who().equals("big"));
+        check("rival choice: without the stock for that one it stays home", RivalAims.choose(RivalAims.needs(10, 3) - 1, all).isEmpty()
+                && RivalAims.choose(RivalAims.needs(10, 3), all).isPresent() && RivalAims.choose(1000, java.util.List.<RivalAims.Side<String>>of()).isEmpty());
+        check("rival size: each city past the first costs 0.4 steps", RivalAims.resentment(1) == 0 && RivalAims.resentment(2) == -4 && RivalAims.resentment(6) == -20);
+
+        java.util.function.BiFunction<RivalTrait, Integer, java.util.Map<RivalAims.Leaning, Integer>> count = (trait, cities) -> {
+            var n = new java.util.EnumMap<RivalAims.Leaning, Integer>(RivalAims.Leaning.class);
+            for (int i = 0; i < 6000; i++) RivalAims.leaning(trait, new java.util.UUID(i * 7919L, i), cities).ifPresent(l -> n.merge(l, 1, Integer::sum));
+            return n;
+        };
+        check("rival leanings: a Hermit has none, and alone each goes by its trait", count.apply(RivalTrait.HERMIT, 5).isEmpty()
+                && count.apply(RivalTrait.MARTIAL, 1).keySet().equals(java.util.Set.of(RivalAims.Leaning.HAWK)) && count.apply(RivalTrait.DEVOUT, 1).keySet().equals(java.util.Set.of(RivalAims.Leaning.PREACHER))
+                && count.apply(RivalTrait.BUILDER, 1).keySet().equals(java.util.Set.of(RivalAims.Leaning.DOVE)));
+        for (int cities : new int[]{1, 2, 3, 7}) {
+            var sum = new java.util.EnumMap<RivalAims.Leaning, Integer>(RivalAims.Leaning.class);
+            for (RivalTrait trait : RivalTrait.values()) count.apply(trait, cities).forEach((l, n) -> sum.merge(l, n, Integer::sum));
+            double[] want = cities == 1 ? new double[]{0.25, 0.25, 0.5} : cities == 2 ? new double[]{0.5, 0.5, 0} : new double[]{1 / 3.0, 1 / 3.0, 1 / 3.0};
+            boolean ok = true;
+            for (var l : RivalAims.Leaning.values()) ok &= Math.abs(sum.getOrDefault(l, 0) / 24000.0 - want[l.ordinal()]) < 0.02;
+            check("rival leanings: Spore's shares for " + cities + " cities: " + sum, ok);
+        }
+
+        var me = new java.util.UUID(1, 1);
+        var foes = new java.util.ArrayList<RivalAims.Foe>();
+        for (int i = 2; i < 10; i++) foes.add(new RivalAims.Foe(new java.util.UUID(i, i), false));
+        var chosen = new java.util.HashSet<java.util.UUID>();
+        for (int round = 0; round < 60; round++) chosen.add(RivalAims.nemesis(me, foes, round).orElseThrow());
+        check("rival nemesis: by chance, the same for the same round", chosen.size() > 4 && RivalAims.nemesis(me, foes, 3).equals(RivalAims.nemesis(me, foes, 3)) && RivalAims.nemesis(me, java.util.List.of(), 1).isEmpty());
+        foes.set(5, new RivalAims.Foe(foes.get(5).who(), true));
+        boolean mutual = true;
+        for (int round = 0; round < 60; round++) mutual &= RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(5).who());
+        check("rival nemesis: always one that has set itself against it", mutual);
+        var problems = new java.util.ArrayList<String>();
+        var read = AimTuning.read(java.util.Map.of("reach", 100.0, "nonsense", 1.0), problems);
+        check("rival numbers: read by name, the rest usual, and an unknown one is said", read.reach() == 100 && read.byLand() == T.byLand() && problems.size() == 1);
+    }
+
+    static void workingWellsprings() {
+        var T = dev.primordia.core.civ.WellspringTuning.now();
+        check("wellspring store: it fills a little each dawn and stops when full", WellspringRules.refilled(0) == T.refill() && WellspringRules.refilled(T.store() - 1) == T.store()
+                && WellspringRules.refilled(T.store()) == T.store());
+        check("wellspring store: a pack that makes it smaller takes nothing out", WellspringRules.refilled(T.store() + 30) == T.store() + 30);
+        check("wellspring load: from 2 to 20 with a rig, 6 without", T.loadLeast() == 2 && WellspringRules.most(true) == 20 && WellspringRules.most(false) == 6);
+        check("wellspring load: three tenths are lost, and never all of it", WellspringRules.delivered(20) == 14 && WellspringRules.delivered(12) == 8
+                && WellspringRules.delivered(1) == 1 && WellspringRules.delivered(0) == 0);
+        check("wellspring load: a crew leaves when full, or with enough when there is no more", WellspringRules.leaves(20, 20, 5) && WellspringRules.leaves(2, 20, 0)
+                && !WellspringRules.leaves(1, 20, 0) && !WellspringRules.leaves(19, 20, 5));
+        check("wellspring load: a day's flow comes to what a post paid before", WellspringRules.delivered(T.refill()) == dev.primordia.core.civ.Wellsprings.RICH
+                && WellspringRules.delivered(WellspringRules.cityTakes(60)) == dev.primordia.core.civ.Wellsprings.CITY_YIELD);
+        check("wellspring store: a city takes no more than there is", WellspringRules.cityTakes(4) == 4 && WellspringRules.cityTakes(0) == 0);
+
+        var BUY = WellspringRules.Deal.BUY;
+        var BRIBE = WellspringRules.Deal.BRIBE;
+        check("wellspring deals: a bribe is cheaper, a Merchant dearer, and so is coming without a trader", WellspringRules.price(BUY, RivalTrait.BUILDER, 0, false) == 2000
+                && WellspringRules.price(BRIBE, RivalTrait.BUILDER, 0, false) == 1000 && WellspringRules.price(BUY, RivalTrait.MERCHANT, 0, false) == 2500
+                && WellspringRules.price(BUY, RivalTrait.BUILDER, 0, true) == 2500);
+        check("wellspring deals: what is paid already comes off", WellspringRules.price(BUY, RivalTrait.BUILDER, 40, false) == 1200);
+        check("wellspring deals: a city that dislikes you doesn't sell, but its guards can be bribed", WellspringRules.refusal(BUY, RivalTrait.BUILDER, -1).isPresent()
+                && WellspringRules.refusal(BUY, RivalTrait.BUILDER, 0).isEmpty() && WellspringRules.refusal(BRIBE, RivalTrait.BUILDER, -100).isEmpty());
+        check("wellspring deals: a hostile Martial city's guards take nothing", WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -50).isPresent()
+                && WellspringRules.refusal(BRIBE, RivalTrait.MARTIAL, -49).isEmpty());
+        check("wellspring deals: a bribe costs two steps", WellspringRules.bribeRelation() == -20);
+
+        var c = WellspringRules.Claim.NONE;
+        int carried = 2000, seconds = 0, over = 0;
+        while (c.paid() < 100) {
+            int hand = c.hands(carried);
+            over += hand;
+            carried -= hand;
+            c = c.paidOn();
+            seconds++;
+        }
+        check("wellspring deals: all the money goes over in about half a minute", over == 2000 && carried == 0 && seconds >= 20 && seconds <= 30);
+        var half = new WellspringRules.Claim(0, 50);
+        check("wellspring deals: a deal broken off keeps its Trade bar", half.bars(0).trade() == 50 && half.bars(0).sway() == 0 && half.preached(0, 1).paid() == 50);
+        check("wellspring bars: each guard down is a third of Force", c.bars(1).force() == 33 && c.bars(3).force() == 100 && c.bars(0).force() == 0);
+        var s = WellspringRules.Claim.NONE;
+        int ticks = 0;
+        while (!s.won() && ticks < 1000) {
+            s = s.preached(dev.primordia.core.civ.vehicle.PreachRules.strength(java.util.List.of(1), false), 1);
+            ticks++;
+        }
+        check("wellspring bars: one small horn wins its six people in under ten minutes", s.won() && s.bars(0).sway() == 100 && ticks >= 40 && ticks <= 60);
+        check("wellspring bars: they drift back when nobody preaches", s.preached(0, 1).swayed() < s.swayed() && WellspringRules.Claim.NONE.preached(0, 1).empty());
+
+        var problems = new java.util.ArrayList<String>();
+        var read = dev.primordia.core.civ.WellspringTuning.read(java.util.Map.of("store", 10.0, "load_least", 50.0, "nonsense", 1.0), problems);
+        check("wellspring numbers: read by name, the rest usual, and an unknown one is said", read.store() == 10 && read.refill() == 12 && read.loadLeast() == 20 && problems.size() == 1);
+        var post = new dev.primordia.core.civ.ClaimNodes.Post(java.util.UUID.randomUUID(), "o", 0, 0, 0, dev.primordia.core.civ.ClaimNodes.Kind.FARMLAND, 0, false);
+        var day = dev.primordia.core.civ.ClaimNodes.day(java.util.List.of(post), 0, 0, 0, p -> true, p -> true);
+        check("wellspring posts: they cost their upkeep and give nothing by themselves", day.upkeep() == 1 && day.yields().isEmpty());
+    }
+
     static void wellsprings() {
         check("wellsprings: one for every two cities, at least one", dev.primordia.core.civ.Wellsprings.count(0) == 0
                 && dev.primordia.core.civ.Wellsprings.count(1) == 1 && dev.primordia.core.civ.Wellsprings.count(7) == 4
@@ -159,10 +274,8 @@ public final class CivTests {
         check("wellsprings: a second spot is near the first", Math.hypot(moved[0] - spots.get(0)[0], moved[1] - spots.get(0)[1]) <= 96 + 1 && moved[2] == spots.get(0)[2]);
 
         java.util.UUID city = java.util.UUID.randomUUID(), other = java.util.UUID.randomUUID(), town = java.util.UUID.randomUUID();
-        var free = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 100, 0, dev.primordia.core.civ.Wellsprings.Kind.GOLD,
-                dev.primordia.core.civ.Wellsprings.State.FREE, null, 0, null);
-        var far = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 5000, 0, dev.primordia.core.civ.Wellsprings.Kind.STONE,
-                dev.primordia.core.civ.Wellsprings.State.FREE, null, 0, null);
+        var free = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 100, 0, dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        var far = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 5000, 0, dev.primordia.core.civ.Wellsprings.Kind.STONE);
         check("wellsprings: a city sets out for the nearest free one in reach", dev.primordia.core.civ.Wellsprings.nearestOpen(city, "o", 0, 0, java.util.List.of(far, free), 10)
                 .filter(s -> s.id().equals(free.id())).isPresent()
                 && dev.primordia.core.civ.Wellsprings.nearestOpen(city, "o", 0, 0, java.util.List.of(far), 10).isEmpty()
@@ -182,10 +295,11 @@ public final class CivTests {
                 && dev.primordia.core.civ.Wellsprings.bonus(1) == 7 && dev.primordia.core.civ.Wellsprings.bonus(9) == 0);
         check("wellsprings: a post within 12 blocks is on it", dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 108, 8).isPresent()
                 && dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 113, 0).isEmpty());
-        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post")
+        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post") && dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("60 wealth")
                 && dev.primordia.core.civ.Wellsprings.describe(eyed, "Elvale", false, 11).contains("2 days")
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", false, 0).contains("guards")
-                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("pays your town")
+                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("each day")
+                && dev.primordia.core.civ.Wellsprings.describeSimple(held, "Elvale", true, 0).contains("pays your town")
                 && dev.primordia.core.civ.Wellsprings.describe(ours, "Rivalton", false, 0).contains("war"));
     }
 
@@ -1265,6 +1379,45 @@ public final class CivTests {
     }
 
     /** Roads design steps 1 to 3: the route as a stored line, the crew's plan and day, and the projects. */
+    static void shaping() {
+        class Hill { // flat ground at 64 with a mound of 3 by 3, two high, at (5, 5), and a cliff at x = 20
+            int at(int x, int z) { return x >= 20 ? 90 : Math.abs(x - 5) <= 1 && Math.abs(z - 5) <= 1 ? 66 : 64; }
+        }
+        Hill hill = new Hill();
+        boolean round = true;
+        java.util.Set<ShapeRules.Choice> all = new java.util.HashSet<>();
+        ShapeRules.Choice c = ShapeRules.Choice.FIRST;
+        for (int i = 0; i < ShapeRules.Choice.COUNT; i++, c = c.next()) {
+            round &= ShapeRules.Choice.of(c.index()).equals(c);
+            all.add(c);
+        }
+        check("the work goes through every kind and wraps", round && all.size() == 10 && c.equals(ShapeRules.Choice.FIRST));
+        var site = new ShapeRules.Site(8, 2, 2, 8, 64);
+        check("a site spans its corners either way round", site.columns() == 49 && site.x(0) == 2 && site.z(0) == 2 && site.x(48) == 8 && site.z(48) == 8);
+        check("a side of 16 is the most", !new ShapeRules.Site(0, 0, 15, -15, 64).tooBig() && new ShapeRules.Site(0, 0, 16, 0, 64).tooBig());
+        int[] flat = ShapeRules.targets(ShapeRules.Choice.FIRST, site, hill::at);
+        check("Level brings it all to the first corner's height", java.util.Arrays.stream(flat).allMatch(y -> y == 64));
+        int[] up = ShapeRules.targets(new ShapeRules.Choice(dev.primordia.core.voyage.Sculpt.Mode.RAISE, 3), site, hill::at);
+        int[] down = ShapeRules.targets(new ShapeRules.Choice(dev.primordia.core.voyage.Sculpt.Mode.LOWER, 4), site, hill::at);
+        boolean even = true;
+        for (int i = 0; i < up.length; i++) even &= up[i] == hill.at(site.x(i), site.z(i)) + 3 && down[i] == hill.at(site.x(i), site.z(i)) - 4;
+        check("Raise and Lower move every column alike", even);
+        int[] smooth = ShapeRules.targets(new ShapeRules.Choice(dev.primordia.core.voyage.Sculpt.Mode.SMOOTH, 0), site, hill::at);
+        int step = 0;
+        for (int i = 0; i < smooth.length; i++) if (i % 7 > 0) step = Math.max(step, Math.abs(smooth[i] - smooth[i - 1]));
+        check("Smooth leaves no step over one block", step <= 1);
+        int[] cliff = ShapeRules.targets(ShapeRules.Choice.FIRST, new ShapeRules.Site(18, 0, 21, 0, 64), hill::at);
+        check("Level leaves ground too far off alone", cliff[0] == 64 && cliff[2] == 90 && cliff[3] == 90);
+        int[] none = ShapeRules.targets(ShapeRules.Choice.of(2), site, (x, z) -> dev.primordia.core.voyage.Sculpt.NONE);
+        check("no ground stays none", none[0] == dev.primordia.core.voyage.Sculpt.NONE);
+        check("a material moves 8 blocks", ShapeRules.price(0) == 0 && ShapeRules.price(1) == 1 && ShapeRules.price(8) == 1 && ShapeRules.price(9) == 2);
+        check("a crew of four shapes the largest site in a day", ShapeRules.perDay(4) == 256 && ShapeRules.perDay(9) == 256 && ShapeRules.perDay(0) == 0);
+        check("tunnels have a price up to 48 long", ShapeRules.tunnelPrice(48).orElseThrow() == 212 && ShapeRules.tunnelPrice(49).isEmpty());
+        var plot = java.util.Optional.of(new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.NORTH_EAST, 1, 0));
+        check("the Shaper's Hall waits for Town size", TownBuilding.refusal(TownBuilding.SHAPER, plot, 2, java.util.List.of(), 999, 999).orElseThrow() == TownBuilding.Refusal.SMALL
+                && TownBuilding.refusal(TownBuilding.SHAPER, plot, 4, java.util.List.of(), 120, 40).isEmpty());
+    }
+
     static void roads() {
         var P = dev.primordia.core.civ.road.RouteLine.Point.class;
         java.util.List<dev.primordia.core.civ.road.RouteLine.Point> pts = new java.util.ArrayList<>();
@@ -1471,7 +1624,7 @@ public final class CivTests {
         check("a beaten town gets weaker raids", Math.abs(TownRaidRules.strength(8, 6, 10, 0.8) - 4.8) < 1e-9);
         check("2 to 10 raiders", TownRaidRules.raiders(0.5) == 2 && TownRaidRules.raiders(5.6) == 6 && TownRaidRules.raiders(40) == 10);
         check("the next raid is 3 to 5 online days on", TownRaidRules.next(10, 0) == 13 && TownRaidRules.next(10, 0.5) == 14 && TownRaidRules.next(10, 0.99) == 15);
-        check("a Watchtower warns a dusk earlier", TownRaidRules.warning(false) == 1 && TownRaidRules.warning(true) == 2);
+        check("a Watchtower warns a dusk earlier", TownRaidRules.warning(0) == 1 && TownRaidRules.warning(1) == 2);
         check("adaptation recovers a tenth a day", Math.abs(TownRaidRules.recover(0.8, 1) - 0.9) < 1e-9 && TownRaidRules.recover(0.8, 5) == 1);
         var a = new TownRaidRules.Candidate<>("A", -30, 500, false);
         var b = new TownRaidRules.Candidate<>("B", -60, 900, false);
@@ -1709,12 +1862,110 @@ public final class CivTests {
         townWall();
         townGardens();
         townLooks();
+        buildingLevels();
         townPalettes();
         townDress();
         cityDress();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
         check("Builder halls are tallest, Hermit houses lowest", h.hall() == 4 && h.front() == 4 && hm.front() == 1 && hm.hall() == 1);
+    }
+
+    /** Whether a number is this at levels 1, 2 and 3. */
+    private static boolean byLevel(java.util.function.IntToDoubleFunction f, double one, double two, double three) {
+        return f.applyAsDouble(1) == one && f.applyAsDouble(2) == two && f.applyAsDouble(3) == three;
+    }
+
+    private static TownBuilding.Placed standing(TownBuilding k, int ez, int level) {
+        return new TownBuilding.Placed(k, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, ez), java.util.UUID.randomUUID(), true).atLevel(level);
+    }
+
+    /** Levels 2 and 3 of a town's buildings (civ-exact-spore step 12). */
+    static void buildingLevels() {
+        java.util.function.BiFunction<TownBuilding, Integer, java.util.List<TownBuilding.Placed>> one = (k, l) -> java.util.List.of(standing(k, 0, l));
+        check("a House holds 4, 6, then 8", byLevel(l -> TownEffects.extraCitizens(one.apply(TownBuilding.HOUSE, l)), 4, 6, 8));
+        check("a Playhouse entertains half again as many each level", byLevel(l -> TownEffects.leisure(one.apply(TownBuilding.PLAYHOUSE, l)), 1, 1.5, 2));
+        check("so do a Works' jobs", byLevel(l -> TownEffects.jobs(one.apply(TownBuilding.WORKS, l)), 5, 7, 10));
+        check("a Barracks its guard posts", byLevel(l -> TownEffects.guardPosts(one.apply(TownBuilding.BARRACKS, l)), 4, 6, 8));
+        check("a Granary its store", byLevel(l -> TownEffects.foodCap(300, one.apply(TownBuilding.GRANARY, l)), 600, 750, 900));
+        check("a Market earns more by itself", byLevel(l -> TownEffects.wealth(one.apply(TownBuilding.MARKET, l), 3), 0, 1, 2));
+        check("a Watchtower shoots further, and the best sees raids sooner", byLevel(TownEffects::towerRange, 24, 32, 40)
+                && byLevel(l -> TownEffects.raidWarningDusks(one.apply(TownBuilding.WATCHTOWER, l)), 1, 1, 2) && TownEffects.raidWarningDusks(java.util.List.of()) == 0);
+        var home = standing(TownBuilding.HOUSE, 1, 1);
+        check("a Works beside a House earns more, whichever came first",
+                byLevel(l -> TownEffects.links(java.util.List.of(standing(TownBuilding.WORKS, 0, l), home), 3).get(0).wealth(), 1, 1.5, 2)
+                        && byLevel(l -> TownEffects.links(java.util.List.of(home, standing(TownBuilding.WORKS, 0, l)), 3).get(0).wealth(), 1, 1.5, 2));
+
+        var house = standing(TownBuilding.HOUSE, 0, 2);
+        var up = house.refit(java.util.UUID.randomUUID(), "x");
+        check("while it is raised it stays what it was", up.level() == 2 && up.done() && up.finished(3).level() == 3 && !up.finished(3).refitting());
+        check("a wrecked building does nothing, and is what it was once repaired", TownEffects.extraCitizens(java.util.List.of(house.damaged())) == 0 && house.damaged().finished().level() == 2);
+        check("decorations and the Spire have one level", !BuildingLevels.has(TownBuilding.GARDEN) && !BuildingLevels.has(TownBuilding.SPIRE) && !BuildingLevels.has(TownBuilding.SHAPER)
+                && standing(TownBuilding.GARDEN, 0, 3).level() == 1 && standing(TownBuilding.HOUSE, 0, 9).level() == 3 && standing(TownBuilding.HOUSE, 0, -1).level() == 1);
+
+        boolean ordered = true, tiers = true, said = true;
+        var order = java.util.List.of(TownBuilding.PLAYHOUSE, TownBuilding.WORKS, TownBuilding.HOUSE, TownBuilding.WATCHTOWER);
+        for (int l = 1; l < BuildingLevels.MAX; l++) for (int i = 1; i < order.size(); i++)
+            ordered &= BuildingLevels.next(order.get(i - 1), l).orElseThrow().materials() < BuildingLevels.next(order.get(i), l).orElseThrow().materials();
+        for (TownBuilding k : TownBuilding.values()) {
+            tiers &= BuildingLevels.next(k, BuildingLevels.MAX).isEmpty() && BuildingLevels.next(k, 1).isPresent() == BuildingLevels.has(k);
+            if (!BuildingLevels.has(k)) continue;
+            tiers &= BuildingLevels.next(k, 1).get().item().equals("minecraft:iron_ingot") && BuildingLevels.next(k, 2).get().item().equals("minecraft:diamond");
+            said &= !BuildingLevels.gives(k, 2).isEmpty() && !BuildingLevels.gives(k, 2).equals(BuildingLevels.gives(k, 3));
+        }
+        check("a town holds the levels it could pay for", BuildingLevels.most(TownBuilding.HOUSE, 2) == 1 && BuildingLevels.most(TownBuilding.HOUSE, 3) == 2
+                && BuildingLevels.most(TownBuilding.HOUSE, 4) == 2 && BuildingLevels.most(TownBuilding.HOUSE, 5) == 3 && BuildingLevels.most(TownBuilding.SPIRE, 5) == 1);
+        check("the prices keep Spore's order at every level", ordered);
+        check("iron, then diamond, then no more", tiers);
+        check("each level says what it gives", said);
+
+        // Every building at every level: an id that reads back, the same shape, and a look of its own.
+        java.util.Map<String, dev.primordia.core.work.Blueprint> bases = new java.util.LinkedHashMap<>(TownForms.all());
+        for (TownBuilding k : TownBuilding.values()) if (BuildingLevels.has(k)) bases.put(k.blueprint(), plain(k));
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        for (var e : bases.entrySet()) {
+            var was = e.getValue();
+            for (int l = 2; l <= BuildingLevels.MAX; l++) {
+                String id = BuildingLevels.id(e.getKey(), l);
+                if (BuildingLevels.levelOf(id) != l || !BuildingLevels.baseOf(id).equals(e.getKey()) || !BuildingLevels.id(id, 1).equals(e.getKey())) wrong.add(id + " doesn't read back");
+                var now = BuildingLevels.dress(was, l);
+                int other = 0;
+                boolean shape = now.cells().size() == was.cells().size();
+                for (int i = 0; shape && i < now.cells().size(); i++) {
+                    var a = was.cells().get(i);
+                    var b = now.cells().get(i);
+                    shape = a.x() == b.x() && a.y() == b.y() && a.z() == b.z() && a.isAir() == b.isAir();
+                    if (!a.block().equals(b.block())) other++;
+                }
+                if (!shape) wrong.add(id + " has another shape");
+                if (other < 4) wrong.add(id + " looks the same: " + other);
+                if (l == 3 && now.cells().equals(BuildingLevels.dress(was, 2).cells())) wrong.add(id + " looks like level 2");
+            }
+        }
+        check("every building keeps its shape at every level and looks different: " + wrong, wrong.isEmpty());
+        check("an ordinary id has level 1", BuildingLevels.levelOf("primordia:town_house") == 1 && BuildingLevels.levelOf("primordia:other/l2") == 1 && BuildingLevels.levelOf(null) == 1);
+        var problems = new java.util.ArrayList<String>();
+        var read = LevelTuning.read(java.util.Map.of("iron", 3.0, "sight", 500.0, "more", -1.0, "nonsense", 1.0), problems);
+        check("the level numbers are read from the file within sense, a wrong name is told", read.iron() == 3 && read.sight() == 16 && read.more() == 0
+                && read.diamonds() == LevelTuning.USUAL.diamonds() && problems.size() == 1);
+    }
+
+    /** A kind's own blueprint, for a single plot. */
+    private static dev.primordia.core.work.Blueprint plain(TownBuilding k) {
+        try (var in = new java.io.InputStreamReader(CivTests.class.getResourceAsStream("/data/primordia/blueprints/town_" + k.id + ".json"))) {
+            var o = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+            java.util.Map<String, String> palette = new java.util.LinkedHashMap<>();
+            o.getAsJsonObject("palette").entrySet().forEach(e -> palette.put(e.getKey(), e.getValue().getAsString()));
+            java.util.List<java.util.List<String>> layers = new java.util.ArrayList<>();
+            for (var l : o.getAsJsonArray("layers")) {
+                java.util.List<String> rows = new java.util.ArrayList<>();
+                l.getAsJsonArray().forEach(r -> rows.add(r.getAsString()));
+                layers.add(rows);
+            }
+            return dev.primordia.core.work.Blueprint.of(k.displayName, palette, layers, null);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     /** A town's look: any of the six, in its biome's wood. */

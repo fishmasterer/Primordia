@@ -1,0 +1,41 @@
+{
+  "where": "street",
+  "circle": false,
+  "weight": 3,
+  "when": {
+    "time": "dawn"
+  },
+  "places": [
+    {
+      "x": -1.8,
+      "z": 0
+    },
+    {
+      "x": 0.0,
+      "z": 0
+    },
+    {
+      "x": 1.8,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "bow",
+      "for": 40
+    },
+    {
+      "do": "cheer",
+      "for": 30
+    },
+    {
+      "do": "look_out",
+      "for": 60
+    },
+    {
+      "do": "talk",
+      "for": 40,
+      "actor": 0
+    }
+  ]
+}

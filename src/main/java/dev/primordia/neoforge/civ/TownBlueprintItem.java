@@ -47,16 +47,20 @@ public class TownBlueprintItem extends Item {
         ItemStack stack = ctx.getItemInHand();
         TownBuilding kind = TownBuildings.kindOf(stack);
         if (sp.isShiftKeyDown()) {
+            if (SellBack.building(sp, ctx.getClickedPos(), stack)) return InteractionResult.SUCCESS;
             // On a building: pack it up to move it, or cancel it if it is still a plan. On an empty plot: turn it.
             if (!TownBuildings.packUpClick(sp, level, ground, stack)) TownBuildings.turnClick(sp, stack);
             TownBuildings.planOf(sp).ifPresent(p -> stack.set(TownBuildings.PLAN.get(), p));
             return InteractionResult.SUCCESS;
         }
-        // On a House that stands: ask, then raise it a storey. The block clicked may be over the street beside its plot.
-        if (kind == TownBuilding.HOUSE && stack.get(TownBuildings.PACKED.get()) == null
-                && (TownRefits.raiseClick(sp, level, ctx.getClickedPos()) || TownRefits.raiseClick(sp, level, ground))) return InteractionResult.SUCCESS;
+        // On a building of this kind that stands: ask, then raise it. The block clicked may be over the street beside its plot.
+        if (stack.get(TownBuildings.PACKED.get()) == null
+                && (TownRefits.raiseClick(sp, level, ctx.getClickedPos(), kind) || TownRefits.raiseClick(sp, level, ground, kind))) return InteractionResult.SUCCESS;
         boolean packed = kind.id.equals(stack.get(TownBuildings.PACKED.get()));
-        if (TownBuildings.place(sp, level, kind, ground, packed, TownBuildings.turnOf(stack)).isPresent() && packed) stack.remove(TownBuildings.PACKED.get());
+        if (TownBuildings.place(sp, level, kind, ground, packed, TownBuildings.turnOf(stack), TownBuildings.packedLevel(stack)).isPresent() && packed) {
+            stack.remove(TownBuildings.PACKED.get());
+            stack.remove(TownBuildings.PACKED_LEVEL.get());
+        }
         TownBuildings.planOf(sp).ifPresent(p -> ctx.getItemInHand().set(TownBuildings.PLAN.get(), p));
         return InteractionResult.SUCCESS;
     }
@@ -83,11 +87,13 @@ public class TownBlueprintItem extends Item {
                 .withStyle(ChatFormatting.GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_air_see").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.right_click_plot_build").withStyle(ChatFormatting.DARK_GRAY));
-        if (k == TownBuilding.HOUSE) lines.add(Notify.text("civ.town_blueprint_item.use_house_raise").withStyle(ChatFormatting.DARK_GRAY));
+        if (dev.primordia.core.civ.BuildingLevels.has(k)) lines.add(Notify.text("civ.town_blueprint_item.use_house_raise").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_building_move").withStyle(ChatFormatting.DARK_GRAY));
         lines.add(Notify.text("civ.town_blueprint_item.sneak_use_turn_cancel").withStyle(ChatFormatting.DARK_GRAY));
         String packed = stack.get(TownBuildings.PACKED.get());
+        int raised = TownBuildings.packedLevel(stack);
         if (packed != null) lines.add(Notify.text("civ.town_blueprint_item.carries_packed",
-                TownBuilding.byId(packed).map(b -> b.displayName).orElse(packed)).withStyle(ChatFormatting.GOLD));
+                TownBuilding.byId(packed).map(b -> b.displayName).orElse(packed) + (raised > 1 ? " (level " + raised + ")" : "")).withStyle(ChatFormatting.GOLD));
+        if (packed != null) lines.add(Notify.text("civ.sell.how").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

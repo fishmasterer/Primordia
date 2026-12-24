@@ -461,6 +461,13 @@ tasks.register('moodTests', JavaExec) {
     mainClass = 'dev.primordia.core.MoodTests'
 }
 tasks.named('check') { dependsOn 'moodTests' }
+tasks.register('actTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free grand act rule tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.GrandActTests'
+}
+tasks.named('check') { dependsOn 'actTests' }
 tasks.register('vehicleTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free Civilization vehicle rule tests.'

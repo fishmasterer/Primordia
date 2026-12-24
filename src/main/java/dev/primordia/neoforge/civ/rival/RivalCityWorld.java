@@ -773,6 +773,7 @@ public final class RivalCityWorld {
 
             public void goIn(CreatureEntity e) { send(level.getServer(), c.id(), e); }
             public boolean sheltering() { return besieged(level.getServer(), c.id()); }
+            public BlockPos called(int index, int shown) { return dev.primordia.neoforge.civ.vehicle.Preaching.called(level, c.id(), index, shown); }
         }, level.getDayTime());
     }
 
@@ -795,6 +796,8 @@ public final class RivalCityWorld {
         void goIn(CreatureEntity e);
         /** Whether everyone, the night watch too, should be indoors now. */
         default boolean sheltering() { return false; }
+        /** Where this citizen, of so many shown, stands to listen to a preacher, at any hour; null if it doesn't. */
+        @Nullable default BlockPos called(int index, int shown) { return null; }
     }
 
     /** Whether a siege's night is being fought at a city: only its defenders are out of doors. */
@@ -815,6 +818,8 @@ public final class RivalCityWorld {
 
     private static final String TAG_SHELTER = "PrimordiaShelterBy";
     private static final int SHELTER_TICKS = 15 * 20;
+    /** How near a preacher its listeners stand. */
+    private static final int LISTEN_ROAM = 5;
 
     /** The day of any city's townsfolk, at a time of day there. */
     public static void townsfolk(ServerLevel level, Streets c, long time) {
@@ -826,12 +831,22 @@ public final class RivalCityWorld {
         for (int i = 0; i < want || by.keySet().stream().anyMatch(k -> k >= want); i++) {
             CreatureEntity e = by.get(i);
             if (i >= want) { if (e != null) c.goIn(e); continue; }
+            if (e != null && dev.primordia.neoforge.civ.TownScenes.holds(e.getUUID()) && !c.sheltering()) continue; // acting in a scene
             boolean hides = c.sheltering();
             if (hides && e == null) continue;
             int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
             BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
             if (hides) {
                 if (sheltered(level, e, door)) c.goIn(e);
+                continue;
+            }
+            BlockPos listens = c.called(i, want);
+            if (listens != null) {
+                if (e == null) e = c.comeOut(i, door != null ? door : new BlockPos(c.x(), c.y() + 1, c.z()));
+                if (e == null) continue;
+                e.restrictTo(listens, LISTEN_ROAM);
+                if (e.position().distanceTo(Vec3.atBottomCenterOf(listens)) > LISTEN_ROAM + 1 && e.getNavigation().isDone())
+                    e.getNavigation().moveTo(listens.getX() + 0.5, listens.getY(), listens.getZ() + 0.5, 1.0);
                 continue;
             }
             var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i, level.isRaining());
@@ -949,6 +964,14 @@ public final class RivalCityWorld {
                 }
             }
         }
+    }
+
+    /** The townsfolk shown now, those at work, the chief and the keeper aside. */
+    public static List<CreatureEntity> citizens(MinecraftServer server, UUID city) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (UUID id : shown.get().getOrDefault(city, List.of()))
+            if (find(server, id) instanceof CreatureEntity e && CITIZEN.equals(e.getPersistentData().getString(TAG_ROLE))) out.add(e);
+        return out;
     }
 
     /** A city's working citizens in ward order, as {@link #workers} shows them: ward id and trade. */
