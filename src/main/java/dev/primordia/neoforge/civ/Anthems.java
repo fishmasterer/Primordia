@@ -131,7 +131,7 @@ public final class Anthems {
         WorldClock.everyPlayer(LOOK, Anthems::comesHome);
     }
 
-    static boolean on() {
+    public static boolean on() {
         return PrimordiaConfig.get(PrimordiaConfig.TOWN_ANTHEMS);
     }
 

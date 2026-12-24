@@ -505,6 +505,8 @@ public final class Towns {
                 openScreen(p, hall);
             }
             case TownHallActionPayload.ANTHEM -> Anthems.open(p, pos);
+            case TownHallActionPayload.PLANNER -> Planner.open(p, pos);
+            case TownHallActionPayload.HALL -> openScreen(p, hall);
             case TownHallActionPayload.CITIZENS -> Roles.citizens(p);
             case TownHallActionPayload.TOWNS -> Diplomacy.list(p);
             case TownHallActionPayload.OFFERS -> dev.primordia.neoforge.tribe.TribeOffers.open(p, pos);

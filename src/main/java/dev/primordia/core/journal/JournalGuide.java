@@ -152,7 +152,7 @@ public final class JournalGuide {
                     "The Hall's Towns button lists every city and town you have met. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("building", "Growing your town", List.of(
                     "Citizens lay streets out from the Hall: dirt paths in a village, gravel in a town, stone in a city. Streets stay within 4 blocks of the Hall's height, and they skip water and steep slopes rather than carving through them.",
-                    "On the Town Hall screen, pick a building and take its Blueprint. Right-click a plot between the streets to build it; builders raise it from your stores.",
+                    "The Hall's Planner shows every plot: pick a building, see what it would earn there, click. Or take a Town Blueprint and right-click the plot itself. It plans the cities you hold too, ward by ward, or lets their governor do it.",
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials and wealth from the stockpile.",
                     "Levels, citizens, districts and landmarks turn a village into a town and then a city.",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each role.",

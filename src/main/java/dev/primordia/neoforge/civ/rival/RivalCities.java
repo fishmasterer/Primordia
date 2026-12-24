@@ -342,12 +342,14 @@ public final class RivalCities {
                 boolean governed = Governors.governed(s, online);
                 int upkeep = dev.primordia.core.civ.rival.GovernorRules.upkeep(guarded, governed, true);
                 if (s.holds() && upkeep > 0) upkeep += dev.primordia.core.civ.rival.CityWays.peace(c.get().trait());
+                if (s.holds()) upkeep += CityPlanning.mood(server, c.get()); // how what you placed there suits its people
                 String words = governed && upkeep > (guarded ? RivalCityRules.GUARDED : 0) ? "your governor keeps order" : "your guards keep order";
                 CityStanding after = RivalCityRules.onlineDay(s, online, visited, route, upkeep, words);
                 if (after != s) {
                     data.put(after);
                     if (s.holds() && !after.holds()) left(server, c.get(), t, "it rebelled");
                 }
+                if (after.holds()) CityPlanning.governorBuilds(server, c.get(), t, after, online);
                 if (after.holds()) money += payTribute(server, c.get(), t, after.held().orElseThrow(), online);
             }
             Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
@@ -389,7 +391,7 @@ public final class RivalCities {
             ledger = ledger.receive(e.getKey(), e.getKey() == Resource.WEALTH ? Math.round(e.getValue() * mood) : e.getValue());
         towns.putLedger(t.id(), ledger);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return (int) Math.round(works * dev.primordia.core.civ.TownIncome.city(h.kind(), c.level(), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
+        return (int) Math.round(works * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
     }
 
     /**

@@ -94,6 +94,11 @@ public final class CityBuilder {
 
     /** The whole city. */
     public static Plan build(CityKit k, CitySize size, int seed) {
+        return build(k, size, seed, Map.of());
+    }
+
+    /** The whole city, with what its holder has had put in some of its wards. */
+    public static Plan build(CityKit k, CitySize size, int seed, Map<Integer, CityWards.Kind> placed) {
         int half = size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF;
         Plan p = new Plan(half);
         Heights h = heights(k.look(), size);
@@ -111,7 +116,7 @@ public final class CityBuilder {
             }
         }
         if (size != CitySize.VILLAGE)
-            for (CityGrid.Ward w : CityGrid.WARDS) CityWards.build(p, k, size, w, seed);
+            for (CityGrid.Ward w : CityGrid.WARDS) CityWards.build(p, k, size, w, seed, placed);
         stall(p, k);
         lamps(p, k, size, doors(k.look(), size));
         wall(p, k, size);

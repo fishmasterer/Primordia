@@ -21,7 +21,7 @@ import java.util.UUID;
 public final class Governors {
     private Governors() {}
 
-    static final String ROUTE = "gov", FOCUS = "focus";
+    static final String ROUTE = "gov", FOCUS = "focus", BUILDS = "builds";
 
     public static boolean governed(CityStanding s, long online) {
         return s.held().map(h -> GovernorRules.governed(h.kind(), online - h.since())).orElse(false);
@@ -29,6 +29,11 @@ public final class Governors {
 
     public static GovernorRules.Focus focus(CityStanding s) {
         return GovernorRules.Focus.of(s.progress(ROUTE, FOCUS));
+    }
+
+    /** Whether the town lets this governor place buildings by itself, from the city's own stores. */
+    public static boolean builds(CityStanding s) {
+        return s.progress(ROUTE, BUILDS) > 0;
     }
 
     public static void setFocus(MinecraftServer server, UUID city, UUID town, GovernorRules.Focus f) {
@@ -40,6 +45,7 @@ public final class Governors {
         long online = TownSavedData.get(server).onlineDays(holder.id());
         return RivalCityData.get(server).existing(city, holder.id())
                 .map(s -> s.holds() && (GovernorRules.defends(focus(s), governed(s, online))
+                        || CityPlanning.guarded(server, city)
                         || CityWays.defends(RivalCityData.get(server).get(city).map(RivalCity::trait).orElse(null)))).orElse(false);
     }
 

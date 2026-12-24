@@ -520,6 +520,21 @@ public final class TownBuildings {
         Notify.bar(p, Notify.Tone.NEWS, t == 0 ? "civ.town_buildings.turned_back" : "civ.town_buildings.turned", t * 90);
     }
 
+    /** Why the player's town can't place a building here, if the grid, the prices or the plot are why; {@link #place} checks the ground. */
+    static Optional<net.minecraft.network.chat.Component> whyNot(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground) {
+        Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
+        if (led.isEmpty()) return Optional.of(Component.literal(describe(TownBuilding.Refusal.NOT_LEADER, kind)));
+        Town town = led.get();
+        BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
+        int rings = Towns.size(p.server, town).rings;
+        var built = TownSavedData.get(p.server).buildings(town.id());
+        var ledger = TownSavedData.get(p.server).ledger(town.id());
+        Optional<Site> site = plotAt(hall, ground, CitySize.CITY.rings).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
+                q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0));
+        return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), ledger.amount(Resource.WEALTH))
+                .map(r -> Component.literal(describe(r, kind)));
+    }
+
     private static Optional<WorkOrder> refuse(ServerPlayer p, TownBuilding.Refusal r, TownBuilding kind) {
         p.displayClientMessage(Component.literal(describe(r, kind)).withStyle(ChatFormatting.RED), true);
         return Optional.empty();

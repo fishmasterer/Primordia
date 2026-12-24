@@ -552,6 +552,7 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.openTowns(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TownsActionPayload.TYPE, dev.primordia.neoforge.network.TownsActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownsActionPayload::handle);
+        dev.primordia.neoforge.civ.Planner.payloads(r);
         r.playToServer(dev.primordia.neoforge.network.TownHallActionPayload.TYPE, dev.primordia.neoforge.network.TownHallActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TownHallActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.AnthemPayloads.Play.TYPE, dev.primordia.neoforge.network.AnthemPayloads.Play.STREAM_CODEC,
