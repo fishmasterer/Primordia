@@ -13,8 +13,12 @@ SPREAD = (0.94, 1.0, 1.06)
 
 # CONST: (event path, subtitle, [(source, pitch, volume, weight)], options)
 EVENTS = {
-    # ---- music (streamed; Sky's own track, not rendered by synth.py) -------------------------------------
+    # ---- music (streamed; Sky's own tracks, not rendered by synth.py) -------------------------------------
     "MENU_MUSIC": ("music.menu", "Music plays", [("primordia:music/menu", 1, 1, 1)], {"stream": True}),
+    "JOURNAL_MUSIC": ("music.journal", "Music plays", [("primordia:music/journal", 1, 1, 1)], {"stream": True}),
+    "EDITOR_MUSIC": ("music.editor", "Music plays", [("primordia:music/editor", 1, 1, 1)], {"stream": True}),
+    "SPACE_MUSIC_1": ("music.space_1", "Music plays", [("primordia:music/space1", 1, 1, 1)], {"stream": True}),
+    "SPACE_MUSIC_2": ("music.space_2", "Music plays", [("primordia:music/space2", 1, 1, 1)], {"stream": True}),
 
     # ---- progress, goals and rewards (the palette: tools/sounds/palette.py) -----------------------------
     "REWARD_CHIME": ("reward.chime", "Reward chimes", [("primordia:reward/chime", 1, 1, 1)], {}),

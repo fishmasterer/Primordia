@@ -21,6 +21,14 @@ public final class PrimordiaSounds {
 
     /** Music plays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> MENU_MUSIC = register("music.menu");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> JOURNAL_MUSIC = register("music.journal");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> EDITOR_MUSIC = register("music.editor");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPACE_MUSIC_1 = register("music.space_1");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPACE_MUSIC_2 = register("music.space_2");
     /** Reward chimes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> REWARD_CHIME = register("reward.chime");
     /** Milestone reached. */

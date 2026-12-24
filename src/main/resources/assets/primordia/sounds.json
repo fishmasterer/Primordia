@@ -9,6 +9,46 @@
       }
     ]
   },
+  "music.journal": {
+    "subtitle": "subtitles.primordia.music.journal",
+    "sounds": [
+      {
+        "name": "primordia:music/journal",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "music.editor": {
+    "subtitle": "subtitles.primordia.music.editor",
+    "sounds": [
+      {
+        "name": "primordia:music/editor",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "music.space_1": {
+    "subtitle": "subtitles.primordia.music.space_1",
+    "sounds": [
+      {
+        "name": "primordia:music/space1",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
+  "music.space_2": {
+    "subtitle": "subtitles.primordia.music.space_2",
+    "sounds": [
+      {
+        "name": "primordia:music/space2",
+        "weight": 12,
+        "stream": true
+      }
+    ]
+  },
   "reward.chime": {
     "subtitle": "subtitles.primordia.reward.chime",
     "sounds": [
