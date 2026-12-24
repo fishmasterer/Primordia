@@ -215,7 +215,9 @@ public final class TownsMenu {
         String label = TownDiplomacy.label(r.stance(), weDenounced, theyDenounced);
         boolean open = TownTrade.isOpen(server, me.id(), o.id());
         List<String> lines = new ArrayList<>();
-        lines.add("Another team's town. You stand as: " + label + ".");
+        boolean teammates = TeamTowns.bonded(server, me.id(), o.id()) && war.isEmpty();
+        lines.add(teammates ? "A teammate's town. Your towns are allied for as long as your leaders share a team."
+                : "Another team's town. You stand as: " + label + ".");
         war.ifPresent(w -> lines.add((w.attacker().equals(me.id()) ? "You declared this war" : "They declared this war") + " for "
                 + (w.city() == null ? "tribute: " + w.aim().description : RivalCityData.get(server).get(w.city()).map(RivalCity::name).orElse("a city")) + "."));
         if (PlayerSieges.pending(server, o.id()).filter(x -> x.attacker().equals(me.id())).isPresent())
@@ -242,7 +244,7 @@ public final class TownsMenu {
             boolean accept = TownWars.offered(server, o.id(), me.id()), soon = accept && !TownWars.mayEnd(server, me.id(), o.id());
             acts.add(new Action(PEACE, accept ? "Accept peace" : "Offer peace", waits ? "Your offer waits for their leader."
                     : soon ? "Not within a day of the declaration." : "Peace ends the war with nothing taken, once both leaders agree.", !waits && !soon));
-        } else if (leads) {
+        } else if (leads && !teammates) {
             if (r.stance() == Stance.ALLIED) acts.add(new Action(UNALLY, "End alliance", "Ends the alliance at once. The meter falls by 25.", true));
             else {
                 boolean offered = Diplomacy.Data.get(server).offers.getOrDefault(o.id(), Set.of()).contains(me.id());

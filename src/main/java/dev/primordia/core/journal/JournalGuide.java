@@ -104,7 +104,7 @@ public final class JournalGuide {
             new Page("tribe", "Founding a tribe", List.of(
                     "When the Creature stage is done, craft a Totem from 3 stripped logs, 2 bone blocks, 2 feathers and a Species Card (paper and an ink sac).",
                     "Place the Totem on your Nest and use it to found your tribe: the Nest becomes your camp and the creatures living there become your first members. Founding costs 300 DNA, so save some first.",
-                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. A team shares one tribe, on your home planet. Teammates who finish the Creature stage join it and move on with it.")),
+                    "Before you found, make your last changes at the Nest: your first 4 kin hatch with your body, for free. Teammates who finish the Creature stage join a teammate's tribe, or found their own, on your home planet.")),
             new Page("kin", "Kin and food", List.of(
                     "Your kin live around the Totem. Keep it stocked with food: every member eats each day, and hungry kin leave.",
                     "On the Totem screen's Jobs tab, the tribe sets its own job counts (Auto), or you set them. The kin best suited to each job takes it; see Jobs.",
@@ -129,7 +129,7 @@ public final class JournalGuide {
                     "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
                     "Win them all and reach 14 members, and you are ready to found a town: craft a Town Hall from iron, a bell and a banner.")),
             new Page("town", "Founding a town", List.of(
-                    "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. A team shares one town, on your home planet.",
+                    "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall from iron, a bell and a banner. Teammates may share a town or each found their own, and their towns are allied.",
                     "Place it right beside your tribe's Totem and use it. Your kin become citizens and keep their roles, your huts and the Totem keep working, and your land grows to 7x7 chunks.",
                     "How your tribe won its rivals sets your town's style, which makes some buildings cheaper. A town with a bell and beds can be found by pillager raids.")),
             new Page("civ_start", "Your first days as a town", List.of(

@@ -332,9 +332,9 @@ public final class TribeRivalry {
     public static void carryOver(MinecraftServer server, Town founded) {
         for (Town other : TownSavedData.get(server).all()) {
             if (other.id().equals(founded.id()) || !met(server, founded.id(), other.id())) continue;
-            Relation r = Relations.get(server, side(founded.id()), side(other.id()));
+            Relation r = Relations.saved(server, side(founded.id()), side(other.id())); // what they earned, not a team's bond
             dev.primordia.neoforge.civ.Diplomacy.meet(server, founded.id(), other.id());
-            Relation now = Relations.get(server, Side.town(founded.id()), Side.town(other.id()));
+            Relation now = Relations.saved(server, Side.town(founded.id()), Side.town(other.id()));
             if (r.meter() != now.meter()) Relations.change(server, Side.town(founded.id()), Side.town(other.id()), r.meter() - now.meter());
             if (r.stance() == Stance.ALLIED) Relations.setStance(server, Side.town(founded.id()), Side.town(other.id()), Stance.ALLIED);
         }

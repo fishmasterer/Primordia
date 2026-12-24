@@ -83,8 +83,8 @@ public final class Towns {
     }
 
     /**
-     * The town the player lives in: the one they lead, else their team's (a team has one; if two leaders teamed up,
-     * the oldest counts).
+     * The town the player lives in: the one they lead, else the oldest a teammate leads. Teammates may each lead a
+     * town; those towns are allied while their leaders share a team ({@link TeamTowns}).
      */
     public static Optional<Town> teamTown(ServerPlayer p) {
         return dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
@@ -128,7 +128,7 @@ public final class Towns {
         Optional<Tribe> tribe = Tribes.ledBy(p);
         Optional<Claimant> land = tribe.map(t -> new Claimant(Claimant.SETTLEMENT, t.id()));
         boolean hasTown = tribe.isPresent() && TownSavedData.get(server).get(tribe.get().id()).isPresent();
-        return new TownFounding.Site(readyToFound(p) || hasTown, land, hasTown, !hasTown && teamTown(p).isPresent(),
+        return new TownFounding.Site(readyToFound(p) || hasTown, land, hasTown,
                 c -> Claims.map(server).ownerAt(c),
                 owner -> friendly(server, p.getUUID(), owner),
                 c -> strangerHomeIn(p, level, c, land));
@@ -192,7 +192,6 @@ public final class Towns {
             case GATE -> "Not ready yet: win all three rival tribes and reach 14 members.";
             case NO_TRIBE -> "A town grows from a tribe. Only a tribe's chief can found one.";
             case HAS_TOWN -> "Your tribe is a town already.";
-            case TEAM_HAS_TOWN -> "Your team already has a town. A team shares one: help at your teammate's Town Hall.";
             case OTHER_WORLD -> "A Town Hall can only stand on your home planet, in the Overworld.";
             case OUTSIDE_LAND -> "The Town Hall must stand on your tribe's own land.";
             case NOT_BY_TOTEM -> "Place the Town Hall right beside your tribe's Totem: the town grows from your camp.";
@@ -430,6 +429,7 @@ public final class Towns {
         CivHints.queue(p, "style", Primordia.TOWN_HALL_ITEM.get(), "civ.towns.style_town_land_grew", carry.style().displayName, carry.style().perk(), grown);
         CivHints.queue(p, "totem", net.minecraft.world.item.Items.BELL, "civ.towns.totem_huts_stay_keep");
         dev.primordia.neoforge.tribe.TribeRivalry.carryOver(p.server, town);
+        TeamTowns.joined(p.server, p.getUUID()); // teammates' towns are allied from the start
         dev.primordia.neoforge.data.Journals.note(p, dev.primordia.core.journal.Chronicle.Kind.FOUNDED, town.name(), "town");
         return Optional.of(town);
     }

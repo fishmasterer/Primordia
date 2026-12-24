@@ -89,10 +89,13 @@ public final class Diplomacy {
         return Data.get(server).mode(town, TownSavedData.get(server).onlineDays(town));
     }
 
-    /** The world day {@code by} named {@code target} rival, if it did. */
+    /** The world day {@code by} named {@code target} rival, if it did. Teammates' towns are never rivals ({@link TeamTowns}). */
     public static Optional<Long> rivalSince(MinecraftServer server, UUID by, UUID target) {
-        return Optional.ofNullable(Data.get(server).rivals.getOrDefault(by, Map.of()).get(target));
+        return Optional.ofNullable(Data.get(server).rivals.getOrDefault(by, Map.of()).get(target)).filter(d -> !TeamTowns.bonded(server, by, target));
     }
+
+    /** What a leader reads who tries to turn on a town their teammate leads. */
+    static final String TEAMMATES = "Your leaders share a team. Teammates' towns stay allied.";
 
     /** For tests: backdates a rivalry. */
     public static void forTestsRivalSince(MinecraftServer server, UUID by, UUID target, long day) {
@@ -114,7 +117,7 @@ public final class Diplomacy {
     }
 
     public static boolean denounced(MinecraftServer server, UUID by, UUID target) {
-        return Data.get(server).rivals.getOrDefault(by, Map.of()).containsKey(target);
+        return rivalSince(server, by, target).isPresent();
     }
 
     static boolean rivalsEitherWay(MinecraftServer server, UUID a, UUID b) {
@@ -123,8 +126,8 @@ public final class Diplomacy {
 
     static boolean anyRival(MinecraftServer server, UUID town) {
         Data d = Data.get(server);
-        if (!d.rivals.getOrDefault(town, Map.of()).isEmpty()) return true;
-        for (Map<UUID, Long> m : d.rivals.values()) if (m.containsKey(town)) return true;
+        for (UUID o : d.rivals.getOrDefault(town, Map.of()).keySet()) if (denounced(server, town, o)) return true;
+        for (UUID by : d.rivals.keySet()) if (denounced(server, by, town)) return true;
         return false;
     }
 
@@ -155,7 +158,8 @@ public final class Diplomacy {
         Optional<Town> o = TownSavedData.get(server).get(target);
         if (t.isEmpty() || o.isEmpty()) return false;
         Data d = Data.get(server);
-        Optional<String> no = TownDiplomacy.denounceRefusal(met(server, t.get().id(), target), denounced(server, t.get().id(), target),
+        Optional<String> no = TeamTowns.bonded(server, t.get().id(), target) ? Optional.of(TEAMMATES)
+                : TownDiplomacy.denounceRefusal(met(server, t.get().id(), target), denounced(server, t.get().id(), target),
                 relation(server, t.get().id(), target).stance(), d.inTruce(t.get().id(), target, WorldClock.day(server)));
         if (no.isPresent()) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", no.get()); return false; }
         d.rivals.computeIfAbsent(t.get().id(), k -> new LinkedHashMap<>()).put(target, WorldClock.day(server));
@@ -225,6 +229,7 @@ public final class Diplomacy {
         Optional<Town> t = leading(p);
         Optional<Town> o = TownSavedData.get(server).get(target);
         if (t.isEmpty() || o.isEmpty()) return false;
+        if (TeamTowns.bonded(server, t.get().id(), target)) { Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", TEAMMATES); return false; }
         if (relation(server, t.get().id(), target).stance() != Stance.ALLIED) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.not_allies", o.get().name());
             return false;
@@ -389,6 +394,15 @@ public final class Diplomacy {
         public void truce(UUID a, UUID b, long until) {
             truces.put(pair(a, b), until);
             setDirty();
+        }
+
+        /** Two towns' leaders teamed up: neither calls the other rival, and no alliance offer waits between them. */
+        void settle(UUID a, UUID b) {
+            boolean changed = Optional.ofNullable(rivals.get(a)).map(m -> m.remove(b) != null).orElse(false);
+            changed |= Optional.ofNullable(rivals.get(b)).map(m -> m.remove(a) != null).orElse(false);
+            changed |= Optional.ofNullable(offers.get(a)).map(s -> s.remove(b)).orElse(false);
+            changed |= Optional.ofNullable(offers.get(b)).map(s -> s.remove(a)).orElse(false);
+            if (changed) setDirty();
         }
 
         public void forget(UUID town) {

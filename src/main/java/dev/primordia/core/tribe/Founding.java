@@ -8,7 +8,10 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * The checks for founding a tribe. The Totem goes down uncarved after {@link #placeRefusal}; founding happens on its
+ * The checks for founding a tribe. A teammate may found one of their own beside the team's (teams and alliances,
+ * option C): the team is the co-op party, and where each member settles is their choice.
+ *
+ * <p> The Totem goes down uncarved after {@link #placeRefusal}; founding happens on its
  * screen after {@link #foundRefusal}, which adds the DNA cost. Each refusal is one chat line naming the rule.
  */
 public final class Founding {
@@ -24,8 +27,6 @@ public final class Founding {
         OTHER_WORLD,
         /** The player already leads a tribe. */
         HAS_TRIBE,
-        /** A teammate leads a tribe: a team has one, and a player without a team is a team of one. */
-        TEAM_HAS_TRIBE,
         /** No Nest the player may use within {@link TribeRules#NEST_RANGE} blocks in this dimension. */
         NO_NEST,
         /** The full-size claim would overlap land a non-teammate holds. */
@@ -41,13 +42,13 @@ public final class Founding {
      *
      * @param creatureDone whether the player finished the creature stage
      * @param leadsTribe   whether they lead a tribe already
-     * @param teamHasTribe whether a teammate leads one
      * @param nestInRange  whether a Nest they may use (own or a teammate's) is within range, same dimension
      * @param owners       who holds a chunk, if anyone
-     * @param friendly     whether a holder is the player or a teammate (their claims may overlap)
+     * @param friendly     whether a holder is the player or a teammate, and not a settlement: a teammate's Nest land
+     *                     may lie inside the tribe's, but two tribes' land never overlaps, teammates' or not
      * @param strangerHome whether a chunk holds a non-teammate's Nest or tide pool
      */
-    public record Site(boolean creatureDone, boolean leadsTribe, boolean teamHasTribe, boolean nestInRange,
+    public record Site(boolean creatureDone, boolean leadsTribe, boolean nestInRange,
                        Function<ChunkRef, Optional<Claimant>> owners, Predicate<Claimant> friendly,
                        Predicate<ChunkRef> strangerHome) {}
 
@@ -65,7 +66,6 @@ public final class Founding {
         if (NetherCampRules.NETHER.equals(dim)) return Optional.of(Refusal.NETHER);
         if (!homePlanet(dim)) return Optional.of(Refusal.OTHER_WORLD);
         if (s.leadsTribe()) return Optional.of(Refusal.HAS_TRIBE);
-        if (s.teamHasTribe()) return Optional.of(Refusal.TEAM_HAS_TRIBE);
         if (!s.nestInRange()) return Optional.of(Refusal.NO_NEST);
         for (ChunkRef c : TribeRules.claimChunks(dim, x, z, TribeRules.CLAIM_RADIUS_GROWN)) {
             Optional<Claimant> o = s.owners().apply(c);
