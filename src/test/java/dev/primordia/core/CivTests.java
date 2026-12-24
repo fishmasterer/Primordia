@@ -35,9 +35,29 @@ import java.util.Map;
 public final class CivTests {
     private static int passed, failed;
 
+    /** Rival vehicles on the road between two cities. */
+    private static void roadParties() {
+        var way = dev.primordia.core.civ.rival.RoadParties.Way.of(0, 0, 30, 300, 400, 70);
+        check("The way runs from one city's edge to the other's: " + way.length(), Math.abs(way.length() - 400) < 1e-6);
+        check("400 blocks at 4 a second take 100 seconds: " + way.ticks(), way.ticks() == 2000);
+        check("It begins and ends at the edges", Math.hypot(way.at(0).x(), way.at(0).z()) - 30 < 1e-6 && Math.abs(Math.hypot(300 - way.at(9999).x(), 400 - way.at(9999).z()) - 70) < 1e-6);
+        long wait = dev.primordia.core.civ.rival.RoadParties.WAIT;
+        check("A trader is halfway at half the time", way.shuttle(1000).equals(way.at(200)));
+        check("It waits in the city", way.shuttle(2000) == null && way.shuttle(2000 + wait - 1) == null);
+        var back = way.shuttle(2000 + wait + 500);
+        check("Then comes back, facing the other way", back.x() == way.at(300).x() && back.dx() == -way.dx());
+        check("And sets out again", way.shuttle(2 * (2000 + wait) + 1000).equals(way.shuttle(1000)) && way.shuttle(1000 - 2 * (2000 + wait)).equals(way.shuttle(1000)));
+        var id = new java.util.UUID(3, 9);
+        long at = dev.primordia.core.civ.rival.RoadParties.leaves(id, 5, 100_000);
+        check("Raiders leave soon after dawn, at one time", at >= 100_000 && at < 100_000 + dev.primordia.core.civ.rival.RoadParties.SETS_OUT && at == dev.primordia.core.civ.rival.RoadParties.leaves(id, 5, 100_000));
+        var none = dev.primordia.core.civ.rival.RoadParties.Way.of(5, 5, 30, 5, 5, 30);
+        check("Two cities in one place have no way between them", none.length() == 0 && none.at(10).x() == 5);
+    }
+
     public static void main(String[] args) {
         AnthemTests.run();
         CityMissionTests.run();
+        roadParties();
         SceneTests.run();
         townChestGoods();
         townRoles();

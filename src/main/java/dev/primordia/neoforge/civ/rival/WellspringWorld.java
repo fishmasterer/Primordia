@@ -36,6 +36,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -547,27 +548,38 @@ public final class WellspringWorld {
 
     static void spawn(ServerLevel level, Site s) {
         Optional<RivalCity> city = RivalCityData.get(level.getServer()).get(s.who());
-        Optional<Genome> body = city.flatMap(c -> SpeciesRegistry.get(level.getServer()).find(c.species()).map(sp -> sp.body()));
         List<CreatureEntity> out = new ArrayList<>();
         standing.get().put(s.id(), out);
-        if (body.isEmpty()) return;
+        if (city.isEmpty()) return;
         for (int i = 0; i < Wellsprings.GUARDS; i++) {
             double angle = i * Math.PI * 2 / Wellsprings.GUARDS;
             int x = s.x() + (int) Math.round(Math.cos(angle) * 3), z = s.z() + (int) Math.round(Math.sin(angle) * 3);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-            CreatureEntity e = Primordia.CREATURE.get().create(level);
-            if (e == null) continue;
-            e.setGenome(body.get());
-            e.moveTo(x + 0.5, y, z + 0.5, (float) Math.toDegrees(angle), 0);
-            e.setGroupOwner(Owner.settlement(s.who()));
-            e.setPersistenceRequired();
-            e.getPersistentData().putBoolean(TAG, true);
-            e.setCustomName(Component.literal(city.get().name() + " wellspring guard").withStyle(ChatFormatting.YELLOW));
-            ours.get().add(e.getUUID());
-            if (!level.addFreshEntity(e)) { ours.get().remove(e.getUUID()); continue; }
-            out.add(e);
+            guard(level, city.get(), new Vec3(x + 0.5, y, z + 0.5), (float) Math.toDegrees(angle), Component.literal(city.get().name() + " wellspring guard")).ifPresent(out::add);
         }
+    }
+
+    /** One of a city's people who stands somewhere for as long as someone sees it. It is never saved: {@link #dismiss} it. */
+    static Optional<CreatureEntity> guard(ServerLevel level, RivalCity city, Vec3 at, float yaw, net.minecraft.network.chat.MutableComponent name) {
+        Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(city.species()).map(sp -> sp.body());
+        CreatureEntity e = body.isEmpty() ? null : Primordia.CREATURE.get().create(level);
+        if (e == null) return Optional.empty();
+        e.setGenome(body.get());
+        e.moveTo(at.x, at.y, at.z, yaw, 0);
+        e.setGroupOwner(Owner.settlement(city.id()));
+        e.setPersistenceRequired();
+        e.getPersistentData().putBoolean(TAG, true);
+        e.setCustomName(name.withStyle(ChatFormatting.YELLOW));
+        ours.get().add(e.getUUID());
+        if (level.addFreshEntity(e)) return Optional.of(e);
+        ours.get().remove(e.getUUID());
+        return Optional.empty();
+    }
+
+    static void dismiss(CreatureEntity e) {
+        ours.get().remove(e.getUUID());
+        if (e.isAlive() && !e.isRemoved()) e.discard();
     }
 
     /** Every guard is down: the wellspring is free, the city stays away a while, and it remembers who did it. */
@@ -589,10 +601,7 @@ public final class WellspringWorld {
     static void despawn(UUID site) {
         List<CreatureEntity> guards = standing.get().remove(site);
         if (guards == null) return;
-        for (CreatureEntity c : guards) {
-            ours.get().remove(c.getUUID());
-            if (c.isAlive() && !c.isRemoved()) c.discard();
-        }
+        for (CreatureEntity c : guards) dismiss(c);
     }
 
     // ---- tests ----------------------------------------------------------------------------------------------------

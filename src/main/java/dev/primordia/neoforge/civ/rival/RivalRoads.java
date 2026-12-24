@@ -1,0 +1,313 @@
+package dev.primordia.neoforge.civ.rival;
+
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.RoadParties;
+import dev.primordia.core.civ.vehicle.CrewOrders;
+import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehiclePart;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.tribe.ThrownSpear;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Rival cities' vehicles on the road, as Spore's cross the map (docs/rivals-act.md, "On the road"): traders all day, preachers and
+ * raiders when their city sends them. Where each is comes from the time ({@link RoadParties}); near a player it is a real vehicle
+ * with a crew aboard. What preachers and raiders were sent to do happens when they arrive, and never if someone stops them.
+ */
+public final class RivalRoads {
+    private RivalRoads() {}
+
+    /** In blocks: how near a player must be for a party to be shown, and how far away it is taken off again. */
+    private static final int SHOW = 80, HIDE = 104;
+    /** In blocks: how far behind its place a vehicle may fall before it is put there, and how far ahead it is driven. */
+    private static final double BEHIND = 20, AHEAD = 10;
+    /** In blocks: how far out from a city's walls a way begins and ends. */
+    private static final int OUT = 8;
+    private static final int CREW = 2;
+    private static final double SPEAR = 2;
+
+    public enum Kind { TRADE, PREACH, RAID }
+
+    private static final class Party {
+        final Kind kind;
+        final UUID from, to;
+        /** The town that held the city it goes to when it was sent. */
+        @Nullable final UUID town;
+        final long leaves;
+        @Nullable VehicleEntity vehicle;
+        final List<CreatureEntity> crew = new ArrayList<>();
+        /** The towns whose people have struck it. */
+        final Set<UUID> struckBy = new HashSet<>();
+
+        Party(Kind kind, UUID from, UUID to, @Nullable UUID town, long leaves) {
+            this.kind = kind;
+            this.from = from;
+            this.to = to;
+            this.town = town;
+            this.leaves = leaves;
+        }
+    }
+
+    private static final ServerScoped<Map<String, Party>> parties = ServerScoped.of(HashMap::new); // memory-only: a restart calls off those on their way, and traders set out anew
+    private static final ServerScoped<Map<String, Long>> stopped = ServerScoped.of(HashMap::new); // memory-only: the day a trader was stopped
+
+    public static void register() {
+        WorldClock.every(20, RivalRoads::tick);
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
+            if (parties.get().isEmpty() || !(e.getSource().getEntity() instanceof ServerPlayer by) || by.gameMode.isCreative()) return;
+            for (Party p : parties.get().values()) {
+                if (p.vehicle != e.getEntity() && !p.crew.contains(e.getEntity())) continue;
+                RivalCities.townOf(by.server, by.getUUID()).ifPresent(t -> p.struckBy.add(t.id()));
+                // They defend themselves from where they sit.
+                p.crew.stream().filter(c -> c.isAlive() && !c.isDowned()).findFirst().ifPresent(c -> ThrownSpear.launch(c, by, SPEAR));
+                return;
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> {
+            for (Party p : parties.get().values()) hide(p);
+            parties.get().clear();
+            stopped.get().clear();
+        });
+    }
+
+    public static boolean enabled() {
+        return PrimordiaConfig.get(PrimordiaConfig.RIVAL_ROADS);
+    }
+
+    /** Whether a vehicle is one of these, out now: any other a closing world left behind goes. */
+    public static boolean owns(VehicleEntity v) {
+        return parties.get().values().stream().anyMatch(p -> p.vehicle == v);
+    }
+
+    /** A city sends preachers or raiders to another. Returns false if none can go by road, and then what they were to do is done at once. */
+    static boolean send(MinecraftServer server, Kind kind, RivalCity c, RivalCity o) {
+        if (!enabled() || !c.dim().equals(o.dim()) || !c.placed() || !o.placed()) return false;
+        Optional<Town> holder = RivalActs.holder(server, o.id());
+        long leaves = RoadParties.leaves(c.id(), WorldClock.day(server), WorldClock.now(server));
+        String key = kind + "/" + c.id();
+        Party was = parties.get().put(key, new Party(kind, c.id(), o.id(), holder.map(Town::id).orElse(null), leaves));
+        if (was != null) hide(was);
+        if (kind == Kind.RAID) holder.ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_roads.raid_comes", c.name(), o.name(),
+                Math.max(1, Math.round((leaves - WorldClock.now(server) + way(c, o).ticks()) / 1200.0))).withStyle(ChatFormatting.RED)));
+        return true;
+    }
+
+    private static RoadParties.Way way(RivalCity c, RivalCity o) {
+        return RoadParties.Way.of(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()) + OUT, o.x() + 0.5, o.z() + 0.5, RivalCityLayout.footprint(o.size()) + OUT);
+    }
+
+    private static void tick(MinecraftServer server) {
+        if (!enabled() || !RivalCities.enabled()) {
+            for (Party p : parties.get().values()) hide(p);
+            parties.get().clear();
+            return;
+        }
+        traders(server);
+        long now = WorldClock.now(server);
+        for (String key : List.copyOf(parties.get().keySet())) {
+            Party p = parties.get().get(key);
+            RivalCity c = RivalCityData.get(server).get(p.from).orElse(null), o = RivalCityData.get(server).get(p.to).orElse(null);
+            if (c == null || o == null || !c.placed() || !o.placed() || !RivalActs.free(server, c.id()) || Sieges.on(server, c.id()).isPresent() || Sieges.on(server, o.id()).isPresent()) {
+                end(key);
+                continue;
+            }
+            RoadParties.Way way = way(c, o);
+            if (p.kind != Kind.TRADE && now >= p.leaves + way.ticks()) {
+                end(key);
+                arrive(server, p, c, o);
+                continue;
+            }
+            RoadParties.Spot at = p.kind == Kind.TRADE ? way.shuttle(now - p.leaves) : now < p.leaves ? null : way.at((now - p.leaves) / 20.0 * RoadParties.SPEED);
+            ServerLevel level = RivalCities.level(server, c.dim()).orElse(null);
+            if (at == null || level == null || !show(level, p, c, at)) hide(p);
+            else if (!drive(level, p, at)) {
+                if (p.kind == Kind.TRADE) stopped.get().put(key, WorldClock.day(server));
+                beaten(server, p, c, o);
+                parties.get().remove(key); // the wreck lies there until its next second
+                leave(p);
+            }
+        }
+    }
+
+    /** Every trade route between two cities has a trader on it, but not on the day one was stopped there. */
+    private static void traders(MinecraftServer server) {
+        Map<UUID, UUID> routes = RivalActs.Data.get(server).routes();
+        long today = WorldClock.day(server);
+        routes.forEach((from, to) -> {
+            String key = Kind.TRADE + "/" + from;
+            Party was = parties.get().get(key);
+            if (was != null && was.to.equals(to) || stopped.get().getOrDefault(key, -1L) == today) return;
+            if (was != null) hide(was);
+            parties.get().put(key, new Party(Kind.TRADE, from, to, null, from.getLeastSignificantBits() % 24000));
+        });
+        for (String key : List.copyOf(parties.get().keySet())) {
+            Party p = parties.get().get(key);
+            if (p.kind == Kind.TRADE && !p.to.equals(routes.get(p.from))) end(key);
+        }
+    }
+
+    /** What they were sent to do. Nothing, if the city has changed hands since, or its town has nobody on. */
+    private static void arrive(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
+        Town holder = RivalActs.holder(server, o.id()).orElse(null);
+        if (!java.util.Objects.equals(holder == null ? null : holder.id(), p.town) || holder != null && !RivalMinds.on(server, holder)) return;
+        if (p.kind == Kind.RAID) RivalActs.raidCity(server, c, o);
+        else RivalMinds.preached(server, c, o, holder);
+    }
+
+    /** Someone stopped them. Their city holds it against the towns that struck them, as in Spore, and so does a trader's partner. */
+    private static void beaten(MinecraftServer server, Party p, RivalCity c, RivalCity o) {
+        String kind = p.kind.name().toLowerCase(java.util.Locale.ROOT);
+        for (UUID id : p.struckBy) {
+            Town t = TownSavedData.get(server).get(id).orElse(null);
+            if (t == null) continue;
+            Set<UUID> met = Set.copyOf(RivalCityData.get(server).atlas(id));
+            if (met.contains(c.id())) RivalCities.addRelation(server, c.id(), id, RoadParties.ATTACKED, "you stopped its " + switch (p.kind) {
+                case TRADE -> "traders";
+                case PREACH -> "preachers";
+                case RAID -> "raiders";
+            });
+            if (p.kind == Kind.TRADE && met.contains(o.id()) && RivalActs.free(server, o.id())) RivalCities.addRelation(server, o.id(), id, RoadParties.PARTNER_ATTACKED, "you attacked a city it trades with");
+            RivalActs.tell(server, t, Notify.text("civ.rival_roads.stopped." + kind, c.name(), o.name()).withStyle(ChatFormatting.GREEN));
+        }
+        if (p.town != null && !p.struckBy.contains(p.town)) TownSavedData.get(server).get(p.town)
+                .ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_roads.never_came." + kind, c.name(), o.name()).withStyle(ChatFormatting.GREEN)));
+    }
+
+    // ---- as real vehicles --------------------------------------------------------------------------------------
+
+    private static VehicleDesign design(Kind kind) {
+        return switch (kind) {
+            case TRADE -> VehicleDesign.of("Trade wagon", VehiclePart.WAGON, List.of(VehiclePart.WHEELS, VehiclePart.SPRING_ENGINE, VehiclePart.CARGO_CRATE, VehiclePart.CARGO_CRATE), VehicleLooks.DEFAULT);
+            case PREACH -> VehicleDesign.of("Preachers' cart", VehiclePart.CART, List.of(VehiclePart.WHEELS, VehiclePart.BANNER_MAST), VehicleLooks.DEFAULT);
+            case RAID -> VehicleDesign.of("War wagon", VehiclePart.WAGON, List.of(VehiclePart.LEGS, VehiclePart.SPRING_ENGINE, VehiclePart.IRON_PLATING), VehicleLooks.DEFAULT);
+        };
+    }
+
+    /** Whether a party is there to be seen: a player is near its place, which is dry, loaded ground. */
+    private static boolean show(ServerLevel level, Party p, RivalCity c, RoadParties.Spot at) {
+        int range = p.vehicle == null ? SHOW : HIDE;
+        if (level.players().stream().noneMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range)) return false;
+        if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z()))) return false;
+        Vec3 stand = ground(level, at);
+        if (!level.getFluidState(BlockPos.containing(stand.x, stand.y - 1, stand.z)).isEmpty()) return false;
+        if (p.vehicle != null) return true;
+        VehicleEntity v = Vehicles.VEHICLE.get().create(level);
+        if (v == null) return false;
+        float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
+        v.setDesign(design(p.kind), null, true);
+        v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
+        v.setYBodyRot(yaw);
+        v.setYHeadRot(yaw);
+        p.vehicle = v; // before it joins, so it is known as ours from its first tick
+        v.sendOut(c.id());
+        if (!level.addFreshEntity(v)) {
+            p.vehicle = null;
+            return false;
+        }
+        for (int i = 0; i < CREW; i++) WellspringWorld.guard(level, c, stand, yaw, Notify.text("civ.rival_roads.crew." + p.kind.name().toLowerCase(java.util.Locale.ROOT), c.name())).ifPresent(e -> {
+            p.crew.add(e);
+            e.startRiding(v, true);
+        });
+        if (p.crew.isEmpty()) {
+            hide(p);
+            return false;
+        }
+        v.sendOut(c.id()); // the order is dropped by a vehicle with nobody aboard
+        return true;
+    }
+
+    private static Vec3 ground(ServerLevel level, RoadParties.Spot at) {
+        return new Vec3(at.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x()), (int) Math.floor(at.z())), at.z());
+    }
+
+    /** Drives it to its place on the way, and puts one that is stuck there. Returns false once it is beaten: knocked out, or its crew down. */
+    private static boolean drive(ServerLevel level, Party p, RoadParties.Spot at) {
+        VehicleEntity v = p.vehicle;
+        for (Entity e : List.copyOf(v.getPassengers())) if (e instanceof CreatureEntity c && c.isDowned()) c.stopRiding();
+        if (v.isRemoved() && !v.getRemovalReason().shouldDestroy()) { // its chunk was unloaded under it
+            hide(p);
+            return true;
+        }
+        if (!v.isAlive() || v.knockedOut() || p.crew.stream().noneMatch(c -> c.isAlive() && !c.isDowned())) return false;
+        Vec3 to = ground(level, at);
+        double dx = to.x - v.getX(), dz = to.z - v.getZ();
+        if (dx * dx + dz * dz > BEHIND * BEHIND) v.teleportTo(to.x, to.y, to.z);
+        // A little ahead of its place while it is behind it, so it keeps rolling; stopped when it is there or past.
+        v.driveAt(dx * at.dx() + dz * at.dz() > 1 ? to.add(at.dx() * AHEAD, 0, at.dz() * AHEAD) : null);
+        return true;
+    }
+
+    private static void end(String key) {
+        Party p = parties.get().remove(key);
+        if (p != null) hide(p);
+    }
+
+    /** Takes it off the road, still on its way. */
+    private static void hide(Party p) {
+        leave(p);
+        if (p.vehicle != null && !p.vehicle.isRemoved()) p.vehicle.discard();
+        p.vehicle = null;
+    }
+
+    /** Its crew goes. */
+    private static void leave(Party p) {
+        for (CreatureEntity e : p.crew) WellspringWorld.dismiss(e);
+        p.crew.clear();
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** The vehicle of the party this city has out, if a player is near enough to see it. */
+    public static Optional<VehicleEntity> forTestsVehicle(Kind kind, UUID from) {
+        return Optional.ofNullable(parties.get().get(kind + "/" + from)).map(p -> p.vehicle);
+    }
+
+    public static boolean forTestsOut(Kind kind, UUID from) {
+        return parties.get().containsKey(kind + "/" + from);
+    }
+
+    /** Sends one that is {@code gone} blocks on its way already. */
+    public static void forTestsSend(MinecraftServer server, Kind kind, RivalCity c, RivalCity o, double gone) {
+        parties.get().put(kind + "/" + c.id(), new Party(kind, c.id(), o.id(), RivalActs.holder(server, o.id()).map(Town::id).orElse(null),
+                WorldClock.now(server) - Math.round(gone / RoadParties.SPEED * 20)));
+    }
+
+    public static double forTestsWay(RivalCity c, RivalCity o) {
+        return way(c, o).length();
+    }
+
+    public static void forTestsTick(MinecraftServer server) {
+        tick(server);
+    }
+}
