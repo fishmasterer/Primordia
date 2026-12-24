@@ -157,6 +157,25 @@ public final class RelicHunt {
         });
     }
 
+    /**
+     * The story planets whose Waymark still holds a relic for this player's team, as planet name and relic id, nearest
+     * ring first: what a Waymark Rubbing from a Minecraft chest points to ({@link dev.primordia.neoforge.vanilla.VanillaTies}).
+     */
+    public static List<Map.Entry<String, String>> waymarksLeft(ServerPlayer p) {
+        Record r = Voyage.Data.get(p.server).relics;
+        UUID team = team(p.server, p.getUUID());
+        List<Map.Entry<String, Planet>> planets = new java.util.ArrayList<>(Planets.all().entrySet());
+        planets.sort(java.util.Comparator.<Map.Entry<String, Planet>>comparingInt(e -> Math.abs(e.getValue().ring())).thenComparing(Map.Entry::getKey));
+        List<Map.Entry<String, String>> out = new java.util.ArrayList<>();
+        for (var e : planets) {
+            if (e.getValue().ring() == 0 || !e.getValue().life().hasWaymark()) continue;
+            for (Relics.Placed x : on(p.server, e.getKey()))
+                if (x.where() == Relics.Where.WAYMARK && !Record.had(r.spots, team, p.getUUID(), e.getKey() + "|" + x.key()))
+                    out.add(Map.entry(e.getValue().name(), x.relic()));
+        }
+        return out;
+    }
+
     /** A player took a planet's Waymark mark. */
     static void waymark(ServerPlayer p, String planetId) {
         on(p.server, planetId).stream().filter(x -> x.where() == Relics.Where.WAYMARK).findFirst().ifPresent(x -> find(p, planetId, x));

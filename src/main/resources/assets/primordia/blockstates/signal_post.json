@@ -1,1 +1,6 @@
-{ "variants": { "": { "model": "primordia:block/signal_post" } } }
+{
+  "variants": {
+    "powered=false": { "model": "primordia:block/signal_post" },
+    "powered=true": { "model": "primordia:block/signal_post" }
+  }
+}

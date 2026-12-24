@@ -1,0 +1,17 @@
+{
+ "type": "primordia:waymark_rubbings",
+ "conditions": [],
+ "chance": 0.25,
+ "tables": [
+  "minecraft:chests/stronghold_library",
+  "minecraft:chests/ancient_city",
+  "minecraft:chests/desert_pyramid",
+  "minecraft:chests/jungle_temple",
+  "minecraft:chests/shipwreck_map",
+  "minecraft:chests/woodland_mansion",
+  "minecraft:chests/end_city_treasure",
+  "minecraft:chests/underwater_ruin_big",
+  "minecraft:chests/buried_treasure",
+  "minecraft:chests/simple_dungeon"
+ ]
+}

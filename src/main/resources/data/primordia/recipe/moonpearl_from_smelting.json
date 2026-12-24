@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:smelting",
+ "category": "misc",
+ "group": "moonpearl",
+ "cookingtime": 200,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:moonpearl_seam"
+ },
+ "result": {
+  "id": "primordia:moonpearl"
+ }
+}

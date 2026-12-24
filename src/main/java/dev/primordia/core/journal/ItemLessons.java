@@ -108,6 +108,7 @@ public final class ItemLessons {
             Map.entry("gear_pack_caller", "gear"),
             Map.entry("relic", "planets"),
             Map.entry("relic_case", "planets"),
+            Map.entry("waymark_rubbing", "planets"),
             Map.entry("monolith", "planet_peoples"),
             Map.entry("breaker_charge", "world_breaker"),
             Map.entry("ship_locker", "ship_inside"),

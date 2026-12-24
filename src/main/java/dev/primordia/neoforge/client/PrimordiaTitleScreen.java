@@ -52,7 +52,7 @@ public class PrimordiaTitleScreen extends TitleScreen {
     public static void opening(ScreenEvent.Opening e) {
         // Only vanilla's own class: another mod's menu, or this one, is left alone. Demo worlds keep vanilla's
         // demo buttons.
-        if (e.getNewScreen() != null && e.getNewScreen().getClass() == TitleScreen.class && !Minecraft.getInstance().isDemo()) {
+        if (e.getNewScreen() != null && e.getNewScreen().getClass() == TitleScreen.class && !Minecraft.getInstance().isDemo() && MenuSkin.on()) {
             e.setNewScreen(new PrimordiaTitleScreen());
         }
     }

@@ -288,6 +288,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Hungry hunters | A creature attack: two to four of the area's meat-eaters that come for one player from two sides. Never "pack", which is yours | raid (that is a Nest's), ambush, pack |
 | Summoned help | An Allied herd coming, unasked, to a player losing a fight, once a day | reinforcements, backup |
 | Waymark | The structure on each planet you take a mark from, for DNA, a badge and a relic. It opens nothing (name is a placeholder) | beacon, monument |
+| Waymark Rubbing | A paper found in Minecraft's own structure chests, or bought from the wandering trader, that names a story planet whose Waymark still holds a relic for your team | map, clue, hint |
 | Galaxy map | The screen the pilot opens with M: the galaxy in 3D, from one star's planets out to the whole spiral, with your ship on it. Picking a planet of your star sets a **course**; picking another star is a **warp** | star chart (old word), starmap |
 | Star | One light on the galaxy map, with 0 to 4 planets; worked out from the world seed | system, sun |
 | Home Cluster | Your home star and its two nearest neighbours, where the story planets are | home system, sector |

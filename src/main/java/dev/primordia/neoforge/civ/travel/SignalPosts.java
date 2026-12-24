@@ -269,6 +269,7 @@ public final class SignalPosts {
         chosen.get().put(p.getUUID(), current.get().land());
         channels.get().put(p.getUUID(), new Channel(current.get(), p.position(), p.serverLevel().getGameTime() + SignalRules.CHANNEL));
         p.serverLevel().playSound(null, pos, PrimordiaSounds.SIGNAL_RING.get(), SoundSource.BLOCKS, 1.5f, 1.4f);
+        SignalPostBlock.pulse(p.serverLevel(), pos);
         Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.ringing_for_stand_still", name(p.server, current.get()));
     }
 
@@ -303,6 +304,7 @@ public final class SignalPosts {
         BlockPos at = to.pos().above();
         p.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, p.getYRot(), p.getXRot());
         level.playSound(null, at, PrimordiaSounds.SIGNAL_LINK.get(), SoundSource.BLOCKS, 1f, 1.2f);
+        SignalPostBlock.pulse(level, to.pos());
         Notify.bar(p, Notify.Tone.NEWS, "civ.signal_posts.arrive_at", name(server, to));
         return true;
     }

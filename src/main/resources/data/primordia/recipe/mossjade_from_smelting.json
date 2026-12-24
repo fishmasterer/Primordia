@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:smelting",
+ "category": "misc",
+ "group": "mossjade",
+ "cookingtime": 200,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:mossjade_seam"
+ },
+ "result": {
+  "id": "primordia:mossjade"
+ }
+}

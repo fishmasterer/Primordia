@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:blasting",
+ "category": "misc",
+ "group": "carnelite",
+ "cookingtime": 100,
+ "experience": 0.7,
+ "ingredient": {
+  "item": "primordia:carnelite_seam"
+ },
+ "result": {
+  "id": "primordia:carnelite"
+ }
+}

@@ -6628,9 +6628,9 @@
   "key.primordia.cut_throttle": "Cut a ship's throttle",
   "key.primordia.boost": "Boost a ship",
   "key.primordia.look_around": "Look around without steering",
-  "primordia.ui.voyage.helm.throttle": "%1$s and %2$s set the throttle. %3$s cuts it. %4$s boosts.",
+  "primordia.ui.voyage.helm.throttle": "%1$s and %2$s set the throttle. %3$s cuts it. %4$s, or a double tap of %1$s, boosts.",
   "primordia.ui.voyage.helm.look": "Look to turn. %2$s climbs, %3$s sinks. %1$s looks around.",
-  "primordia.ui.voyage.seat.inside": "%1$s gets up from your seat, into the ship.",
+  "primordia.ui.voyage.seat.inside": "%1$s gets up from your seat, into the ship. %2$s does too in the air, and gets out on the ground.",
   "primordia.ui.voyage.helm.keys": "The side keys turn. %2$s climbs, %3$s sinks. %1$s looks around.",
   "key.primordia.dock": "Dock with a ship, or undock",
   "key.primordia.mark": "Mark a ship, or step your aim on it",
@@ -8126,5 +8126,13 @@
   "primordia.msg.civ.shaping.finished": "Your Earthworks crew has finished: %s, near %s, %s.",
   "primordia.msg.civ.roads.marker_tunnel_paid": "The road to %s waits at %s. Sneak-use this marker to pay %s materials for a tunnel, or walk a gentler line with a Survey Flag.",
   "primordia.msg.civ.roads.marker_tunnel_long": "The road to %s meets a hill %s blocks through. Your Shaper's Hall digs tunnels of %s at most. Walk another line with a Survey Flag.",
-  "primordia.msg.civ.roads.partner_paves": "%s has signed a Partnership: its crew paves your road from its own gate, and the two road heads will meet."
+  "primordia.msg.civ.roads.partner_paves": "%s has signed a Partnership: its crew paves your road from its own gate, and the two road heads will meet.",
+  "item.primordia.waymark_rubbing": "Waymark Rubbing",
+  "item.primordia.waymark_rubbing.tip": "Charcoal over old marks. Use it to read which Waymark still holds a relic for your team.",
+  "item.primordia.waymark_rubbing.read": "%s: at the Waymark on %s",
+  "primordia.msg.vanilla.rubbing.points": "The rubbing's marks match a relic of the %s, waiting at the Waymark on %s.",
+  "primordia.msg.vanilla.rubbing.none": "Your team already holds every relic the Waymarks keep. The marks tell you nothing new.",
+  "primordia.msg.vanilla.rubbing.a_relic": "lost sets",
+  "pack.primordia.menu_skin": "Primordia menus",
+  "pack.primordia.menu_skin.description": "Minecraft's menus in Primordia's look. Turn off with the menuSkin client setting."
 }
