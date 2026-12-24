@@ -62,6 +62,12 @@ As in Spore, where a player designs a city's buildings, a town can raise its bui
 - Saved in `primordia_own_plans`. A plan never changes: its blueprint id (`primordia:town_plan/<hash>`) comes from its blocks. Plans no
   town uses and nothing stands in are dropped. Clients are sent every plan when they join, and each new one.
 
+## Built by hand (town buildings)
+
+A building a player builds by hand on a free plot counts as a town building once it has the kind's work block, a door
+and a roof: `docs/in-world-actions.md`, "Hand-built buildings count". Unlike *Copy this plot* above, it doesn't change how
+citizens build that kind.
+
 ## What standing buildings do (`neoforge/tribe/HutLife`)
 
 Only finished buildings are found (a wrecked or packed-up one does nothing). Places are read from the work board and

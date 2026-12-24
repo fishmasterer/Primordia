@@ -192,6 +192,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownRefits::tick);
         TownLooks.register();
         OwnPlans.register();
+        HandBuilts.register();
     }
 
     /** A plot as one number, for the item's taken list. */

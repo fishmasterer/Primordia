@@ -36,6 +36,35 @@ import java.util.Map;
 public final class CivTests {
     private static int passed, failed;
 
+    /** A building put up by hand counts as a town building when it has its work block, a door and a roof. */
+    private static void handBuilt() {
+        // A 5 x 5 box of walls, 3 high, on a 7 x 7 plot, with a bed (work block) and a door; the roof comes and goes.
+        java.util.function.Function<boolean[], dev.primordia.core.civ.HandBuilt.Look> house = f -> (x, y, z) -> {
+            boolean roof = f[0], door = f[1], work = f[2];
+            if (x < 1 || x > 5 || z < 1 || z > 5 || y > 3) return dev.primordia.core.civ.HandBuilt.Cell.OPEN;
+            if (y == 3) return roof ? dev.primordia.core.civ.HandBuilt.Cell.SOLID : dev.primordia.core.civ.HandBuilt.Cell.OPEN;
+            boolean wall = x == 1 || x == 5 || z == 1 || z == 5;
+            if (wall && x == 3 && z == 1 && y < 2) return door ? dev.primordia.core.civ.HandBuilt.Cell.DOOR : dev.primordia.core.civ.HandBuilt.Cell.SOLID;
+            if (wall) return dev.primordia.core.civ.HandBuilt.Cell.SOLID;
+            if (work && x == 3 && z == 3 && y == 0) return dev.primordia.core.civ.HandBuilt.Cell.WORK;
+            return dev.primordia.core.civ.HandBuilt.Cell.OPEN;
+        };
+        var H = TownBuilding.HOUSE;
+        check("a roofed box with a door and a bed is a House", dev.primordia.core.civ.HandBuilt.missing(H, 7, 24, 60, house.apply(new boolean[]{true, true, true})).isEmpty());
+        check("without its bed it is no House", dev.primordia.core.civ.HandBuilt.missing(H, 7, 24, 60, house.apply(new boolean[]{true, true, false}))
+                .equals(java.util.Optional.of(dev.primordia.core.civ.HandBuilt.Missing.WORK)));
+        check("without a door it is no House", dev.primordia.core.civ.HandBuilt.missing(H, 7, 24, 60, house.apply(new boolean[]{true, false, true}))
+                .equals(java.util.Optional.of(dev.primordia.core.civ.HandBuilt.Missing.DOOR)));
+        check("without a roof it is no House", dev.primordia.core.civ.HandBuilt.missing(H, 7, 24, 60, house.apply(new boolean[]{false, true, true}))
+                .equals(java.util.Optional.of(dev.primordia.core.civ.HandBuilt.Missing.ROOF)));
+        check("too few blocks is no House", dev.primordia.core.civ.HandBuilt.missing(H, 7, 24, 0, house.apply(new boolean[]{true, true, true}))
+                .equals(java.util.Optional.of(dev.primordia.core.civ.HandBuilt.Missing.SMALL)));
+        check("the roof covers the nine spots inside", dev.primordia.core.civ.HandBuilt.roofed(7, 24, house.apply(new boolean[]{true, true, true})) == 9);
+        check("a civic object needs neither roof nor door", dev.primordia.core.civ.HandBuilt.missing(TownBuilding.FOUNTAIN, 7, 24, 3, house.apply(new boolean[]{false, false, true})).isEmpty());
+        check("the Unity Spire is never hand-built", dev.primordia.core.civ.HandBuilt.missing(TownBuilding.SPIRE, 7, 24, 999, house.apply(new boolean[]{true, true, true}))
+                .equals(java.util.Optional.of(dev.primordia.core.civ.HandBuilt.Missing.SPIRE)));
+    }
+
     /** A hand-built building copied as a town's plan comes out the same wherever it is put. */
     private static void ownPlans() {
         for (int size : new int[]{CityPlan.PLOT, CityGrid.WARD}) {
@@ -109,6 +138,7 @@ public final class CivTests {
         AnthemTests.run();
         CityMissionTests.run();
         ownPlans();
+        handBuilt();
         roadParties();
         SceneTests.run();
         townChestGoods();

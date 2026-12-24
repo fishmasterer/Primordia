@@ -411,6 +411,16 @@ public final class TribeWorkGameTests {
                 && TribeWorkData.get(server).of(t).jobOrder().indexOf(Roles.BUILDER) == 1, "Builders move up the job order");
         ServerPlayer stranger = TestPlayers.mock(helper);
         helper.assertFalse(TribeRoles.pin(stranger, t.id(), kin.get(1).getUUID(), Roles.BUILDER), "A stranger can't pin");
+        // In the world: a tool used on a member pins it to the tool's job, and the same tool again lets it go.
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinTools.job(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_AXE)).orElse("").equals(Roles.BUILDER)
+                && dev.primordia.neoforge.tribe.KinTools.job(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_HOE)).orElse("").equals(Roles.GATHERER)
+                && dev.primordia.neoforge.tribe.KinTools.job(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIRT)).isEmpty(), "Tools say their jobs");
+        Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinTools.give(chief, now, kin.get(1), Roles.BUILDER)
+                && Roles.BUILDER.equals(TribeWorkData.get(server).of(now).pins().get(kin.get(1).getUUID())) && role(helper, t, kin.get(1)).equals(Roles.BUILDER),
+                "An axe made it a builder at once");
+        helper.assertTrue(dev.primordia.neoforge.tribe.KinTools.give(chief, now, kin.get(1), Roles.BUILDER)
+                && !TribeWorkData.get(server).of(now).pins().containsKey(kin.get(1).getUUID()), "The axe again unpins it");
         cleanUp(helper, t);
         helper.succeed();
     }
