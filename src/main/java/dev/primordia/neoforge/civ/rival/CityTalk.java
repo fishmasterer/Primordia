@@ -393,10 +393,10 @@ public final class CityTalk {
         String lot = dev.primordia.core.civ.rival.MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
         if (price.isEmpty()) return new CityTalkPayload.Action(BUY, "Buy " + lot, "It won't sell to " + t.name() + ".", false);
         int left = KeeperMarket.left(p.server, c, t);
-        String label = "Buy " + lot + " (" + Money.number(price.getAsInt()) + " [money])";
+        String label = "Buy " + lot + " (" + Money.number(price.getAsInt()) + ")", costs = "Costs " + Money.number(price.getAsInt()) + " [money]. ";
         if (left == 0) return new CityTalkPayload.Action(BUY, label, "Sold out for you today.", false);
         boolean can = Money.balance(p) >= price.getAsInt();
-        return new CityTalkPayload.Action(BUY, label, can ? left + " left today." : "You have " + Money.number(Money.balance(p)) + " [money].", can);
+        return new CityTalkPayload.Action(BUY, label, can ? costs + left + " left today." : costs + "You have " + Money.number(Money.balance(p)) + ".", can);
     }
 
     /** Every emerald the player carries that can still be changed today. */
