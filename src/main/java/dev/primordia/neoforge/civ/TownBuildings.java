@@ -136,8 +136,7 @@ public final class TownBuildings {
         Optional<Plan> plan = planOf(p);
         if (plan.isEmpty()) blueprint.remove(PLAN.get());
         else if (!plan.get().equals(blueprint.get(PLAN.get()))) blueprint.set(PLAN.get(), plan.get());
-        Map<String, String> own = dev.primordia.neoforge.voyage.Outposts.planOf(p).isPresent() ? Map.of()
-                : Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).map(t -> OwnPlans.of(p.server, t.id())).orElse(Map.of());
+        Map<String, String> own = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD).map(t -> OwnPlans.of(p.server, t.id())).orElse(Map.of());
         if (own.isEmpty()) blueprint.remove(OWN.get());
         else if (!own.equals(blueprint.get(OWN.get()))) blueprint.set(OWN.get(), own);
     }
@@ -391,7 +390,7 @@ public final class TownBuildings {
     /** As above; a {@code packed} building goes up again at the level it had, or the highest the town may hold if that is less. */
     public static Optional<WorkOrder> place(ServerPlayer p, ServerLevel level, TownBuilding kind, BlockPos ground, boolean packed, int extra, int packedLevel) {
         var colony = dev.primordia.neoforge.voyage.Outposts.here(p, level);
-        if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground);
+        if (colony.isPresent()) return dev.primordia.neoforge.voyage.Outposts.place(p, level, colony.get(), kind, ground, extra);
         Optional<Town> led = Roles.townFor(p, dev.primordia.core.civ.TownRoles.Act.BUILD);
         if (led.isEmpty()) return refuse(p, TownBuilding.Refusal.NOT_LEADER, kind);
         Town town = led.get();

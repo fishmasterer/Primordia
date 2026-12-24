@@ -2519,7 +2519,7 @@
   "primordia.msg.civ.town_buildings.cancel_ask": "Sneak-use again to cancel the plan for the %s. What is built comes down and the stockpile is paid back.",
   "primordia.msg.civ.own_plan.not_yours": "Only your town's leader or a steward decides how it builds.",
   "primordia.msg.civ.own_plan.spire": "The %s keeps its own shape.",
-  "primordia.msg.civ.own_plan.no_plot": "Stand on a plot inside your town, by the building you want copied.",
+  "primordia.msg.civ.own_plan.no_plot": "Stand on a plot of your town or colony, by the building you want copied.",
   "primordia.msg.civ.own_plan.nothing": "There is no building to copy on this plot: it needs at least %s blocks citizens can place.",
   "primordia.msg.civ.own_plan.bed": "A House needs a bed in it before citizens can live in copies of it.",
   "primordia.msg.civ.own_plan.copied": "Copied. Your citizens will build every new %s on a plot like this one.",
