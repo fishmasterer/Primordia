@@ -156,7 +156,42 @@ public final class TribeWorkData extends SavedData {
         // The firepit's last fed day (brief T4). Absent in older saves, which read as never fed: the fire is fed at the
         // next dusk if the stores hold logs, so no format step is needed.
         if (g.fueled() >= 0) c.putLong("Fueled", g.fueled());
+        // The Tribe extras: pinned fishing spots, the Smoke Rack's stock and hunters' kill counts. All optional: an older
+        // save has none and loads with no pins, an empty rack and no kills counted, so no format step is needed.
+        if (!g.pins().isEmpty()) c.put("Pins", spots(g.pins()));
+        if (g.smoked() > 0) c.putInt("Smoked", g.smoked());
+        if (!g.hunts().isEmpty()) {
+            CompoundTag h = new CompoundTag();
+            g.hunts().forEach((m, n) -> h.putInt(m.toString(), n));
+            c.put("Hunts", h);
+        }
         return c;
+    }
+
+    private static ListTag spots(List<TribeGear.Spot> spots) {
+        ListTag out = new ListTag();
+        for (TribeGear.Spot s : spots) {
+            CompoundTag d = new CompoundTag();
+            d.putString("Dim", s.dim());
+            d.putIntArray("Pos", new int[]{s.x(), s.y(), s.z()});
+            out.add(d);
+        }
+        return out;
+    }
+
+    private static List<TribeGear.Spot> readSpots(CompoundTag c, String key) {
+        List<TribeGear.Spot> out = new ArrayList<>();
+        for (Tag t : c.getList(key, Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) t;
+            int[] p = d.getIntArray("Pos");
+            if (p.length == 3) out.add(new TribeGear.Spot(d.getString("Dim"), p[0], p[1], p[2]));
+        }
+        return out;
+    }
+
+    /** For tests: the gear as it is saved. */
+    public static CompoundTag writeGearForTests(TribeGear g) {
+        return writeGear(g);
     }
 
     public static TribeGear readGear(CompoundTag c) {
@@ -178,7 +213,17 @@ public final class TribeWorkData extends SavedData {
                 // a hand-edited key: skip it
             }
         }
+        Map<UUID, Integer> hunts = new HashMap<>();
+        CompoundTag ht = c.getCompound("Hunts");
+        for (String k : ht.getAllKeys()) {
+            try {
+                hunts.put(UUID.fromString(k), ht.getInt(k));
+            } catch (IllegalArgumentException ignored) {
+                // a hand-edited key: skip it
+            }
+        }
         return new TribeGear(arms, c.getBoolean("Staff"), c.getBoolean("FreeSpear"), drums, c.getBoolean("ToArms"),
-                TribeOrder.parse(c.getString("Before")), demanded, c.contains("Fueled") ? c.getLong("Fueled") : -1);
+                TribeOrder.parse(c.getString("Before")), demanded, c.contains("Fueled") ? c.getLong("Fueled") : -1,
+                readSpots(c, "Pins"), c.getInt("Smoked"), hunts);
     }
 }

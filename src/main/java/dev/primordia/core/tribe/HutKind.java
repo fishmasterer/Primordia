@@ -36,7 +36,10 @@ public enum HutKind {
     // calls for an instrument the tribe has a stand for.
     STAND_DRUM("stand_drum", "Drum Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Hide Drum"),
     STAND_FLUTE("stand_flute", "Flute Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Reed Flute"),
-    STAND_HORN("stand_horn", "Horn Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Tusk Horn");
+    STAND_HORN("stand_horn", "Horn Stand", 1, 20, List.of(), "Kin at a performance answer calls for the Tusk Horn"),
+    // Our extra (brief T): beside the firepit. Meat and fish a full store turns away are smoked and kept.
+    SMOKE_RACK("smoke_rack", "Smoke Rack", 1, 20, List.of(), "With the firepit stoked, keeps meat and fish a full store turns away (up to "
+            + SmokeRules.CAP + "); smoked food goes twice as far at dusk");
 
     private final String id, title, effect;
     private final int limit, food;
@@ -61,8 +64,8 @@ public enum HutKind {
     /** Whether it is one of the three weapon racks. */
     public boolean rack() { return this == RACK_CLUB || this == RACK_AXE || this == RACK_SPEAR; }
 
-    /** Whether it is a small hut (a rack or a stand): one look only. */
-    public boolean small() { return rack() || instrument().isPresent(); }
+    /** Whether it is a small hut (a rack, a stand or the Smoke Rack): one look only. */
+    public boolean small() { return rack() || instrument().isPresent() || this == SMOKE_RACK; }
 
     /** The instrument this stand holds, if it is one of the three instrument stands. */
     public Optional<MusicRules.Instrument> instrument() {
@@ -107,6 +110,7 @@ public enum HutKind {
                     new Style("primordia:drum_circle_logs", "Log seats"));
             case RACK_CLUB, RACK_AXE, RACK_SPEAR -> List.of(new Style(blueprint(), "Rack"));
             case STAND_DRUM, STAND_FLUTE, STAND_HORN -> List.of(new Style(blueprint(), "Stand"));
+            case SMOKE_RACK -> List.of(new Style(blueprint(), "Rack"));
         };
     }
 
