@@ -358,6 +358,7 @@ public final class Primordia {
         dev.primordia.neoforge.wild.events.WildEventDirector.register(modBus);
         dev.primordia.neoforge.voyage.Voyage.register(modBus);
         dev.primordia.neoforge.civ.JobBoards.register(modBus);
+        dev.primordia.neoforge.civ.HallDesk.register(modBus);
         dev.primordia.neoforge.civ.Cheer.register(modBus);
         dev.primordia.neoforge.civ.Moods.register();
         dev.primordia.neoforge.civ.TownStores.register(NeoForge.EVENT_BUS);
