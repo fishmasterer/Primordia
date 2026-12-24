@@ -300,7 +300,7 @@ public final class BeltClient {
             int sx = x + 1 + i * SLOT, sy = y + 1;
             boolean poor = energy < d.tool(p).energy(), up = p == ShipPart.WARD_SHIELD && ward;
             g.fill(sx + 1, sy + 1, sx + SLOT - 1, sy + SLOT - 1, up ? 0xFF3C98A8 : 0xFF45707C);
-            thumb(g, p, sx + SLOT / 2 + 1, sy + SLOT / 2 + 2, 21, d.trimPaint() >= 0 ? d.trimPaint() : paint, d.hullPaint() >= 0 ? d.hullPaint() : 0xFFFFFF);
+            thumb(g, p, sx + SLOT / 2 + 1, sy + SLOT / 2 + 2, 21, d.trimPaint() >= 0 ? d.trimPaint() : paint, d.hullPaint());
             g.pose().pushPose();
             g.pose().translate(0, 0, 250); // over the 3D picture
             int sweep = Math.round((SLOT - 2) * cooling.getOrDefault(p, 0f));

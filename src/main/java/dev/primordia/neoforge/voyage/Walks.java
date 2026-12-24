@@ -335,9 +335,12 @@ public final class Walks {
         return true;
     }
 
-    /** Whether a cell's middle is within {@link WalkRules#REACH} of the builder's eye. */
+    /** How far a cell's middle can lie behind the side of it that a builder points at, in blocks. */
+    private static final double INTO = Math.sqrt(2 * ShipLayout.ACROSS * ShipLayout.ACROSS + ShipLayout.UP * ShipLayout.UP) / 2;
+
+    /** Whether a cell is within {@link WalkRules#REACH} of the builder's eye. */
     static boolean inReach(ServerPlayer p, ShipEntity ship, int x, int y, int z) {
-        return p.getEyePosition().distanceToSqr(cell(ship, x, y, z)) <= (WalkRules.REACH + 1) * (WalkRules.REACH + 1);
+        return p.getEyePosition().distanceToSqr(cell(ship, x, y, z)) <= (WalkRules.REACH + INTO) * (WalkRules.REACH + INTO);
     }
 
     /** The middle of a cell of a ship's build space in the world, as its body is drawn (its saved design's model). */

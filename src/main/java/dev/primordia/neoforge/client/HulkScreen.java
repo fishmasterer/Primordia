@@ -71,7 +71,7 @@ public class HulkScreen extends Screen {
         T.titlePlate(g, font, Tidepool.tr("voyage.hulk.of", ship.name()), f.cx(), f.y() + 4);
         T.card(g, x, y, w, PICTURE);
         BeltClient.thumb(g, ShipMesh.model(ship).faces(), ShipClient.ShipRenderer.modules(), ModuleSkin.current().sheet(), f.cx(), y + PICTURE / 2, PICTURE + 18,
-                ship.trimPaint() >= 0 ? ship.trimPaint() : 0xFFFFFF, ship.hullPaint() >= 0 ? ship.hullPaint() : 0xFFFFFF);
+                ship.trimPaint(), ship.hullPaint());
         int left = (int) Math.max(0, msg.seconds() - (net.minecraft.Util.getMillis() - opened) / 1000);
         String gone = Tidepool.tr("voyage.hulk.left", "%d:%02d".formatted(left / 60, left % 60));
         g.drawString(font, gone, x + w - 5 - font.width(gone), y + 5, left < 60 ? T.text() : T.muted(), false);

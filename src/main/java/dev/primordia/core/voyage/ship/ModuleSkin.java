@@ -37,7 +37,7 @@ public final class ModuleSkin {
         Map<String, Integer> starts = new LinkedHashMap<>();
         for (var known : List.of(Modules.all(), VehicleParts.looks())) known.forEach((id, v) -> {
             starts.put(Modules.shortId(id), all.size());
-            for (Box b : boxes(id)) all.add(known == Modules.all() ? b.inCell().of(metal(id)) : b.scaled());
+            for (Box b : boxes(id)) all.add(known == Modules.all() ? b.inCell().of(metal(id)) : b.inCell());
         });
         int neck = all.size(), ships = Modules.all().keySet().stream().mapToInt(id -> boxes(id).size()).sum();
         all.add(new Box(0, 0, 0, 16, 16, 16, Mat.ENGINE).inCell());

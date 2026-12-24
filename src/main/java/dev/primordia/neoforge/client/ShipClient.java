@@ -385,8 +385,9 @@ public final class ShipClient {
             if (!m.tools().isEmpty()) quads(buffers.getBuffer(RenderType.entityCutoutNoCull(PARTS)), pose, m.tools(), ShipMesh.partsSheet(), light, overlay, coats, 0, 0, 0xFF);
         }
 
+        /** Paint and plates are the trim's and the hull's colours, below nought for none. */
         static void quads(VertexConsumer vc, PoseStack pose, java.util.List<ShipMesh.Face> faces, ShipMesh.Sheet sheet, int light, int overlay, int paint, int plates) {
-            quads(vc, pose, faces, sheet, light, overlay, new Coats(plates == 0xFFFFFF ? -1 : plates, paint == 0xFFFFFF ? -1 : paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
+            quads(vc, pose, faces, sheet, light, overlay, new Coats(plates, paint, 0xFFFFFF, java.util.Map.of(), false), 0, 0, 0xFF);
         }
 
         /** What the ship being drawn is doing: its flames, vanes and lamps follow it. Still for anything not flying. Render thread only. */

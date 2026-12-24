@@ -562,11 +562,13 @@ public final class Interiors {
         Voyage.Data d = Voyage.Data.get(server);
         Plot x = d.plots.get(plot);
         String code = design.encode();
-        drawn.get().add(plot);
+        boolean first = drawn.get().add(plot);
         Rooms.Shell was = shellOf(x.shape()), now = shellOf(code);
         if (now.none()) return;
         List<ItemStack> loose = new ArrayList<>();
-        if (x.shape().isEmpty()) { // new, or from when every ship had the same one room: whatever is there is taken up
+        // New, from when every ship had the same one room, or drawn by an older version, whose parts may have had larger rooms:
+        // whatever is there is taken up, for nobody could reach it.
+        if (x.shape().isEmpty() || first) {
             Rooms.Corner c = Rooms.corner(plot), low = Rooms.low(plot);
             for (BlockPos at : BlockPos.betweenClosed(low.x(), low.y(), low.z(), low.x() + Rooms.WIDE - 1, low.y() + Rooms.HIGH - 1, low.z() + Rooms.LONG - 1))
                 if (!level.getBlockState(at).isAir() && now.at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z()) == null) clear(level, at, loose);
@@ -634,7 +636,29 @@ public final class Interiors {
         if (plot == 0) return Optional.empty();
         if (anyone(server, plot)) return Optional.of("voyage.inside.someone");
         if (Voyage.Data.get(server).rooms(plot).lockersHoldAnything()) return Optional.of("voyage.inside.lockers_full");
+        if (!drawn.get().contains(plot) && beyond(server, plot)) return Optional.of("voyage.inside.not_empty"); // going in brings it to the door
         return left(server, plot, free(server, plot), "voyage.inside.not_empty");
+    }
+
+    /** Whether a player's block stands where a ship's rooms no longer are, as after an update that gave its parts smaller ones. */
+    private static boolean beyond(MinecraftServer server, int plot) {
+        ServerLevel level = level(server);
+        Rooms.Shell now = shellOf(server, plot);
+        Rooms.Corner c = Rooms.corner(plot), low = Rooms.low(plot);
+        for (BlockPos at : BlockPos.betweenClosed(low.x(), low.y(), low.z(), low.x() + Rooms.WIDE - 1, low.y() + Rooms.HIGH - 1, low.z() + Rooms.LONG - 1)) {
+            BlockState there = level.getBlockState(at);
+            if (!there.isAir() && !isShell(there) && now.at(at.getX() - c.x(), at.getY() - c.y(), at.getZ() - c.z()) == null) return true;
+        }
+        return false;
+    }
+
+    /** Whether someone with their feet here is in a room: in the open, on a stair, or on or beside a bench, a table or a desk in it, but not in a wall. */
+    static boolean inRoom(MinecraftServer server, Vec3 feet) {
+        BlockPos on = BlockPos.containing(feet.x, feet.y + 0.1, feet.z);
+        Rooms.Piece at = pieceAt(server, on);
+        if (at == null || at.open() || at == Rooms.Piece.STEP) return at != null;
+        Vec3 in = feet.subtract(on.getX(), on.getY() - 0.02, on.getZ());
+        return level(server).getBlockState(on).getCollisionShape(level(server), on).toAabbs().stream().noneMatch(b -> b.contains(in));
     }
 
     public static Optional<String> forTestsRefitRefusal(MinecraftServer server, int plot, ShipLayout to) {
@@ -807,9 +831,8 @@ public final class Interiors {
         });
         keep(p.server, d.plots.get(plot));
         // The ship was refitted round them, or they were inside as the server last stopped and an update has new pieces.
-        if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || drawn.get().add(plot)) draw(p.server, plot, r.get().design());
-        Rooms.Piece at = pieceAt(p.server, BlockPos.containing(p.getX(), p.getY() + 0.1, p.getZ()));
-        if (!p.isSpectator() && (at == null || !at.open())) toDoor(p, plot);
+        if (!d.plots.get(plot).shape().equals(r.get().design().encode()) || !drawn.get().contains(plot)) draw(p.server, plot, r.get().design());
+        if (!p.isSpectator() && !inRoom(p.server, p.position())) toDoor(p, plot);
         if (!p.isSpectator() && r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.WORKSHOP) && atBench(p, plot))
             Voyage.findBody(p.server, r.get()).ifPresent(s -> workshop(p, s));
         if (r.get().stats().has(dev.primordia.core.voyage.ship.RoomKind.SICK_BAY))
@@ -832,7 +855,7 @@ public final class Interiors {
         for (int pass = 0; pass < 2; pass++) // what hangs on a wall comes off it first, and is then brought along
             for (Entity x : level.getEntities((Entity) null, bounds(plot), x -> !(x instanceof Player) && !x.isPassenger())) {
                 Rooms.Piece at = pieceAt(level.getServer(), x.blockPosition());
-                if (at != null && at.open()) continue;
+                if (at != null && at.open() || at == Rooms.Piece.STEP) continue;
                 if (x instanceof net.minecraft.world.entity.decoration.HangingEntity h) {
                     h.dropItem(null);
                     h.discard();
@@ -932,6 +955,16 @@ public final class Interiors {
         draw(p.server, plot, design);
         p.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
         toDoor(p, plot);
+    }
+
+    /** Whether someone standing here is left alone, and not brought to the door. */
+    public static boolean forTestsInRoom(MinecraftServer server, Vec3 feet) {
+        return inRoom(server, feet);
+    }
+
+    /** As the server starts again: no plot has been drawn yet. */
+    public static void forTestsRestarted(int plot) {
+        drawn.get().remove(plot);
     }
 
     public static boolean forTestsSaved(MinecraftServer server) {

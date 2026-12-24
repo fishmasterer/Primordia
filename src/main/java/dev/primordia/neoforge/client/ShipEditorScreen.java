@@ -2724,7 +2724,7 @@ public class ShipEditorScreen extends Screen {
     }
 
     private void paintThumb(GuiGraphics g, Entry e, int cx, int cy, int size) {
-        int trim = slotColour(design, 1), plates = slotColour(design, 0);
+        int trim = slotColour(design, 1), plates = painting.isEmpty() ? design.hullPaint() : design.colours(painting.iterator().next()).plates();
         if (e.tool() != null) {
             BeltClient.thumb(g, e.tool(), cx, cy, size, trim, plates);
             return;

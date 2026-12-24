@@ -488,6 +488,18 @@ public final class VehicleFrameTests {
         check("a wheel on the left is flipped, never turned round", left.flip() && left.turn() == 0 && Snap.at(beam, "v_wheel", 2, 0, 4, 0, false).isEmpty());
         everyPartGoesOn();
         check("with the mirror a wheel brings its twin", Snap.placed(beam, left, true).size() == 2);
+        // A part is drawn where it is stood on: its picture fills what its boxes do.
+        float[] lo = {99, 99, 99}, hi = {-99, -99, -99};
+        for (var f : dev.primordia.core.voyage.ShipMesh.model(beam).faces()) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
+            lo[k] = Math.min(lo[k], c[k] / ShipLayout.side(k));
+            hi[k] = Math.max(hi[k], c[k] / ShipLayout.side(k));
+        }
+        float[] all = {99, 99, 99, -99, -99, -99};
+        for (float[] b : dev.primordia.core.voyage.ShipMesh.cells(beam.modules().get(0))) for (int k = 0; k < 3; k++) {
+            all[k] = Math.min(all[k], b[k]);
+            all[k + 3] = Math.max(all[k + 3], b[k + 3]);
+        }
+        for (int k = 0; k < 3; k++) check("a vehicle's part is drawn as large as it is: " + (hi[k] - lo[k]) + " and " + (all[k + 3] - all[k]), Math.abs(hi[k] - lo[k] - all[k + 3] + all[k]) < 0.01);
         var skin = dev.primordia.core.voyage.ship.ModuleSkin.current();
         check("every part has its faces on the texture, " + skin.height + " high", VehicleParts.BUNDLED.stream().noneMatch(id -> skin.faces(id).isEmpty()) && skin.height <= 8192);
     }

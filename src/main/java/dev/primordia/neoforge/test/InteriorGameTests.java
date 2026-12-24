@@ -737,6 +737,7 @@ public class InteriorGameTests {
                         }
                     }
                     String who = id + ": a body " + body[1] + " high";
+                    for (Vec3 at : been) helper.assertTrue(Interiors.forTestsInRoom(w.p.server, at), who + " is left alone at " + at.subtract(c.x(), c.y(), c.z()));
                     shell.pieces().forEach((at, piece) -> {
                         if (piece != Rooms.Piece.HELM && piece != Rooms.Piece.SEAT) return;
                         Vec3 mid = new Vec3(c.x() + at.x() + 0.5, c.y() + at.y() + 0.5, c.z() + at.z() + 0.5);
@@ -1073,6 +1074,21 @@ public class InteriorGameTests {
             guest.teleportTo(y.level, y.pad.getX() + 0.5, y.pad.getY() + 1, y.pad.getZ() + 6.5, 0, 0);
             helper.assertTrue(Interiors.forTestsLeftInside(p.server, plot).filter("voyage.inside.lockers_full"::equals).isPresent(), "A ship with a full locker isn't scrapped");
             Voyage.Data.get(p.server).rooms(plot).locker(p.getUUID()).set(0, ItemStack.EMPTY);
+
+            // A room that an update took away: what stood in it is no longer behind a wall for good.
+            for (BlockPos at : java.util.List.of(chestAt, lockerAt)) in.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
+            Rooms.Corner low = Rooms.low(plot);
+            BlockPos lost = new BlockPos(low.x(), low.y(), low.z());
+            helper.assertTrue(Interiors.pieceAt(p.server, lost) == null, "The far corner of a plot is in no room of a Dart");
+            in.setBlockAndUpdate(lost, Blocks.CHEST.defaultBlockState());
+            ((net.minecraft.world.Container) in.getBlockEntity(lost)).setItem(0, new ItemStack(Items.EMERALD, 5));
+            Interiors.forTestsRestarted(plot);
+            helper.assertTrue(Interiors.forTestsLeftInside(p.server, plot).filter("voyage.inside.not_empty"::equals).isPresent(), "A ship with a chest in a room it no longer has isn't scrapped");
+            helper.assertTrue(Interiors.enter(p, y.ship), "In once more");
+            helper.assertTrue(in.getBlockState(lost).isAir() && in.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6), e -> e.getItem().is(Items.EMERALD) && e.getItem().getCount() == 5).size() == 1,
+                    "Going in brings what it held to the door");
+            in.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+            Interiors.leave(p, true);
         } finally {
             y.cleanUp();
         }
