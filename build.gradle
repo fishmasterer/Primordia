@@ -72,6 +72,18 @@ dependencies {
     compileOnly("dev.isxander:controlify:${controlify_version}") { transitive = false }
 }
 
+// Optional Jade support (what a looked-at Nest, Totem or Town Hall is). Compile-only, like Controlify: the plugin in
+// dev.primordia.neoforge.compat.jade is found by Jade's own annotation scan, so without Jade it is never loaded.
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly("maven.modrinth:jade:${jade_version}") { transitive = false }
+}
+
 // GeckoLib arrives in M1b with the first part models:
 // repositories { maven { url = 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/' } }
 // dependencies { implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}" }

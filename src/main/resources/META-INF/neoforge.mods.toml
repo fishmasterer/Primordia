@@ -37,6 +37,14 @@ versionRange = "[3.0,)"
 ordering = "AFTER"
 side = "CLIENT"
 
+# Optional: Jade shows what a looked-at Nest, Totem or Town Hall is (compat/jade/PrimordiaJade.java).
+[[dependencies.${mod_id}]]
+modId = "jade"
+type = "optional"
+versionRange = "[15.0,)"
+ordering = "NONE"
+side = "BOTH"
+
 # Menus in the title screen style (client only): button and slider lettering, the gold main action, tabs and
 # the stage on each world in Select World. See client/MenuSkin.java.
 [[mixins]]

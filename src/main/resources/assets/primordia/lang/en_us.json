@@ -8208,5 +8208,21 @@
   "primordia.msg.vanilla.rubbing.none": "Your team already holds every relic the Waymarks keep. The marks tell you nothing new.",
   "primordia.msg.vanilla.rubbing.a_relic": "lost sets",
   "pack.primordia.menu_skin": "Primordia menus",
-  "pack.primordia.menu_skin.description": "Minecraft's menus in Primordia's look. Turn off with the menuSkin client setting."
+  "pack.primordia.menu_skin.description": "Minecraft's menus in Primordia's look. Turn off with the menuSkin client setting.",
+  "primordia.jade.owner": "Owner: %s",
+  "primordia.jade.unclaimed": "Unclaimed",
+  "primordia.jade.nest.level": "Nest level %s",
+  "primordia.jade.nest.camp_level": "Camp, level %s",
+  "primordia.jade.nest.residents": "Residents: %s of %s",
+  "primordia.jade.nest.food": "Food: %s",
+  "primordia.jade.totem.no_tribe": "No tribe yet",
+  "primordia.jade.totem.chief": "Chief: %s",
+  "primordia.jade.totem.members": "Kin: %s",
+  "primordia.jade.town_hall.no_town": "No town yet",
+  "primordia.jade.town_hall.leader": "Leader: %s",
+  "primordia.jade.town_hall.level": "Town level %s",
+  "primordia.jade.town_hall.citizens": "Citizens: %s",
+  "config.jade.plugin_primordia.nest": "Primordia: Nest",
+  "config.jade.plugin_primordia.totem": "Primordia: Totem",
+  "config.jade.plugin_primordia.town_hall": "Primordia: Town Hall"
 }
