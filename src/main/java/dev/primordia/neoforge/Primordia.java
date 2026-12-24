@@ -278,6 +278,7 @@ public final class Primordia {
         COMPONENTS.register(modBus);
         LOOT_MODIFIERS.register(modBus);
         dev.primordia.neoforge.sound.PrimordiaSounds.register(modBus);
+        dev.primordia.neoforge.vanilla.CardDisplays.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);

@@ -3634,6 +3634,8 @@
   "primordia.msg.progress.species_card_item.designed_by_generation": "Designed by %s, generation %s",
   "primordia.msg.progress.species_card_item.parts": "%s parts",
   "primordia.msg.progress.species_card_item.right_click_at_nest": "Right-click at your Nest to load this design",
+  "primordia.msg.progress.species_card_item.display_and_copy": "Show it in an item frame or on an armour stand; copy it with blank cards",
+  "primordia.msg.vanilla.card_displays.on_stand": "The stand shows the creature on the card. An empty hand at its head takes the card back.",
   "primordia.msg.progress.study_ladders.study": "Study: %s the %s (%s/%s)",
   "primordia.msg.progress.study_ladders.know_inside_out": "You know the %s inside out! ",
   "primordia.msg.progress.study_ladders.study_ladder_complete": "Study ladder complete.",

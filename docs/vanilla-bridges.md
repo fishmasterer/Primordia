@@ -16,3 +16,15 @@ removes or weakens a Spore mechanic. The earlier ties are in `docs/vanilla-ties.
 All three wild life ties follow the server setting `wildVanillaLife` (on by default).
 
 Game tests: `VanillaLifeGameTests`.
+
+## Species Cards
+
+| Tie | From | Where | Balance guard |
+| --- | --- | --- | --- |
+| A recorded Species Card in an item frame shows a small figure of its creature | Supplementaries | `client/SpeciesCardDisplays.frame` | Looks only |
+| A recorded card used on an armour stand goes on its head, and the stand shows the creature full size (half on a small stand). An empty hand at the stand's head takes it back, and a broken stand drops it, as vanilla does with any hat | Supplementaries | `vanilla/CardDisplays.onStand`, `SpeciesCardDisplays.stand` | Looks only: no stats, no AI, no orders. Only on a stand with nothing on its head, and only where the player may build |
+| One recorded card and blank cards in a crafting grid make that many copies more, as written books are copied | Vanilla book copying | `CardDisplays.Copying`, `recipe/species_card_copying.json` | A blank card costs paper and an ink sac, as before. Loading a copied design at a Nest still costs DNA and needs the parts unlocked |
+
+The stand shows the creature standing still and does not take the stand's poses.
+
+Game tests: `CardDisplayGameTests`. The drawing is client-only and is checked in the release's client run.
