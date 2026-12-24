@@ -88,6 +88,13 @@ public final class Blueprint {
         return new Blueprint(name, sx, sy, sz, ax, ay, az, cells);
     }
 
+    /** The same structure with other blocks in its cells: {@code block} gives each cell's, from its offset and what it holds now. */
+    public Blueprint withBlocks(String name, java.util.function.Function<Placement, String> block) {
+        List<Placement> out = new ArrayList<>(cells.size());
+        for (Placement p : cells) out.add(new Placement(p.x, p.y, p.z, block.apply(p)));
+        return new Blueprint(name, sizeX, sizeY, sizeZ, anchorX, anchorY, anchorZ, out);
+    }
+
     public String name() { return name; }
     public int sizeX() { return sizeX; }
     public int sizeY() { return sizeY; }

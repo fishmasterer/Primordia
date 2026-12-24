@@ -51,17 +51,19 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             section(root, "mood", mood, problems);
             section(root, "look", look, problems);
+            section(root, "levels", levels, problems);
             section(root, "vehicles", vehicles, problems);
         } catch (RuntimeException e) {
             problems.add("not a JSON object of sections");
         }
         MoodTuning.use(MoodTuning.read(mood, problems));
         dev.primordia.core.civ.LookTuning.use(dev.primordia.core.civ.LookTuning.read(look, problems));
+        dev.primordia.core.civ.LevelTuning.use(dev.primordia.core.civ.LevelTuning.read(levels, problems));
         dev.primordia.core.civ.vehicle.FleetTuning.use(dev.primordia.core.civ.vehicle.FleetTuning.read(vehicles, problems));
         try {
             CivTuning.use(JsonParser.parseString(json));

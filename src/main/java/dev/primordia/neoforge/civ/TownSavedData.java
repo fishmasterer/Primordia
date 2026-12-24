@@ -111,9 +111,10 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
             WorldCodecs.field(Codec.BOOL, "Done", false).forGetter(p -> p.getSecond().done()),
             WorldCodecs.flag("Ward").forGetter(p -> p.getSecond().ward()),
             WorldCodecs.flag("Repairing").forGetter(p -> p.getSecond().repairing()),
-            WorldCodecs.optional(Codec.STRING, "From").forGetter(p -> Optional.of(p.getSecond().from()).filter(f -> !f.isEmpty()))
-    ).apply(i, (town, kind, quarter, ex, ez, order, done, ward, repairing, from) ->
-            Pair.of(town, new TownBuilding.Placed(kind, new CityPlan.Plot(quarter, ex, ez), order, done, ward, repairing, from.orElse("")))));
+            WorldCodecs.optional(Codec.STRING, "From").forGetter(p -> Optional.of(p.getSecond().from()).filter(f -> !f.isEmpty())),
+            WorldCodecs.field(Codec.INT, "Level", 1).forGetter(p -> p.getSecond().level())
+    ).apply(i, (town, kind, quarter, ex, ez, order, done, ward, repairing, from, level) ->
+            Pair.of(town, new TownBuilding.Placed(kind, new CityPlan.Plot(quarter, ex, ez), order, done, ward, repairing, from.orElse(""), level))));
 
     static final Codec<Pair<UUID, Dress>> DRESS = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),

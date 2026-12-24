@@ -219,9 +219,9 @@ public final class TownRaids {
         Data data = Data.get(server);
         Plan p = data.of(t.id());
         long online = TownSavedData.get(server).onlineDays(t.id());
-        boolean watchtower = TownEffects.raidWarningDusks(TownSavedData.get(server).buildings(t.id())) > 0;
+        int earlier = TownEffects.raidWarningDusks(TownSavedData.get(server).buildings(t.id()));
         if (p.raider == null) {
-            if (online < p.next - TownRaidRules.warning(watchtower)) return;
+            if (online < p.next - TownRaidRules.warning(earlier)) return;
             Optional<RivalCity> city = raider(server, t);
             if (city.isEmpty()) {
                 // Nobody dislikes the town enough: no raid this time.

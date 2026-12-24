@@ -33,6 +33,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
     public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
+    public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
     public static final ModConfigSpec.IntValue GALAXY_SIZE, GALAXY_REACH;
     public static final ModConfigSpec.IntValue OPEN_PLANETS;
     public static final ModConfigSpec.BooleanValue PLANET_PEOPLES;
@@ -130,6 +131,8 @@ public final class PrimordiaConfig {
                 "Off: the whistle only has a crew follow, park and work, or climb down.").define("vehicleOrders", true);
         TOWN_LOOKS = b.comment("Citizens raise their town's Hall, pave its square, line its avenues with kerbs, lamps and trees, and rebuild it in the palette",
                 "its leader picks; a city that joins a town changes to that town's look, a building a day. Off: none of these change any blocks.").define("townLooks", true);
+        BUILDING_LEVELS = b.comment("A town's leader and stewards may raise its buildings to levels 2 and 3 for iron and diamonds. Off: none can be raised;",
+                "those already raised keep their level.").define("buildingLevels", true);
         GALAXY_SIZE = b.comment("How many stars the galaxy of a new world has. A world keeps the size it was first opened with.")
                 .defineInRange("galaxySize", dev.primordia.core.galaxy.Galaxy.DEFAULT_SIZE, dev.primordia.core.galaxy.Galaxy.MIN_SIZE, dev.primordia.core.galaxy.Galaxy.MAX_SIZE);
         GALAXY_REACH = b.comment("How many stars the galaxy has in all, with those past its core: as many as Spore's unless this says otherwise. 0: only the core.",

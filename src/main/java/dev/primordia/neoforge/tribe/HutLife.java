@@ -54,7 +54,7 @@ public final class HutLife {
     private HutLife() {}
 
     /** A Watch Post shoots this far, a Watchtower further: it is taller and built of stone. */
-    public static final int POST_RANGE = 16, TOWER_RANGE = 24;
+    public static final int POST_RANGE = 16, TOWER_RANGE = dev.primordia.core.civ.TownEffects.TOWER_RANGE;
     public static final double POST_DAMAGE = 3, TOWER_DAMAGE = 5;
     /** One shot per post every this many ticks. */
     static final int SHOT_PERIOD = 40;
@@ -80,8 +80,9 @@ public final class HutLife {
      * @param top   the block above its highest block, in the middle
      * @param reach half its width, for stepping clear of it
      * @param beds  its straw beds and bed heads, in a steady order
+     * @param level a town building's level, 1 for anything else
      */
-    public record Place(BlockPos base, BlockPos floor, BlockPos top, double reach, List<BlockPos> beds) {}
+    public record Place(BlockPos base, BlockPos floor, BlockPos top, double reach, List<BlockPos> beds, int level) {}
 
     private record Found(List<Place> places, long at) {}
     private static final ServerScoped<Map<String, Found>> PLACES = ServerScoped.of(() -> new HashMap<>()); // memory-only: where each settlement's buildings stand, rebuilt from the work board every 10 seconds
@@ -137,8 +138,10 @@ public final class HutLife {
         beds.sort(Comparator.comparingLong(BlockPos::asLong));
         BlockPos centre = new BlockPos((minX + maxX) / 2, minY, (minZ + maxZ) / 2);
         BlockPos floor = TribeDay.floor(level, blocks).orElse(centre);
+        // While it is raised it is still the building it was.
+        int standing = dev.primordia.core.civ.BuildingLevels.levelOf(dev.primordia.neoforge.civ.TownRefits.from(level.getServer(), o).orElse(o.blueprint()));
         double reach = Math.max(maxX - minX, maxZ - minZ) / 2.0 + 0.5;
-        return Optional.of(new Place(new BlockPos(o.x(), o.y(), o.z()), floor, new BlockPos(centre.getX(), maxY + 1, centre.getZ()), reach, List.copyOf(beds)));
+        return Optional.of(new Place(new BlockPos(o.x(), o.y(), o.z()), floor, new BlockPos(centre.getX(), maxY + 1, centre.getZ()), reach, List.copyOf(beds), standing));
     }
 
     /** A straw bed, or the head of a bed. */
@@ -222,7 +225,7 @@ public final class HutLife {
         for (Town t : TownSavedData.get(server).all()) {
             for (ServerLevel level : server.getAllLevels()) {
                 if (!level.dimension().location().toString().equals(t.hall().dim())) continue;
-                for (Place p : buildings(level, t.id(), TownBuilding.WATCHTOWER)) shootFrom(level, p, TOWER_RANGE, TOWER_DAMAGE);
+                for (Place p : buildings(level, t.id(), TownBuilding.WATCHTOWER)) shootFrom(level, p, dev.primordia.core.civ.TownEffects.towerRange(p.level()), TOWER_DAMAGE);
             }
         }
     }
@@ -245,8 +248,10 @@ public final class HutLife {
             if (level.clip(new ClipContext(from, aim, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty())).getType() != HitResult.Type.MISS) continue;
             Arrow a = new Arrow(level, from.x, from.y, from.z, new ItemStack(Items.ARROW), null);
             double ax = foe.getX() - from.x, az = foe.getZ() - from.z, ay = foe.getY(0.33) - from.y, d = Math.sqrt(ax * ax + az * az);
-            a.shoot(ax, ay + d * 0.12, az, 2.0f, 1.5f);
-            a.setBaseDamage(damage / 2.0); // an arrow's damage is its base times its speed
+            // A tower that sees further shoots harder, or its arrows would fall short and stray.
+            float pull = Math.max(1, range / (float) TOWER_RANGE);
+            a.shoot(ax, ay + d * 0.12 / pull, az, 2.0f * pull, 1.5f / pull);
+            a.setBaseDamage(damage / (2.0 * pull)); // an arrow's damage is its base times its speed
             a.pickup = AbstractArrow.Pickup.DISALLOWED;
             a.getPersistentData().putBoolean(POST_ARROW, true);
             level.addFreshEntity(a);

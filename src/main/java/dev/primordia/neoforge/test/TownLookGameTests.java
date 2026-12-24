@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.civ.BuildingLevels;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
@@ -10,6 +11,7 @@ import dev.primordia.core.civ.LookTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDress;
+import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
@@ -274,7 +276,7 @@ public final class TownLookGameTests {
         BlockPos plot = at.hall.offset(10, 0, 14);
         WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
         finish(at, o.id());
-        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot) && TownRefits.raiseClick(at.leader, at.level, plot)
+        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot, TownBuilding.HOUSE) && TownRefits.raiseClick(at.leader, at.level, plot, TownBuilding.HOUSE)
                 && data.buildings(id).get(0).order().equals(o.id()), "A village raises no House");
         at.people(60);
         at.at(4);
@@ -284,9 +286,9 @@ public final class TownLookGameTests {
         for (CityPlan.Quarter q : CityPlan.Quarter.values())
             if (q != mine) data.addBuilding(id, new TownBuilding.Placed(kinds.get(n++), new CityPlan.Plot(q, 2, 2), UUID.randomUUID(), true));
         long before = data.ledger(id).amount(Resource.MATERIALS);
-        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot) && data.buildings(id).get(0).order().equals(o.id())
+        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot, TownBuilding.HOUSE) && data.buildings(id).get(0).order().equals(o.id())
                 && data.ledger(id).amount(Resource.MATERIALS) == before, "The first use only asks");
-        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot), "The second raises it");
+        helper.assertTrue(TownRefits.raiseClick(at.leader, at.level, plot, TownBuilding.HOUSE), "The second raises it");
         helper.assertTrue(before - data.ledger(id).amount(Resource.MATERIALS) == LookTuning.now().raiseHouse(), "for its price");
         var b = data.buildings(id).get(0);
         helper.assertTrue(b.refitting() && !b.order().equals(o.id()) && o.status() == WorkOrder.Status.CANCELLED, "under a new order; the old one is closed as it was");
@@ -294,6 +296,110 @@ public final class TownLookGameTests {
         helper.assertTrue(WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow().blueprint().endsWith("/s3"), "Three storeys");
         for (var x : data.buildings(id)) if (x.kind() != TownBuilding.HOUSE) data.removeBuilding(id, x.order());
         done(helper, at);
+    }
+
+    /** Uses the blueprint, set to House, on the plot. */
+    private static boolean use(Place at, BlockPos plot) {
+        return TownRefits.raiseClick(at.leader, at.level, plot, TownBuilding.HOUSE);
+    }
+
+    @GameTest(template = "floor", batch = "town_building_levels", timeoutTicks = 200)
+    public static void aHouseIsRaisedToLevelTwoWithIronAndKeepsItWhenMoved(GameTestHelper helper) {
+        Place at = place(helper, 10600);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 200));
+        BlockPos plot = at.hall.offset(10, 0, 14);
+        WorkOrder o = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot).orElseThrow();
+        finish(at, o.id());
+        var cost = BuildingLevels.next(TownBuilding.HOUSE, 1).orElseThrow();
+        var iron = net.minecraft.world.item.Items.IRON_INGOT;
+        helper.assertTrue(use(at, plot) && use(at, plot) && data.buildings(id).get(0).order().equals(o.id()), "Not before the iron age");
+        helper.assertFalse(TownRefits.raiseClick(at.leader, at.level, plot, TownBuilding.MARKET), "Another kind's blueprint does nothing to it");
+        at.at(cost.town());
+        long before = data.ledger(id).amount(Resource.MATERIALS);
+        helper.assertTrue(use(at, plot) && use(at, plot) && data.buildings(id).get(0).order().equals(o.id())
+                && data.ledger(id).amount(Resource.MATERIALS) == before, "Nor without iron, and nothing is paid");
+        at.leader.getInventory().add(new net.minecraft.world.item.ItemStack(iron, cost.items() + 3));
+        helper.assertTrue(use(at, plot) && data.buildings(id).get(0).order().equals(o.id()), "The first use only asks");
+        helper.assertTrue(use(at, plot), "The second raises it");
+        var b = data.buildings(id).get(0);
+        helper.assertTrue(b.refitting() && b.level() == 1 && TownEffects.extraCitizens(data.buildings(id)) == 4, "It counts as it was while they work");
+        helper.assertTrue(before - data.ledger(id).amount(Resource.MATERIALS) == cost.materials() && at.leader.getInventory().countItem(iron) == 3, "for its price");
+        helper.assertTrue(use(at, plot) && use(at, plot) && data.buildings(id).get(0).order().equals(b.order()) && at.leader.getInventory().countItem(iron) == 3, "It is paid for once");
+        int lying = items(at);
+        finish(at, b.order());
+        b = data.buildings(id).get(0);
+        WorkOrder now = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(b.level() == 2 && !b.refitting() && now.blueprint().equals(o.blueprint() + "/l2"), "Level 2: " + now.blueprint());
+        helper.assertTrue(TownEffects.extraCitizens(data.buildings(id)) == 6, "Room for six");
+        int right = 0, all = 0;
+        for (Blueprint.Placement s : Building.steps(Blueprints.get(now.blueprint()).orElseThrow(), now.turns())) {
+            all++;
+            if (Building.matches(at.level, Building.posOf(now, s), s.block())) right++;
+        }
+        helper.assertTrue(right >= all - 6 && items(at) == lying, "Built as planned: " + right + " of " + all);
+
+        // Another palette keeps the level.
+        data.putLedger(id, data.ledger(id).receive(Resource.WEALTH, 60));
+        helper.assertTrue(TownLooks.choose(at.leader, new TownDress.Choice(CityKit.Look.MARTIAL, "cyan")), "Another palette");
+        finish(at, redress(at).order());
+        b = data.buildings(id).get(0);
+        now = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(b.level() == 2 && now.blueprint().contains("martial") && now.blueprint().endsWith("/l2"), "The palette changes, the level stays: " + now.blueprint());
+
+        // Wrecked in a raid it does nothing, and the repair puts back level 2.
+        for (BlockPos p : dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(now)) at.level.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16);
+        TownBuildings.checkIntact(at.server());
+        helper.assertTrue(data.buildings(id).get(0).repairing() && TownEffects.extraCitizens(data.buildings(id)) == 0, "Wrecked");
+        finish(at, now.id());
+        b = data.buildings(id).get(0);
+        helper.assertTrue(b.done() && b.level() == 2 && b.order().equals(now.id()) && now.blueprint().endsWith("/l2"), "Repaired at level 2: " + now.blueprint());
+
+        // Packed up and placed again, it is what it was, if the town may hold it.
+        var blueprint = new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get());
+        helper.assertTrue(TownBuildings.packUp(at.leader, at.level, plot, blueprint) && TownBuildings.packedLevel(blueprint) == 2, "The blueprint carries its level");
+        at.at(cost.town() - 1);
+        WorkOrder low = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot, true, 0, 2).orElseThrow();
+        helper.assertTrue(BuildingLevels.levelOf(low.blueprint()) == 1 && data.buildings(id).get(0).level() == 1, "A town below the iron age holds no level 2");
+        TownBuildings.cancel(at.leader, at.level, plot, new net.minecraft.world.item.ItemStack(TownBuildings.TOWN_BLUEPRINT.get()));
+        at.at(cost.town());
+        WorkOrder again = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, plot, true, 0, TownBuildings.packedLevel(blueprint)).orElseThrow();
+        helper.assertTrue(again.blueprint().endsWith("/l2") && TownEffects.extraCitizens(data.buildings(id)) == 0, "Going up again");
+        finish(at, again.id());
+        helper.assertTrue(data.buildings(id).get(0).level() == 2 && TownEffects.extraCitizens(data.buildings(id)) == 6, "at level 2");
+        done(helper, at);
+    }
+
+    /** A Watchtower at level 3 shoots 40 blocks: its arrows get there, and hurt as much as at level 1. */
+    @GameTest(template = "floor", batch = "town_tower_range", timeoutTicks = 200)
+    public static void aRaisedWatchtowerHitsWhatItSees(GameTestHelper helper) {
+        Place at = place(helper, 11000);
+        BlockPos foot = at.hall.offset(-20, 0, 25), top = foot.above(8);
+        java.util.function.Consumer<Boolean> hold = on -> {
+            for (int x = foot.getX() - 16 >> 4; x <= foot.getX() + 56 >> 4; x++)
+                for (int z = foot.getZ() - 16 >> 4; z <= foot.getZ() + 16 >> 4; z++) at.level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        at.level.setBlock(top.below(), Blocks.STONE.defaultBlockState(), 2);
+        var tower = new dev.primordia.neoforge.tribe.HutLife.Place(foot, foot, top, 2.5, List.of(), 3);
+        int range = TownEffects.towerRange(3);
+        var husk = net.minecraft.world.entity.EntityType.HUSK.create(at.level);
+        husk.moveTo(foot.getX() + 0.5 + range - 2, foot.getY(), foot.getZ() + 0.5);
+        husk.setNoAi(true);
+        husk.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(200);
+        husk.setHealth(200);
+        helper.runAtTickTime(3, () -> at.level.addFreshEntity(husk));
+        helper.runAtTickTime(10, () -> helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.shootFrom(at.level, tower, TownEffects.towerRange(1), 5).isEmpty(), "Too far for level 1"));
+        for (int i = 0; i < 6; i++)
+            helper.runAtTickTime(12 + i * 15, () -> helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.shootFrom(at.level, tower, range, 5).isPresent(), "It shoots"));
+        helper.runAtTickTime(130, () -> {
+            float hurt = 200 - husk.getHealth();
+            helper.assertTrue(hurt >= 8 && hurt <= 36, "Most arrows hit, about 5 each: " + hurt);
+            husk.discard();
+            hold.accept(false);
+            done(helper, at);
+        });
     }
 
     @GameTest(template = "floor", batch = "town_look_adopt", timeoutTicks = 200)
