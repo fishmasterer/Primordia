@@ -7,7 +7,7 @@ from cabs_and_rooms import SOFT_TOP, cab, screen
 from drives import RELADYNE, block, core, disc, ribs, slant
 from iron_and_dome import PLAIN, dome, iron
 from kit import ALL, SKINS, Shape
-from landers import DEIMOS, HOPE, NOVA, TAIYO, layers, leg
+from landers import DEIMOS, FLANK, HOPE, NOVA, TAIYO, UNDER, column, foot, layers, lean, legs, rod, shank, slab, truss
 from metres import Draw
 from stores import BURN, wheel
 
@@ -20,7 +20,7 @@ def stilt_1(i):  # the least of them: a small slab on the flank, two struts and 
     d.b(-4, 1.1, 2, -3.2, 3.3, 6, 'hull').b(-3.95, 0.8, 2.6, -3.3, 1.1, 5.4, 'engine').b(-4, 3.3, 2.6, -3.2, 3.5, 5.4, 'engine').b(-3.2, 2.1, 3, -2.2, 3, 5, 'hull').b(-3.2, 1.3, 2.4, -3.1, 1.8, 5.6, 'trim')
     for s in (-1, 1): slant(d, (-3, 2.9, 4 + s * 1.5), (-1.1, 1.8, 4 + s * 0.35), 5, 0.17, 'engine', both=False)
     slant(d, (-3, 1.3, 4), (-1.1, 1.3, 4.01), 1, 0.2, 'engine', both=False)
-    return leg(d, -1.1, 4, 1.4, 1.8, 0.32, 2.1)
+    return legs(d, foot(-1.8, 4, 1.6, 2.8, FLANK) + rod(-1.8, 4, 0.36, FLANK + 0.4, 1.3, 'hull') + [slab(-1.8, 4, 1.2, 2, -2.6, -2, 'engine')] + [b for s in (-1, 1) for b in lean((-1.8, FLANK + 0.5, 4 + s * 0.9), (-2.6, 1.2, 4 + s * 1.1), 0.16, 'engine', 12)])
 
 
 def anvil_1(i):  # one tank under a short rack, on one heavy leg
@@ -29,7 +29,7 @@ def anvil_1(i):  # one tank under a short rack, on one heavy leg
     d.b(-3.9, 1.2, 1.6, -2.8, 3.3, 6.4, 'hull').b(-3.9, 3, 1.4, -0.9, 3.4, 6.6, 'hull')
     for z in (2.3, 5.2): d.b(-3.98, 0.65, z, -0.8, 0.9, z + 0.5, 'engine').b(-4, 0.9, z, -3.85, 3.45, z + 0.5, 'engine').b(-3.9, 3.38, z, -0.8, 3.5, z + 0.5, 'engine').b(-0.95, 1.6, z + 0.1, -0.75, 2.9, z + 0.4, 'engine')
     d.b(-0.88, 1.9, 1.8, -0.74, 2.05, 6.2, 'trim')
-    return leg(d, -2.2, 4, 1.4, 1.9, 0.38, 0.9)
+    return legs(d, column(-2.2, 4))
 
 
 def sandpiper_1(i):  # a tall ribbed pod on the flank, an arm out from its shoulder and one bent leg
@@ -40,7 +40,7 @@ def sandpiper_1(i):  # a tall ribbed pod on the flank, an arm out from its shoul
     for k in range(4): d.b(-2.6 + 0.55 * k, 2.55 - 0.2 * k, 3.2, -1.95 + 0.55 * k, 3.4 - 0.2 * k, 4.8, 'hull' if k in (1, 2) else 'engine')
     d.b(-0.5, 1.75, 3, 0.1, 2.7, 5, 'hull').b(0.05, 1.95, 3.4, 0.2, 2.45, 4.6, 'trim')
     d.b(-2.6, 0.9, 3.84, -1.9, 1.3, 4.16, 'engine').b(-2, 1.2, 3.84, -1.3, 1.6, 4.16, 'engine')
-    return leg(d, -1.2, 4, 1.3, 1.9, 0.28, 2.3)
+    return legs(d, shank(-1.6, 4))
 
 
 def pin_3(i):  # two cells high: flat to the ship and round outside, two nozzles low on its curve
@@ -53,8 +53,7 @@ def pin_3(i):  # two cells high: flat to the ship and round outside, two nozzles
         d.b(-1.5, 0.6, z, -1.35, 6.6, z + 0.1, 'engine')
     for z in (2.2, 5.8): d.b(1.2, 0.5, z - 0.75, 2.7, 1.5, z + 0.75, 'engine').b(1.5, 0.3, z - 0.55, 2.4, 0.5, z + 0.55, 'hull').b(1.65, 0.26, z - 0.4, 2.25, 0.3, z + 0.4, 'glow')
     d.b(3.9, 3.5, 0.3, 4.02, 3.65, 7.7, 'trim').b(-2.8, 6.95, 1.2, -0.6, 7.06, 6.8, 'engine')
-    leg(d, -1.8, 2.5, 2.07, 2.4, 0.4, 1); leg(d, -1.8, 5.5, 2.07, 2.4, 0.4, 1)
-    return d.tally(i, 7.02, 3.8, -1.7)
+    return legs(d, truss(-1.6, 4)).tally(i, 7.02, 3.8, -1.7)
 
 
 # ---- equipment: small things on a roof ----------------------------------------------------------------------------------------

@@ -63,7 +63,7 @@ WAYS = {
 
 
 # What is still drawn here or in hulls.py, in one cell and drawn out over more. Every other part is drawn whole: see whole_part.
-SHAPES = {'Heron bridge': hulls.heron_bridge}
+SHAPES = {}
 
 SAYS = {
     'Gourd cell': 'A ripe, round cell. Plain work, and light for what it holds.',

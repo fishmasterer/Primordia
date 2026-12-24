@@ -63,9 +63,15 @@ class Arm(Draw):
 
 # ---- ballistic -----------------------------------------------------------------------------------------------------------
 
-def longthorn_a(d):  # one barrel, a sight box over it and a slug box at its side
-    d.b(-0.45, 0.15, 0, 0.45, 1.15, 2.3, 'engine').rod(0, 0.65, 0.33, 2.3, 3.6, 'engine', 'gun').rod(0, 0.65, 0.24, 3.6, 4.3, 'hull', 'gun').mouth(0, 0.65, 0.12, 4.3)
-    d.b(-0.35, 1.15, 0.6, 0.35, 1.7, 1.7, 'hull').b(-0.25, 1.25, 1.7, 0.25, 1.6, 1.76, 'glow').b(0.45, 0.1, 0.1, 1, 0.8, 1.9, 'trim').b(0.7, 0.3, 0.1, 1.2, 1.05, 1.9, 'trim').b(-0.6, 0.2, 1, -0.45, 1, 2.2, 'hull')
+def longthorn_a(d):  # one barrel in a square truss that ends in two prongs, a breech over it and a slug box set cornerwise at either side
+    d.b(-0.3, 0.14, 0, 0.3, 0.7, 2, 'engine').rod(0, 0.42, 0.26, 2, 3.7, 'engine', 'gun').mouth(0, 0.42, 0.12, 3.7)
+    for y in (0.08, 0.74): d.m(0.26, y, 0.15, 0.36, y + 0.08, 2.85, 'hull')
+    d.loft([(2.85, -0.36, 0.36, 0.66, 0.82), (3.4, -0.36, 0.36, 0.64, 0.8), (3.85, -0.2, 0.2, 0.55, 0.7)], PLAIN, 'hull', 0.2).loft([(2.85, -0.36, 0.36, 0.08, 0.16), (3.4, -0.36, 0.36, 0.1, 0.18), (3.85, -0.2, 0.2, 0.2, 0.3)], PLAIN, 'hull', 0.2)
+    slant(d, (0.31, 0.12, 2), (0.31, 0.76, 2.8), 6, 0.05, 'hull'); slant(d, (0.31, 0.76, 2), (0.31, 0.12, 2.8), 6, 0.05, 'hull')
+    for z in (1.98, 2.4, 2.8): d.b(-0.36, 0.72, z, 0.36, 0.84, z + 0.07, 'hull')
+    d.b(-0.45, 0.8, 0.1, 0.45, 1.24, 1.05, 'hull').m(0.4, 0.8, 0.1, 0.6, 1.1, 1.05, 'hull').m(0.29, 1.2, 0.15, 0.35, 1.33, 1, 'engine')
+    for x in (-0.6, 0.6): d.rod(x, 0.86, 0.15, 0.05, 1.35, 'engine')
+    for k in range(6): d.m(0.8 - 0.36 * (1 - abs(2 * k - 5) / 6), 0.17 + 0.127 * k, 0.12, 0.8 + 0.36 * (1 - abs(2 * k - 5) / 6), 0.3 + 0.127 * k, 2.05, 'trim')
 
 
 def longthorn_b(d):  # a barrel in a braced beam, and two slug boxes set cornerwise
@@ -112,6 +118,14 @@ def burr_a(d):  # a tall narrow sleeve with two barrels in it, and its magazine 
     for z in (0.5, 1.9, 3.3): d.b(-0.97, 0.3, z, -0.09, 1.12, z + 0.14, 'trim')
     d.cut(0.06, 0.15, 0.1, 0.94, 1.18, 2, 'trim', 0.18).b(-0.15, 0.4, 0.5, 0.1, 0.9, 1.7, 'engine')
     for k in range(4): d.b(0.9, 0.35 + 0.2 * k, 0.25, 0.97, 0.45 + 0.2 * k, 1.85, 'engine')
+
+
+def burr_b(d):  # one deep rail with a slot down its roof, a slim box on one flank and a stepped one on the other
+    d.b(-0.72, 0.15, 0, -0.42, 1.4, 4.9, 'hull').b(-0.16, 0.15, 0, 0.12, 1.4, 4.9, 'hull').b(-0.42, 0.1, 0, -0.16, 1.05, 4.75, 'engine').b(-0.38, 1.03, 0.6, -0.2, 1.1, 4.6, 'glow', FLASH, 'gun')
+    d.loft([(0, -0.7, 0.1, 0.25, 0.4), (0.5, -0.7, 0.1, 0, 0.4), (4.8, -0.7, 0.1, 0, 0.4), (5, -0.6, 0, 0.1, 0.4)], PLAIN, 'engine', 0.15).b(-0.91, 0.28, 0.1, -0.7, 1.22, 4.75, 'hull')
+    d.b(0.12, 0.27, 1.15, 0.55, 1.24, 4.85, 'trim').b(0.12, 0.25, 0, 0.91, 1.26, 1.2, 'hull')
+    for k in range(6): d.b(0.12, 0.26, 1.3 + 0.62 * k, 0.57, 1.26, 1.36 + 0.62 * k, 'engine').b(-0.46, 1.36, 0.8 + 0.68 * k, -0.1, 1.45, 0.95 + 0.68 * k, 'engine')
+    for y in (0.35, 0.62, 0.89, 1.16): d.b(-0.62, y, 4.86, -0.46, y + 0.13, 5, 'engine', 'gun').b(-0.12, y, 4.86, 0.04, y + 0.13, 5, 'engine', 'gun')
 
 
 def burr_c(d):  # two deep ribbed rails with the slug's road between them, and a box over its breech
@@ -238,6 +252,16 @@ def riptide(w, h, long_):  # a plain long box in a deeper sleeve
         for k in range(4): d.m(w / 2 - 0.03, 0.08, 0.9 + (long_ - 1.4) * k / 3.3, w / 2 + 0.04, h * 0.4, 1.05 + (long_ - 1.4) * k / 3.3, 'trim')
         d.b(-x + 0.2, 0.2, -0.06, x - 0.2, h - 0.2, 0.02, 'engine').m(x - 0.02, h * 0.6, long_ * 0.62, x + 0.04, h * 0.75, long_ * 0.8, 'engine')
     return draw
+
+
+def riptide_c(d):  # a tall plain box over a skirt of panels, its stern a sleeve cut from the rest, with three ports ahead
+    d.b(-0.8, 0.45, 0.88, 0.8, 1.86, 4.95, 'hull').b(-0.74, 0.4, 0.8, 0.74, 1.8, 0.88, 'engine').b(-0.84, 0.05, 0, 0.84, 1.55, 0.8, 'hull').m(0.35, 1.5, 0, 0.84, 1.88, 0.8, 'hull').b(-0.35, 1.5, 0, 0.35, 1.7, 0.45, 'engine')
+    d.cut(-0.86, 0.02, 0.9, 0.86, 0.45, 5, 'engine', 0.12)
+    for k in range(5): d.m(0.82, 0.05, 1.05 + 0.8 * k, 0.92, 0.42, 1.15 + 0.8 * k, 'hull')
+    for x, y in ((0, 1.35), (-0.36, 0.78), (0.36, 0.78)): d.b(x - 0.25, y - 0.2, 4.9, x + 0.25, y + 0.2, 4.98, 'glow', FLASH, 'gun')
+    d.m(0.79, 0.6, 3.15, 0.82, 1.55, 3.45, 'engine').m(0.79, 0.52, 2, 0.84, 0.7, 3, 'trim')
+    for k in range(5): d.m(0.79, 1.05 + 0.1 * k, 4.3, 0.82, 1.1 + 0.1 * k, 4.7, 'engine')
+    d.b(-0.6, 1.85, 2.6, 0.6, 1.9, 3.1, 'trim').m(0.3, 1.85, 4.1, 0.55, 1.9, 4.3, 'engine')
 
 
 # ---- missiles ------------------------------------------------------------------------------------------------------------
@@ -371,12 +395,12 @@ def stillwater_c(d):  # eight pointed blocks across a broad flat back
 
 # Each maker's shape for each class, and how long it is; most makers build every style of gun in the same few cases. Where a mark has its own, it goes first.
 GUNS = {
-    'Longthorn': {'A': (longthorn_a, 4.3), 'B': (longthorn_b, 5), 'C': (longthorn_c, 5.05)}, 'Hammerfall': {'A': (hammerfall_a, 4.33), 'B': (hammerfall_b, 4.36), 'C': (hammerfall_c, 4.98)},
-    'Burr': {'A': (burr_a, 4.23), 'B': (burr_c, 5, 0.82), 'C': (burr_c, 5)}, 'Vigil': {'repeater': (hammerfall_b, 4.36), 'beam': (ghostwire_c, 5.05), 'stream': (ghostwire(1, 0.42), 5), 'flicker': (cinder_c, 5), 'launcher': (wasp_a, 2.56)},
+    'Longthorn': {'A': (longthorn_a, 3.85), 'B': (longthorn_b, 5), 'C': (longthorn_c, 5.05)}, 'Hammerfall': {'A': (hammerfall_a, 4.33), 'B': (hammerfall_b, 4.36), 'C': (hammerfall_c, 4.98)},
+    'Burr': {'A': (burr_a, 4.23), 'B': (burr_b, 5), 'C': (burr_c, 5)}, 'Vigil': {'repeater': (hammerfall_b, 4.36), 'beam': (ghostwire_c, 5.05), 'stream': (ghostwire(1, 0.42), 5), 'flicker': (cinder_c, 5), 'launcher': (wasp_a, 2.56)},
     'Cinder': {'A': (cinder(2.8), 2.8), 'B': (cinder(4.5), 4.5), 'C': (cinder_c, 5)}, 'Quickglass': {'A': (quickglass_a, 3.35), 'B': (quickglass_b, 3.35), 'C': (quickglass_c, 5)},
     'Farlight': {'A': (singe, 3.37), 'A2': (flare, 2.08), 'B': (scorch, 4.2), 'C': (blaze, 4.4)},
     'Undertow': {'A': (undertow(0.86), 4.7), 'B': (undertow(1.1), 4.7), 'C': (undertow_c, 4.95)}, 'Ghostwire': {'A': (ghostwire(1, 0.42), 5), 'B': (ghostwire(3, 0.8), 5), 'C': (ghostwire_c, 5.05)},
-    'Riptide': {'A': (riptide(1.15, 1.32, 4), 4), 'B': (riptide(1.38, 1.52, 5.02), 5.02), 'C': (riptide(1.75, 1.95, 5.2), 5.2)},
+    'Riptide': {'A': (riptide(1.15, 1.32, 4), 4), 'B': (riptide(1.38, 1.52, 5.02), 5.02), 'C': (riptide_c, 5)},
     'Longwing': {'A': (longwing_a, 3.2), 'B': (longwing_b, 4.2), 'C': (longwing_c, 5.6)}, 'Wasp': {'A': (wasp_a, 2.56), 'B': (wasp_b, 3.45), 'C': (wasp_c, 4.68)},
     'Lurker': {'A': (lurker_a, 3.34), 'B': (lurker_b, 4.2), 'C': (lurker_c, 5.19)}, 'Barb': {'A': (barb(2.17, 1.45, 3.82), 3.82), 'B': (barb(2.97, 1.92, 4.5), 4.5), 'C': (barb(3.94, 2.13, 5.25), 5.25)},
     'Hush': {'A': (hush(2, 2, 0.75, 1.92), 2.67), 'B': (hush(4, 2, 0.78, 2.4), 3.2), 'C': (hush_c, 4.25)},

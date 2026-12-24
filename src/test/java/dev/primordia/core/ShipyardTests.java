@@ -131,7 +131,8 @@ public final class ShipyardTests {
         for (var e : Modules.all().entrySet()) {
             ModuleVariant v = e.getValue();
             // A ramp lies out of its door, where nothing can hit it.
-            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), Math.min(b.y0(), b.z0())) >= -1.5
+            // A leg stands up to two cells under its pod, as far as one at a ship's side has to reach.
+            boolean inCell = v.boxes().stream().filter(b -> b.moves() != ShipMesh.Moves.RAMP).allMatch(b -> Math.min(b.x0(), b.z0()) >= -1.5 && b.y0() >= (b.moves() == ShipMesh.Moves.GEAR ? -32 : -1.5)
                     && b.x1() <= 16 * v.size().wide() + 1.5 && b.y1() <= 16 * v.size().high() + 1.5 && b.z1() <= 16 * v.size().length() + 1.5);
             check(e.getKey() + " says what it does and keeps to its cell but for trimmings", !v.name().isBlank() && !v.description().isBlank() && inCell);
             check(e.getKey() + "'s open face isn't one that joins", v.open() == null || !v.joins().contains(v.open()));
@@ -498,8 +499,8 @@ public final class ShipyardTests {
      */
     static final String COPIED = "m1|Greywake|-,-||kestrel_cockpit_1=216;stormjar_reactor_1=211;iron_quarters=213;works_workshop=214;cabin=223;lantern_bunk_room=221;iron_slab=113,114,115,313,314,315,212,203;"
             + "stilt_gear_3=103,104,303,304,202;long_tongue_bay_door=204;iron_skid=105,305;pearl_engine_13=1024,302;iron_retro=116,316;iron_wing_1=0144,414;dome_window=0134,413,1214,321;"
-            + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,1232,3232,232;iron_spine_2=124,324;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
-            + "farlight_lance_3=0044,404;hammerfall_cannon_1=0244,424;longwing_launcher_3=242";
+            + "slipstone_drive_5=224;iron_cowl=225;flask_cell_3=1224,322;iron_spine_1=125,325,124,324,1232,3232,232;iron_tail=220;iron_fins=231;handclasp_slim_collar=233;palisade_ward_shield_7=2101;"
+            + "farlight_lance_3=0044,404;hammerfall_cannon_1=134,334;longwing_launcher_3=242";
 
     static void copied() {
         ShipLayout l = ShipLayout.decode(COPIED).orElseThrow();
@@ -508,6 +509,20 @@ public final class ShipyardTests {
         // Nothing on the hull hangs over it on a post: every gun and shield lies right against what it is fitted to.
         for (Placed p : l.modules()) if (Set.of(ModuleKind.HARDPOINT, ModuleKind.SHIELD).contains(p.variant().orElseThrow().kind()))
             check("the " + p.variant().orElseThrow().name() + " sits on the hull", l.touching(p).stream().filter(t -> t.joined(p)).anyMatch(t -> ShipMesh.rests(l, p, t.other())));
+        // It stands a cell off the ground on its legs, and its ramp comes down to where they stand; in flight nothing hangs below the hull.
+        ShipMesh.Model m = ShipMesh.model(l);
+        ShipAnim.Moment down = ShipAnim.Moment.still(0, 0), up = ShipAnim.Moment.still(1, 1);
+        float lift = m.origin()[1], ramp = 1e9f, low = 1e9f;
+        for (ShipMesh.Face f : m.faces()) for (float[] c : f.corners()) {
+            float[] open = c.clone(), shut = c.clone();
+            down.place(f.motions(), open);
+            up.place(f.motions(), shut);
+            if (f.box().moves() == ShipMesh.Moves.RAMP) ramp = Math.min(ramp, open[1]);
+            if (f.box().moves() != ShipMesh.Moves.STILL) low = Math.min(low, shut[1]);
+        }
+        check("real legs lift it about a cell: " + lift, Math.abs(lift - ShipLayout.HIGH) < 2);
+        check("its ramp reaches the ground: " + ramp, Math.abs(ramp) < 3);
+        check("its gear and ramp fold away in flight: " + low + " of " + lift, low > lift - 1);
     }
 
     static void classes() {

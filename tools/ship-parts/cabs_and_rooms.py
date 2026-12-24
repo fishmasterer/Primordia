@@ -185,7 +185,31 @@ def finch_bridge(i):  # a boxy wheelhouse on a narrower keel, its great windows 
     return d.tally(i, 3.5, 3.6).done()
 
 
-COCKPITS = {'Finch cockpit': finch, 'Curlew cockpit': lambda i: curlew_blunt(i) if i < 2 else curlew_long(i), 'Kestrel cockpit': kestrel, 'Mantis cockpit': mantis, 'Puffin cockpit': puffin,
+def heron_bridge(i):  # a long faceted boat, four cells from stern to bow: a flat roof, a cut bow all of glass, and a pod on an arm either side
+    d = Draw(('EAEAE4', '8C2C28', '30343C', '78DCFF'), (3, 2, 4), ENDS, 'front', heart=(1, 1, 3), over=True)
+    sides = [(0, 0.12, 0.9, 0.9), (0.12, 0.3, 0.25, 0.25), (0.3, 0.82, 0, 0), (0.82, 0.92, 0.35, 0.35), (0.92, 1, 0.9, 0.9)]
+    d.loft([(0, -4.4, 4.4, 1.6, 6.9), (1.5, -4.6, 4.6, 0.9, 6.95), (8, -4.8, 4.8, 0.5, 6.95), (13, -6.4, 6.4, 0.3, 6.95), (20, -6.4, 6.4, 0.3, 6.95)], sides, 'hull', 0.5)
+    d.loft([(20, -6.4, 6.4, 0.3, 4.3), (26, -5.7, 5.7, 1, 4.3), (32, -4, 4, 3, 4.2)], [(0, 0.35, 0.6, 0.6), (0.35, 1, 0, 0)], 'hull', 0.45)
+    # the roof runs on between its red cheeks to the windscreen; under them the flanks are all window
+    d.loft([(20, -4.2, 4.2, 5.6, 6.95), (25.4, -3.4, 3.4, 5.6, 6.9)], PLAIN, 'hull', 0.35).loft([(20, -6.3, 6.3, 4.3, 5.7), (26, -5.6, 5.6, 4.3, 5.7), (31.7, -4, 4, 4.2, 5.4)], PLAIN, 'glass', 0.4)
+    for s in (-1, 1):
+        d.loft([(17, *sorted((s * 4.6, s * 6.2)), 6.5, 7), (20, *sorted((s * 4.2, s * 6.35)), 5.7, 6.95), (25, *sorted((s * 3.4, s * 5.75)), 5.7, 6.8), (29, *sorted((s * 3.6, s * 4.85)), 5.4, 6.1), (32, *sorted((s * 3.4, s * 4.05)), 5.3, 5.6)], PLAIN, 'trim', 0.4)
+        for z, w in ((22, 6.2), (24.5, 5.85), (27, 5.4), (29.5, 4.7)): d.b(*sorted((s * (w - 0.35), s * (w + 0.02)))[:1], 4.3, z, sorted((s * (w - 0.35), s * (w + 0.02)))[1], 5.75, z + 0.18, 'hull')
+    screen(d, [(25.4, 3.4, 6.95), (28.6, 3.5, 6.35), (32, 3.5, 5.5)], 1, (25.5, 27.7, 29.9), step=0.25)
+    for x in (-1.2, 1.2): slant(d, (x, 6.98, 25.5), (x * 1.3, 5.55, 31.9), 9, 0.08, 'hull', both=False)
+    d.b(-4, 4.2, 31.7, 4, 5.45, 32, 'glass').b(-4.1, 4.05, 31.7, 4.1, 4.25, 32.06, 'hull').b(-4.1, 5.4, 31.6, 4.1, 5.56, 32.06, 'hull')
+    for x in (-2.7, -0.9, 0.9, 2.7): d.b(x - 0.07, 4.2, 31.75, x + 0.07, 5.45, 32.05, 'hull')
+    # the roof: red bands aft, two grilles at the stern, a hatch and plates
+    for s in (-1, 1): d.b(*[sorted((s * 1.9, s * 4))[0], 6.9, 3.4], sorted((s * 1.9, s * 4))[1], 7.06, 11.5, 'trim').b(sorted((s * 2.6, s * 4))[0], 6.9, 0.6, sorted((s * 2.6, s * 4))[1], 7.04, 2.6, 'engine')
+    d.b(-1.3, 6.9, 4.4, 1.3, 7.03, 9.6, 'engine').b(-0.9, 7, 7.4, 0.9, 7.08, 9.2, 'hull').b(-1.1, 6.9, 17.2, 1.1, 7.04, 19.4, 'engine').b(-0.6, 7, 17.7, 0.6, 7.08, 18.9, 'hull').m(2.2, 6.9, 12.6, 4.6, 7.03, 15, 'hull').b(-2.2, 6.9, 13.8, 1.6, 7, 14, 'engine')
+    # a pod either side on an arm, and a thin lamp housing over it
+    d.m(4.6, 3.6, 4.6, 9, 5, 8.4, 'hull').m(4.7, 4.9, 1.2, 6, 6, 6.6, 'hull')
+    d.body([(2.6, 9.6, 3.2, 1.3, 1.6), (3.4, 9.6, 3.2, 1.75, 2.1), (8.6, 9.6, 3.2, 1.75, 2.1), (9.6, 9.6, 3.2, 1.3, 1.6)], 'hull', n=6, sides=(1, -1)).m(8.7, 2.3, 9.5, 10.5, 4.1, 9.75, 'engine').m(8.7, 2.3, 2.5, 10.5, 4.1, 2.7, 'engine').m(11.2, 2.4, 4, 11.4, 4, 8, 'engine')
+    d.b(-3.4, 2.4, -0.08, 3.4, 5.6, 0.1, 'engine').m(6.36, 3, 13.6, 6.46, 3.3, 19.6, 'engine').m(3.2, 3.3, 31.2, 3.7, 3.7, 31.6, 'glow')
+    return d.tally(i, 6.95, 11.9).done()
+
+
+COCKPITS = {'Heron bridge': heron_bridge, 'Finch cockpit': finch, 'Curlew cockpit': lambda i: curlew_blunt(i) if i < 2 else curlew_long(i), 'Kestrel cockpit': kestrel, 'Mantis cockpit': mantis, 'Puffin cockpit': puffin,
             'Kestrel bridge': kestrel_bridge, 'Curlew bridge': curlew_bridge, 'Puffin bridge': puffin_bridge, 'Finch bridge': finch_bridge}
 
 
