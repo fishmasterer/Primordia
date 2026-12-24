@@ -504,8 +504,12 @@ public final class TownLookGameTests {
         UUID id = record.id();
         helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
         RivalCity laid = cities.get(id).orElseThrow();
-        for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(id)).isEmpty(); i++) RivalCityWorld.grow(level, laid);
-        helper.assertTrue(laid.size() == CitySize.TOWN && RivalCityWorld.builtSize(cities.shown(id)).isPresent(), "A town stands: " + laid.size());
+        for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(id)).isEmpty(); i++) {
+            // In a long run some of its ground can be let go again while the rest loads, and a city only grows on loaded ground.
+            for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++) for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) level.getChunk(x, z);
+            RivalCityWorld.grow(level, laid);
+        }
+        helper.assertTrue(laid.size() == CitySize.TOWN && RivalCityWorld.builtSize(cities.shown(id)).isPresent(), "A town stands: " + laid.size() + ", " + java.util.Arrays.toString(cities.shown(id)));
         towns.putLedger(town, towns.ledger(town).receive(Resource.MATERIALS, 200));
         long had = towns.ledger(town).amount(Resource.MATERIALS);
         CityPlanning.place(at.leader, id, 0, TownBuilding.WORKS);
