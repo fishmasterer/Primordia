@@ -290,6 +290,16 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.FILLED_MAP) && player instanceof ServerPlayer mp
+                && level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity mt && mt.tribe().isPresent() && mayLive(mp, mt)) {
+            // A map used on your Totem marks it and the rival camps (second vanilla audit, finding 13).
+            java.util.List<BlockPos> camps = new java.util.ArrayList<>();
+            for (var r : Rivals.of(mp.server, mt.tribe().get()))
+                if (r.camp() != null && r.camp().dim().equals(level.dimension().location().toString())) camps.add(new BlockPos(r.camp().x(), r.camp().y(), r.camp().z()));
+            dev.primordia.neoforge.vanilla.VanillaGameplay.markMap(stack, "primordia_tribe", lower(state, pos), "white", camps, java.util.List.of());
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
+            return ItemInteractionResult.SUCCESS;
+        }
         FoodProperties food = stack.getFoodProperties(player);
         if (food == null || !state.getValue(CARVED)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t) || t.tribe().isEmpty())

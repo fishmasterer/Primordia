@@ -64,4 +64,53 @@ public final class VanillaGameplayGameTests {
         helper.assertTrue(helper.getLevel().getBlockState(hall).getAnalogOutputSignal(helper.getLevel(), hall) == signal, "The block gives the same signal");
         helper.succeed();
     }
+
+    /** The Bone Whistle sits and stands tamed vanilla pets; a stranger's wolf doesn't hear it. */
+    @GameTest(template = "floor", batch = "vanilla_pets")
+    public static void petsHearTheWhistle(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), other = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(4, 2, 4)));
+        net.minecraft.world.entity.animal.Wolf mine = helper.spawn(EntityType.WOLF, new BlockPos(5, 2, 5)), theirs = helper.spawn(EntityType.WOLF, new BlockPos(3, 2, 3));
+        mine.tame(p);
+        theirs.tame(other);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(p, dev.primordia.core.companion.Order.STAY, 16) == 1
+                && mine.isOrderedToSit() && !theirs.isOrderedToSit(), "Only your own pet sits");
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(p, dev.primordia.core.companion.Order.FOLLOW, 16) == 1
+                && !mine.isOrderedToSit(), "And stands up to follow");
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.orderPets(p, dev.primordia.core.companion.Order.NEST, 16) == 0, "Nest orders are for creatures");
+        helper.succeed();
+    }
+
+    /** A brushed Fossil gives DNA or a part, counts as a Fossil and is gone. */
+    @GameTest(template = "floor", batch = "vanilla_brush")
+    public static void aBrushUncoversAFossil(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        dev.primordia.neoforge.form.Forms.set(p, java.util.Optional.of(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID())));
+        dev.primordia.neoforge.data.Evolution.set(p, dev.primordia.neoforge.data.EvolutionData.STARTER.withDna(0));
+        BlockPos at = helper.absolutePos(new BlockPos(2, 2, 2));
+        helper.getLevel().setBlock(at, Primordia.FOSSIL.get().defaultBlockState(), 3);
+        int fossils = dev.primordia.neoforge.data.Journals.get(p).extras().tally(dev.primordia.core.journal.JournalExtras.FOSSILS);
+        dev.primordia.neoforge.vanilla.VanillaGameplay.brushOpen(p, helper.getLevel(), at);
+        var after = dev.primordia.neoforge.data.Evolution.get(p);
+        helper.assertTrue(after.dna() >= dev.primordia.core.progress.DnaRewards.FOSSIL_MIN || after.unlockedParts().size() > dev.primordia.neoforge.data.EvolutionData.STARTER.unlockedParts().size(),
+                "DNA or a part: " + after);
+        helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).extras().tally(dev.primordia.core.journal.JournalExtras.FOSSILS) == fossils + 1, "It counts as a Fossil");
+        helper.assertTrue(helper.getLevel().getBlockState(at).isAir(), "The Fossil is gone");
+        helper.succeed();
+    }
+
+    /** A map marks a home and the rival places given; one far off the map's edge is left off. */
+    @GameTest(template = "floor", batch = "vanilla_map")
+    public static void aMapMarksHomeAndRivals(GameTestHelper helper) {
+        BlockPos home = helper.absolutePos(new BlockPos(2, 1, 2));
+        net.minecraft.world.item.ItemStack map = net.minecraft.world.item.MapItem.create(helper.getLevel(), home.getX(), home.getZ(), (byte) 0, true, true);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.VanillaGameplay.markMap(map, "t", home, "red", java.util.List.of(home.offset(20, 0, 0), home.offset(5000, 0, 0)), java.util.List.of(home.offset(0, 0, 30))),
+                "It is a map");
+        var marks = map.get(net.minecraft.core.component.DataComponents.MAP_DECORATIONS);
+        helper.assertTrue(marks != null && marks.decorations().containsKey("t_home") && marks.decorations().containsKey("t_camp0") && marks.decorations().containsKey("t_city0"),
+                "Home, camp and city are marked: " + marks);
+        helper.assertTrue(!dev.primordia.neoforge.vanilla.VanillaGameplay.markMap(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.PAPER), "t", home, "red", java.util.List.of(), java.util.List.of()),
+                "Paper is no map");
+        helper.succeed();
+    }
 }

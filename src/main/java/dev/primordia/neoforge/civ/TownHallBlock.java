@@ -117,10 +117,27 @@ public class TownHallBlock extends BaseEntityBlock {
     @Override
     protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                                               net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(net.minecraft.world.item.Items.FILLED_MAP) && player instanceof ServerPlayer mp && level.getBlockEntity(pos) instanceof TownHallBlockEntity mh
+                && mh.town().isPresent() && isMember(mp, mh.town().get())) {
+            // A map used on your Town Hall marks it and the rival cities you have met (second vanilla audit, finding 13).
+            var t = TownSavedData.get(mp.server).get(mh.town().get()).orElse(null);
+            if (t == null) return net.minecraft.world.ItemInteractionResult.SUCCESS;
+            var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(mp.server);
+            java.util.List<BlockPos> cities = new java.util.ArrayList<>();
+            for (java.util.UUID id : data.atlas(t.id()))
+                data.get(id).filter(c -> c.met() && c.dim().equals(level.dimension().location().toString())).ifPresent(c -> cities.add(new BlockPos(c.x(), c.y(), c.z())));
+            dev.primordia.neoforge.vanilla.VanillaGameplay.markMap(stack, "primordia_town", pos, TownLooks.now(mp.server, t).colour(), java.util.List.of(), cities);
+            level.playSound(null, pos, net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
+            return net.minecraft.world.ItemInteractionResult.SUCCESS;
+        }
         if (!(stack.getItem() instanceof net.minecraft.world.item.BannerItem)) return super.useItemOn(stack, state, level, pos, player, hand, hit);
         if (level.isClientSide) return net.minecraft.world.ItemInteractionResult.SUCCESS;
         return player instanceof ServerPlayer p && dev.primordia.neoforge.vanilla.TownTies.banner(p, stack)
                 ? net.minecraft.world.ItemInteractionResult.SUCCESS : net.minecraft.world.ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+    }
+
+    private static boolean isMember(ServerPlayer p, java.util.UUID town) {
+        return TownSavedData.get(p.server).get(town).map(t -> dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, t).contains(p.getUUID())).orElse(false);
     }
 
     /** A comparator beside the Hall reads the town's mood (second vanilla audit, finding 11). */

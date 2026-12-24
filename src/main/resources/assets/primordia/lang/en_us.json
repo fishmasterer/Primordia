@@ -3422,6 +3422,7 @@
   "primordia.msg.nether.nether_parts.too_wet_blink": "Too wet to blink.",
   "primordia.msg.nether.nether_parts.no_room_blink_there": "No room to blink there.",
   "primordia.msg.progress.bone_whistle_item.none_creatures_can_hear": "None of your creatures can hear you",
+  "primordia.msg.progress.bone_whistle_item.your_pet": "Your animal",
   "primordia.msg.progress.bone_whistle_item.msg": "%s: ",
   "primordia.msg.nest.dawn.line": "%s: %s.",
   "primordia.msg.nest.dawn.food": "%s food",

@@ -63,6 +63,7 @@ public final class Progression {
                 recentKills.get().remove(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(Progression::onDeath);
         NeoForge.EVENT_BUS.addListener(Progression::onFished);
+        dev.primordia.neoforge.vanilla.VanillaGameplay.register();
         NeoForge.EVENT_BUS.addListener(Progression::onPlayerTick);
         NeoForge.EVENT_BUS.addListener(GeneticSampleItem::pickup);
         Samples.register();
@@ -322,9 +323,14 @@ public final class Progression {
 
     /** Called when a player breaks a Fossil block. */
     public static void openFossil(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        openFossil(player, level, pos, DnaRewards.FOSSIL_PART_CHANCE);
+    }
+
+    /** As {@link #openFossil(ServerPlayer, ServerLevel, BlockPos)} with its own chance of a part (a brushed Fossil's is higher). */
+    public static void openFossil(ServerPlayer player, ServerLevel level, BlockPos pos, double partChance) {
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player)) return; // only a creature can read a fossil's parts
         List<String> candidates = fossilCandidates(player, level, pos);
-        DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()));
+        DnaRewards.FossilFind find = DnaRewards.fossil(candidates, new java.util.Random(level.getRandom().nextLong()), partChance);
         if (find.part().isPresent()) {
             unlockPart(player, find.part().get(), dev.primordia.core.journal.PartFind.FOSSIL);
         } else {

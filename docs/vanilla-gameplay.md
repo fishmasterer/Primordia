@@ -23,3 +23,12 @@ beside what Primordia already has, and none removes or weakens a Spore mechanic.
 | A banner used on the Town Hall by the leader sets the town's colour to the banner's | `vanilla/TownTies.banner` | Pays the usual price of a new colour; only the eight town colours |
 
 Guards already fight pillagers, as they fight any monster but creepers.
+
+## Body and world
+
+| Tie | Where | Balance guard |
+| --- | --- | --- |
+| Tamed wolves, cats and parrots hear the Bone Whistle's Stay, Follow and Hunt, and come through Nether portals with the pack | `vanilla/VanillaGameplay.orderPets`, `nether/NetherLife` | Never pack members: no pack size, no field skills |
+| Walking on stealth feet makes no vibration, so sculk sensors and shriekers stay quiet | `VanillaGameplay.quietFeet` | Only walking and swimming: running, landing, fighting and breaking blocks still set sculk off |
+| A vanilla brush uncovers a Fossil | `VanillaGameplay.brushing`, `DnaRewards.BRUSHED_FOSSIL_PART_CHANCE` | 4 seconds of brushing (about three times mining); part chance 50% instead of 35%, never sure |
+| A filled map used on your Totem marks it and the rival camps; on your Town Hall, it and the rival cities you have met | `VanillaGameplay.markMap`, `TotemBlock`, `TownHallBlock` | Only places already met; vanilla leaves off what is past the map's edge |
