@@ -98,6 +98,19 @@ public final class TownGameTests {
         return h;
     }
 
+    /**
+     * The centre of the first plot east of the test's Hall, with the plot cleared first. The plot lies beyond the test's
+     * own floor, where an earlier test's blocks may still stand: which test that is changes whenever a test is added, and
+     * a block in the way refuses the building ({@code TownBuilding.Refusal.BLOCKED}).
+     */
+    static BlockPos plotGround(GameTestHelper helper) {
+        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        var level = helper.getLevel();
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-5, 0, -5), ground.offset(5, 12, 5)))
+            if (!level.getBlockState(b).isAir()) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
+        return ground;
+    }
+
     static void cleanUp(GameTestHelper helper, Tribe t) {
         SaveCorpusWriter.snapshot(helper.getLevel().getServer()); // no-op unless writing the save corpus
         var server = helper.getLevel().getServer();
@@ -438,7 +451,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
         BlockPos hallAt = helper.absolutePos(HALL);
-        BlockPos ground = hallAt.offset(14, 0, 7);
+        BlockPos ground = plotGround(helper);
 
         helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, helper.getLevel(), H, ground).isEmpty(), "Empty stockpile: refused");
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 31, 0));
@@ -478,7 +491,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var level = helper.getLevel();
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
-        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.HOUSE, helper.absolutePos(HALL).offset(14, 0, 7)).orElseThrow();
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, dev.primordia.core.civ.TownBuilding.HOUSE, plotGround(helper)).orElseThrow();
         List<BlockPos> blocks = dev.primordia.neoforge.tribe.TribeHuts.hutBlocks(order);
         var planks = Blocks.OAK_PLANKS.defaultBlockState();
         Runnable raise = () -> {
@@ -525,7 +538,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var level = helper.getLevel();
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
-        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        BlockPos ground = plotGround(helper);
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
         var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, ground).orElseThrow();
         var bp = dev.primordia.neoforge.work.Blueprints.get(order.blueprint()).orElseThrow();
@@ -563,7 +576,7 @@ public final class TownGameTests {
         var data = TownSavedData.get(p.server);
         var level = helper.getLevel();
         var H = dev.primordia.core.civ.TownBuilding.HOUSE;
-        BlockPos ground = helper.absolutePos(HALL).offset(14, 0, 7);
+        BlockPos ground = plotGround(helper);
         data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 30, 0));
         long before = data.ledger(tribe.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
         var blueprint = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.civ.TownBuildings.TOWN_BLUEPRINT.get());
