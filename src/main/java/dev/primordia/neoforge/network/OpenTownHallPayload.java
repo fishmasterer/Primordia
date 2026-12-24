@@ -18,7 +18,7 @@ import java.util.List;
  * @param citizens  members who become citizens (before), or citizens now (after)
  * @param huts      finished huts that stay (before founding)
  * @param claimFrom chunks per side of the tribe's land, and {@code claimTo} of the town's
- * @param goods     after founding: food, materials and wealth with today's intake against its cap
+ * @param goods     after founding: food, materials and money (as credits) with today's intake against its cap
  * @param checks    before founding the "Ready to found" lines; after, the next level's bell cost, met or not
  * @param offers    after founding: offers from saved tribes waiting to be answered
  * @param level     town level; {@code size} its city size, {@code nextSize} the next one ("" at the top) and
@@ -49,13 +49,13 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
 
     /** One city the town holds, for the ledger: what it is, how loyal, its governor's focus and anything wrong. */
     public record Held(String id, String name, String kind, int level, String size, int loyalty, String focus, String note,
-                       long materials, long wealth) {}
+                       long materials, long money) {}
 
     /** One line of the Mood tab: a source, the mood it gives, and the two numbers that explain it. */
     public record MoodRow(String source, int value, int have, int need) {}
 
     /**
-     * The Mood tab. {@code target} is where the mood is heading, {@code pay} the percent of its usual daily wealth the
+     * The Mood tab. {@code target} is where the mood is heading, {@code pay} the percent of its usual daily money the
      * town gets now. {@code unrest} is "", "protest", "riot" or "promise", about {@code cause}. {@code partyWait} is
      * online days until the next street party, and {@code may} whether this player may throw one or make a promise.
      */
@@ -124,7 +124,7 @@ public record OpenTownHallPayload(BlockPos pos, boolean founded, String name, St
         b.writeVarInt(m.held.size());
         for (Held h : m.held) {
             b.writeUtf(h.id); b.writeUtf(h.name); b.writeUtf(h.kind); b.writeVarInt(h.level); b.writeUtf(h.size);
-            b.writeVarInt(h.loyalty); b.writeUtf(h.focus); b.writeUtf(h.note); b.writeVarLong(h.materials); b.writeVarLong(h.wealth);
+            b.writeVarInt(h.loyalty); b.writeUtf(h.focus); b.writeUtf(h.note); b.writeVarLong(h.materials); b.writeVarLong(h.money);
         }
         b.writeVarInt(m.offers);
         m.mood.write(b);

@@ -24,8 +24,8 @@ on, the mood moves a fifth of the way to it.
 | Street party | +5 for 2 days |
 | Anthem | +2 for a town with a tune of its own (`docs/anthem.md`) |
 
-Links carry wealth too: a Market by a House, and a Workshop by a Market, earn 1 wealth a day each; a Temple by a
-Workshop is one unhappy point. Spore's own are the Works by a House (1 wealth a day, and money: `docs/town-income.md`),
+Links carry money too: a Market by a House, and a Workshop by a Market, earn 50 credits a day each; a Temple by a
+Workshop is one unhappy point. Spore's own are the Works by a House (money: `docs/town-income.md`),
 the Playhouse by a House or the Hall (one happy point each), the Works by a Playhouse or a Temple (one unhappy point
 each), and one unhappy point for the Works itself. A building that fills its ward links from all four
 plots. The building ghost shows both before you place it.
@@ -45,7 +45,7 @@ the Houses beside it unhappy. Rival cities and colonies don't build any of these
 
 ## What it does
 
-| Mood | Word | Daily wealth | Work speed |
+| Mood | Word | Daily money | Work speed |
 | --- | --- | --- | --- |
 | 80 and up | Joyful | x1.2 | x1.1 |
 | 50 | Content | x1 | x1 |
@@ -53,7 +53,7 @@ the Houses beside it unhappy. Rival cities and colonies don't build any of these
 | 20 | Weary | x0.75 | x0.85 |
 | below 20 | Angry | x0.5 | x0.75 |
 
-Daily wealth is the Town Chests' cap for the day, the links' wealth and held cities' tribute. On the day of a street
+Daily money is what the Town Chests take in for treasure, the links' money and what held cities pay. On the day of a street
 party or festival it is **doubled** while the mood is over 50. During a riot it is **halved** while the mood is under
 50. A joyful town has 2 more Renown, a riot takes 5.
 

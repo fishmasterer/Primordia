@@ -5,7 +5,7 @@ versioned via `SaveFormats.GROUPS`) with its members, tier and shared stores. En
 members while a player is near, like Cobblemon's stored creatures and MineColonies' citizens.
 
 ## Core (`dev.primordia.core.sim`, no Minecraft)
-- `Resource`: FOOD, MATERIALS, WEALTH, FUEL. DNA stays per player.
+- `Resource`: FOOD, MATERIALS, WEALTH (treasure, which a player's town gets as money), FUEL. DNA stays per player.
 - `Stockpile`: immutable stores with a cap. `take(cost)` is all or nothing.
 - `IncomeRule` / `Economy`: daily income per resource: `flat + perWorker × role count + perMember × members`.
   `Economy.TRIBE`: every member eats 1 food, the land gives 2 food and 1 material, gatherers +2 food, hunters

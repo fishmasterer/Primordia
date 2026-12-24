@@ -28,7 +28,7 @@ import java.util.UUID;
 
 /**
  * Selling what a town has built, and how hard the stage is on its purse ({@link CivDifficulty}): a packed-up building is
- * sold at the Town Hall for a share of its materials and wealth, and a parked vehicle at a Vehicle Workshop for a share of
+ * sold at the Town Hall for a share of its materials and money, and a parked vehicle at a Vehicle Workshop for a share of
  * its parts. The share is the difficulty's, the same one that other cities' pay goes by.
  */
 public final class SellBack {
@@ -45,16 +45,16 @@ public final class SellBack {
 
     // ---- buildings ----------------------------------------------------------------------------------------------
 
-    /** What a building of a kind and level sells for: materials, then wealth. What it was raised with counts, but for the iron and diamonds. */
+    /** What a building of a kind and level sells for: materials, then money. What it was raised with counts, but for the iron and diamonds. */
     static int[] worth(TownBuilding kind, int level, CivDifficulty d) {
-        int materials = kind.materials, wealth = kind.wealth;
+        int materials = kind.materials, money = kind.money();
         for (int l = 1; l < level; l++) {
             var c = BuildingLevels.next(kind, l);
             if (c.isEmpty()) break;
             materials += c.get().materials();
-            wealth += c.get().wealth();
+            money += c.get().money();
         }
-        return new int[]{d.back(materials), d.back(wealth)};
+        return new int[]{d.back(materials), d.back(money)};
     }
 
     /** Sneak-use of a Town Blueprint that carries a packed-up building on its town's Hall: asks, then sells it. Whether that is what it was. */
@@ -65,21 +65,20 @@ public final class SellBack {
         Optional<Town> town = hall.town().flatMap(TownSavedData.get(p.server)::get);
         if (town.isEmpty() || !Roles.check(p, town.get(), TownRoles.Act.BUILD)) return true;
         int[] back = worth(kind.get(), TownBuildings.packedLevel(blueprint), difficulty(p.server));
-        String wealth = back[1] > 0 ? " and " + back[1] + " wealth" : "";
+        var money = TownBuildings.andMoney(back[1]);
         long now = p.level().getGameTime();
         Long before = asked.get().remove(p.getUUID());
         if (before == null || now - before > CONFIRM) {
             asked.get().put(p.getUUID(), now);
-            Notify.bar(p, Notify.Tone.NEWS, "civ.sell.ask_building", kind.get().displayName, back[0], wealth);
+            Notify.bar(p, Notify.Tone.NEWS, "civ.sell.ask_building", kind.get().displayName, back[0], money);
             return true;
         }
-        TownSavedData data = TownSavedData.get(p.server);
-        data.putLedger(town.get().id(), data.ledger(town.get().id()).receive(Resource.MATERIALS, back[0]).receive(Resource.WEALTH, back[1]));
+        TownStores.refund(p.server, town.get().id(), back[0], back[1]);
         blueprint.remove(TownBuildings.PACKED.get());
         blueprint.remove(TownBuildings.PACKED_LEVEL.get());
         p.level().playSound(null, pos, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.7f);
         Notify.newsAll(p.server, dev.primordia.neoforge.civ.rival.RivalCities.members(p.server, town.get()), Notify.Tone.NEWS, "civ.sell.sold_building",
-                p.getGameProfile().getName(), kind.get().displayName, back[0], wealth);
+                p.getGameProfile().getName(), kind.get().displayName, back[0], money);
         return true;
     }
 

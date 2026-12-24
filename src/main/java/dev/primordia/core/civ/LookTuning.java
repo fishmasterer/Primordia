@@ -7,12 +7,12 @@ import java.util.Map;
  * What a town's looks cost, from the {@code look} section of {@code data/primordia/civ_tuning.json}. All ours: Spore's
  * nation keeps the style and colour it began with.
  *
- * @param changeLook   wealth for another look, colour included
- * @param changeColour wealth for another colour alone
+ * @param changeLook   money for another look, colour included
+ * @param changeColour money for another colour alone
  * @param raiseHouse   materials for a standing House's third storey
  */
 public record LookTuning(int changeLook, int changeColour, int raiseHouse) {
-    public static final LookTuning USUAL = new LookTuning(40, 10, 15);
+    public static final LookTuning USUAL = new LookTuning(2000, 500, 15);
     private static volatile LookTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

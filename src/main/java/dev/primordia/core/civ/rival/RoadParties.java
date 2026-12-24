@@ -24,6 +24,19 @@ public final class RoadParties {
         };
     }
 
+    /** The same in its city's own colour, dressed so the three are told apart from afar: an awning and a lantern, bells and bunting, or shields. */
+    public static VehicleDesign design(Kind kind, int colour) {
+        VehicleLooks looks = VehicleLooks.DEFAULT.withPaint(colour);
+        looks = switch (kind) {
+            case TRADE -> looks.withAccent(0xE9C46A).with(VehicleLooks.Anchor.TOP, VehicleLooks.Trim.AWNING).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.LANTERN);
+            case PREACH -> looks.withAccent(0xF4EFE2).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.BELL).with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.BUNTING)
+                    .with(VehicleLooks.Anchor.RIGHT, VehicleLooks.Trim.BUNTING);
+            case RAID -> looks.withAccent(0x9B2F2F).with(VehicleLooks.Anchor.FRONT, VehicleLooks.Trim.FIGUREHEAD).with(VehicleLooks.Anchor.LEFT, VehicleLooks.Trim.SHIELDS)
+                    .with(VehicleLooks.Anchor.RIGHT, VehicleLooks.Trim.SHIELDS);
+        };
+        return design(kind).withLooks(looks);
+    }
+
     private static VehicleDesign cart(String name, VehiclePart load) {
         return VehicleDesign.of(name, VehiclePart.CART, List.of(VehiclePart.LEGS, load), VehicleLooks.DEFAULT);
     }

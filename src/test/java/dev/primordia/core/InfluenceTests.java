@@ -153,7 +153,7 @@ public final class InfluenceTests {
     }
 
     static void rivalGames() {
-        check("rival games: stake held to 0..20", InfluenceRules.stake(50) == 20 && InfluenceRules.stake(-3) == 0 && InfluenceRules.stake(7) == 7);
+        check("rival games: stake held to 0..1000", InfluenceRules.stake(1500) == 1000 && InfluenceRules.stake(-3) == 0 && InfluenceRules.stake(7) == 7);
         check("rival games: both pay the stake or neither", InfluenceRules.stakePaid(10, 10, 30) == 10 && InfluenceRules.stakePaid(10, 9, 30) == 0
                 && InfluenceRules.stakePaid(10, 30, 9) == 0);
         double w = InfluenceRules.wear(0, 7, 20);

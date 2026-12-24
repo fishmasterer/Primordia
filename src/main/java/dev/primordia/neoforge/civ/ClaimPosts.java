@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.civ;
 
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.money.MoneyRules;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -50,7 +53,7 @@ import java.util.UUID;
 
 /**
  * Claim Posts on resource nodes ({@link ClaimNodes}): the town's leader places one by hand on an ore cave, farmland,
- * a river crossing or a coast. It claims its chunk for the town, pays its good at each new day less 1 wealth upkeep,
+ * a river crossing or a coast. It claims its chunk for the town, pays its good at each new day less its upkeep in money,
  * and fades after 5 online days with no visit from the town's team.
  */
 public final class ClaimPosts {
@@ -159,7 +162,9 @@ public final class ClaimPosts {
             String good = kind.get().good.name().toLowerCase();
             if (WellspringWorld.stores()) Notify.event(p, "town", "civ.wellsprings.claimed_store", spring.get().kind().displayName, town.name(), spring.get().store(), good, ClaimNodes.FADE_DAYS);
             else Notify.event(p, "town", "civ.wellsprings.claimed", spring.get().kind().displayName, town.name(), Wellsprings.RICH, good, ClaimNodes.FADE_DAYS);
-        } else Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(), y, kind.get().good.name().toLowerCase(), ClaimNodes.FADE_DAYS);
+        } else Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(),
+                kind.get().good == Resource.WEALTH ? Money.text(dev.primordia.core.civ.rival.RivalCityRules.worth(y)) : Component.literal(y + " " + kind.get().good.name().toLowerCase()),
+                Money.text(CivTuning.money(ClaimNodes.UPKEEP)), ClaimNodes.FADE_DAYS);
         return Optional.of(post);
     }
 
@@ -299,20 +304,19 @@ public final class ClaimPosts {
         if (posts.isEmpty()) return true;
         ClaimNodes.Day d = ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z(), dev.primordia.neoforge.civ.vehicle.Vehicles.tapped(server, t.id(), posts),
                 post -> WellspringWorld.stores() && WellspringWorld.at(server, post.dim(), post.x(), post.z()).isPresent());
-        var ledger = data.ledger(t.id());
         if (d.upkeep() > 0) {
-            var paid = ledger.spend(Map.of(Resource.WEALTH, (long) d.upkeep()));
-            if (paid == ledger) {
-                tell(server, t, Notify.text("civ.claim_posts.claim_posts_unpaid_today", d.upkeep()));
+            int upkeep = CivTuning.money(d.upkeep());
+            int treasure = dev.primordia.core.civ.rival.RivalCityRules.worth(d.yields().getOrDefault(Resource.WEALTH, 0)); // what the posts bring today can pay for them
+            if (Money.fund(server, t.id()) + (long) treasure < upkeep) {
+                tell(server, t, Notify.text("civ.claim_posts.claim_posts_unpaid_today", Money.text(upkeep)));
                 return false;
             }
-            ledger = paid;
         }
         for (var e : d.yields().entrySet()) {
             if (e.getKey() == Resource.FOOD) Tribes.storeFood(server, t.id(), e.getValue());
-            else ledger = ledger.receive(e.getKey(), e.getValue());
+            else TownStores.add(server, t.id(), e.getKey(), e.getValue(), MoneyRules.NODES);
         }
-        data.putLedger(t.id(), ledger);
+        Money.charge(server, t.id(), CivTuning.money(d.upkeep()), MoneyRules.UPKEEP);
         return true;
     }
 

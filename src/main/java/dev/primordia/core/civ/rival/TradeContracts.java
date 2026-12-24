@@ -43,7 +43,7 @@ public final class TradeContracts {
     /** The reward each tier leaves. */
     public enum Reward {
         TRADING_POST("Trading post: your crews bring back its speciality"),
-        PARTNERSHIP("Partnership: its caravans pay you 2 wealth a day while the route runs"),
+        PARTNERSHIP("Partnership: its caravans pay you 100 money a day while the route runs"),
         CONFIDENCE("Confidence: once the city can be bought, its keeper hints at what it would take that day");
 
         public final String text;
@@ -112,8 +112,8 @@ public final class TradeContracts {
         return c.kind().displayName + ": " + what + ", " + left + " day" + (left == 1 ? "" : "s") + " left. Reward: " + reward(c.tier()).text;
     }
 
-    /** Wealth a Partnership's caravans pay a day while the route runs. */
-    public static final int CARAVAN_WEALTH = 2;
+    /** Money a Partnership's caravans pay a day while the route runs. */
+    public static final int CARAVAN_MONEY = 100;
     /** Speciality items a trading post's crews bring back on a day with a delivery. */
     public static final int POST_ITEMS = 4;
 }

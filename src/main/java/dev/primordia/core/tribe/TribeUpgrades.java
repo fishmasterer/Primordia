@@ -16,7 +16,7 @@ import java.util.Optional;
  *
  * <p>Citizen training (0.20): once the tribe has founded a town, two more kin tiers and a third mastery rank open, so
  * DNA keeps a use in the Civilization stage instead of piling up (Fable's 0.19 review, issue 4). About 3,150 DNA more
- * for everything. DNA is never turned into town wealth: the town's goods stay the town's own economy.
+ * for everything. DNA is never turned into town money: the town's goods stay the town's own economy.
  */
 public final class TribeUpgrades {
     private TribeUpgrades() {}

@@ -654,6 +654,19 @@ public final class SaveFormats {
                 for (net.minecraft.nbt.Tag b : t.getList("Buildings", net.minecraft.nbt.Tag.TAG_COMPOUND)) ((CompoundTag) b).putInt("Level", 1);
                 return t;
             })
+            // Version 4: one money. What the chests took in of wealth today counts as the money it is worth now. The stock of
+            // wealth itself is folded into the town's fund when the server starts (TownStores.fold), as that is another file.
+            .step(3, t -> {
+                for (net.minecraft.nbt.Tag l : t.getList("Ledgers", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                    CompoundTag ledger = (CompoundTag) l;
+                    for (String when : new String[] {"Today", "Over"}) {
+                        if (!ledger.contains("Wealth" + when)) continue;
+                        ledger.putInt("Money" + when, dev.primordia.core.civ.rival.RivalCityRules.worth(ledger.getInt("Wealth" + when)));
+                        ledger.remove("Wealth" + when);
+                    }
+                }
+                return t;
+            })
             .build();
 
     /** World data {@code primordia_influence} (InfluenceData). */
@@ -928,6 +941,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
     public static final Migrations<CompoundTag> CITY_LOOKS = Versioned.nbt("city_looks")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_own_plans} (OwnPlans): the buildings towns have copied, and which kinds they raise to them. */
+    public static final Migrations<CompoundTag> OWN_PLANS = Versioned.nbt("own_plans")
             .step(0, Versioned.introduced())
             .build();
 

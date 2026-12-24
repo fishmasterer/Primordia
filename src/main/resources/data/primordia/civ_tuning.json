@@ -50,10 +50,9 @@
     "riot_pay": 0.5,
     "face": 3,
     "links_most": 20,
-    "link_market_house_wealth": 1,
-    "link_workshop_market_wealth": 1,
+    "link_market_house_money": 50,
+    "link_workshop_market_money": 50,
     "link_temple_workshop_mood": -1,
-    "link_works_house_wealth": 1,
     "link_playhouse_house_mood": 1,
     "link_works_playhouse_mood": -1,
     "works_mood": -1,
@@ -118,6 +117,8 @@
     "works_link": 400,
     "city_level": 400,
     "partner": 1.5,
+    "merchant": 1.25,
+    "trade": 1.25,
     "crate": 100,
     "crate_wanted": 150,
     "good": 50,
@@ -149,8 +150,8 @@
     "hard": 0.5
   },
   "look": {
-    "change_look": 40,
-    "change_colour": 10,
+    "change_look": 2000,
+    "change_colour": 500,
     "raise_house": 15
   },
   "levels": {
@@ -160,7 +161,7 @@
     "iron": 8,
     "diamonds": 4,
     "sight": 8,
-    "earns": 1
+    "earns": 50
   },
   "vehicles": {
     "per_city": 1,

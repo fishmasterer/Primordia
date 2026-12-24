@@ -12,7 +12,7 @@ import java.util.List;
  * the next town level's cost. Sent when the chest is opened, then again whenever it changes while open.
  *
  * @param town  the town whose land it stands on, or "" off town land (then it is a plain chest)
- * @param goods food, materials and wealth: held, taken in today, today's cap
+ * @param goods food, materials and money: held, taken in today, today's cap
  * @param level the town's level now; {@code next} the next level's cost lines, empty at the top
  * @param tribe the land is a tribe's with no town yet: only food goes in, to the tribe's store
  * @param note  why items are waiting in the chest now (store full, today's intake reached), or ""

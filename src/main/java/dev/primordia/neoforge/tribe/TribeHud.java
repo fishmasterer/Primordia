@@ -66,7 +66,7 @@ public final class TribeHud {
                 TribeRoles.order(p.server, t.id()).id(), raidLine, town ? goods(p, t) : List.of());
     }
 
-    /** A town's materials and wealth with today's Town Chest intake (food is already in the header). */
+    /** A town's materials and money with today's Town Chest intake (food is already in the header). */
     static List<TribeHudPayload.Good> goods(ServerPlayer p, Tribe t) {
         List<TribeHudPayload.Good> out = new ArrayList<>();
         for (var g : dev.primordia.neoforge.civ.Towns.goods(p.server, t.id()))

@@ -143,6 +143,10 @@ public final class CityTalk {
         return Money.number(n) + " [money]";
     }
 
+    private static String routeCost() {
+        return Money.number(dev.primordia.core.civ.CivTuning.money(TradeRoute.OPEN_COST)) + " [money]";
+    }
+
     /** The chief's screen after a dealing: its answer, where the town stands now, and what else can be done. */
     private static void replied(ServerPlayer p, RivalCity c, Town t, Entity speaker, String said) {
         List<Component> notes = new ArrayList<>();
@@ -328,12 +332,12 @@ public final class CityTalk {
                                 c.name() + " is always glad of new customers. Shall we shake on a route?"));
                 boolean free = t.style() == TownStyle.MERCANTILE;
                 Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
-                        TownSavedData.get(server).ledger(t.id()).amount(Resource.WEALTH), free);
+                        Money.reach(p, t.id()), free);
                 String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
                                 ? c.name() + " won't trade yet: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + "."
-                                : "Opening a route costs " + TradeRoute.OPEN_COST + " wealth from your town's stockpile.")
+                                : "Opening a route costs " + routeCost() + " from your town's fund.")
                         .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise the relation and pay your town.");
-                acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + TradeRoute.OPEN_COST + " wealth)", hint, no.isEmpty()));
+                acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + routeCost() + ")", hint, no.isEmpty()));
                 notes.add(Component.literal("Relation " + relation + ". A route opens at " + c.trait().routeOpensAt() + " or more."));
             }
             if (TradeDeals.forSale(server, c, t)) {

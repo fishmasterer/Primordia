@@ -81,7 +81,25 @@ public final class Blueprints {
         return Optional.of(r.made());
     }
 
+    /** Towns' own plans ({@link dev.primordia.core.civ.OwnPlan}) this side knows. Their ids come from their blocks, so an entry never goes stale. */
+    private static final Map<String, Blueprint> OWN = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Makes a town's own plan known here: the server's on loading and copying, a client's when it is sent one. */
+    public static void own(dev.primordia.core.civ.OwnPlan plan) {
+        try {
+            OWN.computeIfAbsent(plan.id(), k -> plan.blueprint());
+        } catch (IllegalArgumentException e) {
+            com.mojang.logging.LogUtils.getLogger().warn("A town's own plan \"{}\" can't be read: {}", plan.name(), e.getMessage());
+        }
+    }
+
+    /** Lets go of own plans nothing uses any more. */
+    public static void forgetOwn(java.util.Collection<String> ids) {
+        ids.forEach(OWN::remove);
+    }
+
     private static Optional<Blueprint> plain(String id) {
+        if (id != null && id.startsWith(dev.primordia.core.civ.OwnPlan.PREFIX)) return Optional.ofNullable(OWN.get(id));
         Optional<Blueprint> known = REGISTRY.get(id);
         if (known.isPresent() || id == null || !id.startsWith(dev.primordia.core.civ.TownForms.PREFIX)) return known;
         Optional<Blueprint> made = FORMS.get(id);

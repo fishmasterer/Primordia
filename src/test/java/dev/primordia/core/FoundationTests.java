@@ -440,6 +440,7 @@ public final class FoundationTests {
                 var m = java.util.regex.Pattern.compile("\\.serialize\\(([\\w.]+)\\)").matcher(s);
                 while (m.find()) {
                     String codec = m.group(1);
+                    if (!codec.contains(".")) continue; // something else's serialize, such as BlockStateParser's: an attachment names its codec's class
                     if (codec.contains("GlobalPos")) continue; // the home Nest: a plain list of positions, no format of its own
                     attachments++;
                     String owner = codec.substring(0, codec.lastIndexOf('.'));
@@ -538,6 +539,7 @@ public final class FoundationTests {
             Map.entry("TownWallLayer.WORK", "cache keyed by palette and size only"),
             Map.entry("Blueprints.FORMS", "cache keyed by form id: a town form's blueprint never changes, on a server or a client"),
             Map.entry("Blueprints.RAISED", "cache keyed by blueprint id and made again when the level 1 blueprint is another one, so nothing outlives a reload or a server"),
+            Map.entry("Blueprints.OWN", "keyed by an id worked out from the plan's own blocks, so an entry is right on any server or client"),
             Map.entry("ClientGenomes.GENOMES", "client: genomes this client was sent, cleared on logout"),
             Map.entry("ClientGenomes.RIGS", "client: derived from GENOMES"));
 

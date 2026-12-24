@@ -246,6 +246,12 @@ def label(im, text, size=17):
 
 
 SAMPLES = {
+    'rival-trade': 'Rival city: traders, in the city\'s colour',
+    'rival-preach': 'Rival city: preachers',
+    'rival-raid': 'Rival city: raiders',
+    'rival-plain-trade': 'Before: traders',
+    'rival-plain-preach': 'Before: preachers',
+    'rival-plain-raid': 'Before: raiders',
     'cargo-wagon': 'Cargo wagon: 2 deck crates, engine at the rear; awning, lantern, bell',
     'war-wagon-ram': 'War wagon: ram at the front, plated sides, engine; shields, lantern',
     'catapult': 'Catapult cart: catapult on the deck; bunting',

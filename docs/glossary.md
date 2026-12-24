@@ -141,9 +141,9 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
 | Building level, raise a building | A town building at level 1, 2 (iron) or 3 (diamond), raised with the Town Blueprint; it does more on the same plot. The town has a level of its own | tier, rank, upgrade |
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
-| Building links | What a town's buildings give or take from standing side by side: mood and wealth | synergy, adjacency |
+| Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
 | Playhouse | The town building that entertains citizens | theatre, entertainment building |
-| Works (in a town) | The town building that gives jobs, and earns money and wealth beside a House; vehicles come from the Workshop | factory |
+| Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
 | Civic object; Fountain, Statue, Garden | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Ask (of a city) | What a rival city's chief, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
@@ -337,7 +337,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
 | Credits | The money of Civilization and Voyage: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
 | Purse | The credits a player has | wallet, account, bank |
-| Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth (that is Civilization's) |
+| Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth, town wealth |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
 | Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |

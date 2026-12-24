@@ -28,7 +28,7 @@ public final class TownMood {
             this.work = work;
         }
 
-        /** What the day's wealth is multiplied by. */
+        /** What the day's money is multiplied by. */
         public double pay() {
             return pay.get();
         }

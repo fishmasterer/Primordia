@@ -205,11 +205,24 @@ public final class Building {
         }
     }
 
+    /** Whether a block comes in two halves, of which a blueprint names the first. */
+    private static boolean twoHalves(Block b) {
+        return b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock;
+    }
+
+    /**
+     * A block as it stands among its neighbours: fences join, stairs turn corners. Not for the first half of a door, bed
+     * or tall plant, which would find its other half missing and turn to air (so houses went without doors and beds).
+     */
+    private static BlockState settledShape(ServerLevel level, BlockPos pos, BlockState want) {
+        return twoHalves(want.getBlock()) ? want : Block.updateFromNeighbourShapes(want, level, pos);
+    }
+
     private static void place(ServerLevel level, BlockPos pos, BlockState want, Item cost, Entity builder) {
-        BlockState state = Block.updateFromNeighbourShapes(want, level, pos);
+        BlockState state = settledShape(level, pos, want);
         level.setBlock(pos, state, Block.UPDATE_ALL);
         Block b = state.getBlock();
-        if (b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock) {
+        if (twoHalves(b)) {
             b.setPlacedBy(level, pos, state, null, new ItemStack(cost));
         }
         var sound = state.getSoundType(level, pos, builder);
@@ -278,9 +291,30 @@ public final class Building {
         for (BlockPos pos : blocks) {
             if (level.getBlockState(pos).isAir()) continue; // the other half of a door or bed went with the first
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 1, 0.2, 0.2, 0.2, 0.01);
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+            remove(level, pos);
         }
         return blocks.size();
+    }
+
+    /** Takes a block away with no drops, both halves of a door, bed or tall plant: left to itself the second half drops as an item. */
+    public static void remove(ServerLevel level, BlockPos pos) {
+        otherHalf(level.getBlockState(pos), pos).filter(p -> level.getBlockState(p).is(level.getBlockState(pos).getBlock()))
+                .ifPresent(p -> level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS));
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+    }
+
+    /** Where the other half of a door, bed or tall plant stands; empty for a whole block. */
+    private static Optional<BlockPos> otherHalf(BlockState s, BlockPos pos) {
+        if (s.getBlock() instanceof BedBlock) return Optional.of(pos.relative(BedBlock.getConnectedDirection(s)));
+        if (!twoHalves(s.getBlock())) return Optional.empty();
+        return Optional.of(second(s) ? pos.below() : pos.above());
+    }
+
+    /** Whether this is the half a blueprint leaves out: a bed's head, a door's or tall plant's top. */
+    private static boolean second(BlockState s) {
+        if (s.getBlock() instanceof BedBlock) return s.getValue(BedBlock.PART) == net.minecraft.world.level.block.state.properties.BedPart.HEAD;
+        return twoHalves(s.getBlock()) && s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF)
+                == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER;
     }
 
     public static int placeAll(ServerLevel level, Blueprint bp, BlockPos origin, int turns) {
@@ -297,10 +331,10 @@ public final class Building {
             } else {
                 Optional<BlockState> want = stateOf(p.block());
                 if (want.isEmpty()) continue;
-                BlockState state = Block.updateFromNeighbourShapes(want.get(), level, pos);
+                BlockState state = settledShape(level, pos, want.get());
                 level.setBlock(pos, state, Block.UPDATE_ALL);
                 Block b = state.getBlock();
-                if (b instanceof DoorBlock || b instanceof BedBlock || b instanceof DoublePlantBlock)
+                if (twoHalves(b))
                     b.setPlacedBy(level, pos, state, null, new ItemStack(costOf(state)));
             }
             changed++;
@@ -315,7 +349,8 @@ public final class Building {
      * the blueprint wants it there? Such blocks drop nothing when broken: builders put back a broken block for free,
      * so a drop would be an endless supply (break, pick up, wait, break again).
      */
-    public static boolean freeBuildingBlock(ServerLevel level, BlockPos pos, BlockState state) {
+    public static boolean freeBuildingBlock(ServerLevel level, BlockPos at, BlockState state) {
+        BlockPos pos = second(state) ? otherHalf(state, at).orElse(at) : at; // a blueprint names only the first half
         String dim = level.dimension().location().toString();
         for (WorkOrder o : WorkData.get(level.getServer()).board().all()) {
             if (!o.free() || !o.dimension().equals(dim)) continue;

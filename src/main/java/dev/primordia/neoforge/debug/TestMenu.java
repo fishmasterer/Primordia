@@ -84,7 +84,7 @@ final class TestMenu {
                 new Section("Money", List.of(stay("5,000", "money give 5000", "Into your purse"), stay("50,000", "money give 50000", "Into your purse"))),
                 new Section("Companions", List.of(stay("Starter", "spawn starter", "A tame creature"), stay("Biped", "spawn biped", "A tame creature"), stay("Hexapod", "spawn hexapod", "A tame creature"),
                         stay("Crawler", "spawn crawler", "A tame creature"))),
-                new Section("Stores", List.of(stay("Food", "stock food 500", "Tribe or town food"), stay("Materials", "stock materials 500", "Town materials"), stay("Wealth", "stock wealth 500", "Town wealth"),
+                new Section("Stores", List.of(stay("Food", "stock food 500", "Tribe or town food"), stay("Materials", "stock materials 500", "Town materials"), stay("Wealth", "stock wealth 500", "Town money, 50 each"),
                         stay("Fuel", "stock fuel 500", "Town fuel"), stay("Finish buildings", "finish", "Everything being built within 64 blocks"))),
                 new Section("Ship", List.of(stay("Full tank", "space energy 99", "Fills your ship"), stay("All drives", "space unlock", "The Far and Deep drives, the Ark and the Ward shield"),
                         stay("Waymarks", "space waymarks", "Every planet's mark"), stay("Chart stars", "space galaxy reveal 60", "Every star within 60"),

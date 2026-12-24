@@ -60,14 +60,26 @@ public final class PlayerSiegeRules {
         return Tonight.WAIT;
     }
 
+    /** The most money one siege moves from a town's fund: a city's price for one level. A town that has saved for long must not lose it in a night. */
+    public static final int MOST_MONEY = 3000;
+
+    private static long money(long share, boolean half) {
+        return Math.max(0, Math.min(share, dev.primordia.core.civ.CivTuning.money(half ? MOST_MONEY / 2.0 : MOST_MONEY)));
+    }
+
+    /** What a Tribute win takes of the loser's money: a fifth, or a tenth at half stakes, and no more than {@link #MOST_MONEY}. */
+    public static long tributeMoney(long money, boolean half) {
+        return money(tribute(money, half), half);
+    }
+
     /** A Tribute win takes a fifth of each good (half that at half stakes). */
     public static long tribute(long stock, boolean half) {
         return Math.max(0, stock / (half ? 10 : 5));
     }
 
-    /** A repulsed Tribute attacker pays a tenth of its wealth (half that at half stakes). */
-    public static long repulsed(long wealth, boolean half) {
-        return Math.max(0, wealth / (half ? 20 : 10));
+    /** A repulsed Tribute attacker pays a tenth of its money (half that at half stakes), and no more than {@link #MOST_MONEY}. */
+    public static long repulsed(long money, boolean half) {
+        return money(money / (half ? 20 : 10), half);
     }
 
     /** A guards-only siege: the defender holds if its guards are at least the attackers who came. */

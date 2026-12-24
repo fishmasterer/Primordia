@@ -178,7 +178,7 @@ public final class Planner {
         if (say != null) out.putString("Say", Component.Serializer.toJson(say, p.registryAccess()));
         out.putBoolean("May", Roles.may(p.server, t, p.getUUID(), TownRoles.Act.BUILD));
         out.putLong("Materials", data.ledger(t.id()).amount(Resource.MATERIALS));
-        out.putLong("Wealth", data.ledger(t.id()).amount(Resource.WEALTH));
+        out.putLong("Money", dev.primordia.neoforge.money.Money.reach(p, t.id()));
         out.putBoolean("Anthem", Anthems.on());
         ListTag places = new ListTag();
         CompoundTag own = new CompoundTag();

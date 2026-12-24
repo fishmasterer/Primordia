@@ -12,10 +12,13 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownStores;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
@@ -44,12 +47,14 @@ public final class CityPlanning {
      *
      * @param kind  the building's id
      * @param ready the holder's online day it is finished; 0 for one that is
+     * @param city  whether the city's own stores paid for it, as its governor's builds do, so calling it off pays the town nothing
      */
-    record Order(int ward, String kind, long ready) {
+    record Order(int ward, String kind, long ready, boolean city) {
         static final Codec<Order> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(Codec.INT, "Ward", 0).forGetter(Order::ward),
                 WorldCodecs.field(Codec.STRING, "Kind", "").forGetter(Order::kind),
-                WorldCodecs.field(Codec.LONG, "Ready", 0L).forGetter(Order::ready)
+                WorldCodecs.field(Codec.LONG, "Ready", 0L).forGetter(Order::ready),
+                WorldCodecs.flag("City").forGetter(Order::city)
         ).apply(i, Order::new));
 
         Optional<TownBuilding> building() {
@@ -166,13 +171,13 @@ public final class CityPlanning {
     /** The world now shows what stands. */
     static void show(MinecraftServer server, UUID city) {
         Planned p = Data.get(server).of(city);
-        Data.get(server).put(city, new Planned(p.orders(), done(server, city).stream().map(o -> new Order(o.ward(), o.kind(), 0)).toList()));
+        Data.get(server).put(city, new Planned(p.orders(), done(server, city).stream().map(o -> new Order(o.ward(), o.kind(), 0, false)).toList()));
     }
 
     /** The city changed hands: days are counted by another town now, so what was going up is finished. */
     static void handedOver(MinecraftServer server, UUID city) {
         Planned p = Data.get(server).of(city);
-        if (!p.orders().isEmpty()) Data.get(server).put(city, new Planned(p.orders().stream().map(o -> new Order(o.ward(), o.kind(), 0)).toList(), p.shown()));
+        if (!p.orders().isEmpty()) Data.get(server).put(city, new Planned(p.orders().stream().map(o -> new Order(o.ward(), o.kind(), 0, false)).toList(), p.shown()));
     }
 
     // ---- what it does ---------------------------------------------------------------------------------------------------
@@ -216,14 +221,13 @@ public final class CityPlanning {
     /** Why this player can't put {@code kind} in a ward now, if anything. */
     static Optional<CityPlans.Refusal> refusal(ServerPlayer p, Town t, RivalCity c, int ward, TownBuilding kind) {
         MinecraftServer server = p.server;
-        var ledger = TownSavedData.get(server).ledger(t.id());
         return CityPlans.refusal(CityLooks.decider(server, c.id()).filter(x -> x.id().equals(t.id())).isPresent(),
                 Roles.may(server, t, p.getUUID(), TownRoles.Act.BUILD), Sieges.on(server, c.id()).isPresent(), c.size(),
                 CityLooks.ruins(server, c.id()).contains(CityDress.WARDS + ward), pending(server, c.id()).containsKey(ward), placed(server, c.id()), ward, kind,
-                c.level(), ledger.amount(Resource.MATERIALS) >= kind.materials && ledger.amount(Resource.WEALTH) >= kind.wealth);
+                c.level(), TownStores.affords(p, t.id(), kind.materials, kind.money()));
     }
 
-    /** Puts a building in a ward, paid from the town's stockpile. Returns what to tell the player. */
+    /** Puts a building in a ward, materials from the town's stockpile and money from its fund. Returns what to tell the player. */
     public static Component place(ServerPlayer p, UUID city, int ward, TownBuilding kind) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         Optional<RivalCity> c = RivalCityData.get(p.server).get(city);
@@ -231,15 +235,15 @@ public final class CityPlanning {
         Optional<CityPlans.Refusal> no = refusal(p, t.get(), c.get(), ward, kind);
         if (no.isPresent()) return say(no.get(), kind, c.get().level());
         TownSavedData towns = TownSavedData.get(p.server);
-        towns.putLedger(t.get().id(), towns.ledger(t.get().id()).spend(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)));
-        long left = order(p.server, city, ward, kind, towns.onlineDays(t.get().id()));
+        TownStores.spend(p, t.get().id(), kind.materials, kind.money(), MoneyRules.BUILDING);
+        long left = order(p.server, city, ward, kind, towns.onlineDays(t.get().id()), false);
         return Notify.text("civ.planner.placed", kind.displayName, c.get().name(), left);
     }
 
     /** Files the order. Returns how many days it takes. */
-    private static long order(MinecraftServer server, UUID city, int ward, TownBuilding kind, long today) {
+    private static long order(MinecraftServer server, UUID city, int ward, TownBuilding kind, long today, boolean paidByCity) {
         long ready = CityPlans.ready(today, pending(server, city).values());
-        Data.get(server).put(city, Data.get(server).of(city).with(new Order(ward, kind.id, ready)));
+        Data.get(server).put(city, Data.get(server).of(city).with(new Order(ward, kind.id, ready, paidByCity)));
         return ready - today;
     }
 
@@ -252,16 +256,18 @@ public final class CityPlanning {
         if (CityLooks.decider(p.server, city).filter(x -> x.id().equals(t.get().id())).isEmpty()) return say(CityPlans.Refusal.NOT_YOURS, kind, 0);
         if (Sieges.on(p.server, city).isPresent()) return say(CityPlans.Refusal.SIEGE, kind, 0);
         boolean off = pending(p.server, city).containsKey(ward);
+        boolean theirs = Data.get(p.server).of(city).orders().stream().anyMatch(o -> o.ward() == ward && o.city());
         Data.get(p.server).put(city, Data.get(p.server).of(city).without(ward));
         if (!off) return Notify.text("civ.planner.cleared", kind.displayName);
-        TownSavedData towns = TownSavedData.get(p.server);
-        towns.putLedger(t.get().id(), towns.ledger(t.get().id()).receive(Resource.MATERIALS, kind.materials).receive(Resource.WEALTH, kind.wealth));
+        if (theirs) RivalCityData.get(p.server).get(city).ifPresent(c -> RivalCityData.get(p.server).put(c.withStock(c.stock().add(Resource.MATERIALS, kind.materials)
+                .add(Resource.WEALTH, dev.primordia.core.civ.rival.RivalCityRules.goods(kind.money())))));
+        else TownStores.refund(p.server, t.get().id(), kind.materials, kind.money());
         return Notify.text("civ.planner.called_off", kind.displayName);
     }
 
     private static Component say(CityPlans.Refusal r, TownBuilding kind, int level) {
         return switch (r) {
-            case COST -> Notify.text("civ.planner.no.cost", kind.materials, kind.wealth);
+            case COST -> Notify.text("civ.planner.no.cost", kind.materials, Money.text(kind.money()));
             case WORKS_FULL -> Notify.text("civ.planner.no.works_full", CityPlans.mostWorks(level));
             default -> Notify.text("civ.planner.no." + r.name().toLowerCase(java.util.Locale.ROOT));
         };
@@ -330,9 +336,9 @@ public final class CityPlanning {
         if (pick.isEmpty()) return;
         TownBuilding kind = pick.get().kind();
         RivalCityData data = RivalCityData.get(server);
-        var paid = data.get(c.id()).flatMap(x -> x.stock().take(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, (long) kind.wealth)).map(x::withStock));
+        var paid = data.get(c.id()).flatMap(x -> x.stock().take(Map.of(Resource.MATERIALS, (long) kind.materials, Resource.WEALTH, dev.primordia.core.civ.rival.RivalCityRules.goods(kind.money()))).map(x::withStock));
         if (paid.isEmpty()) return;
         data.put(paid.get());
-        order(server, c.id(), pick.get().ward(), kind, online);
+        order(server, c.id(), pick.get().ward(), kind, online, true);
     }
 }

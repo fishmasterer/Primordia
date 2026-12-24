@@ -144,10 +144,10 @@ public final class TownDress {
             return TownForms.lookNamed(p[0]).map(l -> new Choice(l, p[1]));
         }
 
-        /** What changing to {@code to} costs the town in wealth: nothing for no change, little for a colour alone. */
+        /** What changing to {@code to} costs the town in money: nothing for no change, little for a colour alone. */
         public int cost(Choice to) {
             if (equals(to)) return 0;
-            return look == to.look ? LookTuning.now().changeColour() : LookTuning.now().changeLook();
+            return CivTuning.money(look == to.look ? LookTuning.now().changeColour() : LookTuning.now().changeLook());
         }
     }
 }
