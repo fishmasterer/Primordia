@@ -483,6 +483,7 @@ public final class Festivals {
         int stars = s.stars();
         dev.primordia.neoforge.civ.Moods.festival(server, t, stars);
         guests(server, t, s);
+        dev.primordia.neoforge.civ.rival.CityAsks.festival(server, t, java.util.Set.copyOf(s.guests), stars);
         // Cheer for every member at the stage (cheer-design.md): stars earn it, being there collects it.
         ServerLevel cheerLevel = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                 net.minecraft.resources.ResourceLocation.parse(s.dim)));

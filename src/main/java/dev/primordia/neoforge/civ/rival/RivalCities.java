@@ -59,6 +59,7 @@ public final class RivalCities {
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();
         Dealings.register();
+        CityAsks.register();
     }
 
     static boolean enabled() {

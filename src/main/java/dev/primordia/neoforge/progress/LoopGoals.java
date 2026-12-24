@@ -92,7 +92,8 @@ public final class LoopGoals {
         if (dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) {
             var town = dev.primordia.neoforge.civ.Towns.teamTown(p);
             if (town.isPresent()) {
-                List<CreatureGoals.Goal> steps = dev.primordia.neoforge.civ.Towns.goals(p.server, town.get().id());
+                List<CreatureGoals.Goal> steps = new ArrayList<>(dev.primordia.neoforge.civ.rival.CityAsks.goals(p.server, town.get().id()));
+                steps.addAll(dev.primordia.neoforge.civ.Towns.goals(p.server, town.get().id()));
                 if (!steps.isEmpty()) return steps;
                 return dev.primordia.neoforge.civ.Skyfall.goal(p, town.get().id()).map(List::of).orElse(steps);
             }

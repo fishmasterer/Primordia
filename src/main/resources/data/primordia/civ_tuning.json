@@ -112,6 +112,25 @@
     "sway_angry": 1.5,
     "sway_happy": 0.5
   },
+  "missions": {
+    "every_days": 3,
+    "chance": 0.6,
+    "most": 3,
+    "ask_from": 0,
+    "siege_from": 25,
+    "days_deliver": 3,
+    "days_escort": 2,
+    "days_festival": 5,
+    "days_siege": 8,
+    "pay_deliver": 500,
+    "pay_escort": 1000,
+    "pay_festival": 500,
+    "pay_siege": 2000,
+    "relation_done": 5,
+    "relation_failed": -5,
+    "relation_refused": -1,
+    "escort_blocks": 1500
+  },
   "difficulty": {
     "easy": 1,
     "normal": 0.75,

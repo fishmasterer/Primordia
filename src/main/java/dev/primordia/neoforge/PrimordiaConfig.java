@@ -73,6 +73,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.EnumValue<dev.primordia.core.wild.events.RainStormRules.Setting> WILD_EVENTS_WEATHER;
 
     public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS;
+    public static final ModConfigSpec.BooleanValue CITY_MISSIONS;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.civ.CivDifficulty.Setting> CIV_DIFFICULTY;
 
     static {
@@ -132,6 +133,8 @@ public final class PrimordiaConfig {
                 "town protests. Off: every town stays content, nothing changes its wealth or work, and nobody protests.").define("townMoods", true);
         TOWN_ANTHEMS = b.comment("Towns can write a tune of their own, which plays when the bell rings, a festival opens or a member comes home, and rival cities have theirs.",
                 "Off: none are played or written, and those written are kept.").define("townAnthems", true);
+        CITY_MISSIONS = b.comment("Rival cities ask towns for deliveries, an escort, a festival or a war on a third city, and unhappy citizens ask for what they miss.",
+                "Off: nothing new is asked, and missions already taken on wait until it is on again.").define("cityMissions", true);
         CIV_DIFFICULTY = b.comment("How much rival cities pay a town, and how much it gets back for buildings and vehicles it sells: EASY all of it, NORMAL three quarters,",
                 "HARD half. WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
         PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",

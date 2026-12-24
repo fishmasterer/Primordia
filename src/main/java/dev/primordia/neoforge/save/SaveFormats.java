@@ -924,6 +924,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_missions} (CityAsks): each town's answered asks, and how each stands. */
+    public static final Migrations<CompoundTag> MISSIONS = Versioned.nbt("missions")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_anthems} (Anthems): each town's tune and who wrote it, and when each player was last at home. */
     public static final Migrations<CompoundTag> ANTHEMS = Versioned.nbt("anthems")
             .step(0, Versioned.introduced())

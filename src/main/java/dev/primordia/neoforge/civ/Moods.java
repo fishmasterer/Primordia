@@ -275,6 +275,11 @@ public final class Moods {
             s = seen;
             tell(server, t, "protest_over", t.name());
         }
+        Optional<MoodState> cheered = dev.primordia.neoforge.civ.rival.CityAsks.cheered(server, t, s, rows);
+        if (cheered.isPresent()) {
+            s = cheered.get();
+            data.putMood(t.id(), s);
+        }
         long online = data.onlineDays(t.id());
         if (!party && protesting(s, online, DayRoutine.time(WorldClock.dayTime(server)))) {
             Set<UUID> who = pick(level.get(), tribe.get(), online);
