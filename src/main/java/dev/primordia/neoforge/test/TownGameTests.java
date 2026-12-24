@@ -2641,6 +2641,38 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "floor", batch = "town_union", timeoutTicks = 100)
+    public static void alliesOfferAUnionAndItEndsTheStage(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        List<UUID> atlas = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town);
+        BlockPos h = helper.absolutePos(HALL);
+        for (int i = 0; i < atlas.size(); i++) data.put(data.get(atlas.get(i)).orElseThrow().at(h.getX() + 30000 + i * 1000, h.getY(), h.getZ()));
+        List<UUID> free = atlas.stream().filter(id -> !dev.primordia.neoforge.civ.rival.FreeCities.is(server, id)).toList();
+        for (int i = 0; i < 3; i++)
+            helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, free.get(i), town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 100), "Joins " + i);
+        for (int i = 3; i < free.size() - 1; i++) data.put(data.standing(free.get(i), town.id(), 0).withTreaty(true));
+        helper.assertFalse(dev.primordia.neoforge.civ.Union.offered(server, town), "One city is no ally: no offer");
+        data.put(data.standing(free.get(free.size() - 1), town.id(), 0).withTreaty(true));
+        helper.assertTrue(dev.primordia.neoforge.civ.Union.offered(server, town), "All allied: they offer a union");
+        dev.primordia.neoforge.civ.Union.dawn(server, town);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.view(p, "").orElseThrow().header().stream().anyMatch(a -> a.id().equals("unite:offer")), "The Towns page has the offer");
+        helper.assertFalse(dev.primordia.neoforge.civ.TownsMenu.act(p, "offer", "unite") || dev.primordia.neoforge.civ.Spire.raised(server, town.id()), "It asks first");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.act(p, "yes", "unite"), "Then it is made");
+        helper.assertTrue(dev.primordia.neoforge.civ.Spire.raised(server, town.id()) && dev.primordia.neoforge.stage.Transitions.has(p, dev.primordia.neoforge.civ.Spire.RAISED), "The stage is over, with no Spire");
+        helper.assertTrue(free.stream().allMatch(id -> data.existing(id, town.id()).map(dev.primordia.core.civ.rival.CityStanding::holds).orElse(false)), "Every ally joined");
+        helper.assertTrue(dev.primordia.neoforge.civ.Skyfall.Data.get(server).pending(town.id()), "A star will fall");
+        helper.assertFalse(dev.primordia.neoforge.civ.Union.press(p), "Once only");
+        dev.primordia.neoforge.civ.Spire.Data.get(server).forget(town.id());
+        dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(town.id());
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_spire", timeoutTicks = 100)
     public static void theSpireHangsBannersAndTheLeaderRaisesTheLast(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

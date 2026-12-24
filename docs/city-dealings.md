@@ -40,3 +40,11 @@ Step 3 of making the Civilization stage work as Spore's does. Everything here is
 
 What is kept is in the town's standing with the city, as progress (`dealings`, `pact`, `hired`), so the save format is
 unchanged.
+
+## Ending the stage by alliance
+
+As in Spore, the stage can also end with no more cities to win. A town with at least 4 cities, itself counted, whose every
+city left on the Atlas is its ally (under treaty, or held by an allied town) is offered a union at dawn. Cities other towns took are
+excused, no more of them than the town has won. The leader accepts on the Towns page or with `/town unite`, asked twice. Allied
+cities nobody else holds or is allied to join the town, and the stage ends just as it does when the last banner goes up; no
+Unity Spire is needed, and the star falls near the Hall. Rules: `core/civ/UnionRules`; world side: `neoforge/civ/Union`.

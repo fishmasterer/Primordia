@@ -1901,6 +1901,7 @@ public final class CivTests {
         townWall();
         townGardens();
         cityPlans();
+        union();
         townLooks();
         buildingLevels();
         townPalettes();
@@ -2174,6 +2175,25 @@ public final class CivTests {
         int markets = 0;
         for (int i = 0; i < CityDress.PIECES; i++) if (CityDress.market(dev.primordia.core.civ.CityKit.Look.MERCHANT, C, i)) markets++;
         check("A Merchant city has a market a Partner keeps (" + markets + ")", markets >= 1);
+    }
+
+    /** The ending by alliance: four cities, everyone left an ally. */
+    static void union() {
+        var own = dev.primordia.core.civ.UnionRules.Stand.OWN;
+        var ally = dev.primordia.core.civ.UnionRules.Stand.ALLIED;
+        var taken = dev.primordia.core.civ.UnionRules.Stand.TAKEN;
+        var out = dev.primordia.core.civ.UnionRules.Stand.OUT;
+        java.util.function.Function<java.util.List<dev.primordia.core.civ.UnionRules.Stand>, dev.primordia.core.civ.UnionRules.Count> n = l -> dev.primordia.core.civ.UnionRules.count(l, 0);
+        check("Three won cities and the town itself, the rest allied: a union", n.apply(java.util.List.of(own, own, own, ally, ally, ally, ally)).ready());
+        check("Not with three cities, unless one of its own founding makes the fourth", !n.apply(java.util.List.of(own, own, ally, ally)).ready()
+                && dev.primordia.core.civ.UnionRules.count(java.util.List.of(own, own, ally, ally), 1).ready());
+        check("Not with one left out, nor with no ally at all", !n.apply(java.util.List.of(own, own, own, ally, out)).ready() && !n.apply(java.util.List.of(own, own, own)).ready());
+        check("Cities other towns took are excused, up to your own", n.apply(java.util.List.of(own, own, own, ally, taken, taken, taken)).ready()
+                && !n.apply(java.util.List.of(own, own, own, ally, taken, taken, taken, taken)).ready());
+        var ready = n.apply(java.util.List.of(own, own, own, ally));
+        check("Only the leader, once", dev.primordia.core.civ.UnionRules.refusal(true, false, ready).isEmpty()
+                && dev.primordia.core.civ.UnionRules.refusal(false, false, ready).orElseThrow() == dev.primordia.core.civ.UnionRules.Refusal.NOT_LEADER
+                && dev.primordia.core.civ.UnionRules.refusal(true, true, ready).orElseThrow() == dev.primordia.core.civ.UnionRules.Refusal.OVER);
     }
 
     /** Planning a city you hold: what stands where, what its links earn, and what the governor picks. */

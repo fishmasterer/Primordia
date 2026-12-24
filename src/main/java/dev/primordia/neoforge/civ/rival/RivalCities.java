@@ -64,7 +64,7 @@ public final class RivalCities {
         CityAsks.register();
     }
 
-    static boolean enabled() {
+    public static boolean enabled() {
         return dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVALS);
     }
 
@@ -355,6 +355,7 @@ public final class RivalCities {
             Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(money, dev.primordia.neoforge.civ.Moods.payWithoutParty(server, t)), MoneyRules.HELD_CITIES);
             mopUp(server, t);
             Dealings.dawn(server, t);
+            dev.primordia.neoforge.civ.Union.dawn(server, t);
         }
         FreeCities.newDay(server);
         Contest.newDay(server);
