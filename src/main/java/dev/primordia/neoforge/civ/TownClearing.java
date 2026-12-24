@@ -22,7 +22,7 @@ import java.util.Set;
 /**
  * The trees round a new building come down with the last of its work, so a town in a wood reads as a town and not as houses
  * lost among trunks. Only once, when it is first finished: a tree planted there later stays. Only trees that grew there, on the
- * town's own land, and never on a plot another building has.
+ * town's own land, never on a plot another building has, and never one the citizens planted themselves.
  */
 public final class TownClearing {
     private TownClearing() {}
@@ -51,7 +51,7 @@ public final class TownClearing {
                 for (int y = -DOWN; y <= UP; y++) {
                     BlockPos at = foot.above(y);
                     // A trunk out of the ground; a log on planks or stone is somebody's.
-                    if (level.getBlockState(at).is(BlockTags.LOGS) && level.getBlockState(at.below()).is(BlockTags.DIRT)) felled += fell(level, at, hall, taken);
+                    if (level.getBlockState(at).is(BlockTags.LOGS) && level.getBlockState(at.below()).is(BlockTags.DIRT)) felled += fell(level, t, at, hall, taken);
                 }
             }
         return felled;
@@ -63,7 +63,7 @@ public final class TownClearing {
     }
 
     /** Takes down the tree a trunk belongs to, if it is one: joined logs with leaves that grew on them. */
-    private static int fell(ServerLevel level, BlockPos foot, BlockPos hall, Set<CityPlan.Plot> taken) {
+    private static int fell(ServerLevel level, Town t, BlockPos foot, BlockPos hall, Set<CityPlan.Plot> taken) {
         Set<BlockPos> logs = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
         logs.add(foot);
@@ -80,13 +80,14 @@ public final class TownClearing {
             }
         }
         if (!grew) return 0;
-        // A log wall can touch a tree; one that reaches into a plot is left, tree and all.
-        for (BlockPos l : logs) if (on(taken, l.getX() - hall.getX(), l.getZ() - hall.getZ())) return 0;
+        // A log wall can touch a tree; one that reaches into a plot is left, tree and all. So is a tree the citizens put on a verge.
+        for (BlockPos l : logs) if (on(taken, l.getX() - hall.getX(), l.getZ() - hall.getZ()) || TownDressLayer.dressing(level, t, hall, l, level.getBlockState(l))) return 0;
         List<BlockPos> gone = new ArrayList<>(logs);
         Set<BlockPos> leaves = new HashSet<>();
         for (BlockPos l : logs) for (BlockPos n : BlockPos.betweenClosed(l.offset(-LEAVES, -1, -LEAVES), l.offset(LEAVES, LEAVES, LEAVES))) {
             BlockState s = level.getBlockState(n);
-            if ((leaf(s) || s.is(Blocks.VINE)) && !on(taken, n.getX() - hall.getX(), n.getZ() - hall.getZ())) leaves.add(n.immutable());
+            if ((leaf(s) || s.is(Blocks.VINE)) && !on(taken, n.getX() - hall.getX(), n.getZ() - hall.getZ())
+                    && !leaves.contains(n) && !TownDressLayer.dressing(level, t, hall, n, s)) leaves.add(n.immutable());
         }
         gone.addAll(leaves);
         for (BlockPos at : gone) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
