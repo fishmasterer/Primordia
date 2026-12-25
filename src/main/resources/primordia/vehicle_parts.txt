@@ -30,6 +30,7 @@ v_siege_tower
 v_horn
 v_stage
 v_tap_rig
+v_bore_head
 v_iron_plate
 v_diamond_plate
 v_figurehead

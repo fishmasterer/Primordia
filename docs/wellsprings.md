@@ -37,8 +37,8 @@ A wellspring gives nothing until someone fetches it. It has a **store**, and veh
 
 ## The cave under a spice wellspring
 
-Our own: Spore has nothing underground. A Spice wellspring has more spice in a cave (`core/civ/SpiceRoot`, a "root" in the code) about 40
-blocks under it. Making it, and the ramps, is `neoforge/home/SpiceRoots`.
+Our own: Spore has nothing underground. A Spice wellspring's spice is in a cave (`core/civ/SpiceRoot`, a "root" in the code) about 40
+blocks under it, and nowhere else (`Wellsprings.Site.fromCave`): a town that has claimed one gets nothing until it can get down there. Making it, and the ramps, is `neoforge/home/SpiceRoots`.
 
 **A railway home** halves what is lost from a wellspring, whatever carries the load. A member makes one by riding a loaded vehicle from the
 wellspring to where it unloads with 85 in 100 of the way on rails (`WellspringHaul.ride`, graded as trade routes are). It counts for 10 days the town
@@ -47,22 +47,25 @@ any city the town holds. The same ride to a rival city makes its trade route a R
 
 | What | Number |
 | --- | --- |
-| Its store | 40, and 6 more each dawn, on top of the store above ground |
-| How deep | 40 blocks; 48 or 56 where something built is in the way; else that wellspring has none |
+| Its store | 100, and 18 more each dawn |
+| How deep | 40 blocks; 48 or 56 where something built is in the way; else that wellspring has none, and its spice is above ground as other goods are |
 | Its size | 9 by 9 and 5 high, in a shell of terracotta |
 | A city's ramp | 3 days' digging, 3 wide, half a block a step so that wheels can climb it |
-| With `wellspringStores` off | 4 more a day for the town that holds it, once the cave is reached |
+| With `wellspringStores` off | nothing for a town before the cave is reached, then 4 a day more than another wellspring; nothing for a city before it is through |
 
 - **It is made the first time its land is loaded**, in old worlds too, and only out of natural ground (the block tag
   `primordia:spice_root_digs`), air, water and lava. It waits while the land over it is claimed by anyone but the holder, or a player
   stands where it goes.
 - **Holding it** is holding the wellspring: whoever's Claim Post stands above loads from it, and nobody else.
 - **Working it.** Dig down to it, bring a vehicle in and stop: it loads as at the post. Where a member stops is where the town's
-  harvester crews go from then on. A crew works whichever of the two stores has more, and goes back for the other. Out of
+  harvester crews go from then on. A crew isn't sent before anybody has parked there. Out of
   sight, or once stuck, it is simply there after the usual time. If the place is blocked it goes to the post until a member parks below again.
 - **Cities dig.** A city that holds one digs its ramp a third further each dawn, round and round from the ground beside the mound to the
   cave. It is drawn when the land is loaded. It never goes through what was built or someone else's claim, and stops there. Whoever takes the
-  wellspring gets as much of the ramp as the city had days to dig. For now a city draws only from the store above ground.
+  wellspring gets as much of the ramp as the city had days to dig. It gets no spice until it is through, then takes 6 a day.
+  While it digs, its boring wagon stands in the ramp, nobody's to drive or break.
+- **Wellsprings from before.** One a town held when spice moved underground still fills up above ground, 12 a day, until its cave is reached or
+  somebody else holds it (`surface`; save format v4). So does one whose cave can't be made because others hold land over it.
 
 ## Taking one
 

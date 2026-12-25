@@ -114,6 +114,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Harvester | A vehicle with a tap rig, for working Claim Posts and carrying home what a wellspring's store holds | miner, extractor |
 | Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
 | Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
+| Boring wagon; Bore head | A vehicle that digs tunnels; the part that does it | drill, mole, tunneler |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |

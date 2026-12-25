@@ -160,7 +160,9 @@ public final class ClaimPosts {
         if (spring.isPresent()) {
             WellspringWorld.claimed(p.server, spring.get(), town, post.id());
             String good = kind.get().good.name().toLowerCase();
-            if (WellspringWorld.stores()) Notify.event(p, "town", "civ.wellsprings.claimed_store", spring.get().kind().displayName, town.name(), spring.get().store(), good, ClaimNodes.FADE_DAYS);
+            Wellsprings.Site now = WellspringWorld.Data.get(p.server).get(spring.get().id()).orElse(spring.get());
+            if (now.fromCave() && !now.root().reached()) Notify.event(p, "town", "civ.wellsprings.claimed_cave", now.kind().displayName, town.name(), ClaimNodes.FADE_DAYS);
+            else if (WellspringWorld.stores()) Notify.event(p, "town", "civ.wellsprings.claimed_store", spring.get().kind().displayName, town.name(), now.holds(), good, ClaimNodes.FADE_DAYS);
             else Notify.event(p, "town", "civ.wellsprings.claimed", spring.get().kind().displayName, town.name(), Wellsprings.RICH, good, ClaimNodes.FADE_DAYS);
         } else Notify.event(p, "town", "civ.claim_posts.claimed_for_day_1", kind.get().displayName, town.name(),
                 kind.get().good == Resource.WEALTH ? Money.text(dev.primordia.core.civ.rival.RivalCityRules.worth(y)) : Component.literal(y + " " + kind.get().good.name().toLowerCase()),

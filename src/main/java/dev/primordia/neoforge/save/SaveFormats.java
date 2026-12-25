@@ -895,6 +895,7 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::wellspringStores)
             .step(2, SaveFormats::spiceRoots)
+            .step(3, SaveFormats::spiceBelow)
             .build();
 
     /**
@@ -930,6 +931,19 @@ public final class SaveFormats {
             root.putInt("Steps", 0);
             root.putInt("Cut", 0);
             c.put("Root", root);
+        }
+        return in;
+    }
+
+    /**
+     * v4 (spice only from the caves): a spice wellspring gives what is in its cave and nothing above. One a town holds and whose cave
+     * nobody has reached keeps its store above, and {@code Surface} says that it fills up as before until then. What the others had above is gone.
+     */
+    static CompoundTag spiceBelow(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sites", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || !c.getString("Kind").equals("gold") || c.getCompound("Root").getString("State").equals("none")) continue;
+            if (!c.getString("State").equals("town")) c.putInt("Store", 0);
+            else if (!c.getCompound("Root").getBoolean("Reached")) c.putBoolean("Surface", true);
         }
         return in;
     }

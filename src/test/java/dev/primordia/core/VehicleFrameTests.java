@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.vehicle.RailRules;
 import dev.primordia.core.civ.vehicle.AirRules;
+import dev.primordia.core.civ.vehicle.BoreRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.LegacyVehicles;
@@ -54,6 +55,7 @@ public final class VehicleFrameTests {
         rules();
         designs();
         rails();
+        bores();
         check();
         decks();
         flight();
@@ -466,6 +468,40 @@ public final class VehicleFrameTests {
     }
 
     /** Climbing, taking off, ceilings, landings and the skies that are shut. */
+    /** The tunnel a boring wagon digs. */
+    static void bores() {
+        var W = BoreRules.Way.EAST;
+        BoreRules.Slice s = BoreRules.next(null, 0.5, 0.5, 20, W, 0, 1.3, 3.2);
+        check("it starts at the wall it stands at: " + s, s.x() == 2 && s.z() == 0 && s.floor() == 9 && s.air() == 10 && s.top() == 12 && s.open().size() == 9 && s.under().size() == 3);
+        BoreRules.Slice two = BoreRules.next(s, 0.5, 0.5, 20, W, 0, 1.3, 3.2);
+        check("and goes on as far as its head reaches", two.x() == 3 && BoreRules.next(two, 0.5, 0.5, 20, W, 0, 1.3, 3.2) == null && BoreRules.next(two, 1.5, 0.5, 20, W, 0, 1.3, 3.2).x() == 4);
+        check("another way starts anew", BoreRules.next(two, 0.5, 0.5, 20, BoreRules.Way.SOUTH, 0, 1.3, 3.2).z() == 2);
+        check("a wagon that is somewhere else does too", BoreRules.next(two, 50.5, 0.5, 20, W, 0, 1.3, 3.2).x() == 52);
+        // Up two blocks, level, and down two again.
+        int[] looks = {1, 1, 1, 0, 0, 0, -1, -1, 1, -1, 0};
+        BoreRules.Slice at = s;
+        boolean joined = true, high = true, whole = true;
+        List<Integer> halves = new ArrayList<>();
+        for (int look : looks) {
+            BoreRules.Slice n = BoreRules.next(at, at.x() - 1, 0.5, at.half(), W, look, 1.3, 3.2);
+            joined &= n.x() == at.x() + 1 && Math.abs(n.half() - at.half()) <= 1;
+            high &= n.top() - n.air() + 1 >= (n.grade() == 0 ? 3 : 4);
+            whole &= !(at.slab() && n.slab());
+            halves.add(n.half());
+            at = n;
+        }
+        check("half a block at a time, and it never turns or levels out on a slab: " + halves, joined && high && whole && halves.equals(List.of(21, 22, 23, 24, 24, 24, 23, 22, 23, 24, 24)));
+        check("a rail climbs where the slab would be and lies flat on the whole block", BoreRules.climbs(s.next(1)) == 1 && BoreRules.railY(s.next(1)) == 10 && BoreRules.climbs(s.next(1).next(1)) == 0
+                && BoreRules.railY(s.next(1).next(1)) == 11 && BoreRules.climbs(s.next(-1)) == -1 && BoreRules.railY(s.next(-1)) == 9 && BoreRules.railY(s.next(-1).next(-1)) == 9);
+        check("four ways by the compass", BoreRules.Way.of(0) == BoreRules.Way.SOUTH && BoreRules.Way.of(91) == BoreRules.Way.WEST && BoreRules.Way.of(-179) == BoreRules.Way.NORTH && BoreRules.Way.of(-90) == W && W.yaw() == -90);
+        check("looking up digs up", BoreRules.grade(-40) == 1 && BoreRules.grade(40) == -1 && BoreRules.grade(10) == 0);
+        boolean behind = s.round(3).stream().anyMatch(c -> c.x() < s.x()), all = s.round(3).size() == 4 * 9 * 10;
+        check("what is built is looked for all round but behind", !behind && all);
+        ShipLayout wagon = VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT);
+        check("a boring wagon is a harvester that taps no post", FrameStats.of(wagon).bore() && FrameStats.of(wagon).purpose() == FrameStats.Purpose.HARVESTER && !FrameStats.taps(wagon) && FrameStats.of(wagon).cargo() > 0);
+        fires(Code.ENGINE, wagon.withModules(wagon.modules().stream().filter(p -> !p.id().equals("v_boiler")).toList()), false);
+    }
+
     /** A track from its rails by place, and a car that goes along it. */
     static void rails() {
         java.util.Map<List<Integer>, RailRules.Shape> at = new java.util.HashMap<>();

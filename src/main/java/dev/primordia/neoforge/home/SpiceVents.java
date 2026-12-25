@@ -120,7 +120,7 @@ public final class SpiceVents {
             if (level == null || !level.hasChunkAt(new BlockPos(s.x(), 0, s.z()))) continue;
             boolean dawn = plumes.get().containsKey(s.id());
             if (!dawn && now % 40 != 0) continue;
-            int height = HomeFinds.PLUME[HomeFinds.plume(s.store())];
+            int height = HomeFinds.PLUME[HomeFinds.plume(s.asStore())];
             BlockPos mouth = top(level, s.x(), s.z());
             for (ServerPlayer p : level.players()) {
                 if (p.distanceToSqr(s.x(), mouth.getY(), s.z()) > (double) SEEN * SEEN) continue;
@@ -129,7 +129,7 @@ public final class SpiceVents {
                         level.sendParticles(p, ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, true, s.x() + 0.5, mouth.getY() + 1 + y, s.z() + 0.5, 2, 0.3, 0.6, 0.3, 0.01);
                     level.sendParticles(p, ParticleTypes.FLAME, true, s.x() + 0.5, mouth.getY() + 1.2, s.z() + 0.5, 6, 0.2, 0.3, 0.2, 0.05);
                 } else {
-                    level.sendParticles(p, ParticleTypes.CAMPFIRE_COSY_SMOKE, true, s.x() + 0.5, mouth.getY() + 1.2, s.z() + 0.5, 1 + HomeFinds.plume(s.store()), 0.15, 0.2, 0.15, 0.01);
+                    level.sendParticles(p, ParticleTypes.CAMPFIRE_COSY_SMOKE, true, s.x() + 0.5, mouth.getY() + 1.2, s.z() + 0.5, 1 + HomeFinds.plume(s.asStore()), 0.15, 0.2, 0.15, 0.01);
                 }
             }
         }

@@ -417,22 +417,39 @@ public final class CivTests {
                 && dev.primordia.core.civ.Wellsprings.bonus(1) == 7 && dev.primordia.core.civ.Wellsprings.bonus(9) == 0);
         check("wellsprings: a post within 12 blocks is on it", dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 108, 8).isPresent()
                 && dev.primordia.core.civ.Wellsprings.at(java.util.List.of(free), "o", 113, 0).isEmpty());
-        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post") && dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("60 treasure")
+        check("wellsprings: each state says what to do", dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("Claim Post") && dev.primordia.core.civ.Wellsprings.describe(free, "", false, 0).contains("treasure lies in a cave")
                 && dev.primordia.core.civ.Wellsprings.describe(eyed, "Elvale", false, 11).contains("2 days")
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", false, 0).contains("guards")
-                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("each day")
+                && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("still digging")
                 && dev.primordia.core.civ.Wellsprings.describeSimple(held, "Elvale", true, 0).contains("pays your town")
                 && dev.primordia.core.civ.Wellsprings.describe(ours, "Rivalton", false, 0).contains("war"));
     }
 
     static void spiceRoots() {
         var R = dev.primordia.core.civ.SpiceRoot.fresh(dev.primordia.core.civ.Wellsprings.Kind.GOLD);
-        check("spice root: only a spice wellspring has one, full", R.state() == dev.primordia.core.civ.SpiceRoot.State.WAITING && R.store() == 40
+        check("spice root: only a spice wellspring has one, full", R.state() == dev.primordia.core.civ.SpiceRoot.State.WAITING && R.store() == 100
                 && dev.primordia.core.civ.SpiceRoot.fresh(dev.primordia.core.civ.Wellsprings.Kind.STONE).equals(dev.primordia.core.civ.SpiceRoot.NONE));
-        check("spice root: 6 more each dawn, up to 40", R.withStore(0).refilled().store() == 6 && R.withStore(38).refilled().store() == 40 && dev.primordia.core.civ.SpiceRoot.NONE.refilled().store() == 0);
+        check("spice root: 18 more each dawn, up to 100", R.withStore(0).refilled().store() == 18 && R.withStore(90).refilled().store() == 100 && dev.primordia.core.civ.SpiceRoot.NONE.refilled().store() == 0);
         var dug = R.opened(20).ramped(0, 90);
         check("spice root: a city is through on its third day", dug.due() == 0 && dug.dugOn().due() == 30 && dug.dugOn().dugOn().dugOn().due() == 90
                 && dug.dugOn().dugOn().dugOn().dugOn().dug() == 3 && !dug.cutTo(89).reached() && dug.cutTo(90).reached());
+        // Who gets spice from where.
+        java.util.UUID town = java.util.UUID.randomUUID(), city = java.util.UUID.randomUUID();
+        var fresh = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 0, 0, dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        var ours = fresh.withRoot(R.opened(20)).heldByTown(town, java.util.UUID.randomUUID(), 5);
+        check("spice below: nothing above, and none of it counted before the cave is reached", fresh.store() == 0 && ours.fromCave() && ours.refilled().store() == 0 && ours.holds() == 100 && ours.asStore() == 60
+                && dev.primordia.core.civ.Wellsprings.describe(ours, "", true, 0).contains("Dig a tunnel"));
+        var old = new dev.primordia.core.civ.Wellsprings.Site(ours.id(), "o", 0, 0, ours.kind(), ours.state(), town, 5, ours.post(), 20, ours.root(), 0, true);
+        check("spice below: a town that held one goes on as before until its cave is reached", !old.fromCave() && old.refilled().store() == 32 && old.withRoot(old.root().found()).fromCave()
+                && old.withRoot(old.root().found()).refilled().store() == 20);
+        check("spice below: or until somebody else holds it", old.heldByCity(9).store() == 0 && !old.heldByCity(9).surface() && old.free().heldByTown(town, ours.post(), 9).fromCave());
+        var none = ours.withRoot(dev.primordia.core.civ.SpiceRoot.NONE);
+        check("spice below: with no room for a cave it stays above", !none.fromCave() && none.refilled().store() == 12 && none.withStore(5).free().store() == 5 && none.heldByCity(1).withStore(9).cityTakes() == 6);
+        var theirs = ours.eyedBy(city, 1).heldByCity(4);
+        check("spice below: a city gets none for the three days it digs, then 6 a day of the cave's", theirs.cityTakes() == 0 && theirs.withRoot(theirs.root().dugOn().dugOn()).cityTakes() == 0
+                && theirs.withRoot(theirs.root().dugOn().dugOn().dugOn()).cityTakes() == 6 && theirs.taken(6).root().store() == 94 && theirs.taken(6).store() == 0);
+        var stone = new dev.primordia.core.civ.Wellsprings.Site(java.util.UUID.randomUUID(), "o", 0, 0, dev.primordia.core.civ.Wellsprings.Kind.STONE);
+        check("spice below: other wellsprings are as they were", stone.store() == 60 && !stone.cave() && stone.withStore(0).refilled().store() == 12 && stone.heldByCity(1).cityTakes() == 6 && stone.free().store() == 60);
         for (int spin = 0; spin < 4; spin++) {
             var ramp = dev.primordia.core.civ.SpiceRoot.ramp(spin, 120);
             boolean joined = true, apart = true, outside = true;

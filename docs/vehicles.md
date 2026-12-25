@@ -132,6 +132,29 @@ are `RailRules`: where it is on a rail, where it comes to after some blocks alon
 - A crew looks up to 1,024 rails along the track each way, as far as the world is loaded, and takes the way that comes nearest to where it is going. Where
   the track leads no nearer it leaves it.
 
+## Digging
+
+A **bore head** (`bore` in a part's file) digs a tunnel while its driver holds the jump key: 3 wide, 3 high (4 on slopes), a block every 3 seconds, straight along
+the compass. The shape is `BoreRules`; what it may dig is `Boring`.
+
+- Looking more than 25 degrees up or down slopes it half a block for each block, with slabs so that wheels can climb. It turns or levels out only on a whole block.
+- It burns a coal for 8 blocks, puts ore in the hold (what doesn't fit is dropped) and destroys the rest. With rails in the hold it lays them down the middle. After a turn
+  the few at the corner are left to you.
+- It is a harvester: 2 for each city, and it carries a harvester's load. It doesn't raise what a Claim Post pays.
+
+Each of these stops it before anything is touched, and `aBoringWagonDigsOnlyWhereItMay` tests each:
+
+| Limit | |
+| --- | --- |
+| Who | a member of the vehicle's town at the helm; crews never dig |
+| Where | within 96 blocks of a wellspring that town holds |
+| Land | 8 blocks short of anybody else's claim, at any depth, even with `landClaims` off |
+| What | natural ground (`primordia:spice_root_digs`), ore and the walls of the town's own spice caves |
+| Built things | 3 blocks short of any other block |
+| Water, lava, drops | stops beside them |
+| Other mods | every block is asked for with the game's break event first |
+| `tunnelBoring` off | digs nothing |
+
 ## In the air
 
 A town that holds 4 cities, its own counted (`VehicleTuning.AIR_CITIES`), may build what flies, unless the server has the

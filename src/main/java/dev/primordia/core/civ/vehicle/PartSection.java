@@ -20,7 +20,7 @@ public enum PartSection {
     RAMS, CATAPULTS, BOLTS, TOWERS,
     LOADS,
     MASTS, MUSIC,
-    RIGS,
+    RIGS, BORES,
     FLAGS, BEASTS, FITTINGS, SHAPES,
     FLAMES, LAMPS;
 
@@ -55,7 +55,7 @@ public enum PartSection {
             };
             case TRADE -> LOADS;
             case SWAY -> s.voice() > 0 ? MUSIC : MASTS;
-            case HARVEST -> RIGS;
+            case HARVEST -> s.bore() ? BORES : RIGS;
             case LIGHTS -> id.equals("v_torch") || id.equals("v_lantern") || id.startsWith("v_candle") ? FLAMES : LAMPS;
             case LOOKS -> CLOTH.contains(id) ? FLAGS : ANIMAL.contains(id) ? BEASTS : PLAIN.contains(id) ? SHAPES : FITTINGS;
         };

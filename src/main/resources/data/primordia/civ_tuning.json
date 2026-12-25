@@ -252,8 +252,8 @@
     "bribe_steps": -2,
     "sway_relation": -6,
     "people": 6,
-    "cave_store": 40,
-    "cave_refill": 6,
+    "cave_store": 100,
+    "cave_refill": 18,
     "dig_days": 3,
     "rail_loss": 0.15,
     "rail_days": 10

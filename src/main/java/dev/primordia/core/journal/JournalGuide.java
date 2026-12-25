@@ -258,9 +258,11 @@ public final class JournalGuide {
                     "Use the whistle on a vehicle to call guards aboard. Use it again to give their crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
                     "A crew drives itself, and gets there even when nobody watches. It waits while nobody from your town is on.")),
             new Page("spice_cave", "Spice caves", List.of(
-                    "Under every Spice wellspring with room for it lies a cave with more spice, about 40 blocks down. Its store fills up a little each dawn, like the one above.",
-                    "Take the wellspring first, then dig a tunnel 3 wide and 3 high. Wheels need slabs to climb: half a block at a time.",
-                    "Drive a vehicle in and stop, and it loads there. Your harvester crews know the way from then on.",
+                    "A Spice wellspring's spice lies in a cave about 40 blocks under it. Until your vehicles can get down there, your town gets none of it. One with no room for a cave gives its spice above ground.",
+                    "Take the wellspring first, then dig a tunnel 3 wide. Wheels need slabs to climb: half a block at a time. A Boring wagon does it all: hold the jump key to dig ahead, and look up or down to slope the tunnel.",
+                    "The bore needs coal in its hold, and lays rails from there too. It stops near water, drops, anything built and other people's land.",
+                    "Drive a vehicle into the cave and stop, and it loads there. Your harvester crews know the way from then on.",
+                    "Lay rails from the cave to your town and ride a Rail car home with a load. If nearly all of the way was on rails, that wellspring loses half as much for the next 10 days.",
                     "A rival city that holds a Spice wellspring digs a ramp to the cave in 3 days. The ramp stays when you take the wellspring.")),
             new Page("wellsprings", "Wellsprings", List.of(
                     "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a diamond: pale is free, gold has a city on its way, red is held, green is yours.",
