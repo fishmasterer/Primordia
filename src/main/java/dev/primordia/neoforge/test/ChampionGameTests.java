@@ -147,6 +147,9 @@ public final class ChampionGameTests {
      */
     @GameTest(template = "floor", batch = "rival_routines", timeoutTicks = 400)
     public static void aRivalCampKeepsADayAndItsChiefStandsOut(GameTestHelper helper) {
+        // Mid-morning: before work starts the members sit at the fire, and the hour here is whatever the last test left.
+        var world = helper.getLevel().getServer().overworld();
+        world.setDayTime(Math.floorDiv(world.getDayTime(), 24000L) * 24000L + 3000);
         Camp c = Camp.of(helper);
         c.p.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 28.5))); // in sight of the camp, but nobody stops to look at them
         c.whenShown(chief -> {
