@@ -247,6 +247,14 @@ public final class WellspringGameTests {
         for (BlockPos b : BlockPos.betweenClosed(low, low.offset(4, 5, 24))) helper.assertTrue(level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.STONE), "Nothing was dug at " + b.subtract(low));
         helper.assertTrue(v.hold().getItem(0).getCount() == 3, "And no coal was burnt");
 
+        helper.assertTrue(p.startRiding(v, true) && v.getControllingPassenger() == p, "They take the helm");
+        for (int i = 0; i < dev.primordia.core.journal.InstinctPrompts.HELM_SECONDS; i++) {
+            helper.assertTrue(!dev.primordia.neoforge.progress.Prompts.wasShown(p, dev.primordia.core.journal.InstinctPrompts.Prompt.DIG), "They are left to find out first");
+            dev.primordia.neoforge.progress.Prompts.helm(p, new int[]{0, 0, 0, i});
+        }
+        helper.assertTrue(dev.primordia.neoforge.progress.Prompts.wasShown(p, dev.primordia.core.journal.InstinctPrompts.Prompt.DIG), "Then told which key digs");
+        p.stopRiding();
+
         // Then it digs: level with rails, up, and ore goes in the hold.
         level.setBlock(first.offset(1, 0, 1), net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 2);
         v.hold().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RAIL, 9));

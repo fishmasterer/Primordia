@@ -3299,6 +3299,150 @@
       }
     ]
   },
+  "vehicle.rail": {
+    "subtitle": "subtitles.primordia.vehicle.rail",
+    "sounds": [
+      {
+        "name": "primordia:vehicle/rail_loop",
+        "weight": 12,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "vehicle.bore": {
+    "subtitle": "subtitles.primordia.vehicle.bore",
+    "sounds": [
+      {
+        "name": "primordia:vehicle/bore1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore1",
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore2",
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore3",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore3",
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore3",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "vehicle.bore_fall": {
+    "subtitle": "subtitles.primordia.vehicle.bore_fall",
+    "sounds": [
+      {
+        "name": "primordia:vehicle/bore_fall1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore_fall1",
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore_fall1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore_fall2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore_fall2",
+        "weight": 4,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:vehicle/bore_fall2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "cave.spice": {
+    "subtitle": "subtitles.primordia.cave.spice",
+    "sounds": [
+      {
+        "name": "primordia:cave/spice1",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "primordia:cave/spice1",
+        "weight": 4,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "primordia:cave/spice1",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "primordia:cave/spice2",
+        "pitch": 0.94,
+        "weight": 4,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "primordia:cave/spice2",
+        "weight": 4,
+        "attenuation_distance": 24
+      },
+      {
+        "name": "primordia:cave/spice2",
+        "pitch": 1.06,
+        "weight": 4,
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "vehicle.creak": {
     "subtitle": "subtitles.primordia.vehicle.creak",
     "sounds": [

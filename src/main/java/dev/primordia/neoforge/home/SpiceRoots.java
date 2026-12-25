@@ -3,6 +3,8 @@ package dev.primordia.neoforge.home;
 import dev.primordia.core.civ.SpiceRoot;
 import dev.primordia.core.civ.Wellsprings;
 import dev.primordia.core.home.HomeFinds;
+import dev.primordia.neoforge.sound.PrimordiaSounds;
+import net.minecraft.sounds.SoundSource;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.WellspringWorld;
@@ -45,6 +47,9 @@ public final class SpiceRoots {
     /** A ramp's {@code spin} when no way round was free. */
     private static final int NO_WAY = 4;
 
+    /** How far off the cave is heard, in blocks. */
+    private static final int HEARD = 24;
+
     static void register() {
         WorldClock.every(40, SpiceRoots::check);
     }
@@ -56,8 +61,22 @@ public final class SpiceRoots {
             ServerLevel level = SpiceVents.levelOf(server, s.dim());
             if (level == null || !loaded(level, s)) continue;
             step(level, s);
-            WellspringWorld.Data.get(server).get(s.id()).ifPresent(now -> wagon(level, now));
+            WellspringWorld.Data.get(server).get(s.id()).ifPresent(now -> {
+                wagon(level, now);
+                breathe(level, now);
+            });
         }
+    }
+
+    /** Now and then the cave is heard by whoever is in it or close by in a tunnel. */
+    private static void breathe(ServerLevel level, Wellsprings.Site s) {
+        if (!s.root().open() || level.random.nextInt(5) != 0) return;
+        BlockPos mid = new BlockPos(s.x(), s.root().y() + 1, s.z());
+        for (ServerPlayer p : level.players())
+            if (p.blockPosition().closerThan(mid, HEARD)) {
+                level.playSound(null, mid, PrimordiaSounds.SPICE_CAVE.get(), SoundSource.AMBIENT, 0.7f, 1f);
+                return;
+            }
     }
 
     private static boolean loaded(ServerLevel level, Wellsprings.Site s) {
@@ -88,7 +107,11 @@ public final class SpiceRoots {
         int to = Math.min(r.due(), r.cut() + AT_ONCE), cut = r.cut();
         List<SpiceRoot.Step> all = SpiceRoot.ramp(r.spin(), r.steps());
         while (cut < to && open(level, s, r.y(), all.get(r.steps() - 1 - cut), r.steps() - 1 - cut)) cut++;
-        if (cut != r.cut()) r = r.cutTo(cut);
+        if (cut != r.cut()) {
+            SpiceRoot.Column c = all.get(r.steps() - cut).columns().get(0);
+            level.playSound(null, new BlockPos(s.x() + c.dx(), r.y() + all.get(r.steps() - cut).floor(), s.z() + c.dz()), PrimordiaSounds.BORE_FALL.get(), SoundSource.BLOCKS, 1f, 0.9f);
+            r = r.cutTo(cut);
+        }
         if (!r.equals(s.root())) WellspringWorld.Data.get(level.getServer()).put(s.withRoot(r));
     }
 

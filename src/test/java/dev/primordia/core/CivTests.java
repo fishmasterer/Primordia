@@ -1355,7 +1355,7 @@ public final class CivTests {
         int changed = 0;
         for (int i = 0; i < plain.length; i++) if (plain[i] != ruled[i]) changed++;
         check("borders show, and only over the nations' land", changed > 5000 && plain[v.py(-380) * 384 + v.px(0)] == ruled[v.py(-380) * 384 + v.px(0)]);
-        for (String icon : java.util.List.of("village", "town", "city", "hall", "tent", "spring", "post", "node", "rumour", "stop"))
+        for (String icon : java.util.List.of("village", "town", "city", "hall", "tent", "spring", "spring_closed", "spring_open", "post", "node", "rumour", "stop"))
             AtlasPainter.paint(v, land, realms, java.util.List.of(), java.util.List.of(
                     new AtlasPainter.Mark(icon, 0, 0, 0xFF0000, -1), new AtlasPainter.Mark(icon, -770, 390, 0xFF0000, -1)));
         long t = System.nanoTime();

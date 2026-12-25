@@ -43,7 +43,7 @@ public final class Prompts {
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> showingUntil = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: a prompt on screen now
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<Prompt, Long>>> lastShown = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: prompt cooldowns
-    /** Per player: seconds near a calm wild creature (greet), ticks crouched near prey (stealth). */
+    /** Per player: seconds near a calm wild creature (greet), ticks crouched near prey (stealth), ticks ashore, seconds at a helm. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, int[]>> counters = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: seconds toward a prompt
     /** Per player and big-creature move: hits taken, for "step aside". */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<String, Integer>>> moveHits = dev.primordia.neoforge.util.ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: hits toward a prompt
@@ -213,13 +213,14 @@ public final class Prompts {
             return;
         }
         if (!Forms.isEvolved(p)) return;
-        int[] c = counters.get().computeIfAbsent(p.getUUID(), k -> new int[3]);
+        int[] c = counters.get().computeIfAbsent(p.getUUID(), k -> new int[4]);
         stealth(p, c);
         if (!slow) return;
         greet(p, c);
         nest(p);
         orders(p);
         space(p);
+        helm(p, c);
         if (!met(p, "giants") && !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(48),
                 CreatureEntity::isGiant).isEmpty()) meet(p, "giants");
     }
@@ -242,7 +243,7 @@ public final class Prompts {
 
     /** Each Spawnling tick: whether it is full grown and out on land where it could crawl ashore. */
     public static void ashore(ServerPlayer p, boolean fullGrownOnLand) {
-        int[] c = counters.get().computeIfAbsent(p.getUUID(), k -> new int[3]);
+        int[] c = counters.get().computeIfAbsent(p.getUUID(), k -> new int[4]);
         c[2] = fullGrownOnLand && !p.isShiftKeyDown() ? c[2] + 1 : 0;
         if (InstinctPrompts.ashoreStuck(fullGrownOnLand, c[2], p.isShiftKeyDown())) show(p, Prompt.ASHORE);
     }
@@ -298,6 +299,18 @@ public final class Prompts {
         int s = stuckInSpace.get().merge(p.getUUID(), Map.entry(stuck, 1),
                 (was, one) -> was.getKey() == stuck ? Map.entry(stuck, was.getValue() + 1) : one).getValue();
         if (s >= SpacePrompts.seconds(stuck)) show(p, stuck);
+    }
+
+    /** At the helm of a vehicle that could dig here, or of a rail car with no rails under it. */
+    public static void helm(ServerPlayer p, int[] c) {
+        Prompt stuck = null;
+        if (p.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.getControllingPassenger() == p) {
+            if (v.railed()) done(p, Prompt.RAILS);
+            stuck = v.railCar() && !v.railed() && !retired(p, Prompt.RAILS) ? Prompt.RAILS
+                    : !retired(p, Prompt.DIG) && dev.primordia.neoforge.civ.vehicle.Boring.could(p.serverLevel(), v, p) ? Prompt.DIG : null;
+        }
+        c[3] = stuck == null ? 0 : c[3] + 1;
+        if (c[3] >= InstinctPrompts.HELM_SECONDS) show(p, stuck);
     }
 
     private static void orders(ServerPlayer p) {

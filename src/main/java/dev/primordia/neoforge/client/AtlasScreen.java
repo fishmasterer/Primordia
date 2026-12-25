@@ -201,7 +201,7 @@ public class AtlasScreen extends Screen {
         for (var n : atlas.nodes()) out.add(new AtlasPainter.Mark("node", n.x(), n.z(), 0, CREAM));
         for (var p : atlas.posts()) out.add(new AtlasPainter.Mark("post", p.x(), p.z(), p.daysLeft() > 0 ? 0xE6BC3C : 0x9A9A92, CREAM));
         for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
-        for (var w : atlas.springs()) out.add(new AtlasPainter.Mark("spring", w.x(), w.z(),
+        for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
                 switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
         for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
         for (var t : atlas.towns()) out.add(new AtlasPainter.Mark("hall", t.x(), t.z(), 0, stance(t.stance())));
@@ -511,7 +511,9 @@ public class AtlasScreen extends Screen {
         y += 6;
         y = keyRow(g, "rumour", RUMOUR, CREAM, "rumour", x, y);
         y = keyRow(g, "tent", 0x3FA79A, GOLD, "tribe", x, y);
-        y = keyRow(g, "spring", 0xBFE6E8, CREAM, "spring", x, y);
+        y = keyRow(g, "spring_open", 0xBFE6E8, CREAM, "spring", x, y);
+        g.drawString(font, Tidepool.tr("atlas.key.spring2"), x + 22, y - 12, T.cardText(), false);
+        y += 5;
         y = keyRow(g, "post", 0xE6BC3C, CREAM, "post", x, y);
         y = keyRow(g, "node", 0, CREAM, "node", x, y);
         g.fill(x + 1, y - 4, x + 17, y + 4, 0xFF38608C);

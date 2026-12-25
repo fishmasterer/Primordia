@@ -47,19 +47,21 @@ public final class AtlasPainter {
             WAVE = {".#...#.", "#.#.#.#"}, REED = {"#...#", ".#.#.", ".#.#."};
 
     /** The pictures. # ink, r/R roof light and dark, w wall, d door, s stone, g/G gold, c/C cloth, b/B water, n/N crystal. */
-    static final Map<String, String[]> ICONS = Map.of(
-            "village", new String[]{"....#......", "...#r#.....", "..#rRR#....", ".#rrRRR#...", "..#wwd#....", "..#wdd#....", "..#####...."},
-            "town", new String[]{"......#......", ".....#r#.....", "..#.#rRR#.#..", ".#r##rRR##r#.", "#rRR#www#rRR#", "#rRR#wdw#rRR#", ".#w##wdw##w#.", ".#w#wwdww#w#.", ".###########."},
-            "city", new String[]{".......#.......", "......#r#......", ".....#rRR#.....", ".#.#.#www#.#.#.", "#r##.#wdw#.##r#", "#rR#######.#rR#", "#ww#rrRRR###ww#",
-                    "#wd#wwwww#w#dw#", "#ww#sssssss#ww#", "#wwssssdssssww#", "#ssssssdsssss##", "###############"},
-            "hall", new String[]{"......#......", "......#gg....", "......#ggg...", ".....###.....", "....#ggG#....", "...#ggGGG#...", "..#gggGGGG#..", ".###########.",
-                    "..#w#wdw#w#..", "..#w#wdw#w#..", ".#wwwwdwwww#.", ".###########."},
-            "tent", new String[]{"...#...", "..#c#..", "..#c#..", ".#cCC#.", ".#cdC#.", "#ccdCC#", "#######"},
-            "spring", new String[]{"...#...", "..#b#..", ".#bBb#.", "#bBBbb#", "#bBbbb#", ".#bbb#.", "..###.."},
-            "post", new String[]{"#cc..", "#cccc", "#cc..", "#....", "#....", "#...."},
-            "node", new String[]{"..#..", ".#n#.", "#nNn#", ".#n#.", "..#.."},
-            "rumour", new String[]{".####.", "##..##", "...##.", "..##..", "......", "..##.."},
-            "stop", new String[]{"#...#", ".#.#.", "..#..", ".#.#.", "#...#"});
+    static final Map<String, String[]> ICONS = Map.ofEntries(
+            Map.entry("village", new String[]{"....#......", "...#r#.....", "..#rRR#....", ".#rrRRR#...", "..#wwd#....", "..#wdd#....", "..#####...."}),
+            Map.entry("town", new String[]{"......#......", ".....#r#.....", "..#.#rRR#.#..", ".#r##rRR##r#.", "#rRR#www#rRR#", "#rRR#wdw#rRR#", ".#w##wdw##w#.", ".#w#wwdww#w#.", ".###########."}),
+            Map.entry("city", new String[]{".......#.......", "......#r#......", ".....#rRR#.....", ".#.#.#www#.#.#.", "#r##.#wdw#.##r#", "#rR#######.#rR#", "#ww#rrRRR###ww#",
+                    "#wd#wwwww#w#dw#", "#ww#sssssss#ww#", "#wwssssdssssww#", "#ssssssdsssss##", "###############"}),
+            Map.entry("hall", new String[]{"......#......", "......#gg....", "......#ggg...", ".....###.....", "....#ggG#....", "...#ggGGG#...", "..#gggGGGG#..", ".###########.",
+                    "..#w#wdw#w#..", "..#w#wdw#w#..", ".#wwwwdwwww#.", ".###########."}),
+            Map.entry("tent", new String[]{"...#...", "..#c#..", "..#c#..", ".#cCC#.", ".#cdC#.", "#ccdCC#", "#######"}),
+            Map.entry("spring", new String[]{"...#...", "..#b#..", ".#bBb#.", "#bBBbb#", "#bBbbb#", ".#bbb#.", "..###.."}),
+            Map.entry("spring_closed", new String[]{"...#...", "..#b#..", ".#bbb#.", "#bdddb#", "#bdddb#", ".#bbb#.", "..###.."}),
+            Map.entry("spring_open", new String[]{"...#...", "..#b#..", ".#bbb#.", "#bdddb#", "#bdgdb#", ".#bbb#.", "..###.."}),
+            Map.entry("post", new String[]{"#cc..", "#cccc", "#cc..", "#....", "#....", "#...."}),
+            Map.entry("node", new String[]{"..#..", ".#n#.", "#nNn#", ".#n#.", "..#.."}),
+            Map.entry("rumour", new String[]{".####.", "##..##", "...##.", "..##..", "......", "..##.."}),
+            Map.entry("stop", new String[]{"#...#", ".#.#.", "..#..", ".#.#.", "#...#"}));
 
     public static int iconHeight(String icon) { return ICONS.get(icon).length; }
 

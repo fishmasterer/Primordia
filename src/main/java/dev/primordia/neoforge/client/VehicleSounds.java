@@ -49,7 +49,7 @@ public final class VehicleSounds {
         private float level;
 
         Loop(VehicleEntity v) {
-            super(v.flies() != null ? PrimordiaSounds.SHIP_WIND.get() : v.design().chassis().domain == VehiclePart.Domain.SEA ? PrimordiaSounds.VEHICLE_SAIL.get() : PrimordiaSounds.VEHICLE_ROLL.get(),
+            super(v.flies() != null ? PrimordiaSounds.SHIP_WIND.get() : v.design().chassis().domain == VehiclePart.Domain.SEA ? PrimordiaSounds.VEHICLE_SAIL.get() : v.railCar() ? PrimordiaSounds.VEHICLE_RAIL.get() : PrimordiaSounds.VEHICLE_ROLL.get(),
                     SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
             this.vehicle = v;
             this.looping = true;
@@ -77,7 +77,7 @@ public final class VehicleSounds {
             float target = Mth.clamp(speed / 6f, 0f, 1f);
             level += (target - level) * 0.15f;
             boolean afloat = vehicle.isInWater() || vehicle.design().chassis().domain == VehiclePart.Domain.SEA;
-            boolean grounded = vehicle.onGround() || afloat || vehicle.flies() != null;
+            boolean grounded = vehicle.onGround() || afloat || vehicle.flies() != null || vehicle.railed();
             volume = grounded && level > 0.02f ? 0.15f + level * 0.75f : 0.0001f;
             pitch = 0.75f + level * 0.5f;
         }

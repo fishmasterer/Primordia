@@ -185,6 +185,53 @@ def cart_loop(rng):
     return norm(loop_seamless(mix(rumble, grit, knocks, creak)), 0.7)
 
 
+def rail_loop(rng):
+    """A rail car under way: iron wheels singing on the rail and a double clack at each joint, seamless over 2 s."""
+    total = 2.3
+    rumble = lowpass(noise(rng, total), 140) * 5
+    sing = bandpass(noise(rng, total), 1700, 2300) * 0.1
+    clacks = np.zeros(int(total * SR))
+    for at in np.arange(0.05, total - 0.2, 1.0):
+        for off, v in ((0.0, 1.0), (0.13, 0.7)):
+            n = int(0.09 * SR)
+            k = bandpass(noise(rng, 0.09), 500, 3200) * env(n, 0.001, 0.02, 3) * 1.6 + sine(410, 0.09) * env(n, 0.001, 0.04, 3) * 0.3
+            clacks += place(k * v, at + off, total)
+    return norm(loop_seamless(mix(rumble, sing, clacks)), 0.7)
+
+
+def bore_grind(rng, pitch=1.0):
+    """Half a second of a bore head turning on rock: a low growl with teeth biting, and grit falling."""
+    total = 0.6
+    n = int(total * SR)
+    tt = t(total)
+    growl = lowpass(np.sign(np.sin(2 * np.pi * 62 * pitch * tt)), 420) * 0.35
+    bite = bandpass(noise(rng, total), 250, 1500 * pitch) * (0.55 + 0.45 * np.sign(np.sin(2 * np.pi * 15 * pitch * tt)))
+    grit = highpass(noise(rng, total), 2500) * 0.08
+    return fade(norm((growl + bite + grit) * np.sin(np.linspace(0, np.pi, n)) ** 0.4, 0.75), 0.03)
+
+
+def rock_fall(rng, pitch=1.0):
+    """Cut rock coming down: a thump, then stones knocking as they settle."""
+    total = 1.0
+    x = place(lowpass(noise(rng, 0.35), 260 * pitch) * env(int(0.35 * SR), 0.004, 0.12, 3) * 6, 0, total)
+    for at in np.sort(rng.uniform(0.05, 0.8, 9)):
+        k = bandpass(noise(rng, 0.07), 300 * pitch, 1800 * pitch) * env(int(0.07 * SR), 0.001, 0.02, 3)
+        x = x + place(k * 1.5 * (1 - at), at, total)
+    return fade(norm(x, 0.8), 0.03)
+
+
+def spice_cave(rng, root=73.4):
+    """The spice cave breathing: a warm low swell with a few glassy glints over it."""
+    total = 4.5
+    n = int(total * SR)
+    shape = np.sin(np.linspace(0, np.pi, n)) ** 1.5
+    x = (sine(root, total) * 0.5 + sine(root * 1.5, total) * 0.25 + lowpass(noise(rng, total), 220) * 1.5) * shape
+    for at in np.sort(rng.uniform(0.8, 3.2, 4)):
+        f = root * rng.choice([8, 9, 12, 16])
+        x = x + place(sine(f, 1.0) * env(int(1.0 * SR), 0.01, 0.3, 3) * 0.12, at, total)
+    return fade(norm(x, 0.6), 0.05)
+
+
 def hull_loop(rng):
     """A boat under way: water rushing past the hull with slow swells and a creak, seamless over 3 s."""
     total = 3.3
@@ -424,6 +471,13 @@ def render():
         S[f"vehicle/creak{i + 1}"] = (140 + i, lambda r, i=i: wood_creak(r, 0.6 + 0.15 * i, 120 + 25 * i))
     S["vehicle/cart_loop"] = (150, cart_loop)
     S["vehicle/hull_loop"] = (151, hull_loop)
+    S["vehicle/rail_loop"] = (152, rail_loop)
+    for i in range(3):
+        S[f"vehicle/bore{i + 1}"] = (270 + i, lambda r, i=i: bore_grind(r, 0.92 + 0.08 * i))
+    for i in range(2):
+        S[f"vehicle/bore_fall{i + 1}"] = (275 + i, lambda r, i=i: rock_fall(r, 0.9 + 0.2 * i))
+    for i in range(2):
+        S[f"cave/spice{i + 1}"] = (280 + i, lambda r, i=i: spice_cave(r, 73.4 if i == 0 else 65.4))
     for i in range(3):
         S[f"editor/place{i + 1}"] = (160 + i, lambda r, i=i: part_place(r, 0.9 + 0.1 * i))
     for i in range(2):

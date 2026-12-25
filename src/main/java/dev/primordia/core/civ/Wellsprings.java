@@ -124,6 +124,11 @@ public final class Wellsprings {
             return kind == Kind.GOLD && root.state() != SpiceRoot.State.NONE;
         }
 
+        /** How the Atlas marks its cave: "closed" until somebody has got in, then "open", or nothing without one. */
+        public String caveMark() {
+            return !cave() ? "" : root.reached() ? "open" : "closed";
+        }
+
         /**
          * Whether all it gives lies in its cave. A spice wellspring with no room for one gives it above, as every other sort does. So does
          * a town's while its cave can't be made, and one it held before spice moved underground, until that cave is reached.

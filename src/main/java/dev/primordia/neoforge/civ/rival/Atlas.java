@@ -144,7 +144,7 @@ public final class Atlas {
             boolean yours = s.state() == dev.primordia.core.civ.Wellsprings.State.TOWN ? t.id().equals(s.who())
                     : s.state() == dev.primordia.core.civ.Wellsprings.State.CITY && RivalActs.holder(server, s.who()).filter(h -> h.id().equals(t.id())).isPresent();
             springs.add(new OpenAtlasPayload.Spring(s.x(), s.z(), s.kind().displayName, yours ? "yours" : s.state().name().toLowerCase(),
-                    WellspringWorld.line(server, s, t)));
+                    WellspringWorld.line(server, s, t), WellspringWorld.stores() ? s.caveMark() : ""));
             points.add(new int[]{s.x(), s.z()});
         }
         List<OpenAtlasPayload.Road> roads = dev.primordia.neoforge.civ.road.Roads.atlas(server, t);
