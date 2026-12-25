@@ -1,16 +1,19 @@
 # Preaching
 
-Winning a rival city's people over with vehicles, as Spore's cultural vehicles do. The rules are in `core/civ/vehicle/PreachRules`,
-tested by `./gradlew vehicleTests`; the world side is `neoforge/civ/vehicle/Preaching`.
+Winning a rival city's people over with vehicles, as Spore's cultural vehicles do. The rules are in `core/civ/vehicle/PreachRules`
+and `PreachSets`, tested by `./gradlew vehicleTests`; the world side is `neoforge/civ/vehicle/Preaching` and `PreachSongs`.
+Numbers: `civ_tuning.json`, section `vehicles`.
 
 ## How it works
 
 Park a vehicle with a horn, drum, harp or stage, and no weapon, within 24 blocks of a rival city's edge. Stay aboard, or have a guard
-crew work it or go there by itself (`docs/vehicle-orders.md`). Citizens come out to listen, day or night, and every 10 seconds (a **tick**) some of them come over.
+crew work it or go there by itself (`docs/vehicle-orders.md`). Citizens come out to listen, day or night. Playing for them (below) is what
+wins them over. Left to itself, with a crew or with you just sitting there, a vehicle does a third of what the table says every 10 seconds (a **tick**).
 
 | What | Number | From |
 | --- | --- | --- |
 | Citizens one small horn, drum or harp wins in a tick | 0.15 | Spore |
+| Left to itself | x0.33 | ours |
 | All of them together, for each vehicle after the first | +15% | Spore's number; how it is added is ours |
 | A big horn, gong, organ or stage | x1.5 | ours |
 | A held Devout city | one step better, +0.5 | ours |
@@ -26,11 +29,46 @@ Outshining and the Welcoming mark count as they do for all Influence.
 it as before. Only those won by preaching drift back, so `CityStanding.progress("preach", "swayed")` keeps how many they are, in
 hundredths of a citizen. At 100 the city joins as Kindred.
 
+A city turns the same number back whoever plays, so two Temples or Playhouses are more than one small horn can win against by itself.
+
+## Playing for the crowd
+
+Aboard a parked vehicle of your town's that a city can hear, press the ship power key (N). That starts a **set**: four calls of the
+Tribe stage's rhythm game (`core/tribe/RhythmRules`, Z drum, X flute, C horn), 30 to 70 seconds in all. `neoforge/rhythm/Songs` runs
+the calls for both.
+
+- **The calls are the city's own anthem** (`docs/anthem.md`): its first half, its second, then both again with drums where the tune
+  rests. Low notes are the drum's, middle ones the horn's and high ones the flute's. Each bar has 3 to 6 notes. They go at the tune's own tempo, no
+  quicker than the dusk ritual.
+- **Stars**: two calls played back well are one star, three are two and all four three.
+- **Each star wins 1.5 citizens at once**, times what the town's vehicles there are good for beside one small horn, times the city's
+  mood and ways as in the table. Three stars with one horn are five minutes of a whole tick rate. The cap, the -1 relation and
+  the drifting back are the same as for any citizen won by preaching.
+- **Again the same day** pays less: 100%, 75%, 50%, then 25% each time, for each town, city and online day. A set counts once its first call is over.
+- One set at a time for each vehicle, and for each town at a city. Getting off, driving out of reach, or the city no longer listening
+  ends it with nothing won. A hit only starts the call again.
+
+**The city's performer.** From an Influence bar of 50 a set is a duel: a citizen comes out, stands before your vehicle and plays the calls,
+each the whole tune long (16 steps). Every failed call also turns half a citizen back, never below none. It goes in when the set is
+over, and is never saved.
+
 ## Crowds
 
 A rival city's mood comes from its food, homes, Temples and Playhouses, and whether it was beaten lately. From 60 the crowd dances, under 35 it is angry.
-An angry city is easier to win, but after a minute its crowd may drive your preachers off: a coin toss for each town, city and online day.
-Then nobody there listens to your town before its next day. Guard crews take their vehicles home; nothing is damaged.
+An angry city is easier to win, but it loses patience sooner.
+
+**Temper**, 0 to 100 for each town, city and online day, is how near the crowd is to driving your preachers off:
+
+| | Angry crowd | Any other |
+| --- | --- | --- |
+| A failed call | +25 | +10 |
+| A minute of preaching with nobody playing | +10 | 0 |
+| A call played back well | -10 | -10 |
+
+It is on the screen during a set. From 50 some of the listeners show it, more as it grows, and whoever is aboard is told at 50 and at 75.
+At 100 nobody there listens to your town before its next day. Guard crews take their vehicles home; nothing is damaged. Under a Dark Sky it doesn't rise.
+
+As many of the listeners as the Influence bar says have a mote of your town's colour over them: those lean to you.
 
 ## Who can't be preached at
 

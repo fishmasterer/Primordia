@@ -114,6 +114,7 @@ recap card at each stage change.
   townless `VehicleEntity` with a `sortie` city, and is discarded when its night is over or the world closed on it.
 - Preaching (`docs/preaching.md`, `core/civ/vehicle/PreachRules`, `neoforge/civ/vehicle/Preaching`): crewed horns and stages win a rival city's
   citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
+  A set for a crowd (`PreachSets`, `PreachSongs`) and the Tribe's performances share one server clock for the rhythm game, `neoforge/rhythm/Songs`.
 - Crew orders (`docs/vehicle-orders.md`, `core/civ/vehicle/ErrandRules`, `neoforge/civ/vehicle/Errands`): guards take a vehicle to a city or a
   wellspring by themselves, driving while seen and arriving in the time the road takes when not.
 - Rival cities acting (`docs/rivals-act.md`, `core/civ/rival/RivalAims`, `neoforge/civ/rival/RivalMinds`): they score the sides in reach and raid,
