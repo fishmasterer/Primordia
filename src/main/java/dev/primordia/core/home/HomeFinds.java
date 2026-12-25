@@ -245,6 +245,10 @@ public final class HomeFinds {
     public static final int WON_BIT = 1 << 5;
     /** A team (in a wreck's team bits) has had the star its console charts once the team flies. */
     public static final int STAR_BIT = 1 << 6;
+    /** A tribe (in a bone field's tribe bits) set this field's Great Bone at its Totem. */
+    public static final int GREAT_BONE_BIT = 1 << 7;
+    /** A Great Bone at the Totem: Show it adds, and food it takes off each weapon rack. */
+    public static final int GREAT_BONE_SHOW = 1, GREAT_BONE_RACKS = 10;
     /** A spot dug or taken: ribs 0 to 3, heap bones 0 to 2, plates 0 to 2. */
     private static final int SPOT_SHIFT = 8;
 

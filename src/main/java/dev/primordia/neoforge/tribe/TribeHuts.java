@@ -7,6 +7,7 @@ import dev.primordia.core.claim.ChunkRef;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.Weapon;
 import dev.primordia.core.tribe.HutPlan;
 import dev.primordia.core.tribe.HutRules;
 import dev.primordia.core.tribe.Tribe;
@@ -171,6 +172,16 @@ public final class TribeHuts {
     /** The hut being built, for the strip under the cards. */
     public record HutProgress(String hut, UUID order, int placed, int total, int builders, String waitingFor) {}
 
+    /** What a hut costs this tribe in food: a weapon rack costs less with a Great Bone at the Totem (docs/home-finds.md). */
+    public static int food(MinecraftServer server, UUID tribe, HutKind k) {
+        return k.food() - discount(server, tribe, k);
+    }
+
+    /** Food off a hut's price, so a check against the full price can be made with the tribe's food plus this. */
+    static int discount(MinecraftServer server, UUID tribe, HutKind k) {
+        return Weapon.ofRack(k).isPresent() && dev.primordia.neoforge.home.HomeGreatBone.has(server, tribe) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_RACKS : 0;
+    }
+
     public static List<HutCard> cards(MinecraftServer server, UUID tribe) {
         Optional<Tribe> t = TribeSavedData.get(server).get(tribe);
         if (t.isEmpty()) return List.of();
@@ -192,8 +203,8 @@ public final class TribeHuts {
                 styles.add(new StyleCard(st.name(), need, held, HutRules.missing(need, have)));
             }
             Map<String, Integer> need = styles.isEmpty() ? new TreeMap<>() : styles.get(0).need();
-            out.add(new HutCard(k.id(), k.title(), k.effect(), w.built(k), k.limit(), k.food(), need,
-                    HutRules.missing(need, have), HutRules.planRefusal(w.huts(), k, t.get().food()).map(TribeHuts::describe), styles));
+            out.add(new HutCard(k.id(), k.title(), k.effect(), w.built(k), k.limit(), food(server, tribe, k), need,
+                    HutRules.missing(need, have), HutRules.planRefusal(w.huts(), k, t.get().food() + discount(server, tribe, k)).map(TribeHuts::describe), styles));
         }
         return out;
     }
@@ -427,7 +438,7 @@ public final class TribeHuts {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
         Optional<HutKind> k = HutKind.parse(hutId);
         if (t.isEmpty() || k.isEmpty() || !mayPlan(p, t.get()) || Blueprints.get(k.get().style(style).blueprint()).isEmpty()) return false;
-        Optional<HutRules.Refusal> no = HutRules.planRefusal(TribeRoles.work(p.server, t.get()).huts(), k.get(), t.get().food());
+        Optional<HutRules.Refusal> no = HutRules.planRefusal(TribeRoles.work(p.server, t.get()).huts(), k.get(), t.get().food() + discount(p.server, tribe, k.get()));
         if (no.isPresent()) {
             dev.primordia.neoforge.util.Notify.bar(p, Component.literal(describe(no.get())).withStyle(ChatFormatting.RED));
             return false;
@@ -455,7 +466,7 @@ public final class TribeHuts {
         TribeWorkData data = TribeWorkData.get(p.server);
         TribeWork w = data.of(t.get());
         // A packed-up hut was paid for when it was first staked: no food, only the limit and one hut at a time.
-        Optional<HutRules.Refusal> no = HutRules.planRefusal(w.huts(), k.get(), s.paid() ? Integer.MAX_VALUE : t.get().food());
+        Optional<HutRules.Refusal> no = HutRules.planRefusal(w.huts(), k.get(), s.paid() ? Integer.MAX_VALUE : t.get().food() + discount(p.server, t.get().id(), k.get()));
         if (no.isEmpty()) no = siteRefusal(level, t.get(), bp.get(), origin, s.turns());
         if (no.isPresent()) {
             p.displayClientMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED), true);
@@ -469,7 +480,7 @@ public final class TribeHuts {
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
-        if (!s.paid()) TribeSavedData.get(p.server).put(t.get().spendFood(k.get().food()));
+        if (!s.paid()) TribeSavedData.get(p.server).put(t.get().spendFood(food(p.server, t.get().id(), k.get())));
         // A moved hut goes up as a repair: it gets its effect back when it stands, with no second first-build reward.
         data.put(w.withHut(new HutPlan(k.get(), o.id(), false, s.paid())));
         Building.clearTrees(level, bp.get(), origin, s.turns()); // the tribe fells the trees on the site first
@@ -491,7 +502,7 @@ public final class TribeHuts {
         WorkData.get(p.server).board().get(order).ifPresent(WorkOrder::cancel);
         WorkData.get(p.server).setDirty();
         data.put(w.withoutHut(order));
-        Tribes.storeFood(p.server, tribe, plan.get().kind().food());
+        Tribes.storeFood(p.server, tribe, food(p.server, tribe, plan.get().kind()));
         return true;
     }
 
@@ -569,7 +580,7 @@ public final class TribeHuts {
         TribeRoles.recheck(p.server, now);
         // A hut that never stood gets its food back and an ordinary stake, so it still earns its first-build reward.
         boolean stood = plan.get().done() || plan.get().repairing();
-        if (!stood) Tribes.storeFood(p.server, tribe, k.food());
+        if (!stood) Tribes.storeFood(p.server, tribe, food(p.server, tribe, k));
         ItemStack stake = new ItemStack(HUT_STAKE.get());
         stake.set(STAKE.get(), new Stake(k.id(), tribe, o.get().turns(), style, stood));
         if (!p.getInventory().add(stake.copy())) p.drop(stake.copy(), false);

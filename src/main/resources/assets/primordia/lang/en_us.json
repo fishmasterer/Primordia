@@ -8458,5 +8458,11 @@
   "primordia.msg.home_finds.console.star": "The console wakes for your ship and charts a star: %s.",
   "primordia.msg.home_finds.console.no_star": "The console wakes, but every star it knows is on your map already.",
   "primordia.ui.nest.nests.empty_nest": "Empty nest",
-  "primordia.ui.nest.nests.empty_nest_note": "A nest you held. You can travel here."
+  "primordia.ui.nest.nests.empty_nest_note": "A nest you held. You can travel here.",
+  "primordia.msg.home_finds.camp.rest_stop": "Raised on an old camp your people settled, it starts as a rest stop.",
+  "primordia.msg.home_finds.bone.lifted": "You lift the Great Bone from the skull. Carry it to your Totem, and don't take a blow.",
+  "primordia.msg.home_finds.bone.carrying": "You already carry a Great Bone.",
+  "primordia.msg.home_finds.bone.way": "You carry the Great Bone. %s blocks to your Totem.",
+  "primordia.msg.home_finds.bone.dropped": "You dropped the Great Bone. It lies back in its skull.",
+  "primordia.msg.home_finds.bone.set": "The Great Bone stands at your Totem: %s more Show, and weapon racks cost %s less food."
 }

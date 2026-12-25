@@ -481,6 +481,16 @@ public final class HomeCamps {
         return HomeFinds.lean(bits);
     }
 
+    /** Whether a place is on an old camp that one of these players settled: a Waystation there starts as a rest stop. */
+    public static boolean settledCampAt(ServerLevel level, BlockPos pos, java.util.Collection<UUID> players) {
+        for (HomeFindsWorld.Placed f : HomeFindsWorld.near(level, pos.getX(), pos.getZ(), 0)) {
+            if (f.kind() != Kind.OLD_CAMP) continue;
+            HomeFindBook.Find rec = HomeFindsData.get(level.getServer()).get().find(f.key());
+            for (UUID p : players) if (HomeFinds.has(rec.player(p), HomeFinds.SETTLED_BIT)) return true;
+        }
+        return false;
+    }
+
     // ---- for tests ------------------------------------------------------------------------------------------------
 
     public static void forTestsReset() {

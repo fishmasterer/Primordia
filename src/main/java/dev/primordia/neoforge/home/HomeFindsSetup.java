@@ -36,6 +36,7 @@ public final class HomeFindsSetup {
         HomeFindWork.register();
         HomeCamps.register();
         SpiceVents.register();
+        HomeGreatBone.register();
         HomeFindCommands.register();
     }
 }

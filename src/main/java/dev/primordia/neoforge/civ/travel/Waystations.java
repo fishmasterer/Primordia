@@ -263,6 +263,12 @@ public final class Waystations {
         }
         Data d = Data.get(p.server);
         d.posts.put(at(p.level(), pos), t.get().id());
+        // Staked on an old camp a member settled, it starts as a rest stop, without its first 20 crates (docs/home-finds.md).
+        if (dev.primordia.neoforge.home.HomeCamps.settledCampAt(p.serverLevel(), pos, RivalCities.members(p.server, t.get()))) {
+            d.crates.put(at(p.level(), pos), WaystationRules.REST_STOP);
+            d.stages.put(at(p.level(), pos), WaystationRules.Stage.REST_STOP.ordinal());
+            Notify.news(p, Notify.Tone.NEWS, "home_finds.camp.rest_stop");
+        }
         d.setDirty();
         p.serverLevel().playSound(null, pos, dev.primordia.neoforge.sound.PrimordiaSounds.WAYSTATION_LIT.get(), SoundSource.BLOCKS, 1, 1);
         Notify.news(p, Notify.Tone.NEWS, "civ.waystations.waystation_raised_for_materials", RobberyRules.WAYSTATION_COST, RobberyRules.REACH, RobberyRules.LANE);
