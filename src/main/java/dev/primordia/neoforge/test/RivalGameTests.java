@@ -365,7 +365,7 @@ public final class RivalGameTests {
         }
         helper.assertFalse(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "The performance is over");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and it counts");
-        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().trialOpen(server.overworld().getGameTime() + 1200),
+        helper.assertFalse(RivalSavedData.get(server).get(r.id()).orElseThrow().trialOpen(server.overworld().getGameTime() + 1),
                 "One performance a day: it won't listen again today");
         // A stale result (from before a pause) is ignored.
         dev.primordia.neoforge.tribe.RivalMusic.forTestsRested(server, r.id());
@@ -408,7 +408,7 @@ public final class RivalGameTests {
                 t.nextFreeHatch(), 0, t.foundedDay(), 1);
         TribeSavedData.get(server).put(t);
         dev.primordia.neoforge.tribe.RivalMusic.reset();
-        p.getPersistentData().putBoolean("primordia_rhythm_lessons", true);
+        dev.primordia.neoforge.tribe.RivalMusic.setLessonsDone(p, true);
         p.getInventory().add(new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.goods.Goods.HIDE_DRUM.get()));
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.practice(p, t, helper.absolutePos(new BlockPos(3, 1, 3))), "Practice starts");
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsCalls(p.getUUID()) == dev.primordia.core.tribe.RhythmRules.PRACTICE_CALLS, "Four songs");
@@ -475,13 +475,13 @@ public final class RivalGameTests {
         Rivals.use(p, helper.absolutePos(new BlockPos(3, 1, 3)), drum);
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()), "With all three it listens");
         // The first performance a player gives opens with three slow lessons that can't fail.
-        if (!p.getPersistentData().getBoolean("primordia_rhythm_lessons")) {
+        if (!dev.primordia.neoforge.tribe.RivalMusic.lessonsDone(p)) {
             helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsCalls(p.getUUID()) == 3 + dev.primordia.core.tribe.RhythmRules.callsFor(0), "Three lessons, then four calls");
             for (int i = 1; i <= 3; i++) {
                 helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsLesson(p.getUUID()) == i, "Lesson " + i);
                 dev.primordia.neoforge.tribe.RivalMusic.forTestsAnswer(p, false);
             }
-            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()) && p.getPersistentData().getBoolean("primordia_rhythm_lessons"), "Lessons can't fail, and are done once");
+            helper.assertTrue(dev.primordia.neoforge.tribe.RivalMusic.forTestsRunning(r.id()) && dev.primordia.neoforge.tribe.RivalMusic.lessonsDone(p), "Lessons can't fail, and are done once");
         }
         // A hit pauses the song: the call starts again later and isn't a slip.
         dev.primordia.neoforge.tribe.RivalMusic.forTestsStartNow(server, p.getUUID());

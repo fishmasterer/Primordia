@@ -280,6 +280,11 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.max(trials.retryAt(), tick)), wonBy);
     }
 
+    /** The same rival with any music rest over by game tick {@code now} (a new day has begun). */
+    public RivalTribe restedAt(long now) {
+        return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.min(trials.retryAt(), now)), wonBy);
+    }
+
     /** Whether it has heard all the music it needs, so only its mood keeps it from joining. */
     public boolean heardEnough() {
         return !won() && trials.passed() >= RivalRules.TRIALS_TO_WIN;

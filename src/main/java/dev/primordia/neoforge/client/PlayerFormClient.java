@@ -196,6 +196,7 @@ public final class PlayerFormClient {
             if (RhythmClient.active()) {
                 // During a song Z, X and C play the drum, flute and horn (RhythmClient), not abilities or displays.
                 for (int i = 0; i < 3; i++) while (ABILITY[i].consumeClick()) { }
+                while (HEAVY.consumeClick()) { }
                 return;
             }
             if (ClientForms.self().isEmpty()) ClientState.socialStance = false;

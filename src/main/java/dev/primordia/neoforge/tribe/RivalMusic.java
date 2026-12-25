@@ -118,8 +118,20 @@ public final class RivalMusic {
         }
     }
 
-    /** The player persistent-data flag set once the three lessons are done. */
-    static final String LESSONS_TAG = "primordia_rhythm_lessons";
+    /** The flag set once the three lessons are done, in the player's persisted data (kept through death). */
+    public static final String LESSONS_TAG = "primordia_rhythm_lessons";
+
+    /** Whether the player has had the three lessons. */
+    public static boolean lessonsDone(ServerPlayer p) {
+        return p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG).getBoolean(LESSONS_TAG);
+    }
+
+    /** Marks the lessons had, or (for tests) not. */
+    public static void setLessonsDone(ServerPlayer p, boolean done) {
+        var data = p.getPersistentData().getCompound(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG);
+        data.putBoolean(LESSONS_TAG, done);
+        p.getPersistentData().put(net.minecraft.world.entity.player.Player.PERSISTED_NBT_TAG, data);
+    }
 
     static void register() {
         WorldClock.every(1, RivalMusic::tick);
@@ -253,8 +265,7 @@ public final class RivalMusic {
         // A chief who rehearsed today brings that day's band and one more forgiven slip, once.
         Rehearsal rh = rehearsals.get().get(r.tribe());
         if (rh != null && rh.day == WorldClock.day(p.server) && !rh.used) {
-            rh.used = true;
-            run.rehearsed = true;
+            run.rehearsed = true; // spent when the performance ends (finish), not if it is cancelled
             run.band = Math.max(run.band, rh.band);
         }
         running.get().put(p.getUUID(), run);
@@ -270,7 +281,7 @@ public final class RivalMusic {
 
     /** The three slow lessons, for a player who has never had them; none for anyone else. */
     static List<Call> lessons(ServerPlayer p) {
-        if (p.getPersistentData().getBoolean(LESSONS_TAG)) return List.of();
+        if (lessonsDone(p)) return List.of();
         List<Call> out = new ArrayList<>();
         for (int i = 0; i < RhythmRules.LESSONS.size(); i++) out.add(new Call(RhythmRules.LESSONS.get(i), RhythmRules.SLOW_STEP_TICKS, i + 1));
         return out;
@@ -358,17 +369,35 @@ public final class RivalMusic {
     /** A hit pauses the song: the call starts again after a moment, and doesn't count as a slip. */
     static void hurt(ServerPlayer p) {
         Optional<Running> found = of(p);
-        if (found.isEmpty() || found.get().startAt < 0) return;
+        if (found.isEmpty()) return;
         Running run = found.get();
+        if (p.isDeadOrDying()) { stop(p, run); return; } // a death ends the song with no penalty
         long now = p.server.overworld().getGameTime();
+        if (run.startAt < 0 || run.startAt > now) return; // already waiting: fire or poison doesn't stall it forever
         if (now - run.startAt >= RhythmRules.callLength(run.call().pattern(), run.call().step())) return;
         run.startAt = now + RhythmRules.HIT_PAUSE_TICKS;
         send(p, run);
         Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.hit_pause");
     }
 
+    /** The day the rests were last checked, so a new day (slept into, or set) frees every rival resting from music. */
+    private static final dev.primordia.neoforge.util.ServerScoped<long[]> lastDay = dev.primordia.neoforge.util.ServerScoped.of(() -> new long[]{Long.MIN_VALUE}); // memory-only: a restart starts counting from that day
+
+    static void newDay(MinecraftServer server, long now) {
+        long day = WorldClock.day(server);
+        long[] last = lastDay.get();
+        if (last[0] == day) return;
+        boolean first = last[0] == Long.MIN_VALUE;
+        last[0] = day;
+        if (first) return;
+        // The once-a-day rest is saved as a game tick; sleeping or setting the time moves only the day, so end it here.
+        for (RivalTribe r : List.copyOf(RivalSavedData.get(server).all()))
+            if (!r.won() && r.trials().retryAt() > now) RivalSavedData.get(server).put(r.restedAt(now));
+    }
+
     static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
+        if (now % 20 == 0) newDay(server, now);
         for (Running run : List.copyOf(running.get().values())) {
             ServerPlayer p = server.getPlayerList().getPlayer(run.player);
             if (p == null) { cancel(run); continue; }
@@ -443,7 +472,7 @@ public final class RivalMusic {
         run.startAt = -1;
         run.nextAt = server.overworld().getGameTime() + RhythmRules.GAP_TICKS;
         if (c.lesson() == RhythmRules.LESSONS.size() && p != null) {
-            p.getPersistentData().putBoolean(LESSONS_TAG, true);
+            setLessonsDone(p, true);
             Notify.bar(p, Notify.Tone.NEWS, run.practice() ? "tribe.rival_music.lessons_done_practice" : "tribe.rival_music.lessons_done");
         }
         if (run.practice()) {
@@ -490,6 +519,8 @@ public final class RivalMusic {
 
     static void finish(MinecraftServer server, Running run, boolean passed, String reason) {
         running.get().remove(run.player);
+        Rehearsal rh = rehearsals.get().get(run.tribe);
+        if (run.rehearsed && rh != null) rh.used = true;
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
         if (p != null) PacketDistributor.sendToPlayer(p, new RhythmEndPayload(passed ? 1 : 2));
         boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
@@ -648,5 +679,6 @@ public final class RivalMusic {
         running.get().clear();
         failsToday.get().clear();
         rehearsals.get().clear();
+        lastDay.get()[0] = Long.MIN_VALUE;
     }
 }

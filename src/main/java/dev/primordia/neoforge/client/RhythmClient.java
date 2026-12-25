@@ -125,16 +125,17 @@ public final class RhythmClient {
         if (rel >= answer && rel < end && (rel - answer) % st == 0) {
             int k = (rel - answer) / st;
             Instrument i = pattern.at(k);
-            // Kin with that instrument's stand play its notes the player hasn't.
-            if (i != null && marks[k] == null && carried(i)) {
-                marks[k] = Judgement.GOOD;
-                band[k] = true;
-                hits++;
-                note(k, 0.7f);
-            }
+            // Kin with that instrument's stand play its notes along with the player (counted below if the player misses).
+            if (i != null && marks[k] == null && carried(i)) note(k, 0.5f);
         }
         for (int k = 0; k < pattern.steps(); k++)
             if (pattern.at(k) != null && marks[k] == null && rel > answer + k * st + RhythmRules.GOOD_TICKS) {
+                if (carried(pattern.at(k))) { // the band had it: a hit, though no streak
+                    marks[k] = Judgement.GOOD;
+                    band[k] = true;
+                    hits++;
+                    continue;
+                }
                 marks[k] = Judgement.MISS;
                 streak = 0;
                 show(Judgement.MISS, pattern.at(k).ordinal(), t);
