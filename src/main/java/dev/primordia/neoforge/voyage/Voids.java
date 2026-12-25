@@ -16,6 +16,7 @@ import dev.primordia.core.voyage.fight.NpcShips;
 import dev.primordia.core.voyage.fight.RaidRules;
 import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.voyage.fight.ShipMind;
+import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.ShipKind;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
@@ -307,10 +308,11 @@ public final class Voids {
         int made = 0;
         List<ShipKind> kinds = RaidRules.withinBudget(gloam ? RaidRules.flyingPack(n, false) : RaidRules.flyingPack(n, carriesSpice(p)), budget);
         n = kinds.size();
+        double first = r.nextDouble() * Math.PI * 2; // from all round, never two from one place
         for (int i = 0; i < n; i++) {
             CorsairEntity c = CORSAIR.get().create(level);
             if (c == null) continue;
-            double a = r.nextDouble() * Math.PI * 2;
+            double a = SpacingRules.angle(first, i, n);
             c.moveTo(p.getX() + Math.cos(a) * 36, Math.min(p.getY() + 12, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 36, 0, 0);
             c.prey = p.getUUID();
             if (quarry != null) c.quarry = quarry.getUUID();
@@ -367,6 +369,9 @@ public final class Voids {
         private int energy = 2 * BeltRules.UNIT;
         private long readyAt;
         private double orbit;
+        /** What it circles now, and whether on a strafing run, so those after the same ship spread out round it. */
+        @Nullable private LivingEntity circling;
+        private boolean passing;
 
         private boolean gloam;
         /** A Static lance stopped its engines: it gave up its cargo and only wants to get away. */
@@ -781,6 +786,7 @@ public final class Voids {
         @Override
         public void travel(Vec3 input) {
             if (level().isClientSide || !isAlive()) return;
+            circling = null;
             if (adrift() || leaving()) {
                 // Adrift it stops; over a planet it settles as a hulk does, in the Deep it hangs where it is (4.4).
                 // With terms taken it climbs away under its own power.
@@ -800,7 +806,7 @@ public final class Voids {
                 Vec3 away = position().subtract(t.position());
                 double far = stance == ShipMind.Stance.MEND ? ShipMind.MEND_RANGE : stance == ShipMind.Stance.RUN ? 200 : 0;
                 Vec3 d = away.length() < far ? away.normalize().scale(fast).add(0, stance == ShipMind.Stance.RUN ? 0.2 : 0, 0) : Vec3.ZERO;
-                setDeltaMovement(getDeltaMovement().lerp(d, 0.1));
+                setDeltaMovement(getDeltaMovement().lerp(Spacing.steer(this, d, fast, t), 0.1));
                 move(MoverType.SELF, getDeltaMovement());
                 return;
             }
@@ -818,8 +824,15 @@ public final class Voids {
             } else if (t == null) want = new Vec3(0, fast > 0 ? 0.4 : 0, 0); // nothing to hunt: climb away, unless its engines are stopped
             else {
                 boolean pass = stance == ShipMind.Stance.PASS; // a fighter's strafing run: wider and faster
-                orbit += pass ? 0.05 : 0.03;
-                double r = VoidRules.CORSAIR_ORBIT * (pass ? 1.5 : 1);
+                circling = t;
+                passing = pass;
+                double least = VoidRules.CORSAIR_ORBIT * (pass ? 1.5 : 1);
+                // Those after the same ship share one circle: the oldest leads and the rest keep even places behind it.
+                List<CorsairEntity> pack = level().getEntitiesOfClass(CorsairEntity.class, t.getBoundingBox().inflate(VoidRules.CORSAIR_LEASH), c -> c.circling == t && c.passing == pass && c.isAlive());
+                pack.sort(java.util.Comparator.comparingInt(Entity::getId));
+                double r = Math.max(least, Math.min(SpacingRules.ring(least, pack.size(), SpacingRules.clear(Spacing.half(this), Spacing.half(this))), VoidRules.CORSAIR_RANGE * 0.8));
+                int slot = pack.indexOf(this);
+                orbit = slot > 0 ? SpacingRules.angle(pack.get(0).orbit, slot, pack.size()) : orbit + (pass ? 0.05 : 0.03) * least / r;
                 Vec3 spot = t.position().add(Math.cos(orbit) * r, 6, Math.sin(orbit) * r);
                 Vec3 d = spot.subtract(position());
                 want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(fast, d.length() * 0.1));
@@ -827,6 +840,7 @@ public final class Voids {
                 setYRot((float) (Math.toDegrees(Math.atan2(-face.x, face.z))));
                 yBodyRot = getYRot();
             }
+            if (duty != Duty.TRADE || corsair()) want = Spacing.steer(this, want, fast, t); // a merchant keeps to its lane, and others go round it
             if (getY() >= dev.primordia.core.voyage.VoyageRules.ceiling(level().getMaxBuildHeight()) && want.y > 0) want = new Vec3(want.x, 0, want.z);
             setDeltaMovement(getDeltaMovement().lerp(want, 0.1));
             move(MoverType.SELF, getDeltaMovement());

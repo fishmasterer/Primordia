@@ -527,6 +527,9 @@ Calls added: `welcome`, `friendly` and `alliance` (`Calls.Kind`), with their lin
 | Attacking a planet calls 3 interceptors after 30 s | the same | one call a visit |
 | Merchants fly from planet to planet unarmed, and drop no money | the same, 5 minutes a trip and 1 on the ground (our numbers) | worked out from the seed and the clock, so everyone sees the same ship |
 
+Ships that fly themselves keep out of each other (`SpacingRules`, `Spacing`): a planet's ships, a raid's and a pilot's
+allied ships have even places on one circle, and any that still come too near give way, the newer to the older.
+
 Shooting one down is the deed `ship_downed` with that empire (`ally_ship_downed` with its allies), for the shooter's
 town only. Nothing here is saved.
 

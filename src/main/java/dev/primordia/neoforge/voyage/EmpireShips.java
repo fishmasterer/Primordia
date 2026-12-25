@@ -7,6 +7,7 @@ import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.VoidRules;
 import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
+import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
@@ -148,7 +149,8 @@ public final class EmpireShips {
         s.setHealth(Math.max(1, s.getMaxHealth() * well));
         s.setCustomName(Notify.text("voyage.hail.ship_name", e.name()));
         s.colour = new DustParticleOptions(new Vector3f((e.colour() >> 16 & 255) / 255f, (e.colour() >> 8 & 255) / 255f, (e.colour() & 255) / 255f), 1.2f);
-        s.moveTo(p.getX() + 10, Deep.is(level) ? p.getY() + 6 : Math.min(p.getY() + 14, level.getMaxBuildHeight() - 12), p.getZ() + 10, 0, 0);
+        double a = SpacingRules.angle(Math.PI / 4, flying(p).size(), FleetRules.MOST_FRIENDS); // each comes down in a place of its own
+        s.moveTo(p.getX() + Math.cos(a) * 14, Deep.is(level) ? p.getY() + 6 : Math.min(p.getY() + 14, level.getMaxBuildHeight() - 12), p.getZ() + Math.sin(a) * 14, 0, 0);
         level.addFreshEntity(s);
         flying(p).put(empireId, s);
         return Optional.of(s);
@@ -272,14 +274,19 @@ public final class EmpireShips {
             LivingEntity by = foe != null ? foe : pilot();
             Vec3 want = new Vec3(0, 0.4, 0); // nobody to follow: climb away
             if (by != null) {
-                orbit += 0.03;
+                // The pilot's fleet shares one circle and one clock, so its ships stay evenly spread on it.
+                List<AllyShip> fleet = flying.get().getOrDefault(pilot, Map.of()).values().stream().filter(s -> s.isAlive() && s.level() == level()).toList();
+                int slot = fleet.indexOf(this);
+                orbit = slot < 0 ? orbit + 0.03 : SpacingRules.angle(level().getGameTime() % 100_000 * 0.03, slot, fleet.size());
                 double out = foe != null ? VoidRules.CORSAIR_ORBIT : 8;
+                if (slot >= 0) out = Math.min(SpacingRules.ring(out, fleet.size(), SpacingRules.clear(Spacing.half(this), Spacing.half(this))), VoidRules.CORSAIR_RANGE * 0.8);
                 Vec3 d = by.position().add(Math.cos(orbit) * out, 7, Math.sin(orbit) * out).subtract(position());
                 want = d.length() < 1 ? Vec3.ZERO : d.normalize().scale(Math.min(foe != null ? 0.55 : 1.2, d.length() * 0.1));
                 Vec3 face = foe != null ? foe.position().subtract(position()) : want;
                 if (face.horizontalDistanceSqr() > 1e-4) setYRot((float) Math.toDegrees(Math.atan2(-face.x, face.z)));
                 yBodyRot = getYRot();
             }
+            want = Spacing.steer(this, want, foe != null ? 0.55 : 1.2, foe);
             if (!Deep.is(level()) && getY() >= VoyageRules.ceiling(level().getMaxBuildHeight()) && want.y > 0) want = new Vec3(want.x, 0, want.z);
             setDeltaMovement(getDeltaMovement().lerp(want, 0.1));
             move(MoverType.SELF, getDeltaMovement());
