@@ -72,13 +72,17 @@ public final class BallMesh {
                 BallGround.Spot s = spots[j * n + i];
                 double[] mid = CubeBall.way(f, i + 0.5, j + 0.5, n);
                 double lit = light == null ? -1 : mid[0] * light[0] + mid[1] * light[1] + mid[2] * light[2];
+                double level = shade(lit);
+                if (light != null) lit += lean(spots, n, i, j, corner, light, mid, lit);
                 // Broken up a little where day turns to night, so that its edge is not a drawn circle.
                 double k = shade(lit + (Grain.unit(f * 7L + i * 8191L + j * 131071L) - 0.5) * 0.07);
+                k = Math.max(k, level * 0.4); // no slope is as dark as night by day
                 int glow = air >= 0 && lit > -0.05 && lit < 0.3 ? Grain.mix(sun, 0xFF9A5A, 0.45 * (1 - Math.abs(lit - 0.1) / 0.2)) : sun;
                 // As on the game's maps: a cell above the next one catches the light, one below it is in shade.
                 int below = j > 0 ? spots[(j - 1) * n + i].height() : s.height(), beside = i > 0 ? spots[j * n + i - 1].height() : s.height();
                 double relief = 1 + 0.07 * Math.max(-2, Math.min(2, s.height() - below)) + 0.04 * Math.max(-2, Math.min(2, s.height() - beside));
                 int top = s.shines() ? s.rgb() : lit(s.rgb(), glow, k * relief);
+                if (s.lamps() >= 0) top = Grain.mix(top, s.lamps(), Grain.clamp(1.3 - 2.6 * k)); // windows come on at dusk
                 double r = tall ? 1 + s.height() * BallGround.STEP : 1;
                 double[] a = corner[j * row + i], b = corner[(j + 1) * row + i], c = corner[(j + 1) * row + i + 1], d = corner[j * row + i + 1];
                 out.add(a, r, b, r, c, r, d, r, top);
@@ -92,6 +96,27 @@ public final class BallMesh {
         }
         return new BallMesh(java.util.Arrays.copyOf(out.at, out.n * 12), java.util.Arrays.copyOf(out.rgb, out.n));
     }
+
+    /** How much more light a cell gets than level ground there, by how its land leans toward the sun or away from it. */
+    private static double lean(BallGround.Spot[] spots, int n, int i, int j, double[][] corner, double[] light, double[] mid, double lit) {
+        int i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(n - 1, j + 1), at = j * (n + 1) + i;
+        double along = (spots[j * n + i1].rise() - spots[j * n + i0].rise()) / (i1 - i0), down = (spots[j1 * n + i].rise() - spots[j0 * n + i].rise()) / (j1 - j0);
+        if (along == 0 && down == 0) return 0;
+        double[] a = corner[at], b = corner[at + 1], c = corner[at + n + 1], normal = new double[3];
+        double across = 0, below = 0, len = 0;
+        for (int k = 0; k < 3; k++) {
+            across += (b[k] - a[k]) * (b[k] - a[k]);
+            below += (c[k] - a[k]) * (c[k] - a[k]);
+        }
+        for (int k = 0; k < 3; k++) {
+            normal[k] = mid[k] - LEAN * (along * (b[k] - a[k]) / across + down * (c[k] - a[k]) / below);
+            len += normal[k] * normal[k];
+        }
+        return (normal[0] * light[0] + normal[1] * light[1] + normal[2] * light[2]) / Math.sqrt(len) - lit;
+    }
+
+    /** How high the highest land counts as, in radii, when it is lit. */
+    private static final double LEAN = 0.13;
 
     private static void wall(Out out, double[] a, double[] b, double r, int next, int here, int colour) {
         if (next >= here) return;

@@ -38,10 +38,17 @@ the clouds and ships jump. Turning it off brings home whoever is out there.
 
 Everything is drawn in the game's own squares, as the planets' skies are ([planet-sky.md](planet-sky.md)).
 
-- **Planets** are balls of blocks: land in up to four of the planet's own ground colours, stepped mountains, seas paler at
-  the shore, ice at the poles, turning cloud, and craters where there is no air. A made planet's look comes from its recipe
-  (`BallLooks`), so what you see is what you land on; home's and the story planets' are written in `BallLook`. Lava seas
+- **Planets** are balls of blocks: stepped land, seas paler at the shore, ice at the poles and turning cloud. Lava seas
   shine on the night side. A ball is cut finer as you come nearer, and keeps its coasts.
+- **A made planet's land is its real land.** `BallMap` samples its ground, seas and blocks from edge to edge (128 by 64
+  spots, about 12 KB), and the ball is drawn from that, laid out as ships land on it (`SystemLayout.ground`). So a canyon,
+  crater, escarpment, chain of peaks or field of towers seen from space is the one you come down beside. The sun lights its
+  slopes, so high land stands out. The map's two ends are blended where they meet, and the poles are rounded off. Home's and
+  the story planets' land is made up from the colours written in `BallLook`.
+- **Cities** are roofs by day and lit windows by night, where they stand on the ground, and bigger as they grow
+  (`CityLight`). Amber is a planet's own people (at home, the rival cities), violet an empire, teal your own town, its
+  colonies and the cities it has taken, and red another player's. An empire's cities show before anyone has landed there.
+  `Globes` works out the ground and an empire's cities on other threads as a ship charges its warp.
 - **Light** comes from the system's own sun in its own colour. Planets have a night side, a glow of air on their day side
   and a shadow that falls across their rings and moons.
 - **Suns** boil, with dark spots, three flat steps of glow as on a planet's sky, and short rays that come and go.
@@ -53,6 +60,9 @@ Everything is drawn in the game's own squares, as the planets' skies are ([plane
 
 `./gradlew deepPreview` draws all of it to `build/deep-preview` with no game running, by the same code
 (`DeepScene` draws with a `Pen`; the client's is in `DeepSky`). Planets and backdrops are made on other threads.
+
+![Land forms from space](deep-6-landforms.png)
+![City lights](deep-7-cities.png)
 
 ## How it is built
 

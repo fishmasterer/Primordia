@@ -266,6 +266,9 @@ public final class DeepGameTests {
                 .thenWaitUntil(() -> check(helper, Crew.ready(deep, beside, ball.z()) && Crew.ready(deep, inside, ball.z()), "Waiting for the way to load"))
                 .thenExecute(step(c, () -> check(helper, Jumps.carry(p, c.ship(), deep, new Vec3(beside, ball.y(), ball.z()), 0, 0, 0).isPresent(), "To the planet's side")))
                 .thenWaitUntil(() -> check(helper, c.seated() && Deep.systemOf(p).filter(star::equals).isPresent(), "Waiting to be seated there"))
+                .thenWaitUntil(() -> check(helper, Deep.write(l, star, Galaxies.galaxy(p.server), p.server).getList("Bodies", net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
+                        .map(t -> (net.minecraft.nbt.CompoundTag) t).filter(t -> t.getString("Id").equals(id))
+                        .allMatch(t -> dev.primordia.core.galaxy.deep.BallMap.unpack(t.getByteArray("Ground")).isPresent()), "Waiting for its ground, for its globe"))
                 .thenExecute(step(c, () -> {
                     var told = Deep.write(l, star, Galaxies.galaxy(p.server), p.server).getList("Bodies", net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
                             .map(t -> (net.minecraft.nbt.CompoundTag) t).filter(t -> t.getString("Id").equals(id)).findFirst().orElseThrow();
