@@ -57,6 +57,9 @@ public final class Hud {
     /** Where the boss bars end this frame, so cards at the top of the screen sit under them. */
     static int bossBottom() { return bossBottom; }
 
+    /** Something else hangs from the top of the screen down to {@code bottom} this frame: the rest goes under it. */
+    static void takeTop(int bottom) { bossBottom = Math.max(bossBottom, bottom); }
+
     /** Bottom of the goal lines this frame, or 0 when none are drawn. */
     private static int goalsBottom;
 
@@ -97,6 +100,7 @@ public final class Hud {
             return;
         }
         bossBottom = CompassHud.render(g, font, mc, bossBottom); // what hangs from the top hangs under the strip
+        calling(g, font, mc, w);
         // 0.15.1, after Spore's creature HUD: every piece has its own shape (round portraits, one long bar,
         // a plain text line, square ability slots), so they no longer all look like the same stone plate.
         tribe(g, font, mc, roster(g, font, mc));
@@ -106,12 +110,11 @@ public final class Hud {
         rapport(g, font, mc, w);
         goals(g, font, w, h);
         prompt(g, font, mc, w, h);
-        calling(g, font, mc, w);
     }
 
     // ---- an empire is calling (Talks) ------------------------------------------------------------------------
 
-    /** A call that waits: who it is, in their colour, and how to answer. It never opens by itself. */
+    /** A call that waits: who it is, in their colour, and how to answer. It never opens by itself. The goals, the banner and the cards go under it. */
     static void calling(GuiGraphics g, Font font, Minecraft mc, int w) {
         var callers = ShipClient.callers();
         if (callers.isEmpty() || mc.screen != null) return;
@@ -124,6 +127,7 @@ public final class Hud {
         boolean lit = (net.minecraft.Util.getMillis() / 400) % 2 == 0;
         g.fill(x + 6, y + 5, x + 12, y + 11, lit ? 0xFF000000 | c.colour() : 0xFF000000 | Tidepool.darken(c.colour()));
         g.drawString(font, text, x + 16, y + 4, Tidepool.GILT, true);
+        takeTop(y + 16);
     }
 
     // ---- instinct prompt (onboarding step 3) ----------------------------------------------------------------
