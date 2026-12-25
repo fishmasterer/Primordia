@@ -42,8 +42,8 @@ Everything is drawn in the game's own squares, as the planets' skies are ([plane
   shine on the night side. A ball is cut finer as you come nearer, and keeps its coasts.
 - **A made planet's land is its real land.** `BallMap` samples its ground, seas and blocks from edge to edge (128 by 64
   spots, about 12 KB), and the ball is drawn from that, laid out as ships land on it (`SystemLayout.ground`). So a canyon,
-  crater, escarpment, chain of peaks or field of towers seen from space is the one you come down beside. The sun lights its
-  slopes, so high land stands out. The map's two ends are blended where they meet, and the poles are rounded off. Home's and
+  crater, escarpment, chain of peaks or field of towers seen from space is the one you come down beside. Specks and
+  small bumps are smoothed out of it and the sun lights its slopes gently, so it stays in broad, calm patches of colour. The map's two ends are blended where they meet, and the poles are rounded off. Home's and
   the story planets' land is made up from the colours written in `BallLook`.
 - **Cities** are roofs by day and lit windows by night, where they stand on the ground, and bigger as they grow
   (`CityLight`). Amber is a planet's own people (at home, the rival cities), violet an empire, teal your own town, its

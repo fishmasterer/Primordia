@@ -259,7 +259,7 @@ public final class DeepPreview {
         for (Star s : GALAXY.stars()) {
             if (s.role() != Star.Role.NONE) continue;
             for (PlanetRecipe r : StarPlanets.roll(s)) {
-                if (r.script().land().form().kind() != kind || look(r).cloud() > 0.14) continue;
+                if (r.script().land().form().kind() != kind || look(r).cloud() > (kind == dev.primordia.core.terrain.LandForm.Kind.CONTINENTS ? 0.35 : 0.14)) continue;
                 Spot x = Spot.of(o -> o == s);
                 SystemLayout.Body b = x.body(o -> o.id().equals(r.id().dimension()));
                 int[] best = r.script().land().form().showcase(r.script().land().seed());
