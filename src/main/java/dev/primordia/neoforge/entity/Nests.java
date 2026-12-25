@@ -67,6 +67,65 @@ public final class Nests {
         return NestBlock.totemAbove(level, pos) ? dev.primordia.neoforge.tribe.CampSleep.respawnSpot(level, pos) : pos.above();
     }
 
+    public static void register() {
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Nests::respawning);
+    }
+
+    /**
+     * The game couldn't use the saved respawn spot (a sleeping nest was woven on it at night, the Totem stands in it, or
+     * something was built there) and would send the player to world spawn. If one of their own Nests is right there,
+     * they come back at it instead, and it stays their respawn (Sky, tribe playtest, Dec 2026).
+     */
+    private static void respawning(net.neoforged.neoforge.event.entity.player.PlayerRespawnPositionEvent e) {
+        if (e.isFromEndFight() || !e.getOriginalDimensionTransition().missingRespawnBlock()) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || p.getRespawnPosition() == null) return;
+        var level = p.server.getLevel(p.getRespawnDimension());
+        if (level == null) return;
+        var nest = nestNear(level, p, p.getRespawnPosition());
+        if (nest == null) return;
+        var spot = freeSpot(level, nest);
+        if (spot == null) return;
+        var old = e.getOriginalDimensionTransition();
+        e.setDimensionTransition(new net.minecraft.world.level.portal.DimensionTransition(level,
+                new net.minecraft.world.phys.Vec3(spot.getX() + 0.5, spot.getY() + 0.1, spot.getZ() + 0.5),
+                net.minecraft.world.phys.Vec3.ZERO, p.getRespawnAngle(), 0, old.postDimensionTransition()));
+        p.setRespawnPosition(level.dimension(), spot, p.getRespawnAngle(), true, false);
+        e.setCopyOriginalSpawnPosition(true);
+    }
+
+    /** The player's own Nest at or just round {@code at} (the respawn spot sits on top of it, or beside its Totem). */
+    @Nullable
+    static NestBlockEntity nestNear(net.minecraft.server.level.ServerLevel level, ServerPlayer p, net.minecraft.core.BlockPos at) {
+        level.getChunk(at); // a rare event, so loading the chunk is fine
+        NestBlockEntity best = null;
+        for (var q : net.minecraft.core.BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 1, 3))) {
+            if (level.getBlockEntity(q) instanceof NestBlockEntity n && n.isOwner(p)
+                    && (best == null || q.distSqr(at) < best.getBlockPos().distSqr(at))) best = n;
+        }
+        return best;
+    }
+
+    /** Where the player can stand up at {@code nest} right now: the usual spot if it is free, else another round it. */
+    @Nullable
+    static net.minecraft.core.BlockPos freeSpot(net.minecraft.server.level.ServerLevel level, NestBlockEntity nest) {
+        var pos = nest.getBlockPos();
+        var spot = respawnSpot(level, pos);
+        if (standable(level, spot)) return spot;
+        for (var q : net.minecraft.core.BlockPos.withinManhattan(pos, 3, 2, 3)) {
+            if (!q.equals(pos) && standable(level, q)) return q.immutable();
+        }
+        return null;
+    }
+
+    /** True if the game would let a player respawn standing at {@code q}: room for the body, and no falling. */
+    public static boolean standable(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos q) {
+        var at = level.getBlockState(q);
+        var above = level.getBlockState(q.above());
+        var below = level.getBlockState(q.below());
+        return at.getBlock().isPossibleToRespawnInThis(at) && above.getBlock().isPossibleToRespawnInThis(above)
+                && !below.getCollisionShape(level, q.below()).isEmpty() && below.getFluidState().isEmpty();
+    }
+
     /**
      * A Nest was broken. If its owner respawned there, they now respawn at their home Nest, or else their nearest other
      * Nest, so breaking one of two Nests never leaves them coming back to an empty spot (or world spawn).
