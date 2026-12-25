@@ -70,7 +70,9 @@ public final class DevShots {
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=civ}: the Civilization stage in a world from the last release ({@link CivShots}). */
     static final boolean CIV = "civ".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=sky}: planets' skies ({@link HeavenShots}). */
+    static final boolean SKY = "sky".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -173,6 +175,10 @@ public final class DevShots {
                 }
                 default -> rooms(mc, c);
             }
+            return;
+        }
+        if (SKY) {
+            if (HeavenShots.run(mc, c, tick)) mc.stop();
             return;
         }
         if (HUTS) {

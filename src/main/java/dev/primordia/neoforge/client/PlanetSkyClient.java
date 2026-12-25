@@ -1,6 +1,11 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.galaxy.PlanetHeavens;
+import dev.primordia.core.galaxy.SkyPixels;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.voyage.Planet;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import dev.primordia.neoforge.worldgen.PlanetSkyMsg;
 import net.minecraft.client.Minecraft;
@@ -15,7 +20,9 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 import javax.annotation.Nullable;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * What this client was told of planets' days and skies ({@link PlanetSkyMsg}), and the planet's own time of day put on
@@ -48,6 +55,51 @@ public final class PlanetSkyClient {
         return r == null || r.is(VoyagePayloads.Ride.SPACE) ? null : told.get(r.dim());
     }
 
+    /**
+     * What to draw in a planet's sky.
+     *
+     * @param sun  its sun or suns, for the light they give the fog and the sunrise
+     * @param suns the same as pictures
+     * @param told what the server said of it, or null for a story planet, whose moon is the game's own
+     */
+    record Shown(PlanetHeavens.Sun sun, List<SkyPixels.SunAt> suns, @Nullable PlanetSkyMsg told) {}
+
+    @Nullable
+    private static Object shownOf;
+    @Nullable
+    private static Shown shown;
+
+    /** The sky to draw in a world, or null where the game's own will do. */
+    @Nullable
+    static Shown shown(ClientLevel level) {
+        PlanetSkyMsg m = forLevel(level);
+        Object of = m != null ? m : story(level);
+        if (of == null) return null;
+        if (!of.equals(shownOf)) {
+            shownOf = of;
+            shown = m != null ? new Shown(m.sun(), SkyPixels.suns(m.starKind(), m.heavens().secondSun(), m.pair()), m)
+                    : new Shown(PlanetHeavens.sun((Star.Kind) of, false), SkyPixels.suns((Star.Kind) of, false, Optional.empty()), null);
+        }
+        return shown;
+    }
+
+    /** What the star of a story planet is: of the one this world is, or the one the ship round these rooms is over. */
+    @Nullable
+    private static Star.Kind story(ClientLevel level) {
+        Star.Kind own = story(level.dimension().location());
+        if (own != null) return own;
+        VoyagePayloads.Ride r = RideClient.now();
+        return r == null || r.is(VoyagePayloads.Ride.SPACE) ? null : story(r.dim());
+    }
+
+    @Nullable
+    private static Star.Kind story(ResourceLocation dimension) {
+        if (!dimension.getNamespace().equals(Primordia.MODID)) return null; // the End is on the map too, and keeps its own sky
+        String dim = dimension.toString();
+        for (Planet p : Planets.all().values()) if (p.dimension().equals(dim)) return p.starRole().kind();
+        return null;
+    }
+
     /** Where the camera stands north to south, for how the ring lies: in a ship's rooms, where the ship is. */
     static double standingZ(ClientLevel level, double cameraZ) {
         if (told.containsKey(level.dimension().location())) return cameraZ;
@@ -76,5 +128,7 @@ public final class PlanetSkyClient {
     @SubscribeEvent
     public static void left(ClientPlayerNetworkEvent.LoggingOut e) {
         told.clear();
+        shownOf = null;
+        shown = null;
     }
 }

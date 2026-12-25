@@ -11,7 +11,8 @@ giant a moon circles, and the storms that drift over the land.
 | Where the sun, moons, ring and giant are; a star's sun | `core/galaxy/PlanetHeavens` | Pure, tested |
 | The planet's light on the server, sleeping there | `PlanetLevel`, `neoforge/worldgen/PlanetDays` | Game tests: `PlanetSkyGameTests` |
 | What a client is told | `PlanetSkyMsg` | Sent on arrival, to those in a ship over the planet, and after a night slept there |
-| Drawing it | `client/PlanetSkyEffects`, `client/PlanetSkyClient` | The sky of `primordia:planet` and `primordia:airless` |
+| What colour each cell of the sun, moons, giant and ring is | `core/galaxy/SkyPixels` | Pure, tested |
+| Drawing it | `client/PlanetSkyEffects`, `client/PlanetSkyClient` | The sky of `primordia:planet`, `primordia:airless` and `primordia:story` |
 | The Deep's ball | `DeepSky.around` | The same moons and ring round the planet's ball |
 | Storm cells, the weather grid, what a planet has now | `core/galaxy/PlanetWeather` | Pure, tested (`planetSkyTests`) |
 | Weather on the server and its rules | `PlanetLevel`, `neoforge/worldgen/PlanetWeathers` | Game tests: `PlanetWeatherGameTests` |
@@ -56,7 +57,8 @@ giant a moon circles, and the storms that drift over the land.
 
 ## The sun
 
-`PlanetHeavens.sun` gives the disc's colour and size by the star, as the game's sun picture tinted and scaled:
+`PlanetHeavens.sun` gives the sun's size and the colour of its light by the star, and `SkyPixels.sunLook` the colours it is
+drawn in:
 
 | Star | Sun |
 | --- | --- |
@@ -68,6 +70,27 @@ giant a moon circles, and the storms that drift over the land.
 
 The sunrise glow and the fog take the sun's colour too. A planet whose own sky was dealt a second sun at a star that
 is not double keeps the small orange one.
+
+**Story planets** (Brumal, Selke and the rest) show their star's sun too: Brumal and Scald's star is a red dwarf, that of
+Fallow, Loft and Verdance a blue giant (`Star.Role.kind`). Their days, weather and clouds stay the game's, and their one
+moon keeps the game's place and phases. The home world and the End keep the game's own sky.
+
+### Drawn in pixels
+
+The sun, moons, giant and ring are grids of flat cells, so they are round and still look like Minecraft
+(`SkyPixels`; designed in the project files, `art-design/pixel-sky`).
+
+- A cell is 0.54 degrees, half a texel of the game's sun; the giant's are twice that. Each body's grid lies along its own
+  path, so its cells don't crawl or turn as it crosses the sky.
+- The sun is solid, in three rings, with three steps of glow. It is laid over the stars, not added to the sky, so a red
+  sun stays red on a blue sky.
+- Moons have three lit shades and the giant four. By day a moon's dark side is not there; before a sun it is the sky's
+  colour, so a moon that crosses the sun hides it.
+- The ring's cells are 0.02 of the planet's radius, in the ring's own plane.
+- Below the horizon the ring fades out in steps over 18 degrees. The land hides that as a rule, but from high up, or
+  where chunks are not loaded, a ring that ended at the horizon looked cut off. It is drawn from both sides: the north and the south of the map see different faces of it.
+
+`./gradlew runClient -Pshots=sky` takes pictures of these in the real client (`HeavenShots`).
 
 ### Double stars
 
@@ -183,7 +206,7 @@ when a player arrives and when a planet's kind changes, and no chunk scan.
 
 The pictures here are from `tools/planet-samples/SkyShots.java`, a stand-in renderer that uses the same numbers as
 the game (`PlanetHeavens`, `PlanetClock`): `./gradlew compileJava && java -cp build/classes/java/main tools/planet-samples/SkyShots.java docs`.
-The game draws the sun as its own square picture; the soft glow round it in these pictures is the stand-in's.
+The sun, moons, giant and ring in them are the game's own cells (`SkyPixels`).
 
 ![A blue giant's small sun](planet-sky-blue-giant.png)
 
