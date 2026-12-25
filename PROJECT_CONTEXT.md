@@ -94,7 +94,7 @@ recap card at each stage change.
   `progress/LairSites.settle`, which picks ground they fit on and saves the lair.
 - Siege engines (`core/civ/war/EngineRules`, `neoforge/civ/war/CityEngines`): a walled city's ballistae, catapults and
   fire pots are display entities, never blocks, and each is worked by one of the city's own people. Counts follow the
-  city's size and trait only. What is hit or knocked out is saved with the siege; crews mend it by day. Towns hang the
+  city's size and trait only. What is hit or knocked out is saved with the siege; crews mend it before the assault. Towns hang the
   same engines on Guard Posts (`TownEngines`). All shots go through `EngineShots`, which marks them before they land.
   A town's vehicle beaten in a siege or raid is knocked out and towed home (`vehicle/KnockOuts`), elsewhere wrecked.
 - Empires' own ships are `Voids.CorsairEntity`s of the type `empire_ship` (`corsair()` is false, `empire()` names whose);
@@ -110,9 +110,11 @@ recap card at each stage change.
 - Wars between player towns (setting `hostility = "WAR"`, off by default): `docs/player-wars.md`. Ask `TownWars.between`, never the ledger's stance.
 - Grand acts (`docs/grand-acts.md`, `core/civ/act`, `neoforge/civ/act/GrandActs`, `neoforge/civ/war/SiegeActs`): Spore's super weapons, called from
   anywhere on a city no town holds. In the town's own siege an act waits, saved, until `SiegeActs.fall` finds the siege being fought. A last act only ever takes cities no town holds.
-- War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): three vehicles with a siege job or plating count in a siege, first
-  come. The camp at the War Banner assembles them by day (saved with the siege); by day the engines' crews shoot at
-  vehicles only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
+- Sieges (`docs/sieges.md`, `core/civ/war/AssaultRules`, `neoforge/civ/war/Storm`): a rival city no other town holds is stormed on the town's
+  own signal, with gate health, ladders and three waves. A war between towns keeps `SiegeRules`' night. Anything new in a siege asks `Storm.on` which it is.
+- War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): four vehicles with a siege job or plating count in a siege (three in a war
+  between towns), first come. The camp at the War Banner builds them (saved with the siege); before the siege opens the engines' crews shoot at
+  vehicles and at what the camp builds only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a
   townless `VehicleEntity` with a `sortie` city, and is discarded when its night is over or the world closed on it.
 - Preaching (`docs/preaching.md`, `core/civ/vehicle/PreachRules`, `neoforge/civ/vehicle/Preaching`): crewed horns and stages win a rival city's
   citizens over into the Influence bar, never a player town's. A town's vehicles are limited by the cities it holds (`FleetRules`).
