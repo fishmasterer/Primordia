@@ -11,8 +11,6 @@ public final class VehicleTuning {
     public static final int MOST_SEATS = 6, MOST_HULL = 200;
     /** What a hull is worth on the water and in the air against one on land, as in Spore: 200 and 100 against 150. */
     public static final double SEA_HULL = 4 / 3.0, AIR_HULL = 2 / 3.0;
-    /** The Deck parts it takes to walk about on one. */
-    public static final int WALK_DECKS = 4;
 
     // ---- moving ----
     /** The weight a crew moves by itself. */
@@ -27,13 +25,16 @@ public final class VehicleTuning {
     public static final int BALLOON_TOP = 6, FLOATS_TOP = 8;
     /** The speed on the ground or water a plane needs to take off. */
     public static final double TAKE_OFF = 5;
-    /** How long an air vehicle takes to build. */
-    public static final int AIR_BUILD_TICKS = 6 * 60 * 20;
+    /** How long the Workshop takes over an air vehicle. */
+    public static final int AIR_BUILD_TICKS = 60 * 20;
     /** The cities a town must hold, its own counted, to build one. */
     public static final int AIR_CITIES = 4;
 
     // ---- size in the world ----
-    public static final double LEAST_WIDE = 1.4, MOST_WIDE = 2.6, LEAST_TALL = 0.8, MOST_TALL = 1.5;
+    /** How many blocks a cell of a vehicle is a side. Rails and bored tunnels are as wide as the game's blocks, so what goes on them is {@link #SMALL}. */
+    public static final double BIG = 1.5, SMALL = 1;
+    /** The box it moves as. Its sides may reach past that: this is what gets through a gate or a tunnel 3 wide. */
+    public static final double LEAST_WIDE = 1.4, MOST_WIDE = 2.8, LEAST_TALL = 0.8, MOST_TALL = 2.2;
 
     // ---- the three bars, which are full at these ----
     public static final double FULL_SPEED = 12, FULL_HEALTH = 120, FULL_POWER = 10;

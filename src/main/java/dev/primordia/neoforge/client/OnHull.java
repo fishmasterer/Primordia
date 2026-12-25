@@ -54,6 +54,11 @@ public final class OnHull {
         return p.isAlive() && !p.isPassenger() && !p.isSpectator() && !p.isSleeping() && !p.noPhysics;
     }
 
+    /** Whoever jumps at a vehicle gets up on it, though its deck is a little higher than they jump. */
+    private static boolean climbs(LocalPlayer p) {
+        return ship instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity && !p.onGround() && !p.getAbilities().flying;
+    }
+
     private static boolean solid(Entity s) {
         return s instanceof Decked d && !s.isRemoved() && d.firm() && !d.hull().isEmpty();
     }
@@ -81,7 +86,7 @@ public final class OnHull {
             to = new double[]{place[0] + own.x, place[1] + own.y, place[2] + own.z};
         } else to = on(now, p.position());
         double[] by = {to[0] - place[0], to[1] - place[1], to[2] - place[2]};
-        HullWalk.Step s = HullWalk.walk(hull(ship), place, by, p.getBbWidth() / 2, p.getBbHeight(), p.maxUpStep(), stands);
+        HullWalk.Step s = HullWalk.walk(hull(ship), place, by, p.getBbWidth() / 2, p.getBbHeight(), p.maxUpStep(), stands || climbs(p));
         boolean rests = end && stands && by[1] == 0;
         if (carried || s.touch()) {
             Vector3f at = now.transformPosition(new Vector3f((float) s.at()[0], (float) s.at()[1], (float) s.at()[2]));

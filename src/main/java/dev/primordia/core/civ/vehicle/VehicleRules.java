@@ -18,8 +18,10 @@ public final class VehicleRules {
     public static final int MIN_SPEED = 1;
     /** What a sail adds at sea. */
     public static final int SAIL_BONUS = 2;
-    /** Build time: 2 minutes light, 4 heavy (Small Ships' 2 to 4.5). */
-    public static final int LIGHT_BUILD_TICKS = 2 * 60 * 20, HEAVY_BUILD_TICKS = 4 * 60 * 20;
+    /** Build time at the Workshop: 20 seconds light, 40 heavy. */
+    public static final int LIGHT_BUILD_TICKS = 20 * 20, HEAVY_BUILD_TICKS = 40 * 20;
+    /** At a siege camp it is part of the siege's pace: 2 minutes light, 4 heavy. */
+    public static final int LIGHT_CAMP_TICKS = 2 * 60 * 20, HEAVY_CAMP_TICKS = 4 * 60 * 20;
     /** A player body at least this tall (blocks) can pull a heavy chassis without an engine. */
     public static final double LARGE_BODY_HEIGHT = 1.8;
     /** Each vehicle costs this much money a day, like a Claim Post (section 9.4). */
@@ -260,6 +262,11 @@ public final class VehicleRules {
             if (more > 0) out.put(k, more);
         });
         return out;
+    }
+
+    /** How long a siege camp takes to put one together. */
+    public static int campTicks(VehicleDesign d) {
+        return d.chassis().heavy() ? HEAVY_CAMP_TICKS : LIGHT_CAMP_TICKS;
     }
 
     /** A refit takes half the new design's build time. */

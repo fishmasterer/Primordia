@@ -98,7 +98,7 @@ public final class VehicleFrameTests {
         String screen = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/java/dev/primordia/neoforge/client/VehicleEditorScreen.java"));
         var key = java.util.regex.Pattern.compile("\"(vehicle\\.[a-z_.]*[a-z_])\"").matcher(screen);
         while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
-        for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "minutes"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
+        for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "seconds"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
         for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.editor.fine." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
         for (PartSection s : PartSection.values()) check("words for the section " + s, lang.contains("ui.vehicle.section." + s.key() + "\"") && lang.contains("ui.vehicle.section." + s.key() + ".hint\""));
         for (Group g : Group.values()) check("words for the list " + g, lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + "\"") && lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + ".about\""));
@@ -296,7 +296,7 @@ public final class VehicleFrameTests {
         check("a cart is never refitted into a boat", VehicleRules.refitProblems(cart, VehicleDesign.framed(old(SKIFF, SAIL))).get(0).equals("A refit keeps it a land vehicle. Build a new one instead."));
         var seats = FrameStats.seats(old(WAGON, WHEELS));
         check("the driver sits in front, two on a bench side by side, and the back bench looks back", seats.size() == 4 && seats.get(0)[2] > 0 && seats.get(0)[2] == seats.get(1)[2]
-                && seats.get(0)[0] == -seats.get(1)[0] && seats.get(3)[2] < 0 && seats.get(3)[3] == 2 && seats.stream().allMatch(x -> x[1] > 1 && x[1] < 2));
+                && seats.get(0)[0] == -seats.get(1)[0] && seats.get(3)[2] < 0 && seats.get(3)[3] == 2 && seats.stream().allMatch(x -> x[1] > 1.5 && x[1] < 3));
         check("a tap rig is one, a crate isn't", FrameStats.taps(with(old(CART, WHEELS), at("v_tap_rig", 2, 1, 3))) && !FrameStats.taps(cart.layout()));
         check("a rig adds a quarter, at least 1, and nothing to nothing", dev.primordia.core.civ.ClaimNodes.rigBonus(8) == 2 && dev.primordia.core.civ.ClaimNodes.rigBonus(3) == 1 && dev.primordia.core.civ.ClaimNodes.rigBonus(0) == 0);
     }
@@ -321,7 +321,7 @@ public final class VehicleFrameTests {
         check("nobody listens to a horn on an armed vehicle", FrameStats.of(horn).voice() == 1 && FrameStats.of(with(horn, at("v_ram", 2, 0, 5))).voice() == 0);
         var cart = FrameStats.box(old(CART, WHEELS));
         var barge = FrameStats.box(old(BARGE, OARS));
-        check("a vehicle's box is its body, never wider than a gate", cart.wide() == 1.4 && cart.tall() == 1.5 && Math.abs(barge.wide() - 2.2) < 1e-9 && Math.abs(barge.tall() - 1.2) < 1e-9);
+        check("a vehicle's box is its body, never wider than a gate", cart.wide() == 1.4 && cart.tall() == 2.2 && barge.wide() == 2.8 && Math.abs(barge.tall() - 1.9) < 1e-9);
         check("the front bench drives", VehicleParts.helm(old(WAGON, WHEELS)).orElseThrow().z() == 4);
     }
 
@@ -370,7 +370,6 @@ public final class VehicleFrameTests {
         fires(Code.NO_PURPOSE, cart, false);
         fires(Code.PLATE, with(cart, at("v_iron_plate", 2, 0, 5)), false);
         fires(Code.HORN, with(wagon, at("v_horn", 2, 1, 1), at("v_ram", 2, 0, 5)), false);
-        fires(Code.DECKS, with(cart, at("v_deck", 2, 0, 1)), true);
         Set<Code> all = EnumSet.allOf(Code.class);
         all.removeAll(fired);
         check("every line of the check fires for something: " + all, all.equals(EnumSet.of(Code.LOCKED)));
@@ -606,27 +605,43 @@ public final class VehicleFrameTests {
         check("steps on the ground are no climb, but only so many", purse.spend(0, 1, false) && purse.spend(0, 1, false) && !purse.spend(0, 1, false));
     }
 
-    /** Four Deck parts make a vehicle to walk on, a block to a cell; soft parts let you through. */
+    /** Every vehicle is one to walk on, a block to a cell; soft parts let you through. */
     static void decks() {
         ShipLayout cart = layout(at("v_beam", 2, 0, 3));
         ShipLayout three = with(cart, at("v_deck", 1, 1, 2), at("v_deck", 2, 1, 2), at("v_deck", 3, 1, 2)), four = with(three, at("v_iron_deck", 2, 1, 3));
-        check("three Deck parts don't make a deck", FrameStats.solid(three).isEmpty());
         List<double[]> hull = FrameStats.solid(four);
-        check("four do", !hull.isEmpty());
-        for (VehicleStarter s : VehicleStarter.values()) check(s.title + " is as it was, to pass by", FrameStats.solid(s.layout(VehicleLooks.DEFAULT)).isEmpty());
+        check("a deck is walked on", !hull.isEmpty());
+        for (VehicleStarter s : VehicleStarter.values()) {
+            List<double[]> on = FrameStats.solid(s.layout(VehicleLooks.DEFAULT));
+            double[] b = on.stream().max(java.util.Comparator.comparingDouble(q -> (q[3] - q[0]) * (q[5] - q[2]))).orElseThrow();
+            check(s.title + " can be stood on", HullWalk.walk(on, new double[]{(b[0] + b[3]) / 2, 5, (b[2] + b[5]) / 2}, new double[]{0, -5, 0}, 0.3, 1.8, 0.6, false).ground());
+        }
+        for (VehiclePart c : List.of(CART, WAGON, SKIFF, BARGE)) {
+            List<double[]> on = FrameStats.solid(VehicleDesign.of("old", c, List.of(), VehicleLooks.DEFAULT));
+            HullWalk.Step end = HullWalk.walk(on, new double[]{0, 3, 0}, new double[]{0, -3, 0}, 0.3, 1.8, 0.6, false);
+            check("an old " + c.title + " can be stood on, on its deck", end.ground() && Math.abs(end.at()[1] - VehicleTuning.BIG * VehicleMesh.frame(c).deck()) < 1e-6);
+        }
         // Under the bench of the same place, so that the boxes stand where the riders and the picture do.
         double[] seat = FrameStats.seats(with(four, at("v_bench", 1, 2, 2))).get(0);
         double x = seat[0], z = seat[2], top = hull.stream().mapToDouble(b -> b[4]).max().orElseThrow();
-        check("it stands on the ground, a block to a cell: " + top, top > 1.5 && top <= 2 && hull.stream().mapToDouble(b -> b[1]).min().orElseThrow() == 0);
-        HullWalk.Step on = HullWalk.walk(hull, new double[]{x, 3, z}, new double[]{0, -2, 0}, 0.3, 1.8, 0.6, false);
+        check("it stands on the ground, a block and a half to a cell: " + top, top > 2.25 && top <= 3 && hull.stream().mapToDouble(b -> b[1]).min().orElseThrow() == 0);
+        HullWalk.Step on = HullWalk.walk(hull, new double[]{x, 4, z}, new double[]{0, -2, 0}, 0.3, 1.8, 0.6, false);
         check("you land on it on top: " + on.at()[1], on.ground() && Math.abs(on.at()[1] - top) < 1e-6);
         double[] at = on.at();
-        for (int i = 0; i < 20; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
-        check("and cross all three of them: " + at[0], Math.abs(at[1] - top) < 1e-6 && Math.abs(at[0] - x - 2) < 1e-6);
-        for (int i = 0; i < 20; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
-        check("then off the end", at[1] < top - 0.1 && !HullWalk.over(hull, new double[]{x + 3.5, top, z}));
+        for (int i = 0; i < 30; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
+        check("and cross all three of them: " + at[0], Math.abs(at[1] - top) < 1e-6 && Math.abs(at[0] - x - 3) < 1e-6);
+        for (int i = 0; i < 30; i++) at = HullWalk.walk(hull, at, new double[]{0.1, -0.08, 0}, 0.3, 1.8, 0.6, true).at();
+        check("then off the end", at[1] < top - 0.1 && !HullWalk.over(hull, new double[]{x + 5, top, z}));
         check("how far it is, squared", HullWalk.apart(hull, new double[]{x, top, z}) == 0 && Math.abs(HullWalk.apart(hull, new double[]{x, top + 3, z}) - 9) < 1e-6);
         String soft = VehicleParts.BUNDLED.stream().filter(id -> VehicleParts.spec(at(id, 0, 0, 0)).orElseThrow().soft()).findFirst().orElseThrow();
+        ShipLayout car = VehicleStarter.RAIL_CAR.layout(VehicleLooks.DEFAULT), bore = VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT);
+        check("what fits rails and tunnels stays the size of blocks", FrameStats.size(car) == 1 && FrameStats.size(bore) == 1 && FrameStats.size(cart) == 1.5
+                && FrameStats.box(car).tall() <= 1.5 && FrameStats.box(bore).wide() < 3);
+        for (VehicleStarter s : VehicleStarter.values()) {
+            ShipLayout l = s.layout(VehicleLooks.DEFAULT);
+            check(s.title + " gets through a gate 3 wide", FrameStats.box(l).wide() < 3 && FrameStats.box(l).tall() < 3);
+            check(s.title + " needs no large body", !FrameStats.of(l).needsPull());
+        }
         check("soft parts are never solid", FrameStats.solid(with(four, at(soft, 2, 2, 5))).size() == hull.size());
     }
 

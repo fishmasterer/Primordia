@@ -400,7 +400,7 @@ public final class SiegeGameTests {
             Sieges.forTestsStep(f.server, f.city, false);
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 1, "It takes as long as at a Workshop");
             int left = SiegeCamp.forTestsView(f.p, f.banner).left().get(0);
-            helper.assertTrue(left > VehicleRules.LIGHT_BUILD_TICKS - 100 && left <= VehicleRules.LIGHT_BUILD_TICKS, "Two minutes: " + left);
+            helper.assertTrue(left > VehicleRules.LIGHT_CAMP_TICKS - 100 && left <= VehicleRules.LIGHT_CAMP_TICKS, "Two minutes: " + left);
 
             // Four plots, those being assembled on included.
             for (int i = 0; i < 3; i++) {

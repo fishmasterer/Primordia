@@ -231,9 +231,9 @@ public final class EngineRules {
         return out;
     }
 
-    /** And how long: a quarter of its build time. */
+    /** And how long: a quarter of what a siege camp takes to build it. */
     public static int vehicleRepairTicks(VehicleDesign d) {
-        return VehicleRules.stats(d).buildTicks() / 4;
+        return VehicleRules.campTicks(d) / 4;
     }
 
     /** Seconds after its last hit before a damaged vehicle begins to mend at home. */

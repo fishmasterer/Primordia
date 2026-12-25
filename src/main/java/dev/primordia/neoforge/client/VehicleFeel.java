@@ -20,6 +20,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -72,6 +73,12 @@ public final class VehicleFeel {
         }
         if (r.nextFloat() < share * 0.5)
             v.level().addParticle(ParticleTypes.BUBBLE_POP, v.getX() + fx * stern + (r.nextDouble() - 0.5) * half, y, v.getZ() + fz * stern + (r.nextDouble() - 0.5) * half, 0, 0.01, 0);
+    }
+
+    /** Seen from outside, the camera stands as much further back as the vehicle is bigger. */
+    @SubscribeEvent
+    public static void back(CalculateDetachedCameraDistanceEvent e) {
+        if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof VehicleEntity v) e.setDistance((float) (e.getDistance() * v.size() * 1.25));
     }
 
     /** The picture from a seat tips with the body, less than it does. */

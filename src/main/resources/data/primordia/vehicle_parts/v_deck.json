@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Deck",
-  "description": "A boarded floor. Four of them make a deck to stand on.",
+  "description": "A boarded floor. People can walk about on it while you drive.",
   "mass": 2,
   "cost": {"#minecraft:planks": 3},
   "join": ["front", "back", "left", "right", "up", "down"],

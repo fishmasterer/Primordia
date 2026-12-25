@@ -60,7 +60,7 @@ public final class BoltThrowers {
     static boolean shoot(ServerLevel level, VehicleEntity v) {
         List<LivingEntity> crew = v.crew().toList();
         Optional<Player> rider = crew.stream().filter(e -> e instanceof Player).map(e -> (Player) e).findFirst();
-        Vec3 from = v.position().add(0, MUZZLE, 0);
+        Vec3 from = v.position().add(0, MUZZLE * v.size(), 0);
         for (LivingEntity by : crew) {
             if (by instanceof Player && by != rider.get()) continue;
             Optional<LivingEntity> t = target(level, v, by, from);

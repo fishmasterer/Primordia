@@ -286,7 +286,7 @@ public final class VehicleTests {
         check("a large body can pull a wagon, a small one can't", VehicleRules.canDrive(d(WAGON, WHEELS), 2.0) && !VehicleRules.canDrive(d(WAGON, WHEELS), 1.0)
                 && VehicleRules.canDrive(d(WAGON, WHEELS, SPRING_ENGINE), 0.6) && VehicleRules.canDrive(d(CART, WHEELS), 0.5));
         check("seats: 2 light, 4 heavy, oars take one", cart.seats() == 2 && wagon.seats() == 4 && VehicleRules.stats(d(BARGE, OARS)).seats() == 3);
-        check("build time: 2 minutes light, 4 heavy", cart.buildTicks() == 2400 && wagon.buildTicks() == 4800);
+        check("build time: 20 seconds light, 40 heavy", cart.buildTicks() == 400 && wagon.buildTicks() == 800);
         check("hold slots round cargo up to rows", VehicleRules.holdSlots(8) == 9 && VehicleRules.holdSlots(24) == 27
                 && VehicleRules.holdSlots(0) == 0 && VehicleRules.holdSlots(64) == 54);
         check("jobs show in the stats", VehicleRules.stats(d(CART, WHEELS, RAM)).ram() && VehicleRules.stats(d(CART, WHEELS, CATAPULT)).catapult()
@@ -376,7 +376,7 @@ public final class VehicleTests {
         check("fire burns a bare ram, not a plated one", EngineRules.burns(d(CART, WHEELS, RAM)) && !EngineRules.burns(d(WAGON, WHEELS, RAM, IRON_PLATING)));
         check("mending a vehicle takes a quarter of its cost, rounded up", EngineRules.repairCost(d(CART, WHEELS, CARGO_CRATE))
                 .equals(java.util.Map.of("#minecraft:planks", 5, "minecraft:stick", 3, "minecraft:chest", 1)));
-        check("and a quarter of its build time", EngineRules.vehicleRepairTicks(d(CART, WHEELS)) == VehicleRules.LIGHT_BUILD_TICKS / 4);
+        check("and a quarter of its build time at a camp", EngineRules.vehicleRepairTicks(d(CART, WHEELS)) == VehicleRules.LIGHT_CAMP_TICKS / 4 && VehicleRules.LIGHT_CAMP_TICKS == 2400);
         for (EngineRules.Kind k : EngineRules.Kind.values())
             check(k.id + " has a shape, and another knocked out", EngineMesh.pieces(k, 0, false).size() > 5 && !EngineMesh.pieces(k, 0, false).equals(EngineMesh.pieces(k, 0, true)));
     }

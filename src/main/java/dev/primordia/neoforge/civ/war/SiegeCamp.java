@@ -53,7 +53,7 @@ import java.util.UUID;
 /**
  * The siege camp: the ground round a War Banner until the assault. It has four plots, each for one engine: ladders, a
  * ram, a siege tower or a catapult the leader or a steward orders there ({@link CampWork}), a war vehicle the crews
- * assemble from the town's blueprints for the materials and the time a Vehicle Workshop takes, or one the party brought.
+ * assemble from the town's blueprints for the materials a Vehicle Workshop takes and in a few minutes, or one the party brought.
  * Using the banner shows all of it, and sounds the assault. In a war between towns the camp is the old one: three
  * places, blueprints only, and only by day.
  */
@@ -76,7 +76,7 @@ public final class SiegeCamp {
 
         /** Ticks the whole of it takes. */
         int whole() {
-            return work != null ? work.ticks() : VehicleRules.stats(design).buildTicks();
+            return work != null ? work.ticks() : VehicleRules.campTicks(design);
         }
 
         Build with(long at) {
@@ -222,7 +222,7 @@ public final class SiegeCamp {
             if (lacks.isPresent()) return lacks;
             for (var e : cost.entrySet()) Vehicles.take(p, e.getKey(), e.getValue());
         }
-        add(p, s, null, d, VehicleRules.stats(d).buildTicks(), !free);
+        add(p, s, null, d, VehicleRules.campTicks(d), !free);
         return Optional.empty();
     }
 

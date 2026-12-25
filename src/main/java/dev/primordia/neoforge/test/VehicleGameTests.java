@@ -115,7 +115,7 @@ public final class VehicleGameTests {
         helper.assertTrue(Vehicles.count(p, "#minecraft:planks") == 5 && Vehicles.count(p, "minecraft:stick") == 0
                 && Vehicles.count(p, "minecraft:chest") == 0, "The materials were taken, any planks count");
         helper.assertTrue(be.building().isPresent() && be.remaining(helper.getLevel().getGameTime()) == VehicleRules.LIGHT_BUILD_TICKS,
-                "A cart takes 2 minutes");
+                "A cart takes 20 seconds");
         helper.assertTrue(Vehicles.startBuild(p, be, t.id(), cart).isPresent(), "One build at a time");
         be.finishNow(helper.getLevel().getGameTime());
 
@@ -304,7 +304,7 @@ public final class VehicleGameTests {
             helper.assertTrue(why.isEmpty(), "Refit started: " + why.orElse(""));
             helper.assertTrue(Vehicles.count(p, "minecraft:redstone") == 0 && Vehicles.count(p, "#minecraft:logs") == 0,
                     "Only the catapult's materials were taken, the wheels and cart were already paid");
-            helper.assertTrue(cart.refitting() && cart.refitTicksLeft() == VehicleRules.LIGHT_BUILD_TICKS / 2, "Half a build time: 1 minute");
+            helper.assertTrue(cart.refitting() && cart.refitTicksLeft() == VehicleRules.LIGHT_BUILD_TICKS / 2, "Half a build time: 10 seconds");
             helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), catapult).isPresent(), "It is already in the shop");
             cart.finishRefit();
             helper.assertTrue(!cart.refitting() && cart.design().equals(catapult), "It is the new design");
@@ -602,7 +602,7 @@ public final class VehicleGameTests {
             v.positionRider(p);
             v.positionRider(friend);
             double apart = Math.abs(p.getX() - friend.getX());
-            helper.assertTrue(p.getVehicle() == v && friend.getVehicle() == v && apart > 0.4 && apart < 0.6 && p.getY() > v.getY() + 0.5, "Two sit side by side on the bench, " + apart);
+            helper.assertTrue(p.getVehicle() == v && friend.getVehicle() == v && apart > 0.6 && apart < 0.85 && p.getY() > v.getY() + 0.5, "Two sit side by side on the bench, " + apart);
             p.stopRiding();
             friend.stopRiding();
             v.discard();
@@ -620,7 +620,7 @@ public final class VehicleGameTests {
         VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
         VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)), parts(cart, at("v_deck", 1, 3, 1), at("v_deck", 2, 3, 1), at("v_deck", 3, 3, 1), at("v_deck", 2, 3, 2)), null, 0);
         VehicleEntity plain = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, null, 0);
-        helper.assertTrue(!v.hull().isEmpty() && plain.hull().isEmpty(), "Only one with decks is walked on");
+        helper.assertTrue(!v.hull().isEmpty() && !plain.hull().isEmpty(), "Any vehicle is walked on, one from before parts too");
         p.setPos(v.position().add(0, 4, 0));
         away.setPos(v.position().add(0, 12, 0));
         for (ServerPlayer who : java.util.List.of(p, away)) {

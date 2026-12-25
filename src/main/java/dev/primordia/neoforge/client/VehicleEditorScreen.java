@@ -302,7 +302,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
 
     /** What stops the Workshop from starting, with the design as it should be; or "". */
     private String waits() {
-        if (!refitting && !open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 1199) / 1200));
+        if (!refitting && !open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.status().isEmpty()) return open.status();
         if (!refitting && !open.fleet().room(harvests()))
             return dev.primordia.neoforge.util.Notify.text(harvests() ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests()), open.fleet().most(harvests())).getString();
@@ -658,7 +658,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         out.add(number("cargo", a.cargo(), b.cargo(), a.cargo() / (double) VehicleRules.MAX_HOLD, b.cargo() / (double) VehicleRules.MAX_HOLD, 1, false, VehicleRules.holdSlots(b.cargo())));
         out.add(number("seats", before.modules().isEmpty() ? 0 : a.seats(), after.modules().isEmpty() ? 0 : b.seats(), a.seats() / (double) VehicleTuning.MOST_SEATS, b.seats() / (double) VehicleTuning.MOST_SEATS, 1, false));
         double half = refitting ? 0.5 : 1;
-        out.add(number("minutes", before.modules().isEmpty() ? 0 : half * a.buildTicks() / 1200, half * b.buildTicks() / 1200, half * a.buildTicks() / VehicleTuning.AIR_BUILD_TICKS, half * b.buildTicks() / VehicleTuning.AIR_BUILD_TICKS, -1, false));
+        out.add(number("seconds", before.modules().isEmpty() ? 0 : half * a.buildTicks() / 20, half * b.buildTicks() / 20, half * a.buildTicks() / VehicleTuning.AIR_BUILD_TICKS, half * b.buildTicks() / VehicleTuning.AIR_BUILD_TICKS, -1, false));
         return out;
     }
 

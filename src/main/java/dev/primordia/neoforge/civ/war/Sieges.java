@@ -547,8 +547,9 @@ public final class Sieges {
             return new Vec3(x + o[0] + 0.5, y + o[2], z + o[1] + 0.5);
         }
 
-        /** Whether someone works a gate's winch or its lever. */
+        /** Whether someone works a gate's winch or its lever: on foot, not from a vehicle whose front reaches through the bars. */
         boolean atWinch(Entity a, SiegeRules.Gate g, int r) {
+            if (a.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity) return false;
             Vec3 w = winch(g, r), l = lever(g, r);
             return (Math.abs(a.getY() - w.y) <= 3 && flat(a.position(), w) <= SiegeRules.AT_WINCH)
                     || (Math.abs(a.getY() - l.y) <= 2 && flat(a.position(), l) <= SiegeRules.AT_WINCH);
