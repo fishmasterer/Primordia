@@ -19,8 +19,11 @@ import java.util.Optional;
  * @param ice      how far its ice reaches from each pole, 0 for none to 1 for all of it
  * @param craters  whether its ground is pocked, as it is where there is no air
  * @param air      its air's colour, or -1 for none
+ * @param map      its real ground, or null where only its colours are known and its land is made up
+ * @param cities   the cities on it
  */
-public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean molten, double cloud, int clouds, double ice, boolean craters, int air) {
+public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean molten, double cloud, int clouds, double ice, boolean craters, int air,
+                       BallMap map, List<CityLight> cities) {
     /** The most ground colours a planet has from space. */
     public static final int MOST = 4;
     private static final int WHITE = 0xF4F8FC;
@@ -28,6 +31,20 @@ public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean 
     public BallLook {
         if (grounds.isEmpty()) throw new IllegalArgumentException("a planet with no ground");
         grounds = List.copyOf(grounds.subList(0, Math.min(MOST, grounds.size())));
+        cities = List.copyOf(cities);
+    }
+
+    public BallLook(List<Integer> grounds, int sea, double seaShare, boolean molten, double cloud, int clouds, double ice, boolean craters, int air) {
+        this(grounds, sea, seaShare, molten, cloud, clouds, ice, craters, air, null, List.of());
+    }
+
+    /** The same planet with its real ground on it. */
+    public BallLook on(BallMap map) {
+        return new BallLook(grounds, sea, map == null ? seaShare : map.seaShare(), molten, cloud, clouds, ice, craters, air, map, cities);
+    }
+
+    public BallLook lit(List<CityLight> cities) {
+        return new BallLook(grounds, sea, seaShare, molten, cloud, clouds, ice, craters, air, map, cities);
     }
 
     public static final BallLook HOME = new BallLook(List.of(0x6FA548, 0x47803A, 0xD9CB8C, 0x8A9470), 0x2F63BE, 0.6, false, 0.27, WHITE, 0.16, false, 0x9CC8FF);
@@ -58,11 +75,14 @@ public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean 
         if (by == 0 || molten) return this;
         List<Integer> land = grounds.stream().map(g -> WaterRules.fromAfar(g, sea, now, then)[0]).toList();
         int water = seaShare > 0 ? WaterRules.fromAfar(sea, sea, now, then)[1] : 0x2F6FC4;
-        return new BallLook(land, water, Math.max(0, Math.min(0.95, seaShare + by * 0.5)), false, air < 0 ? 0 : Grain.clamp(cloud + by * 0.4), clouds, ice, craters, air);
+        double share = Math.max(0, Math.min(0.95, seaShare + by * 0.5));
+        return new BallLook(land, water, share, false, air < 0 ? 0 : Grain.clamp(cloud + by * 0.4), clouds, ice, craters, air,
+                map == null ? null : map.flooded(share).painted(g -> WaterRules.fromAfar(g, sea, now, then)[0]), cities);
     }
 
     // ---- as the server sends it -------------------------------------------------------------------------------
 
+    /** All but its map and its cities, which are sent beside it. */
     public int[] pack() {
         int[] out = new int[6 + grounds.size()];
         out[0] = sea;

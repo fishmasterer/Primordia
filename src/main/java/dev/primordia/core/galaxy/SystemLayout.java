@@ -286,6 +286,11 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
         return new double[]{Math.atan2(dz, dx) / Math.PI * half, -Math.asin(Math.max(-1, Math.min(1, dy / len))) / (Math.PI / 2) * half};
     }
 
+    /** How far each way from its middle a planet's land is spread round its ball: a little short of where ships are turned back. */
+    public static double half(double edge) {
+        return edge * 0.92;
+    }
+
     /** The way out from a ball's middle over a spot of its land: the other way round of {@link #ground}. */
     public static double[] up(double gx, double gz, double half) {
         double lon = clamp(gx / half) * Math.PI, lat = -clamp(gz / half) * Math.PI / 2;

@@ -3,6 +3,8 @@ package dev.primordia.core.galaxy;
 import dev.primordia.core.galaxy.PlanetCharacter.Giant;
 import dev.primordia.core.galaxy.PlanetCharacter.Moon;
 import dev.primordia.core.galaxy.PlanetCharacter.RingKind;
+import dev.primordia.core.galaxy.deep.Globe;
+import dev.primordia.core.galaxy.deep.MoonGround;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -204,9 +206,9 @@ public final class SkyPixels {
 
     /**
      * What a ball needs to be drawn: where it is, how big, its colours, and its own right and up. {@code giant} gives
-     * it bands and the bigger cells.
+     * it bands and the bigger cells. {@code face} is the surface of a moon that isn't grey and pocked, or null.
      */
-    public record Ball(double[] at, double degrees, int colour, int bands, long seed, boolean giant, double[][] frame) {
+    public record Ball(double[] at, double degrees, int colour, int bands, long seed, boolean giant, double[][] frame, Globe face) {
         /** By day its lit side is this much there. */
         double dayAlpha() { return giant ? 0.9 : 0.8; }
 
@@ -221,7 +223,7 @@ public final class SkyPixels {
 
     /**
      * The cell ({@code i}, {@code j}) of a ball {@code n} cells across, as ARGB; 0 off the ball. {@code base} is its
-     * surface's own colour there.
+     * surface's own colour there, or -1 past the edge of one that isn't round.
      *
      * <p>Lit cells take one of three flat shades (four on the giant) and fade a little by day; the dark side is near
      * black and solid at night and fades out as the sky lightens. A cell in front of a sun or its glow is drawn solid, in the
@@ -229,7 +231,7 @@ public final class SkyPixels {
      */
     public static int ballCell(Ball b, int n, int i, int j, int base, double[] toSun, double day, int sky, List<SunDisc> suns) {
         double R = n / 2.0, x = i + 0.5 - R, y = j + 0.5 - R, rr = x * x + y * y;
-        if (rr > R * R) return 0;
+        if (rr > R * R || base < 0) return 0;
         double[] right = b.frame()[0], up = b.frame()[1];
         double cu = x / R, cv = y / R;
         // The light is taken at the cell's outer corner, not its middle, so that a thin crescent is an unbroken arc.
@@ -277,14 +279,21 @@ public final class SkyPixels {
 
     public static Ball giant(Giant g, long seed) {
         double[] at = PlanetHeavens.giantAt(seed);
-        return new Ball(at, PlanetHeavens.giantRadius(g), g.colour(), g.bands(), seed, true, stillFrame(at));
+        return new Ball(at, PlanetHeavens.giantRadius(g), g.colour(), g.bands(), seed, true, stillFrame(at), null);
     }
 
     /** A moon {@code turn} of the way round a path leant by {@code tilt} degrees; {@code index} keeps two alike moons' marks apart. */
     public static Ball moon(int index, Moon m, double turn, double tilt) {
+        if (FACES.size() > 64) FACES.clear();
         double[] at = PlanetHeavens.onPath(turn, tilt);
-        return new Ball(at, MOON_DEGREES * m.size(), m.colour(), m.colour(), m.colour() * 31L + m.days() + index * 977L, false, pathFrame(at, tilt));
+        return new Ball(at, MOON_DEGREES * m.size(), m.colour(), m.colour(), m.seed(index), false, pathFrame(at, tilt),
+                m.kind() == PlanetCharacter.MoonKind.CRATERED ? null : FACES.computeIfAbsent(new Face(m, index), k -> MoonGround.of(m, index)));
     }
+
+    private record Face(Moon moon, int index) {}
+
+    /** Moons' surfaces, one each, so that a sky drawn again finds its cells again. */
+    private static final Map<Face, Globe> FACES = new ConcurrentHashMap<>();
 
     /** Every cell of a ball, row by row: {@code ballCells} squared of them. */
     public static int[] ballCells(Ball b, double[] toSun, double day, int sky, List<SunDisc> suns) {
@@ -294,20 +303,27 @@ public final class SkyPixels {
         return out;
     }
 
-    private record Marks(int n, int colour, int bands, long seed, boolean giant) {}
+    private record Marks(int n, int colour, int bands, long seed, boolean giant, Globe face) {}
 
     private static final Map<Marks, int[]> TONES = new ConcurrentHashMap<>();
 
     /** The surface's own colours, before any light: they never change, so they are kept for the last few balls. */
     private static int[] tones(Ball b, int n) {
         if (TONES.size() > 32) TONES.clear();
-        return TONES.computeIfAbsent(new Marks(n, b.colour(), b.bands(), b.seed(), b.giant()), k -> {
+        return TONES.computeIfAbsent(new Marks(n, b.colour(), b.bands(), b.seed(), b.giant(), b.face()), k -> {
             int[] out = new int[n * n];
             double R = n / 2.0;
             for (int j = 0; j < n; j++)
                 for (int i = 0; i < n; i++) {
                     double x = i + 0.5 - R, y = j + 0.5 - R, rr = x * x + y * y;
                     if (rr > R * R) continue;
+                    if (b.face() != null) {
+                        double r = Math.max(0.01, Math.sqrt(rr));
+                        // A lump's outline is where it reaches to, seen from below.
+                        double reach = b.face().shape(new double[]{x / r, y / r, 0});
+                        out[j * n + i] = r > R * reach + 0.3 ? -1 : b.face().at(new double[]{x / R, y / R, Math.sqrt(1 - rr / (R * R))}).rgb();
+                        continue;
+                    }
                     int base = b.giant() ? giantTone(x / R, y / R, b.colour(), b.bands(), b.seed()) : moonTone(n, i, j, b.colour(), b.seed());
                     out[j * n + i] = n >= 9 && Math.sqrt(rr) > R - 1 ? scale(base, 0.88) : base; // a darker edge, one cell wide
                 }

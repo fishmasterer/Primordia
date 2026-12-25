@@ -308,7 +308,22 @@ public final class DeepScene {
         if (look.cloud() > 0 && angle > 0.012)
             cells(at, this.<BallMesh.Cells>cut(List.of("cloud", look), b.seed(), 0, angle * 0.8, 64, n -> BallMesh.clouds(new BallGround(look, b.seed()), look.clouds(), n)), light, sun, eye.seconds / 260, 1.038, 1.052);
         if (look.air() >= 0) haze(at, look.air(), light);
+        lamps(at, look, light, angle);
         if (heavens != null) around(at, heavens, light, sun, b.seed());
+    }
+
+    /** The glow over the cities on a planet's night side, which carries further than their windows. */
+    private void lamps(Ball at, BallLook look, double[] light, double angle) {
+        double[] v = new double[3];
+        for (CityLight c : look.cities()) {
+            double[] w = c.way();
+            double lit = w[0] * light[0] + w[1] * light[1] + w[2] * light[2];
+            put(v, at, w[0], w[1], w[2], 1.01);
+            // On the side towards the eye: from its spot on the ball, the eye is over the horizon.
+            double over = -(v[0] * w[0] + v[1] * w[1] + v[2] * w[2]) / Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            double k = Grain.clamp(0.4 - lit * 4) * Grain.clamp(over * 3);
+            if (k > 0.02) pen.glow(v[0], v[1], v[2], at.r * Math.max(c.size() * 1.5, 0.004 / Math.max(angle, 0.002)), c.who().rgb, k * 0.55);
+        }
     }
 
     private void giant(Ball at, SystemLayout.Body b, double[] light, int sun) {
@@ -415,11 +430,10 @@ public final class DeepScene {
             // In the planet's shadow it is dark, but for what little light bends round.
             double along = Math.cos(a) * light[0] + Math.sin(a) * Math.sin(tilt) * light[1] + Math.sin(a) * Math.cos(tilt) * light[2];
             boolean dark = along < 0 && out * Math.sqrt(1 - along * along) < 0.95;
-            BallLook look = new BallLook(List.of(m.colour(), Grain.scale(m.colour(), 0.82), Grain.mix(m.colour(), 0xFFFFFF, 0.2)), 0, 0, false, 0, 0, 0, true, -1);
             int shine = dark ? 0x3A2420 : sun;
             double r = at.r * 0.16 * m.size(), angle = r / Math.max(1, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
-            long own = seed + i;
-            pen.ball(this.<BallMesh>cut(look, own, java.util.Arrays.hashCode(light) * 31 + shine, angle, 24, n -> BallMesh.planet(new BallGround(look, own), n, light, shine, -1)), v[0], v[1], v[2], r);
+            int own = i;
+            pen.ball(this.<BallMesh>cut(m, own, java.util.Arrays.hashCode(light) * 31 + shine, angle, 40, n -> BallMesh.planet(MoonGround.of(m, own), n, light, shine, -1)), v[0], v[1], v[2], r);
         }
         PlanetCharacter.Ring ring = heavens.ring();
         if (ring.kind() == PlanetCharacter.RingKind.NONE) return;

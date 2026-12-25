@@ -33,7 +33,7 @@ public final class MapBodies {
     public record Looks(BallLook look, long seed, int giant, int ring) {
         public static Looks planet(BallLook look, long seed) {
             // Less cloud than in flight, so a planet can be told by its land.
-            return new Looks(new BallLook(look.grounds(), look.sea(), look.seaShare(), look.molten(), look.cloud() * 0.4, look.clouds(), look.ice(), look.craters(), look.air()), seed, 0, 0);
+            return new Looks(new BallLook(look.grounds(), look.sea(), look.seaShare(), look.molten(), look.cloud() * 0.4, look.clouds(), look.ice(), look.craters(), look.air()).on(look.map()), seed, 0, 0);
         }
 
         public static Looks giant(int look, int ring, long seed) {

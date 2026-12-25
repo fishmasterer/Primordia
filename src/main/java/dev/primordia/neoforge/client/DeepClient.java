@@ -5,6 +5,8 @@ import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.galaxy.deep.BallLook;
+import dev.primordia.core.galaxy.deep.BallMap;
+import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.voyage.ShipEntity;
@@ -67,6 +69,8 @@ public final class DeepClient {
     private static final Map<String, dev.primordia.core.galaxy.PlanetCharacter.Sky> heavens = new HashMap<>();
     /** How each planet looks from space, worked out when first asked for. */
     private static final Map<String, BallLook> looks = new HashMap<>();
+    /** The cities on each planet that has any. */
+    private static final Map<String, List<CityLight>> cities = new HashMap<>();
     /** Planets whose water has moved, as {now, then}. */
     private static final Map<String, int[]> waters = new HashMap<>();
     private static long shipsAt, warpFrom, warpEnds, flash = -10000;
@@ -80,6 +84,7 @@ public final class DeepClient {
         heavens.clear();
         waters.clear();
         looks.clear();
+        cities.clear();
         ships = new int[0];
         if (t.isEmpty()) {
             layout = null;
@@ -94,7 +99,9 @@ public final class DeepClient {
         for (Tag b : t.getList("Bodies", Tag.TAG_COMPOUND)) {
             if (b instanceof CompoundTag c && c.contains("Air")) airs.put(c.getString("Id"), c.getInt("Air") & 0xFFFFFF);
             if (b instanceof CompoundTag c && c.getIntArray("Water").length == 2) waters.put(c.getString("Id"), c.getIntArray("Water"));
-            if (b instanceof CompoundTag c && c.contains("Look")) BallLook.unpack(c.getIntArray("Look")).ifPresent(l -> looks.put(c.getString("Id"), watered(c.getString("Id"), l)));
+            if (b instanceof CompoundTag c && c.contains("Look")) BallLook.unpack(c.getIntArray("Look"))
+                    .ifPresent(l -> looks.put(c.getString("Id"), watered(c.getString("Id"), l.on(BallMap.unpack(c.getByteArray("Ground")).orElse(null)).lit(CityLight.unpack(c.getIntArray("Cities"))))));
+            if (b instanceof CompoundTag c && c.contains("Cities")) cities.put(c.getString("Id"), CityLight.unpack(c.getIntArray("Cities")));
             if (b instanceof CompoundTag c && c.contains("Heavens")) heavens.put(c.getString("Id"), dev.primordia.core.galaxy.PlanetHeavens.unpack(c.getIntArray("Heavens")));
         }
     }
@@ -137,7 +144,7 @@ public final class DeepClient {
         return looks.computeIfAbsent(b.id(), id -> {
             var own = b.kind() == SystemLayout.Kind.HOME ? java.util.Optional.of(BallLook.HOME) : BallLook.story(id);
             DeepSky.Paint p = DeepSky.own(b);
-            return watered(id, own.orElseGet(() -> BallLook.plain(p.land(), p.sea(), p.air())));
+            return watered(id, own.orElseGet(() -> BallLook.plain(p.land(), p.sea(), p.air()))).lit(cities.getOrDefault(id, List.of()));
         });
     }
 

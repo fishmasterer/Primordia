@@ -13,6 +13,10 @@ import dev.primordia.core.galaxy.deep.Backdrop;
 import dev.primordia.core.galaxy.deep.BallGround;
 import dev.primordia.core.galaxy.deep.BallLook;
 import dev.primordia.core.galaxy.deep.BallLooks;
+import dev.primordia.core.galaxy.deep.BallMap;
+import dev.primordia.core.galaxy.deep.CityLight;
+import dev.primordia.core.terrain.Ground;
+import dev.primordia.core.terrain.LandForm;
 import dev.primordia.core.galaxy.deep.BallMesh;
 import dev.primordia.core.galaxy.deep.CubeBall;
 import dev.primordia.core.galaxy.deep.DeepScene;
@@ -53,6 +57,8 @@ public final class DeepTests {
         starsDrift();
         fromSpace();
         onTheMap();
+        realGround();
+        cityLights();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -114,6 +120,92 @@ public final class DeepTests {
         long sum = 0;
         for (int c : rgb) sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
         return sum;
+    }
+
+    /** A made planet's globe has the land that is there: the same seas, heights and canyons at the same places. */
+    static void realGround() {
+        Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        double half = SystemLayout.half(PlanetRecipe.EDGE);
+        java.util.Set<LandForm.Kind> forms = java.util.EnumSet.noneOf(LandForm.Kind.class);
+        int planets = 0, wet = 0, spots = 0, right = 0;
+        double worst = 1, share = 0, seam = 0;
+        boolean same = true;
+        long time = 0;
+        for (Star s : g.stars()) for (PlanetRecipe r : (forms.size() < LandForm.Kind.values().length || wet < 3) && s.address() % 13 == 0 ? StarPlanets.roll(s) : List.<PlanetRecipe>of()) {
+            if (!forms.add(r.script().land().form().kind()) && !(r.sea() && wet < 3)) continue;
+            planets++;
+            long from = System.nanoTime();
+            BallMap map = BallLooks.map(r, DeepPreview::block).orElseThrow();
+            time += System.nanoTime() - from;
+            byte[] sent = map.pack();
+            same &= java.util.Arrays.equals(BallMap.unpack(sent).orElseThrow().pack(), sent) && sent.length < 13_000;
+            BallLook look = BallLooks.of(r, DeepPreview::block).on(map);
+            BallGround globe = new BallGround(look, 9);
+            Ground land = new Ground(r.script());
+            // Higher land is higher on the globe: how well the two agree, over its middle.
+            double n = 0, a = 0, b = 0, aa = 0, bb = 0, ab = 0;
+            for (int x = -780; x <= 780; x += 60) for (int z = -780; z <= 780; z += 60) {
+                double real = land.height(x, z);
+                BallGround.Spot seen = globe.at(SystemLayout.up(x, z, half));
+                boolean sea = !r.fluid().isEmpty() && !r.fluid().equals("minecraft:air") && real < r.seaLevel();
+                if (look.seaShare() > 0.1 && look.ice() < 0.2 && Math.abs(z) < 480) { // clear of the ice
+                    spots++;
+                    if (seen.height() == 0 == sea) right++;
+                }
+                if (sea) continue;
+                n++;
+                a += real;
+                b += seen.rise();
+                aa += real * real;
+                bb += seen.rise() * seen.rise();
+                ab += real * seen.rise();
+            }
+            double spread = Math.sqrt((aa / n - a / n * a / n) * (bb / n - b / n * b / n));
+            LandForm.Kind kind = r.script().land().form().kind();
+            // Towers, pits and slots are narrower than what a globe shows, so they are only as thick on it as they are.
+            if (n > 200 && kind != LandForm.Kind.NEEDLES && kind != LandForm.Kind.SINKS && kind != LandForm.Kind.MAZE) worst = Math.min(worst, (ab / n - a / n * b / n) / spread);
+            if (look.seaShare() > 0.1 && look.ice() < 0.2) wet++;
+            for (double z = -700; z < 700; z += 50) seam = Math.max(seam, Math.abs(globe.at(SystemLayout.up(-half, z, half)).rise() - globe.at(SystemLayout.up(half, z, half)).rise()));
+        }
+        check("a globe's hills are the planet's own hills (" + planets + " planets, " + forms.size() + " land forms, at worst " + Math.round(worst * 100) + "% alike)", planets >= 9 && forms.size() == LandForm.Kind.values().length && worst > 0.75);
+        check("and its seas are where they are (" + 100 * right / Math.max(1, spots) + "% of spots on " + wet + " planets)", spots > 400 && right > spots * 0.88);
+        check("its two ends meet (" + seam + ")", seam < 1e-6);
+        check("a planet's ground comes through the network as it went in, small", same);
+        check("ground that isn't is refused", BallMap.unpack(new byte[0]).isEmpty() && BallMap.unpack(new byte[13_000]).isEmpty());
+        System.out.println("a planet's ground takes " + time / planets / 1_000_000 + " ms to work out");
+    }
+
+    /** Cities shine where they stand, at night only, more as they grow, and each in its owner's colour. */
+    static void cityLights() {
+        CityLight town = CityLight.at(-400, 100, 920, 0.3, CityLight.Who.YOURS), city = CityLight.at(300, -200, 920, 0.9, CityLight.Who.EMPIRE);
+        List<CityLight> back = CityLight.unpack(CityLight.pack(List.of(town, city)));
+        boolean same = back.size() == 2 && back.get(0).who() == town.who() && back.get(1).who() == city.who() && Math.abs(back.get(1).size() - city.size()) < 0.002;
+        for (int k = 0; k < 3; k++) same &= Math.abs(back.get(0).way()[k] - town.way()[k]) < 1e-3;
+        check("cities come through the network as they went in", same && CityLight.unpack(new int[]{1, 2}).isEmpty() && CityLight.unpack(new int[]{0, 0, -1}).size() == 1);
+        BallLook dry = BallLook.story("primordia:fallow").orElseThrow(), look = dry.lit(List.of(town, city));
+        BallGround bare = new BallGround(dry, 5), built = new BallGround(look, 5);
+        int[] lamps = new int[2];
+        int far = 0;
+        for (int f = 0; f < 6; f++) for (int j = 0; j < 96; j++) for (int i = 0; i < 96; i++) {
+            double[] w = CubeBall.way(f, i + 0.5, j + 0.5, 96);
+            if (built.at(w).lamps() < 0) continue;
+            double a = Math.acos(w[0] * town.way()[0] + w[1] * town.way()[1] + w[2] * town.way()[2]), b = Math.acos(w[0] * city.way()[0] + w[1] * city.way()[1] + w[2] * city.way()[2]);
+            lamps[a < b ? 0 : 1]++;
+            if (Math.min(a / town.size(), b / city.size()) > 1.6) far++;
+        }
+        check("a city's windows are round where it stands, more of a great one's (" + lamps[0] + ", " + lamps[1] + ")", far == 0 && lamps[0] > 10 && lamps[1] > 2 * lamps[0]);
+        double[] away = {-city.way()[0], -city.way()[1], -city.way()[2]};
+        long night = shine(BallMesh.planet(built, 64, away, 0xFFFFFF, -1)) - shine(BallMesh.planet(bare, 64, away, 0xFFFFFF, -1));
+        long day = shine(BallMesh.planet(built, 64, city.way(), 0xFFFFFF, -1)) - shine(BallMesh.planet(bare, 64, city.way(), 0xFFFFFF, -1));
+        check("it lights the night side, and is only roofs by day (" + night + ", " + day + ")", night > 20_000 && day < night / 2);
+        check("nobody builds on the sea", new BallGround(BallLook.story("primordia:selke").orElseThrow().lit(List.of(city)), 78).at(city.way()).lamps() < 0
+                || new BallGround(BallLook.story("primordia:selke").orElseThrow(), 78).at(city.way()).height() > 0);
+    }
+
+    private static long shine(BallMesh m) {
+        long all = 0;
+        for (int c : m.rgb) all += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+        return all;
     }
 
     /** Planets from space: each its own ground's colours, the same coasts however finely it is cut, and seas as wide as its look says. */
