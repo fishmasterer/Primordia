@@ -3397,6 +3397,8 @@
   "primordia.msg.entity.companion_recall.whistle_needs_moment_before": "Your whistle needs a moment before it carries that far again",
   "primordia.msg.entity.companion_recall.whistle_for_lost_companions": "You whistle for your lost companions (%s)",
   "primordia.msg.entity.companion_recall.couldn_t_hear": "%s couldn't hear you",
+  "primordia.msg.entity.lost_companions.went_home": "%s lost track of you, so it went home to your Nest storage. Take it out on the Creatures card at any of your Nests.",
+  "primordia.msg.entity.lost_companions.found_you": "%s lost track of you, and found its way back",
   "primordia.msg.entity.creature_entity.calmed_accepts": "%s is calmed and accepts you.",
   "primordia.msg.entity.creature_entity.falls_back": "%s is badly hurt and falling back to you. Feed it.",
   "primordia.msg.entity.creature_entity.impressed_but_pack_full": "%s is impressed, but your pack is full (%s) and your storage is full.",

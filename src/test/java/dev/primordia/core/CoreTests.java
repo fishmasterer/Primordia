@@ -2788,6 +2788,14 @@ public final class CoreTests {
                 && dev.primordia.core.companion.Order.NEST.groupNext() == dev.primordia.core.companion.Order.FOLLOW
                 && !dev.primordia.core.companion.Order.NEST.inPack() && dev.primordia.core.companion.Order.STAY.inPack());
         check("unknown saved order falls back to follow", dev.primordia.core.companion.Order.parse("dance") == dev.primordia.core.companion.Order.FOLLOW);
+        { // lost companions go home (Dec 2026: "befriended creatures should go back to the nest if they get lost")
+            check("a companion close by is never lost", !dev.primordia.core.companion.CompanionRules.goesHome(40, 10_000, false));
+            check("a far companion waits a moment before giving up",
+                    !dev.primordia.core.companion.CompanionRules.goesHome(100, dev.primordia.core.companion.CompanionRules.LOST_TICKS - 1, true));
+            check("a far companion goes home after a while",
+                    dev.primordia.core.companion.CompanionRules.goesHome(100, dev.primordia.core.companion.CompanionRules.LOST_TICKS, true));
+            check("one about to be unloaded goes home at once", dev.primordia.core.companion.CompanionRules.goesHome(100, 0, false));
+        }
         check("favourite food befriends more easily", dev.primordia.core.companion.CompanionRules.befriendChance(true, 0)
                 > dev.primordia.core.companion.CompanionRules.befriendChance(false, 0));
         {

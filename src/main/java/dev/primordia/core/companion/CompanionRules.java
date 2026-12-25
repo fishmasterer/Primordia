@@ -28,6 +28,23 @@ public final class CompanionRules {
         return d < WAY_REACH && (d < 0.8 || (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / d > 0.5);
     }
 
+    /**
+     * A companion that travels with its owner has lost them once it is this far off in the same world (blocks): they
+     * went faster than it could follow (a flight, a mount, a ship) and it found no ground beside them to catch up on.
+     */
+    public static final double LOST_FROM = 64;
+    /** How long it stays lost before it goes home to the Nest, ticks. */
+    public static final int LOST_TICKS = 5 * 20;
+
+    /**
+     * Whether a companion {@code distance} blocks from its owner, lost for {@code lostTicks} so far, gives up and goes
+     * home. At once if its chunk no longer ticks ({@code ticking} false): the owner is so far ahead that it is about
+     * to be unloaded and left there.
+     */
+    public static boolean goesHome(double distance, int lostTicks, boolean ticking) {
+        return distance > LOST_FROM && (!ticking || lostTicks >= LOST_TICKS);
+    }
+
     private CompanionRules() {}
 
     // ---- abilities --------------------------------------------------------------------------------------
