@@ -7,8 +7,8 @@ package dev.primordia.core.tribe;
  * a lowest price it keeps to itself, and every offer under it costs a try. Out of tries, it won't talk terms again
  * until tomorrow.
  *
- * <p>The haggling is meant for the chief talk screen. Until that screen calls {@link #reply}, paying the asking price
- * at the rival's Totem seals the pact.
+ * <p>The haggling happens on the chief talk screen, in the chief's own voice ({@link RivalChiefTalk#pact}). Paying
+ * the asking price at the rival's Totem seals the pact without any.
  */
 public final class PactRules {
     private PactRules() {}
@@ -29,9 +29,15 @@ public final class PactRules {
         return loads;
     }
 
-    /** The lowest price the chief will take, never shown: a load under its asking price, two when warm, never under 1. */
+    /**
+     * The lowest price the chief will take, never shown: a load under its asking price, two when warm, never under 1.
+     * A Forgiving chief gives a load more ground and a Stubborn one a load less, so a Stubborn one that isn't warm
+     * won't move at all.
+     */
     public static int lowest(int meter, RivalPersonality personality) {
         int room = 1 + (meter >= WARM_METER ? 1 : 0);
+        if (personality.has(RivalPersonality.Trait.FORGIVING)) room++;
+        if (personality.has(RivalPersonality.Trait.STUBBORN)) room--;
         return Math.max(1, asking(meter, personality) - room);
     }
 

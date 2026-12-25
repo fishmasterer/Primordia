@@ -45,6 +45,11 @@ public final class RivalChiefScreen {
         List<CityTalkPayload.Action> actions(ServerPlayer p, RivalTribe r);
 
         Optional<String> act(ServerPlayer p, RivalTribe r, String action);
+
+        /** What the chief adds to its greeting about this, or empty. Not asked of a won tribe's chief or a hostile one. */
+        default Optional<String> greeting(ServerPlayer p, RivalTribe r) {
+            return Optional.empty();
+        }
     }
 
     private static final List<Choice> CHOICES = new java.util.concurrent.CopyOnWriteArrayList<>();
@@ -62,6 +67,8 @@ public final class RivalChiefScreen {
         if (!r.won()) {
             Optional<RivalChiefTalk.Deed> seen = ChiefMemory.recall(p.server, r.id());
             if (seen.isPresent()) said += " " + RivalChiefTalk.remember(r.name(), r.personality(), seen.get(), salt + 3);
+            if (mood != RivalRules.Mood.HOSTILE)
+                for (Choice c : CHOICES) said += c.greeting(p, r).map(g -> " " + g).orElse("");
         }
         show(p, chief, r, said, List.of());
     }

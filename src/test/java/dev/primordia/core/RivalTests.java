@@ -397,13 +397,19 @@ public final class RivalTests {
     }
 
     static void pact() {
-        RivalPersonality plain = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.FORGIVING);
+        RivalPersonality plain = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.WARLIKE);
         RivalPersonality greedy = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.GREEDY);
         check("the chief asks 3 loads, 2 when warm, 4 when wary", PactRules.asking(20, plain) == 3 && PactRules.asking(PactRules.WARM_METER, plain) == 2
                 && PactRules.asking(0, plain) == 4);
         check("a greedy chief asks a load more", PactRules.asking(20, greedy) == 4);
         check("its lowest is a load under, two when warm, never under 1", PactRules.lowest(20, plain) == 2
                 && PactRules.lowest(PactRules.WARM_METER, plain) == 1 && PactRules.lowest(80, plain) >= 1);
+        RivalPersonality stubborn = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.STUBBORN);
+        RivalPersonality forgiving = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.FORGIVING);
+        check("a stubborn chief won't move until warm, a forgiving one gives more", PactRules.lowest(20, stubborn) == PactRules.asking(20, stubborn)
+                && PactRules.lowest(PactRules.WARM_METER, stubborn) == 1 && PactRules.lowest(20, forgiving) == 1);
+        var held = PactRules.reply(2, 3, 3, 3);
+        check("a chief that won't move repeats its price", held.answer() == PactRules.Answer.COUNTER && held.counter() == 3 && held.triesLeft() == 2);
         var agreed = PactRules.reply(2, 3, 2, 3);
         check("an offer at its lowest is agreed", agreed.answer() == PactRules.Answer.AGREED && agreed.counter() == 2 && agreed.triesLeft() == 3);
         check("an offer over the asking price pays only the asking price", PactRules.reply(9, 3, 2, 3).counter() == 3);
@@ -805,6 +811,25 @@ public final class RivalTests {
                 String r = dev.primordia.core.tribe.RivalChiefTalk.reply("Nimor Tribe", trait, reply, RivalRules.Mood.WARY);
                 check("reply fills in: " + reply + " " + trait, !r.isBlank() && !r.contains("%"));
             }
+        // The pact: every line in its own voice, and the price in every one that needs it.
+        var P = dev.primordia.core.tribe.RivalChiefTalk.Pact.class;
+        for (var about : P.getEnumConstants()) {
+            java.util.Set<String> voices = new java.util.HashSet<>();
+            for (Diet d : Diet.values()) {
+                var who = new RivalPersonality(RivalPersonality.of(d, 0).fixed(), RivalPersonality.Trait.STUBBORN);
+                String l = dev.primordia.core.tribe.RivalChiefTalk.pact("Nimor Tribe", who, about, 3, "fish");
+                boolean ends = about.name().equals("ENDS_TALK"), priced = !ends && !about.name().equals("SEALED");
+                check("pact line fills in: " + l, !l.contains("%") && l.contains("3 loads of fish") == priced);
+                check("a chief done haggling says when to come back: " + l, !ends || l.toLowerCase(java.util.Locale.ROOT).contains("tomorrow"));
+                voices.add(l);
+            }
+            check("each fixed trait haggles in its own voice: " + about, voices.size() == Diet.values().length);
+        }
+        java.util.Set<String> refusals = new java.util.HashSet<>();
+        for (long seed = 0; seed < 64; seed++)
+            refusals.add(dev.primordia.core.tribe.RivalChiefTalk.pact("Nimor Tribe", RivalPersonality.of(Diet.CARNIVORE, seed),
+                    dev.primordia.core.tribe.RivalChiefTalk.Pact.COUNTER, 1, "fish"));
+        check("each hidden trait colours a refusal " + refusals, refusals.size() == 4 && refusals.stream().allMatch(l -> l.contains("1 load of fish")));
         check("a hostile chief's goodbye", dev.primordia.core.tribe.RivalChiefTalk.reply("Nimor Tribe", dev.primordia.core.tribe.RivalPersonality.Trait.CURIOUS, dev.primordia.core.tribe.RivalChiefTalk.Reply.BYE, RivalRules.Mood.HOSTILE).contains("Not come back"));
         for (var mood : RivalRules.Mood.values()) check("a member speaks: " + mood, !dev.primordia.core.tribe.RivalChiefTalk.member(mood, false, 1).isBlank());
         check("a won member follows", dev.primordia.core.tribe.RivalChiefTalk.member(RivalRules.Mood.WARY, true, 0).contains("follow"));

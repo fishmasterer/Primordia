@@ -40,6 +40,7 @@ asking for.
 
 - The price is 3 loads, one less from meter 40, one more under meter 10, and one more if the rival is Greedy.
 - The chief has a lowest price it keeps to itself: a load under its asking price, two from meter 40, never under one.
+  A Forgiving chief gives a load more ground and a Stubborn one a load less, so a Stubborn chief under 40 won't move.
 - **Haggling** (`Rivals.haggle`, for the chief talk screen): an offer at or above the lowest price is agreed for the
   day. An offer under it costs one of 3 tries a day, and the chief meets it halfway back to its asking price. The last
   try ends the talk until tomorrow. Haggling isn't saved, so a restart only gives back the day's tries.
@@ -52,6 +53,11 @@ asking for.
 With a pact open, the rival chief's screen (`RivalChiefScreen`, choices from `neoforge/tribe/PactTalk`) offers "Seal the
 pact" (enabled when you carry the price) and "Offer N loads" one and two loads under the current price, while tries
 are left and no price is agreed yet.
+
+Greeted, a chief that isn't hostile names its price, or repeats the one agreed today. It names it, takes or refuses an
+offer, and seals the pact in its tribe's voice (`RivalChiefTalk.pact`): the fixed trait sets the words, and the hidden
+trait adds a few when it turns an offer down. "Who are you?" tells the
+player the hidden trait, and with it how far the chief will give way.
 
 The hooks underneath:
 
