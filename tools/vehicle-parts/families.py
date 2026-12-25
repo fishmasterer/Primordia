@@ -234,7 +234,7 @@ def add(m):
     axles = [q for k in (6, 26) for q in drum('x', [8, 3, k], 3, 1.6, 3.2, 'engine', spin('speed', 'x', [8, 3, k], 60)) + drum('x', [8, 3, k], 3, 12.8, 14.4, 'engine', spin('speed', 'x', [8, 3, k], 60))
                     + [b(3, 2.3, k - 0.7, 13, 3.7, k + 0.7, 'trim', spin('speed', 'x', [8, 3, k], 60))]]
     part('rail_truck', 'Rail truck', 'wheels', 4, 'Carries 60 weight at up to 9 speed on rails, crates or not. Off rails it crawls at 2.', axles + [
-        b(0.4, 3, 2, 1.6, 6, 30, 'hull'), b(14.4, 3, 2, 15.6, 6, 30, 'hull'), b(0.4, 4, 13, 15.6, 8, 19, 'hull'), b(3, 8, 11, 13, 16, 21, 'wood'),
+        b(0.4, 3, 2, 1.6, 6, 30, 'hull'), b(14.4, 3, 2, 15.6, 6, 30, 'hull'), b(0.4, 4, 13, 15.6, 8, 19, 'hull'), b(3, 8, 11, 13, 22, 21, 'wood'),
         b(1, 6, 9, 3, 9, 23, 'trim'), b(13, 6, 9, 15, 9, 23, 'trim')], {'iron_ingot': 6, 'rail': 4}, join=['up', 'front', 'back'], size=[1, 1, 2], hull=6, carry=60, top=9, rough=1,
          rail=True, ways='along', soft=True, skin=IRON, on=['land'], **{'is': 'wheels'})
 

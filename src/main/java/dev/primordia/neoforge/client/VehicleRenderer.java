@@ -28,6 +28,11 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
     }
 
     @Override
+    protected float getShadowRadius(VehicleEntity v) {
+        return shadowRadius * (float) v.size();
+    }
+
+    @Override
     public ResourceLocation getTextureLocation(VehicleEntity v) {
         return CreatureRenderer.SKIN;
     }
@@ -44,10 +49,11 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
         float rot = Mth.rotLerp(partial, v.yRotO, v.getYRot());
         pose.mulPose(Axis.YP.rotationDegrees(-rot));
         if (v.knockedOut()) { // down on one side
-            pose.translate(0.15, -0.12, 0);
+            pose.translate(0.15 * v.size(), -0.12 * v.size(), 0);
             pose.mulPose(Axis.ZP.rotationDegrees(-11));
             pose.mulPose(Axis.XP.rotationDegrees(4));
         } else tip(pose, v, partial, v.middle());
+        pose.scale((float) v.size(), (float) v.size(), (float) v.size());
         double t = v.knockedOut() ? 0 : v.tickCount + partial;
         boolean moving = v.getDeltaMovement().horizontalDistanceSqr() > 1e-4 || v.walkDist != v.walkDistO;
         double arm = Math.min(1.0, (v.sinceThrow + partial) / 4.0);

@@ -70,7 +70,7 @@ public class SiegeCampScreen extends Screen {
         Tidepool.Rect f = frame();
         for (int i = 0; i < Math.min(ROWS, book.size()); i++) {
             VehicleDesign d = book.get(top + i);
-            var b = TidepoolButton.tide(Component.literal(Tidepool.tr("camp.assemble", minutes(VehicleRules.stats(d).buildTicks()))),
+            var b = TidepoolButton.tide(Component.literal(Tidepool.tr("camp.assemble", minutes(VehicleRules.campTicks(d)))),
                     q -> PacketDistributor.sendToServer(new SiegeCamp.Assemble(msg.banner(), d.encode())))
                     .bounds(f.right() - 96, listY() + i * ROW + 5, 80, 16).theme(T).build();
             b.active = !full() && affords(d);

@@ -32,7 +32,7 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
   and else opens the parts that help. `VehicleFrameTests` checks that every section has words and parts.
 - **Hull by kind.** Spore gives a sea vehicle 200 health, one on land 150 and one in the air 100. So a hull counts a third more on the
   water and a third less in the air. Propellers are twice as fast as wheels, as there. How far its parts change that is ours.
-- **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and minutes to build. Under the name are what
+- **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and seconds to build. Under the name are what
   it is for and Spore's three bars.
 - **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
 - **Build, Save, Refit parked.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
@@ -93,9 +93,11 @@ A crew can be sent places on its own: `docs/vehicle-orders.md`.
 
 ## In the world
 
-The entity's box is the vehicle's body, 1.4 to 2.6 blocks wide (`FrameStats.box`), so that it fits a gate; what sticks out
-is looks. Riders sit on the seat parts, and the front bench drives (`FrameStats.seats`). It is drawn as a ship is, by
-`ShipClient.ShipRenderer`, at half the size, and its wheels, oars, arms and rudders move by the ship's channels
+A cell is a block and a half a side (`VehicleTuning.BIG`, `FrameStats.size`), for old designs too. One with rail wheels or a bore head
+is a block to a cell, because rails and bored tunnels are. The entity's box is the vehicle's body, 1.4 to 2.8 blocks wide
+(`FrameStats.box`), so that it fits a gate 3 wide; what sticks out is looks and may reach into a wall. A Workshop builds in 20
+seconds, 40 for a heavy vehicle and 60 for one that flies; a siege camp still takes 2 or 4 minutes (`VehicleRules.campTicks`). Riders sit on the seat parts, and the front bench drives (`FrameStats.seats`). It is drawn as a ship is, by
+`ShipClient.ShipRenderer`, at its own size, and its wheels, oars, arms and rudders move by the ship's channels
 (`ShipAnim`): SPEED for what rolls, DRIFT for a stroke or a step, SPOOL for a catapult's arm, a ram and a tower's ramp, TURN
 for rudders, AIM for a bolt thrower.
 

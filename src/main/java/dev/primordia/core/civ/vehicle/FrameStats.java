@@ -191,6 +191,16 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return out;
     }
 
+    /** How many blocks a cell of it is a side. */
+    public static double size(ShipLayout l) {
+        return specs(l).stream().anyMatch(s -> s.rail() || s.bore()) ? SMALL : BIG;
+    }
+
+    /** The same for any design. */
+    public static double size(VehicleDesign d) {
+        return d.frame() == null ? BIG : size(d.frame().layout());
+    }
+
     /** Its size in the world, in blocks. */
     public record Box(double wide, double tall) {}
 
@@ -203,30 +213,30 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
             y0 = Math.min(y0, c.y());
             y1 = Math.max(y1, c.y());
         }
-        double tall = Math.clamp(0.8 * (y1 - y0 + 1) + 0.3, LEAST_TALL, MOST_TALL);
-        return new Box(Math.clamp(x1 - x0 + 1 - 0.8, LEAST_WIDE, MOST_WIDE), domain(l) == Domain.SEA ? tall - 0.3 : tall);
+        double size = size(l), tall = Math.clamp(size * (0.8 * (y1 - y0 + 1) + 0.3), LEAST_TALL, size == SMALL ? 1.5 : MOST_TALL);
+        return new Box(Math.clamp(size * (x1 - x0 + 1 - 0.8), LEAST_WIDE, MOST_WIDE), domain(l) == Domain.SEA ? tall - 0.3 : tall);
     }
 
     /** How far its hull reaches behind and ahead of its middle, in blocks: for what it stirs up as it goes. */
     public static double[] length(ShipLayout l) {
-        double z0 = 99, z1 = -99, o = dev.primordia.core.voyage.ShipMesh.model(l).origin()[2] / (double) ShipLayout.WIDE;
+        double z0 = 99, z1 = -99, size = size(l), o = dev.primordia.core.voyage.ShipMesh.model(l).origin()[2] / (double) ShipLayout.WIDE;
         for (Placed p : l.modules()) if (!VehicleParts.spec(p).map(VehiclePartSpec::soft).orElse(true)) for (ShipLayout.Cell c : p.cells()) {
             z0 = Math.min(z0, c.z() + o);
             z1 = Math.max(z1, c.z() + 1 + o);
         }
-        return z0 > z1 ? new double[]{-1, 1} : new double[]{z0, z1};
+        return z0 > z1 ? new double[]{-1, 1} : new double[]{z0 * size, z1 * size};
     }
 
     /** What someone on foot walks on and into, in blocks from the middle of its floor: all of it but wheels, wings, sails, bags, banners and the like. */
     public static List<double[]> solid(ShipLayout l) {
-        return dev.primordia.core.voyage.ship.HullWalk.boxes(l, 1, 1, p -> VehicleParts.spec(p).map(s -> !s.soft()).orElse(false));
+        return dev.primordia.core.voyage.ship.HullWalk.boxes(l, size(l), size(l), p -> VehicleParts.spec(p).map(s -> !s.soft()).orElse(false));
     }
 
     /** The same for any design: one from before parts is its body, up to its deck. */
     public static List<double[]> solid(VehicleDesign d) {
         if (d.frame() != null) return solid(d.frame().layout());
         VehicleMesh.Frame f = VehicleMesh.frame(d.chassis());
-        return List.of(new double[]{-f.hw(), 0, -f.hl(), f.hw(), f.deck(), f.hl()});
+        return List.of(new double[]{-f.hw() * BIG, 0, -f.hl() * BIG, f.hw() * BIG, f.deck() * BIG, f.hl() * BIG});
     }
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
@@ -241,6 +251,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 .sorted(java.util.Comparator.comparing((Placed p) -> p != helm).thenComparingInt(p -> -p.z()).thenComparingInt(Placed::y)).toList();
         List<double[]> out = new ArrayList<>();
         float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
+        double size = size(l);
         for (Placed p : benches) {
             int n = VehicleParts.spec(p).orElseThrow().seats();
             for (int i = 0; i < n; i++) {
@@ -249,8 +260,8 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
                 // Two on a bench sit side by side, across the way it faces.
                 double side = n > 1 && cells.size() == 1 ? i == 0 ? -SIDE : SIDE : 0;
                 boolean across = p.turn() % 2 == 0;
-                out.add(new double[]{c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE, c.y() + SEAT + o[1] / ShipLayout.HIGH,
-                        c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE, p.turn()});
+                out.add(new double[]{size * (c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE), size * (c.y() + SEAT + o[1] / ShipLayout.HIGH),
+                        size * (c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE), p.turn()});
             }
         }
         return out;

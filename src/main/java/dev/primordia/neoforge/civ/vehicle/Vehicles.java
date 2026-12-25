@@ -348,8 +348,8 @@ public final class Vehicles {
                 return;
             }
             data.saveDesign(town, d.get());
-            int minutes = Math.max(1, VehicleRules.refitTicks(d.get()) / 1200);
-            Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), minutes);
+            int seconds = Math.max(1, VehicleRules.refitTicks(d.get()) / 20);
+            Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.refitting_into_ready_in", d.get().name(), seconds);
             p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
             return;
         }
@@ -360,8 +360,8 @@ public final class Vehicles {
             return;
         }
         data.saveDesign(town, d.get());
-        int minutes = VehicleRules.stats(d.get()).buildTicks() / 1200;
-        Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_minutes", d.get().name(), minutes);
+        int seconds = VehicleRules.stats(d.get()).buildTicks() / 20;
+        Notify.news(p, Notify.Tone.NEWS, "civ.vehicles.building_ready_in_seconds", d.get().name(), seconds);
         p.level().playSound(null, pos, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
     }
 
@@ -428,7 +428,7 @@ public final class Vehicles {
     static void finish(ServerLevel level, BlockPos workshop, VehicleDesign d, @Nullable UUID town, @Nullable UUID builder) {
         VehicleSavedData.get(level.getServer()).endBuild(net.minecraft.core.GlobalPos.of(level.dimension(), workshop.immutable()));
         Direction facing = level.getBlockState(workshop).getOptionalValue(VehicleWorkshopBlock.FACING).orElse(Direction.NORTH);
-        VehicleEntity v = spawn(level, workshop.relative(facing, 3), d, town, facing.toYRot());
+        VehicleEntity v = spawn(level, before(level, workshop, facing), d, town, facing.toYRot());
         if (v == null) return;
         v.setHome(workshop);
         if (town != null) {
@@ -445,6 +445,18 @@ public final class Vehicles {
             }));
         if (p != null) Notify.toast(p, "civ.toast.vehicle_ready", Notify.text("civ.vehicles.ready_at_workshop", d.name()));
         NeoForge.EVENT_BUS.post(new VehicleEvent.Built(v, town));
+    }
+
+    /** Where a finished vehicle stands: 5 blocks out, for its length, or nearer where that has no room or is no longer level with the Workshop. */
+    private static BlockPos before(ServerLevel level, BlockPos workshop, Direction facing) {
+        BlockPos near = workshop.relative(facing, 3);
+        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, near.getX(), near.getZ());
+        for (int far = 5; far > 3; far--) {
+            BlockPos at = workshop.relative(facing, far);
+            if (level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) == y
+                    && level.noCollision(new AABB(at.getX() - 1, y + 0.01, at.getZ() - 1, at.getX() + 2, y + 2.2, at.getZ() + 2))) return at;
+        }
+        return near;
     }
 
     /** Puts a vehicle on the ground (or the water) at a spot. */
@@ -652,7 +664,7 @@ public final class Vehicles {
             level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.NEUTRAL, 1.0f, 0.8f);
             level.playSound(null, v.blockPosition(), PrimordiaSounds.LAUNCHER_FIRE.get(), SoundSource.NEUTRAL, 1.2f, 0.5f);
             // A stone you can watch fly, then a puff on the post. No block is changed.
-            launchStone(level, new net.minecraft.world.phys.Vec3(v.getX(), v.getY() + 2.2, v.getZ()),
+            launchStone(level, new net.minecraft.world.phys.Vec3(v.getX(), v.getY() + 2.2 * v.size(), v.getZ()),
                     new net.minecraft.world.phys.Vec3(px + 0.5, top + 0.5, pz + 0.5));
             NeoForge.EVENT_BUS.post(new VehicleEvent.CatapultHit(v, v.town(), c.id(), at, SiegeHooks.CATAPULT_SUPPRESS_TICKS));
             return true;

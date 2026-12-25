@@ -142,7 +142,7 @@ public final class SiegeCamp {
                 return Optional.of(Notify.text("civ.siege_camp.not_enough", Vehicles.itemWords(e.getKey()), Vehicles.count(p, e.getKey()), e.getValue()));
             for (var e : cost.entrySet()) Vehicles.take(p, e.getKey(), e.getValue());
         }
-        s.builds.add(new Build(d, p.getUUID(), WorldClock.now(p.server) + VehicleRules.stats(d).buildTicks(), !free));
+        s.builds.add(new Build(d, p.getUUID(), WorldClock.now(p.server) + VehicleRules.campTicks(d), !free));
         Sieges.Data.get(p.server).setDirty();
         p.level().playSound(null, banner, PrimordiaSounds.WORKSHOP_DESIGN.get(), SoundSource.BLOCKS, 1f, 1f);
         return Optional.empty();

@@ -120,6 +120,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private final Handling.Body body = new Handling.Body();
     private double furled = 1, furledWas = 1;
     public boolean steady;
+    /** How many blocks a cell of it is a side: how much bigger it is than it is drawn. */
+    private double size = 1;
     /** How far its hull reaches behind and ahead of its middle, in blocks. */
     private double[] length = {-1, 1};
     /** The skies shut to it near here, and how far its pilot's messages may take it (server). */
@@ -263,12 +265,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     private void applyStats(boolean fresh) {
         stats = VehicleRules.stats(design);
+        size = dev.primordia.core.civ.vehicle.FrameStats.size(design);
         seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
         hull = dev.primordia.core.civ.vehicle.FrameStats.solid(design);
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         railCar = design.frame() != null && design.frame().stats().rail();
         bores = design.frame() != null && design.frame().stats().bore();
-        length = design.frame() == null ? new double[]{-dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
+        length = design.frame() == null ? new double[]{-size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), size * dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
         reach = top = 0;
         for (double[] b : hull) {
@@ -309,10 +312,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return EntityDimensions.scalable((float) box.wide(), (float) box.tall());
         }
         return switch (design == null ? VehiclePart.CART : design.chassis()) {
-            case WAGON -> EntityDimensions.scalable(2.2f, 1.3f);
-            case SKIFF -> EntityDimensions.scalable(1.6f, 0.8f);
-            case BARGE -> EntityDimensions.scalable(2.6f, 0.9f);
-            default -> EntityDimensions.scalable(1.6f, 1.1f);
+            case WAGON -> EntityDimensions.scalable(2.8f, 1.9f);
+            case SKIFF -> EntityDimensions.scalable(2.4f, 1.2f);
+            case BARGE -> EntityDimensions.scalable(2.8f, 1.3f);
+            default -> EntityDimensions.scalable(2.4f, 1.6f);
         };
     }
 
@@ -444,7 +447,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return InteractionResult.CONSUME;
         }
         if (refitting()) {
-            sp.displayClientMessage(Notify.text("civ.vehicle_entity.being_refitted_into_min", refitTo.name(), Math.max(1, (refitTicksLeft() + 1199) / 1200)), true);
+            sp.displayClientMessage(Notify.text("civ.vehicle_entity.being_refitted_into_sec", refitTo.name(), Math.max(1, (refitTicksLeft() + 19) / 20)), true);
             return InteractionResult.CONSUME;
         }
         if (knockedOut() && !player.isSecondaryUseActive()) {
@@ -540,7 +543,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double z = i == 0 ? f.hl() - 0.35 : f.hl() - 0.35 - ((i + 1) / 2) * 0.9;
         double x = i == 0 ? 0 : (i % 2 == 1 ? -0.35 : 0.35);
         double y = design.chassis().domain == VehiclePart.Domain.SEA ? f.deck() * 0.5 : f.deck() + 0.1;
-        return seat(x, y, z);
+        return seat(x * size, y * size, z * size);
     }
 
     /** A seat, turned the way it faces and, in a player's own game, tipped as its body lies. */
@@ -675,7 +678,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double vy = v.y;
         if (isInWater()) {
             double depth = getFluidHeight(FluidTags.WATER);
-            if (sea) vy = vy * 0.6 + (depth - 0.25) * 0.08;
+            if (sea) vy = vy * 0.6 + (depth - 0.25 * size) * 0.08;
             else vy = vy * 0.8 - 0.01;
         } else {
             vy = rail != null ? Mth.clamp(rail.y() - getY(), -0.2, 0.2) : (vy - 0.08) * 0.98;
@@ -1070,6 +1073,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return body.at(partial);
     }
 
+    /** How many blocks a cell of it is a side. */
+    public double size() {
+        return size;
+    }
+
     /** How high over its foot it tips about. */
     public double middle() {
         return getBbHeight() / 2;
@@ -1115,7 +1123,13 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** What is built from parts may reach well past the box it moves as. */
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
-        return design.frame() == null ? super.getBoundingBoxForCulling() : getBoundingBox().inflate(3, 3, 3);
+        return getBoundingBox().inflate(3 * size);
+    }
+
+    /** It is taken hold of a little past the box it moves as, which is smaller than it looks. */
+    @Override
+    public float getPickRadius() {
+        return 0.8f;
     }
 
     @Override
