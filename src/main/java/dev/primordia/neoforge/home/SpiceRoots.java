@@ -7,6 +7,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.WellspringWorld;
 import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -59,8 +60,8 @@ public final class SpiceRoots {
 
     private static boolean loaded(ServerLevel level, Wellsprings.Site s) {
         int r = SpiceRoot.RAMP_REACH + 1;
-        for (int dx = -r; dx <= r; dx += 2 * r)
-            for (int dz = -r; dz <= r; dz += 2 * r)
+        for (int dx = -r; dx <= r; dx += r)
+            for (int dz = -r; dz <= r; dz += r)
                 if (!level.hasChunkAt(new BlockPos(s.x() + dx, 0, s.z() + dz))) return false;
         return true;
     }
@@ -92,8 +93,8 @@ public final class SpiceRoots {
     /** Whether nobody but whoever holds the wellspring has claimed any of the land over it. */
     private static boolean free(ServerLevel level, Wellsprings.Site s) {
         int r = SpiceRoot.RAMP_REACH + 1;
-        for (int dx = -r; dx <= r; dx += 2 * r)
-            for (int dz = -r; dz <= r; dz += 2 * r) {
+        for (int dx = -r; dx <= r; dx += r)
+            for (int dz = -r; dz <= r; dz += r) {
                 var owner = Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(s.x() + dx, 0, s.z() + dz));
                 if (owner.isPresent() && !owner.get().id().equals(s.who())) return false;
             }
@@ -111,7 +112,7 @@ public final class SpiceRoots {
             int y = ground - deep;
             if (y < Math.max(SpiceRoot.LOWEST, level.getMinBuildHeight() + 6)) break;
             AABB all = new AABB(s.x() - SpiceRoot.SHELL, y - 1, s.z() - SpiceRoot.SHELL, s.x() + SpiceRoot.SHELL + 1, y + SpiceRoot.TALL + 1, s.z() + SpiceRoot.SHELL + 1);
-            if (level.players().stream().anyMatch(p -> p.getBoundingBox().intersects(all))) return; // once they have moved on
+            if (!level.getEntities((net.minecraft.world.entity.Entity) null, all, e -> !e.isSpectator() && (e instanceof net.minecraft.world.entity.LivingEntity || e instanceof VehicleEntity)).isEmpty()) return; // once they have moved on
             if (!fits(level, s, y)) continue;
             carve(level, s, y);
             d.put(s.withRoot(s.root().opened(y)));
@@ -180,7 +181,11 @@ public final class SpiceRoots {
     private static boolean clear(ServerLevel level, Wellsprings.Site s, int y, SpiceRoot.Step step) {
         for (SpiceRoot.Column c : step.columns())
             for (int dy = step.floor() - (step.slab() ? 1 : 0); dy <= step.top(); dy++)
-                if (!gives(level.getBlockState(new BlockPos(s.x() + c.dx(), y + dy, s.z() + c.dz())))) return false;
+            {
+                BlockState b = level.getBlockState(new BlockPos(s.x() + c.dx(), y + dy, s.z() + c.dz()));
+                boolean wall = step.half() == 0 && Math.max(Math.abs(c.dx()), Math.abs(c.dz())) <= SpiceRoot.SHELL;
+                if (!gives(b) && !(wall && (b.is(Blocks.SHROOMLIGHT) || b.is(Blocks.ORANGE_TERRACOTTA) || b.is(Blocks.YELLOW_TERRACOTTA)))) return false; // out through the cave's own wall
+            }
         return true;
     }
 
@@ -196,7 +201,14 @@ public final class SpiceRoots {
             if (step.slab()) level.setBlock(at.above(step.floor()), Blocks.SPRUCE_SLAB.defaultBlockState(), 2);
             for (int dy = step.air(); dy <= step.top(); dy++) {
                 BlockPos p = at.above(dy);
-                for (Direction side : Direction.Plane.HORIZONTAL) hold(level, p.relative(side), false);
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    BlockPos by = p.relative(side);
+                    hold(level, by, false);
+                    // Where it runs through a cave, a wall keeps vehicles on it and whatever flows there later out.
+                    int off = Math.max(Math.abs(by.getX() - s.x()), Math.abs(by.getZ() - s.z()));
+                    if (!step.columns().contains(new SpiceRoot.Column(by.getX() - s.x(), by.getZ() - s.z())) && (off == SpiceRoot.RING - 2 || off == SpiceRoot.RAMP_REACH + 1) && level.getBlockState(by).isAir()
+                            && by.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, by.getX(), by.getZ()) - 1) level.setBlock(by, Blocks.TUFF.defaultBlockState(), 2);
+                }
             }
             BlockPos roof = at.above(step.top() + 1);
             hold(level, roof, true);
@@ -209,7 +221,7 @@ public final class SpiceRoots {
     /** Walls off a fluid beside the way, or sand and gravel over it. */
     private static void hold(ServerLevel level, BlockPos p, boolean over) {
         BlockState b = level.getBlockState(p);
-        if (b.getBlock() instanceof LiquidBlock || over && b.getBlock() instanceof FallingBlock && b.is(DIGS)) level.setBlock(p, Blocks.ORANGE_TERRACOTTA.defaultBlockState(), 2);
+        if (b.getBlock() instanceof LiquidBlock || over && b.getBlock() instanceof FallingBlock && b.is(DIGS)) level.setBlock(p, Blocks.TUFF.defaultBlockState(), 2);
     }
 
     /** Whether a block gives way: natural ground, air, water and lava, and wild plants. Nothing that somebody built. */

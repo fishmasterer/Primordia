@@ -56,7 +56,7 @@ blocks under it. Making it, and the ramps, is `neoforge/home/SpiceRoots`.
   sight, or once stuck, it is simply there after the usual time. If the place is blocked it goes to the post until a member parks below again.
 - **Cities dig.** A city that holds one digs its ramp a third further each dawn, round and round from the ground beside the mound to the
   cave. It is drawn when the land is loaded. It never goes through what was built or someone else's claim, and stops there. Whoever takes the
-  wellspring keeps the ramp as it is. For now a city draws only from the store above ground.
+  wellspring gets as much of the ramp as the city had days to dig. For now a city draws only from the store above ground.
 
 ## Taking one
 

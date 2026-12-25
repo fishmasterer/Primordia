@@ -223,7 +223,7 @@ public final class WellspringGameTests {
         var third = spring(helper);
         hill(helper, third, true);
         var other = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, UUID.randomUUID());
-        var chunk = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), new BlockPos(third.x() + 9, 0, third.z() + 9));
+        var chunk = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), new BlockPos(third.x(), 0, third.z()));
         dev.primordia.neoforge.claim.Claims.claim(server, chunk, other, 0, null);
         r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, third.id()).orElseThrow();
         helper.assertTrue(!r.open() && r.state() != dev.primordia.core.civ.SpiceRoot.State.NONE, "On claimed land it waits: " + r);
@@ -276,6 +276,13 @@ public final class WellspringGameTests {
             helper.assertTrue(no.isEmpty(), "It is sent to work it: " + no.map(Component::getString).orElse(""));
             Errands.forTestsStep(level, v, true);
             helper.assertTrue(Errands.forTestsAt(v).equals("well there") && Math.abs(v.getY() - y) < 1, "It is in the cave: " + Errands.forTestsAt(v) + " at " + v.position() + ", was " + r + ", now " + now(helper, s).root());
+            // The cave dry, it goes up to the post for what is there.
+            WellspringWorld.forTestsPut(server, now(helper, s).withStore(5).withRoot(now(helper, s).root().withStore(0)));
+            d.putLoad(v.getUUID(), null);
+            Errands.forTestsStep(level, v, false);
+            if (!Errands.forTestsAt(v).equals("well there") || v.getY() < y + 10) Errands.forTestsStep(level, v, true);
+            helper.assertTrue(Errands.forTestsAt(v).equals("well there") && v.getY() > y + 10, "It works the store above now: " + Errands.forTestsAt(v) + " at " + v.position());
+            WellspringWorld.forTestsPut(server, now(helper, s).withStore(0).withRoot(now(helper, s).root().withStore(9)));
             // Blocked, it goes up to the post, and forgets the place.
             v.teleportTo(s.x() + 14.5, helper.absolutePos(new BlockPos(0, 1, 0)).getY(), s.z() + 0.5);
             level.setBlock(BlockPos.containing(r.parkX(), y, r.parkZ()), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);

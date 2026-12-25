@@ -65,9 +65,9 @@ final class WellspringHaul {
         return has != null && (has.good() != s.site().kind().good || WellspringRules.leaves(has.n(), most(v), s.store()));
     }
 
-    /** Whether a crew with nothing aboard would find more at the wellspring's other store than here. */
+    /** Whether a crew with nothing worth taking home would find more at the wellspring's other store than here. */
     static boolean swaps(MinecraftServer server, VehicleEntity v, Spot s) {
-        return s.store() <= 0 && s.elsewhere() >= WellspringTuning.now().loadLeast() && WellspringWorld.Data.get(server).load(v.getUUID()).isEmpty();
+        return s.store() <= 0 && s.elsewhere() >= WellspringTuning.now().loadLeast() && !leaves(server, v, s);
     }
 
     /** Whether a crew sent to work this wellspring goes down to its cave: somebody has shown the way, and there is more there. */

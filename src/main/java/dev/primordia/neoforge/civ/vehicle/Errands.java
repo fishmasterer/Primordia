@@ -253,7 +253,7 @@ public final class Errands {
 
     private static void travel(ServerLevel level, VehicleEntity v, Trip t, Town town) {
         double far = Math.hypot(t.x - v.getX(), t.z - v.getZ());
-        if (far <= ErrandRules.THERE && (!t.deep || down(level.getServer(), v, t))) {
+        if (far <= ErrandRules.THERE && (t.what != Errand.WELL || t.deep == down(level.getServer(), v, t))) {
             arrive(level, v, t, town);
             return;
         }
@@ -309,10 +309,11 @@ public final class Errands {
             // The place is blocked or gone: up to the post, until somebody parks down there again.
             t.deep = false;
             ClaimNodes.Post post = s == null ? null : post(level.getServer(), v.town(), s);
-            if (post == null) return false;
-            WellspringWorld.Data.get(level.getServer()).put(s.withRoot(s.root().unparked()));
-            t.x = post.x() + 6;
-            t.z = post.z();
+            if (post != null) {
+                WellspringWorld.Data.get(level.getServer()).put(s.withRoot(s.root().unparked()));
+                t.x = post.x() + 6;
+                t.z = post.z();
+            } // else it is lost: over the place, the crew sees that and turns for home
         }
         for (int r = 0; r <= 24; r += 4)
             for (int i = 0; i < (r == 0 ? 1 : 8); i++) {

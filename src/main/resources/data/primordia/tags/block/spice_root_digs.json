@@ -3,7 +3,6 @@
     "#minecraft:base_stone_overworld",
     "#minecraft:dirt",
     "#minecraft:sand",
-    "#minecraft:terracotta",
     "#minecraft:coal_ores",
     "#minecraft:copper_ores",
     "#minecraft:iron_ores",
@@ -26,10 +25,7 @@
     "minecraft:pointed_dripstone",
     "minecraft:magma_block",
     "minecraft:snow",
-    "minecraft:snow_block",
     "minecraft:powder_snow",
-    "minecraft:ice",
-    "minecraft:packed_ice",
     "minecraft:glow_lichen",
     "minecraft:moss_carpet"
   ]

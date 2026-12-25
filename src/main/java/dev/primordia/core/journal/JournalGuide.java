@@ -257,13 +257,17 @@ public final class JournalGuide {
                     "Move and Charge go where you look. An order lapses after 10 minutes, or once you have gone.",
                     "Use the whistle on a vehicle to call guards aboard. Use it again to give their crew an order: follow, park, go where you point, go home, or work at a city or a wellspring.",
                     "A crew drives itself, and gets there even when nobody watches. It waits while nobody from your town is on.")),
+            new Page("spice_cave", "Spice caves", List.of(
+                    "Under every Spice wellspring with room for it lies a cave with more spice, about 40 blocks down. Its store fills up a little each dawn, like the one above.",
+                    "Take the wellspring first, then dig a tunnel 3 wide and 3 high. Wheels need slabs to climb: half a block at a time.",
+                    "Drive a vehicle in and stop, and it loads there. Your harvester crews know the way from then on.",
+                    "A rival city that holds a Spice wellspring digs a ramp to the cave in 3 days. The ramp stays when you take the wellspring.")),
             new Page("wellsprings", "Wellsprings", List.of(
                     "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a diamond: pale is free, gold has a city on its way, red is held, green is yours.",
                     "Place a Claim Post within 12 blocks of a free wellspring to take it. It needs no survey, counts toward your cap and fades if nobody visits. The wellspring fills up a little each dawn, but gives your town nothing until someone fetches it.",
                     "Send a harvester, a vehicle with a tap rig, to work it: its crew goes back and forth by itself, and a third of each load is lost on the way. Any other vehicle carries a little if you drive it there and home.",
                     "Rival cities want wellsprings too. A city without one sends its people to the nearest free one and holds it 3 days later. Your town is told when they set out, so you can get a post there first.",
                     "A city's wellspring is guarded. Talk to a guard, or send a vehicle: a trader buys it or bribes the guards, and a preacher wins its people over. Your Claim Post then goes up there. You can also beat the guards, or win the city.",
-                    "Under a Spice wellspring lies a cave with more spice. Dig down about 40 blocks, drive a vehicle in and stop: it loads there, and your harvester crews know the way from then on. A rival city that holds one digs a ramp in 3 days, and the ramp stays when you take it.",
                     "Another team's wellspring is safe behind its Claim Post. Use the post with an empty hand to offer to buy it. Only a war between your towns lets you break it.")),
             new Page("travel", "Roads and travel", List.of(
                     "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
@@ -576,7 +580,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
                     "migration", "herd_nests", "home_finds", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "anthem", "scenes", "cities", "winning", "dealings", "favours", "asks", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "anthem", "scenes", "cities", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),
