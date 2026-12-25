@@ -1,0 +1,96 @@
+{
+    DataVersion: 1,
+    Brought: {
+        "primordia:galaxy/gametest-fetch117656/0": {
+            0db84bf8-b956-464a-8dd6-7b13187c9b58: {
+                From: "",
+                Name: "Cow",
+                Species: "minecraft:cow"
+            }
+        },
+        "primordia:galaxy/gametest-sanctuary3278/0": {
+            0d9b8fe7-eb0b-406e-89fa-6f1aa711f6c7: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            13fb9232-af9a-4c92-8850-e904468accaf: {
+                From: "",
+                Name: "Chicken",
+                Species: "minecraft:chicken"
+            },
+            1d27e291-4b47-468b-8d75-88bea86f1f12: {
+                From: "",
+                Name: "Rabbit",
+                Species: "minecraft:rabbit"
+            },
+            51c7df9f-54e3-4a31-8c1a-023efd0d21fb: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            66da25a7-c11e-459f-994f-4a6edb74d344: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            86d5e4b7-c218-4aa8-adcc-9c1e6064cb8e: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            88f87a98-f45f-419a-a5e4-3860f3131916: {
+                From: "",
+                Name: "Frog",
+                Species: "minecraft:frog"
+            },
+            8c71b4c3-1162-46df-9966-ccdc4703b330: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            a00f562e-63d8-46d8-bf0e-d7a15f9db462: {
+                From: "",
+                Name: "Ocelot",
+                Species: "minecraft:ocelot"
+            },
+            a1ba8bbf-5545-4cb7-b878-bc3cb185b224: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            b0a5a988-fd21-44f1-ab90-fc6885814d73: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            c4d18631-bbd5-4561-8c23-cac6f31ce764: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            d28ace64-2092-4e26-8d6b-a1237cc32660: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            e230df8a-5359-4c6b-b566-a462bae741c3: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            e766fbc4-50bb-4515-8157-e18478b9c5ad: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            },
+            ff313ff1-15d4-4b1f-9f0b-7a35751d31dc: {
+                From: "",
+                Name: "Pig",
+                Species: "minecraft:pig"
+            }
+        }
+    },
+    Open: {},
+    Paid: {}
+}
