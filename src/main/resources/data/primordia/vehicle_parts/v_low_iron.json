@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Low iron body",
-  "description": "Tougher, and heavier. Adds 7 hull.",
+  "description": "Iron: tougher than timber, but heavier.",
   "mass": 3,
   "cost": {"minecraft:iron_ingot": 2},
   "join": ["front", "back", "left", "right", "up", "down"],

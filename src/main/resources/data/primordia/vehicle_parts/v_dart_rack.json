@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Dart rack",
-  "description": "Shoots bolts as every bolt thrower does, and adds 5 hull.",
+  "description": "Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.",
   "mass": 4,
   "cost": {"#minecraft:planks": 4, "minecraft:iron_ingot": 8, "minecraft:string": 6},
   "join": ["down"],

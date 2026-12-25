@@ -5,6 +5,7 @@ import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.LegacyVehicles;
 import dev.primordia.core.civ.vehicle.Mount;
+import dev.primordia.core.civ.vehicle.PartSection;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
 import dev.primordia.core.civ.vehicle.VehicleCheck.Code;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
@@ -95,6 +96,11 @@ public final class VehicleFrameTests {
         while (key.find()) check("words for " + key.group(1), lang.contains("\"primordia.ui." + key.group(1) + "\""));
         for (String k : new String[]{"weight", "speed", "holds", "hull", "cargo", "seats", "minutes"}) check("words for the number " + k, lang.contains("vehicle.editor.stat." + k + "\"") && lang.contains("vehicle.editor.stat." + k + ".tip\""));
         for (FrameStats.Purpose p : FrameStats.Purpose.values()) check("words for " + p, lang.contains("vehicle.editor.fine." + p.name().toLowerCase(java.util.Locale.ROOT) + "\""));
+        for (PartSection s : PartSection.values()) check("words for the section " + s, lang.contains("ui.vehicle.section." + s.key() + "\"") && lang.contains("ui.vehicle.section." + s.key() + ".hint\""));
+        for (Group g : Group.values()) check("words for the list " + g, lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + "\"") && lang.contains("ui.vehicle.list." + g.name().toLowerCase(java.util.Locale.ROOT) + ".about\""));
+        Set<PartSection> used = new HashSet<>();
+        for (String id : VehicleParts.ids()) used.add(PartSection.of(id, VehicleParts.get(id).orElseThrow().does()));
+        check("every section has parts", used.size() == PartSection.values().length);
         var own = java.util.regex.Pattern.compile("primordia\\.ui\\.vehicle\\.[a-z_.0-9]+\": \"((?:[^\"\\\\]|\\\\.)*)\"").matcher(lang);
         while (own.find()) check("no ship in " + own.group(1), !own.group(1).matches("(?i).*\\b(ship|module|shipyard|flight)s?\\b.*"));
     }
@@ -555,6 +561,20 @@ public final class VehicleFrameTests {
         ShipLayout beam = layout(at("v_beam", 2, 0, 3));
         Placed left = Snap.at(beam, "v_wheel", 1, 0, 3, 0, false).orElseThrow();
         check("a wheel on the left is flipped, never turned round", left.flip() && left.turn() == 0 && Snap.at(beam, "v_wheel", 2, 0, 4, 0, false).isEmpty());
+        // Drawn twice as high as its cells, a wheel's slanted boards reach as far from the hub as its straight ones.
+        float straight = 0, slanted = 0;
+        for (var f : dev.primordia.core.voyage.ShipMesh.model(with(beam, at("v_wheel", 3, 0, 4))).faces()) {
+            if (f.motions().isEmpty()) continue;
+            float[] hub = f.motions().get(0).at();
+            for (float[] corner : f.corners()) {
+                float[] c = corner.clone();
+                dev.primordia.core.voyage.ship.ShipAnim.Moment.STILL.place(f.motions(), c, ShipLayout.VEHICLE_TALL);
+                float far = (float) Math.hypot((c[1] - hub[1]) * ShipLayout.VEHICLE_TALL, c[2] - hub[2]);
+                if (f.motions().size() > 1) slanted = Math.max(slanted, far);
+                else straight = Math.max(straight, far);
+            }
+        }
+        check("a wheel is round, " + straight + " and " + slanted, straight > 0 && Math.abs(straight - slanted) < 0.01f);
         everyPartGoesOn();
         check("with the mirror a wheel brings its twin", Snap.placed(beam, left, true).size() == 2);
         // A part is drawn where it is stood on: its picture fills what its boxes do.

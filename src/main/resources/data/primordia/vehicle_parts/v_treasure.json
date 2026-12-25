@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Great chest",
-  "description": "Adds 16 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
   "mass": 6,
   "cost": {"minecraft:chest": 4, "minecraft:gold_ingot": 2},
   "join": ["down", "up"],

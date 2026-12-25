@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Iron deck",
-  "description": "A floor to stand on. 8 hull.",
+  "description": "A floor to stand on. Four or more and people can walk about while you drive.",
   "mass": 3,
   "cost": {"minecraft:iron_ingot": 2},
   "join": ["front", "back", "left", "right", "up", "down"],

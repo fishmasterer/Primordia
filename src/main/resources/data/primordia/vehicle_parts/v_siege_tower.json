@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Siege tower",
-  "description": "Needs a heavy vehicle. Parked against a city wall at night, use it to climb over with your party to that side's gate winch.",
+  "description": "Park it at a city wall at night and use it to climb over. Needs a heavy vehicle.",
   "mass": 3,
   "cost": {"#minecraft:logs": 12, "minecraft:iron_ingot": 4, "minecraft:ladder": 8},
   "join": ["down", "back"],

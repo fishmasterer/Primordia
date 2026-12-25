@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Long iron body",
-  "description": "Tougher, and heavier. Adds 22 hull.",
+  "description": "Iron: tougher than timber, but heavier.",
   "mass": 10,
   "cost": {"minecraft:iron_ingot": 4},
   "join": ["front", "back", "left", "right", "up", "down"],

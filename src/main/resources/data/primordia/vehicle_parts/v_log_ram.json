@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Log ram",
-  "description": "Opens a city gate as every ram does, and adds 6 hull.",
+  "description": "Breaks a city gate open: 30 seconds for a palisade, 60 for stone. Drive it against the gate.",
   "mass": 2,
   "cost": {"#minecraft:logs": 4, "minecraft:iron_ingot": 4},
   "join": ["back", "down"],

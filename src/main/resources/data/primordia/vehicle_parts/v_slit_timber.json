@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Armoured timber cabin",
-  "description": "Seats 2 behind glass, and adds 7 hull.",
+  "description": "Seats 2 behind glass. The front seat drives.",
   "mass": 4,
   "cost": {"#minecraft:planks": 4, "minecraft:glass": 3},
   "join": ["front", "back", "left", "right", "up", "down"],

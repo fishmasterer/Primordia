@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Swivel bow",
-  "description": "Shoots bolts as every bolt thrower does.",
+  "description": "Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.",
   "mass": 2,
   "cost": {"#minecraft:logs": 1, "minecraft:iron_ingot": 3, "minecraft:string": 4},
   "join": ["down"],

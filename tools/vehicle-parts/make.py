@@ -194,35 +194,35 @@ part('banner_mast', 'Banner mast', 'sway', 2, 'Parked within 64 blocks of a city
     b(7, 0, 7, 9, 32, 9, 'wood'), b(1, 27, 7.3, 15, 28.4, 8.7, 'wood'), b(2, 10, 8.7, 14, 27, 9.3, 'cloth'), b(5, 16, 9.3, 11, 22, 9.7, 'hull'), b(6.4, 32, 6.4, 9.6, 34, 9.6, 'engine')],
     {'copper_ingot': 4, BANNERS: 1}, join=['down'], size=[1, 2, 1], kin='mast', limit=1, power=3, soft=True, skin=GOLD, **{'is': 'banner_mast'})
 hit = slide('spool', 'z', 7)
-part('ram', 'Ram', 'fight', 3, 'Opens a city gate: 30 seconds for a palisade, 60 for stone. It must touch the gate, or from a boat the harbour chain.', [
+part('ram', 'Ram', 'fight', 3, 'Breaks a gate open in 30 seconds, stone in 60. A boat can ram the harbour chain.', [
     b(1, 0, 1, 3, 13, 3, 'wood'), b(13, 0, 1, 15, 13, 3, 'wood'), b(1, 0, 19, 3, 13, 21, 'wood'), b(13, 0, 19, 15, 13, 21, 'wood'),
     b(0, 13, 0, 16, 15, 22, 'hull'), b(3, 15, 0, 13, 17, 22, 'hull'), b(5, 4, -4, 11, 10, 25, 'wood', hit), b(4.2, 3.2, 25, 11.8, 10.8, 31, 'engine', hit),
     b(7, 9, 4, 9, 13, 5, 'wood'), b(7, 9, 16, 9, 13, 17, 'wood')], {LOGS: 4, 'iron_ingot': 8}, join=['back', 'down'], size=[1, 1, 2], kin='ram', limit=1, open='front', hull=10, power=6,
     ways='ahead', skin=IRON, on=['land', 'sea'], **{'is': 'ram'})
 arm = swing('spool', 'x', [8, 7, 14], 70)
-part('catapult', 'Catapult', 'fight', 3, 'Parked and crewed, it lobs at wall posts within 16 blocks: each hit makes the guard there duck for 8 seconds.', [
+part('catapult', 'Catapult', 'fight', 3, 'Park it with a crew within 16 blocks of a wall: a hit makes a guard duck for 8 seconds.', [
     b(1, 0, 0, 4, 4, 30, 'wood'), b(12, 0, 0, 15, 4, 30, 'wood'), b(2, 4, 16, 4, 16, 19, 'wood'), b(12, 4, 16, 14, 16, 19, 'wood'), b(2, 14, 16, 14, 17, 19, 'wood'),
     b(4, 5.5, 12.5, 12, 8.5, 15.5, 'engine'), b(7, 6, 0, 9, 8, 14, 'wood', arm), b(5, 6, -4, 11, 9.5, 2, 'wood', arm), b(6, 9, -3, 10, 12, 1, 'engine', arm)],
     {LOGS: 4, 'redstone': 8, 'string': 6}, join=['down', 'back', 'front'], size=[1, 1, 2], kin='catapult', limit=1, power=6, ways='ahead', skin=IRON, on=['land'], **{'is': 'catapult'})
 aim = swing('aim', 'y', [8, 8, 8], -180, 180)
 aim['span'] = [-1, 1]
-part('bolt_thrower', 'Bolt thrower', 'fight', 3, 'Crewed, it shoots a bolt every 3 seconds at guards and enemy vehicles within 20 blocks. Ride along and it shoots where you look.', [
+part('bolt_thrower', 'Bolt thrower', 'fight', 3, 'Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.', [
     b(5, 0, 5, 11, 2, 11, 'wood'), b(7, 2, 7, 9, 8, 9, 'engine'), b(6.5, 8, -2, 9.5, 11, 18, 'wood'), b(0, 8.5, 13, 16, 10.5, 15, 'engine'), b(7.5, 11, 2, 8.5, 12, 20, 'hull'),
     b(-1, 9, 10, 1, 10, 14, 'engine'), b(15, 9, 10, 17, 10, 14, 'engine')], {LOGS: 2, 'iron_ingot': 6, 'string': 6}, join=['down'], kin='bolt_thrower', limit=1, power=5, ways='ahead', skin=IRON,
     on=['land', 'air'], **{'is': 'bolt_thrower'})
 tower = [b(0, 0, 0, 2, 48, 2, 'wood'), b(14, 0, 0, 16, 48, 2, 'wood'), b(0, 0, 14, 2, 48, 16, 'wood'), b(14, 0, 14, 16, 48, 16, 'wood'), b(2, 2, 14.5, 14, 30, 15.5, 'hull')]
 tower += [b(2, y, 0, 14, y + 1.5, 14, 'wood') for y in (14, 30)] + [b(5, y, -0.6, 11, y + 1, 0.4, 'wood') for y in range(2, 44, 4)]
 tower += [b(1, 32, 14.5, 15, 47, 15.8, 'wood', swing('spool', 'x', [8, 32, 15], 90)), b(0, 47, 0, 16, 49, 2, 'trim')]
-part('siege_tower', 'Siege tower', 'fight', 3, 'Needs a heavy vehicle. Parked against a city wall at night, use it to climb over with your party to that side\'s gate winch.', tower,
+part('siege_tower', 'Siege tower', 'fight', 3, 'Park it at a city wall at night and use it to climb over. Needs a heavy vehicle.', tower,
      {LOGS: 12, 'iron_ingot': 4, 'ladder': 8}, join=['down', 'back'], size=[1, 3, 1], kin='siege_tower', limit=1, hull=10, power=6, ways='ahead', soft=True, on=['land'], **{'is': 'siege_tower'})
-part('horn', 'Speaking horn', 'sway', 3, 'Parked within 24 blocks of a rival city with someone aboard, it wins over the people there. Nobody listens to it on an armed vehicle.', [
+part('horn', 'Speaking horn', 'sway', 3, 'Park it with a crew within 24 blocks of a rival city to win its people. Not if armed.', [
     b(6, 0, 5, 10, 5, 9, 'wood'), b(6.5, 5, 0, 9.5, 8, 7, 'engine'), b(5.5, 4, 7, 10.5, 9, 11, 'engine'), b(4, 2.5, 11, 12, 10.5, 14, 'engine'), b(2.5, 1, 14, 13.5, 12, 16, 'trim')],
     {'copper_ingot': 6, 'goat_horn': 1}, join=['down'], kin='voice', limit=1, power=3, voice=1, skin=COPPER, **{'is': 'speaking_horn'})
-part('stage', 'Song stage', 'sway', 8, 'Parked within 24 blocks of a rival city with someone aboard, it wins over the people there, half as fast again as a horn. Nobody listens to it on an armed vehicle.', [
+part('stage', 'Song stage', 'sway', 8, 'Park it with a crew within 24 blocks of a rival city to win its people, faster than a small one. Not if armed.', [
     b(0, 0, 0, 32, 3, 32, 'wood'), b(-0.5, 3, -0.5, 32.5, 4.5, 32.5, 'trim'), b(1, 4.5, 1, 3, 24, 3, 'wood'), b(29, 4.5, 1, 31, 24, 3, 'wood'), b(1, 4.5, 29, 3, 24, 31, 'wood'),
     b(29, 4.5, 29, 31, 24, 31, 'wood'), b(-1, 24, -1, 33, 26, 33, 'cloth'), b(4, 26, 4, 28, 28, 28, 'cloth'), b(3, 5, 1.6, 29, 24, 2.4, 'cloth'), b(8, 4.5, 6, 14, 11, 12, 'engine'),
     b(19, 4.5, 6, 24, 14, 11, 'hull')], {PLANKS: 12, WOOL: 4, 'note_block': 2}, join=['down'], size=[2, 1, 2], kin='voice', limit=1, power=6, voice=2, on=['land', 'sea'], skin=DARK, **{'is': 'song_stage'})
-part('tap_rig', 'Tap rig', 'harvest', 8, 'Parked within 12 blocks of one of your town\'s Claim Posts, that post pays a quarter more a day. One rig a post.', [
+part('tap_rig', 'Tap rig', 'harvest', 8, 'Park it within 12 blocks of your town\'s Claim Post: it pays a quarter more. One rig a post.', [
     b(1, 0, 1, 15, 2, 15, 'wood'), b(2, 2, 2, 4, 28, 4, 'engine'), b(12, 2, 2, 14, 28, 4, 'engine'), b(2, 2, 12, 4, 28, 14, 'engine'), b(12, 2, 12, 14, 28, 14, 'engine'),
     b(1.8, 26, 1.8, 14.2, 29, 14.2, 'hull'), b(6.8, 4, 6.8, 9.2, 26, 9.2, 'engine', spin('speed', 'y', [8, 10, 8], 0, 5)), b(5.5, 6, 5.5, 10.5, 9, 10.5, 'trim', spin('speed', 'y', [8, 10, 8], 0, 5)),
     b(4.5, 2, 5, 11.5, 5, 11, 'engine')], {'iron_ingot': 6, 'copper_ingot': 4, 'bucket': 1}, join=['down'], size=[1, 2, 1], limit=1, power=5, on=['land', 'sea'], skin=COPPER,

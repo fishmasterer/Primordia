@@ -177,6 +177,26 @@ public final class ShipAnim {
             }
         }
 
+        /**
+         * As above, for a ship then drawn {@code tall} times as high, as a vehicle is: what turns is turned as it is seen,
+         * or a wheel would come out as an egg.
+         */
+        public void place(List<Motion> all, float[] c, float tall) {
+            if (tall == 1) {
+                place(all, c);
+                return;
+            }
+            for (Motion m : all) {
+                if (m.does != Does.SWING && m.does != Does.SPIN) {
+                    place(List.of(m), c);
+                    continue;
+                }
+                c[1] = m.at[1] + (c[1] - m.at[1]) * tall;
+                round(c, m.at, m.way, m.does == Does.SWING ? value(m) : spun(m));
+                c[1] = m.at[1] + (c[1] - m.at[1]) / tall;
+            }
+        }
+
         /** Turns the way a face looks with its box. */
         public void turn(List<Motion> all, float[] n) {
             for (Motion m : all) if (m.does == Does.SWING || m.does == Does.SPIN) round(n, new float[3], m.way, m.does == Does.SWING ? value(m) : spun(m));

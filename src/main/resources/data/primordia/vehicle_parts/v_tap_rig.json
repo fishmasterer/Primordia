@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Tap rig",
-  "description": "Parked within 12 blocks of one of your town's Claim Posts, that post pays a quarter more a day. One rig a post.",
+  "description": "Park it within 12 blocks of your town's Claim Post: it pays a quarter more. One rig a post.",
   "mass": 8,
   "cost": {"minecraft:iron_ingot": 6, "minecraft:copper_ingot": 4, "minecraft:bucket": 1},
   "join": ["down"],

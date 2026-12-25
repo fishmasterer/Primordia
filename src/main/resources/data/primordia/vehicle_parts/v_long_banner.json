@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Long banner",
-  "description": "Parked within 64 blocks of a city, +3 loyalty a day there, as every mast.",
+  "description": "Park it within 64 blocks of a city: +3 loyalty a day there.",
   "mass": 1,
   "cost": {"minecraft:copper_ingot": 2, "#minecraft:banners": 1},
   "join": ["down"],

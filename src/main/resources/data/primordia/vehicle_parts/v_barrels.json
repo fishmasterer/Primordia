@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Four barrels",
-  "description": "Adds 12 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
   "mass": 4,
   "cost": {"minecraft:barrel": 3},
   "join": ["down", "up"],

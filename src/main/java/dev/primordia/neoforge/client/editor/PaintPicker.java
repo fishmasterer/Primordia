@@ -83,7 +83,7 @@ public final class PaintPicker extends AbstractWidget {
 
         for (int i = 0; i < palette.length; i++) swatch(g, x + SW_X + i * (SW + SW_GAP), y + SW_Y, palette[i], mouseX, mouseY);
         var font = Tidepool.font();
-        g.drawString(font, Tidepool.tr("editor.paint.recent"), x + SW_X, y + RECENT_Y + 2, theme.muted(), false);
+        g.drawString(font, Tidepool.tr("editor.paint.recent"), x + SW_X, y + RECENT_Y + 2, theme.cardMuted(), false);
         List<Integer> rec = recent.get();
         for (int i = 0; i < rec.size(); i++) swatch(g, x + RECENT_X + i * (SW + SW_GAP), y + RECENT_Y, rec.get(i), mouseX, mouseY);
     }

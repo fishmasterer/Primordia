@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Great catapult",
-  "description": "Lobs at wall posts as every catapult does, and adds 9 hull.",
+  "description": "Park it with a crew within 16 blocks of a wall: its stones make the guards duck.",
   "mass": 7,
   "cost": {"#minecraft:logs": 8, "minecraft:redstone": 12, "minecraft:string": 8, "minecraft:iron_ingot": 6},
   "join": ["down", "back", "front"],

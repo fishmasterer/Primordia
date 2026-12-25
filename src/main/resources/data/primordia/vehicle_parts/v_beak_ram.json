@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Beak ram",
-  "description": "Opens a city gate as every ram does, and adds 10 hull.",
+  "description": "Breaks a city gate open: 30 seconds for a palisade, 60 for stone. Drive it against the gate.",
   "mass": 3,
   "cost": {"minecraft:copper_ingot": 10, "#minecraft:planks": 4},
   "join": ["back", "down"],

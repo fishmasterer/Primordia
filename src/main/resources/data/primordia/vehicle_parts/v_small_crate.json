@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Small crate",
-  "description": "Adds 4 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
   "mass": 1,
   "cost": {"#minecraft:planks": 4},
   "join": ["down", "up"],

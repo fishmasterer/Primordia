@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Twin bolt thrower",
-  "description": "Shoots bolts as every bolt thrower does, and adds 5 hull.",
+  "description": "Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.",
   "mass": 4,
   "cost": {"#minecraft:logs": 3, "minecraft:iron_ingot": 9, "minecraft:string": 8},
   "join": ["down"],

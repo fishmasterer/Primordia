@@ -20,7 +20,7 @@ import java.util.List;
  * and its class. What isn't yours yet is shown too, with a lock and how to get it. A press on a row hands it to the Shipyard.
  */
 final class ShipModuleList extends AbstractWidget {
-    static final int ROW_H = 24;
+    static final int ROW_H = 24, HEAD_H = 12;
 
     /** A row: a module, a belt tool, or a whole ship to start from (its hull, or null for an empty build space). */
     /** A whole ship in the list that isn't a starter: one of the player's, or one on a Ship Plan. */
@@ -76,12 +76,20 @@ final class ShipModuleList extends AbstractWidget {
         int[] mark(Entry e);
         /** The same row on the next mark of its line, or the one before. */
         void turn(Entry e, int by);
+        /** The heading it stands under, with what that means after it, or null in a list that has none. */
+        default String[] section(Entry e) {
+            return null;
+        }
         /** Draws an entry's picture centred on (cx, cy). */
         void thumb(GuiGraphics g, Entry e, int cx, int cy, int size);
     }
 
     private final Theme theme;
     private List<Entry> rows;
+    /** How far down each row begins, and last how long the list is. */
+    private int[] tops;
+    /** The heading over a row, for the first of each section. */
+    private String[][] heads;
     /** The row a controller is on. */
     private int at;
     private final Host host;
@@ -93,12 +101,43 @@ final class ShipModuleList extends AbstractWidget {
         this.rows = rows;
         this.scroll = scroll;
         this.host = host;
+        lay();
         clampScroll();
+    }
+
+    private void lay() {
+        tops = new int[rows.size() + 1];
+        heads = new String[rows.size()][];
+        String was = "";
+        int y = 0;
+        for (int i = 0; i < rows.size(); i++) {
+            String[] s = host.section(rows.get(i));
+            if (s != null && !s[0].equals(was)) {
+                heads[i] = s;
+                was = s[0];
+                y += HEAD_H;
+            }
+            tops[i] = y;
+            y += ROW_H;
+        }
+        tops[rows.size()] = y;
+    }
+
+    /** The row this far down the list, or -1 on a heading or past the end. */
+    private int rowOf(double down) {
+        for (int i = 0; i < rows.size(); i++) if (down >= tops[i] && down < tops[i] + ROW_H) return i;
+        return -1;
+    }
+
+    /** The row under the mouse, or null. */
+    Entry hovered(double mx, double my) {
+        return rowAt(mx, my);
     }
 
     /** Shows other rows, from the top of the list down. */
     void show(List<Entry> next) {
         rows = next;
+        lay();
         at = 0;
         clampScroll();
     }
@@ -107,7 +146,7 @@ final class ShipModuleList extends AbstractWidget {
     boolean step(int by) {
         if (at + by < 0 || at + by >= rows.size()) return false;
         at += by;
-        scroll[0] = Math.min(at * ROW_H, Math.max(scroll[0], (at + 1) * ROW_H - height));
+        scroll[0] = Math.min(tops[at] - (heads[at] != null ? HEAD_H : 0), Math.max(scroll[0], tops[at] + ROW_H - height));
         clampScroll();
         return true;
     }
@@ -120,7 +159,7 @@ final class ShipModuleList extends AbstractWidget {
     }
 
     private int maxScroll() {
-        return Math.max(0, rows.size() * ROW_H - height);
+        return Math.max(0, tops[rows.size()] - height);
     }
 
     private void clampScroll() {
@@ -129,13 +168,13 @@ final class ShipModuleList extends AbstractWidget {
 
     private Entry rowAt(double mx, double my) {
         if (mx < getX() || mx >= getX() + width || my < getY() || my >= getY() + height) return null;
-        int i = (int) ((my - getY() + scroll[0]) / ROW_H);
-        return i >= 0 && i < rows.size() ? rows.get(i) : null;
+        int i = rowOf(my - getY() + scroll[0]);
+        return i >= 0 ? rows.get(i) : null;
     }
 
     /** Where a row is on the screen, or null when it is scrolled out of sight. */
     int[] rowAt(int i) {
-        int y = getY() + i * ROW_H - (int) scroll[0];
+        int y = getY() + tops[Math.min(i, rows.size())] - (int) scroll[0];
         return i >= rows.size() || y < getY() || y + 10 > getY() + height ? null : new int[]{getX(), y, width, Math.min(ROW_H - 2, getY() + height - y)};
     }
 
@@ -152,8 +191,14 @@ final class ShipModuleList extends AbstractWidget {
         int x = getX(), w = width - (scrolls ? 4 : 0);
         Entry hot = rowAt(mouseX, mouseY);
         g.enableScissor(x, getY(), x + width, getY() + height);
-        for (int i = (int) (scroll[0] / ROW_H); i < rows.size(); i++) {
-            int y = getY() + i * ROW_H - (int) scroll[0];
+        for (int i = 0; i < rows.size(); i++) {
+            int y = getY() + tops[i] - (int) scroll[0];
+            if (y + ROW_H <= getY()) continue;
+            if (heads[i] != null) {
+                g.drawString(font, heads[i][0], x, y - 9, theme.head(), true);
+                int from = font.width(heads[i][0]) + 5;
+                g.drawString(font, Tidepool.fit(font, heads[i][1], w - from), x + from, y - 9, theme.muted(), false);
+            }
             if (y >= getY() + height) break;
             Entry e = rows.get(i);
             boolean ok = host.usable(e);
@@ -174,7 +219,7 @@ final class ShipModuleList extends AbstractWidget {
                 room -= 12;
             } else if (e.variant() != null) {
                 String n = ((have > 0 ? "x" + have + " " : "") + host.badge(e)).strip();
-                g.drawString(font, n, x + w - 4 - font.width(n), y + 3, theme.head(), false);
+                g.drawString(font, n, x + w - 4 - font.width(n), y + 3, theme.cardHead(), false);
                 room -= font.width(n) + 3;
             }
             g.drawString(font, Tidepool.fit(font, e.title(), room), x + 24, y + 3, theme.buttonText(false, ok), false);
@@ -185,13 +230,13 @@ final class ShipModuleList extends AbstractWidget {
                 marks = font.width(s) + 4;
                 int mx = x + w - marks;
                 boolean over = e == hot && mouseX >= mx && mouseY >= y + 11;
-                g.drawString(font, s, mx, y + 12, over ? 0xFFFFD65A : theme.head(), false);
+                g.drawString(font, s, mx, y + 12, over ? theme.cardText() : theme.cardHead(), false);
             }
             host.line(g, e, x + 24, y + 12, w - 28 - marks);
         }
         g.disableScissor();
         if (scrolls) {
-            int knob = Math.max(10, height * height / (rows.size() * ROW_H));
+            int knob = Math.max(10, height * height / tops[rows.size()]);
             int ky = getY() + (int) ((height - knob) * scroll[0] / maxScroll());
             g.fill(x + width - 2, getY(), x + width, getY() + height, 0x30000000);
             g.fill(x + width - 2, ky, x + width, ky + knob, theme.muted());
@@ -206,7 +251,7 @@ final class ShipModuleList extends AbstractWidget {
     /** Which way a press at this spot turns the row under it along its line, or 0 for a press on the row itself. */
     private int turns(Entry e, double mx, double my) {
         int[] mark = host.mark(e);
-        if (mark == null || (my - getY() + scroll[0]) % ROW_H < 11) return 0;
+        if (mark == null || my - getY() + scroll[0] - tops[rows.indexOf(e)] < 11) return 0;
         int wide = Tidepool.font().width(marks(mark)) + 4, right = getX() + width - (maxScroll() > 0 ? 4 : 0);
         return mx < right - wide ? 0 : mx < right - wide / 2.0 ? -1 : 1;
     }
@@ -221,6 +266,7 @@ final class ShipModuleList extends AbstractWidget {
     /** Shows other rows with the list where it was: a row was turned to another mark. */
     void swap(List<Entry> next) {
         rows = next;
+        lay();
         at = Math.min(at, Math.max(0, rows.size() - 1));
         clampScroll();
     }

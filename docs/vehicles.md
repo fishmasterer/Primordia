@@ -25,8 +25,11 @@ land or sea, how fast, how much it carries, and what it is for.
 The Vehicle Workshop opens the Shipyard's own editor (`docs/shipyard.md`): the same snapping, mirror, undo, groups, check,
 paint, share codes and controller buttons. `VehicleEditorScreen` overrides what is about vehicles:
 
-- **Lists.** `shelves()`: Starters (the vehicle parked by the Workshop, the town's blueprint book, the starters), then the 13
-  groups of parts. "What is it for?" lays out a starter for the job while nothing is built, and else opens the parts that help.
+- **Lists.** Five tabs (Start, Frame, Move, Job, Looks), each with a button for each of its lists: `VehicleEditorScreen.Tab`. Starters are
+  the vehicle parked by the Workshop, the town's blueprint book and the starters. A list is cut into headed sections by
+  `core/civ/vehicle/PartSection`, by what a part does. A row gives its main numbers by name, and the card under the list what
+  the part under the mouse does, weighs and costs. "What is it for?" lays out a starter for the job while nothing is built,
+  and else opens the parts that help. `VehicleFrameTests` checks that every section has words and parts.
 - **Hull by kind.** Spore gives a sea vehicle 200 health, one on land 150 and one in the air 100. So a hull counts a third more on the
   water and a third less in the air. Propellers are twice as fast as wheels, as there. How far its parts change that is ours.
 - **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and minutes to build. Under the name are what
@@ -35,6 +38,9 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 - **Build, Save, Refit parked.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
 - **Words.** `word("voyage.editor.x")` says `vehicle.editor.x` where there is one, so a line about ships needs a line of the
   same name for vehicles. `VehicleFrameTests` checks that none of them says "ship".
+
+- **Look.** `kit()` and the hooks after it in `ShipEditorScreen` say what the screen is made of. The Workshop's is a medieval
+  wheelwright's shop: `Theme.WORKSHOP`, and `VehicleWorkshopLook` for the wall, the banners in the player's colours and the plank floor.
 
 A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those are switched off by the same kind of hook.
 `./gradlew runClient -Pshots=vehicle` takes its pictures.

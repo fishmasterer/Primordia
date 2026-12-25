@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Ram",
-  "description": "Opens a city gate: 30 seconds for a palisade, 60 for stone. It must touch the gate, or from a boat the harbour chain.",
+  "description": "Breaks a gate open in 30 seconds, stone in 60. A boat can ram the harbour chain.",
   "mass": 3,
   "cost": {"#minecraft:logs": 4, "minecraft:iron_ingot": 8},
   "join": ["back", "down"],
