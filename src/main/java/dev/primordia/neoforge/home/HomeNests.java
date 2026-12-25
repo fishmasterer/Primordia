@@ -36,7 +36,7 @@ import java.util.Map;
  * beaten or fed, or the straggler has lived a minute; then it joins the caller's pack, or goes to their Nest. If it
  * falls, the nest is quiet until the next dawn.
  */
-final class HomeNests {
+public final class HomeNests {
     private HomeNests() {}
 
     /** Where a find's cold nest is. */
@@ -216,5 +216,17 @@ final class HomeNests {
         HomeFindWork.data(e.level.getServer()).update(b -> b.with(e.key, b.find(e.key).quieted(today)));
         for (ServerPlayer p : e.level.players()) if (e.takers.contains(p.getUUID())) Notify.bar(p, Notify.Tone.DANGER, "home_finds.nest.fell");
         HomeFindWork.ended(e);
+    }
+
+    /** The empty nests a player has held on the grid, as places to arrive by Nest travel: the nest's own block. */
+    public static java.util.List<net.minecraft.core.GlobalPos> travelSpots(ServerPlayer p) {
+        java.util.List<net.minecraft.core.GlobalPos> out = new java.util.ArrayList<>();
+        ServerLevel level = p.server.overworld();
+        for (var e : HomeFindWork.data(p.server).get().finds().entrySet()) {
+            if (!HomeFinds.has(e.getValue().player(p.getUUID()), HomeFinds.SETTLED_BIT)) continue;
+            HomeFindsWorld.byKey(level, e.getKey()).filter(f -> f.kind() == HomeFinds.Kind.EMPTY_NEST)
+                    .ifPresent(f -> out.add(net.minecraft.core.GlobalPos.of(level.dimension(), f.centre())));
+        }
+        return out;
     }
 }
