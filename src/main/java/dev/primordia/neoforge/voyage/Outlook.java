@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.voyage;
 
+import dev.primordia.core.galaxy.PlanetPlants;
 import dev.primordia.core.voyage.ship.Land;
 import dev.primordia.core.voyage.ship.RideRules;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -178,6 +179,7 @@ public final class Outlook {
         LevelChunk chunk = null;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         List<Integer> missing = new ArrayList<>();
+        Map<Biome, PlanetPlants> plants = plants(in);
         for (int n = 0; n < Land.ALL; n++) {
             int x = at.x0() + n % Land.POINTS * step, z = at.z0() + n / Land.POINTS * step;
             if (chunk == null || chunk.getPos().x != x >> 4 || chunk.getPos().z != z >> 4) chunk = in.getChunkSource().getChunkNow(x >> 4, z >> 4);
@@ -191,7 +193,7 @@ public final class Outlook {
             MapColor c = b.getMapColor(in, pos);
             for (int down = 0; c == MapColor.NONE && down < 8 && y > in.getMinBuildHeight(); down++) c = chunk.getBlockState(pos.set(x, --y, z)).getMapColor(in, pos);
             Biome biome = chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).value();
-            t.rgb[n] = colour(c, biome, x, z);
+            t.rgb[n] = colour(c, biome, plants.get(biome), x, z);
             if (n % 5 == 0 && b.getFluidState().isEmpty() && c != MapColor.NONE) s.ground.computeIfAbsent(biome, k -> new HashMap<>()).merge(c, 1, Integer::sum);
         }
         t.lacks = !missing.isEmpty();
@@ -232,12 +234,13 @@ public final class Outlook {
             after.execute(() -> {
                 s.waiting--;
                 t.waits = false;
+                Map<Biome, PlanetPlants> plants = plants(in);
                 for (int i = 0; i < out.size(); i++) {
                     int n = missing.get(i), x = at.x0() + n % Land.POINTS * step, z = at.z0() + n / Land.POINTS * step;
                     if (t.high[n] != UNKNOWN) continue; // a chunk has told since
                     Guess g = out.get(i);
                     t.high[n] = g.high;
-                    t.rgb[n] = colour(g.fluid != null ? g.fluid : ground(s, g.biome), g.biome, x, z);
+                    t.rgb[n] = colour(g.fluid != null ? g.fluid : ground(s, g.biome), g.biome, plants.get(g.biome), x, z);
                 }
             });
         });
@@ -300,9 +303,20 @@ public final class Outlook {
         return biome.getBaseTemperature() < 0.15f ? MapColor.SNOW : biome.hasPrecipitation() ? MapColor.GRASS : MapColor.SAND;
     }
 
-    /** A map colour as it looks from the air. Grass, leaves and water have the colours of their biome. */
-    private static int colour(MapColor c, Biome biome, int x, int z) {
-        int rgb = c == MapColor.GRASS ? shaded(biome.getGrassColor(x, z), 0.72) : c == MapColor.PLANT ? shaded(biome.getFoliageColor(), 0.6)
+    /** The colours of a generated planet's grass and leaves, by biome: its biomes are shared, so only its clients' copies have them. */
+    private static Map<Biome, PlanetPlants> plants(ServerLevel in) {
+        if (!(in instanceof dev.primordia.neoforge.worldgen.PlanetLevel planet)) return Map.of();
+        var biomes = in.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        Map<Biome, PlanetPlants> out = new HashMap<>();
+        for (var region : dev.primordia.neoforge.worldgen.PlanetAir.of(in.registryAccess(), planet.recipe()).regions())
+            region.plants().ifPresent(p -> out.put(biomes.get(region.biome()), p));
+        return out;
+    }
+
+    /** A map colour as it looks from the air. Grass, leaves and water have the colours of their biome, or of the planet's plants. */
+    private static int colour(MapColor c, Biome biome, @Nullable PlanetPlants plants, int x, int z) {
+        int rgb = c == MapColor.GRASS ? shaded(plants == null ? biome.getGrassColor(x, z) : plants.grass(), 0.72)
+                : c == MapColor.PLANT ? shaded(plants == null ? biome.getFoliageColor() : plants.leaves(), 0.6)
                 : c == MapColor.WATER ? shaded(biome.getWaterColor(), 0.75) : shaded(c.col, 0.86);
         return rgb & 0xF8F8F8; // fewer to send
     }

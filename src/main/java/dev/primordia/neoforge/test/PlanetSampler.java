@@ -3,6 +3,7 @@ package dev.primordia.neoforge.test;
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.galaxy.PlanetFamily;
 import dev.primordia.core.galaxy.PlanetId;
+import dev.primordia.core.galaxy.PlanetPlants;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.PlanetRises;
 import dev.primordia.core.galaxy.PlanetSites;
@@ -206,6 +207,9 @@ public final class PlanetSampler {
             out[z * n + x] = (byte) (biome.endsWith("_2") ? 1 : biome.endsWith("_3") ? 2 : 0);
         }
         Files.write(dir.resolve(name + ".regions"), out);
+        // Its plant colours, a region to a line: grass, then leaves.
+        PlanetRecipe recipe = RuntimePlanets.recipe(level.getServer(), level.dimension().location().toString()).orElseThrow();
+        Files.write(dir.resolve(name + ".plants"), PlanetPlants.all(recipe).orElse(List.of()).stream().map(p -> String.format("#%06x\t#%06x", p.grass(), p.leaves())).toList());
     }
 
     /** Every block of the square of chunks round the middle, as numbers into a list of names; y, then z, then x. */
