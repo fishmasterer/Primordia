@@ -109,7 +109,7 @@ def add(m):
         ('carpet_deck', 'Carpeted deck', [b(0, 12, 0, 16, 15, 16, 'wood'), b(1, 15, 0, 15, 16, 16, 'cloth')], 2, 3, {P: 3, W: 1}, None),
     ]
     for id, name, boxes, mass, hull, cost, skin in decks:
-        part(id, name, 'body', mass, 'A floor to stand on. Four or more and people can walk about while you drive.', boxes, cost, hull=hull, deck=True, skin=skin)
+        part(id, name, 'body', mass, 'A flat floor. People can walk about on it while you drive.', boxes, cost, hull=hull, deck=True, skin=skin)
     beds = [
         ('stake_bed', 'Stake bed', [b(0, 7, 0, 16, 10, 16, 'wood')] + [b(x, 10, z, x + 1.2, 20, z + 1.6, 'wood') for x in (0, 14.8) for z in (0.5, 5, 9.5, 14)] + [b(x, y, 0, x + 0.8, y + 1.6, 16, 'hull') for x in (0.2, 15) for y in (12, 16)], 5, 5, {P: 4, 'stick': 4}, None),
         ('iron_bed', 'Iron bed', [b(0, 7, 0, 16, 10, 16, 'engine'), b(0, 10, 0, 1.5, 17, 16, 'hull'), b(14.5, 10, 0, 16, 17, 16, 'hull'), b(-0.4, 16, -0.1, 2, 18, 16.1, 'trim'), b(14, 16, -0.1, 16.4, 18, 16.1, 'trim')], 7, 10, {'iron_ingot': 4}, IRON),

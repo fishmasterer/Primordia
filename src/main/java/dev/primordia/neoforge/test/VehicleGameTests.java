@@ -620,7 +620,7 @@ public final class VehicleGameTests {
         VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS);
         VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)), parts(cart, at("v_deck", 1, 3, 1), at("v_deck", 2, 3, 1), at("v_deck", 3, 3, 1), at("v_deck", 2, 3, 2)), null, 0);
         VehicleEntity plain = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, null, 0);
-        helper.assertTrue(!v.hull().isEmpty() && plain.hull().isEmpty(), "Only one with decks is walked on");
+        helper.assertTrue(!v.hull().isEmpty() && !plain.hull().isEmpty(), "Any vehicle is walked on, one from before parts too");
         p.setPos(v.position().add(0, 4, 0));
         away.setPos(v.position().add(0, 12, 0));
         for (ServerPlayer who : java.util.List.of(p, away)) {

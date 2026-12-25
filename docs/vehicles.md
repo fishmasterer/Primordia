@@ -185,9 +185,8 @@ option `civ.air` off; then the parts aren't shown, and what was built stays and 
 
 ## Walking on one
 
-A vehicle with 4 or more Deck parts (`VehicleTuning.WALK_DECKS`; any part whose file says `"deck": true`) is solid to
-players on foot, and carries them while someone else drives. It works as on a ship: `FrameStats.solid` gives the boxes, a
-block to a cell and without the soft parts, `HullWalk` does the steps, and the walker's own game does the walking
+Every vehicle is solid to players on foot, and carries them while someone else drives. It works as on a ship: `FrameStats.solid` gives the boxes, a
+block to a cell and without the soft parts (wheels, wings, sails, bags), and for one from before parts its body up to the deck, `HullWalk` does the steps, and the walker's own game does the walking
 (`OnHull`, for any entity that is `Decked`). The server only lets them be off the ground (`VehicleEntity.holdWalkers`).
 
 Walkers are no crew and take no seat. The vehicle still moves as its one box: where a deck meets the land, the land takes

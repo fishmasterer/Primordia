@@ -264,7 +264,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private void applyStats(boolean fresh) {
         stats = VehicleRules.stats(design);
         seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
-        hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
+        hull = dev.primordia.core.civ.vehicle.FrameStats.solid(design);
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         railCar = design.frame() != null && design.frame().stats().rail();
         bores = design.frame() != null && design.frame().stats().bore();
@@ -583,10 +583,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         return up > -1 && up < top + HullWalk.AIR && Math.hypot(at.x - getX(), at.z - getZ()) < reach + 1.5;
     }
 
-    /** One with decks shoves nobody aside: it is solid to those on foot. */
+    /** It shoves no player aside: it is solid to them. Creatures it still moves out of its way. */
     @Override
-    protected void pushEntities() {
-        if (hull.isEmpty()) super.pushEntities();
+    protected void doPush(Entity other) {
+        if (!(other instanceof Player)) super.doPush(other);
     }
 
     private float lastYaw;
@@ -1104,7 +1104,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         else slope = 0;
         if (slope != 0) to = new Handling.Lie(slope, 0, 0);
         // Whoever walks its decks stands on them as they lie level, so it hardly tips under them.
-        if (to != Handling.Lie.LEVEL && !hull.isEmpty() && level().players().stream().anyMatch(p -> p.getVehicle() == null && onDecks(p.position()))) to = to.times(0.12);
+        if (to != Handling.Lie.LEVEL && !hull.isEmpty() && level().players().stream().anyMatch(p -> p.getVehicle() == null && p.getY() > getY() + 0.2 && onDecks(p.position()) && distanceToHull(p.position()) < 0.3)) to = to.times(0.12);
         body.tick(to);
     }
 

@@ -370,7 +370,6 @@ public final class VehicleFrameTests {
         fires(Code.NO_PURPOSE, cart, false);
         fires(Code.PLATE, with(cart, at("v_iron_plate", 2, 0, 5)), false);
         fires(Code.HORN, with(wagon, at("v_horn", 2, 1, 1), at("v_ram", 2, 0, 5)), false);
-        fires(Code.DECKS, with(cart, at("v_deck", 2, 0, 1)), true);
         Set<Code> all = EnumSet.allOf(Code.class);
         all.removeAll(fired);
         check("every line of the check fires for something: " + all, all.equals(EnumSet.of(Code.LOCKED)));
@@ -606,14 +605,22 @@ public final class VehicleFrameTests {
         check("steps on the ground are no climb, but only so many", purse.spend(0, 1, false) && purse.spend(0, 1, false) && !purse.spend(0, 1, false));
     }
 
-    /** Four Deck parts make a vehicle to walk on, a block to a cell; soft parts let you through. */
+    /** Every vehicle is one to walk on, a block to a cell; soft parts let you through. */
     static void decks() {
         ShipLayout cart = layout(at("v_beam", 2, 0, 3));
         ShipLayout three = with(cart, at("v_deck", 1, 1, 2), at("v_deck", 2, 1, 2), at("v_deck", 3, 1, 2)), four = with(three, at("v_iron_deck", 2, 1, 3));
-        check("three Deck parts don't make a deck", FrameStats.solid(three).isEmpty());
         List<double[]> hull = FrameStats.solid(four);
-        check("four do", !hull.isEmpty());
-        for (VehicleStarter s : VehicleStarter.values()) check(s.title + " is as it was, to pass by", FrameStats.solid(s.layout(VehicleLooks.DEFAULT)).isEmpty());
+        check("a deck is walked on", !hull.isEmpty());
+        for (VehicleStarter s : VehicleStarter.values()) {
+            List<double[]> on = FrameStats.solid(s.layout(VehicleLooks.DEFAULT));
+            double[] b = on.stream().max(java.util.Comparator.comparingDouble(q -> (q[3] - q[0]) * (q[5] - q[2]))).orElseThrow();
+            check(s.title + " can be stood on", HullWalk.walk(on, new double[]{(b[0] + b[3]) / 2, 5, (b[2] + b[5]) / 2}, new double[]{0, -5, 0}, 0.3, 1.8, 0.6, false).ground());
+        }
+        for (VehiclePart c : List.of(CART, WAGON, SKIFF, BARGE)) {
+            List<double[]> on = FrameStats.solid(VehicleDesign.of("old", c, List.of(), VehicleLooks.DEFAULT));
+            HullWalk.Step end = HullWalk.walk(on, new double[]{0, 3, 0}, new double[]{0, -3, 0}, 0.3, 1.8, 0.6, false);
+            check("an old " + c.title + " can be stood on, on its deck", end.ground() && Math.abs(end.at()[1] - VehicleMesh.frame(c).deck()) < 1e-6);
+        }
         // Under the bench of the same place, so that the boxes stand where the riders and the picture do.
         double[] seat = FrameStats.seats(with(four, at("v_bench", 1, 2, 2))).get(0);
         double x = seat[0], z = seat[2], top = hull.stream().mapToDouble(b -> b[4]).max().orElseThrow();

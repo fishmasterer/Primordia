@@ -11,8 +11,6 @@ public final class VehicleTuning {
     public static final int MOST_SEATS = 6, MOST_HULL = 200;
     /** What a hull is worth on the water and in the air against one on land, as in Spore: 200 and 100 against 150. */
     public static final double SEA_HULL = 4 / 3.0, AIR_HULL = 2 / 3.0;
-    /** The Deck parts it takes to walk about on one. */
-    public static final int WALK_DECKS = 4;
 
     // ---- moving ----
     /** The weight a crew moves by itself. */

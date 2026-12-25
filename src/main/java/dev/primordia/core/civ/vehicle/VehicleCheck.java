@@ -29,7 +29,7 @@ public final class VehicleCheck {
         SHIP_PART(true), UNKNOWN(true), TOO_MANY(true), LIMIT(true), LOCKED(true), BENCH(true), OUTSIDE(true), OVERLAP(true), LOOSE(true), FACING(true),
         MIXED(true), WHEELS_AND_LEGS(true), RAIL_WHEELS(true), WINGS_AND_BAGS(true), WRONG_KIND(true), NO_MOVER(true), NO_OARS(true), OFF_GROUND(true), CARRY(true), FLOAT(true), ENGINE(true),
         BURNER(true), PROPELLER(true), TAIL(true), LANDING(true), LIFT(true), TAKE_OFF(true), ON_BED(true), ONE_SIEGE_JOB(true), TOWER(true), ONE_PURPOSE(true), BLOCKED(true),
-        SLOW(false), LARGE_BODY(false), CRATES(false), RAILS(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false), DECKS(false);
+        SLOW(false), LARGE_BODY(false), CRATES(false), RAILS(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false);
 
         public final boolean error;
 
@@ -49,7 +49,7 @@ public final class VehicleCheck {
         }
     }
 
-    private static final String BENCH = "v_bench", WHEEL = "v_wheel", HULL = "v_hull", OARS = "v_oars", WING = "v_wing", BAG = "v_gas_bag", BED = "v_bed", DECK = "v_deck",
+    private static final String BENCH = "v_bench", WHEEL = "v_wheel", HULL = "v_hull", OARS = "v_oars", WING = "v_wing", BAG = "v_gas_bag", BED = "v_bed",
             BURNER = "v_burner", PROPELLER = "v_propeller", TAIL = "v_tail";
     /** The engines, the plainest first. */
     private static final List<String> ENGINES = List.of("v_boiler", "v_spring_engine", "v_blast_engine");
@@ -142,7 +142,6 @@ public final class VehicleCheck {
         first(l, p -> p.armour() > 0).filter(p -> FrameStats.armour(l, Mount.FRONT) == 1 && FrameStats.armour(l, Mount.SIDES) == 1).ifPresent(p ->
                 add(out, Code.PLATE, "This plate shields no side. The front needs 2 plates, each side 1.", p));
         if (!jobs.isEmpty()) first(l, p -> p.voice() > 0).ifPresent(p -> add(out, Code.HORN, "With a weapon aboard, the " + name(p) + " sways no one.", p));
-        if (s.decks() > 0 && s.decks() < VehicleTuning.WALK_DECKS) add(out, Code.DECKS, "It can be walked on with " + VehicleTuning.WALK_DECKS + " Deck parts. It has " + s.decks() + ".", first(l, VehiclePartSpec::deck).orElse(null));
         out.sort(java.util.Comparator.comparing(Issue::code));
         return List.copyOf(out);
     }
@@ -170,7 +169,6 @@ public final class VehicleCheck {
             case BURNER -> put(l, BURNER, "Add a burner.");
             case PROPELLER -> put(l, PROPELLER, "Add a propeller.");
             case TAIL -> put(l, TAIL, "Add a tail fin.");
-            case DECKS -> put(l, DECK, "Add a deck.");
             case MIXED -> fewer(l, p -> p.group() == Group.WHEELS, p -> p.floats() > 0);
             case WHEELS_AND_LEGS -> fewer(l, VehiclePartSpec::step, p -> p.group() == Group.WHEELS && !p.step());
             case RAIL_WHEELS -> first(l, p -> p.group() == Group.WHEELS && !p.rail()).isPresent() ? fewer(l, VehiclePartSpec::rail, p -> p.group() == Group.WHEELS && !p.rail()) : go(i, "Take it off.");

@@ -37,14 +37,13 @@ import static dev.primordia.core.civ.vehicle.VehicleTuning.*;
  * @param bore      whether it digs tunnels
  * @param heavy     whether it is over {@link VehicleTuning#HEAVY}
  * @param engine    whether it has an engine
- * @param decks     parts to stand on
  * @param power     its purpose parts' power
  * @param voice     loyalty a day it brings, on top of a mast's; none with a weapon aboard
  * @param purpose   what it is for
  * @param buildTicks how long the Workshop takes
  */
 public record FrameStats(Domain domain, int weight, int pull, double speed, double openSea, double airSpeed, double rough, int carry, int floats, int lift,
-                         int hull, int cargo, int seats, int turn, boolean steps, boolean rail, boolean bore, boolean heavy, boolean engine, int decks, int power, int voice, Purpose purpose,
+                         int hull, int cargo, int seats, int turn, boolean steps, boolean rail, boolean bore, boolean heavy, boolean engine, int power, int voice, Purpose purpose,
                          int buildTicks) {
 
     /** What a vehicle is for. Its parts say: a weapon before all, then what sways, then what harvests, then what carries. */
@@ -61,7 +60,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
     public static FrameStats of(ShipLayout l) {
         List<VehiclePartSpec> all = specs(l);
         Domain domain = domain(l);
-        int weight = 0, pull = CREW_PULL, carry = 0, floats = 0, wing = 0, bag = 0, hull = 0, cargo = 0, seats = 0, decks = 0, power = 0, voice = 0, turn = 0, sail = 0;
+        int weight = 0, pull = CREW_PULL, carry = 0, floats = 0, wing = 0, bag = 0, hull = 0, cargo = 0, seats = 0, power = 0, voice = 0, turn = 0, sail = 0;
         boolean burner = false, row = false, engine = false, crate = false, steps = false, rail = false, bore = false;
         double rough = 1;
         for (Placed p : l.modules()) weight += p.variant().map(ModuleVariant::mass).orElse(0);
@@ -78,7 +77,6 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
             sail += s.sail();
             power += s.power();
             voice += s.voice();
-            decks += s.deck() ? 1 : 0;
             burner |= s.burner();
             row |= s.row();
             engine |= s.pull() > 0;
@@ -102,7 +100,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return new FrameStats(domain, weight, pull, ground, domain == Domain.SEA && ground > 0 ? speed(top(all, Group.BOAT) + sail, over, crate, 1) : ground,
                 flies ? speed(air, over, crate, 1) : 0, steps ? 1 : rough, carry, floats, wing > 0 ? wing : burner ? bag : 0,
                 Math.min(MOST_HULL, (int) Math.round(hull * (domain == Domain.SEA ? SEA_HULL : domain == Domain.AIR ? AIR_HULL : 1))), cargo, Math.max(1, crew), !flies ? heavy ? TURN_HEAVY : TURN_LIGHT : wing > 0 ? TURN_PLANE + turn : TURN_BALLOON,
-                steps, rail, bore, heavy, engine, decks, power, armed ? 0 : voice, purpose,
+                steps, rail, bore, heavy, engine, power, armed ? 0 : voice, purpose,
                 flies ? AIR_BUILD_TICKS : heavy ? VehicleRules.HEAVY_BUILD_TICKS : VehicleRules.LIGHT_BUILD_TICKS);
     }
 
@@ -219,13 +217,16 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return z0 > z1 ? new double[]{-1, 1} : new double[]{z0, z1};
     }
 
-    /**
-     * What someone on foot walks on and into, in blocks from the middle of its floor: nothing on one with fewer than
-     * {@link VehicleTuning#WALK_DECKS} Deck parts, and never sails, bags, banners and the like.
-     */
+    /** What someone on foot walks on and into, in blocks from the middle of its floor: all of it but wheels, wings, sails, bags, banners and the like. */
     public static List<double[]> solid(ShipLayout l) {
-        if (l.modules().stream().filter(p -> VehicleParts.spec(p).map(VehiclePartSpec::deck).orElse(false)).count() < VehicleTuning.WALK_DECKS) return List.of();
         return dev.primordia.core.voyage.ship.HullWalk.boxes(l, 1, 1, p -> VehicleParts.spec(p).map(s -> !s.soft()).orElse(false));
+    }
+
+    /** The same for any design: one from before parts is its body, up to its deck. */
+    public static List<double[]> solid(VehicleDesign d) {
+        if (d.frame() != null) return solid(d.frame().layout());
+        VehicleMesh.Frame f = VehicleMesh.frame(d.chassis());
+        return List.of(new double[]{-f.hw(), 0, -f.hl(), f.hw(), f.deck(), f.hl()});
     }
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */

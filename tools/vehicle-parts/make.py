@@ -87,7 +87,7 @@ def wheel(r, tyre, spoke):
 part('beam', 'Frame beam', 'body', 2, 'A light timber frame. Everything else joins on to it.', [
     b(1, 6, 0, 4, 11, 16, 'wood'), b(12, 6, 0, 15, 11, 16, 'wood'), b(4, 7, 2, 12, 10, 5, 'wood'), b(4, 7, 11, 12, 10, 14, 'wood'),
     b(0.5, 11, 0, 15.5, 14, 16, 'hull'), b(1, 14, 0, 15, 16, 16, 'wood')], {PLANKS: 3}, hull=3)
-part('deck', 'Deck', 'body', 2, 'A boarded floor. Four of them make a deck to stand on.', [
+part('deck', 'Deck', 'body', 2, 'A boarded floor. People can walk about on it while you drive.', [
     b(2, 10, 0, 5, 13, 16, 'wood'), b(11, 10, 0, 14, 13, 16, 'wood'), b(0, 13, 0, 16, 16, 16, 'wood')], {PLANKS: 3}, hull=3, deck=True)
 part('iron_frame', 'Iron frame', 'body', 3, 'Stronger than a beam, and heavier.', [
     b(0.5, 6, 0, 3.5, 14, 16, 'engine'), b(12.5, 6, 0, 15.5, 14, 16, 'engine'), b(3.5, 8, 1, 12.5, 12, 4, 'engine'), b(3.5, 8, 12, 12.5, 12, 15, 'engine'),
