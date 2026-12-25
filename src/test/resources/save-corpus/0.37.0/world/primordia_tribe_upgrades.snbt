@@ -1,0 +1,12 @@
+{
+    DataVersion: 1,
+    Tribes: [
+        {
+            KinTier: 1,
+            Mastery: {
+                hunter: 1
+            },
+            Tribe: [I; 224621891, 471944937, -1346163864, 1097533290]
+        }
+    ]
+}

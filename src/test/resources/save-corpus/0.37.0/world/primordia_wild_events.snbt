@@ -1,0 +1,97 @@
+{
+    DataVersion: 1,
+    LastDay: {
+        "-1999999993,-2000000000|night_lurker": 0L,
+        "-1999999994,-2000000000|starfall": 0L,
+        "-1999999995,-2000000000|tidemaw": 0L,
+        "-1999999996,-2000000000|night_lurker": 0L,
+        "-1999999997,-2000000000|tidemaw": 0L,
+        "-1999999998,-2000000000|visitors": 0L,
+        "-1999999999,-2000000000|creature_attack": 0L,
+        "-2147483648,1144483002|summon_help": 0L
+    },
+    Running: [
+        {
+            Area: "-1999999997,-2000000000",
+            Creatures: [
+                "94a750a9-fe79-4801-b0f9-6d009380f281"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 44684L,
+            Kind: "tidemaw",
+            Pos: [I; -7697470, -59, 7759908],
+            Started: 42984L
+        },
+        {
+            Area: "-1999999998,-2000000000",
+            Creatures: [
+                "140eb6cc-b8b9-4b2e-a13a-bd91fd188056"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 43784L,
+            Kind: "visitors",
+            Pos: [I; -7697485, -59, 7759903],
+            Started: 42984L
+        }
+    ],
+    Shards: [],
+    Taken: [
+        {
+            Body: {
+                author: "1ae1ff44-531b-40cf-ae9c-4de7e628e8a9",
+                format: 1,
+                id: "96e180a2-a127-4b80-96bb-3c9aad332824",
+                name: "Starter",
+                parts: [
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.25d
+                    },
+                    {
+                        angle: 90.0d,
+                        mirror: 1b,
+                        part: "primordia:leg_stout",
+                        seg: 0.75d
+                    },
+                    {
+                        part: "primordia:mouth_basic",
+                        seg: 1.0d
+                    },
+                    {
+                        angle: 30.0d,
+                        mirror: 1b,
+                        part: "primordia:eyes_basic",
+                        seg: 0.95d
+                    }
+                ],
+                spine: {
+                    length: 1.2d,
+                    segments: [
+                        {
+                            radius: 0.25d,
+                            t: 0.0d
+                        },
+                        {
+                            pitch: -5.0d,
+                            radius: 0.4d,
+                            t: 0.5d
+                        },
+                        {
+                            pitch: 10.0d,
+                            radius: 0.25d,
+                            t: 1.0d
+                        }
+                    ]
+                }
+            },
+            Day: 0L,
+            Dim: "minecraft:overworld",
+            Name: "Starter",
+            Species: "96e180a2-a127-4b80-96bb-3c9aad332824",
+            X: -7697480,
+            Z: 7759908
+        }
+    ]
+}
