@@ -358,12 +358,23 @@ public final class TribeGoals {
             if (near.isPresent()) return near.get().immutable();
             Optional<BlockPos> ripe = BlockPos.findClosestMatch(totem, TribeWorkRules.WORK_RANGE, 6,
                     p -> !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable);
-            foraging = ripe.isEmpty();
             if (ripe.isPresent()) return ripe.get();
+            // A farm on another floor of the camp, up a stair or down a tunnel.
+            Optional<BlockPos> floors = onFloors(level, totem, p -> !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0);
+            if (floors.isPresent()) return floors.get();
+            foraging = true;
             // Nothing ripe: fish or forage near the Totem rather than stand about.
             return BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
                     p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && !avoided(p, now) && forageValue(level, p) > 0 && rested(t.get(), p, now))
-                    .map(BlockPos::immutable).orElse(null);
+                    .map(BlockPos::immutable)
+                    .or(() -> onFloors(level, totem, p -> !avoided(p, now) && forageValue(level, p) > 0 && rested(t.get(), p, now))).orElse(null);
+        }
+
+        /** The first spot, by the walk from the Totem, that {@code good} likes beside a floor of the camp, however high or deep. */
+        private Optional<BlockPos> onFloors(ServerLevel level, BlockPos totem, java.util.function.Predicate<BlockPos> good) {
+            for (BlockPos floor : CampGround.reach(level, totem, TribeWorkRules.WORK_RANGE).spots())
+                for (BlockPos p : CampGround.beside(level, floor)) if (good.test(p)) return Optional.of(p.immutable());
+            return Optional.empty();
         }
 
         @Override
@@ -464,8 +475,11 @@ public final class TribeGoals {
             BlockPos totem = Tribes.totemPos(t.get());
             Animal best = null;
             double bestD = Double.MAX_VALUE;
-            for (Animal a : c.level().getEntitiesOfClass(Animal.class, new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, 12, TribeWorkRules.WORK_RANGE),
-                    a -> prey(c, a))) {
+            // From a camp under cover only prey on ground a hunter can walk to, however far up: not what grazes on the roof.
+            boolean covered = CampGround.covered(c.level(), totem);
+            CampGround.Reach walk = covered ? CampGround.reach((ServerLevel) c.level(), totem, TribeWorkRules.WORK_RANGE) : null;
+            for (Animal a : c.level().getEntitiesOfClass(Animal.class, new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, covered ? 32 : 12, TribeWorkRules.WORK_RANGE),
+                    a -> prey(c, a) && (walk == null || walk.level(a.blockPosition(), 1).isPresent()))) {
                 double d = a.distanceToSqr(c);
                 if (d < bestD) {
                     best = a;

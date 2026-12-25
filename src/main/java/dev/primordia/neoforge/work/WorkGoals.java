@@ -268,7 +268,9 @@ public final class WorkGoals {
                     // Still can't get there: hop to a spot it can build from, as a villager would step through.
                     BlockPos to = stand != null ? stand
                             : level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, target);
-                    c.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
+                    // Inside a mountain or under a roof the highest block is no place to build from: any floor near the block is.
+                    if (stand == null && to.getY() > order.y() + blueprint.sizeY() + 1) c.teleportNear(target, 0);
+                    else c.teleportTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5);
                     stuck = 0;
                 }
                 return;
