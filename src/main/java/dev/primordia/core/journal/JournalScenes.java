@@ -248,7 +248,7 @@ public final class JournalScenes {
                     step("A Barracks gives 4 Guard Posts.", "Place them on town land.", item("primordia:guard_post", Spot.MID), kin(Spot.RIGHT)),
                     step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
                     step("Plant a War Banner to besiege.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
-                    step("The siege opens at dusk.", "Hold the banner through the night.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+                    step("You sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("town_wars", List.of(
                     step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
                     step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),
@@ -313,7 +313,7 @@ public final class JournalScenes {
                     step("A roar starts a new phase.", "It throws everyone back.", kin(Spot.LEFT), glyph("ability_roar", Spot.ABOVE_RIGHT), wild(Spot.RIGHT)),
                     step("Share the work.", "Each extra player makes it tougher.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
             new Scene("siege_vehicles", List.of(
-                    step("Open the siege camp by day.", "Use your War Banner.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
+                    step("Open the siege camp.", "Use your War Banner.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), item("primordia:vehicle_workshop", Spot.RIGHT)),
                     step("A ram breaks the gate.", "A catapult silences engines.", kin(Spot.LEFT), item("minecraft:piston", Spot.MID), item("minecraft:stone", Spot.RIGHT)),
                     step("A siege tower takes you over.", "Hold the winch for 10 seconds.", you(Spot.LEFT), item("minecraft:ladder", Spot.MID), item("minecraft:iron_door", Spot.RIGHT)),
                     step("Knocked out vehicles come home.", "Mend them at the Workshop.", item("primordia:vehicle_workshop", Spot.LEFT), you(Spot.MID), item("minecraft:iron_ingot", Spot.ABOVE_MID)))),

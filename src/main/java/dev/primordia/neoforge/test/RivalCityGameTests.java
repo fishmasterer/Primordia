@@ -361,8 +361,8 @@ public final class RivalCityGameTests {
         dev.primordia.neoforge.civ.TownSavedData.get(server).put(town);
         dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, c.id(), town.id(), laid.dim(), new BlockPos(laid.x(), laid.y() + 1, laid.z() - 60));
         RivalCityWorld.forTestsTownsfolk(level, laid);
-        helper.assertTrue(out.getAsLong() > 0, "Declared only: the watch stays out until the fight");
-        dev.primordia.neoforge.civ.war.Sieges.forTestsStep(server, c.id(), true);
+        helper.assertTrue(out.getAsLong() > 0, "Declared only: the watch stays out until the assault");
+        dev.primordia.neoforge.civ.war.Storm.forTestsAssault(server, c.id());
         helper.onEachTick(() -> { if (helper.getTick() % 20 == 0 && helper.getTick() < 340) RivalCityWorld.forTestsTownsfolk(level, laid); });
         helper.runAfterDelay(345, () -> {
             helper.assertTrue(out.getAsLong() == 0, "Everyone is indoors, still out: " + out.getAsLong());

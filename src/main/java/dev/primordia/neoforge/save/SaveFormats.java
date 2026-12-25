@@ -1065,10 +1065,25 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_sieges} (Sieges). */
+    /**
+     * World data {@code primordia_sieges} (Sieges). Since v2 also, with no step of their own because a siege without
+     * them loads as it is: {@code Assault}, {@code Camp}, {@code Wave} and {@code Ladders}. A gate was always saved as the
+     * share of it that is broken, so its old meter is the same share of its health.
+     */
     public static final Migrations<CompoundTag> SIEGES = Versioned.nbt("sieges")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::siegeCampsHavePlots)
             .build();
+
+    /** v2 (the camp's plots): what a camp was assembling, in the order it was started, takes a plot each. */
+    static CompoundTag siegeCampsHavePlots(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            int plot = 0;
+            for (net.minecraft.nbt.Tag b : ((CompoundTag) t).getList("Builds", net.minecraft.nbt.Tag.TAG_COMPOUND))
+                if (b instanceof CompoundTag c && !c.contains("Plot")) c.putInt("Plot", plot++);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_town_raids} (TownRaids). */
     public static final Migrations<CompoundTag> TOWN_RAIDS = Versioned.nbt("town_raids")

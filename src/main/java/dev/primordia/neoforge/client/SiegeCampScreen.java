@@ -3,6 +3,8 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -13,13 +15,17 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** The siege camp at a War Banner, by day: the war party's three places, the city's engines, and blueprints to assemble. */
+/**
+ * The siege camp at a War Banner: its plots, the city's engines, ladders and engines to order, blueprints to assemble, and
+ * the button that sounds the assault. In a war between towns it has three places, and only blueprints.
+ */
 public class SiegeCampScreen extends Screen {
     private static final Theme T = Theme.TRIBE;
-    private static final int W = 330, H = 212, ROW = 28, ROWS = 4;
+    private static final int W = 330, ROW = 28;
     private SiegeCamp.Open msg;
     private List<VehicleDesign> book = List.of();
     private long opened;
@@ -34,7 +40,7 @@ public class SiegeCampScreen extends Screen {
         msg = m;
         book = m.book().stream().flatMap(s -> VehicleDesign.decode(s).stream()).toList();
         opened = net.minecraft.Util.getMillis();
-        top = Math.max(0, Math.min(top, book.size() - ROWS));
+        top = Math.max(0, Math.min(top, book.size() - rows()));
     }
 
     net.minecraft.core.BlockPos banner() {
@@ -48,15 +54,49 @@ public class SiegeCampScreen extends Screen {
     }
 
     private Tidepool.Rect frame() {
-        return Tidepool.frame(width, height, W, H);
+        return Tidepool.frame(width, height, W, msg.storm() ? Tidepool.MAX_H : 212);
+    }
+
+    /** Blueprints in view at once. */
+    private int rows() {
+        return msg.storm() ? 2 : 4;
     }
 
     private int listY() {
-        return frame().y() + 78;
+        return frame().y() + (msg.storm() ? 128 : 78);
     }
 
+    private int places() {
+        return msg.storm() ? AssaultRules.PLOTS : SiegeHooks.WAR_PARTY_VEHICLES;
+    }
+
+    /** The x of the {@code i}th of the camp's own works, and how wide each is. */
+    private int workX(int i) {
+        return frame().x() + 14 + i * (workW() + 4);
+    }
+
+    private int workW() {
+        return (frame().w() - 28 - 12) / 4;
+    }
+
+    private static final int WORKS_Y = 76;
+
     private boolean full() {
-        return msg.party().size() + msg.builds().size() >= SiegeHooks.WAR_PARTY_VEHICLES;
+        // A rack of ladders that are made gives way to anything new.
+        long racks = msg.storm() ? msg.left().stream().filter(l -> l <= 0).count() : 0;
+        return msg.party().size() + msg.builds().size() - racks >= places();
+    }
+
+    private boolean affords(CampWork w) {
+        var p = minecraft.player;
+        return p.getAbilities().instabuild || msg.stock() >= w.materials() && w.items().entrySet().stream().allMatch(e -> Vehicles.count(p, e.getKey()) >= e.getValue());
+    }
+
+    private static List<String> cost(CampWork w) {
+        List<String> out = new ArrayList<>();
+        out.add(Tidepool.tr("camp.from_stock", w.materials()));
+        w.items().forEach((k, n) -> out.add(n + " " + Vehicles.itemWords(k)));
+        return out;
     }
 
     private boolean affords(VehicleDesign d) {
@@ -68,7 +108,7 @@ public class SiegeCampScreen extends Screen {
     protected void init() {
         this.font = Tidepool.font();
         Tidepool.Rect f = frame();
-        for (int i = 0; i < Math.min(ROWS, book.size()); i++) {
+        for (int i = 0; i < Math.min(rows(), book.size()); i++) {
             VehicleDesign d = book.get(top + i);
             var b = TidepoolButton.tide(Component.literal(Tidepool.tr("camp.assemble", minutes(VehicleRules.stats(d).buildTicks()))),
                     q -> PacketDistributor.sendToServer(new SiegeCamp.Assemble(msg.banner(), d.encode())))
@@ -76,12 +116,27 @@ public class SiegeCampScreen extends Screen {
             b.active = !full() && affords(d);
             addRenderableWidget(b);
         }
-        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("camp.close")), b -> onClose()).bounds(f.cx() - 35, f.bottom() - 21, 70, 16).theme(T).build());
+        if (msg.storm()) {
+            boolean may = !msg.refusal().equals("rank");
+            for (CampWork w : CampWork.values()) {
+                var b = TidepoolButton.tide(Component.literal(Tidepool.tr("camp.work." + w.id)), q -> PacketDistributor.sendToServer(new SiegeCamp.Order(msg.banner(), w.id)))
+                        .bounds(workX(w.ordinal()), f.y() + WORKS_Y, workW(), 16).theme(T).build();
+                b.active = may && !full() && affords(w);
+                addRenderableWidget(b);
+            }
+            var go = TidepoolButton.tide(Component.literal(Tidepool.tr("camp.assault")), q -> {
+                PacketDistributor.sendToServer(new SiegeCamp.Sound(msg.banner()));
+                onClose();
+            }).bounds(f.x() + 14, f.bottom() - 21, 130, 16).theme(T).build();
+            go.active = msg.refusal().isEmpty();
+            addRenderableWidget(go);
+        }
+        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("camp.close")), b -> onClose()).bounds(msg.storm() ? f.right() - 84 : f.cx() - 35, f.bottom() - 21, 70, 16).theme(T).build());
     }
 
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        int to = Math.max(0, Math.min(book.size() - ROWS, top - (int) Math.signum(dy)));
+        int to = Math.max(0, Math.min(book.size() - rows(), top - (int) Math.signum(dy)));
         if (to != top) {
             top = to;
             rebuildWidgets();
@@ -111,7 +166,7 @@ public class SiegeCampScreen extends Screen {
         Tidepool.scrim(g, width, height);
         T.panel(g, frame());
         Tidepool.Rect f = frame();
-        for (int i = 0; i < Math.min(ROWS, book.size()); i++) T.card(g, f.x() + 12, listY() + i * ROW, f.w() - 24, ROW - 2);
+        for (int i = 0; i < Math.min(rows(), book.size()); i++) T.card(g, f.x() + 12, listY() + i * ROW, f.w() - 24, ROW - 2);
     }
 
     @Override
@@ -120,9 +175,9 @@ public class SiegeCampScreen extends Screen {
         Tidepool.Rect f = frame();
         int x = f.x() + 14, w = f.w() - 28, gone = (int) ((net.minecraft.Util.getMillis() - opened) / 50);
         T.titlePlate(g, font, title.getString(), f.cx(), f.y() + 4);
-        // The three places, side by side: who is there, who is on the way, what is free.
-        int cell = (w - 8) / SiegeHooks.WAR_PARTY_VEHICLES;
-        for (int i = 0; i < SiegeHooks.WAR_PARTY_VEHICLES; i++) {
+        // The places, side by side: who is there, who is on the way, what is free.
+        int cell = (w - 8) / places();
+        for (int i = 0; i < places(); i++) {
             int cx = x + i * (cell + 4), b = i - msg.party().size();
             T.card(g, cx, f.y() + 22, cell, 26);
             String name = b < 0 ? msg.party().get(i) : b < msg.builds().size() ? msg.builds().get(b) : Tidepool.tr("camp.free");
@@ -132,7 +187,13 @@ public class SiegeCampScreen extends Screen {
         }
         String engines = msg.allEngines() == 0 ? Tidepool.tr("camp.no_engines") : Tidepool.tr("camp.engines", msg.engines(), msg.allEngines());
         g.drawString(font, Tidepool.fit(font, engines, w), x, f.y() + 53, T.text(), false);
-        T.heading(g, font, Tidepool.tr("camp.blueprints"), x, f.y() + 65, w);
+        if (msg.storm()) works(g, mx, my, x, w);
+        T.heading(g, font, Tidepool.tr("camp.blueprints"), x, listY() - 13, w);
+        if (msg.storm() && !msg.refusal().isEmpty()) {
+            int left = Math.max(0, msg.onFoot() - gone);
+            String why = msg.refusal().equals("rank") ? Tidepool.tr("camp.rank") : left > 0 ? Tidepool.tr("camp.on_foot", minutes(left)) : Tidepool.tr("camp.may_now");
+            g.drawString(font, Tidepool.fit(font, why, w), x, f.bottom() - 34, T.muted(), false);
+        }
         if (book.isEmpty()) {
             int y = listY() + 6;
             for (var l : font.split(Component.literal(Tidepool.tr("camp.no_blueprints")), w)) {
@@ -140,13 +201,41 @@ public class SiegeCampScreen extends Screen {
                 y += 10;
             }
         }
-        for (int i = 0; i < Math.min(ROWS, book.size()); i++) {
+        for (int i = 0; i < Math.min(rows(), book.size()); i++) {
             VehicleDesign d = book.get(top + i);
             int y = listY() + i * ROW;
             g.drawString(font, Tidepool.fit(font, d.name(), w - 100), x + 4, y + 4, T.cardText(), false);
             g.drawString(font, Tidepool.fit(font, cost(d), w - 100), x + 4, y + 14, affords(d) ? T.cardMuted() : 0xFFE5646B, false);
             if (mx >= x && mx < f.right() - 100 && my >= y && my < y + ROW - 2)
                 T.tooltip(g, font, List.of(d.name(), cost(d)), mx, my, width, height);
+        }
+    }
+
+    /** Ladders and engines the camp makes itself: what each takes, under its button. */
+    private void works(GuiGraphics g, int mx, int my, int x, int w) {
+        Tidepool.Rect f = frame();
+        T.heading(g, font, Tidepool.tr("camp.works", msg.stock()), x, f.y() + 65, w);
+        for (CampWork work : CampWork.values()) {
+            int cx = workX(work.ordinal()), y = f.y() + WORKS_Y;
+            List<String> cost = cost(work);
+            int colour = affords(work) ? T.muted() : 0xFFE5646B;
+            g.drawString(font, Tidepool.fit(font, minutes(work.ticks()) + ", " + cost.get(0), workW()), cx, y + 18, colour, false);
+            if (cost.size() > 1) g.drawString(font, Tidepool.fit(font, String.join(", ", cost.subList(1, cost.size())), workW()), cx, y + 27, colour, false);
+            if (mx >= cx && mx < cx + workW() && my >= y && my < y + 36) {
+                List<String> tip = new ArrayList<>(List.of(Tidepool.tr("camp.work." + work.id), Tidepool.tr("camp.work." + work.id + ".tip")));
+                tip.addAll(cost);
+                T.tooltip(g, font, tip, mx, my, width, height);
+            }
+        }
+    }
+
+    /** Enough of the camp's two minutes has passed since the screen opened: the assault may be sounded. */
+    @Override
+    public void tick() {
+        super.tick();
+        if (msg.storm() && msg.refusal().equals("wait") && msg.onFoot() > 0 && (net.minecraft.Util.getMillis() - opened) / 50 > msg.onFoot() + 20) {
+            msg = new SiegeCamp.Open(msg.banner(), msg.city(), msg.party(), msg.builds(), msg.left(), msg.engines(), msg.allEngines(), msg.book(), true, msg.stock(), "", 0);
+            rebuildWidgets();
         }
     }
 }

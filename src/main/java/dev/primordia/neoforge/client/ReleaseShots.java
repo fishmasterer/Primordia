@@ -78,7 +78,7 @@ final class ReleaseShots {
                 DevShots.shot(mc, "money-keeper");
                 if (!(mc.screen instanceof CityTalkScreen)) LOG.warn("Shots: no keeper's screen but {}", mc.screen);
             }
-            case 112 -> mc.setScreen(new SiegeCampScreen(new SiegeCamp.Open(BlockPos.ZERO, "Harrowgate", List.of("Ram", "Catapult"), List.of("Siege tower"), List.of(600), 1, 2, List.of())));
+            case 112 -> mc.setScreen(new SiegeCampScreen(new SiegeCamp.Open(BlockPos.ZERO, "Harrowgate", List.of("Ram", "Catapult"), List.of("Siege tower"), List.of(600), 1, 2, List.of(), true, 140, "", 0)));
             case 130 -> DevShots.shot(mc, "siege-camp");
             default -> { }
         }

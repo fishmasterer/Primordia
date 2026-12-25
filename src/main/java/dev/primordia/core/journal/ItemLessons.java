@@ -93,6 +93,7 @@ public final class ItemLessons {
             Map.entry("charter", "charters"),
             Map.entry("guard_post", "defence"),
             Map.entry("war_banner", "defence"),
+            Map.entry("siege_ladder", "siege_vehicles"),
             Map.entry("ballista", "defence"),
             Map.entry("wall_catapult", "defence"),
             Map.entry("fire_pots", "defence"),

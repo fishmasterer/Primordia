@@ -66,7 +66,7 @@ public final class CityEngines {
         }
     }
 
-    /** Every engine the city has for this siege. The one it rushes up is there from the first dusk. */
+    /** Every engine the city has for this siege. The one it rushes up is there from the first assault. */
     static List<EngineRules.Place> places(Sieges.Siege s, RivalCity c, Sieges.Geo g) {
         if (!g.walled()) return List.of();
         List<EngineRules.Place> out = new ArrayList<>(EngineRules.places(g.size(), c.trait(), s.fighting() || s.nights > 0, s.banner.getX() - g.x(), s.banner.getZ() - g.z()));
@@ -192,7 +192,10 @@ public final class CityEngines {
                 if (s.open(e.place.gate())) continue; // nobody is held at an open gate
                 t = EngineShots.target(level, g.face(e.place.gate(), 2), kind.range, aim);
             } else t = EngineShots.target(level, Vec3.atBottomCenterOf(e.at), kind.range, aim);
-            if (t.isEmpty()) continue;
+            if (t.isEmpty()) {
+                if (kind != EngineRules.Kind.FIRE_POTS) atCamp(level, s, g, e, seen, foe, now);
+                continue;
+            }
             Vec3 from = muzzle(g, e.place, e.at);
             if (kind == EngineRules.Kind.BALLISTA && !EngineShots.clear(level, from, t.get())) continue;
             CreatureEntity crew = (CreatureEntity) level.getEntity(e.crew);
@@ -204,6 +207,24 @@ public final class CityEngines {
                 if (level.getEntity(e.seen) instanceof SiegeEngineEntity x) level.broadcastEntityEvent(x, SiegeEngineEntity.EVENT_SHOT);
             });
         }
+    }
+
+    /** With nobody and no vehicle to shoot at, an engine shoots at what the besiegers' camp is building in its range. */
+    private static void atCamp(ServerLevel level, Sieges.Siege s, Sieges.Geo g, Engine e, SiegeEngineEntity seen, Predicate<LivingEntity> foe, long now) {
+        EngineRules.Kind kind = e.place.kind();
+        Vec3 from = muzzle(g, e.place, e.at);
+        Optional<SiegeCamp.Build> b = SiegeCamp.target(level, s, Vec3.atBottomCenterOf(e.at), kind.range);
+        if (b.isEmpty() || !Storm.on(level.getServer(), s)) return;
+        Vec3 at = Vec3.atBottomCenterOf(SiegeCamp.spot(level, s, b.get().plot())).add(0, 1, 0);
+        if (kind == EngineRules.Kind.BALLISTA && !EngineShots.clear(level, from, at)) return;
+        CreatureEntity crew = (CreatureEntity) level.getEntity(e.crew);
+        e.readyAt = now + kind.reload;
+        e.aimedAt = null;
+        CityGuards.busy(crew, e.readyAt);
+        if (seen != null) seen.setYRot(yaw(at.x - seen.getX(), at.z - seen.getZ()));
+        EngineShots.aimAt(level, kind, crew, from, at, foe, () -> working(level, s, e, WorldClock.now(level.getServer())), () -> {
+            if (level.getEntity(e.seen) instanceof SiegeEngineEntity x) level.broadcastEntityEvent(x, SiegeEngineEntity.EVENT_SHOT);
+        }, () -> SiegeCamp.struck(level, s, b.get().plot()));
     }
 
     /** How many other engines are busy with someone: aiming at them, or loading after it. */
@@ -238,6 +259,11 @@ public final class CityEngines {
 
     /** How far from a stone an engine is struck (across). */
     static final double STRUCK = 3.5;
+
+    /** Whether an engine still standing is where a stone came down. */
+    static boolean standsAt(Sieges.Siege s, RivalCity c, Sieges.Geo g, BlockPos at) {
+        return places(s, c, g).stream().anyMatch(p -> !s.engine(p.key()).out() && Math.hypot(g.x() + p.dx() - at.getX(), g.z() + p.dz() - at.getZ()) <= STRUCK);
+    }
 
     /** A stone came down: every engine there takes it. Returns the ones it knocked out. */
     static List<EngineRules.Place> hit(Sieges.Siege s, RivalCity c, Sieges.Geo g, BlockPos at, long now) {

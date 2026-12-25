@@ -50,12 +50,14 @@ public final class EngineShots {
         final Predicate<LivingEntity> foe;
         final BooleanSupplier works;
         final Runnable onRelease;
+        /** Run where the shot lands, for one aimed at a place rather than at somebody. */
+        Runnable landed;
         Vec3 spot;
         Display.BlockDisplay seen;
         int age;
 
         Shot(ServerLevel level, EngineRules.Kind kind, LivingEntity crew, Vec3 from, LivingEntity target, Predicate<LivingEntity> foe,
-             BooleanSupplier works, Runnable onRelease) {
+             @Nullable Vec3 spot, BooleanSupplier works, Runnable onRelease) {
             this.level = level;
             this.kind = kind;
             this.crew = crew;
@@ -64,7 +66,7 @@ public final class EngineShots {
             this.foe = foe;
             this.works = works;
             this.onRelease = onRelease;
-            this.spot = aimAt(kind, target);
+            this.spot = target == null ? spot : aimAt(kind, target);
         }
     }
 
@@ -89,7 +91,16 @@ public final class EngineShots {
      */
     public static void aim(ServerLevel level, EngineRules.Kind kind, @Nullable LivingEntity crew, Vec3 from, LivingEntity target, Predicate<LivingEntity> foe,
                     BooleanSupplier works, Runnable onRelease) {
-        shots.get().add(new Shot(level, kind, crew, from, target, foe, works, onRelease));
+        shots.get().add(new Shot(level, kind, crew, from, target, foe, null, works, onRelease));
+        level.playSound(null, BlockPos.containing(from), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.HOSTILE, 1.2f, 1.3f);
+    }
+
+    /** An engine takes aim at a place: {@code landed} runs when the shot comes down there. */
+    static void aimAt(ServerLevel level, EngineRules.Kind kind, @Nullable LivingEntity crew, Vec3 from, Vec3 spot, Predicate<LivingEntity> foe,
+                      BooleanSupplier works, Runnable onRelease, Runnable landed) {
+        Shot s = new Shot(level, kind, crew, from, null, foe, spot, works, onRelease);
+        s.landed = landed;
+        shots.get().add(s);
         level.playSound(null, BlockPos.containing(from), PrimordiaSounds.VEHICLE_CREAK.get(), SoundSource.HOSTILE, 1.2f, 1.3f);
     }
 
@@ -108,7 +119,7 @@ public final class EngineShots {
         int release = EngineRules.release(s.kind), flight = EngineRules.flight(s.kind);
         s.age++;
         boolean marks = s.kind.splash > 0;
-        if (s.age <= release && !marks) {
+        if (s.age <= release && !marks && s.target != null) {
             if (!s.target.isAlive() || s.target.isRemoved()) return true;
             s.spot = aimAt(s.kind, s.target);
         }
@@ -157,8 +168,9 @@ public final class EngineShots {
     private static void land(Shot s) {
         DamageSource source = new DamageSource(s.level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.ARROW),
                 s.seen, s.crew, s.from);
+        if (s.landed != null) s.landed.run();
         if (s.kind.splash <= 0) {
-            if (s.target.isAlive() && s.target.getBoundingBox().inflate(EngineRules.BOLT_NEAR).contains(s.spot)) strike(s, s.target, source);
+            if (s.target != null && s.target.isAlive() && s.target.getBoundingBox().inflate(EngineRules.BOLT_NEAR).contains(s.spot)) strike(s, s.target, source);
         } else {
             AABB box = new AABB(s.spot, s.spot).inflate(s.kind.splash, 3, s.kind.splash);
             // Riders are behind their vehicle, also when this very hit puts them down beside it.
@@ -199,6 +211,12 @@ public final class EngineShots {
                 e -> foe.test(e) && !(e.getVehicle() instanceof VehicleEntity) && Sieges.flat(e.position(), from) <= range);
         return in.stream().min(Comparator.comparingInt((LivingEntity e) -> e instanceof VehicleEntity v ? v.getPassengers().isEmpty() ? 1 : 0 : 2)
                 .thenComparingDouble(e -> Sieges.flat(e.position(), from)));
+    }
+
+    /** Whether nothing solid stands between an engine and a place. */
+    static boolean clear(ServerLevel level, Vec3 from, Vec3 to) {
+        return level.clip(new ClipContext(from, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()))
+                .getType() == HitResult.Type.MISS;
     }
 
     /** Whether nothing solid stands between an engine and its target. */

@@ -106,8 +106,13 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
-| Siege camp | The ground round a War Banner by day, where your crews assemble war vehicles before the siege opens | base, outpost |
-| War wagon | The one vehicle a walled city sends out of a side gate, once a night, against a ram or siege tower | tank, sortie |
+| Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
+| Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
+| Assault | Your town's attack on a rival city, from the signal at the War Banner until the city falls or 15 minutes are up. A siege is the whole of it, camp and all | storm, raid (that comes to you), battle |
+| Wave (of an assault) | One of the three groups of defenders that hold a city's square before its chief does | round, phase |
+| Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A chief is never one | champion (that is a chief), mini-boss, elite |
+| Gate health | How much more a besieged gate takes before it is down; what it has lost stays lost while the War Banner stands | gate meter, durability |
+| War wagon | The one vehicle a walled city sends out of a side gate, once an assault, against a ram or siege tower | tank, sortie |
 | Vehicle Workshop | The block, and the screen it opens, where a vehicle is built from parts, painted, saved to the blueprint book or refitted | vehicle editor, garage |
 | Part (of a vehicle) | One piece of a vehicle: a bench, a wheel, a crate, a ram. Not a module, which is a ship's | module, component, chassis |
 | Preach; preacher | To win over a rival city's citizens with a parked vehicle that has a horn, drum, harp or stage; the vehicle that does | convert, missionary work, brainwash |
@@ -125,7 +130,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Balloon; Plane | The two vehicles of the air: one with a gas bag, which hovers, and one with wings, which needs a run to take off | airship, blimp, aircraft |
 | Sails set; Furled | How far a boat's sails are out, in 4 steps, and all of them taken in | throttle, gear, sail state |
 | Shut sky | The air over a walled city or town that isn't yours, where you may not fly | no-fly zone, airspace |
-| Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
+| Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew before the assault (a city's engine) | destroyed, dead |
 | Crew order | What you tell a vehicle's guards with the whistle: go there, go home, attack, defend, preach, trade, take a gift, work, buy or bribe for a wellspring. "Hold your place" and "Go for foes" say what they do about foes | errand, mission, stance |
 | Knocked out (a creature) | Beaten by a stun: it lies at 1 health for a minute and can be befriended meanwhile | downed, unconscious, KO |
 | Ranged mode | What the Spit key (G) turns on for a body with a shooting part: attack fires, use aims | gun mode, ADS, aim mode |

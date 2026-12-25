@@ -600,6 +600,36 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** sieges v1 -> v2: what a camp was assembling takes a plot each, and a gate's old meter is the same share of its health. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldSiegesComeIntoTheAssaultRules(GameTestHelper helper) {
+        String design = dev.primordia.core.civ.vehicle.VehicleDesign.of("Test", dev.primordia.core.civ.vehicle.VehiclePart.CART,
+                java.util.List.of(dev.primordia.core.civ.vehicle.VehiclePart.WHEELS, dev.primordia.core.civ.vehicle.VehiclePart.RAM), dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).encode();
+        CompoundTag old = tag("{DataVersion:1,Sieges:[{Dim:\"minecraft:overworld\",Phase:\"OPEN\",Meter:0.3d,GateNORTH:0.25d,Nights:1}]}");
+        CompoundTag siege = old.getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        java.util.UUID city = java.util.UUID.randomUUID(), by = java.util.UUID.randomUUID();
+        siege.putUUID("City", city);
+        siege.putUUID("Town", java.util.UUID.randomUUID());
+        siege.put("Banner", net.minecraft.nbt.NbtUtils.writeBlockPos(net.minecraft.core.BlockPos.ZERO));
+        var builds = new net.minecraft.nbt.ListTag();
+        for (int i = 0; i < 2; i++) {
+            CompoundTag b = new CompoundTag();
+            b.putString("Design", design);
+            b.putUUID("By", by);
+            b.putLong("Done", 500 + i);
+            b.putBoolean("Paid", true);
+            builds.add(b);
+        }
+        siege.put("Builds", builds);
+        CompoundTag up = Versioned.upgrade(old, SaveFormats.SIEGES).getList("Sieges", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        var plots = up.getList("Builds", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        helper.assertTrue(plots.getCompound(0).getInt("Plot") == 0 && plots.getCompound(1).getInt("Plot") == 1 && plots.getCompound(1).getLong("Done") == 501, "A plot each: " + plots);
+        var back = dev.primordia.neoforge.civ.war.Sieges.forTestsLoad(old, helper.getLevel().registryAccess(), city);
+        helper.assertTrue(back.fighting() && back.meter() == 0.3 && dev.primordia.core.civ.war.AssaultRules.gateLeft(back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH), false) == 150
+                && dev.primordia.core.civ.war.AssaultRules.gateLeft(back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.SOUTH), true) == 400, "A gate a quarter broken has three quarters of its health: " + back.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH));
+        helper.succeed();
+    }
+
     /** wellsprings v2 -> v3: a spice wellspring gets a cave still to be made, and a city that holds one has dug its days. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSpiceWellspringsGetACave(GameTestHelper helper) {

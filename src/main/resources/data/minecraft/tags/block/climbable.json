@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "primordia:ship_ladder"
+    "primordia:ship_ladder",
+    "primordia:siege_ladder"
   ]
 }
