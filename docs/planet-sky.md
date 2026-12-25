@@ -11,7 +11,8 @@ giant a moon circles, and the storms that drift over the land.
 | Where the sun, moons, ring and giant are; a star's sun | `core/galaxy/PlanetHeavens` | Pure, tested |
 | The planet's light on the server, sleeping there | `PlanetLevel`, `neoforge/worldgen/PlanetDays` | Game tests: `PlanetSkyGameTests` |
 | What a client is told | `PlanetSkyMsg` | Sent on arrival, to those in a ship over the planet, and after a night slept there |
-| What colour each cell of the sun, moons, giant and ring is | `core/galaxy/SkyPixels` | Pure, tested |
+| What colour each cell of the sun and ring is | `core/galaxy/SkyPixels` | Pure, tested |
+| The moons and the giant: where they stand, their ground, the light on them | `core/galaxy/SkyBall`, drawn by `client/SkyBalls` | The first pure and tested |
 | Drawing it | `client/PlanetSkyEffects`, `client/PlanetSkyClient` | The sky of `primordia:planet`, `primordia:airless` and `primordia:story` |
 | The Deep's ball | `DeepSky.around` | The same moons and ring round the planet's ball |
 | Storm cells, the weather grid, what a planet has now | `core/galaxy/PlanetWeather` | Pure, tested (`planetSkyTests`) |
@@ -77,16 +78,24 @@ moon keeps the game's place and phases. The home world and the End keep the game
 
 ### Drawn in pixels
 
-The sun, moons, giant and ring are grids of flat cells, so they are round and still look like Minecraft
-(`SkyPixels`; designed in the project files, `art-design/pixel-sky`).
+The sun and ring are grids of flat cells (`SkyPixels`), and the moons and the giant are real balls covered in them
+(`SkyBall`), so they are round and still look like Minecraft.
 
-- A cell is 0.54 degrees, half a texel of the game's sun; the giant's are twice that. Each body's grid lies along its own
-  path, so its cells don't crawl or turn as it crosses the sky.
+- The sun's cells are 0.54 degrees, half a texel of the game's sun. They lie along its own path, so they don't crawl or
+  turn as it crosses the sky.
+- The moons' and the giant's cells are 0.14 degrees, as large as a block's own pixels 25 blocks away. At first the
+  giant's were 1.07, and beside the blocks in front of it, it looked like a poster.
+- **They don't turn to face you.** A ball's right, up and front are fixed in the world. The giant stands 4,500 blocks
+  from the middle of the map (`SkyBall.AWAY`), so it moves and turns against the sky as you cross the land: some 10
+  degrees from the middle to an edge, nothing you'd see in a step.
+- The giant has the same clouds from the ground as from the Deep (`GiantBands`), and moons the same ground (`MoonGround`).
+- A ball's colours are made once, on another thread (a coarse one shows for that moment), and kept while it is in the
+  sky. The light on it is worked out each frame at the corners of its patches: 0.2 to 0.5 ms for a giant.
 - The sun is solid, in three rings, with three steps of glow. It is laid over the stars, not added to the sky, so a red
   sun stays red on a blue sky.
-- Moons have three lit shades and the giant four. By day a moon's dark side is not there; before a sun it is the sky's
+- By day a moon's dark side is not there; before a sun it is the sky's
   colour, so a moon that crosses the sun hides it.
-- The ring's cells are 0.02 of the planet's radius, in the ring's own plane.
+- The ring's cells are 0.005 of the planet's radius, in the ring's own plane.
 - Below the horizon the ring fades out in steps over 18 degrees. The land hides that as a rule, but from high up, or
   where chunks are not loaded, a ring that ended at the horizon looked cut off. It is drawn from both sides: the north and the south of the map see different faces of it.
 
@@ -128,7 +137,7 @@ planet's land changes.
   from it (`PlanetHeavens.latitude`): on the equator the ring is edge-on, a bright thread over your head from east to
   west; toward the map's edges it opens into a wide arch over the equator's side of the sky. It stands still in the
   sky. Broad rings have four bands with gaps.
-- **The giant**, for a giant's moon, hangs in one place a third to a half of the way up and never moves. At its
+- **The giant**, for a giant's moon, hangs a third to a half of the way up. It never rises or sets, and shifts only as you cross the map. At its
   biggest it fills a sixth of the sky overhead. It has bands and phases; its dark side is faint by day.
 - **Night light.** Two moons or a ring raise the sky light at midnight from home's 4 to 6; three moons or a giant to
   8 (`PlanetClock.nightLight`). The server never darkens the sky past that (`PlanetLevel.getSkyDarken`, so monsters
@@ -211,7 +220,7 @@ when a player arrives and when a planet's kind changes, and no chunk scan.
 
 The pictures here are from `tools/planet-samples/SkyShots.java`, a stand-in renderer that uses the same numbers as
 the game (`PlanetHeavens`, `PlanetClock`): `./gradlew compileJava && java -cp build/classes/java/main tools/planet-samples/SkyShots.java docs`.
-The sun, moons, giant and ring in them are the game's own cells (`SkyPixels`).
+The sun, moons, giant and ring in them are the game's own cells (`SkyPixels`, `SkyBall`).
 
 ![A blue giant's small sun](planet-sky-blue-giant.png)
 
