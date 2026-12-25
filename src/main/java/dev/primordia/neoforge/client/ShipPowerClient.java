@@ -113,7 +113,7 @@ public final class ShipPowerClient {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator() || !(mc.player.getVehicle() instanceof ShipEntity s)) return;
         if (s.getControllingPassenger() == mc.player && s.docked() == 0) throttle(g, s);
-        boolean hint = showsKeys(), power = s.engineer(mc.player);
+        boolean hint = showsKeys() && !FoeClient.live(), power = s.engineer(mc.player);
         String name = Tidepool.tr("voyage.seat." + seatName(s, mc.player));
         // The owner has the helm and stays there.
         String keys = hint && s.seatOf(mc.player) != 0 ? Tidepool.tr("voyage.seat.next", SEAT.getTranslatedKeyMessage().getString()) : "";
