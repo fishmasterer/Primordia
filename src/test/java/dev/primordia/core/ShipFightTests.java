@@ -13,6 +13,7 @@ import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.faction.Stance;
 import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.ShipKind;
+import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.core.voyage.fight.StarWar;
 import dev.primordia.core.voyage.ship.ShipClass;
 
@@ -26,6 +27,7 @@ public final class ShipFightTests {
     public static void main(String[] args) {
         kinds();
         fleets();
+        spacing();
         starWar();
         dropChances();
         dropSizes();
@@ -94,6 +96,39 @@ public final class ShipFightTests {
             if (a.isPresent() && b.isPresent()) smooth &= a.get().to() == b.get().to() && b.get().along() > a.get().along();
         }
         check("a merchant calls at each planet in turn, on a timetable", smooth && same && from.size() == 3);
+    }
+
+    /** Ships that fly themselves never share a place: even places on a circle, and giving way when sent to one spot. */
+    static void spacing() {
+        double clear = SpacingRules.clear(7, 7), least = 1e9;
+        for (int n = 2; n <= 8; n++) {
+            double r = SpacingRules.ring(8, n, clear);
+            for (int i = 0; i < n; i++) for (int j = 0; j < i; j++) {
+                double a = SpacingRules.angle(1.7, i, n), b = SpacingRules.angle(1.7, j, n);
+                least = Math.min(least, r * Math.hypot(Math.cos(a) - Math.cos(b), Math.sin(a) - Math.sin(b)));
+            }
+        }
+        check("two to eight ships have room on their circle: " + least, least >= clear - 1e-6 && SpacingRules.ring(8, 1, clear) == 8);
+
+        // Four ships start in one place and are all sent to the same spot.
+        double[][] at = new double[4][2], v = new double[4][3];
+        double shake = 0;
+        for (int t = 0; t < 1200; t++) for (int i = 0; i < 4; i++) {
+            double dx = 30 - at[i][0], dz = -at[i][1], d = Math.hypot(dx, dz), k = d < 1 ? 0 : Math.min(0.55, d * 0.1) / d;
+            double[] want = {dx * k, 0, dz * k};
+            for (int j = 0; j < i; j++) want = SpacingRules.giveWay(want, at[i][0] - at[j][0], at[i][1] - at[j][1], clear, 0.55, i * 17);
+            for (int a = 0; a < 3; a++) v[i][a] += (want[a] - v[i][a]) * 0.1;
+            at[i][0] += v[i][0];
+            at[i][1] += v[i][2];
+            if (t > 1000) shake = Math.max(shake, Math.hypot(v[i][0], v[i][2]));
+        }
+        double near = 1e9;
+        for (int i = 0; i < 4; i++) for (int j = 0; j < i; j++) near = Math.min(near, Math.hypot(at[i][0] - at[j][0], at[i][1] - at[j][1]));
+        check("sent to one spot, they stop beside each other: " + near, near >= clear * 0.8);
+        check("the first of them gets there: " + at[0][0], Math.abs(at[0][0] - 30) < 2);
+        check("and they hang still: " + shake, shake < 0.1);
+        double[] free = {0.3, 0.1, 0};
+        check("a ship with room flies as it would", SpacingRules.giveWay(free, clear, 0, clear, 0.55, 0) == free);
     }
 
     static void kinds() {
