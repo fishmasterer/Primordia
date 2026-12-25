@@ -79,9 +79,14 @@ rules, numbers, ways of taking, Claim Post and Atlas mark don't change; Stone an
   place to leave from, and has no store): `HomeNests.travelSpots`, `NestList`, `NestTravels`.
 - **The heap in Civilization.** No new rule: a giant sleeps there again ten dawns after one falls, and `GiantCharm`
   already works on any wild giant.
+- **The Great Bone.** A tribe's chief uses a skull of a bone field they settled to lift its Great Bone, and carries it
+  slowed, with the way to the Totem on the bar. A blow, leaving, or no longer leading drops it back to its skull. Using
+  the tribe's own Totem sets it there: +1 Show and weapon racks cost 20 food, not 30. One a tribe, kept as the field's
+  tribe bits (`HomeGreatBone`, `TribeHuts.food`).
+- **The rest stop.** A waystation raised inside an old camp any member of the town settled starts as a rest stop
+  (`Waystations.placed`, `HomeCamps.settledCampAt`).
 
 ## Still to build
 
-The Great Bone (carried from a skull to the Totem: +1 Show and racks at 20 food; to the Hall: a Bone Arch) and the rest
-stop on a settled old camp. Both reach into other systems (tribe huts' costs, town civic objects, roads) and come in a
-later PR.
+The Bone Arch (the Great Bone carried to the Hall as a town civic object). It needs a new civic object in the town
+buildings, and comes in a later PR.

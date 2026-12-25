@@ -183,7 +183,8 @@ public final class TribeTools {
             points += p;
             dressed++;
         }
-        return TribeRules.standingShow(tools, t.population(), dressed == 0 ? 0 : points / dressed, w.gear().staff());
+        return TribeRules.standingShow(tools, t.population(), dressed == 0 ? 0 : points / dressed, w.gear().staff())
+                + (dev.primordia.neoforge.home.HomeGreatBone.has(server, t.id()) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_SHOW : 0); // a Great Bone at the Totem
     }
 
     /** Instrument stands the tribe has built (brief T2). */

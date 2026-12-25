@@ -513,7 +513,10 @@ public final class HomeFindWork {
             return;
         }
         switch (kind) {
-            case RIB, SKULL -> Notify.bar(p, Notify.Tone.HINT, HomeFindsWorld.open(p, a.get()) ? "home_finds.dig" : "home_finds.dug");
+            case RIB, SKULL -> {
+                if (kind == HomeFindBlock.Kind.SKULL && HomeGreatBone.lift(p, a.get())) break;
+                Notify.bar(p, Notify.Tone.HINT, HomeFindsWorld.open(p, a.get()) ? "home_finds.dig" : "home_finds.dug");
+            }
             case NEST -> Notify.bar(p, Notify.Tone.HINT, HomeFindsWorld.open(p, a.get()) ? "home_finds.nest.call" : "home_finds.nest.held");
             case HATCH, CONSOLE, PLATE -> HomeShips.use(p, a.get());
             case BONE -> HomeHeaps.take(p, a.get());
