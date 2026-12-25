@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Beak ram",
-  "description": "Breaks a city gate open: 30 seconds for a palisade, 60 for stone. Drive it against the gate.",
+  "description": "Breaks a city gate, a blow every 2 seconds. A stone gate takes twice as many as a palisade's. Drive it against the gate.",
   "mass": 3,
   "cost": {"minecraft:copper_ingot": 10, "#minecraft:planks": 4},
   "join": ["back", "down"],

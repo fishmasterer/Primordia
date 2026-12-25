@@ -1,0 +1,47 @@
+{
+    DataVersion: 1,
+    Sieges: [
+        {
+            Banner: [I; -7690458, -59, 7759656],
+            Builds: [
+                {
+                    By: [I; 1512023491, -1129954188, -1789116601, 115091850],
+                    Design: "v2|Old ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Done: 31200L,
+                    Paid: 1b
+                },
+                {
+                    By: [I; 1512023491, -1129954188, -1789116601, 115091850],
+                    Design: "v2|Old ram|cart|wheels@under,ram@front|9c6b3c|e8dcc0|1|",
+                    Done: 33600L,
+                    Paid: 0b
+                }
+            ],
+            City: [I; -1407403259, -668841460, 409124120, -1948597483],
+            Declared: 0L,
+            Dim: "minecraft:overworld",
+            Engines: [
+                {
+                    At: "ballista/0/-38",
+                    Hits: 3,
+                    Mended: 0,
+                    SilentUntil: 29664L
+                }
+            ],
+            GateEAST: 0.0d,
+            GateNORTH: 0.25d,
+            GateSOUTH: 0.0d,
+            GateWEST: 0.0d,
+            Harbour: [I;],
+            Meter: 0.0d,
+            Nights: 1,
+            OpenEAST: 0b,
+            OpenNORTH: 0b,
+            OpenSOUTH: 0b,
+            OpenWEST: 0b,
+            Phase: "DECLARED",
+            Seen: -1L,
+            Town: [I; -1292326095, -1129954188, -1789116601, 115091850]
+        }
+    ]
+}

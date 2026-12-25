@@ -456,17 +456,13 @@ public final class ChampionGameTests {
     private static void stand(GameTestHelper helper, int away, java.util.function.BiConsumer<SiegeGameTests.Field, CreatureEntity> then) {
         ticks(helper);
         SiegeGameTests.Field f = SiegeGameTests.Field.of(helper, away);
-        f.level().setDayTime(18000); // a siege is over by day
+        f.level().setDayTime(18000);
         later(5, () -> {
             f.p().moveTo(Vec3.atBottomCenterOf(f.centre().offset(5, 0, 0)));
             f.night();
             f.night();
-            down(f);
-            Sieges.forTestsSetMeter(f.server(), f.city(), 0.51);
-            f.night();
-            down(f);
-            Sieges.forTestsSetMeter(f.server(), f.city(), 0.9999);
-            for (int i = 0; i < 4 && Sieges.on(f.server(), f.city()).orElseThrow().phase() == SiegeRules.Phase.OPEN; i++) {
+            // The three waves in the square, one after another.
+            for (int i = 0; i < 8 && Sieges.on(f.server(), f.city()).orElseThrow().phase() == SiegeRules.Phase.OPEN; i++) {
                 down(f);
                 f.night();
             }
