@@ -224,7 +224,7 @@ public final class Progression {
         boolean snared = dev.primordia.neoforge.tribe.ChiefPowers.tookGiant(victim);
         if (victim instanceof CreatureEntity ranked && !ranked.isTame() && (ranked.isAlpha() || ranked.isApex() || ranked.isGiant()) && credited != null) {
             if (ranked.isApex()) Goals.apexDealt(credited, ranked, "defeated");
-            else if (ranked.isGiant()) Giants.felled(credited, ranked, !snared);
+            else if (ranked.isGiant()) Giants.felled(credited, ranked, !snared && dev.primordia.neoforge.home.HomeFindWork.giantPays(credited, ranked));
             else Goals.alphaDealt(credited, ranked);
         }
         if (victim instanceof CreatureEntity wild && !wild.isTame() && wild.genome().isPresent() && credited != null) {

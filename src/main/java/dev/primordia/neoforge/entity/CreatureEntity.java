@@ -515,6 +515,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
     public void befriendBy(ServerPlayer player) {
+        if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) { // a find's guard is settled, not led away
+            setTarget(null);
+            level().broadcastEntityEvent(this, (byte) 7);
+            return;
+        }
         if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) { // won with its tribe, never one by one
             dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(player, this);
             return;
@@ -3041,6 +3046,7 @@ public class CreatureEntity extends TamableAnimal {
                 if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(sp, this);
                 return InteractionResult.sidedSuccess(client);
             }
+            if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.home.HomeFindWork.fed(sp, this, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Memories.note(this, sp, dev.primordia.core.social.Memory.FED);
             if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);

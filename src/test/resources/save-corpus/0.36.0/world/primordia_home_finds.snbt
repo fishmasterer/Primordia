@@ -1,0 +1,31 @@
+{
+    DataVersion: 1,
+    Camps: [
+        {
+            Dim: "minecraft:overworld",
+            Key: "camp:1",
+            Kind: "ARMOURY",
+            Turn: 2,
+            X: 310,
+            Y: 68,
+            Z: -40
+        }
+    ],
+    Finds: {
+        "3,-2": {
+            Fell: 12L,
+            Players: {
+                9a41b237-a305-4571-a606-28b914cdc8ff: 4363
+            }
+        },
+        "-1,0": {
+            Players: {
+                3e4549b2-dd75-48d0-b4c6-45cbf17e3cdf: 3
+            },
+            Quiet: 5L,
+            Tribes: {
+                646409d7-bb8f-44a8-8aa4-5bc54156c698: 4
+            }
+        }
+    }
+}

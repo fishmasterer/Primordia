@@ -530,6 +530,10 @@ public final class JournalGuide {
                     "Every wild species has home nests out in the world: low bowls of earth, straw and bone where its herd is raised and stays.",
                     "Near the nest of a species that likes you, you and your pack heal, and it may leave you a gift there. Wary and hostile herds defend their nest.",
                     "Right-click a herd nest to see whose it is. Sneak and right-click to eat one of its eggs, if you dare.")),
+            new Page("home_finds", "Finds", List.of(
+                    "Out in new land you may come upon a find: a bone field, an empty nest, a crashed ship or a giant's bone heap. Each has something for you once, and for each of your friends.",
+                    "Guards keep bone fields and wrecks. Win them over or beat them, but not both: strike first and they won't be won over.",
+                    "At a bone field dig the four ribs, then the skull. At an empty nest use your call and keep the newcomer safe. At a wreck find the three plates, then open the hatch. By a heap, sneak the bones away while the giant sleeps, or fell it.")),
             new Page("eggs", "Eggs", List.of(
                     "Crouch and feed two adult companions of the same species. They find each other and lay an egg, sometimes two or three.",
                     "Place the egg to incubate it. Moss, a Nest or a fire beside it halves the wait.",
@@ -569,7 +573,7 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "team", "growing",
-                    "migration", "herd_nests", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "home_finds", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "rivals", "gifts", "outfits")),
             new Chapter("civilization", List.of("town", "civ_start", "goods", "wealth", "building", "anthem", "scenes", "cities", "winning", "dealings", "favours", "asks", "wellsprings", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
