@@ -27,6 +27,7 @@ public final class PlanetSkyTests {
         moons();
         rings();
         giants();
+        pixels();
         packing();
         storms();
         doubleStars();
@@ -119,6 +120,55 @@ public final class PlanetSkyTests {
         check("only a double star has two suns", PlanetHeavens.sun(Star.Kind.BINARY, true).twin() && !PlanetHeavens.sun(Star.Kind.YELLOW, false).twin());
         PlanetHeavens.Sun twin = PlanetHeavens.sun(Star.Kind.BINARY, true);
         check("the second sun is smaller and trails", twin.secondSize() < twin.size() && twin.trail() > 0);
+    }
+
+    private static void pixels() {
+        for (Star.Kind k : Star.Kind.values()) {
+            SkyPixels.SunAt sun = SkyPixels.suns(k, false, Optional.empty()).getLast();
+            int side = SkyPixels.sunSide(sun.look(), sun.cells());
+            int[] cells = SkyPixels.sunPicture(sun.look(), sun.cells());
+            boolean round = cells.length == side * side && cells[0] == 0 && cells[side - 1] == 0, even = true;
+            for (int j = 0; j < side; j++) for (int i = 0; i < side; i++) even &= cells[j * side + i] == cells[j * side + side - 1 - i] && cells[j * side + i] == cells[i * side + j];
+            check(k + ": its sun is round, solid in the middle and the same every way", round && even && cells[side / 2 * side + side / 2] >>> 24 == 255);
+        }
+        check("a red dwarf's sun is red and a blue giant's blue", redder(Star.Kind.RED) > 100 && redder(Star.Kind.BLUE) < 0);
+        check("a double star's suns are its own two", SkyPixels.suns(Star.Kind.BINARY, true, Optional.of(new StarPairs.Pair(Star.Kind.BLUE, Star.Kind.RED))).stream()
+                .map(SkyPixels.SunAt::look).toList().equals(List.of(SkyPixels.sunLook(Star.Kind.RED), SkyPixels.sunLook(Star.Kind.BLUE))));
+
+        double turn = 0.1;
+        double[] toSun = PlanetHeavens.onPath(turn, 0);
+        SkyPixels.Ball fresh = SkyPixels.moon(0, new Moon(1, 0xD8D8D4, 8), turn, 0), full = SkyPixels.moon(0, new Moon(1, 0xD8D8D4, 8), turn + 0.5, 0);
+        List<SkyPixels.SunDisc> suns = List.of(SkyPixels.suns(Star.Kind.YELLOW, false, Optional.empty()).getFirst().disc(turn));
+        int sky = 0x78A7FF;
+        int[] hiding = SkyPixels.ballCells(fresh, toSun, 1, sky, suns), away = SkyPixels.ballCells(fresh, toSun, 1, sky, List.of());
+        int n = (int) Math.round(Math.sqrt(hiding.length)), middle = n / 2 * n + n / 2;
+        check("by day a new moon before the sun hides it, in the sky's colour", hiding[middle] == (0xFF000000 | sky));
+        check("and away from the sun is not there", away[middle] >>> 24 == 0);
+        check("by night its dark side hides the stars", SkyPixels.ballCells(fresh, toSun, 0, 0, List.of())[middle] >>> 24 == 255);
+        check("a full moon is lit in the middle", (SkyPixels.ballCells(full, toSun, 0, 0, List.of())[middle] & 255) > 150);
+
+        for (RingKind k : new RingKind[]{RingKind.THIN, RingKind.BROAD}) {
+            boolean whole = true;
+            var runs = SkyPixels.ringRuns(k);
+            for (int b = 0; b < 130; b++) for (int a = -130; a < 130; a++) {
+                final int row = b, col = a;
+                double want = SkyPixels.ringCell(k, (a + 0.5) * SkyPixels.RING_CELL, (b + 0.5) * SkyPixels.RING_CELL, 0);
+                if (b % 13 == 0 && a % 3 == 0) whole &= runs.stream().filter(r -> r.b() == row && r.from() <= col && col < r.to()).mapToDouble(SkyPixels.Run::alpha).sum() == want;
+            }
+            check(k + ": its runs are its cells, each once", whole);
+        }
+        check("a ring is whole down to the horizon", SkyPixels.ringFade(new double[]{1, 0, 0}) == 1);
+        check("goes on under it, fainter", SkyPixels.ringFade(new double[]{1, -0.1, 0}) > 0.4 && SkyPixels.ringFade(new double[]{1, -0.1, 0}) < 1);
+        check("and is gone further down", SkyPixels.ringFade(new double[]{1, -0.4, 0}) == 0);
+        Galaxy g = Galaxy.generate(7, 300);
+        boolean story = true;
+        for (Star s : g.stars()) if (s.role() != Star.Role.NONE) story &= s.kind() == s.role().kind();
+        check("the story's stars are what their planets' skies show", story);
+    }
+
+    private static int redder(Star.Kind k) {
+        int rim = SkyPixels.sunLook(k).rim();
+        return (rim >> 16 & 255) - (rim & 255);
     }
 
     private static void moons() {
