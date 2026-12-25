@@ -146,6 +146,19 @@ public final class RivalRules {
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
     /** Meter changes for one of their guards or raiders falling, and for food taken from their store. */
     public static final int METER_GUARD = -10, METER_THEFT = -15;
+    /** Items lifted from a rival camp's barrel in one go that count as a full {@link #METER_THEFT}; fewer cost less. */
+    public static final int STORE_FULL_THEFT = 8;
+    /** The least a grab from their barrels costs, however small: they saw a hand in their stores. */
+    public static final int STORE_THEFT_MIN = -3;
+
+    /**
+     * Meter change for {@code items} taken by hand from a rival camp's barrel or chest (or spilled by breaking it):
+     * like Spore's tribal stage, raiding a rival's food store is theft. Scales with the haul up to a full theft.
+     */
+    public static int storeTheftMeter(int items) {
+        if (items <= 0) return 0;
+        return Math.max(METER_THEFT, Math.min(STORE_THEFT_MIN, METER_THEFT * items / STORE_FULL_THEFT));
+    }
     /** A raider killed defending the camp: they came to you, so they take it less hard than a guard killed at home. */
     public static final int METER_RAIDER = -5;
     /** Friendly from here up, hostile from here down, wary between. A rival joins by music only once it is friendly. */

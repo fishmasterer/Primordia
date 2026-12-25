@@ -7,6 +7,7 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.ChiefPower;
+import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
@@ -18,6 +19,7 @@ import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.WhistleOrderPayload;
 import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.CampStores;
 import dev.primordia.neoforge.tribe.ChiefPowers;
 import dev.primordia.neoforge.tribe.RivalCamps;
 import dev.primordia.neoforge.tribe.RivalSavedData;
@@ -205,6 +207,30 @@ public final class ChiefPowersGameTests {
         helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()), "Food buys it back");
         Rivals.forTestsSteal(p.server, now(p, r));
         helper.assertFalse(RivalCamps.holdsOff(p.server, r.id()), "and robbing them ends it");
+        done(helper, t);
+    }
+
+    /** Raiding a rival camp's barrel by hand is theft: the chief's tribe pays in standing and the peace ends; an outsider is only chased. */
+    @GameTest(template = "floor", batch = "chief_stores")
+    public static void campStoresAreTheft(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.KINDRED);
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5));
+        Rivals.giveGift(p.server, now(p, r), 1);
+        helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()), "Fed, they keep the peace");
+        int before = Rivals.meter(p.server, r);
+        CampStores.forTestsRobbed(p, now(p, r), RivalRules.STORE_FULL_THEFT);
+        int want = before + now(p, r).personality().attack(RivalRules.METER_THEFT);
+        helper.assertTrue(Rivals.meter(p.server, r) == want, "A full haul costs a theft: " + before + " to " + Rivals.meter(p.server, r) + ", wanted " + want);
+        helper.assertFalse(RivalCamps.holdsOff(p.server, r.id()), "and robbing their barrel ends the peace");
+        ServerPlayer outsider = TestPlayers.mock(helper);
+        int mid = Rivals.meter(p.server, r);
+        CampStores.forTestsRobbed(outsider, now(p, r), 3);
+        helper.assertTrue(Rivals.meter(p.server, r) == mid, "An outsider's theft is not held against the chief's tribe");
+        BlockPos barrel = new BlockPos(6, 1, 4);
+        helper.setBlock(barrel, Blocks.BARREL);
+        if (helper.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity b) b.setItem(0, new ItemStack(Items.BREAD, 5));
+        helper.assertTrue(helper.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity b && CampStores.forTestsCount(b) == 5, "Five loaves in the store");
         done(helper, t);
     }
 

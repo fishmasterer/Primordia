@@ -97,6 +97,23 @@ public final class RivalCamps {
     /** The chief's side robbed it, broke or burnt its Totem, or made demands: a gift's peace is over, with no blow needed. */
     static void endTruce(UUID rival) { fedUntil.get().remove(rival); }
 
+    /**
+     * {@code p} was caught taking from the camp's stores: they count as having struck the camp, and any guard out
+     * now turns on them. Returns whether any guard was there to see it.
+     */
+    static boolean caughtStealing(ServerPlayer p, UUID rival) {
+        struckBy.get().computeIfAbsent(rival, k -> new HashSet<>()).add(p.getUUID());
+        if (p.isCreative() || p.isSpectator()) return false;
+        boolean seen = false;
+        for (UUID id : shown.get().getOrDefault(rival, List.of()))
+            if (find(p.server, id) instanceof CreatureEntity c && c.isAlive() && c.level() == p.level()
+                    && c.distanceToSqr(p) < (double) (RivalRaidRules.AGGRO_RANGE + 8) * (RivalRaidRules.AGGRO_RANGE + 8)) {
+                c.setTarget(p);
+                seen = true;
+            }
+        return seen;
+    }
+
     /** Whether the camp is keeping the peace after a gift. */
     public static boolean holdsOff(MinecraftServer server, UUID rival) {
         return server.overworld().getGameTime() < fedUntil.get().getOrDefault(rival, 0L);

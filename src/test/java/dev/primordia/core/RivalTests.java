@@ -312,6 +312,10 @@ public final class RivalTests {
         check("chief first, then Totem, also wins", order.won());
         var steal = rival(Diet.HERBIVORE).stealFood();
         check("stealing takes from their store", steal.taken() == RivalRules.STEAL_FOOD && steal.rival().food() == RivalRules.REGROW_FOOD - RivalRules.STEAL_FOOD);
+        check("a grab from their barrels is theft, scaled to the haul", RivalRules.storeTheftMeter(0) == 0
+                && RivalRules.storeTheftMeter(1) == RivalRules.STORE_THEFT_MIN && RivalRules.storeTheftMeter(4) == -7
+                && RivalRules.storeTheftMeter(RivalRules.STORE_FULL_THEFT) == RivalRules.METER_THEFT
+                && RivalRules.storeTheftMeter(64) == RivalRules.METER_THEFT);
     }
 
     static void tradeRoute() {

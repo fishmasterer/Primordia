@@ -84,6 +84,7 @@ public final class Rivals {
         RivalRaids.register();
         FoodThieves.register();
         RivalMoods.register();
+        CampStores.register();
         ChiefPowers.register();
         RivalMusic.register();
         Alliances.register();
@@ -485,7 +486,7 @@ public final class Rivals {
 
     /**
      * Fills the camp's barrels with what a tribe keeps: food, bones, feathers, string and the odd flint (0.19.0
-     * playtest: "barrels could be lootable"). Taking from them is stealing like sneaking at the Totem, only quieter.
+     * playtest: "barrels could be lootable"). Taking from them is theft: see {@link CampStores}.
      */
     static void stockBarrels(ServerLevel level, BlockPos at, int half, long seed) {
         stockBarrels(level, at, half, seed, false);
