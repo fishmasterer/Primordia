@@ -30,6 +30,7 @@ import dev.primordia.neoforge.voyage.ShipEntity;
 import dev.primordia.neoforge.voyage.ShipTools;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.space.Deep;
+import dev.primordia.neoforge.voyage.space.Globes;
 import dev.primordia.neoforge.voyage.space.Warps;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import net.minecraft.core.BlockPos;
@@ -240,6 +241,64 @@ public final class DeepGameTests {
                 .thenExecute(c::cleanUp).thenSucceed();
     }
 
+    /** Home and the story's planets are looked over from their own worlds for their globes, away from the server's thread. */
+    @GameTest(template = "floor", batch = "deep_globes", timeoutTicks = 60000)
+    public static void homeAndTheStorysPlanetsShowTheirRealLand(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        java.util.Map<String, java.util.concurrent.CompletableFuture<dev.primordia.core.galaxy.deep.BallMap>> maps = new java.util.LinkedHashMap<>();
+        java.util.Map<String, double[][]> real = new java.util.HashMap<>();
+        // The tests' server has a flat overworld and none of the story's, so each is made from its own file here.
+        for (String id : List.of("home", "hush", "selke", "scald", "brumal", "fallow", "loft", "verdance", "the_end")) {
+            net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator gen;
+            var settings = access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS);
+            if (id.equals("the_end")) gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(
+                    net.minecraft.world.level.biome.TheEndBiomeSource.create(access.lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)),
+                    settings.getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.END));
+            else if (id.equals("home")) gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(
+                    net.minecraft.world.level.biome.MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(net.minecraft.core.registries.Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                            .getHolderOrThrow(net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists.OVERWORLD)),
+                    settings.getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD));
+            else try (var in = new java.io.InputStreamReader(java.util.Objects.requireNonNull(DeepGameTests.class.getResourceAsStream("/data/primordia/dimension/" + id + ".json")))) {
+                gen = (net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) net.minecraft.world.level.chunk.ChunkGenerator.CODEC
+                        .parse(access.createSerializationContext(com.mojang.serialization.JsonOps.INSTANCE), com.google.gson.JsonParser.parseReader(in).getAsJsonObject().get("generator")).getOrThrow();
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            var random = net.minecraft.world.level.levelgen.RandomState.create(gen.generatorSettings().value(), access.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), 20260701L);
+            var shape = gen.generatorSettings().value().noiseSettings();
+            var tall = net.minecraft.world.level.LevelHeightAccessor.create(shape.minY(), shape.height());
+            double half = id.equals("home") ? SystemLayout.HOME_HALF : id.equals("the_end") ? 150 : SystemLayout.half(1500);
+            long from = System.nanoTime();
+            maps.put(id, Globes.forTestsLook(gen, random, tall, half));
+            maps.get(id).thenRun(() -> com.mojang.logging.LogUtils.getLogger().info("Globes: {} looked over in {} ms", id, (System.nanoTime() - from) / 1_000_000));
+            // Selke's and home's seas, at places of the test's own.
+            if (id.equals("home") || id.equals("selke")) {
+                double[][] at = new double[64][];
+                for (int i = 0; i < at.length; i++) {
+                    int x = (int) ((i % 8 - 3.5) / 4 * half * 0.8), z = (int) ((i / 8 - 3.5) / 4 * half * 0.7);
+                    at[i] = new double[]{x, z, gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, tall, random) - gen.getSeaLevel(), half};
+                }
+                real.put(id, at);
+            }
+        }
+        helper.startSequence()
+                .thenWaitUntil(() -> check(helper, maps.values().stream().allMatch(java.util.concurrent.CompletableFuture::isDone), "Waiting for the worlds to be looked over"))
+                .thenExecute(() -> {
+                    maps.forEach((id, f) -> com.mojang.logging.LogUtils.getLogger().info("Globes: {} is {}% sea", id, Math.round(f.join().seaShare() * 100)));
+                    for (String dry : List.of("hush", "fallow")) check(helper, maps.get(dry).join().seaShare() == 0, dry + " has no sea");
+                    check(helper, maps.get("selke").join().seaShare() > 0.5, "Selke is mostly sea");
+                    check(helper, !maps.get("the_end").join().wet(SystemLayout.up(0, 0, 150)) && maps.get("the_end").join().seaShare() > 0, "The End's island is in its middle, with open sky past it");
+                    int right = 0, all = 0;
+                    for (var e : real.entrySet()) for (double[] at : e.getValue()) {
+                        if (Math.abs(at[2]) < 6) continue; // a shore
+                        all++;
+                        if (maps.get(e.getKey()).join().wet(SystemLayout.up(at[0], at[1], at[3])) == at[2] < 0) right++;
+                    }
+                    check(helper, all > 40 && right > all * 0.8, "Seas are where they are: " + right + " of " + all);
+                })
+                .thenSucceed();
+    }
+
     /** A planet nobody wrote: it has its own name out in the Deep, and a ship that flies into it lands on it, then flies up again. */
     @GameTest(template = "floor", batch = "deep_ground", timeoutTicks = 60000)
     public static void aShipFliesDownToAnOrdinaryStarsPlanet(GameTestHelper helper) {
@@ -247,11 +306,20 @@ public final class DeepGameTests {
         ServerPlayer p = c.p;
         ServerLevel deep = Deep.level(p.server);
         Star star = Galaxies.forTestsEmptyStar(p);
-        var recipe = Landings.prepare(p.server, star.address()).join().get(0);
+        var rolled = Landings.prepare(p.server, star.address()).join();
+        var recipe = rolled.stream().filter(dev.primordia.core.galaxy.PlanetRecipe::sea).findFirst().orElse(rolled.get(0));
         String id = recipe.id().dimension();
         SystemLayout l = Deep.layout(p.server, star);
         SystemLayout.Body ball = l.body(id).orElseThrow();
-        double beside = ball.x() + ball.air() + 30, inside = ball.x() + ball.air() - 2;
+        // Over its sea, where it has one: the ship comes down where it was aimed all the same.
+        double half = SystemLayout.half(dev.primordia.core.galaxy.PlanetRecipe.EDGE);
+        var land = new dev.primordia.core.terrain.Ground(recipe.script());
+        int[] spot = {0, 0};
+        for (int gx = -600; gx <= 600 && recipe.sea() && spot[0] == 0; gx += 40) for (int gz = -300; gz <= 300; gz += 40)
+            if (gx != 0 && land.height(gx, gz) < recipe.seaLevel() - 6) spot = new int[]{gx, gz};
+        int[] aimed = spot;
+        double[] way = SystemLayout.up(aimed[0], aimed[1], half);
+        Vec3 beside = new Vec3(way[0], way[1], way[2]).scale(ball.air() + 30).add(ball.x(), ball.y(), ball.z()), inside = new Vec3(way[0], way[1], way[2]).scale(ball.air() - 2).add(ball.x(), ball.y(), ball.z());
         double[] above = l.above(ball, SystemLayout.up(0, 0, 150));
         step(c, () -> {
             c.after.add(() -> {
@@ -259,12 +327,12 @@ public final class DeepGameTests {
                 Galaxies.forTestsForget(p.server, List.of(c.town.id(), p.getUUID()), star.address());
                 RuntimePlanets.drop(p.server, recipe.id());
             });
-            c.hold(deep, beside, ball.z());
-            c.hold(deep, inside, ball.z());
+            c.hold(deep, beside.x, beside.z);
+            c.hold(deep, inside.x, inside.z);
         }).run();
         helper.startSequence()
-                .thenWaitUntil(() -> check(helper, Crew.ready(deep, beside, ball.z()) && Crew.ready(deep, inside, ball.z()), "Waiting for the way to load"))
-                .thenExecute(step(c, () -> check(helper, Jumps.carry(p, c.ship(), deep, new Vec3(beside, ball.y(), ball.z()), 0, 0, 0).isPresent(), "To the planet's side")))
+                .thenWaitUntil(() -> check(helper, Crew.ready(deep, beside.x, beside.z) && Crew.ready(deep, inside.x, inside.z), "Waiting for the way to load"))
+                .thenExecute(step(c, () -> check(helper, Jumps.carry(p, c.ship(), deep, beside, 0, 0, 0).isPresent(), "To the planet's side")))
                 .thenWaitUntil(() -> check(helper, c.seated() && Deep.systemOf(p).filter(star::equals).isPresent(), "Waiting to be seated there"))
                 .thenWaitUntil(() -> check(helper, Deep.write(l, star, Galaxies.galaxy(p.server), p.server).getList("Bodies", net.minecraft.nbt.Tag.TAG_COMPOUND).stream()
                         .map(t -> (net.minecraft.nbt.CompoundTag) t).filter(t -> t.getString("Id").equals(id))
@@ -274,10 +342,13 @@ public final class DeepGameTests {
                             .map(t -> (net.minecraft.nbt.CompoundTag) t).filter(t -> t.getString("Id").equals(id)).findFirst().orElseThrow();
                     check(helper, told.getString("Name").equals(recipe.name()) && told.getInt("Air") == recipe.skyColor(), "Named and coloured as the map shows it: " + told);
                     check(helper, RuntimePlanets.recipe(p.server, id).isEmpty(), "And not kept for that");
-                    c.fly(inside, ball.y(), ball.z());
+                    c.fly(inside.x, inside.y, inside.z);
                 }))
                 .thenWaitUntil(() -> check(helper, p.level().dimension().location().toString().equals(id), "Waiting for the landing"))
-                .thenExecute(step(c, () -> c.hold(p.serverLevel(), p.getX(), p.getZ())))
+                .thenExecute(step(c, () -> {
+                    check(helper, Math.hypot(p.getX() - aimed[0], p.getZ() - aimed[1]) < 24, "Over the spot it was aimed at, " + aimed[0] + " " + aimed[1] + ": " + p.position());
+                    c.hold(p.serverLevel(), p.getX(), p.getZ());
+                }))
                 .thenWaitUntil(() -> check(helper, c.seated(), "Waiting to be seated over its land"))
                 .thenExecute(step(c, () -> {
                     check(helper, RuntimePlanets.recipe(p.server, id).filter(recipe::equals).isPresent(), "The planet they saw is the one that is kept");

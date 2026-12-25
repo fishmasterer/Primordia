@@ -22,6 +22,7 @@ A wellspring gives nothing until someone fetches it. It has a **store**, and veh
 | The store | 60, and 12 more each dawn | ours |
 | A harvester's load | 2 to 20 | Spore's 100 to 1,000 of money, at 50 to one good |
 | Lost on the way home | three tenths | Spore |
+| Lost with a railway home | 15 in 100 | ours |
 | Any other vehicle's load, with a member or a crew aboard | 6 | ours |
 | Loading one good | 3 seconds | ours |
 | What a city that holds one takes a day | 6 | ours |
@@ -38,6 +39,11 @@ A wellspring gives nothing until someone fetches it. It has a **store**, and veh
 
 Our own: Spore has nothing underground. A Spice wellspring has more spice in a cave (`core/civ/SpiceRoot`, a "root" in the code) about 40
 blocks under it. Making it, and the ramps, is `neoforge/home/SpiceRoots`.
+
+**A railway home** halves what is lost from a wellspring, whatever carries the load. A member makes one by riding a loaded vehicle from the
+wellspring to where it unloads with 85 in 100 of the way on rails (`WellspringHaul.ride`, graded as trade routes are). It counts for 10 days the town
+is online (`rail_loss`, `rail_days`) and each such ride starts them again. Another holder starts with none. A vehicle with rail wheels also unloads in
+any city the town holds. The same ride to a rival city makes its trade route a Rail route.
 
 | What | Number |
 | --- | --- |

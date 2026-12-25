@@ -254,7 +254,9 @@
     "people": 6,
     "cave_store": 40,
     "cave_refill": 6,
-    "dig_days": 3
+    "dig_days": 3,
+    "rail_loss": 0.15,
+    "rail_days": 10
   },
   "offers": {
     "chance": 0.25,

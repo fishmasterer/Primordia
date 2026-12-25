@@ -1,0 +1,46 @@
+{
+  "where": "square",
+  "circle": false,
+  "when": {
+    "after": "captured",
+    "greets": true,
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.5,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "z": 0
+    },
+    {
+      "x": 1.5,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "wait",
+      "for": 30
+    },
+    {
+      "do": "bow",
+      "for": 40
+    },
+    {
+      "do": "sit",
+      "for": 160
+    },
+    {
+      "do": "bow",
+      "for": 30,
+      "actor": 1
+    },
+    {
+      "do": "wait",
+      "for": 30
+    }
+  ]
+}

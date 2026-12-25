@@ -138,6 +138,10 @@ public final class Vehicles {
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) -> {
             if (!e.getLevel().isClientSide() && e.loadedFromDisk() && e.getEntity().getTags().contains("primordia_catapult_stone")) e.setCanceled(true);
         });
+        // On a slope in a low tunnel a rail car's riders pass through the edge of the roof.
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
+            if (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && e.getEntity().getVehicle() instanceof VehicleEntity v && v.railed()) e.setCanceled(true);
+        });
         // Riders sit behind the plating too.
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) -> {
             if (e.getEntity().getVehicle() instanceof VehicleEntity v && !(e.getSource().getEntity() != null && v.hasPassenger(e.getSource().getEntity())))

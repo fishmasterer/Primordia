@@ -11,17 +11,17 @@ Rules: `core/civ/Scene` (one scene) and `core/civ/Scenes` (which one, when). Wor
 `data/<namespace>/scenes/<id>.json`, through the content pipeline, so `/reload` and data packs work. A file with a problem
 is left out and named in the log and in `/primordia content`.
 
-- `where`: `square`, `street`, `gate`, `firepit` or `building:<kind>`. In a rival city a building's scene plays in the street.
+- `where`: `square`, `street`, `gate`, `firepit`, `fire` (by the building that burned), `rubble` (by one in ruins) or `building:<kind>`. In a rival city a building's scene plays in the street.
 - `places`: two to six, each `x` and `z` in blocks east and south of the middle (at most 5), with an optional `holds`
-  (`tribe_mallet`, `tribe_spear`, `tribe_shield`, `tribe_basket`, `protest_sign`) and `young` for a young one if there is one.
+  (`tribe_mallet`, `tribe_spear`, `tribe_shield`, `tribe_basket`, `protest_sign`, `water_bucket`) and `young` for a young one if there is one.
 - `steps`: `{ "actor": 0, "do": "talk", "for": 60 }`, one after the other, in ticks. No `actor` is everyone. Between 60 and
   1,200 ticks in all. Those not named watch the one who is.
-- `do`: `cheer`, `dance`, `work`, `sit`, `eat`, `bow`, `talk`, `argue`, `sing`, `look_out`, `watch`, `wait`. These use the moves
+- `do`: `cheer`, `dance`, `work`, `sit`, `eat`, `bow`, `talk`, `argue`, `sing`, `look_out`, `watch`, `wait`, `put_out` (whoever holds the bucket sprays, the others pump). These use the moves
   creatures already have; `work` with a mallet is hammering, with a spear a drill.
 - `prop`: a block shown in the middle. `circle` false is a row, all facing south. `joy` true: joining it cheers the town.
 - `when`: `mood_least`, `mood_most`, `time` (dawn, day, dusk, night), `speciality` (trade, craft, war, faith, farm), `attitude`
   (friendly, neutral, hostile), `greets` (the attitude is to the nearest player's town, and it is played at them), `after`
-  (taken, won, festival, siege, raid, birth, protest, request), `needs` (buildings), `stage` (tribe, civ).
+  (taken, won, festival, siege, raid, birth, protest, request, ruins, fire, captured), `needs` (buildings), `stage` (tribe, civ).
 - Its name and line are `primordia.ui.scene.<id>` and `primordia.msg.civ.scene.<id>`.
 
 ## Which one, and when
@@ -36,6 +36,20 @@ is left out and named in the log and in `/primordia content`.
 - **Room**: every place needs firm open ground on the town's own land, with no door, gate or vehicle beside it.
 - **It ends** at once when a raid lands, a siege is on, or an actor is hurt, picks a fight or is called away, and after 10
   seconds if somebody can't reach their place.
+
+## Fire, rubble and capture
+
+As Spore's citizens do. The rules of fire and of ruins are as they were; this is only what is seen.
+
+- **Fire.** A burning building of a town or camp still goes out at once, so that it can't spread. If a player is near, up to 5 embers are left
+  where it burned: shown only, they burn nothing. Two grown citizens within 32 blocks leave what they do and run there; one pumps, the other
+  sprays, and the embers go out one by one. Nobody comes during a raid, but the embers wait for 2 minutes. In Spore too it takes a pair, one at
+  the pump and one at the hose. There they save the building; here the builders mend it.
+- **Rubble.** While a building lies in ruins, in a city taken by force or in your own town, citizens go and look at it or search it. These are
+  ordinary scenes, with `after` `ruins`.
+- **Capture.** When force takes a city, up to nine of its people come out to the square once the fighting is over, at any hour, and groups of
+  two or three turn to the nearest player, bow and lie down. Three groups at most, within 2 minutes.
+- Scenes after `fire` and `captured` come only when called for, and a Scene Stand can't play these or any at rubble.
 
 ## Joining in, and stands
 

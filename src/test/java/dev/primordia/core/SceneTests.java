@@ -82,6 +82,12 @@ final class SceneTests {
 
     private static void checking() {
         check("a good scene has no problems", wrong(when(When.ALWAYS)) == 0);
+        Scene fire = new Scene("fire", TWO, STEPS, "", false, false, new When(0, 100, "any", "any", "any", false, "fire", List.of(), "both"), 1);
+        check("a scene at a fire comes only when called", wrong(fire) == 0 && fire.urgent() && !fire.staged() && !Scenes.fits(fire, DAY));
+        Scene rubble = new Scene("rubble", TWO, STEPS, "", false, false, new When(0, 100, "any", "any", "any", false, "ruins", List.of(), "both"), 1);
+        check("one at rubble by chance, where there is some, and at no stand", wrong(rubble) == 0 && !rubble.urgent() && !rubble.staged() && !Scenes.fits(rubble, DAY)
+                && Scenes.fits(rubble, now(60, "day", Set.of("ruins"), Set.of(), true, 4)));
+        check("neither place without its reason", wrong(new Scene("fire", TWO, STEPS, "", false, false, When.ALWAYS, 1)) == 1 && wrong(new Scene("rubble", TWO, STEPS, "", false, false, When.ALWAYS, 1)) == 1);
         check("too few actors", wrong(new Scene("square", TWO.subList(0, 1), STEPS, "", true, false, When.ALWAYS, 1)) == 1);
         check("two in one spot, too far out, an unknown tool", wrong(new Scene("square", List.of(TWO.get(0), TWO.get(0), new Place(9, 0, "", false), new Place(3, 0, "sword", false)), STEPS, "", true, false, When.ALWAYS, 1)) == 3);
         check("a step for nobody, a move nobody knows", wrong(new Scene("square", TWO, List.of(new Step(2, "talk", 60), new Step(0, "fly", 60)), "", true, false, When.ALWAYS, 1)) == 2);

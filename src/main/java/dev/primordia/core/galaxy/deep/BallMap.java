@@ -15,10 +15,11 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * A made planet's real ground from edge to edge, small enough to send: how high it stands and what it is made of, one
+ * A planet's real ground from edge to edge, small enough to send: how high it stands and what it is made of, one
  * spot in every {@code 2 * half / WIDE} blocks. Its ball in the Deep is drawn from it, so the canyon seen from space is
  * the canyon a ship comes down beside. It is laid on the ball as {@link SystemLayout#ground} has it. Pure, and slow
- * enough (tens of milliseconds) to be made away from the game's own thread.
+ * enough (tens of milliseconds, seconds for a {@link BallSurvey world the game makes}) to be made away from the game's
+ * own thread.
  */
 public final class BallMap {
     /** Spots round the ball, and from pole to pole. */
@@ -28,7 +29,7 @@ public final class BallMap {
     /** Land that rises less than this from end to end, in blocks, looks as flat as it is. */
     private static final double LEAST = 60;
     /** The share of the way round, at each side, over which the map's two ends are worked into each other. */
-    private static final double SEAM = 0.07;
+    static final double SEAM = 0.07;
 
     /** How high each spot stands, 0 to 255, row by row from the north. */
     private final byte[] heights;
@@ -42,6 +43,7 @@ public final class BallMap {
     private final double sea;
     /** The heights few spots are below and above, and the mean one. */
     private final double low, top, mean;
+    private final int hash;
 
     private BallMap(byte[] heights, byte[] kinds, int[] colours, double sea) {
         this.heights = heights;
@@ -57,6 +59,7 @@ public final class BallMap {
         double sum = 0;
         for (int i = 0; i < 256; i++) sum += i * many[i];
         mean = sum;
+        hash = (Arrays.hashCode(heights) * 31 + Arrays.hashCode(kinds)) * 31 + Arrays.hashCode(colours);
     }
 
     private static int row(int j) { return Math.max(0, Math.min(TALL - 1, j)); }
@@ -145,10 +148,26 @@ public final class BallMap {
             tops[j * WIDE + i] = key;
             if (dry || here >= r.seaLevel()) many.merge(key, 1, Integer::sum);
         }
-        List<String> most = many.entrySet().stream().sorted(Comparator.comparingInt((Map.Entry<String, Integer> e) -> -e.getValue()).thenComparing(Map.Entry::getKey))
-                .limit(KINDS).map(Map.Entry::getKey).toList();
+        List<String> most = common(many);
         if (most.isEmpty()) most = List.of("0 " + r.palette().surface()); // all sea
         int[] colours = most.stream().mapToInt(k -> colour.of(Integer.parseInt(k.substring(0, k.indexOf(' '))), k.substring(k.indexOf(' ') + 1))).toArray();
+        List<String> known = most;
+        return Optional.of(of(h, i -> known.indexOf(tops[i]), colours, dry ? Double.NaN : r.seaLevel()));
+    }
+
+    /** The {@link #KINDS} commonest, the commonest first. */
+    static <K extends Comparable<K>> List<K> common(Map<K, Integer> many) {
+        return many.entrySet().stream().sorted(Comparator.comparingInt((Map.Entry<K, Integer> e) -> -e.getValue()).thenComparing(Map.Entry::getKey))
+                .limit(KINDS).map(Map.Entry::getKey).toList();
+    }
+
+    /**
+     * A map of heights in blocks.
+     *
+     * @param kind which of the colours each spot is, or under 0 for one too rare to have its own
+     * @param sea  the sea's level, or NaN for none
+     */
+    static BallMap of(double[] h, java.util.function.IntUnaryOperator kind, int[] colours, double sea) {
         double[] sorted = h.clone();
         Arrays.sort(sorted);
         double from = sorted[0], to = sorted[sorted.length - 1], want = Math.max(LEAST, to - from);
@@ -156,9 +175,9 @@ public final class BallMap {
         byte[] heights = new byte[h.length], kinds = new byte[h.length];
         for (int i = 0; i < h.length; i++) {
             heights[i] = (byte) (int) Math.max(0, Math.min(255, Math.round((h[i] - from) / want * 255)));
-            kinds[i] = (byte) Math.max(0, most.indexOf(tops[i]));
+            kinds[i] = (byte) Math.max(0, kind.applyAsInt(i));
         }
-        return Optional.of(new BallMap(heights, kinds, colours, dry ? -1 : Math.max(0, Math.min(255, (r.seaLevel() - 0.5 - from) / want * 255))));
+        return new BallMap(heights, kinds, colours, Double.isNaN(sea) ? -1 : Math.max(0, Math.min(255, (sea - 0.5 - from) / want * 255)));
     }
 
     /** A block's colour from afar in a region of the planet. */
@@ -193,6 +212,20 @@ public final class BallMap {
     BallMap painted(java.util.function.IntUnaryOperator paint) {
         return new BallMap(heights, kinds, Arrays.stream(colours).map(paint).toArray(), sea);
     }
+
+    /** Whether a way out from the ball's middle meets it over its sea. */
+    public boolean wet(double[] way) {
+        return height(Math.atan2(way[2], way[0]) / (2 * Math.PI) + 0.5, 0.5 - Math.asin(Math.max(-1, Math.min(1, way[1]))) / Math.PI) < sea;
+    }
+
+    /** The same ground is the same map, so a planet told of twice isn't drawn afresh. */
+    @Override
+    public boolean equals(Object o) {
+        return this == o || o instanceof BallMap m && hash == m.hash && sea == m.sea && Arrays.equals(colours, m.colours) && Arrays.equals(heights, m.heights) && Arrays.equals(kinds, m.kinds);
+    }
+
+    @Override
+    public int hashCode() { return hash; }
 
     double sea() { return sea; }
 

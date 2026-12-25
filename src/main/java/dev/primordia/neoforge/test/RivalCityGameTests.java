@@ -378,6 +378,55 @@ public final class RivalCityGameTests {
         });
     }
 
+    /** Taken by force, at midnight: its people still come to the square, and bow to whoever is there. */
+    @GameTest(template = "floor", batch = "rival_city_give_up", timeoutTicks = 1200)
+    public static void aCityTakenByForceGivesItselfUp(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity c = city(helper, 14600, body.id());
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 30 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        java.util.function.Consumer<Boolean> hold = on -> {
+            int half = RivalCityLayout.maxFootprint();
+            for (int x = laid.x() - half >> 4; x <= laid.x() + half >> 4; x++) for (int z = laid.z() - half >> 4; z <= laid.z() + half >> 4; z++) level.setChunkForced(x, z, on);
+        };
+        hold.accept(true);
+        var p = TestPlayers.mock(helper);
+        long was = level.getDayTime();
+        var town = new dev.primordia.core.civ.Town(UUID.randomUUID(), UUID.randomUUID(), "Farhold",
+                new dev.primordia.core.civ.Town.Hall(laid.dim(), laid.x() + 400, 64, laid.z()), dev.primordia.core.civ.TownStyle.MARTIAL, 1, 0);
+        dev.primordia.neoforge.civ.TownSavedData.get(server).put(town);
+        RivalCityData.get(server).put(dev.primordia.core.civ.rival.CityStanding.fresh(c.id(), town.id(), 0).withLoyalty(100).withHeld(java.util.Optional.of(
+                new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 0, true, true))));
+        dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
+        dev.primordia.neoforge.civ.rival.CityLooks.dress(level, laid);
+        helper.assertTrue(!dev.primordia.neoforge.civ.rival.CityLooks.rubble(server, laid).isEmpty(), "It lies in rubble");
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        boolean[] rubble = new boolean[1];
+        helper.onEachTick(() -> {
+            p.moveTo(laid.x() + 0.5, laid.y() + 1, laid.z() + 5.5);
+            level.setDayTime(18000);
+            if (helper.getTick() % 20 == 0) RivalCityWorld.forTestsTownsfolk(level, laid);
+            dev.primordia.neoforge.civ.TownScenes.playing(c.id()).stream().filter(s -> s.begun()).forEach(s -> seen.add(s.id));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(!seen.isEmpty(), "Nobody has given up yet; out: " + RivalCityWorld.citizens(server, c.id()).size() + ", called: " + dev.primordia.neoforge.civ.TownScenes.surrendering(c.id()));
+            helper.assertTrue(java.util.Set.of("primordia:giving_up", "primordia:laid_down").containsAll(seen), "Only that is played: " + seen);
+            // Later, with everyone at the square again, some go to look at the rubble.
+            helper.assertTrue(rubble[0] || (rubble[0] = dev.primordia.neoforge.civ.TownScenes.forTestsPut(server, laid, "primordia:rubble_silence")), "Nobody goes to the rubble");
+            dev.primordia.neoforge.civ.TownScenes.playing(c.id()).stream().filter(s -> s.id.endsWith("rubble_silence")).forEach(s ->
+                    helper.assertTrue(level.getBlockState(s.at).isAir(), "They stand beside it: " + s.at));
+            dev.primordia.neoforge.civ.TownSavedData.get(server).remove(town.id());
+            level.setDayTime(was);
+            RivalCityWorld.forTestsHide(server, c.id());
+            hold.accept(false);
+            RivalCityWorld.forget(server, c.id());
+        });
+    }
+
     /** 0.24.10 playtest: a raised city stood on a sheer dirt cliff. The ground round it now slopes down to the land. */
     @GameTest(template = "floor", batch = "rival_city_taper")
     public static void theGroundRoundACitySlopesIntoTheLand(GameTestHelper helper) {
