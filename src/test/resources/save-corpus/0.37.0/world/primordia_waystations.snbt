@@ -1,0 +1,29 @@
+{
+    DataVersion: 1,
+    Posts: [
+        {
+            Built: 0,
+            Crates: 0,
+            Dim: "minecraft:overworld",
+            Pos: -2115874581063798843L,
+            Stage: 0,
+            Town: [I; -1785643723, 1773817486, -1233592485, -291453654]
+        },
+        {
+            Built: 0,
+            Crates: 0,
+            Dim: "minecraft:overworld",
+            Pos: -2115874581062979643L,
+            Stage: 0,
+            Town: [I; -1785643723, 1773817486, -1233592485, -291453654]
+        },
+        {
+            Built: 0,
+            Crates: 0,
+            Dim: "minecraft:overworld",
+            Pos: -2115874581062160443L,
+            Stage: 0,
+            Town: [I; -1785643723, 1773817486, -1233592485, -291453654]
+        }
+    ]
+}

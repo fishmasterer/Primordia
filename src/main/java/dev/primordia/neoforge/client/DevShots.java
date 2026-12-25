@@ -66,7 +66,7 @@ public final class DevShots {
     /** {@code -Pshots=walk}: Walk mode on a Dart on its pad: the dark yard, the ghost where a module goes, the plan in blue and red, the list. */
     static final boolean WALK = "walk".equals(System.getProperty("primordia.shots"));
     static final boolean FLY = java.util.Set.of("fly", "smooth", "hull").contains(System.getProperty("primordia.shots", ""));
-    /** {@code -Pshots=release}: each release's one look at the real client: the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
+    /** {@code -Pshots=release}: each release's one look at the real client: all of {@code galaxy}, the Test menu's pages, travel between Nests, ranged parts, planet creatures, talks with empires, then all of {@code fly} and {@code rooms}. */
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=civ}: the Civilization stage in a world from the last release ({@link CivShots}). */
     static final boolean CIV = "civ".equals(System.getProperty("primordia.shots"));
@@ -108,7 +108,7 @@ public final class DevShots {
             paint(mc);
             return;
         }
-        if (GALAXY) {
+        if (GALAXY || RELEASE && !galaxyDone) {
             galaxy(mc);
             return;
         }
@@ -2142,6 +2142,9 @@ public final class DevShots {
     /** The steps of {@link #galaxy} that are pictures of the map and not of something under way. */
     private static final java.util.Set<Integer> GALAXY_SHOTS = java.util.Set.of(100, 125, 150, 270, 300, 325, 430, 465, 490);
     private static int galaxyWaited;
+    /** The release's look begins with the map, at the title screen, and then opens its world. */
+    private static boolean galaxyDone;
+    private static int guiScaleBefore;
 
     static void galaxy(Minecraft mc) {
         if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
@@ -2149,7 +2152,10 @@ public final class DevShots {
             return;
         }
         if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
-        if (tick == 39) mc.getWindow().setWindowed(1708, 960);
+        if (tick == 39) {
+            guiScaleBefore = mc.options.guiScale().get();
+            mc.getWindow().setWindowed(1708, 960);
+        }
         // A picture waits until all that is in it has been painted.
         if (mc.screen instanceof GalaxyMapScreen s && !s.devReady() && GALAXY_SHOTS.contains(tick + 1) && galaxyWaited++ < 1200) return;
         switch (++tick) {
@@ -2211,7 +2217,17 @@ public final class DevShots {
             }
             case 610 -> shot(mc, "empires-11-talk-ask");
             case 615 -> mc.setScreen(new TitleScreen());
-            case 630 -> mc.stop();
+            case 630 -> {
+                if (!RELEASE) {
+                    mc.stop();
+                    return;
+                }
+                mc.options.guiScale().set(guiScaleBefore);
+                mc.getWindow().setWindowed(854, 480);
+                mc.resizeDisplay();
+                galaxyDone = true;
+                tick = -1;
+            }
             default -> {}
         }
     }

@@ -1,0 +1,55 @@
+{
+    DataVersion: 1,
+    Towns: {
+        0d2e3bf1-c33f-48ad-96bd-94fb09522491: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        3264a6fd-2888-4e64-95fe-cee4087913af: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        9c6e3a2d-c6b9-4e5a-8bad-431dd211b0a2: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        bd54afcc-6c00-4a0f-97ba-fe1f1f16c7c7: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        },
+        df3affb9-6b64-409a-9eff-d676c37976c7: {
+            Past: {},
+            Ready: {},
+            Running: [],
+            Told: [
+                "dead_calm"
+            ],
+            VoteFrom: 0L,
+            Waiting: []
+        }
+    }
+}
