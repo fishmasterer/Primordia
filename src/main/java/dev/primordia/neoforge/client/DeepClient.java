@@ -283,7 +283,9 @@ public final class DeepClient {
         if (layout != null && Deep.is(mc.level)) {
             Vec3 at = mc.gameRenderer.getMainCamera().getPosition();
             if (warping() == 0) places(g, Tidepool.font(), at.x, at.y, at.z, lens);
-            strip(g, Tidepool.font(), at.x, at.y, at.z, mc.gameRenderer.getMainCamera().getYRot(), Math.max(4, Hud.bossBottom() + 2));
+            int top = Math.max(4, Hud.bossBottom() + 2);
+            strip(g, Tidepool.font(), at.x, at.y, at.z, mc.gameRenderer.getMainCamera().getYRot(), top);
+            Hud.takeTop(top + 17 + 3 * 11); // room for all three lines under it, so the goals don't jump as you look round
         }
         warpLine(g, Tidepool.font());
     }

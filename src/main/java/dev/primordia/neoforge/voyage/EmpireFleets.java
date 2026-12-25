@@ -12,6 +12,7 @@ import dev.primordia.core.voyage.VoyageRules;
 import dev.primordia.core.voyage.fight.FleetRules;
 import dev.primordia.core.voyage.fight.RankScale;
 import dev.primordia.core.voyage.fight.ShipKind;
+import dev.primordia.core.voyage.fight.SpacingRules;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.util.Notify;
@@ -249,7 +250,7 @@ public final class EmpireFleets {
                 if (far) c.discard();
                 return far;
             });
-            for (CorsairEntity c : g.ships) c.goal = round(g.middle, c.getId(), c.tickCount);
+            for (int i = 0; i < g.ships.size(); i++) g.ships.get(i).goal = round(g.middle, i, g.ships.size(), server.getTickCount());
             return g.ships.isEmpty() && g.lost == 0;
         });
         for (var x : List.copyOf(raiders.get().entrySet())) if (raided(server, x.getKey(), x.getValue())) raiders.get().remove(x.getKey());
@@ -269,9 +270,9 @@ public final class EmpireFleets {
         return server.getTickCount() / 20;
     }
 
-    /** Where on its round a planet's ship should be now. */
-    private static Vec3 round(Vec3 middle, int id, int ticks) {
-        double a = ticks * Math.PI * 2 / (FleetRules.ROUND_SECONDS * 20) + id * 2.4;
+    /** Where on their round ship {@code slot} of {@code of} should be now: they share one clock, so they stay evenly spread. */
+    private static Vec3 round(Vec3 middle, int slot, int of, int ticks) {
+        double a = SpacingRules.angle(ticks % (FleetRules.ROUND_SECONDS * 20) * Math.PI * 2 / (FleetRules.ROUND_SECONDS * 20), slot, of);
         return middle.add(Math.cos(a) * FleetRules.CIRCLE, FleetRules.HEIGHT, Math.sin(a) * FleetRules.CIRCLE);
     }
 
@@ -305,8 +306,9 @@ public final class EmpireFleets {
         if (about(level, p.position()) + FleetRules.INTERCEPTORS > FleetRules.MOST_SHIPS)
             for (CorsairEntity c : level.getEntitiesOfClass(CorsairEntity.class, p.getBoundingBox().inflate(FAR), c -> c.duty == CorsairEntity.Duty.TRADE && !c.corsair())) leave(c);
         int n = FleetRules.room(FleetRules.INTERCEPTORS, about(level, p.position()));
+        double first = level.getRandom().nextDouble() * Math.PI * 2;
         for (int i = 0; i < n; i++) {
-            double a = level.getRandom().nextDouble() * Math.PI * 2;
+            double a = SpacingRules.angle(first, i, n);
             CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.INTERCEPT, p.position().add(Math.cos(a) * 44, 12, Math.sin(a) * 44));
             if (c == null) continue;
             c.against = town;
@@ -333,7 +335,7 @@ public final class EmpireFleets {
         r.middle = middle(p, level);
         int n = FleetRules.room(FleetRules.RAIDERS, about(level, r.middle));
         for (int i = 0; i < n; i++) {
-            CorsairEntity c = make(p, level, raid.raider(), e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.RAID, round(r.middle, i * 7 + 3, 0));
+            CorsairEntity c = make(p, level, raid.raider(), e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.RAID, round(r.middle, i, n, -p.server.getTickCount()));
             if (c != null) r.ships.add(c);
         }
         if (r.ships.isEmpty()) return;
@@ -363,8 +365,9 @@ public final class EmpireFleets {
             r.ships.forEach(net.minecraft.world.entity.Entity::discard);
             return r.lost == 0; // with some shot down they are not whole again for whoever comes back
         }
-        for (CorsairEntity c : r.ships) {
-            c.goal = round(r.middle, c.getId() + 3, -c.tickCount);
+        for (int i = 0; i < r.ships.size(); i++) {
+            CorsairEntity c = r.ships.get(i);
+            c.goal = round(r.middle, i, r.ships.size(), -server.getTickCount());
             if (!(c.level() instanceof ServerLevel level) || level.getRandom().nextInt(4) != 0) continue;
             BlockPos under = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.blockPosition());
             level.sendParticles(ParticleTypes.EXPLOSION, under.getX(), under.getY() + 1, under.getZ(), 3, 1.5, 0.5, 1.5, 0);
@@ -390,8 +393,9 @@ public final class EmpireFleets {
         if (p.position().distanceTo(g.middle.add(0, p.getY() - g.middle.y, 0)) > NEAR) return;
         int want = RankScale.ownShips(Deeds.rankAround(p)) - g.lost - g.ships.size();
         want = FleetRules.room(want, about(level, g.middle));
+        int all = g.ships.size() + want;
         for (int i = 0; i < want; i++) {
-            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.GUARD, round(g.middle, i * 7, 0));
+            CorsairEntity c = make(p, level, empireId, e, ShipKind.INTERCEPTOR, CorsairEntity.Duty.GUARD, round(g.middle, g.ships.size(), all, p.server.getTickCount()));
             if (c == null) continue;
             c.against = foe;
             g.ships.add(c);

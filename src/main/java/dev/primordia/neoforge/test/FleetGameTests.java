@@ -173,6 +173,62 @@ public final class FleetGameTests {
         }).thenSucceed();
     }
 
+    /** A planet's ships never fly inside each other, on their rounds or after one ship. */
+    @GameTest(template = "floor", batch = "fleet_spacing", timeoutTicks = PATIENCE, skyAccess = true)
+    public static void shipsKeepOutOfEachOther(GameTestHelper helper) {
+        MinecraftServer server = helper.getLevel().getServer();
+        PlanetRecipe recipe = TestPlanets.moon(new PlanetId("gametest-spacing" + helper.getLevel().getGameTime(), 0), 73);
+        String id = recipe.id().dimension();
+        ServerLevel level = RuntimePlanets.make(server, recipe);
+        var r = new ShipToolsGameTests.Rig(helper, ShipToolsGameTests.dart());
+        for (int x = -4; x <= 4; x++) for (int z = -4; z <= 4; z++) level.setChunkForced((OVER.getX() >> 4) + x, (OVER.getZ() >> 4) + z, true);
+        r.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        Deeds.forTestsRank(r.p, dev.primordia.core.voyage.Ranks.MAX);
+        Runnable clean = () -> {
+            EmpireFleets.forTestsClear();
+            r.cleanUp();
+            Empires.owners(server).remove(id);
+            Empires.forTestsForget(server, r.town.id(), r.p.getUUID());
+            RuntimePlanets.drop(server, recipe.id());
+        };
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(ready(level, OVER) && ready(level, OVER.offset(60, 0, 60)) && ready(level, OVER.offset(-60, 0, -60)), "Waiting for the planet to load")).thenExecute(() -> {
+            try {
+                r.flyTo(level, OVER);
+                Empires.owners(server).put(id, "primordia:vashti");
+                stand(r, "primordia:vashti", 0, Stance.NEUTRAL);
+                EmpireFleets.forTestsSecond(r.p);
+                List<CorsairEntity> guards = EmpireFleets.forTestsGuards(r.p);
+                helper.assertTrue(guards.size() == 4, "Four circle it for an old captain: " + guards.size());
+                for (CorsairEntity c : guards) c.setPos(guards.get(0).position()); // the worst clump there can be
+                EmpireFleets.forTestsSecond(r.p);
+                for (int t = 0; t < 400; t++) for (CorsairEntity c : guards) c.travel(net.minecraft.world.phys.Vec3.ZERO);
+                apart(helper, guards, "A planet's ships");
+
+                stand(r, "primordia:vashti", -80, Stance.WAR);
+                EmpireFleets.forTestsClear();
+                EmpireFleets.forTestsSecond(r.p);
+                List<CorsairEntity> foes = EmpireFleets.forTestsGuards(r.p);
+                for (CorsairEntity c : foes) {
+                    c.setPos(OVER.getX() + 20, OVER.getY() + 6, OVER.getZ());
+                    Voids.forTestsSecond(c);
+                }
+                helper.assertTrue(foes.size() == 4 && foes.stream().allMatch(c -> Voids.forTestsTarget(c) == r.ship), "At war they are all after one ship: " + foes.size());
+                for (int t = 0; t < 400; t++) for (CorsairEntity c : foes) c.travel(net.minecraft.world.phys.Vec3.ZERO);
+                apart(helper, foes, "Ships after one ship");
+            } finally {
+                clean.run();
+            }
+        }).thenSucceed();
+    }
+
+    private static void apart(GameTestHelper helper, List<CorsairEntity> ships, String who) {
+        for (CorsairEntity a : ships) for (CorsairEntity b : ships) {
+            if (a.getId() >= b.getId()) continue;
+            double d = a.position().subtract(b.position()).horizontalDistance(), room = a.model().frame().hl() + b.model().frame().hl();
+            helper.assertTrue(d >= room * 0.8, who + " keep out of each other: " + d + " of " + room);
+        }
+    }
+
     /** Two towns at one planet: each fights ships as tough as its own rank makes them, and a town at peace is left alone. */
     @GameTest(template = "floor", batch = "fleet_two_towns", timeoutTicks = PATIENCE, skyAccess = true)
     public static void eachTownFightsShipsOfItsOwnRank(GameTestHelper helper) {
