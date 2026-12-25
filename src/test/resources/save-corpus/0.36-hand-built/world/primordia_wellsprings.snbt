@@ -1,0 +1,129 @@
+{
+    DataVersion: 3,
+    Bribed: [],
+    Loads: [
+        {
+            Good: "wealth",
+            N: 20,
+            Vehicle: [I; 9, 9, 9, 9]
+        }
+    ],
+    Seeded: {},
+    Sites: [
+        {
+            Claims: [],
+            Day: 4L,
+            Dim: "minecraft:overworld",
+            Id: [I; 1, 1, 1, 1],
+            Kind: "gold",
+            Post: [I; 1, 2, 2, 2],
+            Root: {
+                Cut: 0,
+                Dug: 0,
+                Reached: 0b,
+                Spin: -1,
+                State: "waiting",
+                Steps: 0,
+                Store: 40,
+                Y: 0
+            },
+            State: "town",
+            Store: 36,
+            Who: [I; 1, 3, 3, 3],
+            X: 600,
+            Z: 400
+        },
+        {
+            Claims: [],
+            Day: 4L,
+            Dim: "minecraft:overworld",
+            Id: [I; 2, 1, 1, 1],
+            Kind: "gold",
+            Post: [I; 2, 2, 2, 2],
+            Root: {
+                Cut: 0,
+                Dug: 0,
+                ParkX: 1200.5d,
+                ParkY: 24.0d,
+                ParkZ: 401.5d,
+                Reached: 1b,
+                Spin: -1,
+                State: "open",
+                Steps: 0,
+                Store: 22,
+                Y: 24
+            },
+            State: "town",
+            Store: 12,
+            Who: [I; 2, 3, 3, 3],
+            X: 1200,
+            Z: 400
+        },
+        {
+            Claims: [],
+            Day: 4L,
+            Dim: "minecraft:overworld",
+            Id: [I; 3, 1, 1, 1],
+            Kind: "gold",
+            Root: {
+                Cut: 52,
+                Dug: 2,
+                Reached: 0b,
+                Spin: 1,
+                State: "open",
+                Steps: 78,
+                Store: 40,
+                Y: 21
+            },
+            State: "city",
+            Store: 54,
+            Who: [I; 3, 3, 3, 3],
+            X: 1800,
+            Z: 400
+        },
+        {
+            Claims: [],
+            Day: 4L,
+            Dim: "minecraft:overworld",
+            Id: [I; 4, 1, 1, 1],
+            Kind: "gold",
+            Root: {
+                Cut: 0,
+                Dug: 0,
+                Reached: 0b,
+                Spin: -1,
+                State: "none",
+                Steps: 0,
+                Store: 0,
+                Y: 0
+            },
+            State: "free",
+            Store: 60,
+            X: 2400,
+            Z: 400
+        },
+        {
+            Claims: [],
+            Day: 4L,
+            Dim: "minecraft:overworld",
+            Id: [I; 5, 1, 1, 1],
+            Kind: "stone",
+            Post: [I; 5, 2, 2, 2],
+            Root: {
+                Cut: 0,
+                Dug: 0,
+                Reached: 0b,
+                Spin: -1,
+                State: "none",
+                Steps: 0,
+                Store: 0,
+                Y: 0
+            },
+            State: "town",
+            Store: 30,
+            Who: [I; 5, 3, 3, 3],
+            X: 3000,
+            Z: 400
+        }
+    ]
+}
