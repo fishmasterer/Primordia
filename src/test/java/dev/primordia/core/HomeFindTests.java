@@ -177,7 +177,18 @@ public final class HomeFindTests {
         check("camps change nothing without a tie", dev.primordia.core.tribe.TribeCard.decide(clear, 1).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
     }
 
+    static void spice() {
+        check("a store up to 20 shows the low plume, up to 40 the middle, more the high", HomeFinds.plume(20) == 0 && HomeFinds.plume(21) == 1
+                && HomeFinds.plume(40) == 1 && HomeFinds.plume(60) == 2);
+        check("the plume's heights rise", HomeFinds.PLUME[0] < HomeFinds.PLUME[1] && HomeFinds.PLUME[1] < HomeFinds.PLUME[2]);
+        check("the vent mound peaks at its middle and ends at its edge", HomeFinds.vent(0, 0) == HomeFinds.VENT_TOP && HomeFinds.vent(HomeFinds.VENT_REACH, 0) >= 1
+                && HomeFinds.vent(HomeFinds.VENT_REACH + 1, 0) == 0 && HomeFinds.vent(4, 4) == 0);
+        check("the Gold wellspring is the Spice wellspring now", dev.primordia.core.civ.Wellsprings.Kind.GOLD.displayName.equals("Spice wellspring")
+                && dev.primordia.core.civ.Wellsprings.Kind.byId("gold") == dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+    }
+
     public static void main(String[] args) {
+        spice();
         reach();
         campPlacing();
         deck();

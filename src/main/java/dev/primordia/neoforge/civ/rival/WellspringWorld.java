@@ -357,6 +357,7 @@ public final class WellspringWorld {
                 default -> { }
             }
         }
+        dev.primordia.neoforge.home.SpiceVents.dawn(server); // the stores just refilled: each spice wellspring throws its plume
         // Idle cities set out, nearest wellspring first. Hermits keep to themselves.
         for (RivalCity c : cities.all()) {
             if (!c.placed() || c.trait() == RivalTrait.HERMIT || !RivalActs.free(server, c.id()) || FreeCities.is(server, c.id())) continue;

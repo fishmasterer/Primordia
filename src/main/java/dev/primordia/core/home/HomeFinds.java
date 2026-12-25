@@ -14,7 +14,7 @@ import java.util.UUID;
 
 /**
  * The finds on the home world (docs/home-finds.md; builder's brief "Spore finds on the home world"): four for the
- * Creature stage dealt on one grid, an old camp for each tribe, and the Gold wellspring's new look. Where a grid find
+ * Creature stage dealt on one grid, an old camp for each tribe, and the spice wellspring's look. Where a grid find
  * is and what kind it is are worked out from the world seed and never saved; what each player and tribe has done at
  * one is. Every line pays once for each player at each find, and nothing at a find is used up. Pure; the game side is
  * {@code neoforge.home}.
@@ -500,5 +500,25 @@ public final class HomeFinds {
     /** The tribe's mark a camp leans: won over leans Welcoming, driven off leans Aggressive. */
     public static int markLean(boolean wonOver) {
         return wonOver ? 1 : -1;
+    }
+
+    // ---- the spice wellspring ------------------------------------------------------------------------------------
+
+    /** The vent mound round a spice wellspring: this far across from its middle, and this high at the middle. */
+    public static final int VENT_REACH = 5, VENT_TOP = 3;
+    /** Its plume's three heights in blocks, for a store up to 20, up to 40, and more; and how long the dawn plume lasts. */
+    public static final int[] PLUME = {8, 16, 26};
+    public static final int PLUME_TICKS = 200;
+
+    /** How high the mound stands this far from the middle: 0 past its edge. */
+    public static int vent(int dx, int dz) {
+        double d = Math.sqrt(dx * dx + dz * dz);
+        if (d > VENT_REACH + 0.3) return 0;
+        return Math.max(1, (int) Math.round(VENT_TOP - d * (VENT_TOP - 0.6) / VENT_REACH));
+    }
+
+    /** Which of the plume's three heights a store shows: 0 for up to 20, 1 for up to 40, 2 for more. */
+    public static int plume(int store) {
+        return store <= 20 ? 0 : store <= 40 ? 1 : 2;
     }
 }

@@ -181,4 +181,19 @@ public final class HomeFindGameTests {
             helper.succeed();
         });
     }
+
+    /** A spice wellspring's vent mound: terracotta round a glowing mouth, only where the ground was open. */
+    @GameTest(template = "floor", batch = "home_finds_spice")
+    public static void spiceVentMound(GameTestHelper helper) {
+        BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
+        dev.primordia.neoforge.home.SpiceVents.draw(helper.getLevel(), at.getX(), at.getZ());
+        int top = helper.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()) - 1;
+        helper.assertTrue(helper.getLevel().getBlockState(new BlockPos(at.getX(), top, at.getZ())).is(net.minecraft.world.level.block.Blocks.SHROOMLIGHT),
+                "The vent's mouth glows at the top of the mound");
+        boolean ring = false;
+        for (int y = top - 3; y <= top; y++)
+            ring |= helper.getLevel().getBlockState(new BlockPos(at.getX() + 2, y, at.getZ())).is(net.minecraft.world.level.block.Blocks.YELLOW_TERRACOTTA);
+        helper.assertTrue(ring, "Terracotta rings the mouth");
+        helper.succeed();
+    }
 }
