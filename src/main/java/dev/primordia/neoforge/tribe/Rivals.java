@@ -744,6 +744,7 @@ public final class Rivals {
     }
 
     public static void trialPassed(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.SONG_GOOD);
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
                 r.trialPassed(server.overworld().getGameTime(), meter(server, r) + Outfits.warmth(server, r.tribe(), r.personality().trialMeter())),
                 friendsLine(r)));
@@ -762,6 +763,7 @@ public final class Rivals {
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.SONG_BAD);
         RivalSavedData.get(server).get(rival).ifPresent(r ->
                 apply(server, r, r.trialFailed(server.overworld().getGameTime(), drums(server, r)), ""));
     }
@@ -773,10 +775,12 @@ public final class Rivals {
     }
 
     public static void guardDefeated(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.GUARD_FELL);
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.guardDefeated(), ""));
     }
 
     static void raiderDefeated(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.RAIDERS_FELL);
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.raiderDefeated(), ""));
     }
 
@@ -813,6 +817,7 @@ public final class Rivals {
         RivalTribe.Theft t = r.stealFood();
         if (t.taken() == 0) return -1;
         RivalCamps.endTruce(r.id()); // a robbed camp fights, fed or not
+        ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.THEFT);
         RivalSavedData.get(server).put(t.rival());
         Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
         Alliances.ripple(server, r, t.meterDelta());
@@ -822,22 +827,23 @@ public final class Rivals {
     /**
      * The chief holds the Chief's Staff out at a rival's Totem and demands tribute (brief T6): a rival the tribe's Show
      * outclasses by {@link dev.primordia.core.tribe.TribeRules#YIELD_RATIO} hands over food without a fight, and takes it
-     * a little badly; one that doesn't refuses and takes it worse. Once a day per rival.
+     * a little badly; one that doesn't refuses and takes it worse. Once a day per rival. Returns how the chief
+     * answers, or empty when nobody heard (no tribe, or no staff raised).
      */
-    static void demand(ServerPlayer p, RivalTribe r) {
+    static Optional<dev.primordia.core.tribe.RivalChiefTalk.Reply> demand(ServerPlayer p, RivalTribe r) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(r.tribe());
-        if (t.isEmpty()) return;
+        if (t.isEmpty()) return Optional.empty();
         long today = WorldClock.day(p.server);
         TribeWorkData data = TribeWorkData.get(p.server);
         dev.primordia.core.tribe.TribeWork w = data.of(t.get());
         // Only someone who may command the tribe, with its staff raised at the Totem, speaks for it.
         if (!TribeRoles.mayCommand(p, t.get()) || !w.gear().staff()) {
             p.displayClientMessage(Notify.text("tribe.tools.demand_no_staff", t.get().name()), true);
-            return;
+            return Optional.empty();
         }
         if (!w.gear().mayDemand(r.id(), today)) {
             p.displayClientMessage(Notify.text("tribe.tools.demanded_today", r.name()), true);
-            return;
+            return Optional.of(dev.primordia.core.tribe.RivalChiefTalk.Reply.DEMAND_NOT_TODAY);
         }
         data.put(w.withGear(w.gear().withDemand(r.id(), today)));
         RivalCamps.endTruce(r.id());
@@ -848,7 +854,8 @@ public final class Rivals {
             Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), dev.primordia.core.tribe.TribeRules.REFUSED_METER);
             level.playSound(null, at, net.minecraft.sounds.SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1f, 0.6f);
             p.displayClientMessage(Notify.text("tribe.tools.demand_refused", r.name(), Math.round(ours), Math.round(theirs)), true);
-            return;
+            ChiefMemory.saw(p.server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.DEMAND_REFUSED);
+            return Optional.of(dev.primordia.core.tribe.RivalChiefTalk.Reply.DEMAND_REFUSED);
         }
         int give = Math.min(r.food(), dev.primordia.core.tribe.TribeRules.TRIBUTE_FOOD);
         if (give > 0) RivalSavedData.get(p.server).put(r.paid(give));
@@ -856,6 +863,8 @@ public final class Rivals {
         int kept = give > 0 ? Tribes.storeFood(p.server, r.tribe(), give) : 0;
         level.playSound(null, at, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 0.7f);
         p.displayClientMessage(Notify.text("tribe.tools.demand_yielded", r.name(), kept), true);
+        ChiefMemory.saw(p.server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.DEMAND_PAID);
+        return Optional.of(dev.primordia.core.tribe.RivalChiefTalk.Reply.DEMAND_YIELD);
     }
 
     /** The rival whose camp holds {@code pos}, if any: within its camp's square. */
@@ -909,6 +918,7 @@ public final class Rivals {
     /** Sky Blossoms ({@link ChiefPowers}): warmth up to what gifts can reach, the day's welcome, and a minute's peace. */
     static void blossoms(MinecraftServer server, RivalTribe r) {
         BLOSSOMS.get().put(r.id(), WorldClock.day(server));
+        ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.BLOSSOMS);
         RivalCamps.lowerGuard(server, r, "tribe.rivals.they_watch_the_sky");
         apply(server, r, new RivalTribe.Outcome(r, RivalRules.giftMeter(meter(server, r), dev.primordia.core.tribe.ChiefPower.BLOSSOM_METER), 0), "", true, false);
     }
@@ -929,6 +939,7 @@ public final class Rivals {
         if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
         g[1]++;
         RivalCamps.fed(server, r);
+        ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.GIFT);
         RivalTribe.Outcome o = r.gift();
         // The chief's Charisma warms a gift too, but never past what gifts alone can reach.
         apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, Outfits.warmth(server, r.tribe(), delta)), o.dna()), "", true, false);
@@ -969,6 +980,7 @@ public final class Rivals {
             }
             takeAsk(p, ask, held, load);
             deliver(p.server, r.id(), true);
+            ChiefMemory.saw(p.server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.LOAD);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
@@ -993,20 +1005,7 @@ public final class Rivals {
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
-        FoodProperties food = held.get(DataComponents.FOOD);
-        if (food != null) {
-            RivalRules.GiftTaken taken = giveGift(p.server, r, RivalRules.METER_GIFT);
-            if (taken == RivalRules.GiftTaken.TOO_MANY) {
-                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
-                return true;
-            }
-            held.shrink(1);
-            level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
-            p.displayClientMessage(Notify.text(taken == RivalRules.GiftTaken.CAPPED ? "tribe.rivals.gift_warms_not_wins"
-                    : "tribe.rivals.accepts_gift", r.name()), true);
-            dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
-            return true;
-        }
+        if (feed(p, r, held, pos).isPresent()) return true;
         if (held.isEmpty() && p.isShiftKeyDown()) {
             int kept = steal(p.server, r);
             if (kept < 0) {
@@ -1022,6 +1021,25 @@ public final class Rivals {
         var pers = r.personality();
         p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(p.server.overworld().getGameTime()) ? music : music + " (in " + minutesToNextTrial(p.server, r) + " min)")), true);
         return true;
+    }
+
+    /**
+     * One held food item given to a rival as a gift, at its Totem or on its chief's talk screen. Returns how it was
+     * taken, or empty if {@code held} isn't food; the item is kept when the day's gifts are used up.
+     */
+    static Optional<RivalRules.GiftTaken> feed(ServerPlayer p, RivalTribe r, ItemStack held, BlockPos soundAt) {
+        if (held.get(DataComponents.FOOD) == null) return Optional.empty();
+        RivalRules.GiftTaken taken = giveGift(p.server, r, RivalRules.METER_GIFT);
+        if (taken == RivalRules.GiftTaken.TOO_MANY) {
+            p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+            return Optional.of(taken);
+        }
+        held.shrink(1);
+        p.serverLevel().playSound(null, soundAt, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
+        p.displayClientMessage(Notify.text(taken == RivalRules.GiftTaken.CAPPED ? "tribe.rivals.gift_warms_not_wins"
+                : "tribe.rivals.accepts_gift", r.name()), true);
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
+        return Optional.of(taken);
     }
 
     /** Saves an outcome, moves the ledger meter, and pays and announces a win. */
