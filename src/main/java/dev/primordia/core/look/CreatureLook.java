@@ -785,7 +785,10 @@ public final class CreatureLook {
             PartArt art = arts.get(p.partId());
             PartDefinition def = parts.get(p.partId()).orElse(null);
             if (art == null || def == null || (!def.slot().is(PartSlot.DETAIL) && !def.slot().is(PartSlot.BODY)) || LocomotionLook.tailEnd(art)) continue;
-            if (kit != null && i == kit.index()) continue;
+            if (kit != null && BodyKit.is(p.partId())) { // the body itself, or a second one an older design wears under it
+                drawn.add(i);
+                continue;
+            }
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
             if (flare != null) {

@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client.editor;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.part.PartCategories;
 import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartTiers;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,7 +12,9 @@ import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -19,7 +22,8 @@ import java.util.function.Supplier;
 
 /**
  * The editor's part list: a strip of category tabs down the left, each showing a part of its kind, and beside it
- * a scrolling column of parts, each with a small 3D picture, its name and its cost (or a lock). Click a part to
+ * a scrolling column of parts, each with a small 3D picture, its name and its cost (or a lock). The tiers of a part share
+ * its row, with a number to press for each; the best one is picked at first. Click a part to
  * add it where it fits; drag it out onto the creature to put it exactly there.
  */
 final class PartList extends AbstractWidget {
@@ -36,7 +40,11 @@ final class PartList extends AbstractWidget {
     }
 
     private final Theme theme;
-    private final List<PartDefinition> parts;
+    /** One row each: a part, or all the tiers of one. */
+    private final List<List<PartDefinition>> parts;
+    /** The tier picked for a part with several, by its tier I id, kept while the game runs. */
+    private static final Map<String, Integer> PICKED = new HashMap<>();
+    private static final int TIER_W = 9;
     private final List<PartCategories.Category> categories;
     private final Function<PartCategories.Category, PartDefinition> sample;
     private final PartCategories.Category current;
@@ -56,7 +64,7 @@ final class PartList extends AbstractWidget {
      * @param sample     the part shown on a category's tab
      * @param scroll     one-element holder for the scroll offset in pixels, kept by the editor across rebuilds
      */
-    PartList(int x, int y, int w, int h, Theme theme, List<PartDefinition> parts, List<PartCategories.Category> categories,
+    PartList(int x, int y, int w, int h, Theme theme, List<List<PartDefinition>> parts, List<PartCategories.Category> categories,
              Function<PartCategories.Category, PartDefinition> sample, PartCategories.Category current,
              Predicate<PartDefinition> usable, Function<PartDefinition, String> tip, Supplier<Genome> body,
              PartThumbs thumbs, double[] scroll, Host host) {
@@ -98,11 +106,38 @@ final class PartList extends AbstractWidget {
         return i < categories.size() ? i : -1;
     }
 
+    /** The part a row adds: the tier picked, or the best that can be placed. */
+    private PartDefinition chosen(int row) {
+        List<PartDefinition> line = parts.get(row);
+        Integer tier = PICKED.get(PartTiers.baseOf(line.get(0).id()));
+        PartDefinition best = line.get(0);
+        for (PartDefinition d : line) {
+            if (!usable.test(d)) continue;
+            if (tier != null && PartTiers.tierOf(d.id()) == tier) return d;
+            best = d;
+        }
+        return best;
+    }
+
+    /** The tier whose number is under the mouse, or null. */
+    private PartDefinition tierAt(double mx, double my) {
+        int r = rowAt(mx, my);
+        if (r < 0 || parts.get(r).size() < 2) return null;
+        double x = mx - listX() - 22, y = my - getY() + scroll[0] - r * ROW_H;
+        return x < 0 || x >= parts.get(r).size() * TIER_W || y < 10 || y >= ROW_H - 2 ? null : parts.get(r).get((int) (x / TIER_W));
+    }
+
+    /** What a click at the mouse is about: the tier under it, or the row's part; null for neither. */
+    private PartDefinition pointed(double mx, double my) {
+        PartDefinition t = tierAt(mx, my);
+        int r = rowAt(mx, my);
+        return t != null ? t : r >= 0 ? chosen(r) : null;
+    }
+
     /** The part row under the mouse, or null (none, a category tab, or while carrying one). */
     PartDefinition partAt(double mx, double my) {
         if (carrying) return null;
-        int r = rowAt(mx, my);
-        return r >= 0 ? parts.get(r) : null;
+        return pointed(mx, my);
     }
 
     /** The part (or category) under the mouse, as tooltip text, or null. */
@@ -110,8 +145,8 @@ final class PartList extends AbstractWidget {
         if (carrying) return null;
         int t = tabAt(mx, my);
         if (t >= 0) return Tidepool.tr(categories.get(t).key());
-        int r = rowAt(mx, my);
-        return r >= 0 ? tip.apply(parts.get(r)) : null;
+        PartDefinition d = pointed(mx, my);
+        return d == null ? null : tip.apply(d);
     }
 
     @Override
@@ -140,22 +175,35 @@ final class PartList extends AbstractWidget {
         for (int i = first; i < parts.size(); i++) {
             int ry = getY() + i * ROW_H - (int) scroll[0];
             if (ry >= getY() + height) break;
-            PartDefinition d = parts.get(i);
+            List<PartDefinition> line = parts.get(i);
+            PartDefinition d = chosen(i);
             boolean ok = usable.test(d);
             theme.button(g, lx, ry, lw, ROW_H - 2, !ok ? 3 : i == hot || d == pressed ? 1 : 0, false);
             thumbs.draw(g, d, b, lx + 11, ry + 10, 16);
-            int right = lx + lw - 4, ty = ry + (ROW_H - 2 - 7) / 2, reserved;
+            boolean tiers = line.size() > 1;
+            // With tiers, the name is over their numbers and the picked one's cost.
+            int right = lx + lw - 4, ty = ry + (tiers ? 11 : (ROW_H - 2 - 7) / 2), reserved;
             if (ok) {
                 String c = String.valueOf(d.cost());
-                g.drawString(font, c, right - font.width(c), ty, theme.dna(), false);
-                Tidepool.icon(g, "dna", right - font.width(c) - 11, ty - 1);
+                // A narrow row leaves out the DNA mark, then the cost (its tooltip has it), before they run into the numbers.
+                int room = right - (lx + 22 + (tiers ? line.size() * TIER_W : 0)) - font.width(c);
+                if (room >= 0) g.drawString(font, c, right - font.width(c), ty, theme.dna(), false);
+                if (room >= 11) Tidepool.icon(g, "dna", right - font.width(c) - 11, ty - 1);
                 reserved = font.width(c) + 14;
             } else {
                 Tidepool.icon(g, "lock", right - 9, ty - 1);
                 reserved = 12;
             }
-            g.drawString(font, Tidepool.fit(font, EditorScreen.prettyName(d.id()), lw - 24 - reserved), lx + 22, ty,
-                    theme.buttonText(false, ok), false);
+            String name = EditorScreen.prettyName(tiers ? PartTiers.baseOf(d.id()) : d.id());
+            g.drawString(font, Tidepool.fit(font, name, lw - 24 - (tiers ? 2 : reserved)), lx + 22, tiers ? ry + 2 : ty, theme.buttonText(false, ok), false);
+            if (tiers) for (int k = 0; k < line.size(); k++) {
+                PartDefinition t = line.get(k);
+                int tx = lx + 22 + k * TIER_W, tier = PartTiers.tierOf(t.id());
+                boolean on = t == d, over = !carrying && tierAt(mouseX, mouseY) == t;
+                if (on || over) g.fill(tx, ry + 10, tx + TIER_W - 1, ry + 19, on ? 0xB0000000 : 0x50000000);
+                String s = String.valueOf(tier);
+                g.drawString(font, s, tx + (TIER_W - font.width(s)) / 2, ry + 11, on ? theme.dna() : theme.buttonText(false, usable.test(t)), false);
+            }
         }
         g.disableScissor();
         if (scrolls()) {
@@ -176,7 +224,16 @@ final class PartList extends AbstractWidget {
         }
         int r = rowAt(mx, my);
         if (r < 0) return false;
-        PartDefinition d = parts.get(r);
+        PartDefinition tier = tierAt(mx, my);
+        if (tier != null) {
+            // A number picks that tier; the row then adds it.
+            if (usable.test(tier)) {
+                PICKED.put(PartTiers.baseOf(tier.id()), PartTiers.tierOf(tier.id()));
+                playDownSound(net.minecraft.client.Minecraft.getInstance().getSoundManager());
+            }
+            return true;
+        }
+        PartDefinition d = chosen(r);
         if (!usable.test(d)) return true;
         pressed = d;
         pressX = mx;
@@ -201,7 +258,7 @@ final class PartList extends AbstractWidget {
         pressed = null;
         carrying = false;
         if (wasCarrying) host.dropCarry();
-        else if (rowAt(mx, my) >= 0 && parts.get(rowAt(mx, my)) == d) host.add(d);
+        else if (rowAt(mx, my) >= 0 && chosen(rowAt(mx, my)) == d) host.add(d);
         return true;
     }
 

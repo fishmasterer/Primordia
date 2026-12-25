@@ -32,6 +32,11 @@ public record Skin(float[] uv, boolean glow) {
      * (+1 or -1). Matches the painter in tools/art/make_parts.py.
      */
     public float[] corner(int face, int sx, int sy, int sz) {
+        return at(face, sx, sy, sz);
+    }
+
+    /** As {@link #corner}, anywhere on the face: how far along each box axis the point is, from -1 to 1. */
+    public float[] at(int face, double sx, double sy, double sz) {
         double fu, fv;
         switch (face) {
             case 5 -> { fu = (1 - sx) / 2.0; fv = (1 - sy) / 2.0; }
