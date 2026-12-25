@@ -55,12 +55,26 @@ public final class DeepScene {
     private static final int[] CUTS = {6, 12, 24, 40, 64, 96, 128};
 
     private final Executor elsewhere;
+    /** How many cells there are to a radian of view: more where the view is a small part of a large screen. */
+    private final double fine;
     private Pen pen;
     private Eye eye;
 
     /** @param elsewhere where planets are made, so that no frame waits for one */
     public DeepScene(Executor elsewhere) {
+        this(elsewhere, 170);
+    }
+
+    DeepScene(Executor elsewhere, double fine) {
         this.elsewhere = elsewhere;
+        this.fine = fine;
+    }
+
+    /** Draws bodies one at a time from here on, for {@link MapBodies}; {@link #draw} draws them all by itself. */
+    void with(Pen pen, Eye eye) {
+        this.pen = pen;
+        this.eye = eye;
+        if (++frame % 200 == 0) kept.values().removeIf(k -> frame - k.used > STALE);
     }
 
     // ---- what is kept -----------------------------------------------------------------------------------------
@@ -94,7 +108,7 @@ public final class DeepScene {
     /** The finest cut worth drawing at this size (the angle from a ball's middle to its edge) that is ready, or the coarsest. */
     private <T> T cut(Object what, long seed, int light, double angle, int most, java.util.function.IntFunction<T> make) {
         int want = 0;
-        while (want < CUTS.length - 1 && CUTS[want] < angle * 170 && CUTS[want] < most) want++;
+        while (want < CUTS.length - 1 && CUTS[want] < angle * fine && CUTS[want] < most) want++;
         for (int i = want; i > 0; i--) {
             int n = CUTS[i];
             if (i < want && !kept.containsKey(new Key(what, seed, n, light))) continue;
@@ -247,7 +261,7 @@ public final class DeepScene {
     // ---- a body -----------------------------------------------------------------------------------------------
 
     /** A ball where it is drawn: its middle, its size there, how far off it truly is in its own radii, and the way to it with two ways across. */
-    private record Ball(double x, double y, double z, double r, double off, double[] to, double[] side, double[] up) {
+    record Ball(double x, double y, double z, double r, double off, double[] to, double[] side, double[] up) {
         /** The angle from its middle to the edge of something round it this many times its size. */
         double angle(double times) { return Math.asin(Math.min(0.9999, times / off)); }
 
@@ -307,12 +321,15 @@ public final class DeepScene {
         if (ring != null) around(at, ring, light, sun, b.seed());
     }
 
-    /** One gas giant in three has a ring. The moons round it are bodies of their own. */
+    /** One gas giant in three has a ring ({@link StarSystem#ring}). The moons round it are bodies of their own. */
     private static PlanetCharacter.Sky ringed(SystemLayout.Body b, int[] c) {
-        long m = Grain.mix(b.seed() + 41);
-        if (Math.floorMod(m, 3) != 0) return null;
-        return new PlanetCharacter.Sky(List.of(), new PlanetCharacter.Ring((m >>> 8 & 1) == 0 ? PlanetCharacter.RingKind.THIN : PlanetCharacter.RingKind.BROAD,
-                Grain.mix(c[0], 0xE8E0D0, 0.6), (int) (m >>> 12 & 15)), false, java.util.Optional.empty());
+        return ringed(StarSystem.ring(b.seed()), c);
+    }
+
+    static PlanetCharacter.Sky ringed(int ring, int[] c) {
+        if (ring == 0) return null;
+        return new PlanetCharacter.Sky(List.of(), new PlanetCharacter.Ring((ring & 2) == 0 ? PlanetCharacter.RingKind.THIN : PlanetCharacter.RingKind.BROAD,
+                Grain.mix(c[0], 0xE8E0D0, 0.6), ring >> 2), false, java.util.Optional.empty());
     }
 
     /** Cells that turn, lit as they are now. {@code low} is where their sides start, or 0 for cells with none. */
@@ -352,7 +369,7 @@ public final class DeepScene {
     private static final double[] AIR = {1, 1.03, 1.065, 1.11}, AIR_LIGHT = {0.75, 0.38, 0.15};
 
     /** Light in the air behind a ball: bright on the day side, none on the night's. */
-    private void air(Ball at, int rgb, double[] light, double much) {
+    void air(Ball at, int rgb, double[] light, double much) {
         pen.ink(Pen.Ink.LIGHT, false);
         double in = at.angle(1), out = Math.cos(in);
         for (int step = 0; step < 3; step++) {
@@ -365,7 +382,7 @@ public final class DeepScene {
     }
 
     /** The same air in front of a ball, thicker toward its edge. */
-    private void haze(Ball at, int rgb, double[] light) {
+    void haze(Ball at, int rgb, double[] light) {
         pen.ink(Pen.Ink.GLASS, false);
         double in = at.angle(1), out = Math.cos(in);
         for (int step = 0; step < 3; step++) for (int i = 0; i < ROUND; i++) {
@@ -389,7 +406,7 @@ public final class DeepScene {
     // ---- moons and rings --------------------------------------------------------------------------------------
 
     /** A planet's moons and ring round its ball, as its sky shows them from the ground (docs/planet-sky.md). */
-    private void around(Ball at, PlanetCharacter.Sky heavens, double[] light, int sun, long seed) {
+    void around(Ball at, PlanetCharacter.Sky heavens, double[] light, int sun, long seed) {
         for (int i = 0; i < heavens.moons().size(); i++) {
             PlanetCharacter.Moon m = heavens.moons().get(i);
             double a = PlanetHeavens.orbit(i, m, eye.seconds / 40) * 2 * Math.PI, out = 2.6 + 1.3 * i, tilt = Math.toRadians(PlanetHeavens.tilt(i, m));
@@ -432,7 +449,7 @@ public final class DeepScene {
     // ---- suns and black holes ---------------------------------------------------------------------------------
 
     /** A sun: a boiling face of square cells, three flat steps of glow as on a planet's sky, and rays that come and go. */
-    private void sun(Ball at, SkyPixels.SunLook look, long seed) {
+    void sun(Ball at, SkyPixels.SunLook look, long seed) {
         double t = eye.seconds, in = at.angle(1), shine = look.shine();
         // Right by it the glow would fill the view, so there is less of it.
         double soft = shine / (1 + 2.2 * in);
@@ -480,7 +497,7 @@ public final class DeepScene {
     }
 
     /** A black hole: nothing, with what is falling into it whirling round, and the light of its far side bent up over it. */
-    private void hole(Ball at, SkyPixels.SunLook look) {
+    void hole(Ball at, SkyPixels.SunLook look) {
         pen.glow(at.x, at.y, at.z, at.r * 5, look.glow(), 0.4);
         disc(at, look, false);
         pen.ink(Pen.Ink.LIGHT, false);
@@ -662,7 +679,7 @@ public final class DeepScene {
         return d - WIDE * Math.floor(d / WIDE + 0.5);
     }
 
-    private static double[] unit(double x, double y, double z) {
+    static double[] unit(double x, double y, double z) {
         double len = Math.max(1e-9, Math.sqrt(x * x + y * y + z * z));
         return new double[]{x / len, y / len, z / len};
     }

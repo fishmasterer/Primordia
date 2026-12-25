@@ -350,7 +350,11 @@ public final class Galaxies {
         empires.put("News", news);
         t.put("Empires", empires);
         CompoundTag scan = new CompoundTag();
-        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) scan.put(r.id().dimension(), Landings.read(r, 0.4));
+        for (var r : dev.primordia.core.galaxy.StarPlanets.roll(g, last)) {
+            CompoundTag read = Landings.read(r, 0.4);
+            read.putLong("Seed", dev.primordia.core.galaxy.StarSystem.ball(last, r.id().index()));
+            scan.put(r.id().dimension(), read);
+        }
         t.put("Scan", scan);
         t.put("Galaxy", chart(g, orbit ? last : g.home(), orbit, known, firsts, land, a -> false, Map.of(), a -> new int[0]));
         ListTag crew = new ListTag(), alarms = new ListTag();

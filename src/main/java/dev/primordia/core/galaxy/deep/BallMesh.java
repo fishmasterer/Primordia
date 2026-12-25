@@ -151,4 +151,33 @@ public final class BallMesh {
                 | (int) (255 * Grain.value(seed + 5, w[0] * 7 + 9, w[1] * 7 + 9, w[2] * 7 + 9)) << 8
                 | (Grain.hills(seed + 8, w[0] * 2.7 + 9, w[1] * 4 + 9, w[2] * 2.7 + 9, 3) > 0.69 ? 1 << 16 : 0));
     }
+
+    // ---- kept whole, for the galaxy map -----------------------------------------------------------------------
+
+    /** Cells lit once and kept as they are, on their own or over {@code under}, as cloud is over a planet. {@code low} is where their sides start, or 0 for none. */
+    static BallMesh still(BallMesh under, Cells c, double[] light, int sun, double low, double high) {
+        Out out = new Out();
+        double[][] v = new double[4][3];
+        for (int i = 0; i < c.size(); i++) {
+            int rgb = lit(c.rgb[i], sun, shade(c.mid[i * 3] * light[0] + c.mid[i * 3 + 1] * light[1] + c.mid[i * 3 + 2] * light[2])), side = Grain.scale(rgb, 0.8);
+            for (int k = 0; k < 4; k++) for (int q = 0; q < 3; q++) v[k][q] = c.corners[i * 12 + k * 3 + q];
+            out.add(v[0], high, v[1], high, v[2], high, v[3], high, rgb);
+            if (low > 0) for (int k = 0; k < 4; k++) if ((c.open[i] >> k & 1) != 0) out.add(v[k], low, v[k], high, v[k + 1 & 3], high, v[k + 1 & 3], low, side);
+        }
+        int first = under == null ? 0 : under.size();
+        float[] at = new float[(first + out.n) * 12];
+        int[] rgb = new int[first + out.n];
+        if (under != null) {
+            System.arraycopy(under.at, 0, at, 0, first * 12);
+            System.arraycopy(under.rgb, 0, rgb, 0, first);
+        }
+        System.arraycopy(out.at, 0, at, first * 12, out.n * 12);
+        System.arraycopy(out.rgb, 0, rgb, first, out.n);
+        return new BallMesh(at, rgb);
+    }
+
+    /** A made shape of any kind: twelve numbers and a colour a patch. */
+    static BallMesh of(float[] at, int[] rgb) {
+        return new BallMesh(at, rgb);
+    }
 }

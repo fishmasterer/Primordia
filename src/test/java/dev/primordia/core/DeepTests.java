@@ -16,6 +16,8 @@ import dev.primordia.core.galaxy.deep.BallLooks;
 import dev.primordia.core.galaxy.deep.BallMesh;
 import dev.primordia.core.galaxy.deep.CubeBall;
 import dev.primordia.core.galaxy.deep.DeepScene;
+import dev.primordia.core.galaxy.deep.GalaxyPaint;
+import dev.primordia.core.galaxy.deep.MapBodies;
 import dev.primordia.core.galaxy.deep.Pen;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
@@ -50,8 +52,68 @@ public final class DeepTests {
         asteroids();
         starsDrift();
         fromSpace();
+        onTheMap();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The same bodies on the galaxy map: each planet by the seed its ball has in the Deep, made once, and a belt that is a ring. */
+    static void onTheMap() {
+        Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        boolean seeds = true, rings = false, plain = false;
+        for (Star s : g.stars()) {
+            if (s.address() % 6 != 0) continue;
+            StarSystem y = StarSystem.of(s);
+            for (SystemLayout.Body b : SystemLayout.of(s, List.of()).bodies()) if (b.kind() == SystemLayout.Kind.GENERATED) seeds &= StarSystem.ball(s, b.index()) == b.seed();
+            for (StarSystem.Giant b : y.giants()) {
+                rings |= StarSystem.ring(b.seed()) != 0;
+                plain |= StarSystem.ring(b.seed()) == 0;
+            }
+        }
+        check("a planet's scan gives the map the seed its ball has in the Deep", seeds);
+        check("some giants have rings and some have none", rings && plain);
+
+        int[] balls = {0}, glows = {0};
+        BallMesh[] last = {null};
+        Pen pen = new Pen() {
+            @Override public void ink(Ink ink, boolean depth) {}
+            @Override public void patch(double[] a, double[] b, double[] c, double[] d, int ca, int cb, int cc, int cd) {}
+            @Override public void glow(double x, double y, double z, double r, int rgb, double k) { glows[0]++; }
+            @Override public void ball(BallMesh mesh, double x, double y, double z, double r) { balls[0]++; last[0] = mesh; }
+            @Override public void fresh() { throw new IllegalStateException("the map keeps one depth for all its bodies"); }
+        };
+        MapBodies map = new MapBodies(Runnable::run);
+        double[] on = {0, 0, -1}, light = {0.8, 0.7, 0.4};
+        MapBodies.Looks home = MapBodies.Looks.planet(BallLook.HOME, 5), giant = MapBodies.Looks.giant(1, 3, 9);
+        for (int i = 0; i < 3; i++) {
+            map.begin(pen, on, i);
+            map.star(Star.Kind.YELLOW, 0, 0, -60, 5, 3);
+            map.planet("home", home, 10, 0, -50, 3, light, 0xFFFFFF, false);
+        }
+        BallMesh kept = last[0];
+        map.begin(pen, on, 3);
+        map.planet("home", home, 12, 0, -50, 3, light, 0xFFFFFF, false);
+        check("a planet on the map is made once and kept as the view moves", last[0] == kept && kept.size() > 6 * 64 * 64);
+        map.planet("giant", giant, 12, 0, -50, 3, light, 0xFFFFFF, false);
+        map.planet("bare", MapBodies.Looks.planet(MapBodies.UNREAD, 4), 12, 0, -50, 3, light, 0xFFFFFF, true);
+        check("a sun, a giant with a ring and an unread planet can all be drawn", balls[0] == 6 && glows[0] > 0);
+        int before = glows[0];
+        map.begin(pen, on, 4, 1);
+        map.star(Star.Kind.YELLOW, 0, 0, -60, 5, 3);
+        check("a picture in a frame leaves out the widest light", glows[0] == before);
+        boolean round = true;
+        for (BallMesh m : MapBodies.belt(2.5, 0.13, 7, 0xFFFFFF)) for (int i = 0; i < m.size() * 12; i += 3) round &= Math.abs(Math.hypot(m.at[i], m.at[i + 2]) - 2.5) < 0.3 && Math.abs(m.at[i + 1]) < 0.1;
+        check("a belt on the map is a flat ring", round);
+
+        int[] core = GalaxyPaint.sheet(0, 0, GalaxyPaint.CORE, 64, 1, 0), wide = GalaxyPaint.sheet(0, 0, 4.2, 64, 4, 0), alone = GalaxyPaint.sheet(0, 0, 4.2, 64, 1, 0);
+        check("the spiral is brightest in its middle and dark at its corners", (core[32 * 64 + 32] >> 16 & 255) > 200 && core[0] == 0xFF000000 && core[63] == 0xFF000000);
+        check("a galaxy with a Reach has light out there, and one without has none", light(wide) > light(alone) * 1.5);
+    }
+
+    private static long light(int[] rgb) {
+        long sum = 0;
+        for (int c : rgb) sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255);
+        return sum;
     }
 
     /** Planets from space: each its own ground's colours, the same coasts however finely it is cut, and seas as wide as its look says. */
@@ -267,7 +329,8 @@ public final class DeepTests {
                 }
             }
             int[] big = y.packGiants();
-            for (int i = 0; i < big.length; i++) packed &= StarSystem.orbit(big[i]) == y.giants().get(i).orbit() && StarSystem.packedLook(big[i]) == y.giants().get(i).look();
+            for (int i = 0; i < big.length; i++) packed &= StarSystem.orbit(big[i]) == y.giants().get(i).orbit() && StarSystem.packedLook(big[i]) == y.giants().get(i).look()
+                    && StarSystem.bearing(big[i]) >= 0 && StarSystem.bearing(big[i]) < 360 && StarSystem.packedRing(big[i]) == StarSystem.ring(y.giants().get(i).seed());
         }
         check("the worlds people may have built on are where they were: " + print, print == PRINT);
         check("about Spore's 120,000 worlds: " + worlds, worlds > 110_000 && worlds < 135_000);

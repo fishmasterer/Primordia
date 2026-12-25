@@ -205,7 +205,8 @@ public record SystemLayout(int star, List<Body> bodies, Optional<Belt> belt) {
         return mix(Double.doubleToLongBits(s.x()) * 31 + Double.doubleToLongBits(s.y()));
     }
 
-    static long mix(long z) {
+    /** The number a body's own look comes from, given its star's and something of its own. */
+    public static long mix(long z) {
         z += 0x9E3779B97F4A7C15L;
         z = (z ^ z >>> 30) * 0xBF58476D1CE4E5B9L;
         z = (z ^ z >>> 27) * 0x94D049BB133111EBL;

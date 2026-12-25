@@ -81,7 +81,7 @@ render them yourself: `for (var r : renderables) r.render(g, mx, my, pt);` (see 
 | `TRIBE` | Tribe stage: Totem, team screen, the journal | smoked wood, lighter carved-wood cards, painted teal and red band, ochre plate |
 | `CIV` | Civilization stage: Town Hall, towns, offers, Atlas, the journal | dressed sandstone, cream cards, brass rule, navy plate |
 | `WORKSHOP` | the Vehicle Workshop's editor in the Civilization stage (`make_ui_workshop.py`) | nailed oak boards, parchment rows and buttons, a red ribbon |
-| `VOYAGE` | the Shipyard; Voyage stage: galaxy map, colonies, hails | blueprint glass, cyan dashed rule, sky plate |
+| `VOYAGE` | the Shipyard; Voyage stage: colonies, hails | blueprint glass, cyan dashed rule, sky plate |
 | `NEST`, `NEST_EMBER`, `NEST_NIGHT` | the Nest's tabs; button faces for Evolve, and for quiet buttons on the dark panel | woven straw rim round a night-blue hollow, eggshell cards, straw gold selection |
 | `TITLE` | main menu (`PrimordiaTitleScreen`) | cream cards, dark brown rim, maroon text, gold Singleplayer |
 
@@ -118,6 +118,13 @@ top-left bevel, flat faces, the stage motif once along the panel's top edge, the
 kit, and a gold ring (brass on the light civ kit) for hover and selection. Sprites for a skin are `<prefix>_panel`, `_card`, `_card_selected`,
 `_button`, `_button_hover`, `_button_primary`, `_button_primary_hover`, `_button_disabled`, `_tab`, `_tab_selected`
 and `_plate`.
+
+## Glass, the galaxy map's own look
+
+A blueprint frame is too heavy over a sky, so the galaxy map uses `Glass`: dark glass the sky shows through, a hairline
+frame with gold corners, a picture of what is picked, facts as label and value, and flat buttons with one gold one among
+them. It has no sprites. `Glass.panel`, `Glass.button`, `Glass.rule`, `Glass.pips` and `Glass.Column`, which lays out facts
+in a window that scrolls and never cuts through a line. Use it only on screens that are mostly sky.
 
 ## Helpers
 

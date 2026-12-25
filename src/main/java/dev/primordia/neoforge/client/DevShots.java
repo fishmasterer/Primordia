@@ -2102,14 +2102,23 @@ public final class DevShots {
         return t;
     }
 
+    /** The steps of {@link #galaxy} that are pictures of the map and not of something under way. */
+    private static final java.util.Set<Integer> GALAXY_SHOTS = java.util.Set.of(100, 125, 150, 270, 300, 325, 430, 465, 490);
+    private static int galaxyWaited;
+
     static void galaxy(Minecraft mc) {
         if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             mc.setScreen(new TitleScreen());
             return;
         }
         if (tick < 0 && !(mc.screen instanceof TitleScreen)) return;
+        if (tick == 39) mc.getWindow().setWindowed(1708, 960);
+        // A picture waits until all that is in it has been painted.
+        if (mc.screen instanceof GalaxyMapScreen s && !s.devReady() && GALAXY_SHOTS.contains(tick + 1) && galaxyWaited++ < 1200) return;
         switch (++tick) {
             case 40 -> {
+                mc.options.guiScale().set(4);
+                mc.resizeDisplay();
                 dev.primordia.neoforge.voyage.Galaxies.devContent();
                 mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
             }

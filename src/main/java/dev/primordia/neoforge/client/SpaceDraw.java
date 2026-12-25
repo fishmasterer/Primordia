@@ -25,8 +25,6 @@ import java.util.SplittableRandom;
  */
 final class SpaceDraw {
     private static final ResourceLocation GLOW = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/gui/galaxy/glow.png");
-    /** How finely a planet's ball is cut: round it, and top to bottom. */
-    private static final int ROUND = 32, TALL = 16;
 
     private final MapCamera camera;
     private Matrix4f pose;
@@ -44,9 +42,16 @@ final class SpaceDraw {
         this.pose = new Matrix4f(g.pose().last().pose());
         this.cx = cx;
         this.cy = cy;
+        resume();
+    }
+
+    /** Goes on after something else was drawn in between. */
+    void resume() {
         RenderSystem.disableDepthTest();
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
     /** Draws what has been gathered, so whatever is drawn next goes over it. */
@@ -122,6 +127,57 @@ final class SpaceDraw {
         b.addVertex(pose, (float) x1 + ox, (float) y1 + oy, 0).setColor(argb);
     }
 
+    /** A straight line with soft edges, which has no steps in it. */
+    void soft(double x0, double y0, double x1, double y1, double wide, int a, int b) {
+        double len = Math.hypot(x1 - x0, y1 - y0);
+        if (len < 1e-6 || a >>> 24 == 0 && b >>> 24 == 0) return;
+        double nx = (y1 - y0) / len, ny = (x0 - x1) / len, in = wide / 2, out = in + 0.35;
+        BufferBuilder q = shapes();
+        int ca = a & 0xFFFFFF, cb = b & 0xFFFFFF;
+        double[] at = {-out, -in, in, out};
+        for (int i = 0; i < 3; i++) {
+            int al = i == 0 ? ca : a, ar = i == 2 ? ca : a, bl = i == 0 ? cb : b, br = i == 2 ? cb : b;
+            q.addVertex(pose, (float) (x0 + nx * at[i]), (float) (y0 + ny * at[i]), 0).setColor(al);
+            q.addVertex(pose, (float) (x0 + nx * at[i + 1]), (float) (y0 + ny * at[i + 1]), 0).setColor(ar);
+            q.addVertex(pose, (float) (x1 + nx * at[i + 1]), (float) (y1 + ny * at[i + 1]), 0).setColor(br);
+            q.addVertex(pose, (float) (x1 + nx * at[i]), (float) (y1 + ny * at[i]), 0).setColor(bl);
+        }
+    }
+
+    /** How a planet's light trails off behind it along its orbit, in radians. */
+    private static final double TRAIL = 2.1;
+
+    /**
+     * An orbit: a clean line, dimmer where it is far, with the light a planet leaves along it.
+     *
+     * @param from the bearing the planet is at, in radians on the disc
+     */
+    void orbit(double[] at, double r, double from, int line, int light, double k, boolean picked) {
+        int parts = 180;
+        double[] was = null;
+        int wasC = 0;
+        double mid = camera.spot(at[0], at[1], at[2]).depth();
+        for (int i = 0; i <= parts; i++) {
+            double a = from - 2 * Math.PI * i / parts, trail = Math.pow(Math.max(0, 1 - 2 * Math.PI * i / parts / TRAIL), 1.6);
+            MapCamera.Spot s = camera.spot(at[0] + Math.cos(a) * r, at[1] + Math.sin(a) * r, at[2]);
+            double near = Math.max(0, Math.min(1, (mid + r - s.depth()) / (2 * r))), show = Math.min(1, (picked ? 0.55 : 0.26) + 0.2 * near + 0.5 * trail) * k;
+            int c = (int) (255 * show) << 24 | mixed(line, light, trail);
+            double[] here = s.shown() ? new double[]{x(s), y(s)} : null;
+            if (was != null && here != null) soft(was[0], was[1], here[0], here[1], 0.35 + 0.5 * trail, wasC, c);
+            was = here;
+            wasC = c;
+        }
+    }
+
+    /** A round flat shape. */
+    void disc(double x, double y, double r, int argb) {
+        BufferBuilder b = shapes();
+        for (int i = 0; i < 24; i += 2) {
+            b.addVertex(pose, (float) x, (float) y, 0).setColor(argb);
+            for (int k = 0; k < 3; k++) b.addVertex(pose, (float) (x + Math.cos((i + k) * Math.PI / 12) * r), (float) (y + Math.sin((i + k) * Math.PI / 12) * r), 0).setColor(argb);
+        }
+    }
+
     /** A line between two places in the galaxy. */
     void line(double[] from, double[] to, double wide, int argb) {
         MapCamera.Spot a = camera.spot(from[0], from[1], from[2]), b = camera.spot(to[0], to[1], to[2]);
@@ -139,6 +195,16 @@ final class SpaceDraw {
         }
     }
 
+    /** Four corners round what is picked, {@code r} to each side. */
+    void bracket(double x, double y, double r, int argb) {
+        double arm = Math.min(4, r / 2);
+        for (int[] k : new int[][]{{-1, -1}, {1, -1}, {-1, 1}, {1, 1}}) {
+            double cx = x + k[0] * r, cy = y + k[1] * r;
+            line(cx + k[0] * 0.5, cy, cx - k[0] * arm, cy, 1, argb);
+            line(cx, cy + k[1] * 0.5, cx, cy - k[1] * arm, 1, argb);
+        }
+    }
+
     /** A circle facing the viewer. */
     void halo(double x, double y, double r, double wide, int argb) {
         int parts = 40;
@@ -148,64 +214,10 @@ final class SpaceDraw {
         }
     }
 
-    /**
-     * A ball {@code r} pixels across the half, its patches of two colours by {@code seed}, turned {@code spin} radians.
-     * {@code light} is the way to its star as {@link MapCamera#facing} gives it; null for one that is only a shape.
-     */
-    void ball(double x, double y, double r, int land, int sea, double[] light, long seed, double spin) {
-        ball(x, y, r, land, sea, light, seed, spin, false);
-    }
-
-    /** @param clouds banded round, as a gas giant is, not patched with land and sea */
-    void ball(double x, double y, double r, int land, int sea, double[] light, long seed, double spin, boolean clouds) {
-        BufferBuilder b = shapes();
-        double tip = Math.toRadians(camera.tipDegrees()), ct = Math.cos(tip), st = Math.sin(tip), cl = Math.cos(0.3), sl = Math.sin(0.3);
-        double len = light == null ? 1 : Math.max(1e-6, Math.sqrt(light[0] * light[0] + light[1] * light[1] + light[2] * light[2]));
-        double[][][] at = new double[TALL + 1][ROUND + 1][];
-        for (int j = 0; j <= TALL; j++) for (int i = 0; i <= ROUND; i++) at[j][i] = turned(Math.PI * j / TALL, 2 * Math.PI * i / ROUND + spin, ct, st, cl, sl);
-        for (int j = 0; j < TALL; j++) for (int i = 0; i < ROUND; i++) {
-            double[][] c = {at[j][i], at[j + 1][i], at[j + 1][i + 1], at[j][i + 1]};
-            if (c[0][2] < 0 && c[1][2] < 0 && c[2][2] < 0 && c[3][2] < 0) continue; // the far side
-            double k = 1;
-            if (light != null) {
-                double[] n = turned(Math.PI * (j + 0.5) / TALL, 2 * Math.PI * (i + 0.5) / ROUND + spin, ct, st, cl, sl);
-                double lit = Math.max(0, (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) / len);
-                // Its night side still shows its colours, a little, or half the planets would be black.
-                k = 0.34 + 0.12 * n[2] + 0.54 * Math.round(Math.sqrt(lit) * 5) / 5.0;
-            }
-            int argb = shade(clouds ? cloud(seed, i / (double) ROUND, j / (double) TALL, land, sea) : patch(seed, i, j) ? land : sea, k);
-            for (double[] v : c) {
-                double out = v[2] < 0 ? 1 / Math.max(1e-6, Math.hypot(v[0], v[1])) : 1; // the rim stays round
-                b.addVertex(pose, (float) (x + v[0] * out * r), (float) (y - v[1] * out * r), 0).setColor(argb);
-            }
-        }
-    }
-
-    /** A spot on a ball as the viewer sees it: right, up and towards them. */
-    private static double[] turned(double fromTop, double round, double ct, double st, double cl, double sl) {
-        double x = Math.sin(fromTop) * Math.cos(round), y = Math.cos(fromTop), z = Math.sin(fromTop) * Math.sin(round);
-        double lx = x * cl + y * sl, ly = y * cl - x * sl; // leaning a little
-        return new double[]{lx, ly * ct - z * st, ly * st + z * ct};
-    }
-
     /** Whether a patch of a ball is land: blocks of 2 by 2, joined into larger ones. */
     static boolean patch(long seed, int i, int j) {
         long a = mix(seed + (i / 5) * 31L + (j / 4) * 1009L), b = mix(seed + 77 + (i / 2) * 131L + (j / 2) * 2003L);
         return (a >>> 8 & 255) + (b >>> 8 & 255) * 0.7 > 215;
-    }
-
-    /**
-     * A gas giant's colour at a place: bands of its two colours, each its own mix, with ragged edges and one great storm.
-     *
-     * @param round,down how far round it and down it, 0 to 1
-     */
-    static int cloud(long seed, double round, double down, int light, int dark) {
-        double a = round * 2 * Math.PI, s = (mix(seed) >>> 20 & 1023) / 1023.0 * 2 * Math.PI;
-        double storm = Math.hypot(Math.sin((a - s) / 2) * 5, (down - 0.62) * 13);
-        if (storm < 0.75) return mixed(light, 0xFFFFFF, 0.45);
-        double wave = down + 0.012 * Math.sin(3 * a + s) + 0.008 * Math.sin(7 * a - s);
-        double k = (mix(seed + 31 * (int) Math.floor(wave * 13)) >>> 16 & 255) / 255.0;
-        return mixed(light, dark, Math.floorMod((int) Math.floor(wave * 13), 2) == 0 ? k * 0.35 : 0.6 + k * 0.4);
     }
 
     private static int mixed(int a, int b, double k) {
@@ -226,101 +238,74 @@ final class SpaceDraw {
 
     // ---- the galaxy's own light -------------------------------------------------------------------------------
 
-    /** A puff of the spiral: where, how large, its colour, and how bright. */
-    private record Puff(double x, double y, double h, double r, int rgb, double k) {}
+    /** A loose star of the spiral: where, its colour, and how bright. */
+    private record Grain(double x, double y, double h, int rgb, double k) {}
 
-    private static final int CLOUDS = 1100, GRAINS = 1700, FAR = 260;
-    private static Puff[] dust;
+    private static final int GRAINS = 2600, FAR = 700;
+    private static Grain[] dust;
     /** The Reach's, for a galaxy that goes {@link #beyondOut} times as far as its core. */
-    private static Puff[] beyond;
+    private static Grain[] beyond;
     private static double beyondOut;
     private static double[][] far;
 
     /**
-     * The spiral itself, for a galaxy one unit across the half. Every galaxy has the same dust: it follows the arms that
-     * all of them have, and says nothing of where this one's unseen stars are.
+     * The spiral's far stars, for a galaxy whose core is one unit across the half. Every galaxy has the same: they
+     * follow the arms that all of them have, and say nothing of where this one's unseen stars are.
+     *
+     * @param out how many times as far as its core the Reach round it goes; 1 for the core itself
      */
-    private static Puff[] dust() {
-        SplittableRandom r = new SplittableRandom(11);
-        Puff[] out = new Puff[CLOUDS + GRAINS];
-        for (int i = 0; i < out.length; i++) {
-            boolean cloud = i < CLOUDS;
-            double way = Math.pow(r.nextDouble(), cloud ? 0.85 : 0.75) * 1.04;
-            double bell = (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) / 1.5;
-            boolean loose = r.nextDouble() < (cloud ? 0.1 : 0.25);
-            double a = loose ? r.nextDouble() * 2 * Math.PI : Galaxy.arm(r.nextInt(Galaxy.ARMS), way) + bell * (cloud ? 0.4 : 0.55);
-            double h = (r.nextDouble() - 0.5) * 0.05 * (1.3 - way);
-            double pick = r.nextDouble();
-            int rgb = way < 0.2 ? 0xFFC98A : pick < 0.12 ? 0xE884B8 : pick < 0.3 ? 0x9A86F0 : pick < 0.42 ? 0x6FD6D0 : 0x7FA4F4;
-            double edge = 1 - 0.75 * way;
-            out[i] = cloud ? new Puff(Math.cos(a) * way, Math.sin(a) * way, h, 0.05 + r.nextDouble() * 0.075, rgb, 0.19 * edge)
-                    : new Puff(Math.cos(a) * way, Math.sin(a) * way, h, 0, way < 0.2 ? 0xFFE6C0 : 0xCFDCFF, (0.2 + 0.45 * r.nextDouble()) * edge);
-        }
-        return out;
-    }
-
-    /** The same for the Reach round it, {@code out} times as far out: thinner, along the arms as they open. */
-    private static Puff[] reach(double out) {
-        SplittableRandom r = new SplittableRandom(17);
-        Puff[] all = new Puff[CLOUDS + GRAINS];
+    private static Grain[] grains(double out) {
+        SplittableRandom r = new SplittableRandom(out > 1 ? 17 : 11);
+        Grain[] all = new Grain[GRAINS];
         for (int i = 0; i < all.length; i++) {
-            boolean cloud = i < CLOUDS;
-            double way = Math.sqrt(1 + (out * out - 1) * r.nextDouble()); // even over the ground it covers
+            double way = out > 1 ? Math.sqrt(1 + (out * out - 1) * r.nextDouble()) : Math.pow(r.nextDouble(), 0.7) * 1.05;
             double bell = (r.nextDouble() + r.nextDouble() + r.nextDouble() - 1.5) / 1.5;
-            boolean loose = r.nextDouble() < (cloud ? 0.12 : 0.35);
-            double a = loose ? r.nextDouble() * 2 * Math.PI : Galaxy.arm(r.nextInt(Galaxy.ARMS), 1 + Math.log(way)) + bell * (cloud ? 0.4 : 0.55);
-            double h = (r.nextDouble() - 0.5) * 0.05, pick = r.nextDouble();
-            int rgb = pick < 0.12 ? 0xE884B8 : pick < 0.3 ? 0x9A86F0 : pick < 0.42 ? 0x6FD6D0 : 0x7FA4F4;
-            double edge = 1 - 0.7 * way / out;
-            all[i] = cloud ? new Puff(Math.cos(a) * way, Math.sin(a) * way, h, (0.035 + r.nextDouble() * 0.05) * out, rgb, 0.17 * edge)
-                    : new Puff(Math.cos(a) * way, Math.sin(a) * way, h, 0, 0xCFDCFF, (0.15 + 0.4 * r.nextDouble()) * edge);
+            double a = r.nextDouble() < 0.25 ? r.nextDouble() * 2 * Math.PI : Galaxy.arm(r.nextInt(Galaxy.ARMS), out > 1 ? 1 + Math.log(way) : way) + bell * 0.5;
+            double b = r.nextDouble();
+            all[i] = new Grain(Math.cos(a) * way, Math.sin(a) * way, (r.nextDouble() - 0.4) * 0.05, way < 0.2 ? 0xFFE6C0 : 0xCFDCFF, (0.15 + 0.5 * b * b) * (1 - 0.6 * way / out));
         }
         return all;
     }
 
-    /**
-     * The far sky and the spiral of a galaxy {@code k} bright, on a view {@code w} by {@code h}.
-     *
-     * @param radius how far out its core goes
-     * @param extent how far out it goes in all, its Reach among it
-     */
-    void galaxy(double radius, double extent, double k, double w, double h) {
-        if (dust == null) {
-            dust = dust();
+    /** The far sky, on a view {@code h} tall: so far off that only turning the view moves it. */
+    void night(double h) {
+        if (far == null) {
             SplittableRandom r = new SplittableRandom(5);
             far = new double[FAR][];
-            for (int i = 0; i < FAR; i++) far[i] = new double[]{r.nextDouble() * 2 * Math.PI, r.nextDouble() * 2 - 1, r.nextDouble()};
+            for (int i = 0; i < FAR; i++) far[i] = new double[]{r.nextDouble() * 2 * Math.PI, r.nextDouble() * 2 - 1, r.nextDouble(), r.nextInt(STARLIGHT.length)};
         }
-        for (double[] f : far) { // so far off that only turning the view moves them
+        for (double[] f : far) {
             double flat = Math.sqrt(1 - f[1] * f[1]);
             double[] d = camera.facing(Math.cos(f[0]) * flat, Math.sin(f[0]) * flat, f[1]);
             if (d[2] > -0.15) continue;
-            glow(cx + d[0] / -d[2] * h, cy - d[1] / -d[2] * h, 0.8 + f[2], 0xBFD0F0, 0.25 + 0.4 * f[2]);
-        }
-        double out = extent / radius;
-        if (out > 1.05 && (beyond == null || beyondOut != out)) {
-            beyond = reach(out);
-            beyondOut = out;
-        }
-        puffs(dust, radius, k, w, h);
-        if (out > 1.05) puffs(beyond, radius, k, w, h);
-        MapCamera.Spot core = camera.spot(0, 0, 0);
-        if (core.shown()) {
-            double u = radius * camera.scale(core.depth());
-            glow(x(core), y(core), Math.min(u * 0.42, h * 2), 0xFF9A4A, 0.4 * k);
-            glow(x(core), y(core), Math.min(u * 0.2, h), 0xFFD9A0, 0.55 * k);
+            double b = f[2] * f[2] * f[2];
+            glow(cx + d[0] / -d[2] * h, cy - d[1] / -d[2] * h, 0.55 + 0.6 * b, STARLIGHT[(int) f[3]], 0.3 + 0.7 * b);
         }
     }
 
-    private void puffs(Puff[] dust, double radius, double k, double w, double h) {
-        for (Puff p : dust) {
+    private static final int[] STARLIGHT = {0xC8D6FF, 0xFFFFFF, 0xFFE2C0, 0xA9C4FF, 0xFFC79A};
+
+    /**
+     * The spiral's loose stars, {@code k} bright, on a view {@code w} by {@code h}. Its light is painted ({@link MapSky#galaxy}).
+     *
+     * @param radius how far out its core goes, and {@code extent} how far it goes in all, its Reach among it
+     */
+    void grains(double radius, double extent, double k, double w, double h) {
+        if (k < 0.02) return;
+        double out = extent / radius;
+        if (dust == null) dust = grains(1);
+        if (out > 1.05 && (beyond == null || beyondOut != out)) {
+            beyond = grains(out);
+            beyondOut = out;
+        }
+        grains(dust, radius, k, w, h);
+        if (out > 1.05) grains(beyond, radius, k, w, h);
+    }
+
+    private void grains(Grain[] some, double radius, double k, double w, double h) {
+        for (Grain p : some) {
             MapCamera.Spot s = camera.spot(p.x * radius, p.y * radius, p.h * radius);
-            if (!s.shown()) continue;
-            double size = p.r == 0 ? 1.1 : p.r * radius * camera.scale(s.depth());
-            // A cloud the view is inside of would only wash it out.
-            double near = p.r == 0 ? 1 : Math.max(0, 1 - size / (h * 0.8)) / (1 + 4 * size / h);
-            if (near == 0 || Math.abs(s.x()) > w / 2 + size || Math.abs(s.y()) > h / 2 + size) continue;
-            glow(x(s), y(s), size, p.rgb, p.k * k * near);
+            if (s.shown() && Math.abs(s.x()) < w / 2 && Math.abs(s.y()) < h / 2) glow(x(s), y(s), 0.7, p.rgb, p.k * k);
         }
     }
 }

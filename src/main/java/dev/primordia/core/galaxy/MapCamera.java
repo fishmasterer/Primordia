@@ -188,6 +188,28 @@ public final class MapCamera {
         return new double[]{right, away * sinP + dh * cosP, dh * sinP - away * cosP};
     }
 
+    /** Its way right, up and on, each as x, height and y, which is how the Deep counts: for drawing what has a true shape. */
+    public double[][] axes() {
+        return new double[][]{{cosT, 0, sinT}, {sinT * sinP, cosP, -cosT * sinP}, {sinT * cosP, -sinP, -cosT * cosP}};
+    }
+
+    /** Where the eye is, as x, height and y. */
+    public double[] eye() {
+        double[] on = axes()[2];
+        return new double[]{x - on[0] * distance, h - on[1] * distance, y - on[2] * distance};
+    }
+
+    /** How many pixels a thing across is for each unit of it, one unit off. */
+    public double focal() { return focal; }
+
+    /** How far round the view is turned, in radians. */
+    public double turned() { return turn; }
+
+    /** What it is looking at now. */
+    public double lookX() { return x; }
+
+    public double lookY() { return y; }
+
     /** How far the view is tipped down, in degrees. */
     public double tipDegrees() {
         return Math.toDegrees(Math.atan2(sinP, cosP));
