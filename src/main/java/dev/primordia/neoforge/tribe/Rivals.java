@@ -88,6 +88,7 @@ public final class Rivals {
         CampStores.register();
         ChiefPowers.register();
         RivalMusic.register();
+        PactTalk.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
@@ -559,7 +560,8 @@ public final class Rivals {
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
         RivalTribe.Outcome o = r.deliver(WorldClock.day(server), WorldClock.now(server), byHand);
-        apply(server, r, o, "Your traders became allies of the " + r.name() + ".");
+        apply(server, r, o, "");
+        if (o.rival().pactReady() && !r.pactReady()) pactOpens(server, o.rival());
         return o.rival() != r;
     }
 
@@ -576,7 +578,7 @@ public final class Rivals {
         long day = WorldClock.day(server), now = WorldClock.now(server);
         List<RivalTribe> open = new ArrayList<>();
         for (RivalTribe r : of(server, t.id()))
-            if (!r.won() && r.trade().ready(now) && !RivalRules.raids(meter(server, r)) && !TraderWalk.bound(r.id())) open.add(r);
+            if (!r.won() && r.trade().ready(now) && r.trade().tradersHelp() && !RivalRules.raids(meter(server, r)) && !TraderWalk.bound(r.id())) open.add(r);
         open.sort(java.util.Comparator.comparingInt((RivalTribe r) -> -r.trade().deliveries()));
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         traders.removeIf(TraderWalk::away); // a trader already on the road carries one load at a time
@@ -608,17 +610,22 @@ public final class Rivals {
         long day = WorldClock.day(p.server);
         RivalTribe to = null;
         for (RivalTribe r : of(p.server, t.id())) {
-            if (r.won() || r.nether() || RivalRules.raids(meter(p.server, r)) || !isAsk(r.askToday(day), held)) continue;
+            if (r.won() || r.pactReady() || r.nether() || RivalRules.raids(meter(p.server, r)) || !isAsk(r.askToday(day), held)) continue;
             if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r; // the route furthest along first
         }
         if (to == null) return false;
+        if (TraderWalk.bound(to.id())) {
+            p.displayClientMessage(Notify.text("tribe.rivals.deal_on_its_way", to.name()), true);
+            return true;
+        }
         RivalRules.Ask ask = to.askToday(day);
+        int load = to.dealOn(day).items();
         String what = ask.name().toLowerCase(java.util.Locale.ROOT);
         if (TraderWalk.away(trader.getUUID())) {
             p.displayClientMessage(Notify.text("tribe.rivals.trader_on_road"), true);
             return true;
         }
-        int load = RivalRules.handLoad(ask), have = askCount(p, ask);
+        int have = askCount(p, ask);
         if (have < load) {
             p.displayClientMessage(Notify.text("tribe.rivals.trader_needs_load", load, what, to.name(), have), true);
             return true;
@@ -628,7 +635,7 @@ public final class Rivals {
         p.serverLevel().playSound(null, trader.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.1f);
         if (TraderWalk.send(p.server, t, trader.getUUID(), to, true))
             p.displayClientMessage(Notify.text("tribe.rivals.trader_sets_out", load, what, to.name()), true);
-        else deliveredByHand(p.server, t, to.id()); // too far to walk in view: carried there off-screen
+        else deliveredByHand(p.server, t, to.id(), to.trade().deal()); // too far to walk in view: carried there off-screen
         return true;
     }
 
@@ -641,14 +648,25 @@ public final class Rivals {
         forget(server, tribe);
     }
 
-    /** A load the chief handed a trader, handed over at the rival's camp: always counts, and tells the chief. */
-    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival) {
-        deliver(server, rival, true);
+    /**
+     * A load the chief handed a trader for deal number {@code deal}, handed over at the rival's camp: it fills that
+     * deal if it is still the open one, and tells the chief. If the deal lapsed or the pact opened on the way, the
+     * load is taken as a gift instead.
+     */
+    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival, int deal) {
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        Optional<RivalTribe> before = RivalSavedData.get(server).get(rival);
+        if (before.isEmpty() || before.get().won()) return;
+        if (before.get().pactReady() || before.get().trade().deal() != deal) {
+            giveGift(server, before.get(), RivalRules.METER_GIFT);
+            if (chief != null) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.deal_gone_gift", before.get().name());
+            return;
+        }
+        deliver(server, rival, true);
         if (chief == null) return;
         RivalSavedData.get(server).get(rival).ifPresent(after -> {
-            if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought",
-                    after.askToday(WorldClock.day(server)).name().toLowerCase(java.util.Locale.ROOT), after.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+            if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_filled_deal",
+                    after.name(), after.trade().deliveries(), RivalRules.TRADE_GOAL);
         });
     }
 
@@ -665,12 +683,12 @@ public final class Rivals {
         long day = WorldClock.day(server);
         RivalTribe to = null;
         for (RivalTribe r : of(server, t.id())) {
-            if (r.won() || r.nether() || RivalRules.raids(meter(server, r))) continue;
+            if (r.won() || r.pactReady() || r.nether() || RivalRules.raids(meter(server, r))) continue;
             if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r;
         }
         if (to == null || !WorldClock.tryCooldown(server, "trader_asks", t.id(), TRADER_ASK_TICKS)) return;
-        RivalRules.Ask ask = to.askToday(day);
-        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.trader_asks", RivalRules.handLoad(ask), ask.name().toLowerCase(java.util.Locale.ROOT), to.name());
+        dev.primordia.core.tribe.TradeDeals.Deal deal = to.dealOn(day);
+        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.trader_asks", deal.items(), deal.ask().name().toLowerCase(java.util.Locale.ROOT), to.name(), dealWhen(deal, day));
     }
 
     /** How often an idle Trader asks its chief for goods to carry (4 minutes). */
@@ -681,10 +699,122 @@ public final class Rivals {
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (deliver(server, rival) && chief != null) {
             RivalSavedData.get(server).get(rival).ifPresent(after -> {
-                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought",
-                        after.askToday(WorldClock.day(server)).name().toLowerCase(), after.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, after.trade().tradersHelp() ? "tribe.rivals.trader_brought" : "tribe.rivals.trader_brought_cap",
+                        after.name(), after.trade().deliveries(), RivalRules.TRADE_GOAL, after.name());
             });
         }
+    }
+
+    // ---- deals and the pact (Dec 2026) -------------------------------------------------------------------------
+
+    /** "by tonight", "by tomorrow night" or "within 3 days", for a deal's deadline. */
+    static String dealWhen(dev.primordia.core.tribe.TradeDeals.Deal deal, long day) {
+        long left = deal.daysLeft(day);
+        return left <= 1 ? "by tonight" : left == 2 ? "by tomorrow night" : "within " + left + " days";
+    }
+
+    /** The trade part of the look line: the open deal and the route's points, or the pact waiting. */
+    static String tradeWords(MinecraftServer server, RivalTribe r, long day) {
+        if (r.pactReady()) {
+            PactView v = pactTerms(server, r.id()).orElse(null);
+            return v == null ? "the pact" : "a pact for " + v.asking() + " loads of " + v.goods();
+        }
+        var d = r.dealOn(day);
+        return d.items() + " " + d.ask().name().toLowerCase(java.util.Locale.ROOT) + " " + dealWhen(d, day)
+                + " for " + d.worth() + " (" + r.trade().deliveries() + "/" + RivalRules.TRADE_GOAL + ")";
+    }
+
+    /** The route is full: the chief is told the rival's chief will now talk terms. */
+    static void pactOpens(MinecraftServer server, RivalTribe r) {
+        ServerPlayer chief = TribeSavedData.get(server).get(r.tribe()).map(t -> server.getPlayerList().getPlayer(t.chief())).orElse(null);
+        if (chief == null) return;
+        pactTerms(server, r.id()).ifPresent(v ->
+                Notify.news(chief, Notify.Tone.NEWS, "tribe.rivals.pact_opens", r.name(), v.asking(), v.goods(), v.items()));
+    }
+
+    /**
+     * The pact as the chief talk screen shows it: the price the rival's chief asks now (in loads, and items of
+     * {@code goods}), the offers under its lowest it will still hear today, and whether a price was agreed today.
+     */
+    public record PactView(UUID rival, int asking, String goods, int items, int triesLeft, boolean agreed) {}
+
+    /** A day's haggling with one rival's chief: never saved, so a restart only gives back a day's tries. */
+    private record Haggle(long day, int triesLeft, int price, boolean agreed) {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Haggle>> HAGGLES =
+            dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: today's haggling; the pact itself is the saved route
+
+    private static Haggle haggle(MinecraftServer server, RivalTribe r) {
+        long day = WorldClock.day(server);
+        Haggle h = HAGGLES.get().get(r.id());
+        if (h != null && h.day() == day) return h;
+        h = new Haggle(day, dev.primordia.core.tribe.PactRules.TRIES_PER_DAY,
+                dev.primordia.core.tribe.PactRules.asking(meter(server, r), r.personality()), false);
+        HAGGLES.get().put(r.id(), h);
+        return h;
+    }
+
+    /** The pact's terms today, if the rival's route is full and the pact not yet paid. The talk screen's hook. */
+    public static Optional<PactView> pactTerms(MinecraftServer server, UUID rival) {
+        Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
+        if (found.isEmpty() || !found.get().pactReady()) return Optional.empty();
+        RivalTribe r = found.get();
+        Haggle h = haggle(server, r);
+        RivalRules.Ask ask = r.askToday(WorldClock.day(server));
+        return Optional.of(new PactView(r.id(), h.price(), ask.name().toLowerCase(java.util.Locale.ROOT),
+                h.price() * RivalRules.handLoad(ask), h.triesLeft(), h.agreed()));
+    }
+
+    /**
+     * The chief offers {@code loads} for the pact: the talk screen's hook for haggling. Agreed, the price holds for
+     * the day and is paid at the rival's Totem, or with {@link #payPact}. Returns the reply, or empty if there is no
+     * pact to talk about (or the price is already agreed).
+     */
+    public static Optional<dev.primordia.core.tribe.PactRules.Reply> haggle(ServerPlayer p, UUID rival, int loads) {
+        Optional<RivalTribe> found = RivalSavedData.get(p.server).get(rival);
+        Optional<Tribe> led = Tribes.ledBy(p);
+        if (found.isEmpty() || !found.get().pactReady() || led.isEmpty() || !led.get().id().equals(found.get().tribe()))
+            return Optional.empty();
+        RivalTribe r = found.get();
+        Haggle h = haggle(p.server, r);
+        if (h.agreed()) return Optional.empty();
+        int lowest = dev.primordia.core.tribe.PactRules.lowest(meter(p.server, r), r.personality());
+        var reply = dev.primordia.core.tribe.PactRules.reply(loads, h.price(), lowest, h.triesLeft());
+        HAGGLES.get().put(r.id(), new Haggle(h.day(), reply.triesLeft(), reply.counter(),
+                reply.answer() == dev.primordia.core.tribe.PactRules.Answer.AGREED));
+        return Optional.of(reply);
+    }
+
+    /**
+     * Pays the pact from the chief's inventory, {@code held} first: today's price in loads of the goods the rival
+     * trades for. Seals it and wins the rival. Returns whether it was paid; short of the goods, the chief is told.
+     */
+    public static boolean payPact(ServerPlayer p, UUID rival, ItemStack held) {
+        Optional<PactView> terms = pactTerms(p.server, rival);
+        Optional<RivalTribe> found = RivalSavedData.get(p.server).get(rival);
+        if (terms.isEmpty() || found.isEmpty()) return false;
+        PactView v = terms.get();
+        RivalTribe r = found.get();
+        RivalRules.Ask ask = r.askToday(WorldClock.day(p.server));
+        int have = askCount(p, ask);
+        if (have < v.items()) {
+            p.displayClientMessage(Notify.text("tribe.rivals.pact_price", r.name(), v.asking(), v.items(), v.goods(), have), true);
+            return false;
+        }
+        takeAsk(p, ask, held, v.items());
+        sealPact(p.server, r.id());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.9f, 1.0f);
+        return true;
+    }
+
+    /** Seals a full route's pact once it is paid: the rival joins by trade. Returns whether it did. */
+    public static boolean sealPact(MinecraftServer server, UUID rival) {
+        Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
+        if (found.isEmpty() || !found.get().pactReady()) return false;
+        RivalTribe r = found.get();
+        HAGGLES.get().remove(r.id());
+        apply(server, r, r.sealPact(), "Your pact with the " + r.name() + " is sealed.");
+        return true;
     }
 
     /**
@@ -1026,13 +1156,19 @@ public final class Rivals {
         if (RivalMusic.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
         RivalRules.Ask ask = r.askToday(today);
+        dev.primordia.core.tribe.TradeDeals.Deal deal = r.dealOn(today);
         // Food short of a load is a gift to a tribe not yet fed today, so "food first" never asks for sixteen berries.
-        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < RivalRules.handLoad(ask);
+        int wanted = r.pactReady() ? pactTerms(p.server, r.id()).map(PactView::items).orElse(deal.items()) : deal.items();
+        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < wanted;
         if (isAsk(ask, held) && !firstFood) {
-            // The chief's own load counts at once: the route is as quick as gathering six loads.
-            int load = RivalRules.handLoad(ask), have = askCount(p, ask);
+            if (r.pactReady()) {
+                payPact(p, r.id(), held);
+                return true;
+            }
+            // The chief fills the open deal: it counts at once, and the next deal is posted.
+            int load = deal.items(), have = askCount(p, ask);
             if (have < load) {
-                p.displayClientMessage(Notify.text("tribe.rivals.bring_a_load", r.name(), load, ask.name().toLowerCase(), have), true);
+                p.displayClientMessage(Notify.text("tribe.rivals.bring_a_load", r.name(), load, ask.name().toLowerCase(), dealWhen(deal, today), have), true);
                 return true;
             }
             takeAsk(p, ask, held, load);
@@ -1041,7 +1177,11 @@ public final class Rivals {
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
-            if (!now.won()) p.displayClientMessage(Notify.text("tribe.rivals.takes_a_load", r.name(), now.trade().deliveries(), RivalRules.ALLY_DELIVERIES, load), true);
+            if (!now.won() && !now.pactReady()) {
+                var next = now.dealOn(today);
+                p.displayClientMessage(Notify.text("tribe.rivals.takes_a_load", r.name(), now.trade().deliveries(), RivalRules.TRADE_GOAL,
+                        next.items(), next.ask().name().toLowerCase(java.util.Locale.ROOT), dealWhen(next, today)), true);
+            }
             return true;
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
@@ -1076,7 +1216,7 @@ public final class Rivals {
         // What they want to hear, or how long until they will listen again.
         String music = dev.primordia.core.tribe.MusicRules.words(r.wantedInstruments());
         var pers = r.personality();
-        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(p.server.overworld().getGameTime()) ? music : music + " (in " + minutesToNextTrial(p.server, r) + " min)")), true);
+        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), tradeWords(p.server, r, day), (r.trialOpen(p.server.overworld().getGameTime()) ? music : music + " (in " + minutesToNextTrial(p.server, r) + " min)")), true);
         return true;
     }
 

@@ -61,8 +61,8 @@ public final class AllianceGameTests {
         return r;
     }
 
-    /** One delivery short of a trade win, with the gap long passed. */
-    private static final RivalTribe.Trade ALMOST = new RivalTribe.Trade(RivalRules.ALLY_DELIVERIES - 1, -1, 0, true, Long.MIN_VALUE);
+    /** A full trade route waiting on its pact, with the gap long passed. */
+    private static final RivalTribe.Trade ALMOST = new RivalTribe.Trade(RivalRules.TRADE_GOAL, -1, 0, true, Long.MIN_VALUE);
 
     private static int meter(MinecraftServer server, UUID rival) {
         return Rivals.meter(server, RivalSavedData.get(server).get(rival).orElseThrow());
@@ -71,7 +71,7 @@ public final class AllianceGameTests {
     private static RivalTribe ally(GameTestHelper helper, Tribe t) {
         var server = helper.getLevel().getServer();
         RivalTribe r = at(helper, Rivals.appear(server, t).get(0), new BlockPos(3, 1, 3), ALMOST);
-        Rivals.deliver(server, r.id());
+        Rivals.sealPact(server, r.id());
         return RivalSavedData.get(server).get(r.id()).orElseThrow();
     }
 

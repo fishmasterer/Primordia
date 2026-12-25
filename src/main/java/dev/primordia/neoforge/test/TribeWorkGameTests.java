@@ -991,7 +991,7 @@ public final class TribeWorkGameTests {
         helper.assertTrue(dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, chief.getInventory().getItem(0)), "The Trader takes a full load");
         helper.assertTrue(!chief.getInventory().contains(new net.minecraft.world.item.ItemStack(item)), "The load left the chief's inventory");
         var after = dev.primordia.neoforge.tribe.RivalSavedData.get(server).get(r.id()).orElseThrow();
-        helper.assertTrue(after.trade().deliveries() == 1 || dev.primordia.neoforge.tribe.Rivals.forTestsTraderAway(trader.getUUID()),
+        helper.assertTrue(after.trade().deliveries() == dev.primordia.core.tribe.TradeDeals.Kind.LOAD.worth || dev.primordia.neoforge.tribe.Rivals.forTestsTraderAway(trader.getUUID()),
                 "The load counts, or is on the road: " + after.trade().deliveries());
         helper.assertTrue(!dev.primordia.neoforge.tribe.Rivals.giveTrader(chief, trader, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND)),
                 "Anything else is left to the usual click");
