@@ -221,7 +221,7 @@ public final class JournalScenes {
                     step("Hold [key:orders].", "Pick an order.", you(Spot.LEFT), key("orders", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
                     step("They go.", "Move and Charge go where you look.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)))),
             new Scene("wellsprings", List.of(
-                    step("Diamonds on your Atlas.", "Rich sites between the cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("minecraft:gold_ingot", Spot.RIGHT)),
+                    step("Drops on your Atlas.", "Rich sites between the cities.", you(Spot.LEFT), item("primordia:atlas", Spot.ABOVE_LEFT), item("minecraft:gold_ingot", Spot.RIGHT)),
                     step("Plant a Claim Post there.", "Then send a harvester to fetch from it.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
                     step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
                     step("Buy it, bribe, preach or fight.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),

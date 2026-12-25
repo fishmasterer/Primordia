@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.network;
 
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.core.civ.rival.AtlasLand;
+import dev.primordia.core.civ.rival.AtlasPainter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,7 +19,8 @@ import java.util.function.Function;
  */
 public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
-                               List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes)
+                               List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes,
+                               List<AtlasPainter.Realm> realms, AtlasLand.Grid land)
         implements CustomPacketPayload {
     public static final Type<OpenAtlasPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_atlas"));
 
@@ -140,6 +143,18 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(t.kind);
             buf.writeUtf(t.line, 512);
         });
+        list(b, m.realms, (buf, r) -> {
+            buf.writeInt(r.x());
+            buf.writeInt(r.z());
+            buf.writeVarInt(r.reach());
+            buf.writeVarInt(r.nation());
+            buf.writeInt(r.colour());
+        });
+        b.writeInt(m.land.x0());
+        b.writeInt(m.land.z0());
+        b.writeVarInt(m.land.step());
+        b.writeVarInt(m.land.side());
+        b.writeByteArray(m.land.pack());
     }
 
     static OpenAtlasPayload read(FriendlyByteBuf b) {
@@ -157,7 +172,9 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         List<Road> roads = list(b, buf -> new Road(buf.readUtf(), list(buf, FriendlyByteBuf::readInt), list(buf, FriendlyByteBuf::readInt),
                 buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readInt(), buf.readInt()));
         List<TribeMark> tribes = list(b, buf -> new TribeMark(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(512)));
-        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes);
+        List<AtlasPainter.Realm> realms = list(b, buf -> new AtlasPainter.Realm(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
+        AtlasLand.Grid land = AtlasLand.Grid.unpack(b.readInt(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readByteArray());
+        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, realms, land);
     }
 
     static <T> void list(FriendlyByteBuf b, List<T> items, BiConsumer<FriendlyByteBuf, T> w) {

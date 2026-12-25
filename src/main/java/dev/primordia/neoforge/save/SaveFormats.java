@@ -972,6 +972,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_atlas_land} (AtlasLands): the land each town's members have explored, for its Atlas. */
+    public static final Migrations<CompoundTag> ATLAS_LAND = Versioned.nbt("atlas_land")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_anthems} (Anthems): each town's tune and who wrote it, and when each player was last at home. */
     public static final Migrations<CompoundTag> ANTHEMS = Versioned.nbt("anthems")
             .step(0, Versioned.introduced())

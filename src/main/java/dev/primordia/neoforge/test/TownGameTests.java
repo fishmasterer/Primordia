@@ -911,6 +911,28 @@ public final class TownGameTests {
         var after = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
         helper.assertTrue(after.nodes().size() == 1 && after.nodes().get(0).kind().equals("Farmland"), "Surveyed nodes are marked: " + after.nodes());
 
+        // Borders: the town's own land, and the one city it has met; six rumours give nothing away.
+        helper.assertTrue(after.realms().size() == 2 && after.realms().get(0).x() == view.hallX() && after.realms().get(1).x() == first.x()
+                && after.realms().get(0).nation() != after.realms().get(1).nation(), "Two nations: " + after.realms());
+        data.put(data.standing(first.id(), town.id(), 0).won(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.PARTNER, 0, false, true), 60));
+        var won = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().realms();
+        helper.assertTrue(won.size() == 2 && won.get(0).nation() == won.get(1).nation() && won.get(0).colour() == won.get(1).colour(), "A city won joins the town's nation: " + won);
+
+        // Land: what members have seen is painted, it survives a save, and a view with it goes over the network whole.
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.AtlasLands.look(p) > 0, "The land round the player is read");
+        var seen = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow();
+        byte here = seen.land().at(p.getBlockX(), p.getBlockZ());
+        helper.assertTrue(dev.primordia.core.civ.rival.AtlasLand.kind(here) != null && !dev.primordia.core.civ.rival.AtlasLand.guess(here), "The ground underfoot is on the map as it is");
+        helper.assertTrue(dev.primordia.core.civ.rival.AtlasLand.kind(seen.land().at(view.hallX() + view.radius() - 4, view.hallZ() + view.radius() - 4)) == null, "The far corner is still blank");
+        var lands = dev.primordia.neoforge.civ.rival.AtlasLands.Data.get(server);
+        var saved = lands.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        var again = dev.primordia.neoforge.civ.rival.AtlasLands.Data.FACTORY.deserializer().apply(saved.copy(), server.registryAccess()).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        helper.assertTrue(again.equals(saved), "The land comes back from a save");
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, seen);
+        var got = dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(java.util.Arrays.equals(got.land().cells(), seen.land().cells()) && got.realms().equals(seen.realms()) && buf.readableBytes() == 0, "The Atlas arrives whole");
+
         cleanUp(helper, tribe);
         helper.succeed();
     }
