@@ -18,6 +18,8 @@ import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.terrain.Ground;
 import dev.primordia.core.terrain.LandForm;
 import dev.primordia.core.galaxy.deep.BallMesh;
+import dev.primordia.core.galaxy.deep.Descent;
+import dev.primordia.core.galaxy.deep.BallSurvey;
 import dev.primordia.core.galaxy.deep.CubeBall;
 import dev.primordia.core.galaxy.deep.DeepScene;
 import dev.primordia.core.galaxy.deep.Pen;
@@ -55,9 +57,97 @@ public final class DeepTests {
         starsDrift();
         fromSpace();
         realGround();
+        survey();
+        descent();
         cityLights();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Home and the story's planets are looked over column by column: the land, the sea or the open sky, and the ground come out where they are. */
+    static void survey() {
+        BallSurvey.World hills = new BallSurvey.World() {
+            @Override public double height(int x, int z) { return 60 + 50 * Math.sin((x - 5000) / 260.0) * Math.cos((z + 300) / 260.0); }
+
+            @Override public int colour(int x, int z, double height) { return z < -300 ? 0xFFFFFF : 0x40A040; }
+        };
+        BallMap map = look(new BallSurvey(hills, 5000, -300, 1380, 50));
+        int right = 0, all = 0;
+        for (int x = -1000; x <= 1000; x += 50) for (int z = -1000; z <= 1000; z += 50) {
+            double h = hills.height(5000 + x, -300 + z);
+            if (Math.abs(h - 50) < 12) continue; // too near the shore to say
+            all++;
+            if (map.wet(SystemLayout.up(x, z, 1380)) == h < 50) right++;
+        }
+        check("a looked over world's seas are where they are (" + 100 * right / all + "% of " + all + ")", all > 800 && right > all * 0.95);
+        BallGround ground = new BallGround(BallLook.HOME.surveyed(map), 5);
+        int white = 0, green = 0;
+        for (int x = -900; x <= 900; x += 60) {
+            int n = ground.at(SystemLayout.up(x, -700, 1380)).rgb(), s = ground.at(SystemLayout.up(x, 700, 1380)).rgb();
+            if ((n >> 16 & 255) > 180 && (n & 255) > 180) white++;
+            if ((s >> 8 & 255) > (s & 255) + 40 && (s >> 8 & 255) > (s >> 16 & 255) + 30) green++;
+        }
+        check("and its lands, each in its own colour (" + white + " white in the north, " + green + " green in the south)", white > 5 && green > 5);
+        BallMap isles = look(new BallSurvey(new BallSurvey.World() {
+            @Override public double height(int x, int z) { return Math.hypot(x, z) < 500 ? 90 : Double.NaN; }
+
+            @Override public int colour(int x, int z, double height) { return 0xDDE0A5; }
+        }, 0, 0, 1380, Double.NaN));
+        check("past a floating island is open sky", !isles.wet(SystemLayout.up(0, 0, 1380)) && !isles.wet(SystemLayout.up(300, 200, 1380)) && isles.wet(SystemLayout.up(800, 0, 1380)) && isles.wet(SystemLayout.up(0, -900, 1380)));
+        BallMap flat = look(new BallSurvey(new BallSurvey.World() {
+            @Override public double height(int x, int z) { return Double.NaN; }
+
+            @Override public int colour(int x, int z, double height) { return 0; }
+        }, 0, 0, 1380, 63));
+        check("a world of nothing at all has a map too", flat.wet(new double[]{1, 0, 0}) && flat.pack().length > 0);
+        BallMap told = BallMap.unpack(map.pack()).orElseThrow(), twice = BallMap.unpack(map.pack()).orElseThrow();
+        check("the same ground told of twice is the same, so its ball isn't made again", told.equals(twice) && told.hashCode() == twice.hashCode() && !told.equals(isles)
+                && BallLook.HOME.surveyed(told).equals(BallLook.HOME.surveyed(twice)));
+    }
+
+    private static BallMap look(BallSurvey s) {
+        for (int j = 0; j < BallSurvey.ROWS; j++) s.row(j);
+        return s.map();
+    }
+
+    /** The mark on a planet is where the ship comes down, and the air between hides all of the screen only once there is no turning back. */
+    static void descent() {
+        Star star = Galaxy.generate(42, Galaxy.DEFAULT_SIZE).stars().stream().filter(s -> s.role() == Star.Role.NONE && s.planets().size() >= 2).findFirst().orElseThrow();
+        SystemLayout l = SystemLayout.of(star, List.of());
+        SystemLayout.Body b = l.bodies().stream().filter(o -> o.kind() == SystemLayout.Kind.GENERATED).findFirst().orElseThrow();
+        double sx = b.x() - l.sun().x(), sz = b.z() - l.sun().z(), len = Math.hypot(sx, sz), x = b.x() + sx / len * b.radius() * 4, y = b.y() + 30, z = b.z() + sz / len * b.radius() * 4;
+        double[] v = {b.x() + 9 - x, b.y() + 20 - y, b.z() - 14 - z}, on = {0, 1, 0};
+        Descent.Aim aim = Descent.aim(l, x, y, z, v, on).orElseThrow();
+        // Fly it, a tenth of a block at a time, and see where it goes in.
+        double far = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]), px = x, py = y, pz = z, flown = 0;
+        while (!b.holds(px, py, pz)) {
+            px += v[0] / far * 0.1;
+            py += v[1] / far * 0.1;
+            pz += v[2] / far * 0.1;
+            flown += 0.1;
+        }
+        double[] at = SystemLayout.ground(b, px, py, pz, 920), said = SystemLayout.ground(b, b.x() + aim.way()[0], b.y() + aim.way()[1], b.z() + aim.way()[2], 920);
+        check("the mark is on the spot the ship comes down over", aim.body() == b && Math.hypot(at[0] - said[0], at[1] - said[1]) < 3 && Math.abs(aim.far() - flown) < 0.3);
+        check("there is none for a ship that will miss, or is far off", Descent.aim(l, x, y, z, new double[]{-v[0], 40, -v[2]}, on).isEmpty()
+                && Descent.aim(l, b.x() + sx / len * b.radius() * 12, b.y(), b.z() + sz / len * b.radius() * 12, new double[]{-sx, 0, -sz}, on).isEmpty());
+        check("a ship that hangs still is taken to go where it points", Descent.aim(l, x, y, z, new double[3], v).isPresent() && Descent.aim(l, x, y, z, new double[3], on).isEmpty());
+        check("the air thickens on the way in and not for a ship that hangs there", Descent.down(aim, 60) < 0.01 && Descent.down(new Descent.Aim(b, aim.way(), 10), 60) > 0.4
+                && Descent.down(new Descent.Aim(b, aim.way(), 0), 60) == Descent.MOST && Descent.down(new Descent.Aim(b, aim.way(), 0), 1) == 0);
+        check("and on the way up", Descent.up(200, 20) == 0 && Descent.up(DeepRules.LEAVE, 20) == Descent.MOST && Descent.up(300, -20) == 0);
+        check("it clears once the new sky is there", Descent.after(0) == 1 && Descent.after(0.5) < 1 && Descent.after(9) == 0);
+        double[] covered = new double[4];
+        double[] ks = {0.2, 0.45, Descent.MOST, 1};
+        int[] tiles = {0};
+        for (int i = 0; i < ks.length; i++) {
+            int n = i;
+            tiles[0] = 0;
+            Descent.paint((x0, y0, x1, y1, c) -> {
+                covered[n] += (x1 - x0) * (double) (y1 - y0) * (c >>> 24) / 255 / (960 * 540);
+                tiles[0]++;
+            }, 960, 540, ks[i], 3, new Descent.Air(0x9CC8FF, true));
+        }
+        check("it covers more as it thickens, all of the screen at the change and no more than most of it before (" + java.util.Arrays.stream(covered).mapToLong(c -> Math.round(c * 100)).boxed().toList() + "%, " + tiles[0] + " blocks)",
+                covered[0] < covered[1] && covered[1] < covered[2] && covered[2] < 0.8 && covered[3] > 0.999 && tiles[0] < 2200);
     }
 
     /** A made planet's globe has the land that is there: the same seas, heights and canyons at the same places. */
