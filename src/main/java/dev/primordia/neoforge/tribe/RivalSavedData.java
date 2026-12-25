@@ -203,6 +203,8 @@ public final class RivalSavedData extends SavedData {
         trade.putInt("Missed", r.trade().missedInARow());
         trade.putBoolean("Started", r.trade().started());
         trade.putLong("LastTick", r.trade().lastTick());
+        trade.putInt("Deal", r.trade().deal());
+        trade.putLong("DealDay", r.trade().dealDay());
         c.put("Trade", trade);
         c.putInt("TrialsPassed", r.trials().passed());
         c.putLong("TrialRetryAt", r.trials().retryAt());
@@ -233,8 +235,20 @@ public final class RivalSavedData extends SavedData {
                 c.getUUID("Species"), diet, c.getInt("Colour"), new Tribe.Totem(c.getString("Dim"), pos[0], pos[1], pos[2]),
                 c.getInt("Members"), c.getInt("Size"), c.getInt("Food"), c.getBoolean("Totem"), c.getLong("ChiefDownUntil"),
                 c.getInt("Goodwill"), raid.length == 2 ? new RivalTribe.Raid(raid[0], raid[1]) : RivalTribe.Raid.NONE,
-                new RivalTribe.Trade(tr.getInt("Deliveries"), tr.contains("LastDay") ? tr.getLong("LastDay") : -1,
-                        tr.getInt("Missed"), tr.getBoolean("Started"), tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE),
+                readTrade(tr),
                 new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialRetryAt") ? c.getLong("TrialRetryAt") : c.contains("TrialDay") && c.getLong("TrialDay") >= 0 ? 0 : -1), won);
+    }
+
+    /**
+     * The trade route as saved. Before the Dec 2026 deals there was no "Deal" key and "Deliveries" counted
+     * deliveries, six to a win: each is two route points now, so a route keeps its share of the way.
+     */
+    static RivalTribe.Trade readTrade(CompoundTag tr) {
+        boolean deals = tr.contains("Deal");
+        int points = deals ? tr.getInt("Deliveries") : tr.getInt("Deliveries") * 2;
+        return new RivalTribe.Trade(Math.min(dev.primordia.core.tribe.RivalRules.TRADE_GOAL, points),
+                tr.contains("LastDay") ? tr.getLong("LastDay") : -1, tr.getInt("Missed"), tr.getBoolean("Started"),
+                tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE,
+                deals ? tr.getInt("Deal") : 0, deals && tr.contains("DealDay") ? tr.getLong("DealDay") : -1);
     }
 }

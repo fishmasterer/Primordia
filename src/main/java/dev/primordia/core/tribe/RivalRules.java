@@ -90,15 +90,17 @@ public final class RivalRules {
 
     // ---- trade ---------------------------------------------------------------------------------------------
     /**
-     * Deliveries that make an ally. Traders take about 30 minutes per rival at one every {@link #DELIVERY_GAP_TICKS};
-     * the chief carrying loads in person takes as long as gathering them (core gameplay plan, step 2: "play the
-     * routes, don't wait for them").
+     * Route points that fill a trade route (Dec 2026: deals and the pact). A Trader's standing run is a point, at most
+     * one every {@link #DELIVERY_GAP_TICKS} and only up to {@link #TRADER_CAP}; the rest comes from the rival's deals
+     * ({@link TradeDeals}). A full route doesn't win the rival: it opens the pact with its chief ({@link PactRules}).
      */
-    public static final int ALLY_DELIVERIES = 6;
+    public static final int TRADE_GOAL = 12;
+    /** Points Traders' standing runs carry a route to on their own: half of it (playtest: "only a matter of time"). */
+    public static final int TRADER_CAP = 6;
     /** A Trader's delivery counts at most once every 5 minutes; extras are thanks, not progress. */
     public static final long DELIVERY_GAP_TICKS = 5 * 60 * 20;
     /**
-     * Items of today's ask the chief carries for one delivery by hand, which counts at once with no gap. A load is a
+     * Items in one load of a deal ({@link TradeDeals}): a big order is two. A load is a
      * real errand (six loads of meat are a hunt), so a hand-carried route is effort, not a spammed click.
      */
     public static final int HAND_LOAD = 16;

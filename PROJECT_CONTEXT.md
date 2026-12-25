@@ -164,6 +164,8 @@ recap card at each stage change.
   that beaches it on land, and a dive. Both leave it spent for 40 ticks on land, and nothing chains after them. Alphas call their herd at half health (`HerdLives.calledBy`). Each player after
   the first who hurts a boss adds 80% to its health and stagger bar until that fight ends (`neoforge/entity/BossCoop`), and
   has a hurt cooldown of their own on it, shared with their pack (`neoforge/entity/BossSides`).
+- Rival tribes won by trade (`core/tribe/TradeDeals`, `PactRules`; `docs/trade-deals.md`): Traders take a route halfway, the
+  rest is deals with deadlines, and a full route opens a pact with the chief that is paid (and can be haggled) to win.
 - Champions (`core/companion/ChampionRules`, `neoforge/entity/Champion`, one per creature; `docs/rival-chiefs.md`): a rival
   tribe's unwon chief, or a city's chief in its last stand, fights as a boss from the first blow with a player's side until
   that fight is over. Ask `CreatureEntity.fightsAsBoss()`, not its rank, for anything a boss does; only giants and apexes

@@ -143,12 +143,15 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void sixDeliveriesWinTheTradeRoute(GameTestHelper helper) {
+    public static void aFullTradeRouteWaitsOnThePact(GameTestHelper helper) {
         RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);
-        RivalTribe.Outcome o = null;
-        for (int i = 1; i <= RivalRules.ALLY_DELIVERIES; i++) { o = r.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS); r = o.rival(); }
-        helper.assertTrue(r.wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "trade route won");
+        for (int i = 1; i <= RivalRules.TRADE_GOAL; i++) r = r.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS).rival();
+        helper.assertTrue(r.trade().deliveries() == RivalRules.TRADER_CAP && !r.won(), "Traders alone stop at the cap: " + r.trade());
+        for (int i = 0; !r.pactReady() && i < RivalRules.TRADE_GOAL; i++) r = r.deliver(0, 0, true).rival();
+        helper.assertTrue(r.pactReady() && !r.won(), "Deals fill the route, and it waits on the pact");
+        RivalTribe.Outcome o = r.sealPact();
+        helper.assertTrue(o.rival().wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "the pact wins it");
         helper.succeed();
     }
 

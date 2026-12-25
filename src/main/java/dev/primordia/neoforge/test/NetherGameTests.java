@@ -152,8 +152,9 @@ public final class NetherGameTests {
                     "the Overworld rivals still come, had " + over);
             helper.assertTrue(dev.primordia.neoforge.tribe.NetherCamps.ensure(server, t).size() == 1, "no second until the first is won");
             // Win it by trade.
-            for (int i = 1; !r.won() && i < 50; i++) r = r.deliver(i, (long) i * dev.primordia.core.tribe.RivalRules.DELIVERY_GAP_TICKS).rival();
-            helper.assertTrue(r.won(), "the trade route wins it");
+            for (int i = 1; !r.pactReady() && i < 50; i++) r = r.deliver(i, (long) i * dev.primordia.core.tribe.RivalRules.DELIVERY_GAP_TICKS, true).rival();
+            r = r.sealPact().rival();
+            helper.assertTrue(r.won(), "the trade route and its pact win it");
             data.put(r);
             helper.assertTrue(dev.primordia.neoforge.faction.Relations.band(p, r.species().toString()).ordinal()
                     >= dev.primordia.core.social.Reputation.Band.FRIENDLY.ordinal(), "its species is calm to the tribe");

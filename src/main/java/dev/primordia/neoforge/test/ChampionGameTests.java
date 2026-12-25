@@ -210,10 +210,11 @@ public final class ChampionGameTests {
     public static void tradeWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
-            for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) {
-                helper.assertTrue(Rivals.deliver(c.p.server, c.rival, true), "Load " + i + " is taken");
-                peaceful(helper, chief, "a load");
+            for (int i = 0; !c.record().pactReady(); i++) {
+                helper.assertTrue(i < RivalRules.TRADE_GOAL && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
+                peaceful(helper, chief, "a deal");
             }
+            helper.assertTrue(Rivals.sealPact(c.p.server, c.rival), "The pact is sealed");
             won(c, chief);
             c.done(chief);
         });
