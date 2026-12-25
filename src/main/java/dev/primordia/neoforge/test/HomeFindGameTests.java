@@ -241,6 +241,55 @@ public final class HomeFindGameTests {
         helper.succeed();
     }
 
+    /**
+     * A town's leader carries a second Great Bone, from another field, to the Hall; only then may the town raise a Bone
+     * Arch, which costs nothing, counts as a decoration and is one a town.
+     */
+    @GameTest(template = "floor", batch = "home_finds_bone_arch", timeoutTicks = 200)
+    public static void greatBoneAtTheHallRaisesABoneArch(GameTestHelper helper) {
+        var arch = dev.primordia.core.civ.TownBuilding.BONE_ARCH;
+        var at = TownLookGameTests.place(helper, 12600); // clean ground, away from the other tests' walls
+        var server = at.server();
+        HomeFindWork.forTestsReset(server);
+        ServerPlayer p = at.leader();
+        var data = dev.primordia.neoforge.civ.TownSavedData.get(server);
+        var id = at.town().id();
+        at.level().setBlockAndUpdate(at.hall(), Primordia.TOWN_HALL.get().defaultBlockState());
+        BlockPos plot = at.hall().offset(14, 0, 7), other = at.hall().offset(14, 0, -7);
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), arch, plot).isEmpty(), "No Bone Arch without a Great Bone");
+
+        var one = HomeFindsWorld.placeForTest(helper.getLevel(), HomeFinds.Kind.BONE_FIELD, helper.absolutePos(new BlockPos(2, 1, 2)), 0);
+        BlockPos skull = works(one, HomeFindShapes.Look.SKULL).get(0).pos();
+        var finds = dev.primordia.neoforge.home.HomeFindsData.get(server);
+        finds.update(b -> b.mark(one.key(), p.getUUID(), HomeFinds.SETTLED_BIT).markTribe(one.key(), id, HomeFinds.GREAT_BONE_BIT));
+        dev.primordia.neoforge.home.HomeGreatBone.forTestsLift(p, skull);
+        helper.assertTrue(!dev.primordia.neoforge.home.HomeGreatBone.forTestsCarrying(p), "The Totem's bone came from this skull: it has no other");
+
+        var two = HomeFindsWorld.placeForTest(helper.getLevel(), HomeFinds.Kind.BONE_FIELD, helper.absolutePos(new BlockPos(2, 1, 2)).east(200), 0);
+        finds.update(b -> b.mark(two.key(), p.getUUID(), HomeFinds.SETTLED_BIT));
+        dev.primordia.neoforge.home.HomeGreatBone.forTestsLift(p, works(two, HomeFindShapes.Look.SKULL).get(0).pos());
+        helper.assertTrue(dev.primordia.neoforge.home.HomeGreatBone.forTestsCarrying(p), "Another field's skull has one");
+        helper.assertTrue(dev.primordia.neoforge.home.HomeGreatBone.forTestsUse(p, at.hall()), "Using the Hall sets it there");
+        helper.assertTrue(!dev.primordia.neoforge.home.HomeGreatBone.forTestsCarrying(p)
+                && dev.primordia.neoforge.home.HomeGreatBone.atHall(server, id), "It lies at the Hall");
+
+        long before = data.ledger(id).amount(dev.primordia.core.sim.Resource.MATERIALS);
+        var order = dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), arch, plot);
+        helper.assertTrue(order.isPresent(), "Now the town may raise its Bone Arch");
+        helper.assertTrue(data.ledger(id).amount(dev.primordia.core.sim.Resource.MATERIALS) == before, "It costs no materials");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, at.level(), arch, other).isEmpty(), "One a town");
+        var o = order.get();
+        var bp = dev.primordia.neoforge.work.Blueprints.get(o.blueprint()).orElseThrow();
+        dev.primordia.neoforge.work.Building.placeAll(at.level(), bp, new BlockPos(o.x(), o.y(), o.z()), o.turns());
+        for (var c : dev.primordia.neoforge.work.Building.steps(bp, o.turns()))
+            if (!c.isAir()) helper.assertTrue(!at.level().getBlockState(dev.primordia.neoforge.work.Building.posOf(o, c)).isAir(), "It stands whole: " + c.id());
+        data.putBuilding(id, data.buildings(id).get(0).finished());
+        helper.assertTrue(java.util.Arrays.stream(dev.primordia.core.civ.TownEffects.civic(data.buildings(id))).sum() == 1, "It counts as a decoration");
+        data.removeBuilding(id, o.id());
+        HomeFindWork.forTestsReset(server);
+        helper.succeed();
+    }
+
     /** A waystation raised on an old camp the tribe settled starts as a rest stop. */
     @GameTest(template = "floor", batch = "home_finds_rest_stop")
     public static void settledCampMakesARestStop(GameTestHelper helper) {

@@ -150,7 +150,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
 | Playhouse | The town building that entertains citizens | theatre, entertainment building |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |
-| Civic object; Fountain, Statue, Garden | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
+| Civic object; Fountain, Statue, Garden, Bone Arch | A small decoration on a plot that keeps 5 citizens content | ornament, monument |
 | Protest, riot | Unhappy citizens standing in the square with signs; a riot is what follows three days of it | strike, revolt |
 | Ask (of a city) | What a rival city's chief, or a town's own unhappy citizens, want of the town: a delivery, an escort, a festival, a war. In code a mission; on the goal tracker "Asked of you" | quest, mission |
 | Trader (of a city) | The one a city sends to your Hall, for you to see there safely | merchant, envoy |

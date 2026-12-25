@@ -83,10 +83,9 @@ rules, numbers, ways of taking, Claim Post and Atlas mark don't change; Stone an
   slowed, with the way to the Totem on the bar. A blow, leaving, or no longer leading drops it back to its skull. Using
   the tribe's own Totem sets it there: +1 Show and weapon racks cost 20 food, not 30. One a tribe, kept as the field's
   tribe bits (`HomeGreatBone`, `TribeHuts.food`).
+- **The Bone Arch.** The leader of a town lifts another Great Bone the same way, from a field whose bone their people
+  haven't taken, and uses it on their Hall. The town may then raise a Bone Arch with the Town Blueprint or the planner:
+  a civic object that costs nothing but its plot, one a town (`TownBuilding.BONE_ARCH`, kept as the field's tribe bits,
+  `HomeGreatBone.atHall`). It can be moved, or called off and placed again, but not built by hand.
 - **The rest stop.** A waystation raised inside an old camp any member of the town settled starts as a rest stop
   (`Waystations.placed`, `HomeCamps.settledCampAt`).
-
-## Still to build
-
-The Bone Arch (the Great Bone carried to the Hall as a town civic object). It needs a new civic object in the town
-buildings, and comes in a later PR.

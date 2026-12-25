@@ -43,7 +43,7 @@ now names sneak-use at the sky for another hut, and a blank stake says to use it
 - Work blocks are block tags `primordia:town_work/<kind>`: House a bed, Granary a composter, Watchtower a fletching table,
   Market a cartography table, Barracks a smithing table, Workshop an anvil, Temple a brewing stand or enchanting table,
   Playhouse a jukebox or note block, Works a blast furnace, Shaper's Hall a stonecutter, Fountain a water cauldron,
-  Statue a chiseled block, Garden a flower pot. The Unity Spire can't be hand-built.
+  Statue a chiseled block, Garden a flower pot. The Unity Spire and the Bone Arch can't be hand-built.
 - The check: the work block; at least as many built blocks as a copied plan needs (24, or 3 for a civic object); and,
   for anything but a civic object, a door and a roof over at least 4 spots to stand in (two open blocks on a floor, a
   solid block above).

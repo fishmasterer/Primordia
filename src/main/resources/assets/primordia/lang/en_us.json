@@ -1819,7 +1819,7 @@
   "primordia.ui.town.mood.tip.homes": "Homes|Room for %1$s, and %2$s live here.|+ Houses and Dens with room to spare|- Each citizen without a bed",
   "primordia.ui.town.mood.tip.work": "Work|%1$s citizens have no job.|+ A Works gives 5 of them one, and earns more money when it is fully staffed|- Each idle citizen|- Buildings planned with no Builder",
   "primordia.ui.town.mood.tip.leisure": "Entertainment|You have %1$s, and your citizens need %2$s.|+ Playhouses, Temples, Drum Circles and a Crier",
-  "primordia.ui.town.mood.tip.civic": "Lamps and decorations|%1$s in town, and at least %2$s are needed to count: one for every 5 citizens.|+ A Fountain, Statue or Garden anywhere in town|+ Lamps, banners, flowers and monuments round the Hall|Up to 5 of each kind count.",
+  "primordia.ui.town.mood.tip.civic": "Lamps and decorations|%1$s in town, and at least %2$s are needed to count: one for every 5 citizens.|+ A Fountain, Statue, Garden or Bone Arch anywhere in town|+ Lamps, banners, flowers and monuments round the Hall|Up to 5 of each kind count.",
   "primordia.ui.town.mood.tip.safety": "Safety|+ A finished town wall|+ A raid beaten, for 2 days|- A raid lost, for 3 days",
   "primordia.ui.town.mood.tip.festival": "Festivals|+ A festival's stars, for 3 days",
   "primordia.ui.town.mood.tip.party": "Street party|+ A street party, for 2 days",
@@ -8491,5 +8491,9 @@
   "primordia.msg.home_finds.bone.carrying": "You already carry a Great Bone.",
   "primordia.msg.home_finds.bone.way": "You carry the Great Bone. %s blocks to your Totem.",
   "primordia.msg.home_finds.bone.dropped": "You dropped the Great Bone. It lies back in its skull.",
+  "primordia.msg.home_finds.bone.lifted_town": "You lift the Great Bone from the skull. Carry it to your Town Hall, and don't take a blow.",
+  "primordia.msg.home_finds.bone.way_hall": "You carry the Great Bone. %s blocks to your Town Hall.",
+  "primordia.msg.home_finds.bone.taken": "You already took this skull's Great Bone. Another bone field has one.",
+  "primordia.msg.home_finds.bone.set_hall": "The Great Bone lies at your Town Hall. Set a Town Blueprint to Bone Arch and use it on a free plot: it costs nothing.",
   "primordia.msg.home_finds.bone.set": "The Great Bone stands at your Totem: %s more Show, and weapon racks cost %s less food."
 }
