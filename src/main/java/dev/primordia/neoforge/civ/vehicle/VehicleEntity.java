@@ -321,6 +321,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         super.addAdditionalSaveData(tag);
         tag.putString("Design", design.encode());
         if (coal > 0) tag.putInt("Coal", coal);
+        if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);
         NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, hold.getItem(i));
@@ -364,6 +365,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
         knockedAt = tag.getLong("KnockedAt");
         coal = tag.getInt("Coal");
+        int[] cut = tag.getIntArray("Slice");
+        slice = cut.length != 5 ? null : new dev.primordia.core.civ.vehicle.BoreRules.Slice(cut[0], cut[1], dev.primordia.core.civ.vehicle.BoreRules.Way.values()[Math.floorMod(cut[2], 4)], cut[3], cut[4]);
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
         home = tag.contains("Home") ? net.minecraft.core.GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
     }

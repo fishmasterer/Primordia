@@ -98,9 +98,15 @@ public final class SpiceRoots {
         for (int dx = -r; dx <= r; dx += r)
             for (int dz = -r; dz <= r; dz += r) {
                 var owner = Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(s.x() + dx, 0, s.z() + dz));
-                if (owner.isPresent() && !owner.get().id().equals(s.who())) return false;
+                if (owner.isPresent() && !owner.get().id().equals(s.who()) && !ours(level.getServer(), s, owner.get())) return false;
             }
         return true;
+    }
+
+    /** Whether a claim is a member's own, of the town that holds the wellspring. */
+    private static boolean ours(MinecraftServer server, Wellsprings.Site s, dev.primordia.core.claim.Claimant owner) {
+        return s.state() == Wellsprings.State.TOWN && owner.kind().equals(dev.primordia.core.claim.Claimant.PLAYER)
+                && dev.primordia.neoforge.civ.TownSavedData.get(server).get(s.who()).filter(t -> RivalCities.members(server, t).contains(owner.id())).isPresent();
     }
 
     // ---- the cave -----------------------------------------------------------------------------------------------
@@ -114,7 +120,7 @@ public final class SpiceRoots {
             int y = ground - deep;
             if (y < Math.max(SpiceRoot.LOWEST, level.getMinBuildHeight() + 6)) break;
             AABB all = new AABB(s.x() - SpiceRoot.SHELL, y - 1, s.z() - SpiceRoot.SHELL, s.x() + SpiceRoot.SHELL + 1, y + SpiceRoot.TALL + 1, s.z() + SpiceRoot.SHELL + 1);
-            if (!level.getEntities((net.minecraft.world.entity.Entity) null, all, e -> !e.isSpectator() && (e instanceof net.minecraft.world.entity.LivingEntity || e instanceof VehicleEntity)).isEmpty()) return; // once they have moved on
+            if (!level.getEntities((net.minecraft.world.entity.Entity) null, all, e -> !e.isSpectator() && e instanceof net.minecraft.world.entity.player.Player).isEmpty()) return; // once they have moved on
             if (!fits(level, s, y)) continue;
             carve(level, s, y);
             Wellsprings.Site made = s.withRoot(s.root().opened(y));
@@ -230,6 +236,7 @@ public final class SpiceRoots {
 
     /** Whether a block gives way: natural ground, air, water and lava, and wild plants. Nothing that somebody built. */
     public static boolean gives(BlockState b) {
+        if (b.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock) return false; // somebody may want to brush it
         return b.isAir() || b.is(DIGS) || b.getBlock() instanceof LiquidBlock || b.canBeReplaced() || b.is(BlockTags.FLOWERS) || b.is(BlockTags.SAPLINGS)
                 || b.is(BlockTags.LEAVES) && b.hasProperty(LeavesBlock.PERSISTENT) && !b.getValue(LeavesBlock.PERSISTENT);
     }
@@ -259,6 +266,13 @@ public final class SpiceRoots {
                 dev.primordia.core.civ.vehicle.VehicleStarter.BORING_WAGON.layout(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT)), null, yaw);
         v.addTag(VehicleEntity.DIGGERS);
         v.moveTo(x, y, z, yaw, 0);
+    }
+
+    /** Whether a city still digs where this wagon stands. */
+    public static boolean owns(ServerLevel level, VehicleEntity v) {
+        String dim = level.dimension().location().toString();
+        return RivalCities.enabled() && WellspringWorld.Data.get(level.getServer()).all().stream().anyMatch(s -> s.state() == Wellsprings.State.CITY && !s.root().reached() && s.dim().equals(dim)
+                && s.distanceTo(v.getBlockX(), v.getBlockZ()) <= 16);
     }
 
     private static double[] middle(SpiceRoot.Step step) {

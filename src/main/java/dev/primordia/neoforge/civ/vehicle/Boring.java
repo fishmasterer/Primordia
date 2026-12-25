@@ -99,7 +99,7 @@ public final class Boring {
     }
 
     private static Slice next(VehicleEntity v, ServerPlayer p) {
-        return BoreRules.next(v.slice, v.getX(), v.getZ(), (int) Math.round(v.getY() * 2), BoreRules.Way.of(v.getYRot()), BoreRules.grade(p.getXRot()), v.getBbWidth() / 2, v.length()[1]);
+        return BoreRules.next(v.slice, v.getX(), v.getZ(), (int) Math.round(v.getY() * 2), BoreRules.Way.of(v.getYRot()), BoreRules.grade(p.getXRot()), v.getBbWidth() / 2, Math.max(v.length()[1], v.getBbWidth() / 2 + 1));
     }
 
     private static BlockState solid(ServerLevel level, Slice s) {
@@ -178,9 +178,13 @@ public final class Boring {
     /** Whether a block is part of the cave under one of the town's own wellsprings, or with {@code ramp} of the ramp round it, so that a tunnel can get in. */
     private static boolean caves(List<Wellsprings.Site> held, BlockPos at, BlockState b, int reach, boolean ramp) {
         if (!(b.is(Blocks.SHROOMLIGHT) || b.is(Blocks.ORANGE_TERRACOTTA) || b.is(Blocks.YELLOW_TERRACOTTA) || ramp && (b.is(Blocks.SPRUCE_PLANKS) || b.is(Blocks.SPRUCE_SLAB)))) return false;
-        for (Wellsprings.Site s : held)
+        for (Wellsprings.Site s : held) {
+            int off = Math.max(Math.abs(at.getX() - s.x()), Math.abs(at.getZ() - s.z()));
+            boolean spruce = b.is(Blocks.SPRUCE_PLANKS) || b.is(Blocks.SPRUCE_SLAB);
+            if (spruce && (s.root().cut() <= 0 || off < SpiceRoot.RING - 2 || off > SpiceRoot.RAMP_REACH + 1)) continue; // not of its ramp
             if (s.root().open() && Math.abs(at.getX() - s.x()) <= reach && Math.abs(at.getZ() - s.z()) <= reach && at.getY() >= s.root().y() - 1
                     && (ramp || at.getY() <= s.root().y() + SpiceRoot.TALL)) return true;
+        }
         return false;
     }
 
@@ -193,7 +197,7 @@ public final class Boring {
             BlockPos at = at(c);
             BlockState b = level.getBlockState(at);
             if (b.isAir()) continue;
-            if (b.is(Tags.Blocks.ORES)) ore.addAll(Block.getDrops(b, level, at, level.getBlockEntity(at), p, new ItemStack(Items.IRON_PICKAXE)));
+            if (b.is(Tags.Blocks.ORES) || b.is(Blocks.RAW_IRON_BLOCK) || b.is(Blocks.RAW_COPPER_BLOCK)) ore.addAll(Block.getDrops(b, level, at, level.getBlockEntity(at), p, new ItemStack(Items.IRON_PICKAXE)));
             level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
             cut = true;
         }
@@ -213,7 +217,7 @@ public final class Boring {
             if (v.coal <= 0) {
                 int slot = find(v, x -> x.is(ItemTags.COALS));
                 if (slot >= 0) v.hold().removeItem(slot, 1);
-                v.coal = BoreRules.A_COAL;
+                v.coal = slot >= 0 ? BoreRules.A_COAL : 1; // a creative driver needs none
             }
             v.coal--;
         }

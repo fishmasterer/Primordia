@@ -506,7 +506,11 @@ public final class Vehicles {
             KnockOuts.lying(level, v);
             return;
         }
-        if (v.sortie() != null || v.diggers()) return;
+        if (v.diggers()) {
+            if (!dev.primordia.neoforge.home.SpiceRoots.owns(level, v)) v.discard();
+            return;
+        }
+        if (v.sortie() != null) return;
         Skies.second(level, v);
         if (v.aloft()) return; // what it does, it does on the ground
         MinecraftServer server = level.getServer();

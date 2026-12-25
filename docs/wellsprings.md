@@ -65,7 +65,7 @@ any city the town holds. The same ride to a rival city makes its trade route a R
   wellspring gets as much of the ramp as the city had days to dig. It gets no spice until it is through, then takes 6 a day.
   While it digs, its boring wagon stands in the ramp, nobody's to drive or break.
 - **Wellsprings from before.** One a town held when spice moved underground still fills up above ground, 12 a day, until its cave is reached or
-  somebody else holds it (`surface`; save format v4). So does one whose cave can't be made because others hold land over it.
+  its Claim Post is gone (`surface`; save format v4). So does one whose cave can't be made because others hold land over it.
 
 ## Taking one
 
