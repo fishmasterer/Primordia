@@ -184,7 +184,8 @@ public final class TribeLife {
         public boolean canUse() {
             // A body that swims has another navigation, which knows no doors.
             if (!(c.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav)) return false;
-            boolean kin = TribeGoals.tribe(c).isPresent();
+            // Whoever comes for the Totem's food tries the doors too; only an iron one keeps them out.
+            boolean kin = TribeGoals.tribe(c).isPresent() || RivalRaids.isRaider(c) || NightProwlers.isProwler(c) || FoodThieves.isThief(c);
             nav.setCanOpenDoors(kin); // its getter tells of passing open doors, not of opening shut ones
             var path = nav.getPath();
             if (!kin || !c.horizontalCollision || path == null || path.isDone()) return false;

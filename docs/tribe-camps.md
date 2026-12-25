@@ -4,7 +4,7 @@ Players dig their camp into a mountain, hang it on a cliff, set it on a platform
 stage used to find the ground by the highest block of a column, which is the mountaintop there. It now goes by the
 floors that can be walked to.
 
-Code: `neoforge/tribe/CampGround`. Tests: `TribeBaseGameTests` (a camp in each kind of base).
+Code: `neoforge/tribe/CampGround` (the rooms), `neoforge/tribe/CampWay` (the way in). Tests: `TribeBaseGameTests` (a camp in each kind of base).
 
 ## The rooms
 
@@ -29,3 +29,18 @@ In every camp:
 - **A hut whose doorway faces rock** can still be staked under cover; the chief is told.
 - **Doors**: members open wooden doors on their way and shut them behind them (`TribeLife.DoorGoal`). One open door is
   narrower than most bodies, so they squeeze through.
+
+## The way in
+
+`CampWay.way` walks backwards from the Totem over the ground a raider can cross, out to 48 blocks and at most 9,000
+spots [ours], so every spot it knows also knows the next step to the Totem. The **mouth** is where that way leaves the
+cover. Raiders, prowlers and food thieves use it when the Totem is covered; an open camp plays as before.
+
+- **Arriving**: on open ground the way in can be reached from, not on the mountaintop over the camp.
+- **Coming in**: along the way, round bends and through wooden doors, which they open. An iron door keeps them out.
+- **Fighting**: raiders only go for those they can see, so nobody is chased through rock.
+- **Guards**: the first guard holds the mouth; the others hold the Watch Posts or the Totem.
+- **A sealed camp**: raiders wait outside and leave when their time is up. They never break blocks, take no food, and
+  a raid that never got in pays no DNA.
+
+Creature-stage nest raids (`nest/Raids`) still arrive on the surface.

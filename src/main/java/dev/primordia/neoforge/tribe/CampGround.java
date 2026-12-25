@@ -74,7 +74,7 @@ public final class CampGround {
         return clear(level, p) && clear(level, p.above()) && !level.getBlockState(p.below()).getCollisionShape(level, p.below()).isEmpty();
     }
 
-    private static boolean clear(Level level, BlockPos p) {
+    static boolean clear(Level level, BlockPos p) {
         BlockState s = level.getBlockState(p);
         if (!s.getFluidState().isEmpty() || s.is(BlockTags.FIRE) || s.is(BlockTags.CAMPFIRES)) return false;
         return s.is(BlockTags.MOB_INTERACTABLE_DOORS) || s.getCollisionShape(level, p).isEmpty();
@@ -143,6 +143,7 @@ public final class CampGround {
     /** Reads the world again next time (a hut went up; tests). */
     public static void forget() {
         LOOKS.get().clear();
+        CampWay.forget();
         RINGS.get().clear();
     }
 
