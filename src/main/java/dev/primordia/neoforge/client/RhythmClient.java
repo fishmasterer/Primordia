@@ -8,7 +8,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.goods.Goods;
 import dev.primordia.neoforge.network.RhythmCallPayload;
 import dev.primordia.neoforge.network.RhythmResultPayload;
-import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.rhythm.Songs;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -32,7 +32,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The music route's rhythm game on the client ({@link RhythmRules}): a small HUD above the hotbar, not a screen, so the
+ * The rhythm game on the client ({@link RhythmRules}): a small HUD above the hotbar, not a screen, so the
  * world, the rival chief and the player's hearts stay in view (design approved 25 Dec 2026, rhythm-music-ui/v3). Each
  * call counts in, plays the chief's bar, then judges the player's bar on the Z, X and C keys (the ability keys, which
  * are quiet while a song plays), and sends the result to the server. Notes scroll right to left into a drum-skin ring
@@ -64,7 +64,7 @@ public final class RhythmClient {
 
     static void call(RhythmCallPayload msg) {
         call = msg;
-        pattern = RhythmRules.ALL.get(Math.max(0, Math.min(RhythmRules.ALL.size() - 1, msg.pattern())));
+        pattern = msg.pattern();
         marks = new Judgement[pattern.steps()];
         band = new boolean[pattern.steps()];
         hits = strays = 0;
@@ -89,21 +89,13 @@ public final class RhythmClient {
 
     // ---- sound ------------------------------------------------------------------------------------------------------
 
-    static SoundEvent soundOf(Instrument i) {
-        return switch (i) {
-            case DRUM -> PrimordiaSounds.TRIBE_DRUM.get();
-            case FLUTE -> PrimordiaSounds.TRIBE_FLUTE.get();
-            case HORN -> PrimordiaSounds.TRIBE_HORN.get();
-        };
-    }
-
     private static void play(SoundEvent s, float pitch, float volume) {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
     }
 
     private static void note(int step, float volume) {
         Instrument i = pattern.at(step);
-        if (i != null) play(soundOf(i), pattern.pitch(step), pattern.volume(step) * volume);
+        if (i != null) play(Songs.soundOf(i), pattern.pitch(step), pattern.volume(step) * volume);
     }
 
     // ---- the clock --------------------------------------------------------------------------------------------------
@@ -153,7 +145,7 @@ public final class RhythmClient {
         double rel = now - call.start();
         int answer = answer(), st = call.stepTicks();
         if (rel < answer - RhythmRules.GOOD_TICKS || rel > length() + RhythmRules.GOOD_TICKS || sent) {
-            play(soundOf(inst), 1.0f, 0.5f); // playing along with the chief, or between calls: just music
+            play(Songs.soundOf(inst), 1.0f, 0.5f); // playing along with the chief, or between calls: just music
             return;
         }
         int best = -1;
@@ -167,7 +159,7 @@ public final class RhythmClient {
         if (j == Judgement.MISS) {
             strays++;
             streak = 0;
-            play(soundOf(inst), 1.0f, 0.4f);
+            play(Songs.soundOf(inst), 1.0f, 0.4f);
             show(Judgement.MISS, lane, now);
             return;
         }
@@ -299,6 +291,12 @@ public final class RhythmClient {
         return x + w + 3;
     }
 
+    /** A crowd's temper as a colour: calm, stirred, and close to driving the player off. */
+    private static int temper(int n) {
+        var t = dev.primordia.core.civ.vehicle.FleetTuning.now().sets();
+        return (n >= t.warns() ? 0xFFFF7A5C : n >= t.shows() ? GOLD : HIDE) & 0xFFFFFF;
+    }
+
     private static void draw(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         if (!active() || mc.options.hideGui) return;
@@ -306,13 +304,15 @@ public final class RhythmClient {
         double now = mc.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false);
         double rel = now - call.start();
         int st = call.stepTicks(), chief = chief(), answer = answer(), end = length();
-        boolean lesson = call.lesson() > 0, practice = call.mode() == 1, yours = rel >= answer - 2;
+        boolean lesson = call.lesson() > 0, practice = call.mode() == RhythmCallPayload.PRACTICE, duel = call.mode() == RhythmCallPayload.DUEL,
+                set = duel || call.mode() == RhythmCallPayload.SET, yours = rel >= answer - 2;
         int sw = g.guiWidth(), sh = g.guiHeight();
 
         // ---- the top strip: the title band and the chips, where the boss bar would be
         int top = Math.max(3, Hud.bossBottom() + 2);
         Component title = lesson ? Component.translatable("primordia.ui.rhythm.title_lessons")
                 : practice ? Component.translatable("primordia.ui.rhythm.title_practice")
+                : set ? Component.translatable(duel ? "primordia.ui.rhythm.title_duel" : "primordia.ui.rhythm.title_set", call.title())
                 : Component.translatable("primordia.ui.rhythm.title", call.title());
         int tw = font.width(title) + 30, tx = sw / 2 - tw / 2;
         frame(g, tx, top, tw, 13, RED, 0xFFCE6046, RED_D);
@@ -329,6 +329,10 @@ public final class RhythmClient {
         } else if (practice) {
             chips.add(Component.translatable("primordia.ui.rhythm.song", pattern.name()));
             chips.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
+        } else if (set) {
+            chips.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
+            chips.add(Component.translatable("primordia.ui.rhythm.stars", call.nights(), call.needed()));
+            chips.add(Component.translatable("primordia.ui.rhythm.temper", call.temper()).withStyle(s -> s.withColor(temper(call.temper()))));
         } else {
             chips.add(Component.translatable("primordia.ui.rhythm.nights", call.nights(), call.needed()));
             chips.add(Component.translatable("primordia.ui.rhythm.call", call.call(), call.calls()));
@@ -345,7 +349,8 @@ public final class RhythmClient {
         frame(g, x0 - 3, header - 2, W + 6, bottom - header + 5, WOOD, WOOD_L, WOOD_D);
         // Header: whose turn, and the streak.
         Component turn = rel < 0 ? Component.translatable("primordia.ui.rhythm.wait")
-                : yours ? Component.translatable("primordia.ui.rhythm.your_turn") : Component.translatable("primordia.ui.rhythm.chief_turn");
+                : yours ? Component.translatable("primordia.ui.rhythm.your_turn")
+                : Component.translatable(duel ? "primordia.ui.rhythm.performer_turn" : set ? "primordia.ui.rhythm.city_turn" : "primordia.ui.rhythm.chief_turn");
         int turnW = font.width(turn) + 8;
         g.fill(x0, header, x0 + turnW, header + 11, OUT);
         g.fill(x0 + 1, header + 1, x0 + turnW - 1, header + 10, yours && rel >= 0 ? GOLD : PLUM);
@@ -357,7 +362,7 @@ public final class RhythmClient {
         // The ribbon: CHIEF and YOU bars scrolling with the notes.
         g.enableScissor(ringX - 6, ribbon, right, bottom);
         g.fill(ringX - 6, ribbon, right, ribbon + 8, OUT);
-        drawSegment(g, font, ringX, ribbon, rel, chief, answer, PLUM, PLUM_L, Component.translatable("primordia.ui.rhythm.chief"));
+        drawSegment(g, font, ringX, ribbon, rel, chief, answer, PLUM, PLUM_L, Component.translatable(set ? "primordia.ui.rhythm.city" : "primordia.ui.rhythm.chief"));
         drawSegment(g, font, ringX, ribbon, rel, answer, end, GOLD, GOLD_L, Component.translatable("primordia.ui.rhythm.you"));
         g.disableScissor();
 

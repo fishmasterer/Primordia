@@ -26,7 +26,7 @@ public record RhythmResultPayload(long start, int hits, int strays) implements C
 
     public static void handle(RhythmResultPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.tribe.RivalMusic.answered(p, msg.start(), msg.hits(), msg.strays());
+            if (ctx.player() instanceof ServerPlayer p) dev.primordia.neoforge.rhythm.Songs.answered(p, msg.start(), msg.hits(), msg.strays());
         });
     }
 }

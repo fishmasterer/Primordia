@@ -646,6 +646,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.rhythmEnd(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.RhythmResultPayload.TYPE, dev.primordia.neoforge.network.RhythmResultPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.RhythmResultPayload::handle);
+        r.playToServer(dev.primordia.neoforge.network.PlaySetPayload.TYPE, dev.primordia.neoforge.network.PlaySetPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.PlaySetPayload::handle);
     }
 
     private static void reloadListeners(AddReloadListenerEvent e) {

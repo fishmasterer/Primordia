@@ -179,8 +179,19 @@
     "turn_back_each": 0.02,
     "angry_below": 35,
     "dancing_from": 60,
-    "drive_off_chance": 0.5,
-    "drive_off_seconds": 60
+    "preach_unattended": 0.33,
+    "set_citizens": 1.5,
+    "set_less": 0.25,
+    "set_least": 0.25,
+    "duel_from": 50,
+    "duel_loss": 0.5,
+    "temper_angry_fail": 25,
+    "temper_angry_minute": 10,
+    "temper_angry_pass": 10,
+    "temper_fail": 10,
+    "temper_pass": 10,
+    "temper_shows": 50,
+    "temper_warns": 75
   },
   "acts": {
     "hard_hulls_cities": 1,

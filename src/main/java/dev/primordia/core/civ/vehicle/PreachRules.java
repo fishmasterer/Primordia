@@ -9,8 +9,6 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.sim.Resource;
 
 import java.util.List;
-import java.util.Random;
-import java.util.UUID;
 
 /**
  * Winning a city's people over with vehicles that preach, as Spore's cultural vehicles do. It is counted by citizen: the
@@ -22,8 +20,8 @@ public final class PreachRules {
 
     /** The standing's own progress that preaching keeps: see the keys below. */
     public static final String ROUTE = "preach";
-    /** Hundredths of a citizen won over and not yet lost again; the online day a crowd drove the town's preachers off, and the seconds an angry one has listened on {@link #HEARD_DAY}. */
-    public static final String SWAYED = "swayed", DRIVEN = "drivenDay", HEARD = "heard", HEARD_DAY = "heardDay";
+    /** Hundredths of a citizen won over and not yet lost again, and the online day a crowd drove the town's preachers off. */
+    public static final String SWAYED = "swayed", DRIVEN = "drivenDay";
 
     /** How a crowd takes it, by its city's mood. */
     public enum Crowd {
@@ -82,8 +80,12 @@ public final class PreachRules {
 
     /** Hundredths of a citizen the town has after a tick: never more than {@code room}, but no fewer for being over it already. */
     public static int after(int swayed, double strength, double ease, int entertainment, int room) {
-        double next = swayed + 100 * (strength * ease - turnedBack(entertainment));
-        return (int) Math.round(Math.max(0, Math.min(Math.max(room, swayed), next)));
+        return after(swayed, strength * ease - turnedBack(entertainment), room);
+    }
+
+    /** The same after so many citizens came over at once, or went back. */
+    public static int after(int swayed, double citizens, int room) {
+        return (int) Math.round(Math.max(0, Math.min(Math.max(room, swayed), swayed + 100 * citizens)));
     }
 
     /** Hundredths of a citizen preaching may win at a city: what the Influence bar has left under {@code cap}, past the points won by other means. */
@@ -100,11 +102,5 @@ public final class PreachRules {
     /** The citizens a bar this full stands for. */
     public static int citizens(int bar, int citizens) {
         return (int) Math.min(citizens, Math.round(bar * citizens / 100.0));
-    }
-
-    /** Whether an angry crowd will drive this town's preachers off today, the same however often it is asked. */
-    public static boolean drivesOff(UUID town, UUID city, long day) {
-        long seed = (town.getLeastSignificantBits() ^ Long.rotateLeft(city.getLeastSignificantBits(), 17)) + day * 0x9E3779B97F4A7C15L;
-        return new Random(seed).nextDouble() < FleetTuning.now().driveOff();
     }
 }

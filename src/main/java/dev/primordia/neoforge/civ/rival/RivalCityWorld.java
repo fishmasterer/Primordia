@@ -85,7 +85,7 @@ public final class RivalCityWorld {
                     .sound(SoundType.WOOD).noLootTable()));
 
     public static final String TAG_CITY = "PrimordiaCity", TAG_ROLE = "PrimordiaCityRole", TAG_INDEX = "PrimordiaCityIndex";
-    static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen", WORKER = "worker:";
+    static final String CHIEF = "chief", KEEPER = "keeper", CITIZEN = "citizen", WORKER = "worker:", PERFORMER = "performer";
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
     public static final int WORKERS = 8;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
@@ -1044,6 +1044,40 @@ public final class RivalCityWorld {
         e.addTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG); // keeps plant-eaters from fleeing their own city
         shown.get().computeIfAbsent(c.id(), k -> new ArrayList<>()).add(e.getUUID());
         return e;
+    }
+
+    /**
+     * A citizen come out to answer a preacher's music, facing {@code towards}. It is apart from those the city shows: whoever
+     * called it out sends it in again ({@link #leave}), and it is never saved.
+     */
+    @Nullable
+    public static CreatureEntity performer(ServerLevel level, RivalCity c, BlockPos at, Vec3 towards) {
+        boolean showing = shown.get().containsKey(c.id());
+        CreatureEntity e = spawn(level, c, PERFORMER, at);
+        if (e == null) return null;
+        shown.get().get(c.id()).remove(e.getUUID());
+        if (!showing) shown.get().remove(c.id());
+        e.restrictTo(at, 1);
+        e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, towards);
+        e.yBodyRot = e.yBodyRotO = e.yHeadRotO = e.getYHeadRot();
+        e.setCustomName(Notify.text("civ.preaching.set.performer", c.name()));
+        return e;
+    }
+
+    /** Whether this is a city's performer, which is never saved. */
+    public static boolean performs(Entity e) {
+        return PERFORMER.equals(e.getPersistentData().getString(TAG_ROLE));
+    }
+
+    /** A performer goes in again. */
+    public static void leave(CreatureEntity e) {
+        ours.get().remove(e.getUUID());
+        e.discard();
+    }
+
+    /** A shown citizen's number, which it keeps; others of the city's folk come before them all. */
+    public static int number(Entity e) {
+        return CITIZEN.equals(e.getPersistentData().getString(TAG_ROLE)) ? e.getPersistentData().getInt(TAG_INDEX) : -1;
     }
 
     static void hide(MinecraftServer server, UUID city) {
