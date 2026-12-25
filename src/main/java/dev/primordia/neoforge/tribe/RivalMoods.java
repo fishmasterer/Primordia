@@ -37,16 +37,24 @@ public final class RivalMoods {
         if (p.connection.hasChannel(now)) PacketDistributor.sendToPlayer(p, now);
     }
 
-    /** The marks {@code p} should see now. */
+    /**
+     * The marks {@code p} should see now: the mood of each rival their team's tribe faces, and over anyone else's
+     * rival, whose it is.
+     */
     public static RivalMoodsPayload build(ServerPlayer p) {
         Optional<Tribe> tribe = Tribes.teamTribe(p);
-        if (tribe.isEmpty()) return RivalMoodsPayload.EMPTY;
         List<RivalMoodsPayload.Mark> out = new ArrayList<>();
         String dim = p.level().dimension().location().toString();
-        for (RivalTribe r : RivalSavedData.get(p.server).of(tribe.get().id())) {
+        for (RivalTribe r : RivalSavedData.get(p.server).all()) {
             BlockPos at = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
             if (!r.placed() || !r.totemStanding() || !r.camp().dim().equals(dim) || at.distSqr(p.blockPosition()) > (double) RANGE * RANGE) continue;
-            if (out.size() < RivalMoodsPayload.MAX) out.add(new RivalMoodsPayload.Mark(at, RivalRules.mood(Rivals.meter(p.server, r)), r.won()));
+            if (out.size() >= RivalMoodsPayload.MAX) break;
+            if (tribe.isPresent() && tribe.get().id().equals(r.tribe()))
+                out.add(new RivalMoodsPayload.Mark(at, RivalRules.mood(Rivals.meter(p.server, r)), r.won()));
+            else if (Rivals.keptOut(p, r)) {
+                String owner = Rivals.ownerName(p.server, r);
+                out.add(new RivalMoodsPayload.Mark(at, RivalRules.Mood.WARY, false, owner.isEmpty() ? RivalMoodsPayload.Mark.SOMEONE : owner));
+            }
         }
         return out.isEmpty() ? RivalMoodsPayload.EMPTY : new RivalMoodsPayload(List.copyOf(out));
     }

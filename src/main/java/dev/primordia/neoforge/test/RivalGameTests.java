@@ -161,7 +161,7 @@ public final class RivalGameTests {
         helper.succeed();
     }
 
-    /** The mark over a rival's Totem: its mood, near it only, and only to its own tribe's side. */
+    /** The mark over a rival's Totem: its mood, near it only, to its own tribe's side; anyone else sees whose rival it is. */
     @GameTest(template = "floor", batch = "rivals")
     public static void aRivalsMoodShowsNearItsTotem(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -174,7 +174,8 @@ public final class RivalGameTests {
         var marks = dev.primordia.neoforge.tribe.RivalMoods.build(p).marks();
         helper.assertTrue(marks.size() == 1 && marks.get(0).mood() == dev.primordia.core.tribe.RivalRules.Mood.HOSTILE && !marks.get(0).won()
                 && marks.get(0).totem().equals(helper.absolutePos(new BlockPos(5, 1, 1))), "One hostile mark: " + marks);
-        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMoods.build(stranger).marks().isEmpty(), "None for someone else");
+        var theirs = dev.primordia.neoforge.tribe.RivalMoods.build(stranger).marks();
+        helper.assertTrue(theirs.size() == 1 && !theirs.get(0).owner().isEmpty(), "Someone else sees whose rival it is, not its mood: " + theirs);
         p.moveTo(p.position().add(60, 0, 0));
         helper.assertTrue(dev.primordia.neoforge.tribe.RivalMoods.build(p).marks().isEmpty(), "None from 60 blocks off");
         RivalSavedData.get(server).forgetTribe(t.id());

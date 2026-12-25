@@ -84,6 +84,7 @@ public final class Rivals {
         RivalRaids.register();
         FoodThieves.register();
         RivalMoods.register();
+        CampPeace.register();
         CampStores.register();
         ChiefPowers.register();
         RivalMusic.register();
@@ -874,6 +875,54 @@ public final class Rivals {
                 .map(r -> mayConquer(p, r) || p.isCreative() && p.hasPermissions(2)).orElse(true);
     }
 
+    /** Whether {@code p} is on the side this rival faces: that tribe's chief or the chief's teammate, at any stage. */
+    static boolean ourSide(ServerPlayer p, RivalTribe r) {
+        return TribeSavedData.get(p.server).get(r.tribe()).map(t -> t.chief().equals(p.getUUID())
+                || dev.primordia.neoforge.team.Teams.allied(p.server, t.chief(), p.getUUID())).orElse(false);
+    }
+
+    /**
+     * Whether this rival's camp is closed to {@code p}: it faces someone else's tribe, so {@code p} can't break, loot
+     * or attack there ({@link CampPeace}). Each tribe's rivals are its own story to win. An op in creative mode is
+     * never kept out, and nor is anyone once the tribe it faced is gone.
+     */
+    public static boolean keptOut(ServerPlayer p, RivalTribe r) {
+        if (p.isCreative() && p.hasPermissions(2)) return false;
+        return TribeSavedData.get(p.server).get(r.tribe()).isPresent() && !ourSide(p, r);
+    }
+
+    /** The name of the chief whose tribe this rival faces, to tell an outsider whose rival it is; empty if unknown. */
+    public static String ownerName(MinecraftServer server, RivalTribe r) {
+        return TribeSavedData.get(server).get(r.tribe()).map(t -> {
+            ServerPlayer online = server.getPlayerList().getPlayer(t.chief());
+            if (online != null) return online.getGameProfile().getName();
+            return Optional.ofNullable(server.getProfileCache()).flatMap(c -> c.get(t.chief())).map(g -> g.getName()).orElse("");
+        }).orElse("");
+    }
+
+    /** The line for a player who tried something at a rival that faces another tribe: whose rival it is. */
+    public static net.minecraft.network.chat.Component notYours(MinecraftServer server, RivalTribe r, String key) {
+        String owner = ownerName(server, r);
+        return owner.isEmpty() ? Notify.text(key + "_unnamed", r.name()) : Notify.text(key, r.name(), owner);
+    }
+
+    /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
+    public static net.minecraft.network.chat.Component whyNoDeal(ServerPlayer p, RivalTribe r) {
+        if (TribeSavedData.get(p.server).get(r.tribe()).isEmpty()) return Notify.text("tribe.rivals.ignores", r.name());
+        if (!ourSide(p, r)) return notYours(p.server, r, "tribe.rivals.not_your_rival");
+        if (Stages.isSpawnling(p)) return Notify.text("tribe.rivals.ignores_spawnling", r.name());
+        return Notify.text("tribe.rivals.chief_only", r.name());
+    }
+
+    /** Why {@code p} can't break the rival Totem at {@code pos}: it faces another tribe, by name, or only a chief's side may. */
+    public static net.minecraft.network.chat.Component whyNoTopple(ServerPlayer p, BlockPos pos) {
+        ServerLevel level = p.serverLevel();
+        BlockPos base = RivalTotemBlock.base(level.getBlockState(pos), pos);
+        return RivalSavedData.get(p.server).at(level.dimension().location().toString(), base.getX(), base.getY(), base.getZ())
+                .filter(r -> keptOut(p, r)).map(r -> notYours(p.server, r, "tribe.rivals.not_your_totem"))
+                .orElseGet(() -> Notify.text("team.player_property.only_chief_tribe_this"));
+    }
+
     /** Whether {@code p} may deal with this rival: its tribe's chief, never a Spawnling. */
     public static boolean mayDeal(ServerPlayer p, RivalTribe r) {
         if (Stages.isSpawnling(p)) return false;
@@ -942,7 +991,7 @@ public final class Rivals {
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
         if (!mayDeal(p, r)) {
-            p.displayClientMessage(Notify.text("tribe.rivals.ignores", r.name()), true);
+            p.displayClientMessage(whyNoDeal(p, r), true);
             return true;
         }
         if (r.nether() && NetherCamps.barter(p, r, held)) return true;
