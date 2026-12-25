@@ -95,17 +95,22 @@ public final class ShipPreview {
             Lighting.setupForEntityInInventory();
         }
         for (Layer l : layers) if (l.alpha >= 1) layer(g, l, paint);
-        var sheet = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
-        for (Plate p : plates) for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {
-            int c = (way == 0 ? k : 3 - k) * 3;
-            sheet.addVertex(grid, p.at[c], p.at[c + 1], p.at[c + 2]).setColor(p.argb).setLight(LightTexture.FULL_BRIGHT);
-        }
-        g.flush();
+        plates(g, grid, plates, true); // a see-through one hides whatever is drawn under it later
+        plates(g, grid, plates, false);
         for (Layer l : layers) if (l.alpha < 1) layer(g, l, paint);
         Lighting.setupFor3DItems();
         ps.popPose();
         g.disableScissor();
         return grid;
+    }
+
+    private static void plates(GuiGraphics g, org.joml.Matrix4f grid, java.util.List<Plate> plates, boolean solid) {
+        var sheet = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
+        for (Plate p : plates) if (p.argb >>> 24 == 255 == solid) for (int way = 0; way < 2; way++) for (int k = 0; k < 4; k++) {
+            int c = (way == 0 ? k : 3 - k) * 3;
+            sheet.addVertex(grid, p.at[c], p.at[c + 1], p.at[c + 2]).setColor(p.argb).setLight(LightTexture.FULL_BRIGHT);
+        }
+        g.flush();
     }
 
     /** How far the gear and the ramp are folded up in the Shipyard's view, 0 to 1: the Test button plays them. */

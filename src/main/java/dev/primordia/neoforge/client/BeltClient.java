@@ -354,12 +354,17 @@ public final class BeltClient {
 
     /** A small 3D picture of a model, centred on (cx, cy). */
     static void thumb(GuiGraphics g, List<ShipMesh.Face> faces, ResourceLocation texture, ShipMesh.Sheet sheet, int cx, int cy, int size, int trim, int plates) {
+        thumb(g, faces, texture, sheet, cx, cy, size, trim, plates, 1);
+    }
+
+    /** As above, drawn {@code tall} times as high as its faces are. */
+    static void thumb(GuiGraphics g, List<ShipMesh.Face> faces, ResourceLocation texture, ShipMesh.Sheet sheet, int cx, int cy, int size, int trim, int plates, float tall) {
         float[] lo = {1e9f, 1e9f, 1e9f}, hi = {-1e9f, -1e9f, -1e9f};
         for (ShipMesh.Face f : faces) for (float[] c : f.corners()) for (int k = 0; k < 3; k++) {
             lo[k] = Math.min(lo[k], c[k]);
             hi[k] = Math.max(hi[k], c[k]);
         }
-        float span = Math.max(1, Math.max(hi[0] - lo[0], Math.max(hi[1] - lo[1], hi[2] - lo[2]))) / 16f;
+        float span = Math.max(1, Math.max(hi[0] - lo[0], Math.max((hi[1] - lo[1]) * tall, hi[2] - lo[2]))) / 16f;
         float scale = size * 0.72f / span;
         PoseStack ps = g.pose();
         ps.pushPose();
@@ -368,11 +373,11 @@ public final class BeltClient {
         ps.mulPose(Axis.ZP.rotationDegrees(180));
         ps.mulPose(Axis.XP.rotationDegrees(-22));
         ps.mulPose(Axis.YP.rotationDegrees(215));
-        ps.scale(-1, 1, 1);
+        ps.scale(-1, tall, 1);
         ps.translate(-(lo[0] + hi[0]) / 32f, -(lo[1] + hi[1]) / 32f, -(lo[2] + hi[2]) / 32f);
         Lighting.setupForEntityInInventory();
         ShipClient.ShipRenderer.quads(g.bufferSource().getBuffer(RenderType.entityCutoutNoCull(texture)), ps, faces, sheet,
-                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates);
+                LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, trim, plates, tall);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();

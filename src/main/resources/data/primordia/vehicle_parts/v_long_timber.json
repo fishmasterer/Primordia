@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Long timber body",
-  "description": "Light. Adds 10 hull.",
+  "description": "Timber: light, so it keeps your speed.",
   "mass": 6,
   "cost": {"#minecraft:planks": 6},
   "join": ["front", "back", "left", "right", "up", "down"],

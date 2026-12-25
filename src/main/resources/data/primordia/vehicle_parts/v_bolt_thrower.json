@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Bolt thrower",
-  "description": "Crewed, it shoots a bolt every 3 seconds at guards and enemy vehicles within 20 blocks. Ride along and it shoots where you look.",
+  "description": "Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.",
   "mass": 3,
   "cost": {"#minecraft:logs": 2, "minecraft:iron_ingot": 6, "minecraft:string": 6},
   "join": ["down"],

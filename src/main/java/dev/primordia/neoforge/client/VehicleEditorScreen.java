@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Mount;
+import dev.primordia.core.civ.vehicle.PartSection;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
@@ -20,6 +21,7 @@ import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.vehicle.WorkshopPayloads;
 import dev.primordia.neoforge.client.ShipModuleList.Entry;
 import dev.primordia.neoforge.client.ShipModuleList.Own;
+import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -71,7 +73,17 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     }
 
     private static final Part STARTERS = new Part(null);
-    private static final List<Part> SHELVES = java.util.stream.Stream.concat(java.util.stream.Stream.of(STARTERS), java.util.Arrays.stream(Group.values()).map(Part::new)).toList();
+    private static final List<Part> SHELVES = Tab.ALL.stream().flatMap(t -> t.lists.stream()).toList();
+
+    /** What the lists are sorted under, by what the player is after. */
+    private record Tab(String key, List<Part> lists) {
+        static final List<Tab> ALL = List.of(new Tab("start", List.of(STARTERS)), of("frame", Group.BODY, Group.SEATS, Group.ARMOUR), of("move", Group.WHEELS, Group.BOAT, Group.AIR, Group.ENGINES),
+                of("job", Group.FIGHT, Group.TRADE, Group.SWAY, Group.HARVEST), of("looks", Group.LOOKS, Group.LIGHTS));
+
+        private static Tab of(String key, Group... groups) {
+            return new Tab(key, java.util.Arrays.stream(groups).map(Part::new).toList());
+        }
+    }
 
     private WorkshopPayloads.Open open;
     /** The town's blueprint book, the last saved first. */
@@ -122,6 +134,55 @@ public class VehicleEditorScreen extends ShipEditorScreen {
         hear(msg);
         if (refitting && (parked == null || !parked.layout().equals(from))) anew();
         rebuildWidgets();
+    }
+
+    // ---- the look ---------------------------------------------------------------------------------------------
+
+    @Override
+    Theme kit() {
+        return Theme.WORKSHOP;
+    }
+
+    @Override
+    void backdrop(GuiGraphics g) {
+        VehicleWorkshopLook.wall(g, width, height, CARD_W + 16, listOpen() ? rightX : width, looks());
+    }
+
+    @Override
+    void floor(List<ShipPreview.Plate> out) {
+        if (pitch() < 0) super.floor(out); // boards would hide it from below
+        else VehicleWorkshopLook.floor(out, space(), design);
+    }
+
+    @Override
+    void glass(GuiGraphics g, int x, int y, int w, int h) {
+        T.panel(g, x, y, w, h);
+    }
+
+    @Override
+    void strip(GuiGraphics g, int x, int y, int w, int h) {
+        VehicleWorkshopLook.sprite(g, "bar", x, y, w, h);
+    }
+
+    @Override
+    void listTitle(GuiGraphics g, String title, int x, int y, int w) {
+        VehicleWorkshopLook.sprite(g, "ribbon", x - 5, y - 3, font.width(Tidepool.title(title)) + 17, 13);
+        g.drawString(font, Tidepool.title(title), x, y, T.plate(), false);
+    }
+
+    @Override
+    void backing(GuiGraphics g, int x, int y, int w) {
+        g.fill(x - 3, y - 2, x + w + 3, y + 9, hintBack());
+    }
+
+    @Override
+    int hintBack() {
+        return 0xC0241509;
+    }
+
+    @Override
+    int spaceDots() {
+        return 0x70F3E2C2;
     }
 
     // ---- words ------------------------------------------------------------------------------------------------
@@ -290,7 +351,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     // ---- the lists --------------------------------------------------------------------------------------------
 
     private static Group group(String id) {
-        return VehicleParts.get(id).map(p -> p.does().group()).orElse(Group.LOOKS);
+        return VehicleParts.get(id).map(p -> PartSection.list(p.does())).orElse(Group.LOOKS);
     }
 
     @Override
@@ -309,12 +370,148 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     }
 
     private static Shelf of(Group g) {
-        return SHELVES.get(g.ordinal() + 1);
+        return SHELVES.stream().filter(p -> p.group == g).findFirst().orElseThrow();
     }
 
     @Override
     boolean asking() {
+        return group == STARTERS;
+    }
+
+    // The panel: the search box, a tab for each thing the player may be after, the lists under it, and a note at the foot.
+
+    @Override
+    int panelWide() {
+        return Math.max(160, Math.min(210, width * 36 / 100));
+    }
+
+    @Override
+    boolean searchFirst() {
         return true;
+    }
+
+    @Override
+    int shelfButtons(int x, int w) {
+        searchRow(x, 6, w);
+        int each = w / Tab.ALL.size();
+        for (int i = 0; i < Tab.ALL.size(); i++) {
+            Tab t = Tab.ALL.get(i);
+            boolean on = t.lists().contains(group);
+            var b = tb(I18n.get("primordia.ui.vehicle.tab." + t.key()), btn -> open(t.lists().get(0))).bounds(x + i * each, on ? 23 : 25, each - 1, on ? 17 : 15)
+                    .tooltip(net.minecraft.client.gui.components.Tooltip.create(net.minecraft.network.chat.Component.literal(I18n.get("primordia.ui.vehicle.tab." + t.key() + ".tip"))));
+            if (on) b.primary();
+            addRenderableWidget(b.build());
+        }
+        List<Part> lists = Tab.ALL.stream().filter(t -> t.lists().contains(group)).findFirst().orElseThrow().lists();
+        if (lists.size() == 1) return 44;
+        each = w / lists.size();
+        for (int i = 0; i < lists.size(); i++) {
+            Part p = lists.get(i);
+            var b = tb(chip(p), btn -> open(p)).bounds(x + i * each, 43, each - 1, 14).theme(Theme.WORKSHOP_CHIP);
+            if (p == group) b.primary();
+            addRenderableWidget(b.build());
+        }
+        return 60;
+    }
+
+    /** A list's name on its button, in a word. */
+    private static String chip(Part p) {
+        return I18n.get("primordia.ui.vehicle.list." + p.group.name().toLowerCase(Locale.ROOT));
+    }
+
+    @Override
+    void listHead(GuiGraphics g) {
+        g.fill(rightX + 6, 40, width - 6, 42, 0xFFE9C46A);
+    }
+
+    @Override
+    String[] section(Entry e) {
+        VehiclePartSpec s = spec(e);
+        if (s == null) return null;
+        String key = "primordia.ui.vehicle.section." + PartSection.of(e.module(), s).key();
+        return new String[]{I18n.get(key), I18n.get(key + ".hint")};
+    }
+
+    @Override
+    int noteHigh() {
+        return group == STARTERS ? 0 : 58;
+    }
+
+    /** What the part under the mouse does, weighs and costs, or what the list is for. */
+    @Override
+    void renderNote(GuiGraphics g, Entry e, int x, int y, int w) {
+        T.card(g, x, y, w, 55);
+        VehiclePartSpec s = e == null ? null : spec(e);
+        String title, aside, text, foot;
+        if (s != null) {
+            title = e.title();
+            aside = Tidepool.tr("vehicle.note.weight", e.variant().mass());
+            text = e.variant().description();
+            String u = unlock(e);
+            foot = u.isEmpty() ? costLine(e.variant().cost()).strip() : u;
+        } else if (searched.isBlank() && group instanceof Part p && p.group != null) {
+            title = chip(p);
+            aside = aside();
+            text = I18n.get("primordia.ui.vehicle.list." + p.group.name().toLowerCase(Locale.ROOT) + ".about");
+            foot = "";
+        } else {
+            title = Tidepool.tr("voyage.editor.found");
+            aside = aside();
+            text = Tidepool.tr("vehicle.note.point");
+            foot = "";
+        }
+        g.drawString(font, Tidepool.fit(font, title, w - 16 - font.width(aside)), x + 5, y + 4, T.cardHead(), false);
+        g.drawString(font, aside, x + w - 5 - font.width(aside), y + 4, T.cardMuted(), false);
+        int row = y + 14, room = foot.isEmpty() ? 4 : 3;
+        var all = font.split(net.minecraft.network.chat.Component.literal(text), w - 10);
+        for (var line : all.subList(0, Math.min(room, all.size()))) {
+            g.drawString(font, line, x + 5, row, T.cardText(), false);
+            row += 10;
+        }
+        if (!foot.isEmpty()) g.drawString(font, Tidepool.fit(font, foot, w - 10), x + 5, y + 44, T.cardMuted(), false);
+    }
+
+    /** A row's numbers, each with its name, as many as there is room for. */
+    @Override
+    void rowLine(GuiGraphics g, Entry e, int x, int y, int w) {
+        VehiclePartSpec s = spec(e);
+        if (s == null || !unlock(e).isEmpty()) {
+            super.rowLine(g, e, x, y, w);
+            return;
+        }
+        int right = x + w;
+        boolean any = false;
+        for (String[] f : facts(s)) {
+            int name = font.width(f[0]) + 3;
+            if (x + name + font.width(f[1]) > right) break;
+            g.drawString(font, f[0], x, y, T.cardMuted(), false);
+            g.drawString(font, f[1], x + name, y, T.cardGood(), false);
+            x += name + font.width(f[1]) + 6;
+            any = true;
+        }
+        if (!any) g.drawString(font, Tidepool.fit(font, Tidepool.tr("vehicle.note.looks"), right - x), x, y, T.cardMuted(), false);
+    }
+
+    /** A part's numbers, the one it is picked for first. */
+    private static List<String[]> facts(VehiclePartSpec s) {
+        List<String[]> out = new ArrayList<>();
+        fact(out, "seats", s.seats(), "");
+        fact(out, "cargo", s.cargo(), "+");
+        fact(out, "armour", s.armour(), "");
+        fact(out, "carry", s.carry(), "");
+        fact(out, "float", s.floats(), "");
+        fact(out, "lift", s.wing() + s.bag(), "");
+        fact(out, "pull", s.pull(), "");
+        fact(out, "top", s.top(), "");
+        fact(out, "sail", s.sail(), "+");
+        fact(out, "turn", s.turn(), "+");
+        if (s.group().purpose() && s.cargo() == 0) fact(out, "power", s.power(), "");
+        fact(out, "hull", s.hull(), "+");
+        return out;
+    }
+
+    private static void fact(List<String[]> out, String key, int n, String sign) {
+        if (n > 0) out.add(new String[]{I18n.get("primordia.ui.vehicle.fact." + key), sign + n + (key.equals("armour") ? "%" : "")});
     }
 
     /** "What is it for?": with nothing built yet a starter for it, and else the list that helps. */
@@ -354,7 +551,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
             if (want.isEmpty() ? of(group(id)) == group : e.title().toLowerCase(Locale.ROOT).contains(want)) out.add(e);
         }
         if (onlyMine) out.removeIf(e -> !unlock(e).isEmpty());
-        out.sort(Comparator.comparing((Entry e) -> !unlock(e).isEmpty()));
+        out.sort(Comparator.comparing((Entry e) -> !unlock(e).isEmpty()).thenComparing(e -> PartSection.of(e.module(), spec(e))));
         return out;
     }
 
@@ -487,6 +684,7 @@ public class VehicleEditorScreen extends ShipEditorScreen {
     @Override
     void renderPower(GuiGraphics g, int mouseX, int mouseY) {
         FrameStats s = FrameStats.of(shown());
+        VehicleWorkshopLook.sprite(g, "sign", 1, 1, CARD_W + 2, 42);
         g.drawString(font, s.purpose().title, 6, 18, s.purpose() == FrameStats.Purpose.NONE ? T.muted() : Tidepool.GOOD, true);
         String[] keys = {"speed", "health", "power"};
         double[] full = {s.speedBar(), s.healthBar(), s.powerBar()};

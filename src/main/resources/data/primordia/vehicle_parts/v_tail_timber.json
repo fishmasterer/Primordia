@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Swept timber tail",
-  "description": "Light. Adds 3 hull.",
+  "description": "Timber: light, so it keeps your speed.",
   "mass": 2,
   "cost": {"#minecraft:planks": 3},
   "join": ["front", "left", "right", "up", "down"],

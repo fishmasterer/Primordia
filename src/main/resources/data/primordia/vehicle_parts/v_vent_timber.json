@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Vented timber body",
-  "description": "Light. Adds 3 hull.",
+  "description": "Timber: light, so it keeps your speed.",
   "mass": 2,
   "cost": {"#minecraft:planks": 3},
   "join": ["front", "back", "left", "right", "up", "down"],

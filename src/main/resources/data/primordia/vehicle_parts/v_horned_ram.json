@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Horned ram",
-  "description": "Opens a city gate as every ram does, and adds 14 hull.",
+  "description": "Breaks a city gate open: 30 seconds for a palisade, 60 for stone. Drive it against the gate.",
   "mass": 5,
   "cost": {"#minecraft:logs": 5, "minecraft:iron_ingot": 12},
   "join": ["back", "down"],

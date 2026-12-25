@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Sea chest",
-  "description": "Adds 8 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
   "mass": 2,
   "cost": {"minecraft:chest": 2, "minecraft:copper_ingot": 1},
   "join": ["down", "up"],

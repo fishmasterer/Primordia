@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Crown banner",
-  "description": "Parked within 64 blocks of a city, +3 loyalty a day there, as every mast.",
+  "description": "Park it within 64 blocks of a city: +3 loyalty a day there.",
   "mass": 4,
   "cost": {"minecraft:gold_ingot": 4, "#minecraft:banners": 2},
   "join": ["down"],

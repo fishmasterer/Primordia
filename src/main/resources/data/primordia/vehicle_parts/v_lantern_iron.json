@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Lantern iron cabin",
-  "description": "Seats 2 behind glass, and adds 8 hull.",
+  "description": "Seats 2 behind glass. The front seat drives.",
   "mass": 5,
   "cost": {"minecraft:iron_ingot": 4, "minecraft:glass": 3},
   "join": ["front", "back", "left", "right", "up", "down"],

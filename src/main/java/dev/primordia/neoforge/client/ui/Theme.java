@@ -46,6 +46,14 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
     public static final Theme VOYAGE = new Theme("voyage", 0xFFEAF3FC, 0xFF9CC0E4, 0xFFF2C14E, 0xFF7FE3D4,
             0xFF06101E, 0xFF0A223E, 0xFF2A2214, 0xFFEAF3FC, 0xFF9CC0E4, 0xFF3F6E9E, 0xFFEAF3FC, 0xFFF2C14E);
 
+    /** The Vehicle Workshop in the Civilization stage: nailed oak boards and parchment cards (tools/art/make_ui_workshop.py). */
+    public static final Theme WORKSHOP = new Theme("workshop", 0xFFF3E2C2, 0xFFCBAB86, 0xFFF2C14E, 0xFF7FE3D4,
+            0xFF150C06, 0xFF2A190D, 0xFF2A2214, 0xFF2E1D11, 0xFF6B5033, 0xFF8A6038, 0xFFF3E2C2, 0xFF8A3218);
+
+    /** The smaller buttons under the Workshop's tabs: dark wood, and parchment for the one that is open. No panel or card of their own. */
+    public static final Theme WORKSHOP_CHIP = new Theme("workshop_chip", 0xFFF3E2C2, 0xFFCBAB86, 0xFFF2C14E, 0xFF7FE3D4,
+            0xFF150C06, 0xFF2A190D, 0xFF2E1D11, 0xFFF3E2C2, 0xFF97805F, 0xFF8A6038, 0xFFF3E2C2, 0xFFF2C14E);
+
     /** Nest: a woven straw rim round a night hollow, eggshell cards, straw gold for what is picked (tools/art/make_ui_nest.py). */
     public static final Theme NEST = new Theme("nest", 0xFFF4EBD6, 0xFF8FA6AB, 0xFFF2C14E, 0xFF7FE3D4,
             0xFF091216, 0xFF24404B, 0xFF3A2606, 0xFF2B2118, 0xFF7B6A55, 0xFFD3C4A0, 0xFF3A2606, 0xFF4A2616);
@@ -105,6 +113,11 @@ public record Theme(String prefix, int text, int muted, int head, int dna, int t
     /** Headings on a card: this skin's heading colour, or a dark one where that is too pale for its cards. */
     public int cardHead() {
         return cardHead;
+    }
+
+    /** What is good, on a card: darker on parchment than on a dark one. */
+    public int cardGood() {
+        return this == WORKSHOP ? 0xFF2F6B2A : Tidepool.GOOD;
     }
 
     /** Text colour for a button label. */

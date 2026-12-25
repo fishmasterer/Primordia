@@ -139,7 +139,10 @@ public class TidepoolButton extends Button {
             g.drawString(font, Tidepool.fit(font, getMessage().getString(), getWidth() - 10 - reserved), getX() + 5, ty, colour, shadow);
             return;
         }
-        String text = Tidepool.fit(font, getMessage().getString(), getWidth() - 8 - (icon.isEmpty() ? 0 : iconSize + 3));
+        // A word that only just fits is shown whole, not cut to keep the margin.
+        String text = getMessage().getString();
+        int room = getWidth() - (icon.isEmpty() ? 0 : iconSize + 3);
+        if (font.width(text) > room - 2) text = Tidepool.fit(font, text, room - 8);
         int tx = getX() + (getWidth() - font.width(text)) / 2;
         if (!icon.isEmpty()) {
             tx += (iconSize + 3) / 2;

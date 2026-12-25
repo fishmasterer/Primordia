@@ -80,7 +80,7 @@ def add(m):
             iron = metal == 'iron'
             mass, hull = (3 + more if iron else 2 + more // 2) * (2 if big else 1), (7 + 2 * more if iron else 3 + more) * (2 if big else 1)
             look = [[*x[:6], made(x[6], iron), *x[7:]] for x in boxes] + (rivets(boxes) if iron else [])
-            part(f'{id}_{metal}', f'{first} {metal} {noun}', 'body', mass, f"{'Tougher, and heavier' if iron else 'Light'}. Adds {hull} hull.", look,
+            part(f'{id}_{metal}', f'{first} {metal} {noun}', 'body', mass, f"{'Iron: tougher than timber, but heavier' if iron else 'Timber: light, so it keeps your speed'}.", look,
                  {pay: (2 if iron else 3) * (2 if big else 1) + more % 2}, join=[s for s in ALL if s != shut], open=clear if clear == 'front' else None,
                  size=[1, 1, 2] if big else None, hull=hull, skin=skin, ways='ahead' if clear else 'any')
 
@@ -109,7 +109,7 @@ def add(m):
         ('carpet_deck', 'Carpeted deck', [b(0, 12, 0, 16, 15, 16, 'wood'), b(1, 15, 0, 15, 16, 16, 'cloth')], 2, 3, {P: 3, W: 1}, None),
     ]
     for id, name, boxes, mass, hull, cost, skin in decks:
-        part(id, name, 'body', mass, f'A floor to stand on. {hull} hull.', boxes, cost, hull=hull, deck=True, skin=skin)
+        part(id, name, 'body', mass, 'A floor to stand on. Four or more and people can walk about while you drive.', boxes, cost, hull=hull, deck=True, skin=skin)
     beds = [
         ('stake_bed', 'Stake bed', [b(0, 7, 0, 16, 10, 16, 'wood')] + [b(x, 10, z, x + 1.2, 20, z + 1.6, 'wood') for x in (0, 14.8) for z in (0.5, 5, 9.5, 14)] + [b(x, y, 0, x + 0.8, y + 1.6, 16, 'hull') for x in (0.2, 15) for y in (12, 16)], 5, 5, {P: 4, 'stick': 4}, None),
         ('iron_bed', 'Iron bed', [b(0, 7, 0, 16, 10, 16, 'engine'), b(0, 10, 0, 1.5, 17, 16, 'hull'), b(14.5, 10, 0, 16, 17, 16, 'hull'), b(-0.4, 16, -0.1, 2, 18, 16.1, 'trim'), b(14, 16, -0.1, 16.4, 18, 16.1, 'trim')], 7, 10, {'iron_ingot': 4}, IRON),
@@ -160,7 +160,7 @@ def add(m):
     for id, (first, boxes, more) in glass.items():
         for metal, (pay, _, skin) in metals.items():
             iron, hull = metal == 'iron', (7 if metal == 'iron' else 4) + more
-            part(f'{id}_{metal}', f'{first} {metal} cabin', 'seats', 5 if iron else 4, f'Seats 2 behind glass, and adds {hull} hull.',
+            part(f'{id}_{metal}', f'{first} {metal} cabin', 'seats', 5 if iron else 4, 'Seats 2 behind glass. The front seat drives.',
                  [[*x[:6], made(x[6], iron), *x[7:]] for x in tub + boxes] + ([b(0, y, 0, 16, y + 1.3, 16, 'engine') for y in (2.4, 6)] if iron else []), {pay: 4, 'minecraft:glass': 3},
                  kin='seat', limit=6, hull=hull, seats=2, skin=skin)
 
@@ -351,7 +351,7 @@ def add(m):
             ('great_ram', 'Great ram', ram([b(2.6, 1.6, 25, 13.4, 12.4, 30, 'engine'), b(5, 4, 30, 11, 10, 34, 'engine')], flat + [b(2, 15, 0, 14, 17.5, 22, 'hull'), b(5, 17.5, 0, 11, 19, 22, 'trim'), b(-0.4, 3, 0, 1, 13, 22, 'hull'), b(15, 3, 0, 16.4, 13, 22, 'hull')], 4), 4, ['land', 'sea'], {L: 8, 'iron_ingot': 16}),
             ('beak_ram', 'Beak ram', [b(3, 0, 0, 13, 9, 8, 'hull'), b(4.5, 0.6, 8, 11.5, 8, 18, 'engine', hit), b(6, 1.4, 18, 10, 6.6, 27, 'engine', hit), b(7, 2.4, 27, 9, 5, 33, 'engine', hit), b(5.6, 9, 0, 10.4, 11, 12, 'trim')], 2, ['sea'], {'copper_ingot': 10, P: 4})):
         hull, mass = (0, 6, 10, 14, 18)[n], (0, 2, 3, 5, 7)[n]
-        part(id, name, 'fight', mass, f'Opens a city gate as every ram does, and adds {hull} hull.', boxes, pay, join=['back', 'down'], size=[1, 1, 2], open='front', kin='ram', limit=1, hull=hull,
+        part(id, name, 'fight', mass, 'Breaks a city gate open: 30 seconds for a palisade, 60 for stone. Drive it against the gate.', boxes, pay, join=['back', 'down'], size=[1, 1, 2], open='front', kin='ram', limit=1, hull=hull,
              power=n + 3, ways='ahead', skin=COPPER if id == 'beak_ram' else IRON, on=on, **{'is': 'ram'})
     def thrower(beam, bucket, mat='wood', high=16):
         arm = swing('spool', 'x', [8, 7, 14], 70)
@@ -363,7 +363,7 @@ def add(m):
             ('great_catapult', 'Great catapult', thrower(1.6, [b(3.6, 6, -7, 12.4, 10, 1, 'hull'), b(5, 9, -6, 11, 14, 0, 'engine')], 'engine', 20) + [b(3, 9, 19, 13, 17, 25, 'engine')], 4, {L: 8, 'redstone': 12, 'string': 8, 'iron_ingot': 6}),
             ('scoop_catapult', 'Scoop catapult', thrower(1.2, [b(3.4, 5.6, -7, 12.6, 6.6, 2, 'engine'), b(3.4, 6.6, -7, 4.6, 10, 2, 'engine'), b(11.4, 6.6, -7, 12.6, 10, 2, 'engine')], 'hull'), 2, {L: 4, 'redstone': 8, 'string': 6, 'copper_ingot': 2})):
         hull, mass = (0, 0, 2, 5, 9)[n], (0, 2, 3, 5, 7)[n]
-        part(id, name, 'fight', mass, f"Lobs at wall posts as every catapult does{f', and adds {hull} hull' if hull else ''}.", boxes, pay, join=['down', 'back', 'front'], size=[1, 1, 2], kin='catapult', limit=1, hull=hull,
+        part(id, name, 'fight', mass, 'Park it with a crew within 16 blocks of a wall: its stones make the guards duck.', boxes, pay, join=['down', 'back', 'front'], size=[1, 1, 2], kin='catapult', limit=1, hull=hull,
              power=n + 3, ways='ahead', skin=IRON, on=['land'], **{'is': 'catapult'})
     foot = [b(5, 0, 5, 11, 2, 11, 'wood'), b(7, 2, 7, 9, 8, 9, 'engine')]
     for id, name, boxes, n, pay, skin in (
@@ -373,7 +373,7 @@ def add(m):
             ('dart_rack', 'Dart rack', foot + [b(3, 7, 2, 13, 15, 12, 'hull')] + [b(4 + i % 3 * 3, 8.5 + i // 3 * 3.4, 12, 6 + i % 3 * 3, 10.5 + i // 3 * 3.4, 17, 'engine') for i in range(6)], 3, {P: 4, 'iron_ingot': 8, 'string': 6}, COPPER),
             ('long_bolt', 'Long bolt thrower', foot + [b(7, 8, -6, 9, 10.6, 22, 'engine'), b(-2, 8.4, 16, 18, 10, 17.6, 'engine'), b(6, 10.6, -4, 10, 12, 4, 'hull')], 2, {L: 2, 'iron_ingot': 6, 'string': 6}, COPPER)):
         hull, mass = (0, 0, 2, 5, 9)[n], (0, 2, 3, 4, 6)[n]
-        part(id, name, 'fight', mass, f"Shoots bolts as every bolt thrower does{f', and adds {hull} hull' if hull else ''}.", boxes, pay, join=['down'], kin='bolt_thrower', limit=1, hull=hull, power=n + 2, ways='ahead', skin=skin,
+        part(id, name, 'fight', mass, 'Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.', boxes, pay, join=['down'], kin='bolt_thrower', limit=1, hull=hull, power=n + 2, ways='ahead', skin=skin,
              on=['land', 'air'], **{'is': 'bolt_thrower'})
     def tower(post, front, floors, more=()):
         out = [b(x, 0, z, x + 2, 48, z + 2, post) for x in (0, 14) for z in (0, 14)] + [b(2, y, 0, 14, y + 1.5, 14, 'wood') for y in floors] + [b(5, y, -0.6, 11, y + 1, 0.4, post) for y in range(2, 44, 4)]
@@ -383,7 +383,7 @@ def add(m):
             ('hide_tower', 'Hide siege tower', tower('wood', [b(1.4, 1, 14.6, 14.6, 31, 16.4, 'cloth'), b(-0.6, 4, 2, 0.4, 30, 14, 'cloth'), b(15.6, 4, 2, 16.6, 30, 14, 'cloth')], (14, 30)), 3, {L: 12, 'leather': 8, 'ladder': 8}, None),
             ('iron_tower', 'Iron siege tower', tower('engine', [b(1.4, 1, 14.6, 14.6, 31, 16.4, 'hull'), b(-0.6, 2, 2, 0.4, 31, 14, 'hull'), b(15.6, 2, 2, 16.6, 31, 14, 'hull')], (14, 30), [b(2, 10, 16.2, 14, 11.5, 17, 'trim'), b(2, 22, 16.2, 14, 23.5, 17, 'trim')]), 4, {L: 10, 'iron_ingot': 14, 'ladder': 8}, IRON)):
         hull, mass = (0, 6, 10, 14, 20)[n], (0, 2, 3, 5, 8)[n]
-        part(id, name, 'fight', mass, f'Needs a heavy vehicle. Climbs a city wall as every siege tower does, and adds {hull} hull.', boxes, pay, join=['down', 'back'], size=[1, 3, 1], kin='siege_tower', limit=1, hull=hull,
+        part(id, name, 'fight', mass, 'Park it at a city wall at night and use it to climb over. Needs a heavy vehicle.', boxes, pay, join=['down', 'back'], size=[1, 3, 1], kin='siege_tower', limit=1, hull=hull,
              power=n + 3, ways='ahead', soft=True, skin=skin, on=['land'], **{'is': 'siege_tower'})
 
     # ---- trade: loads in four sizes ------------------------------------------------------------------------------
@@ -408,7 +408,7 @@ def add(m):
     ]
     for id, name, boxes, n, cost, skin in loads:
         cargo, mass, power = size_[n]
-        part(id, name, 'trade', mass, f'Adds {cargo} cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.', boxes, cost, kin='load', limit=6, cargo=cargo, power=power, on_bed=True, skin=skin, join=['down', 'up'],
+        part(id, name, 'trade', mass, 'Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.', boxes, cost, kin='load', limit=6, cargo=cargo, power=power, on_bed=True, skin=skin, join=['down', 'up'],
              **{'is': 'cargo_crate'})
 
     # ---- sway: masts, horns, drums and strings ---------------------------------------------------------------------
@@ -417,7 +417,7 @@ def add(m):
             ('long_banner', 'Long banner', pole + [b(8.6, 4, 7.5, 16, 30, 8.5, 'cloth'), b(10, 18, 7.2, 14.6, 25, 8.8, 'hull')], 1, {'copper_ingot': 2, BN: 1}),
             ('twin_banner', 'Twin banner', pole + [b(-3, 28, 7.3, 19, 29.4, 8.7, 'wood'), b(-2, 9, 8.7, 6, 28, 9.3, 'cloth'), b(10, 9, 8.7, 18, 28, 9.3, 'hull')], 3, {'copper_ingot': 5, BN: 2}),
             ('ringed_banner', 'Crown banner', pole + [b(1, 26, 1, 15, 28, 3, 'engine'), b(1, 26, 13, 15, 28, 15, 'engine'), b(1, 26, 3, 3, 28, 13, 'engine'), b(13, 26, 3, 15, 28, 13, 'engine'), b(3, 12, 1.6, 13, 26, 2.4, 'cloth'), b(3, 12, 13.6, 13, 26, 14.4, 'cloth'), b(1.6, 14, 3, 2.4, 26, 13, 'hull'), b(13.6, 14, 3, 14.4, 26, 13, 'hull')], 4, {'gold_ingot': 4, BN: 2})):
-        part(id, name, 'sway', n, 'Parked within 64 blocks of a city, +3 loyalty a day there, as every mast.', boxes, cost, join=['down'], size=[1, 2, 1], kin='mast', limit=1, power=2 + n, soft=True, skin=GOLD, **{'is': 'banner_mast'})
+        part(id, name, 'sway', n, 'Park it within 64 blocks of a city: +3 loyalty a day there.', boxes, cost, join=['down'], size=[1, 2, 1], kin='mast', limit=1, power=2 + n, soft=True, skin=GOLD, **{'is': 'banner_mast'})
     stand = [b(6, 0, 5, 10, 5, 9, 'wood')]
     beat = swing('drift', 'x', [8, 14, 8], 10)
     def harp(x0, x1, h, n):
@@ -436,7 +436,7 @@ def add(m):
     ]
     for id, name, boxes, n, cost, skin in voices:
         voice, mass = (0, 1, 1, 2, 2)[n], (0, 3, 4, 8, 9)[n]
-        part(id, name, 'sway', mass, f"Parked within 24 blocks of a rival city with someone aboard, it wins over the people there{', half as fast again as a small one' if voice > 1 else ''}. Nobody listens to it on an armed vehicle.", boxes, cost, join=['down'], kin='voice', limit=1,
+        part(id, name, 'sway', mass, f"Park it with a crew within 24 blocks of a rival city to win its people{', faster than a small one' if voice > 1 else ''}. Not if armed.", boxes, cost, join=['down'], kin='voice', limit=1,
              power=2 + n, voice=voice, skin=skin)
 
     # ---- lights: looks only, each on a side (its back joins) or on top ----------------------------------------------

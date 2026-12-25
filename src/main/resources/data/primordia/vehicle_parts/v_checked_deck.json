@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Checked deck",
-  "description": "A floor to stand on. 3 hull.",
+  "description": "A floor to stand on. Four or more and people can walk about while you drive.",
   "mass": 2,
   "cost": {"#minecraft:planks": 3},
   "join": ["front", "back", "left", "right", "up", "down"],

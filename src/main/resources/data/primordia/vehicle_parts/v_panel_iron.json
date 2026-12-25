@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Panelled iron body",
-  "description": "Tougher, and heavier. Adds 9 hull.",
+  "description": "Iron: tougher than timber, but heavier.",
   "mass": 4,
   "cost": {"minecraft:iron_ingot": 3},
   "join": ["front", "back", "left", "right", "up", "down"],

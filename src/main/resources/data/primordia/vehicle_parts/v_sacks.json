@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Pile of sacks",
-  "description": "Adds 8 cargo. Goes on a cart bed. Loads hold a vehicle to 6 speed.",
+  "description": "Goods to trade or haul. Stands on a cart bed, and holds the vehicle to 6 speed.",
   "mass": 2,
   "cost": {"#minecraft:wool": 4, "minecraft:string": 2},
   "join": ["down", "up"],

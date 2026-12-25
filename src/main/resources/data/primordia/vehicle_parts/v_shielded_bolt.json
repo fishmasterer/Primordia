@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Shielded bolt thrower",
-  "description": "Shoots bolts as every bolt thrower does, and adds 9 hull.",
+  "description": "Its crew shoots guards and enemy vehicles within 20 blocks. Ride along to aim it.",
   "mass": 6,
   "cost": {"#minecraft:logs": 3, "minecraft:iron_ingot": 12, "minecraft:string": 6},
   "join": ["down"],

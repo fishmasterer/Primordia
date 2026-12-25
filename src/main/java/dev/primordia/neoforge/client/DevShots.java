@@ -940,7 +940,15 @@ public final class DevShots {
                 if (mc.screen instanceof ShipEditorScreen s) { s.devPress(false, -1); s.devShow(starters[4].layout(looks), "AIR", null, 0, 0, 0); s.devOpen(1, ""); }
             }
             case 250 -> shot(mc, "vehicle-7-scale-2");
-            case 255 -> mc.stop();
+            case 252 -> {
+                mc.options.guiScale().set(3);
+                mc.resizeDisplay();
+                if (mc.screen instanceof ShipEditorScreen s) { s.devShow(wagon, "FIGHT", null, 0, 0, 0); s.devOpen(1, ""); }
+            }
+            case 280 -> shot(mc, "vehicle-8-fight");
+            case 282 -> { if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[3].layout(looks), "BOAT", null, 0, 0, 0); s.devOpen(1, ""); } }
+            case 310 -> shot(mc, "vehicle-9-water");
+            case 315 -> mc.stop();
             default -> {}
         }
     }

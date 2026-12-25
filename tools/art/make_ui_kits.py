@@ -4,6 +4,7 @@
   tribe     Tribe stage: smoked wood, carved lighter-wood cards, a painted teal and red band
   civ       Civilization stage: dressed sandstone, cream cards, a brass rule with studs, a navy plate
   voyage    Voyage (space) stage: blueprint glass with a cyan dashed rule
+  workshop  the Vehicle Workshop's editor: nailed oak boards, parchment cards, a red cloth plate (make_ui_workshop.py)
 
 All four share one frame grammar so a player always knows what they are looking at:
   - a 1 px outline of the kit's darkest colour and 2 px cut corners,
@@ -32,6 +33,8 @@ KITS = {
                 tab="C4B28A", ring="B8913F", plate="2D4A7A", plt="4F6E9E", pdk="1A2E50", motif="brass"),
     "voyage": dict(out="06101E", face="0E2A4C", lt="2F5A8A", dk="081A30", card="173E6C", clt="3F6E9E", cdk="0E2A4C",
                    tab="081A30", ring="E9C46A", plate="2F7FAE", plt="6EC5E9", pdk="16365E", motif="dash"),
+    "workshop": dict(out="3A2414", face="4A2F1A", lt="A47646", dk="2A190D", card="E6D2A4", clt="F7E7C0", cdk="B8A277",
+                     tab="BFA670", ring="B8862F", plate="8E2F22", plt="B9523C", pdk="5E1C13", motif=None),
 }
 
 
@@ -99,6 +102,8 @@ def run():
         save(flat_button(24, 16, tab, mix(tab, hexc(k["lt"]), 0.5), tab, out), name + "_tab", 4)
         save(flat_button(24, 16, face, lt, dk, ring), name + "_tab_selected", 4)
         save(flat_button(48, 20, hexc(k["plate"]), hexc(k["plt"]), hexc(k["pdk"]), out), name + "_plate", (8, 5, 8, 5))
+    import make_ui_workshop
+    make_ui_workshop.run()
 
 
 if __name__ == "__main__":

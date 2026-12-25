@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Sling catapult",
-  "description": "Lobs at wall posts as every catapult does.",
+  "description": "Park it with a crew within 16 blocks of a wall: its stones make the guards duck.",
   "mass": 2,
   "cost": {"#minecraft:logs": 3, "minecraft:redstone": 4, "minecraft:string": 6},
   "join": ["down", "back", "front"],

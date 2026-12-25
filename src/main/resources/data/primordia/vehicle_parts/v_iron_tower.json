@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Iron siege tower",
-  "description": "Needs a heavy vehicle. Climbs a city wall as every siege tower does, and adds 20 hull.",
+  "description": "Park it at a city wall at night and use it to climb over. Needs a heavy vehicle.",
   "mass": 8,
   "cost": {"#minecraft:logs": 10, "minecraft:iron_ingot": 14, "minecraft:ladder": 8},
   "join": ["down", "back"],

@@ -1,7 +1,7 @@
 {
   "kind": "structure",
   "name": "Catapult",
-  "description": "Parked and crewed, it lobs at wall posts within 16 blocks: each hit makes the guard there duck for 8 seconds.",
+  "description": "Park it with a crew within 16 blocks of a wall: a hit makes a guard duck for 8 seconds.",
   "mass": 3,
   "cost": {"#minecraft:logs": 4, "minecraft:redstone": 8, "minecraft:string": 6},
   "join": ["down", "back", "front"],
