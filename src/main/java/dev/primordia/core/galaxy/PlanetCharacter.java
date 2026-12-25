@@ -143,7 +143,43 @@ public record PlanetCharacter(Tech tech, Optional<People> people, Day day, Sky s
      * @param size how big it looks, 1 being the home world's moon
      * @param days how many of the planet's days it takes to go round
      */
-    public record Moon(double size, int colour, int days) {}
+    public record Moon(double size, int colour, int days) {
+        /** What it is made of. It follows from the other numbers, so that a planet saved before moons had kinds has them too. One like the home world's is as the home world's. */
+        public MoonKind kind() {
+            if (size == 1 && days == 8) return MoonKind.CRATERED;
+            int roll = (int) Math.floorMod(mixed(Math.round(size * 100) * 1009 + colour * 31L + days), 100);
+            if (roll < 28) return MoonKind.CRATERED;
+            if (roll < 50) return MoonKind.ICY;
+            if (roll < 66) return MoonKind.VOLCANIC;
+            // Only a small moon is too light to pull itself round.
+            return roll < 80 || size > 0.95 ? MoonKind.CRACKED : MoonKind.LUMPY;
+        }
+
+        /** What its marks are drawn from; {@code index}, its place among its planet's moons, keeps two alike moons' apart. */
+        public long seed(int index) {
+            return colour * 31L + days + index * 977L;
+        }
+
+        private static long mixed(long z) {
+            z = (z ^ z >>> 30) * 0xBF58476D1CE4E5B9L;
+            z = (z ^ z >>> 27) * 0x94D049BB133111EBL;
+            return z ^ z >>> 31;
+        }
+    }
+
+    /** What a moon in a sky is like. */
+    public enum MoonKind {
+        /** Grey and pocked, as the home world's. */
+        CRATERED,
+        /** Bright ice, scored with long lines. */
+        ICY,
+        /** Yellow with sulphur, with glowing vents. */
+        VOLCANIC,
+        /** Split into plates by dark chasms. */
+        CRACKED,
+        /** A captured rock, not round. */
+        LUMPY
+    }
 
     /** @param tilt degrees from flat across the sky */
     public record Ring(RingKind kind, int colour, int tilt) {
