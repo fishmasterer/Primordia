@@ -4,6 +4,7 @@ import com.google.gson.JsonParser;
 import dev.primordia.core.voyage.SpaceTuning;
 import dev.primordia.core.voyage.fight.DropRules;
 import dev.primordia.core.voyage.fight.FightModel;
+import dev.primordia.core.voyage.fight.FoeState;
 import dev.primordia.core.voyage.fight.ShipMind;
 import dev.primordia.core.voyage.ship.PowerSystem;
 import dev.primordia.core.voyage.fight.NpcShip;
@@ -42,8 +43,31 @@ public final class ShipFightTests {
         aimedFire();
         adrift();
         boarding();
+        advice();
         System.out.println("Ship fight tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** What a crew is told to do about the ship they fight: every line has its words. */
+    static void advice() {
+        var hull = dev.primordia.core.voyage.fight.AimRules.Aim.HULL;
+        var engines = dev.primordia.core.voyage.fight.AimRules.Aim.ENGINES;
+        check("shield first, then the choice, then the engines", FoeState.FIGHTING.advice(true, true, hull, true).equals("shield")
+                && FoeState.FIGHTING.advice(false, true, hull, true).equals("open") && FoeState.FIGHTING.advice(false, true, engines, true).equals("engines"));
+        check("a ship that can't be disabled is only shot down", FoeState.FIGHTING.advice(false, false, engines, true).equals("hull"));
+        check("out of range comes before all but a beaten ship", FoeState.RUNNING.advice(false, true, hull, false).equals("out_of_range") && FoeState.ADRIFT.advice(false, true, hull, false).equals("adrift"));
+        check("the most settled state wins", FoeState.of(false, true, false, true, true, true, true) == FoeState.ADRIFT && FoeState.of(false, false, false, false, false, false, false) == FoeState.FIGHTING);
+        check("a mending ship stays in a plain cannon's range", ShipMind.MEND_RANGE < dev.primordia.core.voyage.BeltRules.tool(dev.primordia.core.voyage.ShipPart.PULSE_CANNON).range());
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        for (FoeState s : FoeState.values()) for (int i = 0; i < 16; i++) {
+            String key = "primordia.ui.voyage.foe." + s.advice((i & 1) != 0, (i & 2) != 0, (i & 4) != 0 ? engines : hull, (i & 8) != 0);
+            if (!lang.contains('"' + key + '"')) check("words for " + key, false);
+        }
     }
 
     /** Taking a star: bombs, the white flag, sparing or destroying a city, and an empire that gives up. */

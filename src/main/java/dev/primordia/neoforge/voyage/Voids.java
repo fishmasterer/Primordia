@@ -344,7 +344,7 @@ public final class Voids {
         int n = (int) Math.max(4, step.length() * 2);
         for (int i = 0; i <= n; i++) {
             Vec3 at = a.add(step.scale(i / (double) n));
-            level.sendParticles(trail, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+            Strikes.far(level, trail, at, 1, 0);
         }
     }
 
@@ -432,7 +432,7 @@ public final class Voids {
 
         boolean enginesOut() {
             return dev.primordia.core.voyage.ship.Combat.stopped(powerWanted().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES),
-                    knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES));
+                    power().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES), knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES));
         }
 
         /** Goes adrift if its engines are out and its shield is empty (4.4), and tells who marked it. Returns whether it is. */
@@ -794,7 +794,7 @@ public final class Voids {
             Vec3 want;
             // Knocked-out engines slow it, and with them all out it drifts where it is (P4).
             double fast = 0.55 * spec.speed() * Math.max(0, powered().speed());
-            if (dev.primordia.core.voyage.ship.Combat.stopped(powerWanted().of(dev.primordia.core.voyage.ship.PowerSystem.ENGINES), knocked(dev.primordia.core.voyage.ship.PowerSystem.ENGINES)))
+            if (enginesOut())
                 fast = 0;
             if (t != null && !raiding && (stance == ShipMind.Stance.RUN || stance == ShipMind.Stance.MEND || stance == ShipMind.Stance.STRIKE)) {
                 Vec3 away = position().subtract(t.position());
@@ -965,7 +965,7 @@ public final class Voids {
             var s = power();
             dev.primordia.core.voyage.ship.PowerSystem from = null;
             for (var sys : dev.primordia.core.voyage.ship.PowerSystem.values())
-                if (sys != to && s.of(sys) > 0 && (from == null || s.of(sys) > s.of(from))) from = sys;
+                if (sys != to && s.of(sys) > (sys == dev.primordia.core.voyage.ship.PowerSystem.ENGINES ? 1 : 0) && (from == null || s.of(sys) > s.of(from))) from = sys;
             if (from != null && powerWanted().of(to) > s.of(to)) sharePower(s.with(from, s.of(from) - 1).with(to, s.of(to) + 1));
         }
 
