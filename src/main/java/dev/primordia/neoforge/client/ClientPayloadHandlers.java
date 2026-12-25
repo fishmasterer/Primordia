@@ -204,6 +204,14 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientState.packFight = msg);
     }
 
+    public static void rhythmCall(dev.primordia.neoforge.network.RhythmCallPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> RhythmClient.call(msg));
+    }
+
+    public static void rhythmEnd(dev.primordia.neoforge.network.RhythmEndPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> RhythmClient.end(msg.outcome()));
+    }
+
     public static void evadeState(dev.primordia.neoforge.network.EvadeStatePayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> EvadeClient.state = msg);
     }

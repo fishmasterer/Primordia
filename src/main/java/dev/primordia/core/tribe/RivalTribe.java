@@ -272,6 +272,14 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return new Outcome(r, personality().trialMeter(), 0);
     }
 
+    /**
+     * The same rival, not listening to music again before game tick {@code tick} (the next day, after a performance
+     * it enjoyed or its last try that day failed: {@link RhythmRules}). Never shortens a wait already set.
+     */
+    public RivalTribe restingUntil(long tick) {
+        return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, trade, new Trials(trials.passed(), Math.max(trials.retryAt(), tick)), wonBy);
+    }
+
     /** Whether it has heard all the music it needs, so only its mood keeps it from joining. */
     public boolean heardEnough() {
         return !won() && trials.passed() >= RivalRules.TRIALS_TO_WIN;

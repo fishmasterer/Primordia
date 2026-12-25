@@ -316,6 +316,14 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
             level.playSound(null, pos, net.minecraft.sounds.SoundEvents.UI_CARTOGRAPHY_TABLE_TAKE_RESULT, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
             return ItemInteractionResult.SUCCESS;
         }
+        if (RivalMusic.instrumentOf(stack) != null && state.getValue(CARVED) && player instanceof ServerPlayer ip
+                && level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity it && it.tribe().isPresent()) {
+            // An instrument used on your own Totem: practice the songs (the rhythm game, with no stakes).
+            var led = Tribes.ledBy(ip).filter(x -> x.id().equals(it.tribe().get()));
+            if (led.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            RivalMusic.practice(ip, led.get(), lower(state, pos));
+            return ItemInteractionResult.SUCCESS;
+        }
         FoodProperties food = stack.getFoodProperties(player);
         if (food == null || !state.getValue(CARVED)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!(player instanceof ServerPlayer p) || !(level.getBlockEntity(lower(state, pos)) instanceof TotemBlockEntity t) || t.tribe().isEmpty())

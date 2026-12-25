@@ -516,6 +516,13 @@ tasks.register('rivalTests', JavaExec) {
     mainClass = 'dev.primordia.core.RivalTests'
 }
 tasks.named('check') { dependsOn 'rivalTests' }
+tasks.register('rhythmTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free rhythm game tests for the music route.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.RhythmTests'
+}
+tasks.named('check') { dependsOn 'rhythmTests' }
 tasks.register('influenceTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free Influence route tests.'
