@@ -57,7 +57,7 @@ public final class PlayerProperty {
         if (!(e.getPlayer() instanceof ServerPlayer p)) return;
         if (!dev.primordia.neoforge.tribe.Rivals.mayBreakTotem(p, e.getPos())) {
             e.setCanceled(true);
-            p.displayClientMessage(Notify.text("team.player_property.only_chief_tribe_this"), true);
+            p.displayClientMessage(dev.primordia.neoforge.tribe.Rivals.whyNoTopple(p, e.getPos()), true);
             return;
         }
         var be = e.getLevel().getBlockEntity(e.getPos());

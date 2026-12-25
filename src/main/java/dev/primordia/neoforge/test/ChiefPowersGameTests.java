@@ -210,6 +210,48 @@ public final class ChiefPowersGameTests {
         done(helper, t);
     }
 
+    /**
+     * A rival camp is closed to players it doesn't face (25 Dec 2026): they can't break its blocks or Totem, open its
+     * stores or hurt its people, unless one has turned on them, and each is told why in its own words.
+     */
+    @GameTest(template = "floor", batch = "chief_camp_peace")
+    public static void aRivalCampIsClosedToOutsiders(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), outsider = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.KINDRED);
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5));
+        helper.assertTrue(Rivals.keptOut(outsider, r) && !Rivals.keptOut(p, r), "Closed to the outsider, open to its own chief");
+        BlockPos barrel = new BlockPos(6, 1, 4), abs = helper.absolutePos(barrel), totem = helper.absolutePos(new BlockPos(5, 1, 5));
+        helper.setBlock(barrel, Blocks.BARREL);
+        var level = helper.getLevel();
+        helper.assertTrue(dev.primordia.neoforge.tribe.CampPeace.closedCamp(outsider, level, abs).isPresent()
+                && dev.primordia.neoforge.tribe.CampPeace.closedCamp(p, level, abs).isEmpty(), "The camp's ground is closed to the outsider only");
+        helper.assertTrue(!outsider.gameMode.destroyBlock(abs) && level.getBlockState(abs).is(Blocks.BARREL), "An outsider can't break its barrel");
+        helper.assertTrue(!outsider.gameMode.destroyBlock(totem) && level.getBlockState(totem).is(dev.primordia.neoforge.Primordia.RIVAL_TOTEM.get()), "nor its Totem");
+        CreatureEntity guard = guard(helper, r.id(), new BlockPos(4, 1, 5));
+        float health = guard.getHealth();
+        guard.hurt(level.damageSources().playerAttack(outsider), 2);
+        helper.assertTrue(guard.getHealth() == health, "An outsider's blow does nothing");
+        guard.setTarget(outsider);
+        guard.hurt(level.damageSources().playerAttack(outsider), 2);
+        helper.assertTrue(guard.getHealth() < health, "but they may strike back at one that has turned on them");
+        guard.setTarget(null);
+        guard.invulnerableTime = 0;
+        health = guard.getHealth();
+        guard.hurt(level.damageSources().playerAttack(p), 2);
+        helper.assertTrue(guard.getHealth() < health, "The chief's own blow lands as ever");
+        helper.assertTrue(key(Rivals.whyNoDeal(outsider, r)).startsWith("primordia.msg.tribe.rivals.not_your_rival"), "The outsider is told whose rival it is: " + key(Rivals.whyNoDeal(outsider, r)));
+        helper.assertTrue(key(Rivals.whyNoTopple(outsider, totem)).startsWith("primordia.msg.tribe.rivals.not_your_totem"), "and so at the Totem: " + key(Rivals.whyNoTopple(outsider, totem)));
+        helper.assertTrue(p.gameMode.destroyBlock(abs), "The chief may break the barrel");
+        // Once the tribe it faced is gone, the camp is nobody's story and is closed to no one.
+        TribeSavedData.get(p.server).remove(t.id());
+        helper.assertFalse(Rivals.keptOut(outsider, r), "Open once its tribe is gone");
+        done(helper, t);
+    }
+
+    private static String key(net.minecraft.network.chat.Component c) {
+        return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc ? tc.getKey() : "";
+    }
+
     /** Raiding a rival camp's barrel by hand is theft: the chief's tribe pays in standing and the peace ends; an outsider is only chased. */
     @GameTest(template = "floor", batch = "chief_stores")
     public static void campStoresAreTheft(GameTestHelper helper) {
