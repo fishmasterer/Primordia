@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.voyage.people;
 
 import dev.primordia.core.faction.Side;
+import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.galaxy.people.Cities;
 import dev.primordia.core.galaxy.people.City;
 import dev.primordia.core.galaxy.people.CityDeals;
@@ -13,6 +15,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.StarWars;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
+import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
@@ -29,6 +32,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * An empire's cities on the world of each star it lives on, and the war for them, after Spore ({@link StarWar}). They are
@@ -46,6 +50,7 @@ public final class EmpireCities {
     static void clear() {
         sieges.get().clear();
         full.get().clear();
+        foreseen.get().clear();
     }
 
     private static long now(MinecraftServer server) {
@@ -59,8 +64,8 @@ public final class EmpireCities {
         if (!PlanetPeoples.on() || full.get().contains(planet)) return Optional.empty();
         StarWars.Plan plan = StarWars.plan(server, planet).orElse(null);
         if (plan == null) return Optional.empty();
-        long seed = level.recipe().seed() ^ 0xC17135L, today = WorldClock.day(server);
-        Cities made = CityRules.settled(level.recipe(), seed, plan.empire().hashCode() * 0x9E3779B97F4A7C15L, plan.cities(), plan.grown()).orElse(null);
+        long seed = seed(level.recipe()), today = WorldClock.day(server);
+        Cities made = settled(level.recipe(), plan).orElse(null);
         if (made == null) {
             full.get().add(planet);
             return Optional.empty();
@@ -68,6 +73,49 @@ public final class EmpireCities {
         if (!plan.team().isEmpty()) for (City c : made.cities()) made = made.city(c.index(), x -> CityDeals.keeps(x, plan.team(), today));
         StarWars.settled(server, planet, plan.empire());
         return Optional.of(new PlanetPeople(planet, seed, today, List.of(), List.of()).withCities(made));
+    }
+
+    private static long seed(PlanetRecipe r) {
+        return r.seed() ^ 0xC17135L;
+    }
+
+    private static Optional<Cities> settled(PlanetRecipe r, StarWars.Plan plan) {
+        return CityRules.settled(r, seed(r), plan.empire().hashCode() * 0x9E3779B97F4A7C15L, plan.cities(), plan.grown());
+    }
+
+    // ---- as seen from space -----------------------------------------------------------------------------------
+
+    private record Foreseen(StarWars.Plan plan, CompletableFuture<Optional<Cities>> cities) {}
+
+    /** Cities an empire has on worlds nobody has landed on yet, so their lights are where the cities will be found. */
+    private static final ServerScoped<Map<String, Foreseen>> foreseen = ServerScoped.of(HashMap::new); // memory-only: worked out from the recipe
+
+    /** Works out where an empire's cities stand on a world nobody has landed on, away from the server's own thread. Done at once for any other. */
+    public static CompletableFuture<?> foresee(MinecraftServer server, PlanetRecipe r) {
+        String planet = r.id().dimension();
+        StarWars.Plan plan = !PlanetPeoples.on() || PlanetPeoples.of(server, planet).isPresent() || CityRules.found(r).isPresent() ? null : StarWars.plan(server, planet).orElse(null);
+        if (plan == null) {
+            foreseen.get().remove(planet);
+            return CompletableFuture.completedFuture(null);
+        }
+        return foreseen.get().compute(planet, (k, was) -> was != null && was.plan.equals(plan) ? was
+                : new Foreseen(plan, CompletableFuture.supplyAsync(() -> settled(r, plan), Util.backgroundExecutor()).exceptionally(e -> Optional.empty()))).cities;
+    }
+
+    /** The standing cities of a made planet as lights on its globe, whoever built them, as seen by {@code team}. */
+    public static List<CityLight> seen(MinecraftServer server, PlanetRecipe r, String team) {
+        if (!PlanetPeoples.on()) return List.of();
+        String planet = r.id().dimension();
+        PlanetPeople p = PlanetPeoples.of(server, planet).orElse(null);
+        if (p != null) return p.cities().map(all -> all.cities().stream().filter(c -> !c.book().ruin()).map(c -> CityLight.of(c, PlanetRecipe.EDGE,
+                c.book().owner().map(o -> o.equals(team) ? CityLight.Who.YOURS : CityLight.Who.OTHERS)
+                        .orElseGet(() -> holder(server, p, c).isPresent() ? CityLight.Who.EMPIRE : CityLight.Who.PEOPLE))).toList()).orElse(List.of());
+        Optional<Cities> own = CityRules.found(r);
+        if (own.isPresent()) return own.get().cities().stream().map(c -> CityLight.of(c, PlanetRecipe.EDGE, CityLight.Who.PEOPLE)).toList();
+        Foreseen f = foreseen.get().get(planet);
+        if (f == null) return List.of();
+        CityLight.Who who = f.plan.team().isEmpty() ? CityLight.Who.EMPIRE : f.plan.team().equals(team) ? CityLight.Who.YOURS : CityLight.Who.OTHERS;
+        return f.cities.getNow(Optional.empty()).map(all -> all.cities().stream().map(c -> CityLight.of(c, PlanetRecipe.EDGE, who)).toList()).orElse(List.of());
     }
 
     /** The empire that lives in this city now: it holds the star, its people built the city, and no town has it. */

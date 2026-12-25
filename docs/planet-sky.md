@@ -120,6 +120,10 @@ planet's land changes.
 - **Moons**, up to three, each on its own path (leant -14°, 9° and 23° from the sun's, give or take) and going round
   in its own number of the planet's days. A full moon is opposite the sun. Each is drawn as a ball lit by the sun, so
   its phase is what the sun lights; its dark side hides the stars at night. Sizes 0.4 to 1.6 of home's moon.
+- **Kinds of moon** (`Moon.kind`): cratered and grey as home's, icy with long blue and rusty lines, volcanic in sulphur
+  yellows with glowing vents, cracked into plates, and small captured rocks that aren't round. The kind follows from the
+  numbers a moon already had, so planets saved before kinds have them too. `MoonGround` draws the same face on it in
+  the sky and in the Deep.
 - **The ring** lies in the planet's equator. The map's middle is the equator and its north and south edges are 55°
   from it (`PlanetHeavens.latitude`): on the equator the ring is edge-on, a bright thread over your head from east to
   west; toward the map's edges it opens into a wide arch over the equator's side of the sky. It stands still in the
@@ -131,6 +135,7 @@ planet's land changes.
   spawn less), and the client's light map is raised to match. No planet's night is darker than home's.
 
 ![The same ring from the map's middle](planet-sky-ring-equator.png)
+![Kinds of moon, from space and from the ground](planet-sky-moon-kinds.png)
 ![Three moons](planet-sky-three-moons.png)
 ![A giant's moon](planet-sky-giant.png)
 

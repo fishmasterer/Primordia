@@ -10,6 +10,7 @@ import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.galaxy.deep.Backdrop;
 import dev.primordia.core.galaxy.deep.BallLook;
 import dev.primordia.core.galaxy.deep.BallLooks;
+import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.galaxy.deep.BallMesh;
 import dev.primordia.core.galaxy.deep.DeepScene;
 import dev.primordia.core.galaxy.deep.Pen;
@@ -168,6 +169,14 @@ public final class DeepPreview {
     private static final int[] COLOURS = {0xF08A6A, 0xFFE08A, 0x9CD0FF, 0xFFC46A, 0xB48AF0, 0xF4B8DC, 0xFF8A3A};
     private static final Galaxy GALAXY = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
 
+    private static final Map<PlanetRecipe, BallLook> LOOKS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** A made planet as the server would send it, with the cities its people were dealt. */
+    static BallLook look(PlanetRecipe r) {
+        return BallLooks.of(r, DeepPreview::block).on(BallLooks.map(r, DeepPreview::block).orElse(null)).lit(dev.primordia.core.galaxy.people.CityRules.found(r)
+                .map(c -> c.cities().stream().map(x -> CityLight.of(x, PlanetRecipe.EDGE, CityLight.Who.PEOPLE)).toList()).orElse(List.of()));
+    }
+
     /** One star, and what is round it, as the server would send it. */
     record Spot(Star star, SystemLayout layout, Map<String, PlanetRecipe> made) {
         static Spot of(Predicate<Star> which) {
@@ -188,7 +197,7 @@ public final class DeepPreview {
                 sky.add((int) Math.round(255 * Math.max(0.25, Math.min(1, 24 / far))) << 8 | o.kind().ordinal());
             }
             return new DeepScene.Place(layout, star.kind(), StarPairs.of(star).orElse(null), sky.stream().mapToInt(i -> i).toArray(), COLOURS,
-                    b -> b.kind() == SystemLayout.Kind.HOME ? BallLook.HOME : BallLook.story(b.id()).orElseGet(() -> BallLooks.of(made.get(b.id()), DeepPreview::block)),
+                    b -> b.kind() == SystemLayout.Kind.HOME ? BallLook.HOME : BallLook.story(b.id()).orElseGet(() -> LOOKS.computeIfAbsent(made.get(b.id()), DeepPreview::look)),
                     b -> made.containsKey(b.id()) ? made.get(b.id()).character().sky() : (PlanetCharacter.Sky) null);
         }
 
@@ -212,6 +221,56 @@ public final class DeepPreview {
         scene.draw(p, eye, place);
         System.out.printf("%s: %d patches, %.0f ms here%n", name, p.patches, (System.nanoTime() - from) / 1e6);
         ImageIO.write(p.picture(), "png", new File(dir, name + ".png"));
+    }
+
+    /** Each kind of moon three times: from space, and under it as it hangs full in a planet's night sky. */
+    private static void moons() throws IOException {
+        if (!only.isEmpty() && !only.contains("moons")) return;
+        int cell = 220, kinds = PlanetCharacter.MoonKind.values().length;
+        BufferedImage sheet = new BufferedImage(kinds * 3 * cell / 2, cell * 2, BufferedImage.TYPE_INT_RGB);
+        java.util.Random r = new java.util.Random(4);
+        int[] have = new int[kinds], colours = {0xD8D4CC, 0xB8B0A4, 0xC9A27A, 0x9FB4C8, 0xE0C890, 0xA89CB8, 0x8C8C8C};
+        for (int left = kinds * 3; left > 0; ) {
+            PlanetCharacter.Moon m = new PlanetCharacter.Moon(Math.round((0.4 + r.nextDouble() * 1.2) * 100) / 100.0, colours[r.nextInt(colours.length)], 4 + r.nextInt(27));
+            int k = m.kind().ordinal();
+            if (have[k] == 3) continue;
+            int x = (k * 3 + have[k]++) * cell / 2;
+            left--;
+            Paper p = new Paper(0, 0);
+            double l = Math.sqrt(0.6 * 0.6 + 0.4 * 0.4 + 0.7 * 0.7);
+            p.ball(BallMesh.planet(dev.primordia.core.galaxy.deep.MoonGround.of(m, 0), 40, new double[]{0.6 / l, 0.4 / l, -0.7 / l}, 0xFFFFFF, -1), 0, 0, 10, 5);
+            BufferedImage big = p.picture();
+            var g = sheet.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            int s = (int) (cell / 2 * Math.min(1, 0.4 + 0.45 * m.size())), side = H * 5 / 6;
+            g.drawImage(big, x + (cell / 2 - s) / 2, (cell - s) / 2, x + (cell / 2 + s) / 2, (cell + s) / 2, W / 2 - side / 2, H / 2 - side / 2, W / 2 + side / 2, H / 2 + side / 2, null);
+            var ball = dev.primordia.core.galaxy.SkyPixels.moon(0, m, 0.5, 0);
+            int[] cells = dev.primordia.core.galaxy.SkyPixels.ballCells(ball, new double[]{0.35, 0.94, 0}, 0, 0, List.of());
+            int n = (int) Math.round(Math.sqrt(cells.length)), px = 5;
+            for (int j = 0; j < n * px; j++) for (int i = 0; i < n * px; i++) sheet.setRGB(x + cell / 4 - n * px / 2 + i, cell + cell / 2 - n * px / 2 + j, cells[j / px * n + i / px] & 0xFFFFFF);
+        }
+        ImageIO.write(sheet, "png", new File(dir, "moons.png"));
+    }
+
+    /** The first planet found bent into a land form, seen from over where the form is best seen. */
+    private static void form(dev.primordia.core.terrain.LandForm.Kind kind, double[] still) throws IOException {
+        String name = "form-" + kind.id();
+        if (!only.isEmpty() && only.stream().noneMatch(name::contains)) return;
+        for (Star s : GALAXY.stars()) {
+            if (s.role() != Star.Role.NONE) continue;
+            for (PlanetRecipe r : StarPlanets.roll(s)) {
+                if (r.script().land().form().kind() != kind || look(r).cloud() > (kind == dev.primordia.core.terrain.LandForm.Kind.CONTINENTS ? 0.35 : 0.14)) continue;
+                Spot x = Spot.of(o -> o == s);
+                SystemLayout.Body b = x.body(o -> o.id().equals(r.id().dimension()));
+                int[] best = r.script().land().form().showcase(r.script().land().seed());
+                double[] up = SystemLayout.up(best[0], best[1], SystemLayout.half(PlanetRecipe.EDGE)), to = off(x, b, 1, 0, 0);
+                double lit = up[0] * (to[0] - b.x()) + up[2] * (to[2] - b.z());
+                if (lit < 0.45 || lit > 0.85) continue; // want it in slanting light
+                double far = b.radius() * 2.3;
+                shot(name, x, new double[]{b.x() + up[0] * far, b.y() + up[1] * far, b.z() + up[2] * far}, mid(b), 0, still);
+                return;
+            }
+        }
     }
 
     /** A place this far off a body, {@code round} radians past the way to its sun. */
@@ -255,6 +314,13 @@ public final class DeepPreview {
             SystemLayout.Body b = x.body(o -> o.kind() == SystemLayout.Kind.GENERATED);
             shot("made-" + n++, x, off(x, b, 340, 50, 1.7), mid(b), 6, still);
         }
+        // Each land form, half in daylight, and the night side of a planet with cities.
+        for (var kind : dev.primordia.core.terrain.LandForm.Kind.values()) form(kind, still);
+        moons();
+        Spot busy = Spot.of(s -> StarPlanets.roll(s).stream().anyMatch(r -> look(r).cities().size() >= 3));
+        SystemLayout.Body lit = busy.body(b -> busy.made.containsKey(b.id()) && look(busy.made.get(b.id())).cities().size() >= 3);
+        shot("cities", busy, off(busy, lit, 330, 40, 2.5), mid(lit), 0, still);
+        shot("cities-far", busy, off(busy, lit, 1500, 100, 2.5), mid(lit), 0, still);
         Spot two = Spot.of(s -> StarPairs.of(s).isPresent());
         SystemLayout.Body first = two.layout.sun();
         shot("double", two, new double[]{first.x() + 700, 160, first.z() + 2300}, mid(first), -6, still);
