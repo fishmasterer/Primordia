@@ -600,6 +600,18 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** wellsprings v2 -> v3: a spice wellspring gets a cave still to be made, and a city that holds one has dug its days. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldSpiceWellspringsGetACave(GameTestHelper helper) {
+        CompoundTag up = Versioned.upgrade(tag("{DataVersion:2,Sites:[{Kind:\"gold\",State:\"city\"},{Kind:\"gold\",State:\"town\"},{Kind:\"stone\",State:\"city\"}]}"), SaveFormats.WELLSPRINGS);
+        var sites = up.getList("Sites", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        CompoundTag city = sites.getCompound(0).getCompound("Root"), town = sites.getCompound(1).getCompound("Root"), stone = sites.getCompound(2).getCompound("Root");
+        helper.assertTrue(city.getString("State").equals("waiting") && city.getInt("Dug") == 3 && city.getInt("Store") == 40, "A city's: " + city);
+        helper.assertTrue(town.getString("State").equals("waiting") && town.getInt("Dug") == 0, "A town's: " + town);
+        helper.assertTrue(stone.getString("State").equals("none"), "No cave under stone: " + stone);
+        helper.succeed();
+    }
+
     /** realms v8 -> v9: the sums empires had already named are 50 times as much, once, and nothing beside them moves. */
     @GameTest(template = "floor", batch = "save")
     public static void oldSumsEmpiresNamedAreWorthFiftyTimesAsMuchOnce(GameTestHelper helper) {

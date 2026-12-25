@@ -160,6 +160,7 @@ public final class CivTests {
         townStreets();
         claimNodes();
         wellsprings();
+        spiceRoots();
         workingWellsprings();
         rivalAims();
         cityWays();
@@ -417,6 +418,36 @@ public final class CivTests {
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("each day")
                 && dev.primordia.core.civ.Wellsprings.describeSimple(held, "Elvale", true, 0).contains("pays your town")
                 && dev.primordia.core.civ.Wellsprings.describe(ours, "Rivalton", false, 0).contains("war"));
+    }
+
+    static void spiceRoots() {
+        var R = dev.primordia.core.civ.SpiceRoot.fresh(dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        check("spice root: only a spice wellspring has one, full", R.state() == dev.primordia.core.civ.SpiceRoot.State.WAITING && R.store() == 40
+                && dev.primordia.core.civ.SpiceRoot.fresh(dev.primordia.core.civ.Wellsprings.Kind.STONE).equals(dev.primordia.core.civ.SpiceRoot.NONE));
+        check("spice root: 6 more each dawn, up to 40", R.withStore(0).refilled().store() == 6 && R.withStore(38).refilled().store() == 40 && dev.primordia.core.civ.SpiceRoot.NONE.refilled().store() == 0);
+        var dug = R.opened(20).ramped(0, 90);
+        check("spice root: a city is through on its third day", dug.due() == 0 && dug.dugOn().due() == 30 && dug.dugOn().dugOn().dugOn().due() == 90
+                && dug.dugOn().dugOn().dugOn().dugOn().dug() == 3 && !dug.cutTo(89).reached() && dug.cutTo(90).reached());
+        for (int spin = 0; spin < 4; spin++) {
+            var ramp = dev.primordia.core.civ.SpiceRoot.ramp(spin, 120);
+            boolean joined = true, apart = true, outside = true;
+            java.util.Map<String, java.util.List<int[]>> open = new java.util.HashMap<>();
+            for (int i = 0; i < ramp.size(); i++) {
+                var step = ramp.get(i);
+                if (i > 0) {
+                    var last = ramp.get(i - 1);
+                    joined &= step.half() - last.half() <= 1 && step.half() >= last.half() && step.columns().stream().filter(c -> last.columns().stream()
+                            .anyMatch(b -> Math.abs(b.dx() - c.dx()) + Math.abs(b.dz() - c.dz()) == 1)).count() >= 3;
+                }
+                for (var c : step.columns()) {
+                    outside &= i == 0 || dev.primordia.core.civ.SpiceRoot.hollow(c.dx(), c.dz()) == 0;
+                    for (int[] other : open.computeIfAbsent(c.dx() + "," + c.dz(), k -> new java.util.ArrayList<>())) apart &= step.floor() - 1 > other[1] + 1;
+                    open.get(c.dx() + "," + c.dz()).add(new int[]{step.floor(), step.top()});
+                }
+            }
+            check("spice ramp " + spin + ": 3 wide without a gap, half a block a step, clear of the cave and of its own turns", ramp.size() == 120 && joined && apart && outside);
+        }
+        check("spice ramp: it comes up 40 blocks in about 90 steps", dev.primordia.core.civ.SpiceRoot.ramp(0, 90).get(89).half() >= 78);
     }
 
     static void playerTrade() {

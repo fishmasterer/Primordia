@@ -263,6 +263,7 @@ public final class JournalGuide {
                     "Send a harvester, a vehicle with a tap rig, to work it: its crew goes back and forth by itself, and a third of each load is lost on the way. Any other vehicle carries a little if you drive it there and home.",
                     "Rival cities want wellsprings too. A city without one sends its people to the nearest free one and holds it 3 days later. Your town is told when they set out, so you can get a post there first.",
                     "A city's wellspring is guarded. Talk to a guard, or send a vehicle: a trader buys it or bribes the guards, and a preacher wins its people over. Your Claim Post then goes up there. You can also beat the guards, or win the city.",
+                    "Under a Spice wellspring lies a cave with more spice. Dig down about 40 blocks, drive a vehicle in and stop: it loads there, and your harvester crews know the way from then on. A rival city that holds one digs a ramp in 3 days, and the ramp stays when you take it.",
                     "Another team's wellspring is safe behind its Claim Post. Use the post with an empty hand to offer to buy it. Only a war between your towns lets you break it.")),
             new Page("travel", "Roads and travel", List.of(
                     "Open a trade route at a rival city's market. Ride a road or rail to the city to raise the route's grade: a Trail counts 1 delivery a day, a Road 2 and a Rail 3.",
