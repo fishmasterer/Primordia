@@ -107,7 +107,7 @@ public final class Turrets {
         var trail = tool == ShipPart.BEAM ? ShipTools.BEAM_TRAIL : tool == ShipPart.PARTICLE_BEAM ? ShipTools.PARTICLE_TRAIL : ParticleTypes.END_ROD;
         for (Mount m : firing) Voids.trail(level, m.at(), at, trail);
         level.playSound(null, ship.blockPosition(), SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 0.35f, 1.9f);
-        if (!t.hurt(new ShipShot(by.damageSources().playerAttack(by), tool), damage)) return false;
+        if (!Strikes.hit(by, ship, t, tool, damage)) return false;
         // Paid for only when it lands, and it counts as the crew's shot: the same standing and burns as the weapon it is.
         ShipTools.setEnergy(ship, ShipTools.energy(ship) - cost);
         ClimateTools.mark(by, ship, level, tool.sideEffect(), dev.primordia.core.voyage.SideEffect.Hit.COMBATANT);

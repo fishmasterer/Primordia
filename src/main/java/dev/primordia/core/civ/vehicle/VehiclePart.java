@@ -37,7 +37,7 @@ public enum VehiclePart {
     BANNER_MAST("banner_mast", "Banner mast", Kind.JOB, Domain.ANY, Tier.COPPER, 0, 0, 0,
             "Parked within 64 blocks of a city, +3 loyalty a day there. Carries your crest.", cost("minecraft:copper_ingot", 4, "#minecraft:banners", 1)),
     RAM("ram", "Ram", Kind.JOB, Domain.ANY, Tier.IRON, 0, 0, 10,
-            "Opens a city gate: 30 seconds for a palisade, 60 for stone. It must touch the gate, or from a boat the harbour chain.", cost("#minecraft:logs", 4, "minecraft:iron_ingot", 8)),
+            "Breaks a city gate, a blow every 2 seconds; stone takes twice as many. It must touch the gate, or from a boat the harbour chain.", cost("#minecraft:logs", 4, "minecraft:iron_ingot", 8)),
     CATAPULT("catapult", "Catapult", Kind.JOB, Domain.LAND, Tier.REDSTONE, 0, 0, 0,
             "Parked and crewed, it lobs at wall posts within 16 blocks: each hit makes the guard there duck for 8 seconds.",
             cost("#minecraft:logs", 4, "minecraft:redstone", 8, "minecraft:string", 6)),
@@ -45,7 +45,7 @@ public enum VehiclePart {
             "Crewed, it shoots a bolt every 3 seconds at guards and enemy vehicles within 20 blocks. Ride along and it shoots where you look.",
             cost("#minecraft:logs", 2, "minecraft:iron_ingot", 6, "minecraft:string", 6)),
     SIEGE_TOWER("siege_tower", "Siege tower", Kind.JOB, Domain.LAND, Tier.IRON, 0, 0, 10,
-            "Needs a wagon. Parked against a city's wall at night, use it to climb over with your party to that side's gate winch.",
+            "Needs a wagon. Parked against a city's wall in an assault, use it to climb over with your party to that side's gate winch.",
             cost("#minecraft:logs", 12, "minecraft:iron_ingot", 4, "minecraft:ladder", 8)),
     // ---- extras ----
     SPRING_ENGINE("spring_engine", "Spring engine", Kind.EXTRA, Domain.ANY, Tier.REDSTONE, 0, 0, 0,

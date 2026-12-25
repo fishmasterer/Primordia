@@ -106,7 +106,7 @@ public final class EngineRules {
         };
     }
 
-    /** The extra ballista a city rushes up between the declaration and dusk. */
+    /** The extra ballista a city rushes up between the declaration and the assault. */
     public static final int RUSHED = 1;
 
     /** Where an engine stands: its cell, and the gate it covers. */
@@ -187,7 +187,7 @@ public final class EngineRules {
 
     /** A catapult hit silences an engine this long; this many knock it out. */
     public static final int SILENCE = GuardRules.DUCK_TICKS, HITS = 3;
-    /** By day a crew mends a knocked-out engine in a minute, a Builder city's in half that. */
+    /** Before the assault (by day, in a war between towns) a crew mends a knocked-out engine in a minute, a Builder city's in half that. */
     public static final int REPAIR = 60 * 20;
 
     public static int repairTicks(RivalTrait trait) {

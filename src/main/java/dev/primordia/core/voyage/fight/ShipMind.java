@@ -13,8 +13,8 @@ public final class ShipMind {
     public static final int THINK_SECONDS = 2;
     /** It mends when its shield pool is under this share. */
     public static final double MEND_UNDER = 1.0 / 3;
-    /** A mending ship breaks off to this far. */
-    public static final double MEND_RANGE = 40;
+    /** A mending ship breaks off to this far: inside a plain cannon's 40, so a pilot who stays on it can keep its shield down. */
+    public static final double MEND_RANGE = 30;
     /** It may strike its colours at or under this hull share, with its shield down and nobody of its own side near. */
     public static final double STRIKE_UNDER = 0.4;
     /** A ship that runs spools this long before it jumps away; a hit sets the spool back by half (P3). */

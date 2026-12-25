@@ -124,6 +124,7 @@ public final class HutLife {
 
     static Optional<Place> place(ServerLevel level, WorkOrder o) {
         if (!level.dimension().location().toString().equals(o.dimension())) return Optional.empty();
+        if (HutRooms.isRoom(o)) return HutRooms.place(level, o);
         List<BlockPos> blocks = TribeHuts.hutBlocks(o);
         if (blocks.isEmpty()) return Optional.empty();
         int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;
@@ -199,12 +200,18 @@ public final class HutLife {
 
     /**
      * Where a tribe guard holds its post: at the foot of a Watch Post, the guards spread over the posts in turn; at
-     * the Totem while the tribe has none.
+     * the Totem while the tribe has none. In a camp under cover the first guard holds the mouth of its way in.
      */
     public static BlockPos guardPost(ServerLevel level, Tribe t, UUID guard) {
         List<Place> posts = huts(level, t, HutKind.WATCH_POST);
         if (posts.isEmpty()) return Tribes.totemPos(t);
-        return posts.get(TribeDay.guardIndex(t, guard) % posts.size()).floor();
+        int i = TribeDay.guardIndex(t, guard);
+        Optional<BlockPos> mouth = CampWay.mouth(level, Tribes.totemPos(t));
+        if (mouth.isPresent()) {
+            if (i % (posts.size() + 1) == 0) return mouth.get();
+            i = i % (posts.size() + 1) - 1;
+        }
+        return posts.get(i % posts.size()).floor();
     }
 
     // ---- the watch ---------------------------------------------------------------------------------------------

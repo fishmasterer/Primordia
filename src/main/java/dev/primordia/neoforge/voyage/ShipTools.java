@@ -11,6 +11,7 @@ import dev.primordia.core.voyage.Outpost;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.SideEffect;
 import dev.primordia.core.voyage.ShipRecord;
+import dev.primordia.core.voyage.fight.AimRules;
 import dev.primordia.core.voyage.ship.StarTravel;
 import dev.primordia.core.voyage.ship.Combat;
 import dev.primordia.core.voyage.VoidRules;
@@ -136,6 +137,8 @@ public final class ShipTools {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.RideClient.airlock(msg.shut())));
         r.playToClient(VoyagePayloads.ToolUsed.TYPE, VoyagePayloads.ToolUsed.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.used(msg)));
+        r.playToClient(VoyagePayloads.Foe.TYPE, VoyagePayloads.Foe.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.FoeClient.told(msg)));
         r.playToClient(VoyagePayloads.SpecimenList.TYPE, VoyagePayloads.SpecimenList.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.BeltClient.openSpecimens(msg)));
         r.playToClient(VoyagePayloads.RiverFrom.TYPE, VoyagePayloads.RiverFrom.STREAM_CODEC,
@@ -571,8 +574,41 @@ public final class ShipTools {
                     if (e instanceof ShipHitBox b) return b.isPickable() && b.getParent() != ship;
                     return e instanceof LivingEntity && e.isAlive() && !e.isSpectator() && e != ship && !ship.hasPassenger(e) && !(e instanceof ShipEntity s && !s.isPickable());
                 }, 0.4f);
-        if (hit == null) return new Aim(end, null);
+        if (hit == null) {
+            ShipEntity near = foeNear(p, ship, eye, end);
+            return near == null ? new Aim(end, null) : new Aim(near.getBoundingBox().getCenter(), near);
+        }
         return new Aim(hit.getLocation(), hit.getEntity() instanceof ShipHitBox b ? b.getParent() : (LivingEntity) hit.getEntity());
+    }
+
+    /** Whether a ship is one the player on this computer fights: set by the client, which isn't told whose quarrels are whose. */
+    public static java.util.function.Predicate<ShipEntity> clientFoe = s -> false;
+
+    /**
+     * An enemy ship the line only just misses ({@link AimRules#miss}), or null. Both ships move, and a pilot sees the other
+     * where it was a moment ago, so a good shot would often go by. Never one that is beaten or has no quarrel with the player.
+     */
+    @Nullable
+    private static ShipEntity foeNear(Player p, ShipEntity ship, Vec3 eye, Vec3 end) {
+        ShipEntity best = null;
+        double least = Double.MAX_VALUE;
+        for (Voids.CorsairEntity c : p.level().getEntitiesOfClass(Voids.CorsairEntity.class, new AABB(eye, end).inflate(12), c -> c != ship && c.isAlive() && foe(p, c))) {
+            Vec3 middle = c.getBoundingBox().getCenter();
+            double miss = AimRules.miss(eye.distanceTo(middle));
+            boolean close = false;
+            for (ShipHitBox b : c.getParts()) close |= b.isPickable() && b.getBoundingBox().inflate(miss).clip(eye, end).isPresent();
+            if (!close || p.level().clip(new ClipContext(eye, middle, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS) continue;
+            double off = middle.subtract(eye).normalize().distanceToSqr(end.subtract(eye).normalize());
+            if (off < least) {
+                least = off;
+                best = c;
+            }
+        }
+        return best;
+    }
+
+    private static boolean foe(Player p, Voids.CorsairEntity c) {
+        return p instanceof ServerPlayer sp ? c.hostileTo(sp) && !c.adrift() && !c.struck() && !c.leaving() && !c.gaveUp() : clientFoe.test(c);
     }
 
     /** A pulse or a tick of the Beam: a line of light from the ship to where it is aimed, and the hit. */
@@ -589,7 +625,7 @@ public final class ShipTools {
         if (mayHurt(p, ship, a.target())) {
             ClimateTools.mark(p, ship, (ServerLevel) ship.level(), part.sideEffect(), SideEffect.Hit.COMBATANT);
             Turrets.mark(ship, a.target());
-            a.target().hurt(new ShipShot(p.damageSources().playerAttack(p), part), t.damage());
+            Strikes.hit(p, ship, a.target(), part, t.damage());
         } else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
     }
 
@@ -672,7 +708,7 @@ public final class ShipTools {
         if (!(a.target() instanceof ShipEntity hit)) return true; // it only troubles ships; a miss still spends the bolt
         if (mayHurt(p, ship, hit)) {
             Turrets.mark(ship, hit);
-            hit.hurt(new ShipShot(p.damageSources().playerAttack(p), ShipPart.STATIC_LANCE), Math.max(1, ship.design().guns(ShipPart.STATIC_LANCE).size()));
+            Strikes.hit(p, ship, hit, ShipPart.STATIC_LANCE, Math.max(1, ship.design().guns(ShipPart.STATIC_LANCE).size()));
         }
         else Notify.bar(p, Notify.Tone.NOTE, "voyage.tool.barred");
         return true;
@@ -760,7 +796,7 @@ public final class ShipTools {
                 v = v.lerp(to.normalize().scale(1.3), 0.35);
                 if (to.length() <= Math.max(1.4, target.getBbWidth())) {
                     if (damage > 0) ClimateTools.mark(shooter, ship, level, part.sideEffect(), SideEffect.Hit.COMBATANT);
-                    if (damage > 0 && mayHurt(shooter, ship, target)) target.hurt(new ShipShot(damageSources().playerAttack(shooter), part), damage);
+                    if (damage > 0 && mayHurt(shooter, ship, target)) Strikes.hit(shooter, ship, target, part, damage);
                     burst(level);
                     return;
                 }
@@ -809,7 +845,7 @@ public final class ShipTools {
         dev.primordia.neoforge.voyage.people.PlanetCities.struck(level, at.x, at.z, shooter);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, new AABB(at, at).inflate(r), e -> mayHurt(shooter, ship, e) && quarrel(shooter, e))) {
             float dmg = BeltRules.bombDamage(Math.sqrt(e.getBoundingBox().distanceToSqr(at)));
-            if (dmg > 0) e.hurt(new ShipShot(level.damageSources().playerAttack(shooter), ShipPart.GROUND_BOMB), dmg);
+            if (dmg > 0) Strikes.hit(shooter, ship, e, ShipPart.GROUND_BOMB, dmg);
         }
         boolean breaks = forTestsBreakBlocks != null ? forTestsBreakBlocks : PrimordiaConfig.get(PrimordiaConfig.SHIP_WEAPONS_BREAK_BLOCKS);
         if (!breaks || dev.primordia.neoforge.voyage.people.PlanetCities.empires(level, at.x, at.z)) return;

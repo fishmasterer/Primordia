@@ -24,8 +24,9 @@ import java.util.List;
 
 /**
  * A War Banner (civilization-win-routes.md 4.1): planted by day within 64 blocks of a rival city's gate, it declares a
- * siege that opens at the next dusk. While it stands, a failed night keeps half the meter; knocked down, the siege ends.
- * Use it by day for the siege camp ({@link SiegeCamp}), at night to see how the siege stands.
+ * siege (docs/sieges.md). While it stands, a failed assault keeps half the meter; knocked down, the siege ends. Use it for
+ * the siege camp ({@link SiegeCamp}), where the town sounds the assault, or during one to see how the siege stands. In a
+ * war between towns the siege opens by itself at the next dusk.
  */
 public class WarBannerBlock extends Block {
     public static final MapCodec<WarBannerBlock> CODEC = simpleCodec(WarBannerBlock::new);

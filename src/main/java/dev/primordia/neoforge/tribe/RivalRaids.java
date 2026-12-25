@@ -30,7 +30,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -79,6 +78,11 @@ public final class RivalRaids {
         }
 
         public boolean spawned() { return !raiders.isEmpty(); }
+
+        /** For tests: where its raiders stand, from {@code totem}. */
+        public List<String> standing(BlockPos totem) {
+            return raiders.stream().map(c -> (c.isAlive() ? "" : "gone ") + c.blockPosition().subtract(totem).toShortString() + (c.getTarget() == null ? "" : " fighting")).toList();
+        }
     }
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Raid>> active = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a raid needs the chief at home, so the world closing calls it off (see register)
@@ -228,10 +232,13 @@ public final class RivalRaids {
                 end(server, r, Outcome.FOOD_TAKEN);
                 return;
             }
+            BlockPos totem = Tribes.totemPos(tribe);
+            // Somebody behind the rock can't be fought: it goes on along the way in instead of standing over them.
+            if (c.getTarget() != null && !CampWay.meets(level, totem, c, c.getTarget())) c.setTarget(null);
             if (c.getTarget() == null) {
                 LivingEntity target = nearestTarget(level, c, tribe);
                 if (target != null) c.setTarget(target);
-                else if (c.getNavigation().isDone()) c.getNavigation().moveTo(centre.x, centre.y, centre.z, 1.15);
+                else if (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 40)) CampWay.approach(level, c, totem, 1.15);
             }
         }
     }
@@ -239,9 +246,11 @@ public final class RivalRaids {
     /** The chief or a tribe member close by; never a Spawnling. */
     static LivingEntity nearestTarget(ServerLevel level, CreatureEntity raider, Tribe tribe) {
         AABB box = raider.getBoundingBox().inflate(RivalRaidRules.AGGRO_RANGE);
-        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator()))
+        for (ServerPlayer p : level.getEntitiesOfClass(ServerPlayer.class, box, p -> p.isAlive() && !p.isCreative() && !p.isSpectator()
+                && CampWay.meets(level, Tribes.totemPos(tribe), raider, p)))
             if (RivalRules.mayTarget(Stages.isSpawnling(p), p.getUUID().equals(tribe.chief()), false)) return p;
-        for (CreatureEntity m : level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && tribe.has(m.getUUID())))
+        for (CreatureEntity m : level.getEntitiesOfClass(CreatureEntity.class, box, m -> m.isAlive() && tribe.has(m.getUUID())
+                && CampWay.meets(level, Tribes.totemPos(tribe), raider, m)))
             return m;
         return null;
     }
@@ -251,16 +260,18 @@ public final class RivalRaids {
         if (body.isEmpty()) return;
         var rng = level.getRandom();
         double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x());
+        Set<BlockPos> taken = new HashSet<>();
         for (int i = 0; i < r.count; i++) {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
             double dist = RivalRaidRules.SPAWN_MIN + rng.nextDouble() * (RivalRaidRules.SPAWN_MAX - RivalRaidRules.SPAWN_MIN);
             int x = t.totem().x() + (int) Math.round(Math.cos(angle) * dist), z = t.totem().z() + (int) Math.round(Math.sin(angle) * dist);
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            BlockPos at = CampWay.arrival(level, Tribes.totemPos(t), angle, dist, taken);
+            taken.add(at);
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) continue;
             c.setGenome(body.get());
-            c.moveTo(x + 0.5, y, z + 0.5, rng.nextFloat() * 360, 0);
+            c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, rng.nextFloat() * 360, 0);
             c.setGroupOwner(Owner.settlement(rival.id()));
             c.setPersistenceRequired();
             c.getPersistentData().putBoolean(TAG_RAID, true);

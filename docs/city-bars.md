@@ -13,7 +13,7 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 | --- | --- | --- |
 | Trade | crates, Fairs | the city can be bought, and joins as a Partner |
 | Influence | Feasts, Songs, the Games, Temples, visitors, a parked banner mast, preaching vehicles (`docs/preaching.md`) | the city joins as Kindred; the Grand Festival can win it from 75 |
-| Force | a won siege, all at once | the city joins as Occupied |
+| Force | a won siege, all at once (`docs/sieges.md`) | the city joins as Occupied |
 
 - Three online days without a crate and Trade falls 2 a day. Citizens won by preaching drift back; nothing else falls.
 - While the relation is -50 or worse, no bar passes 50. While another town holds the city, none passes 75.

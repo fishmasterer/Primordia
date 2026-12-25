@@ -20,6 +20,7 @@
     "primordia:ship_deck_hold",
     "primordia:ship_deck_engine",
     "primordia:ship_dash",
-    "primordia:ship_seat"
+    "primordia:ship_seat",
+    "primordia:siege_ladder"
   ]
 }

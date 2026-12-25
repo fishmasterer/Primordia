@@ -22,6 +22,11 @@ public final class AimRules {
     /** How far a mark holds, in blocks. */
     public static final double MARK_RANGE = 96;
 
+    /** How far off an enemy ship's hull a shot may go and still hit it, in blocks: a little more the farther off it is. */
+    public static double miss(double far) {
+        return 0.8 + 0.04 * Math.max(0, far);
+    }
+
     public enum Aim {
         HULL(null), ENGINES(PowerSystem.ENGINES), WEAPONS(PowerSystem.WEAPONS), SHIELD(PowerSystem.SHIELD), DRIVE(PowerSystem.DRIVE);
 

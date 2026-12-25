@@ -29,6 +29,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
@@ -112,9 +113,11 @@ public final class NightProwlers {
         double angle = rng.nextDouble() * Math.PI * 2;
         int x = totem.getX() + (int) Math.round(Math.cos(angle) * NightRules.SPAWN_DISTANCE);
         int z = totem.getZ() + (int) Math.round(Math.sin(angle) * NightRules.SPAWN_DISTANCE);
-        lastFrom = compass(angle);
-        BlockPos at = new BlockPos(x, 0, z);
-        if (!level.isLoaded(at)) return 0;
+        if (!level.isLoaded(new BlockPos(x, 0, z))) return 0;
+        // A camp under a mountain or a roof is come at from its way in.
+        boolean covered = CampGround.covered(level, totem);
+        BlockPos at = covered ? CampWay.arrival(level, totem, angle, NightRules.SPAWN_DISTANCE, List.of()) : new BlockPos(x, 0, z);
+        lastFrom = covered ? compass(Math.atan2(at.getZ() - totem.getZ(), at.getX() - totem.getX())) : compass(angle);
         var biome = level.getBiome(at);
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
         Genome body = null;
@@ -125,8 +128,8 @@ public final class NightProwlers {
         if (body == null) return 0;
         int made = 0;
         for (int i = 0; i < n; i++) {
-            int px = x + rng.nextInt(5) - 2, pz = z + rng.nextInt(5) - 2;
-            int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
+            int px = covered ? at.getX() : x + rng.nextInt(5) - 2, pz = covered ? at.getZ() : z + rng.nextInt(5) - 2;
+            int y = covered ? at.getY() : level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, px, pz);
             CreatureEntity c = Primordia.CREATURE.get().create(level);
             if (c == null) continue;
             c.moveTo(px + 0.5, y, pz + 0.5, rng.nextFloat() * 360, 0);
@@ -167,12 +170,14 @@ public final class NightProwlers {
                 it.remove();
                 continue;
             }
+            BlockPos totem = Tribes.totemPos(t.get());
+            if (c.getTarget() != null && !CampWay.meets(level, totem, c, c.getTarget())) c.setTarget(null);
             // Go for whoever stands in the way; otherwise the restriction walks it to the Totem.
             if (c.getTarget() == null) {
                 level.getEntitiesOfClass(CreatureEntity.class, new AABB(c.blockPosition()).inflate(8),
-                        m -> t.get().has(m.getUUID()) && !m.isDowned()).stream().findFirst().ifPresent(c::setTarget);
+                        m -> t.get().has(m.getUUID()) && !m.isDowned() && CampWay.meets(level, totem, c, m)).stream().findFirst().ifPresent(c::setTarget);
             }
-            BlockPos totem = Tribes.totemPos(t.get());
+            if (c.getTarget() == null && CampGround.covered(level, totem)) CampWay.approach(level, c, totem, 1.0);
             if (c.distanceToSqr(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5) <= NightRules.STEAL_REACH * NightRules.STEAL_REACH) {
                 int taken = Tribes.takeFood(server, t.get().id(), NightRules.STEAL_FOOD);
                 level.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 12, 0.4, 0.4, 0.4, 0.02);

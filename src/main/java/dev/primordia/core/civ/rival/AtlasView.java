@@ -143,9 +143,9 @@ public final class AtlasView {
     /** The Force line: a siege under way, or how to declare one. */
     public static String forceLine(Map<String, Integer> p) {
         if (p.getOrDefault(SIEGE, 0) <= 0)
-            return "Force: no siege (plant a War Banner by day within 64 blocks of its gate; it opens at dusk)";
+            return "Force: no siege (plant a War Banner by day within 64 blocks of its gate)";
         int kept = p.getOrDefault(KEPT, 0);
-        return "Force: a siege is declared, it opens at dusk" + (kept > 0 ? " (" + kept + "% of the meter kept)" : "");
+        return "Force: a siege is declared (see your War Banner there)" + (kept > 0 ? " (" + kept + "% of the meter kept)" : "");
     }
 
     /** The Trade line: the route's grade and deliveries, or how to open one. */

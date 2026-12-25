@@ -359,7 +359,7 @@ def add(m):
             ('great_ram', 'Great ram', ram([b(2.6, 1.6, 25, 13.4, 12.4, 30, 'engine'), b(5, 4, 30, 11, 10, 34, 'engine')], flat + [b(2, 15, 0, 14, 17.5, 22, 'hull'), b(5, 17.5, 0, 11, 19, 22, 'trim'), b(-0.4, 3, 0, 1, 13, 22, 'hull'), b(15, 3, 0, 16.4, 13, 22, 'hull')], 4), 4, ['land', 'sea'], {L: 8, 'iron_ingot': 16}),
             ('beak_ram', 'Beak ram', [b(3, 0, 0, 13, 9, 8, 'hull'), b(4.5, 0.6, 8, 11.5, 8, 18, 'engine', hit), b(6, 1.4, 18, 10, 6.6, 27, 'engine', hit), b(7, 2.4, 27, 9, 5, 33, 'engine', hit), b(5.6, 9, 0, 10.4, 11, 12, 'trim')], 2, ['sea'], {'copper_ingot': 10, P: 4})):
         hull, mass = (0, 6, 10, 14, 18)[n], (0, 2, 3, 5, 7)[n]
-        part(id, name, 'fight', mass, 'Breaks a city gate open: 30 seconds for a palisade, 60 for stone. Drive it against the gate.', boxes, pay, join=['back', 'down'], size=[1, 1, 2], open='front', kin='ram', limit=1, hull=hull,
+        part(id, name, 'fight', mass, "Breaks a city gate, a blow every 2 seconds. A stone gate takes twice as many as a palisade's. Drive it against the gate.", boxes, pay, join=['back', 'down'], size=[1, 1, 2], open='front', kin='ram', limit=1, hull=hull,
              power=n + 3, ways='ahead', skin=COPPER if id == 'beak_ram' else IRON, on=on, **{'is': 'ram'})
     def thrower(beam, bucket, mat='wood', high=16):
         arm = swing('spool', 'x', [8, 7, 14], 70)

@@ -144,9 +144,9 @@ public final class SiegeRules {
 
     /** The stages of a siege. */
     public enum Phase {
-        /** The banner stands; the siege opens at dusk. */
+        /** The banner stands: the besiegers are in camp until they sound the assault, or until dusk in a war between towns. */
         DECLARED,
-        /** Night: breach the gate and hold the square. */
+        /** The assault, or the night: breach the gate and take the square. */
         OPEN,
         /** The meter is full: the chief stands by the bell with two honour guards. */
         CAPTAIN,
@@ -205,7 +205,7 @@ public final class SiegeRules {
         if (holdsIt) return java.util.Optional.of("This city is already yours.");
         if (heldByAnother) return java.util.Optional.of("Another town holds this city. Only a war declared for it lets you besiege it.");
         if (alreadyBesieged) return java.util.Optional.of("This city is already under siege.");
-        if (!byDay) return java.util.Optional.of("Plant a War Banner by day. The siege opens at the next dusk.");
+        if (!byDay) return java.util.Optional.of("Plant a War Banner by day.");
         if (fromGate > BANNER_RANGE) return java.util.Optional.of("Plant the banner within " + BANNER_RANGE + " blocks of the city's gate.");
         return java.util.Optional.empty();
     }
@@ -237,7 +237,7 @@ public final class SiegeRules {
         return before < SECOND_BELL_AT && after >= SECOND_BELL_AT;
     }
 
-    /** A Martial city sallies at dusk: this many guards go for the War Banner; standing by it this long knocks it down. */
+    /** A Martial city sallies as the siege opens: this many guards go for the War Banner; standing by it this long knocks it down. */
     public static final int SALLY = 2, SALLY_TICKS = 5 * SECOND;
     public static final double AT_BANNER = 2.5;
 

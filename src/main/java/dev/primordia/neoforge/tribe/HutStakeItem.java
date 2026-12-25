@@ -141,6 +141,7 @@ public class HutStakeItem extends Item {
         else if (s != null) s.kind().ifPresent(k -> tip.summary(Notify.text("tribe.hut_stake_item.costs_food_from_totem", k.food())));
         if (s == null) tip.summary(Notify.text("tribe.hut_stake_item.blank"));
         else if (!s.paid()) tip.summary(Notify.text("tribe.hut_stake_item.sneak_sky_pick"));
-        tip.more(Notify.text("tribe.hut_stake_item.sneak_use_turn_use")).done();
+        tip.more(Notify.text("tribe.hut_stake_item.sneak_use_turn_use"));
+        tip.more(Notify.text("tribe.hut_stake_item.rooms")).done();
     }
 }

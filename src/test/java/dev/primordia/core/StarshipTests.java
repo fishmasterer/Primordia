@@ -182,6 +182,7 @@ public final class StarshipTests {
         check("nothing through the shield, nothing knocked", Combat.knockChance(Combat.Kind.BALLISTIC, 0, 100) == 0);
         check("knocked pips are taken off, never below none", Combat.running(3, 1) == 2 && Combat.running(1, 3) == 0);
         check("engines that lost all they want are stopped", Combat.stopped(2, 2) && !Combat.stopped(2, 1) && Combat.stopped(0, 1));
+        check("a ship with fewer engine pips than it wants stops once those are out", Combat.stopped(4, 2, 2) && !Combat.stopped(4, 2, 1) && !Combat.stopped(4, 0, 0) && Combat.stopped(2, 2, 2));
 
         // The particle beam: the late weapon, long and even-handed.
         var pb = BeltRules.tool(ShipPart.PARTICLE_BEAM);

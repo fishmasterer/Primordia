@@ -869,6 +869,9 @@ public final class TribeWorkGameTests {
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, chief.getUUID(), Diet.OMNIVORE, 1, kin);
         BlockPos totem = dev.primordia.neoforge.tribe.Tribes.totemPos(t);
+        // Under the test's roof this would be a camp under cover, whose first guard holds the way in (TribeBaseGameTests).
+        for (int y = totem.getY() + 2; y < totem.getY() + 40; y++) level.setBlockAndUpdate(totem.atY(y), Blocks.AIR.defaultBlockState());
+        helper.assertFalse(dev.primordia.neoforge.tribe.CampGround.covered(level, totem), "The Totem stands in the open");
         helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.guardPost(level, t, kin.get(0).getUUID()).equals(totem), "Guards hold the Totem before a Watch Post");
         var post = standing(helper, t, HutKind.WATCH_POST, new BlockPos(4, 1, 4));
         var places = dev.primordia.neoforge.tribe.HutLife.huts(level, t, HutKind.WATCH_POST);

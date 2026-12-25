@@ -213,4 +213,9 @@ public final class Combat {
     public static boolean stopped(int enginesWanted, int knocked) {
         return knocked >= Math.min(MOST_KNOCKED, Math.max(1, enginesWanted)); // a ship that wants more than can be knocked out stops at the most
     }
+
+    /** As above for a ship whose ENGINES have this many pips: with fewer than they want, it stops once those are out. */
+    public static boolean stopped(int enginesWanted, int enginesHave, int knocked) {
+        return stopped(enginesWanted, knocked) || knocked > 0 && knocked >= enginesHave;
+    }
 }

@@ -13,6 +13,7 @@ import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehicleRules;
+import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.EngineRules;
 import dev.primordia.core.civ.war.HarbourRules;
 import dev.primordia.core.civ.war.SiegeRules;
@@ -31,7 +32,9 @@ import dev.primordia.neoforge.civ.war.GuardPostBlock;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.civ.war.Harbours;
 import dev.primordia.neoforge.civ.war.SiegeCamp;
+import dev.primordia.neoforge.civ.war.SiegeLadders;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.civ.war.TownEngines;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -99,8 +102,23 @@ public final class SiegeGameTests {
             return Vehicles.spawn(level, at, VehicleDesign.of("Test", parts[0], List.of(parts).subList(1, parts.length), VehicleLooks.DEFAULT), town.id(), 0);
         }
 
+        /** Sounds the assault if the town is still in camp, else fights a second of it. */
         void night() {
-            Sieges.forTestsStep(server, city, true);
+            fight(server, city);
+        }
+
+        /** The assault's time is up. */
+        void timeUp() {
+            SiegeGameTests.timeUp(server, city);
+        }
+
+        /** Every defender of the city that is on its feet goes down. */
+        void down() {
+            SiegeGameTests.down(p, city);
+        }
+
+        Sieges.Siege siege() {
+            return Sieges.on(server, city).orElseThrow();
         }
 
         void done() {
@@ -111,6 +129,29 @@ public final class SiegeGameTests {
             TownSavedData.get(server).remove(town.id());
             for (UUID c : RivalCityData.get(server).atlas(town.id())) RivalCityWorld.forget(server, c);
             RivalCityData.get(server).forgetTown(town.id());
+        }
+    }
+
+    /**
+     * Sounds the assault on a city no town holds if the besiegers are still in camp, else fights a second of it, by day.
+     * In a war between towns: a second of the night.
+     */
+    static void fight(MinecraftServer server, UUID city) {
+        if (!Storm.forTestsOn(server, city)) Sieges.forTestsStep(server, city, true);
+        else if (Sieges.on(server, city).orElseThrow().fighting()) Sieges.forTestsStep(server, city, false);
+        else Storm.forTestsAssault(server, city);
+    }
+
+    /** The assault has gone on for all the time it has. */
+    static void timeUp(MinecraftServer server, UUID city) {
+        Storm.forTestsTimeUp(server, city);
+        Sieges.forTestsStep(server, city, false);
+    }
+
+    static void down(ServerPlayer p, UUID city) {
+        for (CreatureEntity g : Sieges.forTestsDefenders(p.serverLevel(), city)) {
+            g.invulnerableTime = 0;
+            g.hurt(p.serverLevel().damageSources().playerAttack(p), 100000);
         }
     }
 
@@ -125,7 +166,7 @@ public final class SiegeGameTests {
             List<BlockState> ground = blocks(f.level, f.before(10));
             f.night();
             places = CityEngines.forTestsPlaces(f.server, f.city);
-            helper.assertTrue(places.size() == 3 && places.get(0).gate() == SiegeRules.Gate.NORTH, "One rushed by dusk, the first over the gate by the banner: " + places);
+            helper.assertTrue(places.size() == 3 && places.get(0).gate() == SiegeRules.Gate.NORTH, "One rushed by the assault, the first over the gate by the banner: " + places);
             f.night();
             helper.assertTrue(CityEngines.forTestsShown(f.level, f.city) == 3, "Three engines stand");
             CreatureEntity crew = CityEngines.forTestsCrew(f.level, f.city, places.get(0)).orElseThrow();
@@ -165,14 +206,14 @@ public final class SiegeGameTests {
             helper.assertTrue(blocks(f.level, f.before(10)).equals(ground), "No block changed");
             crew.discard();
         });
-        // The stones have stopped: the crews mend by day, not by night.
+        // The stones have stopped: the crews mend between assaults, not during one.
         helper.runAfterDelay(5 + EngineRules.SILENCE + 20, () -> {
             var place = CityEngines.forTestsPlaces(f.server, f.city).get(0);
             for (int i = 0; i < 70; i++) f.night();
-            helper.assertTrue(CityEngines.forTestsState(f.server, f.city, place).out(), "Never mended at night");
-            Sieges.forTestsStep(f.server, f.city, false); // dawn
-            for (int i = 0; i < 58; i++) Sieges.forTestsStep(f.server, f.city, false);
-            helper.assertTrue(CityEngines.forTestsState(f.server, f.city, place).out(), "Not yet after 59 seconds of day");
+            helper.assertTrue(CityEngines.forTestsState(f.server, f.city, place).out(), "Never mended in a fight");
+            f.timeUp();
+            for (int i = 0; i < 59; i++) Sieges.forTestsStep(f.server, f.city, false);
+            helper.assertTrue(CityEngines.forTestsState(f.server, f.city, place).out(), "Not yet after 59 seconds");
             Sieges.forTestsStep(f.server, f.city, false);
             helper.assertTrue(!CityEngines.forTestsState(f.server, f.city, place).out(), "Mended after 60");
             f.done();
@@ -304,6 +345,11 @@ public final class SiegeGameTests {
         helper.succeed();
     }
 
+    private static void knock(Field f, CreatureEntity g) {
+        g.invulnerableTime = 0;
+        g.hurt(f.level.damageSources().playerAttack(f.p), 100000);
+    }
+
     /** Gives the player the materials for a blueprint. */
     private static void pay(Field f, VehicleDesign d) {
         VehicleRules.cost(d).forEach((key, n) -> {
@@ -332,7 +378,7 @@ public final class SiegeGameTests {
     }
 
     @GameTest(template = "floor", batch = "siege_camp", timeoutTicks = 200)
-    public static void theCampAssemblesAWarPartyOfThree(GameTestHelper helper) {
+    public static void theCampAssemblesAWarPartyOfFour(GameTestHelper helper) {
         Field f = Field.of(helper, 8200);
         helper.runAfterDelay(5, () -> {
             VehicleDesign ram = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM);
@@ -341,14 +387,13 @@ public final class SiegeGameTests {
             pay(f, ram);
             helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "The town needs a Workshop");
             TownSavedData.get(f.server).addBuilding(f.town.id(), new TownBuilding.Placed(TownBuilding.WORKSHOP, dev.primordia.core.civ.CityPlan.plots(2).get(0), UUID.randomUUID(), true));
-            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, false), "Not by night");
             VehicleDesign cart = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
             pay(f, cart);
             helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, cart, true), "Not a cargo cart");
             f.p.getInventory().clearContent();
             helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "Not without materials");
             pay(f, ram);
-            helper.assertTrue(SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "Paid for, the crews start");
+            helper.assertTrue(SiegeCamp.forTestsStart(f.p, f.banner, ram, false), "Paid for, the crews start, by night too");
             helper.assertTrue(VehicleRules.cost(ram).keySet().stream().allMatch(k -> Vehicles.count(f.p, k) == 0), "The materials are taken");
             Sieges.forTestsReload(f.server, f.city);
             helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 1, "Saved with the siege");
@@ -357,21 +402,21 @@ public final class SiegeGameTests {
             int left = SiegeCamp.forTestsView(f.p, f.banner).left().get(0);
             helper.assertTrue(left > VehicleRules.LIGHT_CAMP_TICKS - 100 && left <= VehicleRules.LIGHT_CAMP_TICKS, "Two minutes: " + left);
 
-            // Three places, those being assembled included.
-            for (int i = 0; i < 2; i++) {
+            // Four plots, those being assembled on included.
+            for (int i = 0; i < 3; i++) {
                 pay(f, ram);
                 helper.assertTrue(SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "And another");
             }
             pay(f, ram);
-            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "The party is three vehicles");
+            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "The camp has four plots");
             SiegeCamp.forTestsFinish(f.level, f.city);
             var made = f.level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(8, 32, 8));
-            helper.assertTrue(made.size() == 3 && made.stream().allMatch(v -> f.town.id().equals(v.town())), "Three stand by the banner, the town's own: " + made.size());
-            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "Still three");
-            VehicleEntity fourth = f.vehicle(f.before(12), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT);
-            helper.assertTrue(!Sieges.inParty(f.level, fourth) && Sieges.inParty(f.level, made.get(0)), "A fourth from elsewhere does nothing");
+            helper.assertTrue(made.size() == 4 && made.stream().allMatch(v -> f.town.id().equals(v.town())), "Four stand by the banner, the town's own: " + made.size());
+            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "Still four");
+            VehicleEntity fifth = f.vehicle(f.before(12), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT);
+            helper.assertTrue(!Sieges.inParty(f.level, fifth) && Sieges.inParty(f.level, made.get(0)), "A fifth from elsewhere does nothing");
             made.get(0).discard();
-            helper.assertTrue(Sieges.inParty(f.level, fourth), "Until one of them leaves");
+            helper.assertTrue(Sieges.inParty(f.level, fifth), "Until one of them leaves");
             made.get(1).discard();
 
             // The banner falls with one half built: its materials are left there.
@@ -381,7 +426,8 @@ public final class SiegeGameTests {
             helper.assertTrue(dropped.stream().mapToInt(e -> e.getItem().getCount()).sum() == VehicleRules.cost(ram).values().stream().mapToInt(x -> x).sum(), "What was paid lies by the banner");
             dropped.forEach(net.minecraft.world.entity.Entity::discard);
             made.get(2).discard();
-            fourth.discard();
+            made.get(3).discard();
+            fifth.discard();
             helper.succeed();
         });
     }
@@ -414,8 +460,8 @@ public final class SiegeGameTests {
             helper.assertTrue(CityEngines.forTestsState(f.server, f.city, places.get(0)).out(), "Three hits knock it out by day");
             f.night();
             f.night();
-            helper.assertTrue(CityEngines.forTestsState(f.server, f.city, places.get(0)).out(), "It is out for the night's fight");
-            helper.assertTrue(Sieges.forTestsDefenders(f.level, f.city).size() > out.size(), "At dusk the garrison comes out");
+            helper.assertTrue(CityEngines.forTestsState(f.server, f.city, places.get(0)).out(), "It is out for the fight");
+            helper.assertTrue(Sieges.forTestsDefenders(f.level, f.city).size() > out.size(), "At the signal the garrison comes out");
             v.discard();
             f.done();
             helper.assertTrue(out.stream().allMatch(c -> c.isRemoved()), "The day's crews went in");
@@ -544,16 +590,26 @@ public final class SiegeGameTests {
             at(f, f.before(20));
             f.night();
             f.night();
-            Sieges.forTestsSetMeter(f.server, f.city, 0.4);
-            VehicleEntity v = f.vehicle(f.centre, VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.IRON_PLATING);
+            at(f, f.centre.above());
             f.night();
-            double empty = Sieges.on(f.server, f.city).orElseThrow().meter();
-            helper.assertTrue(empty < 0.4, "An empty vehicle holds nothing: " + empty);
+            var wave = Storm.forTestsMembers(f.city);
+            helper.assertTrue(Storm.forTestsWave(f.city) == 1 && wave.size() >= 2, "The square's guards are the first wave: " + wave.size());
+            for (UUID id : wave.subList(0, wave.size() - 1)) knock(f, (CreatureEntity) f.level.getEntity(id));
+            f.night();
+            double full = f.siege().meter();
+            helper.assertTrue(Math.abs(full - 0.5 * (wave.size() - 1) / wave.size()) < 1e-9, "All but one of it are beaten: " + full);
+            at(f, f.before(20));
+            VehicleEntity v = f.vehicle(f.centre, VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.IRON_PLATING);
+            for (int i = 0; i < 29; i++) f.night();
+            helper.assertTrue(f.siege().meter() == full, "Nobody gets up for 29 seconds");
+            f.night();
+            double empty = f.siege().meter();
+            helper.assertTrue(empty < full, "An empty vehicle holds nothing, and half of them are up again: " + empty);
             CreatureEntity guard = creature(f, f.centre); // one of the town's guards, not in the war party
             guard.startRiding(v, true);
-            f.night();
-            double held = Sieges.on(f.server, f.city).orElseThrow().meter();
-            helper.assertTrue(held == empty, "Crewed, the meter doesn't fall, nor rise by itself: " + empty + " to " + held);
+            for (int i = 0; i < 65; i++) f.night();
+            double held = f.siege().meter();
+            helper.assertTrue(held == empty, "Crewed, it holds the square: nobody else gets up, and nothing is won by itself: " + empty + " to " + held);
             v.discard();
             guard.discard();
             f.done();
@@ -620,9 +676,9 @@ public final class SiegeGameTests {
             wagon.hurt(f.level.damageSources().generic(), 1000);
             helper.assertTrue(wagon.isAlive() && wagon.knockedOut() && crew.stream().allMatch(net.minecraft.world.entity.Entity::isAlive), "Knocked out, not lost, and its crew is on foot");
             f.night();
-            helper.assertTrue(Sieges.forTestsSortie(f.level, f.city).orElseThrow() == wagon, "One a night");
-            Sieges.forTestsStep(f.server, f.city, false);
-            helper.assertTrue(wagon.isRemoved(), "Gone in at dawn");
+            helper.assertTrue(Sieges.forTestsSortie(f.level, f.city).orElseThrow() == wagon, "One an assault");
+            f.timeUp();
+            helper.assertTrue(wagon.isRemoved(), "Gone in when it ends");
             ram.discard();
             f.done();
             helper.succeed();
@@ -664,13 +720,13 @@ public final class SiegeGameTests {
             helper.assertTrue(!Vehicles.ram(f.level, boat), "Not from 5 blocks off");
             boat.move(net.minecraft.world.entity.MoverType.SELF, new Vec3(-12, 0, 0));
             helper.assertTrue(boat.getX() > chain.getX(), "The chain stops it: " + (boat.getX() - chain.getX()));
-            for (int i = 0; i < 29; i++) {
+            for (int i = 0; i < 19; i++) {
                 helper.assertTrue(Vehicles.ram(f.level, boat), "It works the chain");
                 boat.setHealth(boat.getMaxHealth());
                 f.p.setHealth(f.p.getMaxHealth());
                 f.night();
             }
-            helper.assertTrue(!Sieges.forTestsOpen(f.server, f.city, SiegeRules.Gate.EAST), "Not yet after 29 seconds");
+            helper.assertTrue(!Sieges.forTestsOpen(f.server, f.city, SiegeRules.Gate.EAST), "Not yet after 19 seconds");
             for (int i = 0; i < 2; i++) {
                 Vehicles.ram(f.level, boat);
                 f.night();
@@ -727,14 +783,389 @@ public final class SiegeGameTests {
             helper.assertTrue(f.p.getX() < quay.getX() && f.level.getFluidState(f.p.blockPosition().below()).isEmpty(), "Onto the docks: " + f.p.position());
             helper.runAfterDelay(2, () -> {
                 helper.assertTrue(mate.getVehicle() == null && mate.getX() < quay.getX(), "The companion follows: " + mate.position());
-                Sieges.forTestsStep(f.server, f.city, false);
-                helper.assertTrue(patrol.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The skiffs go in at dawn");
+                f.timeUp();
+                helper.assertTrue(patrol.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The skiffs go in when it ends");
                 mate.discard();
                 barge.discard();
                 f.done();
                 flood(f, false);
                 helper.succeed();
             });
+        });
+    }
+
+    // ---- the assault: camp, gates, ladders, waves --------------------------------------------------------------
+
+    private static void stock(Field f, int materials) {
+        dev.primordia.neoforge.civ.TownStores.add(f.server, f.town.id(), dev.primordia.core.sim.Resource.MATERIALS, materials, "");
+    }
+
+    private static long stock(Field f) {
+        return TownSavedData.get(f.server).ledger(f.town.id()).amount(dev.primordia.core.sim.Resource.MATERIALS);
+    }
+
+    private static void workshop(Field f) {
+        TownSavedData.get(f.server).addBuilding(f.town.id(), new TownBuilding.Placed(TownBuilding.WORKSHOP, dev.primordia.core.civ.CityPlan.plots(2).get(0), UUID.randomUUID(), true));
+    }
+
+    private static void camp(Field f, int seconds) {
+        for (int i = 0; i < seconds; i++) Sieges.forTestsStep(f.server, f.city, false);
+    }
+
+    @GameTest(template = "floor", batch = "siege_orders", timeoutTicks = 200)
+    public static void theCampBuildsWhatTheTownOrders(GameTestHelper helper) {
+        Field f = Field.of(helper, 14600);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner);
+            f.p.getInventory().clearContent();
+            helper.assertTrue(!SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Ladders need the town's materials");
+            stock(f, CampWork.LADDERS.materials() + CampWork.RAM.materials());
+            helper.assertTrue(SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Ladders need no Workshop");
+            helper.assertTrue(stock(f) == CampWork.RAM.materials(), "Paid from the stockpile: " + stock(f));
+            helper.assertTrue(!SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.RAM), "A ram needs one");
+            workshop(f);
+            helper.assertTrue(!SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.RAM), "And its iron");
+            CampWork.RAM.items().forEach((key, n) -> f.p.getInventory().add(new ItemStack(Vehicles.representative(key), n)));
+            helper.assertTrue(SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.RAM) && stock(f) == 0, "Then it is begun");
+            helper.assertTrue(CampWork.RAM.items().keySet().stream().allMatch(k -> Vehicles.count(f.p, k) == 0), "The iron is taken");
+            helper.assertTrue(!Storm.forTestsSound(f.p, f.banner), "Nothing is ready yet");
+
+            camp(f, 1);
+            helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == 0 && SiegeCamp.forTestsFrame(f.city, 1) == 0, "A frame stands on each plot");
+            var view = SiegeCamp.forTestsView(f.p, f.banner);
+            helper.assertTrue(view.storm() && view.builds().equals(List.of("Ladders", "Ram")) && view.refusal().equals("wait"), "The screen shows both: " + view);
+            int left = view.left().get(1);
+            at(f, f.banner.offset(0, 0, -60));
+            camp(f, 5);
+            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).left().get(1) == left + 100, "With nobody near the camp the work stops: " + left + " to " + SiegeCamp.forTestsView(f.p, f.banner).left().get(1));
+            at(f, f.banner);
+            SiegeCamp.forTestsWork(f.server, f.city, CampWork.RAM.ticks() / 2);
+            camp(f, 1);
+            helper.assertTrue(SiegeCamp.forTestsBuilds(f.server, f.city) == 2 && SiegeCamp.forTestsFrame(f.city, 0) == 7 && SiegeCamp.forTestsFrame(f.city, 1) > 1, "The ladders are made and their rack stands; the ram has grown");
+            var ladders = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(10), e -> e.getItem().is(SiegeLadders.ITEM.get()));
+            helper.assertTrue(ladders.stream().mapToInt(e -> e.getItem().getCount()).sum() == 2, "Two ladders lie by it");
+
+            // Struck by one of the city's engines, a quarter of the work is lost.
+            left = SiegeCamp.forTestsView(f.p, f.banner).left().get(1);
+            Sieges.forTestsReload(f.server, f.city);
+            SiegeCamp.forTestsStruck(f.level, f.city, 1);
+            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).left().get(1) == left + CampWork.RAM.ticks() / 4, "A hit sets it back, and the plots came through the save");
+            SiegeCamp.forTestsWork(f.server, f.city, CampWork.RAM.ticks());
+            camp(f, 1);
+            var made = f.level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(8, 32, 8));
+            helper.assertTrue(made.size() == 1 && made.get(0).stats().ram() && f.town.id().equals(made.get(0).town()) && SiegeCamp.forTestsFrame(f.city, 1) == -1, "The ram stands on its plot, the frame gone: " + made.size());
+            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).refusal().isEmpty(), "The town may attack");
+            ladders.forEach(net.minecraft.world.entity.Entity::discard);
+            made.forEach(net.minecraft.world.entity.Entity::discard);
+            f.done();
+            helper.assertTrue(SiegeCamp.forTestsFrame(f.city, 0) == -1, "Nothing is left of the camp");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_camp_shot", timeoutTicks = 200)
+    public static void theCitysEnginesShootAtWhatTheCampBuilds(GameTestHelper helper) {
+        Field far = Field.of(helper, 15000);
+        // The same siege with its banner in range of the gate's ballista.
+        BlockPos banner = far.before(16);
+        Sieges.forTestsDeclared(far.server, far.city, far.town.id(), far.level.dimension().location().toString(), banner);
+        Field f = new Field(far.server, far.level, far.p, far.town, far.city, far.centre, banner);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner);
+            stock(f, 10);
+            helper.assertTrue(SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Begun");
+            SiegeCamp.forTestsWork(f.server, f.city, CampWork.LADDERS.ticks() / 2);
+            camp(f, 1);
+            camp(f, 1);
+            int left = SiegeCamp.forTestsView(f.p, f.banner).left().get(0);
+            helper.assertTrue(CityEngines.forTestsShots() == 1, "The gate's ballista aims at the frame: " + CityEngines.forTestsShots());
+            float health = f.p.getHealth();
+            CityEngines.forTestsTickShots(40);
+            helper.assertTrue(SiegeCamp.forTestsView(f.p, f.banner).left().get(0) == left + CampWork.LADDERS.ticks() / 4, "Its bolt costs a quarter of the work");
+            helper.assertTrue(f.p.getHealth() == health, "And nobody's health");
+            Sieges.forTestsForget(f.server, f.city);
+            helper.assertTrue(stock(f) == 10, "Called off, the materials go back to the stockpile: " + stock(f));
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_signal", timeoutTicks = 200)
+    public static void theTownSoundsTheAssaultByDay(GameTestHelper helper) {
+        Field f = Field.of(helper, 15400);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner);
+            for (int i = 0; i < 3; i++) Sieges.forTestsStep(f.server, f.city, true);
+            helper.assertTrue(!f.siege().fighting(), "Night opens nothing by itself");
+            helper.assertTrue(!Storm.forTestsSound(f.p, f.banner), "Nothing is ready");
+            VehicleEntity ram = f.vehicle(f.banner.offset(6, 0, 0), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM);
+            ServerPlayer other = TestPlayers.mock(helper);
+            other.moveTo(f.p.position());
+            helper.assertTrue(!Storm.forTestsSound(other, f.banner), "Not by somebody of no town");
+            helper.assertTrue(Storm.forTestsSound(f.p, f.banner), "A ram brought to the camp is enough");
+            helper.assertTrue(f.siege().fighting() && !Storm.forTestsSound(f.p, f.banner), "The assault is on, once");
+            Sieges.forTestsReload(f.server, f.city);
+            f.p.moveTo(Vec3.atBottomCenterOf(f.before(20)));
+            for (int i = 0; i < 5; i++) Sieges.forTestsStep(f.server, f.city, false);
+            helper.assertTrue(f.siege().fighting() && !Sieges.forTestsDefenders(f.level, f.city).isEmpty(), "By day it goes on, with the garrison out");
+            f.timeUp();
+            helper.assertTrue(!f.siege().fighting() && Sieges.forTestsDefenders(f.level, f.city).isEmpty(), "After 15 minutes it ends as a failed night does");
+            ram.discard();
+            camp(f, 119);
+            at(f, f.banner);
+            helper.assertTrue(!Storm.forTestsSound(f.p, f.banner), "With no engine the camp has to stand 2 minutes");
+            camp(f, 1);
+            helper.assertTrue(Storm.forTestsSound(f.p, f.banner), "Then the party may go on foot");
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_gate", timeoutTicks = 200)
+    public static void aGateHasHealth(GameTestHelper helper) {
+        Field f = Field.of(helper, 15800);
+        helper.runAfterDelay(5, () -> {
+            SiegeRules.Gate north = SiegeRules.Gate.NORTH;
+            BlockPos bars = f.centre.offset(0, 0, -RING), at = f.level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, f.before(2));
+            f.p.moveTo(Vec3.atBottomCenterOf(at));
+            f.night();
+            f.night();
+            helper.assertTrue(f.siege().gate(north) == 0, "Whole, and standing at it does nothing by itself: " + f.siege().gate(north));
+            // A player's blow: a quarter of it.
+            f.p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).setBaseValue(8);
+            f.p.resetAttackStrengthTicker();
+            helper.assertTrue(Storm.forTestsBlow(f.p, bars), "A blow lands on the bars");
+            double one = f.siege().gate(north);
+            helper.assertTrue(one > 0 && one <= 2.0 / 200 + 1e-9, "A quarter of 8 at most, from 200: " + one * 200);
+            // A companion with nobody to fight does the same.
+            CreatureEntity mate = creature(f, at);
+            mate.tame(f.p);
+            f.night();
+            double two = f.siege().gate(north);
+            helper.assertTrue(two > one, "A companion strikes it too: " + two * 200);
+            mate.discard();
+            // Stones: the ballista over the gate takes them until it is out.
+            for (int i = 0; i < 3; i++) Sieges.catapultHit(f.level, f.city, bars);
+            helper.assertTrue(f.siege().gate(north) == two, "The engine over it takes three stones");
+            Sieges.catapultHit(f.level, f.city, bars);
+            helper.assertTrue(Math.abs(f.siege().gate(north) - two - 40.0 / 200) < 1e-9, "The fourth takes 40 from the gate: " + f.siege().gate(north) * 200);
+            // The ram: 20 every 2 seconds.
+            VehicleEntity ram = f.vehicle(f.before(2), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM);
+            f.p.startRiding(ram, true);
+            double three = f.siege().gate(north);
+            for (int i = 0; i < 4; i++) {
+                helper.assertTrue(Vehicles.ram(f.level, ram), "The ram is at the gate");
+                ram.setHealth(ram.getMaxHealth());
+                f.night();
+            }
+            helper.assertTrue(Math.abs(f.siege().gate(north) - three - 40.0 / 200) < 1e-9, "Two blows in 4 seconds: " + (f.siege().gate(north) - three) * 200);
+            // What it has lost stays lost, through a restart and an assault that failed.
+            double kept = f.siege().gate(north);
+            Sieges.forTestsReload(f.server, f.city);
+            f.timeUp();
+            helper.assertTrue(f.siege().gate(north) == kept && !f.siege().open(north), "Kept: " + f.siege().gate(north) * 200);
+            f.night();
+            for (int i = 0; i < 20 && !f.siege().open(north); i++) {
+                Vehicles.ram(f.level, ram);
+                ram.setHealth(ram.getMaxHealth());
+                f.night();
+            }
+            helper.assertTrue(f.siege().open(north) && f.siege().gate(north) == 1 && !f.siege().open(SiegeRules.Gate.EAST), "Down at last, that one only");
+            for (int dy = -4; dy <= 8; dy++) helper.assertTrue(!f.level.getBlockState(bars.above(dy)).is(Sieges.CITY_GATE.get()), "Its bars are up");
+            f.p.stopRiding();
+            ram.discard();
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** A bare stretch of the north wall, 5 high, and the block of it a ladder is held to. */
+    private static BlockPos wall(Field f, boolean up) {
+        BlockPos foot = f.level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, f.centre.offset(12, 0, -RING - 2));
+        for (int x = -2; x <= 2; x++) for (int in = 1; in <= 2; in++) for (int y = 0; y < 5; y++)
+            f.level.setBlockAndUpdate(foot.offset(x, y, in), (up ? net.minecraft.world.level.block.Blocks.STONE_BRICKS : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState());
+        return foot.south();
+    }
+
+    private static int rungs(Field f, BlockPos wall) {
+        int n = 0;
+        for (int y = -2; y <= 12; y++) if (f.level.getBlockState(wall.north().above(y)).is(SiegeLadders.BLOCK.get())) n++;
+        return n;
+    }
+
+    private static List<net.minecraft.world.entity.item.ItemEntity> dropped(Field f, BlockPos wall) {
+        return f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(wall).inflate(4), e -> e.getItem().is(SiegeLadders.ITEM.get()));
+    }
+
+    @GameTest(template = "floor", batch = "siege_ladder", timeoutTicks = 300)
+    public static void aLadderIsRaisedPushedOffAndCleanedUp(GameTestHelper helper) {
+        Field f = Field.of(helper, 16200);
+        var north = net.minecraft.core.Direction.NORTH;
+        BlockPos stray = helper.absolutePos(new BlockPos(6, 2, 6));
+        helper.runAfterDelay(5, () -> {
+            BlockPos wall = wall(f, true), foot = wall.north();
+            f.p.moveTo(Vec3.atBottomCenterOf(foot.north(3)));
+            helper.assertTrue(!SiegeLadders.forTestsRaise(f.p, wall, north), "Not before the assault");
+            f.night();
+            f.night();
+            helper.assertTrue(!SiegeLadders.forTestsRaise(f.p, f.level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, f.before(1)), north), "Not at the gate");
+            f.level.setBlockAndUpdate(foot.above(2), net.minecraft.world.level.block.Blocks.WHITE_WOOL.defaultBlockState());
+            helper.assertTrue(!SiegeLadders.forTestsRaise(f.p, wall, north) && f.level.getBlockState(foot.above(2)).is(net.minecraft.world.level.block.Blocks.WHITE_WOOL) && rungs(f, wall) == 0, "Never over another block");
+            f.level.setBlockAndUpdate(foot.above(2), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, north), "Against the bare wall it goes up");
+            helper.assertTrue(rungs(f, wall) == 6 && f.level.getBlockState(foot).is(net.minecraft.tags.BlockTags.CLIMBABLE), "To the top and one rung over: " + rungs(f, wall));
+            helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "Its siege knows it");
+
+            // A guard at its top needs 8 seconds, unless somebody is up there.
+            CreatureEntity guard = Sieges.forTestsDefenders(f.level, f.city).stream().filter(e -> !e.isDowned()).findFirst().orElseThrow();
+            guard.setNoAi(true);
+            SiegeLadders.forTestsAtTop(f.level, f.city, guard);
+            for (int i = 0; i < 7; i++) f.night();
+            helper.assertTrue(rungs(f, wall) == 6, "Seven seconds are not enough");
+            f.p.moveTo(guard.position().add(1, 0, 0));
+            f.night();
+            f.p.moveTo(Vec3.atBottomCenterOf(foot.north(6)));
+            for (int i = 0; i < 7; i++) f.night();
+            helper.assertTrue(rungs(f, wall) == 6, "Somebody at the top stopped it, and it began again");
+            f.night();
+            helper.assertTrue(rungs(f, wall) == 0 && SiegeLadders.forTestsCount(f.server, f.city) == 0, "Then it is off");
+            helper.assertTrue(dropped(f, wall).size() == 1, "And lies at the foot: " + dropped(f, wall).size());
+            dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
+            guard.moveTo(Vec3.atBottomCenterOf(f.centre.above()));
+
+            // It comes through the save, and goes when the assault ends.
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, north), "Raised again");
+            Sieges.forTestsReload(f.server, f.city);
+            helper.assertTrue(SiegeLadders.forTestsCount(f.server, f.city) == 1, "Saved with the siege");
+            f.timeUp();
+            helper.assertTrue(rungs(f, wall) == 0 && dropped(f, wall).size() == 1, "The assault over, no rung is left");
+            // When the world closes.
+            f.night();
+            f.night();
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, north), "In the next assault");
+            Sieges.stopping(f.server);
+            helper.assertTrue(rungs(f, wall) == 0 && SiegeLadders.forTestsCount(f.server, f.city) == 0, "None goes into the world's save");
+            Sieges.restore(f.server);
+            // And when the siege is over for good.
+            f.night();
+            helper.assertTrue(SiegeLadders.forTestsRaise(f.p, wall, north), "And once more");
+            dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
+            f.done();
+            helper.assertTrue(rungs(f, wall) == 0, "The siege over, no rung is left");
+            dropped(f, wall).forEach(net.minecraft.world.entity.Entity::discard);
+            wall(f, false);
+            // One that no siege knows, as a crash could leave it, takes itself away.
+            f.level.setBlockAndUpdate(stray, SiegeLadders.BLOCK.get().defaultBlockState());
+            helper.runAfterDelay(80, () -> {
+                helper.assertTrue(f.level.getBlockState(stray).isAir(), "A stray rung is gone");
+                helper.succeed();
+            });
+        });
+    }
+
+    @GameTest(template = "floor", batch = "siege_waves", timeoutTicks = 200)
+    public static void threeWavesHoldTheSquareThenTheChief(GameTestHelper helper) {
+        Field f = Field.of(helper, 16600);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.before(20));
+            f.night();
+            f.night();
+            int garrison = Sieges.forTestsGarrison(f.city);
+            helper.assertTrue(Storm.forTestsWave(f.city) == 0, "Nothing begins before somebody is in the square");
+            at(f, f.centre.above());
+            for (int i = 0; i < 3; i++) f.night();
+            var first = Storm.forTestsMembers(f.city);
+            helper.assertTrue(Storm.forTestsWave(f.city) == 1 && first.size() == dev.primordia.core.civ.war.GuardRules.split(garrison, true).square() && f.siege().meter() == 0,
+                    "The square's share, and standing there wins nothing: " + first.size() + " of " + garrison);
+            knock(f, (CreatureEntity) f.level.getEntity(first.get(0)));
+            f.night();
+            helper.assertTrue(Math.abs(f.siege().meter() - 0.5 / first.size()) < 1e-9, "The meter is the share beaten: " + f.siege().meter());
+            helper.assertTrue(!Sieges.forTestsRallied(f.city), "No militia yet");
+            for (UUID id : first) knock(f, (CreatureEntity) f.level.getEntity(id));
+            f.night();
+            helper.assertTrue(f.siege().meter() == 0.5 && Storm.forTestsWave(f.city) == 2 && Sieges.forTestsRallied(f.city), "At half the militia rallies");
+            var second = Storm.forTestsMembers(f.city);
+            CreatureEntity captain = Storm.forTestsCaptain(f.level, f.city).orElseThrow();
+            helper.assertTrue(second.contains(captain.getUUID()) && second.size() > dev.primordia.core.civ.war.GuardRules.militia(garrison), "With the wall's and the gates' guards, led by one of them: " + second.size());
+            helper.assertTrue(captain.hasCustomName() && captain.isCustomNameVisible() && captain.getName().getString().contains("Captain") && captain.isCurrentlyGlowing(), "Named and marked: " + captain.getName().getString());
+            CreatureEntity plain = second.stream().map(id -> (CreatureEntity) f.level.getEntity(id)).filter(e -> e != captain && GuardPosts.kitOf(e).equals(GuardPosts.kitOf(captain))).findFirst().orElse(null);
+            if (plain != null) helper.assertTrue(Math.abs(captain.getMaxHealth() - plain.getMaxHealth() * 1.5) < 0.1, "Half as much health again: " + captain.getMaxHealth() + " and " + plain.getMaxHealth());
+
+            // A large body's blow counts for more on the captain than on anyone else.
+            CreatureEntity big = creature(f, f.centre.above());
+            big.tame(f.p);
+            big.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.SCALE).setBaseValue(8);
+            big.refreshDimensions();
+            f.night();
+            helper.assertTrue(big.getBbHeight() >= SiegeRules.LARGE_HEIGHT, "Large: " + big.getBbHeight());
+            for (var a : List.of(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR, net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS)) captain.getAttribute(a).setBaseValue(0);
+            float health = captain.getHealth();
+            captain.invulnerableTime = 0;
+            captain.hurt(f.level.damageSources().playerAttack(f.p), 1);
+            float small = health - captain.getHealth();
+            health = captain.getHealth();
+            captain.invulnerableTime = 0;
+            captain.hurt(f.level.damageSources().mobAttack(big), 1);
+            float large = health - captain.getHealth();
+            helper.assertTrue(Math.abs(large - 1.5 * small) < 0.02, "One and a half times: " + small + " and " + large);
+            big.discard();
+
+            f.down();
+            f.night();
+            helper.assertTrue(f.siege().meter() == 0.75 && Storm.forTestsWave(f.city) == 3, "The third wave: " + f.siege().meter());
+            CreatureEntity next = Storm.forTestsCaptain(f.level, f.city).orElseThrow();
+            helper.assertTrue(next != captain && !next.isDowned(), "Under another captain");
+            helper.assertTrue(Storm.forTestsMembers(f.city).stream().allMatch(id -> !((CreatureEntity) f.level.getEntity(id)).isDowned()), "Of those with a recovery left");
+            f.down();
+            f.night();
+            helper.assertTrue(f.siege().phase() == SiegeRules.Phase.CAPTAIN && Sieges.forTestsChief(f.level, f.city).isPresent(), "Then the chief: " + f.siege().phase());
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** What a siege in a war between towns still goes by: dusk, three places, a gate's meter and a held square. */
+    @GameTest(template = "floor", batch = "siege_old_rules", timeoutTicks = 200)
+    public static void aWarBetweenTownsKeepsItsNight(GameTestHelper helper) {
+        Field f = Field.of(helper, 17000);
+        Sieges.forTestsInWar(f.server, f.city);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.banner);
+            workshop(f);
+            stock(f, 500);
+            VehicleDesign ram = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.RAM);
+            pay(f, ram);
+            helper.assertTrue(!SiegeCamp.forTestsOrder(f.p, f.banner, CampWork.LADDERS), "Nothing is ordered there");
+            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, false), "Blueprints not by night");
+            Storm.forTestsCamped(f.server, f.city, 100_000);
+            helper.assertTrue(!Storm.forTestsSound(f.p, f.banner), "Nobody sounds an assault");
+            helper.assertTrue(!SiegeCamp.forTestsView(f.p, f.banner).storm(), "The camp's old screen");
+            f.p.getInventory().clearContent();
+            for (int i = 0; i < 3; i++) {
+                pay(f, ram);
+                helper.assertTrue(SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "One of three");
+            }
+            pay(f, ram);
+            helper.assertTrue(!SiegeCamp.forTestsStart(f.p, f.banner, ram, true), "Three places");
+            f.p.getInventory().clearContent();
+
+            at(f, f.before(2));
+            Sieges.forTestsStep(f.server, f.city, true);
+            helper.assertTrue(f.siege().fighting(), "It opens at dusk");
+            for (int i = 0; i < 6; i++) Sieges.forTestsStep(f.server, f.city, true);
+            helper.assertTrue(Math.abs(f.siege().gate(SiegeRules.Gate.NORTH) - 6 * 20.0 / SiegeRules.gateOnFoot(false)) < 1e-9, "Two minutes on foot at its gate: " + f.siege().gate(SiegeRules.Gate.NORTH));
+            BlockPos wall = wall(f, true);
+            helper.assertTrue(!SiegeLadders.forTestsRaise(f.p, wall, net.minecraft.core.Direction.NORTH), "No ladders");
+            wall(f, false);
+            at(f, f.centre.above());
+            f.down();
+            Sieges.forTestsStep(f.server, f.city, true);
+            helper.assertTrue(Math.abs(f.siege().meter() - 20.0 / SiegeRules.hold(CitySize.TOWN)) < 1e-9 && Storm.forTestsWave(f.city) == 0, "The square is held by the second: " + f.siege().meter());
+            Sieges.forTestsStep(f.server, f.city, false);
+            helper.assertTrue(!f.siege().fighting() && f.siege().gate(SiegeRules.Gate.NORTH) == 0, "Dawn ends it, and its gates are whole again");
+            f.done();
+            f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(f.banner).inflate(6)).forEach(net.minecraft.world.entity.Entity::discard);
+            helper.succeed();
         });
     }
 
