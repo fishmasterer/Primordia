@@ -269,11 +269,15 @@ public final class PlayerFormClient {
         PacketDistributor.sendToServer(dev.primordia.neoforge.network.UseStyleAbilityPayload.INSTANCE);
     }
 
-    /** The one power key: aboard a ship its power, and on foot the helper you wear. */
+    /** The one power key: aboard a ship its power, aboard a vehicle that preaches a set for the crowd, and on foot the helper you wear. */
     static void useShipPower() {
         var me = Minecraft.getInstance().player;
         if (me != null && !me.isPassenger() && GearClient.helper()) {
             GearClient.useHelper();
+            return;
+        }
+        if (me != null && me.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v && v.stats().voice() > 0) {
+            PacketDistributor.sendToServer(dev.primordia.neoforge.network.PlaySetPayload.INSTANCE);
             return;
         }
         PacketDistributor.sendToServer(dev.primordia.neoforge.voyage.DeedPayloads.UsePower.INSTANCE);

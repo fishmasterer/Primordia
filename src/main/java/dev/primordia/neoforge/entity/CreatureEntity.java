@@ -480,7 +480,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override

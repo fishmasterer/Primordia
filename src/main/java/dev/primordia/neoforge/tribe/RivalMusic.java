@@ -13,7 +13,8 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.goods.HideDrumItem;
 import dev.primordia.neoforge.goods.InstrumentItem;
 import dev.primordia.neoforge.network.RhythmCallPayload;
-import dev.primordia.neoforge.network.RhythmEndPayload;
+import dev.primordia.neoforge.rhythm.Songs;
+import dev.primordia.neoforge.rhythm.Songs.Call;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.core.BlockPos;
@@ -21,16 +22,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -56,53 +53,69 @@ import java.util.UUID;
 public final class RivalMusic {
     private RivalMusic() {}
 
-    /** One call: its pattern, its speed, and whether it counts (lessons don't). */
-    record Call(Pattern pattern, int step, int lesson) {
-        boolean counts() { return lesson == 0; }
-    }
-
-    /** No call under way (game ticks can be negative early in a world, so not -1). */
-    static final long NONE = Long.MIN_VALUE;
-
-    /** One performance under way, for a rival or (with {@code rival} null) practice at the home Totem. */
-    static final class Running {
-        final UUID player, rival, tribe;
-        final ServerLevel level;
+    /** One performance under way, for a rival or (with {@code rival} null) practice at the home Totem. A rival hears one at a time, see {@link #performing}. */
+    static final class Running extends Songs.Song {
+        final UUID rival, tribe;
         /** The Totem the music is played at: the rival's, or the chief's own in practice. */
         final BlockPos at;
-        final List<Call> calls;
-        int index;
-        /** The game tick the current call began (count-in included), or {@link #NONE} while waiting for {@link #nextAt}. */
-        long startAt = NONE, nextAt;
-        int passes, slips, band;
+        int band;
         boolean rehearsed;
         Set<Instrument> stands = EnumSet.noneOf(Instrument.class);
 
         Running(UUID player, UUID rival, UUID tribe, ServerLevel level, BlockPos at, List<Call> calls, long firstCallAt) {
-            this.player = player;
+            super(player, level, calls, firstCallAt);
             this.rival = rival;
             this.tribe = tribe;
-            this.level = level;
             this.at = at;
-            this.calls = calls;
-            this.nextAt = firstCallAt;
         }
 
         boolean practice() { return rival == null; }
 
-        Call call() { return calls.get(Math.min(index, calls.size() - 1)); }
+        @Override
+        protected BlockPos at() { return at; }
 
-        int counted() { return (int) calls.stream().filter(Call::counts).count(); }
+        @Override
+        protected boolean goesOn(MinecraftServer server, ServerPlayer p) {
+            Optional<RivalTribe> r = practice() ? Optional.empty() : RivalSavedData.get(server).get(rival);
+            if (!practice() && (r.isEmpty() || r.get().won())) { Songs.stop(p, this); return false; }
+            if (p.serverLevel() != level || p.position().distanceTo(Vec3.atBottomCenterOf(at)) > MusicRules.RANGE) {
+                if (practice()) Songs.stop(p, this);
+                else finish(server, this, false, "tribe.rival_music.you_walked_away");
+                return false;
+            }
+            return true;
+        }
 
-        int countedSoFar() {
-            int n = 0;
-            for (int i = 0; i <= Math.min(index, calls.size() - 1); i++) if (calls.get(i).counts()) n++;
-            return n;
+        @Override
+        protected RhythmCallPayload message(ServerPlayer p) { return RivalMusic.message(p, this); }
+
+        @Override
+        protected void judged(MinecraftServer server, boolean pass) {
+            if (!practice()) RivalSavedData.get(server).get(rival).ifPresent(r -> react(server, r, pass));
+        }
+
+        @Override
+        protected void lessonsOver(ServerPlayer p) {
+            setLessonsDone(p, true);
+            Notify.bar(p, Notify.Tone.NEWS, practice() ? "tribe.rival_music.lessons_done_practice" : "tribe.rival_music.lessons_done");
+        }
+
+        @Override
+        protected void next(MinecraftServer server) {
+            if (practice()) {
+                if (played()) finishPractice(server, this);
+                return;
+            }
+            if (slips() > RhythmRules.slipsAllowed(band, rehearsed)) finish(server, this, false, "tribe.rival_music.they_lose_interest");
+            else if (played()) finish(server, this, true, "");
+        }
+
+        @Override
+        protected void during(MinecraftServer server, ServerPlayer p, long now) {
+            if (!practice() && now % 20 == 0) guard(server, p, this);
         }
     }
 
-    /** player → their performance (a player plays one at a time; a rival hears one at a time, see {@link #performing}). */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Running>> running = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a performance needs its player there, so the world closing cancels it (see register)
     /** rival → [day, failed performances that day]. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, long[]>> failsToday = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: the saved retry time still holds a rival until tomorrow after a restart
     /** tribe → its rehearsal today. */
@@ -136,12 +149,8 @@ public final class RivalMusic {
     }
 
     static void register() {
-        WorldClock.every(1, RivalMusic::tick);
-        // Closing the world takes the player away, which cancels a performance with no penalty.
-        NeoForge.EVENT_BUS.addListener((ServerStoppingEvent e) -> stopping(e.getServer()));
-        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> {
-            if (e.getEntity() instanceof ServerPlayer p && e.getNewDamage() > 0) hurt(p);
-        });
+        WorldClock.every(20, RivalMusic::newDay);
+        Songs.register();
     }
 
     // ---- instruments ------------------------------------------------------------------------------------------
@@ -163,21 +172,13 @@ public final class RivalMusic {
         return out;
     }
 
-    public static SoundEvent soundOf(Instrument i) {
-        return switch (i) {
-            case DRUM -> PrimordiaSounds.TRIBE_DRUM.get();
-            case FLUTE -> PrimordiaSounds.TRIBE_FLUTE.get();
-            case HORN -> PrimordiaSounds.TRIBE_HORN.get();
-        };
-    }
-
     /** A short phrase on the instrument, heard from {@code at}, with a few notes in the air. */
     public static void phrase(ServerLevel level, Vec3 at, Instrument i, float pitch) {
         BlockPos pos = BlockPos.containing(at);
         for (int n = 0; n < 3; n++) {
             float p = pitch + 0.1f * n;
             level.getServer().tell(new net.minecraft.server.TickTask(level.getServer().getTickCount() + n * 5,
-                    () -> level.playSound(null, pos, soundOf(i), SoundSource.PLAYERS, 1.0f, p)));
+                    () -> level.playSound(null, pos, Songs.soundOf(i), SoundSource.PLAYERS, 1.0f, p)));
         }
         level.sendParticles(ParticleTypes.NOTE, at.x, at.y + 2.1, at.z, 4, 0.4, 0.2, 0.4, 1);
     }
@@ -187,17 +188,19 @@ public final class RivalMusic {
 
     /** Whether this rival is listening to a performance (its members never start a fight during one). */
     public static boolean performing(UUID rival) {
-        for (Running r : running.get().values()) if (rival.equals(r.rival)) return true;
-        return false;
+        return at(rival).isPresent();
     }
 
     static Optional<Running> of(ServerPlayer p) {
-        return Optional.ofNullable(running.get().get(p.getUUID()));
+        return of(p.getUUID());
+    }
+
+    private static Optional<Running> of(UUID player) {
+        return Songs.of(player).filter(Running.class::isInstance).map(Running.class::cast);
     }
 
     static Optional<Running> at(UUID rival) {
-        for (Running r : running.get().values()) if (rival.equals(r.rival)) return Optional.of(r);
-        return Optional.empty();
+        return Songs.all(Running.class).stream().filter(r -> rival.equals(r.rival)).findFirst();
     }
 
     /** A player struck one of the rival's members: a performance of theirs for that rival ends badly. */
@@ -257,7 +260,6 @@ public final class RivalMusic {
         }
         ServerLevel level = Rivals.levelOf(p.server, r.camp().dim());
         if (level == null) return true;
-        of(p).ifPresent(RivalMusic::cancel); // one song at a time
         List<Call> calls = new ArrayList<>(lessons(p));
         for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), r.trials().passed(), WorldClock.day(p.server)))
             calls.add(new Call(x, RhythmRules.STEP_TICKS, 0));
@@ -270,7 +272,7 @@ public final class RivalMusic {
             run.rehearsed = true; // spent when the performance ends (finish), not if it is cancelled
             run.band = Math.max(run.band, rh.band);
         }
-        running.get().put(p.getUUID(), run);
+        Songs.start(run); // one song at a time
         phrase(p.serverLevel(), p.position(), inst, 0.9f);
         if (calls.get(0).lesson() > 0) Notify.event(p, "tribe", "tribe.rival_music.lessons_first", r.name());
         Notify.event(p, "tribe", "tribe.rival_music.they_gather_to_listen", r.name(), run.counted());
@@ -282,7 +284,7 @@ public final class RivalMusic {
     }
 
     /** The three slow lessons, for a player who has never had them; none for anyone else. */
-    static List<Call> lessons(ServerPlayer p) {
+    public static List<Call> lessons(ServerPlayer p) {
         if (lessonsDone(p)) return List.of();
         List<Call> out = new ArrayList<>();
         for (int i = 0; i < RhythmRules.LESSONS.size(); i++) out.add(new Call(RhythmRules.LESSONS.get(i), RhythmRules.SLOW_STEP_TICKS, i + 1));
@@ -294,7 +296,7 @@ public final class RivalMusic {
      * stand for. Returns true if it started.
      */
     public static boolean practice(ServerPlayer p, Tribe t, BlockPos totem) {
-        if (of(p).isPresent()) {
+        if (Songs.of(p.getUUID()).isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.already_playing");
             return false;
         }
@@ -304,7 +306,7 @@ public final class RivalMusic {
         for (Pattern x : RhythmRules.practice(owned, p.server.overworld().getGameTime())) calls.add(new Call(x, RhythmRules.STEP_TICKS, 0));
         Running run = new Running(p.getUUID(), null, t.id(), p.serverLevel(), totem, calls, p.server.overworld().getGameTime() + 20);
         run.band = kinNear(p.serverLevel(), t.id(), totem).size();
-        running.get().put(p.getUUID(), run);
+        Songs.start(run);
         boolean fresh = !rehearsedToday(p.server, t.id());
         Notify.bar(p, Notify.Tone.NEWS, fresh ? "tribe.rival_music.practice_starts" : "tribe.rival_music.practice_again");
         return true;
@@ -350,42 +352,16 @@ public final class RivalMusic {
      * otherwise it may answer a home camp's call. Returns false if it did nothing special.
      */
     public static boolean played(ServerPlayer p, Instrument inst) {
-        if (of(p).isEmpty()) return dev.primordia.neoforge.home.HomeCamps.played(p, inst);
+        if (Songs.of(p.getUUID()).isEmpty()) return dev.primordia.neoforge.home.HomeCamps.played(p, inst);
         phrase(p.serverLevel(), p.position(), inst, 1.0f);
         return true;
-    }
-
-    /** The client's result for the call that started at {@code start}. */
-    public static void answered(ServerPlayer p, long start, int hits, int strays) {
-        Optional<Running> found = of(p);
-        if (found.isEmpty()) return;
-        Running run = found.get();
-        if (run.startAt == NONE || run.startAt != start) return; // an old call's result, from before a pause
-        long now = p.server.overworld().getGameTime();
-        Call c = run.call();
-        // The answer bar has to have begun on the server too: no result before the chief has played.
-        if (now - run.startAt < RhythmRules.answerStart(c.pattern(), c.step())) return;
-        resolve(p.server, run, Math.max(0, hits), Math.max(0, strays));
-    }
-
-    /** A hit pauses the song: the call starts again after a moment, and doesn't count as a slip. */
-    static void hurt(ServerPlayer p) {
-        Optional<Running> found = of(p);
-        if (found.isEmpty()) return;
-        Running run = found.get();
-        if (p.isDeadOrDying()) { stop(p, run); return; } // a death ends the song with no penalty
-        long now = p.server.overworld().getGameTime();
-        if (run.startAt == NONE || run.startAt > now) return; // already waiting: fire or poison doesn't stall it forever
-        if (now - run.startAt >= RhythmRules.callLength(run.call().pattern(), run.call().step())) return;
-        run.startAt = now + RhythmRules.HIT_PAUSE_TICKS;
-        send(p, run);
-        Notify.bar(p, Notify.Tone.NOTE, "tribe.rival_music.hit_pause");
     }
 
     /** The day the rests were last checked, so a new day (slept into, or set) frees every rival resting from music. */
     private static final dev.primordia.neoforge.util.ServerScoped<long[]> lastDay = dev.primordia.neoforge.util.ServerScoped.of(() -> new long[]{Long.MIN_VALUE}); // memory-only: a restart starts counting from that day
 
-    static void newDay(MinecraftServer server, long now) {
+    static void newDay(MinecraftServer server) {
+        long now = server.overworld().getGameTime();
         long day = WorldClock.day(server);
         long[] last = lastDay.get();
         if (last[0] == day) return;
@@ -395,42 +371,6 @@ public final class RivalMusic {
         // The once-a-day rest is saved as a game tick; sleeping or setting the time moves only the day, so end it here.
         for (RivalTribe r : List.copyOf(RivalSavedData.get(server).all()))
             if (!r.won() && r.trials().retryAt() > now) RivalSavedData.get(server).put(r.restedAt(now));
-    }
-
-    static void tick(MinecraftServer server) {
-        long now = server.overworld().getGameTime();
-        if (now % 20 == 0) newDay(server, now);
-        for (Running run : List.copyOf(running.get().values())) {
-            ServerPlayer p = server.getPlayerList().getPlayer(run.player);
-            if (p == null) { cancel(run); continue; }
-            Optional<RivalTribe> rival = run.practice() ? Optional.empty() : RivalSavedData.get(server).get(run.rival);
-            if (!run.practice() && (rival.isEmpty() || rival.get().won())) { stop(p, run); continue; }
-            if (p.serverLevel() != run.level || p.position().distanceTo(Vec3.atBottomCenterOf(run.at)) > MusicRules.RANGE) {
-                if (run.practice()) stop(p, run);
-                else finish(server, run, false, "tribe.rival_music.you_walked_away");
-                continue;
-            }
-            if (run.startAt == NONE) {
-                if (now < run.nextAt) continue;
-                run.startAt = now + 2; // a moment for the call to reach the client
-                send(p, run);
-                continue;
-            }
-            Call c = run.call();
-            long rel = now - run.startAt;
-            int chief = RhythmRules.chiefStart(c.step()), answer = RhythmRules.answerStart(c.pattern(), c.step());
-            // Others nearby hear the chief's bar from the Totem; the player hears it on their own clock.
-            if (rel >= chief && rel < answer && (rel - chief) % c.step() == 0) {
-                int k = (int) ((rel - chief) / c.step());
-                Instrument i = c.pattern().at(k);
-                if (i != null) {
-                    run.level.playSound(p, run.at, soundOf(i), SoundSource.RECORDS, c.pattern().volume(k), c.pattern().pitch(k));
-                    run.level.sendParticles(ParticleTypes.NOTE, run.at.getX() + 0.5, run.at.getY() + 2.6, run.at.getZ() + 0.5, 1, 0.3, 0.1, 0.3, 1);
-                }
-            }
-            if (rel > RhythmRules.callLength(c.pattern(), c.step()) + RhythmRules.RESULT_GRACE_TICKS) resolve(server, run, 0, 0); // no answer came
-            if (!run.practice() && now % 20 == 0) guard(server, p, run);
-        }
     }
 
     /** The rival's guards drive off monsters that come at the player while they play. */
@@ -444,7 +384,7 @@ public final class RivalMusic {
         }
     }
 
-    static void send(ServerPlayer p, Running run) {
+    private static RhythmCallPayload message(ServerPlayer p, Running run) {
         Call c = run.call();
         int needed = RivalRules.TRIALS_TO_WIN, nights = 0;
         String title = "";
@@ -455,41 +395,15 @@ public final class RivalMusic {
         }
         int carried = 0;
         if (run.band > 0) for (Instrument i : run.stands) carried |= 1 << i.ordinal();
-        dev.primordia.neoforge.network.Net.send(p, new RhythmCallPayload(run.practice() ? 1 : 0, title, RhythmRules.indexOf(c.pattern()), c.step(), run.startAt,
-                c.lesson(), c.counts() ? run.countedSoFar() : 0, run.counted(), nights, needed, run.slips,
-                run.practice() ? 0 : RhythmRules.slipsAllowed(run.band, run.rehearsed), run.band, carried));
-    }
-
-    /** The call is over: score it, then on to the next one or the end of the performance. */
-    static void resolve(MinecraftServer server, Running run, int hits, int strays) {
-        Call c = run.call();
-        boolean pass = RhythmRules.passes(hits, strays, c.pattern().noteCount());
-        ServerPlayer p = server.getPlayerList().getPlayer(run.player);
-        if (c.counts()) {
-            if (pass) run.passes++;
-            else run.slips++;
-            if (!run.practice()) RivalSavedData.get(server).get(run.rival).ifPresent(r -> react(server, r, pass));
-        }
-        run.index++;
-        run.startAt = NONE;
-        run.nextAt = server.overworld().getGameTime() + RhythmRules.GAP_TICKS;
-        if (c.lesson() == RhythmRules.LESSONS.size() && p != null) {
-            setLessonsDone(p, true);
-            Notify.bar(p, Notify.Tone.NEWS, run.practice() ? "tribe.rival_music.lessons_done_practice" : "tribe.rival_music.lessons_done");
-        }
-        if (run.practice()) {
-            if (run.index >= run.calls.size()) finishPractice(server, run);
-            return;
-        }
-        if (run.slips > RhythmRules.slipsAllowed(run.band, run.rehearsed)) finish(server, run, false, "tribe.rival_music.they_lose_interest");
-        else if (run.index >= run.calls.size()) finish(server, run, true, "");
+        return new RhythmCallPayload(run.practice() ? RhythmCallPayload.PRACTICE : RhythmCallPayload.RIVAL, title, c.pattern(), c.step(), run.startAt(),
+                c.lesson(), c.counts() ? run.countedSoFar() : 0, run.counted(), nights, needed, run.slips(),
+                run.practice() ? 0 : RhythmRules.slipsAllowed(run.band, run.rehearsed), run.band, carried, 0);
     }
 
     static void finishPractice(MinecraftServer server, Running run) {
-        running.get().remove(run.player);
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
-        boolean good = run.passes >= RhythmRules.PRACTICE_PASSES;
-        if (p != null) dev.primordia.neoforge.network.Net.send(p, new RhythmEndPayload(3));
+        boolean good = run.passes() >= RhythmRules.PRACTICE_PASSES;
+        Songs.end(p, run, 3);
         if (p == null) return;
         if (good && !rehearsedToday(server, run.tribe)) {
             rehearsals.get().put(run.tribe, new Rehearsal(WorldClock.day(server), run.band));
@@ -498,7 +412,7 @@ public final class RivalMusic {
                 if (kin.onGround()) kin.getJumpControl().jump();
                 run.level.sendParticles(ParticleTypes.NOTE, kin.getX(), kin.getY() + kin.getBbHeight() + 0.4, kin.getZ(), 2, 0.2, 0.1, 0.2, 1);
             }
-        } else Notify.bar(p, Notify.Tone.NOTE, good ? "tribe.rival_music.practice_good" : "tribe.rival_music.practice_more", run.passes, run.counted());
+        } else Notify.bar(p, Notify.Tone.NOTE, good ? "tribe.rival_music.practice_good" : "tribe.rival_music.practice_more", run.passes(), run.counted());
     }
 
     /** The rival's members answer the music: a hop and notes for a good call, a grumble for a failed one. */
@@ -520,11 +434,10 @@ public final class RivalMusic {
     }
 
     static void finish(MinecraftServer server, Running run, boolean passed, String reason) {
-        running.get().remove(run.player);
         Rehearsal rh = rehearsals.get().get(run.tribe);
         if (run.rehearsed && rh != null) rh.used = true;
         ServerPlayer p = server.getPlayerList().getPlayer(run.player);
-        if (p != null) dev.primordia.neoforge.network.Net.send(p, new RhythmEndPayload(passed ? 1 : 2));
+        Songs.end(p, run, passed ? 1 : 2);
         boolean drums = !passed && RivalSavedData.get(server).get(run.rival).map(x -> Rivals.drums(server, x)).orElse(false);
         // A full band's good performance counts for two (never past the win), if the tribe has the Show for it
         // (TribeRules.performanceCap; instrument stands add to Show).
@@ -567,18 +480,13 @@ public final class RivalMusic {
         Notify.news(p, Notify.Tone.HINT, retry);
     }
 
+    /** The client's result for a call, whatever song it is of. */
+    public static void answered(ServerPlayer p, long start, int hits, int strays) {
+        Songs.answered(p, start, hits, strays);
+    }
+
     public static void stopping(MinecraftServer server) {
-        for (Running r : List.copyOf(running.get().values())) cancel(r);
-    }
-
-    /** Ends a performance with no outcome, telling the player's HUD. */
-    static void stop(ServerPlayer p, Running r) {
-        cancel(r);
-        dev.primordia.neoforge.network.Net.send(p, new RhythmEndPayload(0));
-    }
-
-    static void cancel(Running r) {
-        running.get().remove(r.player);
+        Songs.stopping();
     }
 
     // ---- for tests ----------------------------------------------------------------------------------------------
@@ -589,7 +497,7 @@ public final class RivalMusic {
         List<Call> list = new ArrayList<>();
         for (int i = 0; i < calls; i++) list.add(new Call(RhythmRules.byName("Ritual"), RhythmRules.STEP_TICKS, 0));
         ServerLevel level = Rivals.levelOf(server, r.camp().dim());
-        running.get().put(player, new Running(player, rival, r.tribe(), level == null ? server.overworld() : level, RivalCamps.campPos(r), list, server.overworld().getGameTime()));
+        Songs.start(new Running(player, rival, r.tribe(), level == null ? server.overworld() : level, RivalCamps.campPos(r), list, server.overworld().getGameTime()));
     }
 
     /** For tests: the performance at a rival has this many kin playing along. */
@@ -604,59 +512,37 @@ public final class RivalMusic {
 
     /** For tests: whether {@code player} is playing (a performance or practice). */
     public static boolean forTestsPlaying(UUID player) {
-        return running.get().containsKey(player);
-    }
-
-    /** For tests: the current call starts now (sent to the player) and its answer bar is already over. */
-    public static void forTestsCallDue(MinecraftServer server, UUID player) {
-        Running r = running.get().get(player);
-        if (r == null) return;
-        r.nextAt = 0;
-        tick(server);
-        r = running.get().get(player);
-        if (r != null && r.startAt != NONE) r.startAt = server.overworld().getGameTime() - RhythmRules.callLength(r.call().pattern(), r.call().step());
+        return Songs.of(player).isPresent();
     }
 
     /** For tests: the player answers the current call, hitting every note or none. Returns the call's start tick. */
     public static long forTestsAnswer(ServerPlayer p, boolean allNotes) {
-        forTestsCallDue(p.server, p.getUUID());
-        Running r = running.get().get(p.getUUID());
-        if (r == null) return -1;
-        long start = r.startAt;
-        answered(p, start, allNotes ? r.call().pattern().noteCount() : 0, 0);
-        return start;
+        return Songs.forTestsAnswer(p, allNotes);
     }
 
     /** For tests: the calls in the player's performance (lessons included), or -1. */
     public static int forTestsCalls(UUID player) {
-        Running r = running.get().get(player);
-        return r == null ? -1 : r.calls.size();
+        return Songs.of(player).map(s -> s.calls.size()).orElse(-1);
     }
 
     /** For tests: the lesson number of the player's current call (0 for a counted call), or -1. */
     public static int forTestsLesson(UUID player) {
-        Running r = running.get().get(player);
-        return r == null ? -1 : r.call().lesson();
+        return Songs.of(player).map(s -> s.call().lesson()).orElse(-1);
     }
 
     /** For tests: a hit lands on the player now. */
     public static void forTestsHurt(ServerPlayer p) {
-        hurt(p);
+        Songs.hurt(p);
     }
 
     /** For tests: the tick the player's current call starts, or -1 between calls. */
     public static long forTestsStart(UUID player) {
-        Running r = running.get().get(player);
-        return r == null || r.startAt == NONE ? -1 : r.startAt;
+        return Songs.of(player).map(Songs.Song::startAt).filter(t -> t != Songs.NONE).orElse(-1L);
     }
 
     /** For tests: the player's next call is sent and has begun this tick (its count-in is playing). */
     public static void forTestsStartNow(MinecraftServer server, UUID player) {
-        Running r = running.get().get(player);
-        if (r == null) return;
-        r.nextAt = 0;
-        tick(server);
-        if (r.startAt != NONE) r.startAt = server.overworld().getGameTime();
+        Songs.forTestsStartNow(server, player);
     }
 
     /** For tests: a new day, so the rival listens again after a performance (its saved rest is over). */
@@ -669,7 +555,8 @@ public final class RivalMusic {
 
     /** For tests: runs the performances' clock once. */
     public static void forTestsTick(MinecraftServer server) {
-        tick(server);
+        if (server.overworld().getGameTime() % 20 == 0) newDay(server);
+        Songs.tick(server);
     }
 
     /** For tests: the tribe rehearsed today with this band. */
@@ -679,7 +566,7 @@ public final class RivalMusic {
 
     /** Cleared between game tests. */
     public static void reset() {
-        running.get().clear();
+        Songs.reset();
         failsToday.get().clear();
         rehearsals.get().clear();
         lastDay.get()[0] = Long.MIN_VALUE;

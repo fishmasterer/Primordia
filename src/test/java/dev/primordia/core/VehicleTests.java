@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.TownBuilding;
@@ -11,6 +12,7 @@ import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.vehicle.FrameStats.Purpose;
 import dev.primordia.core.civ.vehicle.PreachRules;
+import dev.primordia.core.civ.vehicle.PreachSets;
 import dev.primordia.core.civ.vehicle.SiegeHooks;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
@@ -56,6 +58,7 @@ public final class VehicleTests {
         crew();
         fleet();
         preaching();
+        sets();
         errands();
         System.out.println("Vehicle tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -174,16 +177,70 @@ public final class VehicleTests {
         double minutes = ticks * FleetTuning.now().tickSeconds() / 60.0;
         check("four horns win a town of 24 in 4 to 15 minutes: " + minutes, minutes >= 4 && minutes <= 15);
         var a = java.util.UUID.nameUUIDFromBytes(new byte[]{1});
-        int days = 0;
-        for (int i = 0; i < 1000; i++) {
-            var b = new java.util.UUID(i * 7919L, i * 104729L);
-            if (PreachRules.drivesOff(a, b, i)) days++;
-            if (PreachRules.drivesOff(a, b, i) != PreachRules.drivesOff(a, b, i)) days = -100000;
-        }
-        check("an angry crowd drives them off about every other day, and a day's answer stays: " + days, days > 420 && days < 580);
-
         var s = dev.primordia.core.civ.rival.CityStanding.fresh(a, a, 0).tallied(3, 1, "x", false).tallied(3, 2, "x", false).tallied(4, 1, "x", false);
         check("little gains share a line of the log each day", s.events().size() == 2 && s.events().get(1).amount() == 3);
+    }
+
+    static void sets() {
+        check("two good calls are a star, three two and four three", PreachSets.stars(0) == 0 && PreachSets.stars(1) == 0 && PreachSets.stars(2) == 1 && PreachSets.stars(3) == 2 && PreachSets.stars(4) == 3);
+        double one = PreachRules.strength(List.of(1), false);
+        check("three stars from one horn are 4.5 citizens, and none are nothing", near(PreachSets.burst(3, one, 1, 0), 4.5) && PreachSets.burst(0, one, 1, 0) == 0);
+        check("more vehicles and an easier city win more", near(PreachSets.burst(1, PreachRules.strength(List.of(1, 1), false), 1.5, 0), 1.5 * 2 * 1.15 * 1.5));
+        check("a day's sets are worth less each time, and never less than a quarter", near(PreachSets.share(0), 1) && near(PreachSets.share(1), 0.75) && near(PreachSets.share(2), 0.5)
+                && near(PreachSets.share(3), 0.25) && near(PreachSets.share(9), 0.25));
+        check("a set is worth five minutes of a whole vehicle's preaching", near(PreachSets.burst(3, one, 1, 0), one * 5 * 60 / FleetTuning.now().tickSeconds()));
+        check("what a set wins stops at the cap, as a tick's does", PreachRules.after(500, 4.5, 700) == 700 && PreachRules.after(800, 4.5, 700) == 800 && PreachRules.after(0, 4.5, 2400) == 450);
+        check("a duel from half the bar on", !PreachSets.duel(49) && PreachSets.duel(50));
+        check("a failed call there loses half a citizen, never more than there are", PreachSets.lost(1200) == 1150 && PreachSets.lost(30) == 0 && PreachSets.lost(0) == 0);
+
+        int t = 0;
+        for (int i = 0; i < 4; i++) t = PreachSets.afterCall(t, true, false);
+        check("four failed calls and an angry crowd has had enough", t == PreachSets.FULL && PreachSets.afterCall(t, true, false) == PreachSets.FULL);
+        check("another crowd bears ten, and good calls calm both", PreachSets.afterCall(0, false, false) == 1000 && PreachSets.afterCall(3000, true, true) == 2000 && PreachSets.afterCall(500, false, true) == 0);
+        t = 0;
+        int ticks = 0;
+        while (t < PreachSets.FULL && ticks < 1000) {
+            t = PreachSets.unattended(t, true, FleetTuning.now().tickSeconds());
+            ticks++;
+        }
+        check("left to itself an angry crowd bears ten minutes, any other for ever: " + ticks, ticks == 60 && PreachSets.unattended(700, false, 600) == 700);
+        check("half and three quarters are told once each", PreachSets.passed(4900, 5100) == 50 && PreachSets.passed(5100, 5300) == 0 && PreachSets.passed(6000, 8000) == 75 && PreachSets.passed(8000, 6000) == 0);
+        check("the crowd shows it from half on, and all of it at the end", PreachSets.grumbling(4999, 10) == 0 && PreachSets.grumbling(5000, 10) == 5 && PreachSets.grumbling(PreachSets.FULL, 10) == 10 && PreachSets.grumbling(9000, 0) == 0);
+        check("as many of them lean as the bar says", PreachSets.leaning(0, 10) == 0 && PreachSets.leaning(50, 10) == 5 && PreachSets.leaning(100, 7) == 7);
+
+        var id = java.util.UUID.nameUUIDFromBytes(new byte[]{2});
+        var s = PreachSets.withTemper(PreachSets.withPlayed(dev.primordia.core.civ.rival.CityStanding.fresh(id, id, 0), 0, 2), 0, 4000);
+        check("the standing keeps the day's sets and temper", PreachSets.played(s, 0) == 2 && PreachSets.temper(s, 0) == 4000);
+        check("and the next day begins afresh", PreachSets.played(s, 1) == 0 && PreachSets.temper(s, 1) == 0);
+
+        boolean fits = true, notFew = true, own = true, whole = true, dull = false;
+        java.util.Set<String> bars = new java.util.HashSet<>();
+        for (RivalTrait trait : RivalTrait.values()) for (int seed = 0; seed < 200; seed++) {
+            Anthem a = Anthem.ofCity(seed, trait);
+            var set = PreachSets.calls(a, false);
+            var duel = PreachSets.calls(a, true);
+            fits &= set.size() == PreachSets.CALLS && duel.size() == PreachSets.CALLS && set.stream().allMatch(p -> p.steps() == 8) && duel.stream().allMatch(p -> p.steps() == 16);
+            for (var p : set) notFew &= p.noteCount() >= PreachSets.LEAST_NOTES && p.noteCount() <= PreachSets.MOST_NOTES;
+            for (int i = 0; i < 16; i++) if (a.steps().get(i) == Anthem.REST) own &= set.get(i / 8).noteCount() == 3 || set.get(i / 8).at(i % 8) == null;
+            whole &= duel.get(0).notes().equals(set.get(0).notes() + set.get(1).notes()) && duel.get(1).notes().equals(set.get(1).notes() + set.get(0).notes());
+            for (var p : duel) for (int i = 0; i < 16; i++) if (p.at(i) != null) whole &= p.pitch(i) > 0.5f && p.pitch(i) <= 2;
+            dull |= set.stream().allMatch(p -> p.uses().size() < 2);
+            bars.add(set.get(0).notes());
+            fits &= PreachSets.step(a) >= dev.primordia.core.tribe.RhythmRules.STEP_TICKS;
+        }
+        check("every city's anthem makes four bars, or four of two in a duel", fits);
+        check("each bar has 3 to 6 notes", notFew);
+        check("where the tune rests so does the first playing of it", own);
+        check("a duel's calls are the whole tune, from either end", whole);
+        check("no city's set is all one instrument, and cities differ: " + bars.size(), !dull && bars.size() > 30);
+        var low = Anthem.draft("a-m-y---a-------|slow|harp|walk|wind").orElseThrow();
+        check("low notes are the drum's, middle ones the horn's and high ones the flute's", PreachSets.calls(low, false).get(0).notes().equals("D.H.F..."));
+        check("a bar with too few is filled up with drums", PreachSets.calls(low, false).get(1).notes().equals("D.D.D..."));
+        check("and again with drums where it rested", PreachSets.calls(low, false).get(2).notes().equals("DDH.F.D."));
+        var full = Anthem.draft("abcdefghijklmnop|quick|harp|walk|wind").orElseThrow();
+        check("one with too many loses its off beats", PreachSets.calls(full, false).stream().allMatch(p -> p.noteCount() == 6 && p.at(0) != null && p.at(4) != null));
+        var half = Anthem.draft("--------abcdefgh|quick|harp|walk|wind").orElseThrow();
+        check("an empty bar borrows one of the chiefs' patterns", dev.primordia.core.tribe.RhythmRules.group(3).stream().anyMatch(p -> p.notes().equals(PreachSets.calls(half, false).get(0).notes())));
     }
 
     static void validation() {

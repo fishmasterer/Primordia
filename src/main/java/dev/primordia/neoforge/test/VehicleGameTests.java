@@ -4,10 +4,15 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.neoforge.civ.vehicle.Errands;
 import dev.primordia.neoforge.civ.vehicle.GiantSongs;
+import dev.primordia.neoforge.civ.vehicle.PreachSongs;
 import dev.primordia.neoforge.civ.vehicle.Preaching;
+import dev.primordia.neoforge.network.RhythmCallPayload;
+import dev.primordia.neoforge.rhythm.Songs;
+import dev.primordia.neoforge.tribe.RivalMusic;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.vehicle.PreachRules;
+import dev.primordia.core.civ.vehicle.PreachSets;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.Bar;
@@ -854,7 +859,7 @@ public final class VehicleGameTests {
             preach(level, 20, v);
             helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) == 0, "With nobody aboard, nobody listens");
             p.startRiding(v, true);
-            preach(level, 20, v);
+            preach(level, 60, v);
             int one = standing(level, c, t).bar(Bar.SWAY);
             helper.assertTrue(one > 0 && standing(level, c, t).bar(Bar.TRADE) == 0 && standing(level, c, t).bar(Bar.FORCE) == 0, "It fills Influence and no other bar: " + one);
             helper.assertTrue(standing(level, c, t).events().size() == 2 && standing(level, c, t).events().stream().filter(e -> e.relation()).allMatch(e -> e.amount() < 0), "In one line of its bar and one of its opinion of the card's log");
@@ -881,6 +886,148 @@ public final class VehicleGameTests {
         helper.succeed();
     }
 
+    /** A player's town, a fed city that can be preached at, and the player aboard a horn by it, knowing the keys. */
+    private record Stage(Town town, RivalCity city, VehicleEntity vehicle) {}
+
+    private static Stage stage(GameTestHelper helper, ServerPlayer p, int offsetX) {
+        ServerLevel level = helper.getLevel();
+        Songs.reset();
+        RivalMusic.setLessonsDone(p, true);
+        Town t = town(helper, p, true);
+        RivalCity c = townCity(helper, offsetX);
+        List<TownBuilding> homes = new ArrayList<>(c.buildings());
+        for (int i = 0; i < 6; i++) homes.add(TownBuilding.HOUSE);
+        // Its people have a body, so that they can be shown.
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(p.server).ensureWild(body, body.name());
+        c = new RivalCity(c.id(), c.name(), body.id(), 0, RivalTrait.MERCHANT, c.dim(), c.x(), c.y(), c.z(), 2, 2, 24, homes,
+                Stockpile.of(java.util.Map.of(dev.primordia.core.sim.Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
+        RivalCityData.get(p.server).put(c);
+        RivalCityData.get(p.server).addToAtlas(t.id(), c.id());
+        VehicleEntity v = preacher(level, c, t.id(), 0);
+        p.startRiding(v, true);
+        return new Stage(t, c, v);
+    }
+
+    private static int swayed(ServerLevel level, Stage s) {
+        return standing(level, s.city, s.town).progress(PreachRules.ROUTE, PreachRules.SWAYED);
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_preach_set")
+    public static void aSetWinsCitizensAtOnceAndPaysLessEachTime(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), q = TestPlayers.mock(helper);
+        Stage s = stage(helper, p, 15000);
+        long online = TownSavedData.get(p.server).onlineDays(s.town.id());
+        try {
+            helper.assertFalse(PreachSongs.start(q), "Nobody plays from outside a vehicle");
+            helper.assertTrue(PreachSongs.start(p), "Aboard a parked horn by a city, a set starts");
+            helper.assertFalse(PreachSongs.start(p), "One at a time");
+            helper.assertTrue(PreachSongs.playing(s.town.id(), s.city.id()) && !PreachSongs.forTestsDuel(p.getUUID()), "The town is mid-set there, and the city sends nobody out");
+            q.startRiding(s.vehicle, true);
+            helper.assertFalse(PreachSongs.start(q), "Nobody else starts one from the same vehicle");
+            for (int i = 0; i < 4; i++) Songs.forTestsAnswer(p, i != 1);
+            helper.assertFalse(PreachSongs.playing(s.town.id(), s.city.id()), "Four calls and it is over");
+            int first = swayed(level, s);
+            helper.assertTrue(first > 100, "Two stars win citizens at once: " + first);
+            helper.assertTrue(standing(level, s.city, s.town).events().stream().anyMatch(e -> e.relation() && e.amount() == -(first / 100)), "Each whole one costs a point of relation");
+            helper.assertTrue(PreachSets.played(standing(level, s.city, s.town), online) == 1, "The day's sets are counted");
+            helper.assertTrue(PreachSongs.start(p), "Another set");
+            for (int i = 0; i < 4; i++) Songs.forTestsAnswer(p, i != 1);
+            int second = swayed(level, s) - first;
+            helper.assertTrue(Math.abs(second - first * 0.75) <= 2, "is worth three quarters of it: " + first + ", " + second);
+
+            helper.assertTrue(PreachSongs.start(p), "A third");
+            Songs.forTestsAnswer(p, false);
+            helper.assertTrue(PreachSets.temper(standing(level, s.city, s.town), online) == 1000, "A failed call stirs the crowd");
+            Songs.forTestsStartNow(p.server, p.getUUID());
+            long start = Songs.of(p.getUUID()).orElseThrow().startAt();
+            Songs.hurt(p);
+            helper.assertTrue(Songs.of(p.getUUID()).orElseThrow().startAt() > start, "A hit starts the call again");
+            p.stopRiding();
+            Songs.tick(p.server);
+            helper.assertTrue(!PreachSongs.playing(s.town.id(), s.city.id()) && swayed(level, s) == first + second, "Getting off ends it with nothing won");
+            helper.assertTrue(PreachSets.played(standing(level, s.city, s.town), online) == 3, "But it counts, once a call was played");
+            q.stopRiding();
+            s.vehicle.discard();
+        } finally {
+            Songs.reset();
+            RivalCityWorld.forget(p.server, s.city.id());
+            cleanUp(helper, s.town);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_preach_duel", timeoutTicks = 400)
+    public static void aCityThatLeansSendsItsPerformer(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Stage s = stage(helper, p, 17000);
+        // Loaded, so that who is shown there can be found.
+        var ground = new net.minecraft.world.level.ChunkPos(s.vehicle.blockPosition());
+        var square = new net.minecraft.world.level.ChunkPos(new BlockPos(s.city.x(), s.city.y(), s.city.z()));
+        level.setChunkForced(ground.x, ground.z, true);
+        level.setChunkForced(square.x, square.z, true);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(level.isPositionEntityTicking(s.vehicle.blockPosition())
+                && level.isPositionEntityTicking(new BlockPos(s.city.x(), s.city.y(), s.city.z())), "Its ground is loaded")).thenExecute(() -> {
+            level.setChunkForced(ground.x, ground.z, false);
+            level.setChunkForced(square.x, square.z, false);
+            duel(helper, level, p, s);
+        }).thenSucceed();
+    }
+
+    private static void duel(GameTestHelper helper, ServerLevel level, ServerPlayer p, Stage s) {
+        try {
+            RivalCities.preached(p.server, s.city.id(), s.town.id(), 1300); // over half of 24
+            helper.assertTrue(standing(level, s.city, s.town).bar(Bar.SWAY) >= 50 && PreachSongs.start(p) && PreachSongs.forTestsDuel(p.getUUID()), "From half the bar on a set is a duel");
+            var tune = Songs.of(p.getUUID()).orElseThrow().call().pattern();
+            helper.assertTrue(tune.longOne(), "With the whole tune in each call");
+            var wire = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            for (var x : List.of(tune, dev.primordia.core.tribe.RhythmRules.byName("Storm"))) {
+                RhythmCallPayload.STREAM_CODEC.encode(wire, new RhythmCallPayload(RhythmCallPayload.DUEL, "Gatewick", x, 6, 40, 0, 1, 4, 0, 3, 0, 0, 0, 0, 55));
+                var back = RhythmCallPayload.STREAM_CODEC.decode(wire);
+                helper.assertTrue(back.pattern().notes().equals(x.notes()) && java.util.Arrays.equals(back.pattern().flute(), x.flute()) && back.stepTicks() == 6 && back.temper() == 55 && wire.readableBytes() == 0,
+                        "A call reaches the player note by note: " + back);
+            }
+            var out = PreachSongs.forTestsPerformer(p.getUUID());
+            helper.assertTrue(out != null && level.getEntity(out.getUUID()) == out && out.distanceTo(s.vehicle) < 9 && RivalCityWorld.cityOf(out).filter(s.city.id()::equals).isPresent(), "The city's performer stands by: " + out);
+            helper.assertTrue(!out.shouldBeSaved() && !RivalCityWorld.folk(p.server, s.city.id()).contains(out), "It is never saved, nor one of the city's own shown folk");
+            // The crowd by the vehicle takes the calls, and shows its mind.
+            Preaching.forTestsHear(level, s.vehicle);
+            RivalCityWorld.forTestsTownsfolk(level, s.city);
+            var crowd = RivalCityWorld.folk(p.server, s.city.id());
+            helper.assertTrue(!crowd.isEmpty() && crowd.stream().allMatch(net.minecraft.world.entity.Entity::shouldBeSaved), "Citizens come out to listen");
+            for (var e : crowd) e.teleportTo(s.vehicle.getX() + 2, s.vehicle.getY(), s.vehicle.getZ());
+            Preaching.forTestsHear(level, s.vehicle);
+            Songs.forTestsAnswer(p, false);
+            helper.assertTrue(swayed(level, s) == 1250, "A failed call turns half a citizen back: " + swayed(level, s));
+            Songs.forTestsAnswer(p, true);
+            helper.assertTrue(swayed(level, s) == 1250, "A good one doesn't");
+            Songs.stopping();
+            helper.assertTrue(out.isRemoved(), "The world closing sends the performer in");
+            helper.assertTrue(PreachSongs.start(p), "Again");
+            var again = PreachSongs.forTestsPerformer(p.getUUID());
+            p.stopRiding();
+            Songs.tick(p.server);
+            helper.assertTrue(Songs.of(p.getUUID()).isEmpty() && again != null && again.isRemoved(), "And so does the player getting off");
+
+            // A beaten, starved city: four failed calls in a row are too many.
+            RivalCityData.get(p.server).put(s.city.grown(2, 60, s.city.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(p.server)));
+            p.startRiding(s.vehicle, true);
+            long online = TownSavedData.get(p.server).onlineDays(s.town.id());
+            helper.assertTrue(PreachSongs.start(p), "An angry crowd listens too");
+            for (int i = 0; i < 4 && PreachSongs.playing(s.town.id(), s.city.id()); i++) Songs.forTestsAnswer(p, false);
+            helper.assertTrue(standing(level, s.city, s.town).progress(PreachRules.ROUTE, PreachRules.DRIVEN) == (int) online + 1, "Four failed calls and it drives the preachers off");
+            helper.assertTrue(!PreachSongs.start(p) && p.getVehicle() == s.vehicle && s.vehicle.getHealth() == s.vehicle.getMaxHealth(), "Nobody listens again today, and nothing is harmed");
+            p.stopRiding();
+            s.vehicle.discard();
+        } finally {
+            Songs.reset();
+            RivalCityWorld.forget(p.server, s.city.id());
+            cleanUp(helper, s.town);
+        }
+    }
+
     @GameTest(template = "floor", batch = "vehicle_preach_no")
     public static void aHostileOrAngryCityEndsThePreaching(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
@@ -897,17 +1044,18 @@ public final class VehicleGameTests {
             helper.assertTrue(standing(level, c, t).bar(Bar.SWAY) == 0, "A hostile city doesn't listen");
             RivalCities.addRelation(server, c.id(), t.id(), 90, "test");
 
-            // Starved, crowded and beaten: angry. On the first day its crowd acts, that ends the preaching there.
+            // Starved, crowded and beaten: angry. Its temper climbs while nobody plays, and at 100 that ends the preaching there.
             RivalCityData.get(server).put(c.grown(2, 60, c.buildings(), Stockpile.EMPTY).withGuards(0, 0, 0, dev.primordia.neoforge.clock.WorldClock.day(server)));
-            boolean today = PreachRules.drivesOff(t.id(), c.id(), TownSavedData.get(server).onlineDays(t.id()));
-            preach(level, 5, v);
-            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) == 0, "It listens for a minute first");
-            preach(level, 5, v);
-            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) > 0 == today, "Then drives them off if this is such a day: " + today);
+            long online = TownSavedData.get(server).onlineDays(t.id());
+            preach(level, 30, v);
+            helper.assertTrue(PreachSets.temper(standing(level, c, t), online) / 100 == 50 && standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) == 0,
+                    "Five minutes with nobody playing bring its temper half way: " + PreachSets.temper(standing(level, c, t), online));
+            preach(level, 30, v);
+            helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.DRIVEN) == (int) online + 1, "After ten it drives them off");
             int then = standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED);
             preach(level, 5, v);
             int after = standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED);
-            helper.assertTrue(today ? after <= then : after > then, "And nobody listens for the rest of it: " + then + ", " + after);
+            helper.assertTrue(after <= then, "And nobody listens for the rest of it: " + then + ", " + after);
             helper.assertTrue(v.isAlive() && v.getHealth() == v.getMaxHealth() && p.getVehicle() == v, "Nothing is harmed, and a player drives home themselves");
             p.stopRiding();
             v.discard();
@@ -942,7 +1090,7 @@ public final class VehicleGameTests {
             helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0, "A crew with no order to work it is silent");
             Errands.act(p, guard, "crew:park");
             helper.assertTrue(v.crewMode() == dev.primordia.core.civ.vehicle.CrewOrders.Mode.WORK, "Told to work it: " + v.crewMode());
-            FleetTuning.use(FleetTuning.read(java.util.Map.of("drive_off_chance", 1.0), new ArrayList<>()));
+            FleetTuning.use(FleetTuning.read(java.util.Map.of("temper_angry_minute", 100.0), new ArrayList<>()));
             preach(level, 5, v);
             helper.assertTrue(standing(level, c, t).progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0, "At work it preaches");
             preach(level, 1, v);

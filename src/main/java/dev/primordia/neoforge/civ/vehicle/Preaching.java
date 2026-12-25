@@ -11,30 +11,36 @@ import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.vehicle.FleetTuning;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.PreachRules;
+import dev.primordia.core.civ.vehicle.PreachSets;
 import dev.primordia.core.lineage.LineageRules;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.act.GrandActs;
+import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.influence.Influence;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.war.Sieges;
-import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +49,8 @@ import java.util.UUID;
 /**
  * Vehicles preaching at rival cities ({@link PreachRules}): a missionary vehicle, parked near a city with someone aboard to
  * work it, wins its citizens over to the town, and they come out to listen. Only rival cities hear it, never a player's town,
- * and only while a member of the preaching town is on. What a town has won is kept in its standing with the city.
+ * and only while a member of the preaching town is on. What a town has won is kept in its standing with the city. By itself a
+ * vehicle does a third of what it could; a player aboard who plays for the crowd does the rest ({@link PreachSongs}).
  */
 public final class Preaching {
     private Preaching() {}
@@ -88,12 +95,12 @@ public final class Preaching {
 
     /** The nearest city whose people can hear a vehicle: one the town doesn't hold. A crew sent to one preaches at that one. */
     @Nullable
-    private static RivalCity inEarshot(ServerLevel level, VehicleEntity v) {
+    static RivalCity inEarshot(ServerLevel level, VehicleEntity v) {
         int reach = FleetTuning.now().reach();
         RivalCity best = null;
         double least = Double.MAX_VALUE;
         for (RivalCity c : Vehicles.citiesNear(level, v.getX(), v.getZ(), reach, v.town())) {
-            double edge = Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
+            double edge = edge(v, c);
             if (edge <= reach && v.trip() != null && c.id().equals(v.trip().city)) return c;
             if (edge <= reach && edge < least) {
                 best = c;
@@ -101,6 +108,16 @@ public final class Preaching {
             }
         }
         return best;
+    }
+
+    /** How far a vehicle is from a city's edge, in blocks. */
+    private static double edge(VehicleEntity v, RivalCity c) {
+        return Math.max(Math.abs(v.getX() - c.x()), Math.abs(v.getZ() - c.z())) - RivalCityLayout.footprint(c.size());
+    }
+
+    /** Whether a city can hear a vehicle that has been preaching at it. */
+    static boolean hears(RivalCity c, VehicleEntity v) {
+        return edge(v, c) <= FleetTuning.now().reach();
     }
 
     static void hear(ServerLevel level, VehicleEntity v) {
@@ -119,8 +136,10 @@ public final class Preaching {
             if ((now / 20 + v.getId()) % 5 == 0) tell(level, t, List.of(v), Notify.Tone.HINT, deaf, c.name());
             return;
         }
-        sermons.get().computeIfAbsent(t.id() + "|" + c.id(), k -> new Sermon(t.id(), c.id())).heard.put(v, now);
-        show(level, v, c, now);
+        Sermon s = sermons.get().computeIfAbsent(key(t.id(), c.id()), k -> new Sermon(t.id(), c.id()));
+        if (s.heard.put(v, now) == null && !PreachSongs.playing(t.id(), c.id()))
+            aboard(v, Notify.Tone.HINT, "civ.preaching.set.how", Component.keybind("key.primordia.ship_power"), c.name());
+        show(level, v, t, c, s, now);
     }
 
     /** Why a city won't listen to a town now, as a message key; null if it will. */
@@ -137,30 +156,53 @@ public final class Preaching {
         return s.progress(PreachRules.ROUTE, PreachRules.DRIVEN) == (int) online + 1; // 0 is never
     }
 
+    private static String key(UUID town, UUID city) {
+        return town + "|" + city;
+    }
+
     static boolean anyoneOn(MinecraftServer server, Town t) {
         for (UUID m : RivalCities.members(server, t)) if (server.getPlayerList().getPlayer(m) != null) return true;
         return false;
     }
 
-    /** The music, and one of the crowd showing how it takes it. */
-    private static void show(ServerLevel level, VehicleEntity v, RivalCity c, long now) {
+    /** The music, and the crowd showing how it takes it: how many lean to the town, in its colour, and how many have had enough. */
+    private static void show(ServerLevel level, VehicleEntity v, Town t, RivalCity c, Sermon s, long now) {
+        MinecraftServer server = level.getServer();
         level.sendParticles(ParticleTypes.NOTE, v.getX(), v.getY() + 2, v.getZ(), 2, 0.6, 0.3, 0.6, 1);
-        if ((now / 20 + v.getId()) % 4 == 0) {
+        if ((now / 20 + v.getId()) % 4 == 0 && !PreachSongs.playing(t.id(), c.id())) {
             var sound = v.design().layout().modules().stream().anyMatch(p -> p.id().endsWith("horn")) ? PrimordiaSounds.TRIBE_HORN : v.stats().voice() > 1 ? PrimordiaSounds.FESTIVAL_BASS : PrimordiaSounds.TRIBE_DRUM;
             level.playSound(null, v.blockPosition(), sound.get(), SoundSource.NEUTRAL, 0.7f, 0.9f + level.random.nextFloat() * 0.2f);
         }
-        List<Entity> near = RivalCityWorld.folk(level.getServer(), c.id());
-        near.removeIf(e -> e.distanceToSqr(v) > 12 * 12);
-        if (near.isEmpty() || !(near.get(level.random.nextInt(near.size())) instanceof CreatureEntity e)) return;
-        e.getLookControl().setLookAt(v);
-        switch (PreachRules.crowd(GrandActs.mood(level.getServer(), c))) {
-            case ANGRY -> level.sendParticles(ParticleTypes.ANGRY_VILLAGER, e.getX(), e.getEyeY() + 0.4, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
-            case DANCING -> {
-                if (e.onGround()) e.getJumpControl().jump();
-                level.sendParticles(ParticleTypes.NOTE, e.getX(), e.getEyeY() + 0.5, e.getZ(), 1, 0.2, 0.1, 0.2, 1);
-            }
-            case INDIFFERENT -> {}
-        }
+        List<CreatureEntity> near = listeners(server, c.id(), v);
+        if (near.isEmpty()) return;
+        CreatureEntity one = near.get(level.random.nextInt(near.size()));
+        one.getLookControl().setLookAt(v);
+        if (PreachRules.crowd(GrandActs.mood(server, c)) == PreachRules.Crowd.DANCING) hop(level, one);
+        if (s.heard.keySet().iterator().next() != v) return; // the crowd shows its mind once a second, however many preach
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        CityStanding at = RivalCityData.get(server).standing(c.id(), t.id(), online);
+        // The same ones each time: those with the lowest numbers lean first, and those with the highest lose patience first.
+        for (CreatureEntity e : near.subList(0, PreachSets.leaning(at.bar(Bar.SWAY), near.size())))
+            level.sendParticles(colour(server, t), e.getX(), e.getY() + e.getBbHeight() + 0.35, e.getZ(), 3, 0.15, 0.05, 0.15, 0);
+        for (CreatureEntity e : near.subList(near.size() - PreachSets.grumbling(PreachSets.temper(at, online), near.size()), near.size()))
+            level.sendParticles(ParticleTypes.ANGRY_VILLAGER, e.getX(), e.getEyeY() + 0.4, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
+    }
+
+    /** The citizens come to listen to a vehicle, by their number. */
+    static List<CreatureEntity> listeners(MinecraftServer server, UUID city, VehicleEntity v) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (Entity e : RivalCityWorld.folk(server, city)) if (e instanceof CreatureEntity c && e.level() == v.level() && e.distanceToSqr(v) <= 12 * 12) out.add(c);
+        out.sort(Comparator.comparingInt(RivalCityWorld::number));
+        return out;
+    }
+
+    static void hop(ServerLevel level, CreatureEntity e) {
+        if (e.onGround()) e.getJumpControl().jump();
+        level.sendParticles(ParticleTypes.NOTE, e.getX(), e.getEyeY() + 0.5, e.getZ(), 1, 0.2, 0.1, 0.2, 1);
+    }
+
+    private static DustParticleOptions colour(MinecraftServer server, Town t) {
+        return new DustParticleOptions(Vec3.fromRGB24(DyeColor.byName(TownLooks.now(server, t).colour(), DyeColor.WHITE).getTextureDiffuseColor()).toVector3f(), 1.2f);
     }
 
     /** Where a shown citizen of a city stands to listen; null if it doesn't. */
@@ -196,13 +238,13 @@ public final class Preaching {
             for (UUID id : data.atlas(t.id())) {
                 RivalCity c = data.get(id).orElse(null);
                 if (c == null) continue;
-                Sermon s = sermons.get().get(t.id() + "|" + c.id());
+                Sermon s = sermons.get().get(key(t.id(), c.id()));
                 CityStanding at = data.existing(c.id(), t.id()).orElse(null);
                 if (s == null && (at == null || at.holds() || at.progress(PreachRules.ROUTE, PreachRules.SWAYED) == 0)) continue;
                 ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION,
                         net.minecraft.resources.ResourceLocation.parse(c.dim())));
                 List<VehicleEntity> preachers = s == null || level == null || at != null && at.holds() ? List.of() : heard(level, s);
-                if (preachers.isEmpty()) sermons.get().remove(t.id() + "|" + c.id());
+                if (preachers.isEmpty()) sermons.get().remove(key(t.id(), c.id()));
                 step(server, level, t, c, s, preachers);
             }
         }
@@ -212,25 +254,28 @@ public final class Preaching {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         CityStanding s = data.standing(c.id(), t.id(), online);
-        double mood = GrandActs.mood(server, c);
-        var crowd = PreachRules.crowd(mood);
-        if (!preachers.isEmpty() && crowd == PreachRules.Crowd.ANGRY && !GrandActs.dark(server, c.id()) && shoutedDown(level, t, c, s, online, preachers)) return;
-        s = data.standing(c.id(), t.id(), online);
-        int swayed = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
-        double strength = 0, ease = 1;
-        if (!preachers.isEmpty()) {
-            boolean raised = Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY);
-            strength = PreachRules.strength(preachers.stream().map(v -> v.stats().voice()).toList(), raised);
-            int renown = Influence.renown(server, t).total();
-            ease = PreachRules.ease(mood, c.trait(), Influence.lessRenowned(server, t, c)) * InfluenceRules.outshine(100, Influence.outshone(server, t, c, renown)) / 100;
-            if (LineageRules.townMark(t.style()) == LineageRules.Mark.FRIENDLY) ease *= LineageRules.TOWN_MARK;
+        var crowd = PreachRules.crowd(GrandActs.mood(server, c));
+        if (!preachers.isEmpty() && !PreachSongs.playing(t.id(), c.id())) {
+            // Left to itself an angry crowd loses patience, whoever is aboard.
+            int was = PreachSets.temper(s, online), now = PreachSets.unattended(was, crowd == PreachRules.Crowd.ANGRY && !GrandActs.dark(server, c.id()), FleetTuning.now().tickSeconds());
+            if (now != was) {
+                s = PreachSets.withTemper(s, online, now);
+                data.put(s);
+            }
+            if (now >= PreachSets.FULL) {
+                driveOff(level, t, c, preachers);
+                return;
+            }
+            int mark = PreachSets.passed(was, now);
+            if (mark > 0) for (VehicleEntity v : preachers) aboard(v, Notify.Tone.DANGER, mark >= FleetTuning.now().sets().warns() ? "civ.preaching.temper_high" : "civ.preaching.temper_rises", c.name(), mark);
         }
-        int next = PreachRules.after(swayed, strength, ease, PreachRules.entertainment(c),
-                PreachRules.room(s.bar(Bar.SWAY), swayed, RivalCities.influenceCap(server, c, t), c.citizens()));
+        int swayed = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
+        double strength = preachers.isEmpty() ? 0 : strength(server, t, preachers) * FleetTuning.now().sets().unattended(), ease = preachers.isEmpty() ? 1 : ease(server, t, c);
+        int next = PreachRules.after(swayed, strength, ease, PreachRules.entertainment(c), room(server, t, c, s));
         boolean won = RivalCities.preached(server, c.id(), t.id(), next);
         if (preachers.isEmpty()) return;
         if (won) {
-            sermons.get().values().removeIf(x -> x.city.equals(c.id()) && x.town.equals(t.id()));
+            sermons.get().remove(key(t.id(), c.id()));
             return;
         }
         int bar = data.standing(c.id(), t.id(), online).bar(Bar.SWAY);
@@ -243,17 +288,53 @@ public final class Preaching {
         tell(level, t, preachers, Notify.Tone.NEWS, how, c.name(), PreachRules.citizens(bar, c.citizens()), c.citizens());
     }
 
-    /** An angry crowd that has listened long enough drives the town's preachers off for the day, if this is a day it does. */
-    private static boolean shoutedDown(ServerLevel level, Town t, RivalCity c, CityStanding s, long online, List<VehicleEntity> preachers) {
+    /** What a town's vehicles at a city are good for together in a tick, with someone playing. */
+    private static double strength(MinecraftServer server, Town t, List<VehicleEntity> preachers) {
+        return PreachRules.strength(preachers.stream().map(v -> v.stats().voice()).toList(), Vehicles.fleet(server, t.id()).purposes().contains(FrameStats.Purpose.MISSIONARY));
+    }
+
+    private static double ease(MinecraftServer server, Town t, RivalCity c) {
+        int renown = Influence.renown(server, t).total();
+        double ease = PreachRules.ease(GrandActs.mood(server, c), c.trait(), Influence.lessRenowned(server, t, c)) * InfluenceRules.outshine(100, Influence.outshone(server, t, c, renown)) / 100;
+        return LineageRules.townMark(t.style()) == LineageRules.Mark.FRIENDLY ? ease * LineageRules.TOWN_MARK : ease;
+    }
+
+    private static int room(MinecraftServer server, Town t, RivalCity c, CityStanding s) {
+        return PreachRules.room(s.bar(Bar.SWAY), s.progress(PreachRules.ROUTE, PreachRules.SWAYED), RivalCities.influenceCap(server, c, t), c.citizens());
+    }
+
+    // ---- a set played for the crowd ({@link PreachSongs}) --------------------------------------------------------
+
+    /** The town's vehicles that preach at a city now, {@code with} one of them whether or not it was heard yet. */
+    private static List<VehicleEntity> preachers(ServerLevel level, UUID town, UUID city, VehicleEntity with) {
+        Sermon s = sermons.get().get(key(town, city));
+        List<VehicleEntity> out = s == null ? new ArrayList<>() : heard(level, s);
+        if (!out.contains(with)) out.add(with);
+        return out;
+    }
+
+    /** Pays out a set: its citizens come over at once. Returns the hundredths of a citizen won. */
+    static int burst(ServerLevel level, Town t, RivalCity c, VehicleEntity v, int stars, int before) {
         MinecraftServer server = level.getServer();
-        int today = (int) online + 1;
-        int heard = (s.progress(PreachRules.ROUTE, PreachRules.HEARD_DAY) == today ? s.progress(PreachRules.ROUTE, PreachRules.HEARD) : 0) + FleetTuning.now().tickSeconds();
-        CityStanding next = s.withProgress(PreachRules.ROUTE, PreachRules.HEARD_DAY, today).withProgress(PreachRules.ROUTE, PreachRules.HEARD, heard);
-        boolean driven = heard >= FleetTuning.now().driveOffSeconds() && PreachRules.drivesOff(t.id(), c.id(), online);
-        if (driven) next = next.withProgress(PreachRules.ROUTE, PreachRules.DRIVEN, today);
-        RivalCityData.get(server).put(next);
-        if (!driven) return false;
-        sermons.get().remove(t.id() + "|" + c.id());
+        CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
+        int was = s.progress(PreachRules.ROUTE, PreachRules.SWAYED);
+        double citizens = PreachSets.burst(stars, strength(server, t, preachers(level, t.id(), c.id(), v)), ease(server, t, c), before);
+        int next = PreachRules.after(was, citizens, room(server, t, c, s));
+        if (RivalCities.preached(server, c.id(), t.id(), next)) sermons.get().remove(key(t.id(), c.id()));
+        return next - was;
+    }
+
+    /** A crowd that has had enough drives the town's preachers off for the day. */
+    static void driveOff(ServerLevel level, Town t, RivalCity c, VehicleEntity v) {
+        driveOff(level, t, c, preachers(level, t.id(), c.id(), v));
+    }
+
+    private static void driveOff(ServerLevel level, Town t, RivalCity c, List<VehicleEntity> preachers) {
+        MinecraftServer server = level.getServer();
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        data.put(data.standing(c.id(), t.id(), online).withProgress(PreachRules.ROUTE, PreachRules.DRIVEN, (int) online + 1));
+        sermons.get().remove(key(t.id(), c.id()));
         Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.preaching.driven_off", c.name());
         // A crew takes its vehicle home. One with a player aboard is theirs to drive.
         for (VehicleEntity v : preachers) {
@@ -262,7 +343,11 @@ public final class Preaching {
             KnockOuts.tow(level, v, "civ.preaching.went_home");
             v.ejectPassengers();
         }
-        return true;
+    }
+
+    /** Tells the players aboard a vehicle. */
+    private static void aboard(VehicleEntity v, Notify.Tone tone, String key, Object... args) {
+        for (Entity e : v.getPassengers()) if (e instanceof ServerPlayer p) Notify.news(p, tone, key, args);
     }
 
     /** Tells the town's members aboard and near by, on the action bar. */
