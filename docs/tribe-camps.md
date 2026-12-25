@@ -4,7 +4,8 @@ Players dig their camp into a mountain, hang it on a cliff, set it on a platform
 stage used to find the ground by the highest block of a column, which is the mountaintop there. It now goes by the
 floors that can be walked to.
 
-Code: `neoforge/tribe/CampGround` (the rooms), `neoforge/tribe/CampWay` (the way in). Tests: `TribeBaseGameTests` (a camp in each kind of base).
+Code: `neoforge/tribe/CampGround` (the rooms), `neoforge/tribe/CampWay` (the way in), `core/tribe/HutRoom` and
+`neoforge/tribe/HutRooms` (rooms as huts). Tests: `TribeBaseGameTests` (a camp in each kind of base).
 
 ## The rooms
 
@@ -44,3 +45,27 @@ cover. Raiders, prowlers and food thieves use it when the Totem is covered; an o
   a raid that never got in pays no DNA.
 
 Creature-stage nest raids (`nest/Raids`) still arrive on the surface.
+
+## Rooms as huts
+
+The chief carves or builds a room and sets a hut's **marker block** down in it. It is that hut at once, for the hut's
+usual food, first-build DNA and all.
+
+| Hut | Marker (block tag `primordia:hut_room/<kind>`) |
+| --- | --- |
+| Den | Straw bed or any bed |
+| Larder | Composter |
+| Watch Post | Fletching table (by a window: arrows leave from beside it) |
+| Mender's Hut | Cauldron or brewing stand |
+| Drum Circle | Note block or jukebox |
+
+- **The room**: what can be walked to within 4 blocks of the marker, ended by doors. It needs 9 floor spots under a roof
+  (20 for a Drum Circle) and a way to it from the Totem [ours]. Leaves are no roof.
+- **One room, one hut**, but two far corners of a great hall can be two huts. The limits per hut hold.
+- **Only the chief's blocks count**, on the tribe's land. Sneaking while placing keeps a block plain furniture. In the
+  open, in a hut that stands, or past the hut's limit, a marker is a plain block and nothing is said.
+- **The room is never touched**: builders don't mend it, raiders can't burn it, packing it up takes no block.
+- **Taking the marker away** (or packing the room up) ends the hut, and the chief gets a stake that costs no food. The
+  next marker of that kind in a room uses that stake up instead of food.
+- Racks, stands and the Smoke Rack are furniture already, so they have no marker. A tribe that is a town follows the
+  town's rules instead (docs/in-world-actions.md, "Hand-built buildings count").

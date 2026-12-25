@@ -82,6 +82,15 @@ public final class CampGround {
 
     /** Every floor spot that can be walked to from beside {@code from} without going more than {@code radius} blocks off it. */
     public static Reach look(Level level, BlockPos from, int radius) {
+        return look(level, from, radius, true);
+    }
+
+    /** The floor spots of the one room {@code from} stands in: as {@link #look}, but a door ends it. */
+    static Reach room(Level level, BlockPos from, int radius) {
+        return look(level, from, radius, false);
+    }
+
+    private static Reach look(Level level, BlockPos from, int radius, boolean doors) {
         Set<BlockPos> seen = new LinkedHashSet<>();
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
         // From the post or fire itself: the ground right beside it, a step up or down.
@@ -101,7 +110,8 @@ public final class CampGround {
                 BlockPos side = at.relative(d);
                 if (Math.abs(side.getX() - from.getX()) > radius || Math.abs(side.getZ() - from.getZ()) > radius || !level.isLoaded(side)) continue;
                 BlockPos next = step(level, at, side);
-                if (next != null && seen.add(next)) open.add(next);
+                if (next == null || !doors && level.getBlockState(next).is(BlockTags.MOB_INTERACTABLE_DOORS)) continue;
+                if (seen.add(next)) open.add(next);
             }
         }
         return new Reach(seen);

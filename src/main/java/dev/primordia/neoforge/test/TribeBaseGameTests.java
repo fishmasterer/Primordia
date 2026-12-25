@@ -414,4 +414,96 @@ public final class TribeBaseGameTests {
             done(helper, t, kin);
         });
     }
+
+    // ---- rooms as huts --------------------------------------------------------------------------------------------
+
+    /** The tribe's land, on record as founding leaves it, so its chief may build there. */
+    private static void land(ServerLevel level, Tribe t) {
+        dev.primordia.neoforge.ownership.OwnershipData.get(level.getServer()).putSettlement(new dev.primordia.core.ownership.Settlement(t.id(), t.name(), t.id(),
+                java.util.Optional.of(t.chief()), t.totem().dim(), t.totem().x(), t.totem().y(), t.totem().z()));
+        for (var chunk : TribeRules.claimChunks(t.totem().dim(), t.totem().x(), t.totem().z(), 1))
+            Claims.claim(level.getServer(), chunk, new Claimant(Claimant.SETTLEMENT, t.id()), 0, t.chief());
+    }
+
+    /** The chief sets a marker down at {@code at}, as {@code BlockItem} reports it. */
+    private static void put(ServerPlayer chief, BlockPos at, BlockState marker) {
+        ServerLevel level = chief.serverLevel();
+        level.setBlock(at, marker, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        CampGround.forget();
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
+                net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, at), level.getBlockState(at.below()), chief));
+    }
+
+    private static int huts(GameTestHelper helper, Tribe t, HutKind k) {
+        return TribeRoles.work(helper.getLevel().getServer(), now(helper, t)).built(k);
+    }
+
+    /** A room dug off the hall, behind a door, is a Den once a bed stands in it, and stops being one without it. */
+    @GameTest(template = "floor", batch = "tribe_base_rooms", timeoutTicks = 1000)
+    public static void aDugRoomIsAHut(GameTestHelper helper) {
+        BlockPos at = mountain(helper, 5);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), at, 1, kin);
+        land(level, t);
+        BlockState bed = dev.primordia.neoforge.tribe.TribePaint.STRAW_BED.get().defaultBlockState(), composter = Blocks.COMPOSTER.defaultBlockState();
+        BlockPos spot = at.offset(-10, 0, -2);
+
+        air(level, at.offset(-10, 0, -2), at.offset(-9, 2, 0)); // a hole of six spots, not reached from the hall yet
+        put(chief, spot, bed);
+        helper.assertTrue(huts(helper, t, HutKind.DEN) == 0 && now(helper, t).food() == 200, "Too small for a Den");
+        air(level, at.offset(-10, 0, -2), at.offset(-7, 2, 2));
+        put(chief, spot, bed);
+        helper.assertTrue(huts(helper, t, HutKind.DEN) == 0 && now(helper, t).food() == 200, "Nobody can walk to it");
+        air(level, at.offset(-6, 0, 0), at.offset(-6, 1, 0));
+        BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.WEST);
+        level.setBlock(at.offset(-6, 0, 0), door, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(at.offset(-6, 1, 0), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        chief.setShiftKeyDown(true);
+        put(chief, spot, bed);
+        helper.assertTrue(huts(helper, t, HutKind.DEN) == 0, "Set down sneaking it is only a bed");
+        chief.setShiftKeyDown(false);
+        put(chief, spot, bed);
+        Tribe with = now(helper, t);
+        helper.assertTrue(huts(helper, t, HutKind.DEN) == 1 && with.dens() == 1, "It is a Den");
+        helper.assertTrue(with.food() == 200 - HutKind.DEN.food(), "for a Den's food: " + with.food());
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.beds(level, with).contains(Vec3.atBottomCenterOf(spot)), "Its bed is slept in");
+
+        put(chief, at.offset(-7, 0, 2), composter);
+        helper.assertTrue(huts(helper, t, HutKind.LARDER) == 0 && now(helper, t).food() == with.food(), "One room is one hut");
+        helper.assertTrue(TribeHuts.torch(level.getServer(), with).isEmpty(), "It doesn't burn");
+
+        level.setBlock(spot, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(huts(helper, t, HutKind.DEN) == 0 && now(helper, t).dens() == 0, "Without its bed it is no Den");
+            helper.assertTrue(level.getBlockState(at.offset(-7, 0, 2)).is(Blocks.COMPOSTER) && level.getBlockState(at.offset(-6, 0, 0)).is(Blocks.OAK_DOOR), "The room is left as it is");
+            int food = now(helper, t).food();
+            put(chief, spot, bed);
+            helper.assertTrue(huts(helper, t, HutKind.DEN) == 1 && now(helper, t).food() == food, "Set back it is a Den again, for nothing");
+            helper.assertTrue(chief.getInventory().countItem(TribeHuts.HUT_STAKE.get()) == 0, "The stake is used up");
+            done(helper, t, kin);
+        });
+    }
+
+    /** Two corners of one great hall are two huts, and a marker in the open is only a block. */
+    @GameTest(template = "floor", batch = "tribe_base_rooms_hall")
+    public static void aGreatHallHoldsTwoHuts(GameTestHelper helper) {
+        BlockPos at = mountain(helper, 8);
+        ServerLevel level = helper.getLevel();
+        ServerPlayer chief = TestPlayers.mock(helper);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, chief.getUUID(), at, 1, kin);
+        land(level, t);
+        put(chief, at.offset(-7, 0, -7), Blocks.COMPOSTER.defaultBlockState());
+        put(chief, at.offset(7, 0, 7), Blocks.CAULDRON.defaultBlockState());
+        helper.assertTrue(huts(helper, t, HutKind.LARDER) == 1 && now(helper, t).larders() == 1, "A Larder in one corner");
+        helper.assertTrue(huts(helper, t, HutKind.MENDER) == 1, "a Mender's Hut in the other");
+        helper.assertTrue(dev.primordia.neoforge.tribe.HutLife.mealSpot(level, now(helper, t)).filter(p -> level.getBlockState(p).isAir()).isPresent(), "Dawn meals are eaten in the corner");
+        put(chief, at.offset(7, 0, -7), Blocks.FLETCHING_TABLE.defaultBlockState());
+        helper.assertTrue(huts(helper, t, HutKind.WATCH_POST) == 0, "No food is left for a Watch Post: " + now(helper, t).food());
+        put(chief, at.offset(0, UP + 1, 0), Blocks.NOTE_BLOCK.defaultBlockState());
+        helper.assertTrue(huts(helper, t, HutKind.DRUM_CIRCLE) == 0, "Nothing counts under the open sky");
+        done(helper, t, kin);
+    }
 }

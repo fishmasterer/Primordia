@@ -31,8 +31,24 @@ public final class TribeWorkTests {
         numbers();
         stuckWalks();
         huts();
+        rooms();
         System.out.println("Tribe work tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void rooms() {
+        for (HutKind k : HutKind.values()) {
+            var bp = dev.primordia.core.tribe.HutRoom.blueprint(dev.primordia.core.tribe.HutRoom.id(k));
+            check(k.title() + (k.small() ? " is furniture, never a room" : " can be a room, recorded by its marker alone"),
+                    k.small() ? bp.isEmpty() : bp.isPresent() && bp.get().cells().size() == 1);
+        }
+        check("no other blueprint is a room", !dev.primordia.core.tribe.HutRoom.isRoom(HutKind.DEN.blueprint()) && !dev.primordia.core.tribe.HutRoom.isRoom(null));
+        check("a room must be big enough, reached and paid, in that order",
+                dev.primordia.core.tribe.HutRoom.missing(HutKind.DEN, 8, false, 0, 120).equals(java.util.Optional.of(dev.primordia.core.tribe.HutRoom.Missing.SMALL))
+                && dev.primordia.core.tribe.HutRoom.missing(HutKind.DEN, 9, false, 0, 120).equals(java.util.Optional.of(dev.primordia.core.tribe.HutRoom.Missing.NO_WAY))
+                && dev.primordia.core.tribe.HutRoom.missing(HutKind.DEN, 9, true, 119, 120).equals(java.util.Optional.of(dev.primordia.core.tribe.HutRoom.Missing.NO_FOOD))
+                && dev.primordia.core.tribe.HutRoom.missing(HutKind.DEN, 9, true, 120, 120).isEmpty());
+        check("the drums need more room", dev.primordia.core.tribe.HutRoom.missing(HutKind.DRUM_CIRCLE, 19, true, 60, 60).isPresent());
     }
 
     static void hutPaintAndStyles() {

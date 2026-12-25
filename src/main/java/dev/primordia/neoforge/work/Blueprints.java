@@ -100,6 +100,7 @@ public final class Blueprints {
 
     private static Optional<Blueprint> plain(String id) {
         if (id != null && id.startsWith(dev.primordia.core.civ.OwnPlan.PREFIX)) return Optional.ofNullable(OWN.get(id));
+        if (dev.primordia.core.tribe.HutRoom.isRoom(id)) return dev.primordia.core.tribe.HutRoom.blueprint(id);
         Optional<Blueprint> known = REGISTRY.get(id);
         if (known.isPresent() || id == null || !id.startsWith(dev.primordia.core.civ.TownForms.PREFIX)) return known;
         Optional<Blueprint> made = FORMS.get(id);

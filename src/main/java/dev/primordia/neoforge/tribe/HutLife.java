@@ -124,6 +124,7 @@ public final class HutLife {
 
     static Optional<Place> place(ServerLevel level, WorkOrder o) {
         if (!level.dimension().location().toString().equals(o.dimension())) return Optional.empty();
+        if (HutRooms.isRoom(o)) return HutRooms.place(level, o);
         List<BlockPos> blocks = TribeHuts.hutBlocks(o);
         if (blocks.isEmpty()) return Optional.empty();
         int minX = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, minZ = Integer.MAX_VALUE, maxZ = Integer.MIN_VALUE, minY = Integer.MAX_VALUE, maxY = Integer.MIN_VALUE;

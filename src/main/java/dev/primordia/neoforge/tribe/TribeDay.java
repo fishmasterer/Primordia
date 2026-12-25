@@ -123,7 +123,8 @@ public final class TribeDay {
             if (!h.done() || h.kind() != HutKind.DEN) continue;
             board.get(h.order()).ifPresent(o -> {
                 if (!level.dimension().location().toString().equals(o.dimension())) return;
-                floor(level, TribeHuts.hutBlocks(o)).ifPresent(out::add);
+                if (HutRooms.isRoom(o)) HutRooms.place(level, o).ifPresent(p -> out.add(p.floor()));
+                else floor(level, TribeHuts.hutBlocks(o)).ifPresent(out::add);
             });
         }
         BEDS.get().put(t.id(), new Beds(List.copyOf(out), now));
