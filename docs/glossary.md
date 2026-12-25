@@ -117,6 +117,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Starter | A whole vehicle or ship to begin from | preset, template |
 | Harbour | The water outside one gate of a walled city, with a chain across it in a siege | port, dock |
 | Balloon; Plane | The two vehicles of the air: one with a gas bag, which hovers, and one with wings, which needs a run to take off | airship, blimp, aircraft |
+| Sails set; Furled | How far a boat's sails are out, in 4 steps, and all of them taken in | throttle, gear, sail state |
 | Shut sky | The air over a walled city or town that isn't yours, where you may not fly | no-fly zone, airspace |
 | Knocked out | A vehicle or engine beaten in a siege or raid: out of the fight, not lost, and mended for a quarter of its cost (a vehicle) or by its crew by day (a city's engine) | destroyed, dead |
 | Crew order | What you tell a vehicle's guards with the whistle: go there, go home, attack, defend, preach, trade, take a gift, work, buy or bribe for a wellspring. "Hold your place" and "Go for foes" say what they do about foes | errand, mission, stance |

@@ -274,7 +274,7 @@ public final class JournalGuide {
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then craft a Vehicle Workshop and place it on your town's land.",
                     "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Pay the materials from what you carry.",
-                    "Any body can drive a light vehicle. A heavy one needs a large body or an engine. With 4 cities, its own counted, your town can build balloons and planes. Jump climbs and sprint sinks. Planes take off from a road or water.",
+                    "A heavy vehicle needs a large body or an engine. Turning needs speed. Forward and back set a boat's sails, jump all of them. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
                     "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Designs you save go in your town's blueprint book.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city and stay aboard, or whistle a guard crew to work it. Its citizens come over while it plays and drift back after. Several are stronger together.")),

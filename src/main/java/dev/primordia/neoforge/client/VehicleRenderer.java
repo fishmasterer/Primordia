@@ -47,7 +47,7 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
             pose.translate(0.15, -0.12, 0);
             pose.mulPose(Axis.ZP.rotationDegrees(-11));
             pose.mulPose(Axis.XP.rotationDegrees(4));
-        }
+        } else tip(pose, v, partial, v.middle());
         double t = v.knockedOut() ? 0 : v.tickCount + partial;
         boolean moving = v.getDeltaMovement().horizontalDistanceSqr() > 1e-4 || v.walkDist != v.walkDistO;
         double arm = Math.min(1.0, (v.sinceThrow + partial) / 4.0);
@@ -58,9 +58,18 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity> {
             ShipClient.ShipRenderer.now = v.rig.at(partial);
             drawFrame(v.design().frame().layout(), pose, buffers, light, overlay);
             ShipClient.ShipRenderer.now = dev.primordia.core.voyage.ship.ShipAnim.Moment.STILL;
-        } else drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm), pose, buffers, light, overlay, t);
+        } else drawAll(v.design(), VehicleMesh.pieces(v.design(), t, moving, arm, v.sails() ? 1 - v.furled(partial) : 1), pose, buffers, light, overlay, t);
         pose.popPose();
         super.render(v, yaw, partial, pose, buffers, light);
+    }
+
+    /** Tips a pose that faces its way as its body lies, about {@code middle} over where the pose is. */
+    static void tip(PoseStack pose, VehicleEntity v, float partial, double middle) {
+        var lie = v.lie(partial);
+        pose.translate(0, middle + lie.rise(), 0);
+        pose.mulPose(Axis.XP.rotationDegrees((float) -lie.nose()));
+        pose.mulPose(Axis.ZP.rotationDegrees((float) lie.lean()));
+        pose.translate(0, -middle, 0);
     }
 
     /** Draws a vehicle built from parts, whose cells are a block a side where a ship's are more. */
