@@ -179,7 +179,13 @@ public final class Errands {
             return CrewOrders.work(true, v.horizontalCollision, v.getYRot());
         }
         double dx = x - v.getX(), dz = z - v.getZ();
-        if (dx * dx + dz * dz <= near * near) return stop;
+        boolean close = dx * dx + dz * dz <= near * near;
+        if (v.railed() && (!close || t.deep)) {
+            Site s = t.deep ? site(v.getServer(), t) : null;
+            CrewOrders.Steer on = v.along(x, s == null ? Double.NaN : s.root().parkY(), z);
+            if (on != null) return on;
+        }
+        if (close) return stop;
         if (t.aside > 0) t.aside--;
         else if (blocked(v)) {
             t.aside = ErrandRules.ASIDE_TICKS;
@@ -297,7 +303,7 @@ public final class Errands {
 
     private static double seconds(MinecraftServer server, VehicleEntity v, Trip t, double far) {
         VehicleRules.Ground g = sea(v) ? VehicleRules.Ground.OPEN_SEA
-                : t.city != null && Roads.paved(server, v.town(), t.city) ? VehicleRules.Ground.ROAD : VehicleRules.Ground.ROUGH;
+                : v.railCar() && WellspringHaul.railway(server, TownSavedData.get(server).get(v.town()).orElse(null), site(server, t)) ? VehicleRules.Ground.RAIL : t.city != null && Roads.paved(server, v.town(), t.city) ? VehicleRules.Ground.ROAD : VehicleRules.Ground.ROUGH;
         return ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), g));
     }
 

@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.vehicle.RailRules;
 import dev.primordia.core.civ.vehicle.AirRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
 import dev.primordia.core.civ.vehicle.Handling;
@@ -52,6 +53,7 @@ public final class VehicleFrameTests {
         air();
         rules();
         designs();
+        rails();
         check();
         decks();
         flight();
@@ -464,6 +466,59 @@ public final class VehicleFrameTests {
     }
 
     /** Climbing, taking off, ceilings, landings and the skies that are shut. */
+    /** A track from its rails by place, and a car that goes along it. */
+    static void rails() {
+        java.util.Map<List<Integer>, RailRules.Shape> at = new java.util.HashMap<>();
+        RailRules.Track track = (x, y, z) -> at.get(List.of(x, y, z));
+        // A ring: 0 to 9 along x, up one and down one on its north side.
+        for (int i = 1; i < 9; i++) {
+            at.put(List.of(i, 5, 9), RailRules.Shape.EAST_WEST);
+            at.put(List.of(0, 5, i), RailRules.Shape.NORTH_SOUTH);
+            at.put(List.of(9, 5, i), RailRules.Shape.NORTH_SOUTH);
+            at.put(List.of(i, i == 4 || i == 5 ? 6 : 5, 0), i == 3 ? RailRules.Shape.ASCENDING_EAST : i == 6 ? RailRules.Shape.ASCENDING_WEST : RailRules.Shape.EAST_WEST);
+        }
+        at.put(List.of(0, 5, 0), RailRules.Shape.SOUTH_EAST);
+        at.put(List.of(9, 5, 0), RailRules.Shape.SOUTH_WEST);
+        at.put(List.of(9, 5, 9), RailRules.Shape.NORTH_WEST);
+        at.put(List.of(0, 5, 9), RailRules.Shape.NORTH_EAST);
+        double round = 30 + 2 * Math.sqrt(2) + 4 * Math.sqrt(0.5);
+        for (boolean way : new boolean[]{true, false}) {
+            RailRules.Spot s = RailRules.on(track, 1.5, 5, 0.6).orElseThrow();
+            boolean on = way, over = false, ends = false;
+            double jump = 0;
+            double[] was = {s.x(), s.y(), s.z()};
+            int steps = 1000;
+            for (int i = 0; i < steps; i++) {
+                RailRules.Go g = RailRules.go(track, RailRules.on(track, was[0], was[1], was[2]).orElseThrow(), on, round / steps);
+                jump = Math.max(jump, Math.sqrt(Math.pow(g.at().x() - was[0], 2) + Math.pow(g.at().y() - was[1], 2) + Math.pow(g.at().z() - was[2], 2)));
+                was = new double[]{g.at().x(), g.at().y(), g.at().z()};
+                on = g.on();
+                over |= was[1] > 5.99;
+                ends |= g.end();
+            }
+            check("round the ring and over its hill, back where it was: " + was[0] + " " + was[1] + " " + was[2], over && !ends && Math.abs(was[0] - 1.5) < 0.02 && Math.abs(was[2] - 0.5) < 0.02 && on == way);
+            check("with never a jump: " + jump, jump < round / steps + 1e-3);
+        }
+        at.remove(List.of(9, 5, 4));
+        RailRules.Go end = RailRules.go(track, RailRules.on(track, 9.5, 5, 2.5).orElseThrow(), true, 50);
+        check("a track that stops, stops it: " + end.at().z(), end.end() && end.at().bz() == 3 && end.at().z() < 4);
+        check("off the rails it is on none", RailRules.on(track, 4.5, 5, 4.5).isEmpty() && RailRules.on(track, 1.5, 8, 0.5).isEmpty());
+        check("one that lies across them drives over", RailRules.along(RailRules.on(track, 1.5, 5, 0.5).orElseThrow(), 0, 1).isEmpty());
+        RailRules.Spot from = RailRules.on(track, 5.5, 5, 9.5).orElseThrow();
+        double[] west = RailRules.way(track, from, 9.5, Double.NaN, 0.5).orElseThrow(), east = RailRules.way(track, from, 9.5, Double.NaN, 6.5).orElseThrow();
+        check("a crew finds the way round a gap", west[0] < 0 && east[0] > 0);
+        check("and leaves the track where it leads no nearer", RailRules.way(track, from, 5.5, Double.NaN, 12).isEmpty());
+
+        ShipLayout car = VehicleStarter.RAIL_CAR.layout(VehicleLooks.DEFAULT);
+        FrameStats f = FrameStats.of(car);
+        check("a rail car goes 9 on rails with crates aboard, and crawls elsewhere: " + f.speed(), f.on(VehicleRules.Ground.RAIL) == 9 && f.on(VehicleRules.Ground.ROAD) == 2 && f.on(VehicleRules.Ground.ROUGH) == 2);
+        check("it harvests", f.purpose() == FrameStats.Purpose.HARVESTER && f.cargo() > 0);
+        fires(Code.RAIL_WHEELS, with(car, at("v_wheel", 3, 0, 1)), true);
+        fires(Code.RAILS, car, false);
+        check("rail wheels alone are fine", !codes(car).contains(Code.RAIL_WHEELS) && codes(car).contains(Code.RAILS) && !codes(car).contains(Code.CRATES));
+        check("other wheels are no faster on rails", FrameStats.of(old(CART, WHEELS)).on(VehicleRules.Ground.RAIL) == FrameStats.of(old(CART, WHEELS)).on(VehicleRules.Ground.ROAD));
+    }
+
     static void flight() {
         AirRules.Kind up = AirRules.Kind.BALLOON, wing = AirRules.Kind.PLANE;
         check("wings make a plane, a bag a balloon, wheels neither", AirRules.kind(plane()).orElseThrow() == wing && AirRules.kind(balloon()).orElseThrow() == up && AirRules.kind(old(CART, WHEELS)).isEmpty());
