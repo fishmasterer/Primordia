@@ -110,13 +110,21 @@ public final class SpaceJobGameTests {
             clean.run();
             throw e;
         }
-        helper.runAfterDelay(20, () -> {
+        helper.runAfterDelay(20, () -> whenRunning(helper, level, 0, () -> {
             try {
                 rest.accept(level, planet);
             } finally {
                 clean.run();
             }
-        });
+        }));
+    }
+
+    /** Waits for the land under the ship to run: on a busy machine its chunks are not all made in a second, and no herd stands on one that isn't. */
+    private static void whenRunning(GameTestHelper helper, ServerLevel level, int waited, Runnable then) {
+        boolean all = true;
+        for (int x = 0; x <= 5; x++) for (int z = 0; z <= 5; z++) all &= level.isPositionEntityTicking(new BlockPos(x * 16 + 8, 80, z * 16 + 8));
+        if (all || waited >= 600) then.run();
+        else helper.runAfterDelay(5, () -> whenRunning(helper, level, waited + 5, then));
     }
 
     /** Kills a creature as a player's ship weapon does. */
