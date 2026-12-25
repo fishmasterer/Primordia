@@ -154,7 +154,15 @@ public final class ColonyGameTests {
         TownGameTests.chief(helper, p);
         dev.primordia.neoforge.stage.Stages.completeCurrent(p);
         var town = dev.primordia.neoforge.civ.Towns.found(p, TownGameTests.hall(helper, p), "Homebound").orElseThrow();
+        String planet = recipe.id().dimension();
+        Outpost own = colony(server, planet, town.id(), 0, 1), theirs = colony(server, planet, UUID.randomUUID(), 300, 1);
         try {
+            var pins = dev.primordia.neoforge.voyage.Pins.all(p);
+            helper.assertTrue(dev.primordia.core.galaxy.GlobePin.unpack(pins.getIntArray(planet)).size() == 1, "Their own outpost is pinned on the planet's globe, and no other town's");
+            helper.assertTrue(dev.primordia.core.galaxy.GlobePin.unpack(pins.getIntArray(dev.primordia.core.galaxy.SystemLayout.HOME)).stream()
+                    .anyMatch(k -> k.kind() == dev.primordia.core.galaxy.GlobePin.Kind.TOWN) || !town.hall().dim().equals("minecraft:overworld")
+                    || Math.max(Math.abs(town.hall().x() - server.overworld().getSharedSpawnPos().getX()), Math.abs(town.hall().z() - server.overworld().getSharedSpawnPos().getZ())) > dev.primordia.core.galaxy.SystemLayout.HOME_HALF,
+                    "Their town is pinned at home where the globe reaches it");
             BlockPos at = new BlockPos(8, 200, 8);
             for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -12, -4), at.offset(4, -1, 4))) level.setBlockAndUpdate(b, Blocks.IRON_ORE.defaultBlockState());
             level.setBlockAndUpdate(at, Blocks.AIR.defaultBlockState());
@@ -175,7 +183,7 @@ public final class ColonyGameTests {
             helper.assertTrue(envoy.impress().greet(envoy, p) == dev.primordia.neoforge.social.ImpressEncounter.Opening.REFUSED, "Greeting an envoy starts no encounter");
         } finally {
             p.teleportTo(helper.getLevel(), p.getX(), 2, p.getZ(), 0, 0);
-            forget(server, recipe);
+            forget(server, recipe, own, theirs);
         }
         helper.succeed();
     }

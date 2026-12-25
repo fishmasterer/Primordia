@@ -108,6 +108,8 @@ public final class Glass {
 
         private boolean seen() { return y >= top && y + 9 <= bottom; }
 
+        public GuiGraphics on() { return g; }
+
         public int y() { return y; }
 
         public void gap(int by) { y += by; }
@@ -118,6 +120,15 @@ public final class Glass {
                 if (seen()) g.drawString(font, line, x, y, colour, false);
                 y += 10;
             }
+        }
+
+        /** A line after a small picture, 9 wide with its room, which {@code picture} draws from its top left corner. */
+        public void marked(java.util.function.BiConsumer<Integer, Integer> picture, String s, int colour) {
+            if (seen()) {
+                picture.accept(x + 1, y);
+                g.drawString(font, Tidepool.fit(font, s, w - 13), x + 13, y, colour, false);
+            }
+            y += 11;
         }
 
         /** A fact: what it is on the left, and how it stands on the right, or on a line of its own where both don't fit. */

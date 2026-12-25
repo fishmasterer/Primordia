@@ -2,6 +2,7 @@ package dev.primordia.neoforge.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.primordia.core.galaxy.DeepRules;
+import dev.primordia.core.galaxy.GlobePin;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.galaxy.deep.BallLook;
@@ -32,8 +33,11 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterDimensionSpecialEffectsEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -65,6 +69,10 @@ public final class DeepClient {
     private static dev.primordia.core.galaxy.StarPairs.Pair pair;
     private static String name = "", course = "", warpTo = "";
     private static int[] sky = {}, ships = {};
+    /** Your own places on the planets, by planet. */
+    private static Map<String, List<GlobePin>> pins = Map.of();
+    /** How the world was last seen: from the eye to the screen. */
+    private static final Matrix4f lens = new Matrix4f();
     private static final Map<String, Integer> airs = new HashMap<>();
     private static final Map<String, dev.primordia.core.galaxy.PlanetCharacter.Sky> heavens = new HashMap<>();
     /** How each planet looks from space, worked out when first asked for. */
@@ -104,6 +112,10 @@ public final class DeepClient {
             if (b instanceof CompoundTag c && c.contains("Cities")) cities.put(c.getString("Id"), CityLight.unpack(c.getIntArray("Cities")));
             if (b instanceof CompoundTag c && c.contains("Heavens")) heavens.put(c.getString("Id"), dev.primordia.core.galaxy.PlanetHeavens.unpack(c.getIntArray("Heavens")));
         }
+    }
+
+    public static void pins(CompoundTag t) {
+        pins = PinMarks.read(t);
     }
 
     public static void course(String body) {
@@ -195,6 +207,7 @@ public final class DeepClient {
         PlanetSkies.left();
         system(new CompoundTag());
         course = "";
+        pins = Map.of();
         warpEnds = 0;
     }
 
@@ -237,9 +250,51 @@ public final class DeepClient {
         if (mc.player == null || mc.options.hideGui || mc.player.isSpectator()) return;
         if (layout != null && Deep.is(mc.level)) {
             Vec3 at = mc.gameRenderer.getMainCamera().getPosition();
+            if (warping() == 0) places(g, Tidepool.font(), at.x, at.y, at.z, lens);
             strip(g, Tidepool.font(), at.x, at.y, at.z, mc.gameRenderer.getMainCamera().getYRot(), Math.max(4, Hud.bossBottom() + 2));
         }
         warpLine(g, Tidepool.font());
+    }
+
+    @SubscribeEvent
+    public static void seen(RenderLevelStageEvent e) {
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY && layout != null) lens.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
+    }
+
+    /** A globe smaller than this on the screen has no marks yet, and by twice that they are at their full strength. */
+    private static final double MARKED = 14;
+
+    /** The marks of your own places on the globes in sight, and the name of the one you look at. */
+    static void places(GuiGraphics g, Font font, double x, double y, double z, Matrix4f lens) {
+        double w = g.guiWidth(), h = g.guiHeight();
+        PinMarks.Mark named = null;
+        for (SystemLayout.Body b : layout.bodies()) {
+            List<GlobePin> all = pins.getOrDefault(b.id(), List.of());
+            double dx = b.x() - x, dy = b.y() - y, dz = b.z() - z, big = b.radius() / Math.max(1, Math.sqrt(dx * dx + dy * dy + dz * dz)) * h * 0.7;
+            if (all.isEmpty() || big < MARKED) continue;
+            List<PinMarks.Mark> marks = new ArrayList<>();
+            for (GlobePin pin : all) {
+                if (!pin.faces(-dx / b.radius(), -dy / b.radius(), -dz / b.radius())) continue;
+                double[] u = pin.up();
+                double px = dx + u[0] * b.radius(), py = dy + u[1] * b.radius(), pz = dz + u[2] * b.radius();
+                Vector4f s = lens.transform(new Vector4f((float) px, (float) py, (float) pz, 1));
+                if (s.w <= 0 || Math.abs(s.x) > s.w || Math.abs(s.y) > s.w || layout.bodies().stream().anyMatch(o -> o != b && between(o, x, y, z, px, py, pz))) continue;
+                PinMarks.place(marks, pin.kind(), (s.x / s.w + 1) / 2 * w, (1 - s.y / s.w) / 2 * h);
+            }
+            PinMarks.draw(g, marks, big / MARKED - 1);
+            for (PinMarks.Mark m : marks) if (big > MARKED * 1.5 && off(m, w, h) < (named == null ? 24 : off(named, w, h))) named = m;
+        }
+        if (named != null) Tidepool.centred(g, font, PinMarks.name(named.kind(), 1), named.atX(), named.atY() - 14, TEXT, true);
+    }
+
+    private static double off(PinMarks.Mark m, double w, double h) {
+        return Math.hypot(m.atX() - w / 2, m.atY() - h / 2);
+    }
+
+    /** Whether a ball stands in the way of a spot, given from the eye. */
+    private static boolean between(SystemLayout.Body o, double x, double y, double z, double px, double py, double pz) {
+        double ox = o.x() - x, oy = o.y() - y, oz = o.z() - z, k = (ox * px + oy * py + oz * pz) / (px * px + py * py + pz * pz);
+        return k > 0 && k < 1 && Mth.square(ox - px * k) + Mth.square(oy - py * k) + Mth.square(oz - pz * k) < o.radius() * o.radius();
     }
 
     /** Something the strip can show: which way it is, how far to its surface, and how it looks. */

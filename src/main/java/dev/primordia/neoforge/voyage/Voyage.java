@@ -195,6 +195,7 @@ public final class Voyage {
         WorldBreaker.register();
         StoryFlights.register();
         Finds.register();
+        Pins.register();
         FindWork.register();
         Underfoot.register();
         Minerals.register(modBus);
@@ -1397,6 +1398,11 @@ public final class Voyage {
         final Map<UUID, Map<String, java.util.Set<String>>> teamFinds = new HashMap<>();
         /** Until when each team's beacon on each planet is lit, in game ticks. */
         final Map<UUID, Map<String, Long>> findsLit = new HashMap<>();
+
+        /** All a team has done at finds, by planet. */
+        Map<String, java.util.Set<String>> teamFinds(UUID team) {
+            return java.util.Collections.unmodifiableMap(teamFinds.getOrDefault(team, Map.of()));
+        }
 
         public java.util.Set<String> teamFinds(UUID team, String planet) {
             return java.util.Set.copyOf(teamFinds.getOrDefault(team, Map.of()).getOrDefault(planet, java.util.Set.of()));

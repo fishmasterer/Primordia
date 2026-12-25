@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.test;
 
+import dev.primordia.core.galaxy.GlobePin;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.PlanetSites;
@@ -9,6 +10,7 @@ import dev.primordia.core.voyage.FindRules;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.voyage.Finds;
 import dev.primordia.neoforge.voyage.Galaxies;
+import dev.primordia.neoforge.voyage.Pins;
 import dev.primordia.neoforge.voyage.PlanetLife;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
@@ -95,6 +97,9 @@ public final class FindGameTests {
         int before = Galaxies.Data.get(server).charted(a.getUUID()).size();
         Finds.forTestsWork(a, glass);
         helper.assertTrue(Galaxies.Data.get(server).charted(a.getUUID()).size() == before + 1 && used(a, level), "It charts one star for the first team");
+        String planet = level.recipe().id().dimension();
+        helper.assertTrue(GlobePin.unpack(Pins.all(a).getIntArray(planet)).stream().map(GlobePin::kind).toList().equals(List.of(GlobePin.Kind.FIND)), "It is pinned on the planet's globe for them");
+        helper.assertTrue(!Pins.all(b).contains(planet), "And not for a team that hasn't been: to them it is only a signal");
         Finds.forTestsWork(a, glass);
         helper.assertTrue(Galaxies.Data.get(server).charted(a.getUUID()).size() == before + 1, "Only once");
         Finds.forTestsWork(b, glass);

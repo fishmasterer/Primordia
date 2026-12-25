@@ -42,6 +42,11 @@ through a true lens (`MapCamera`). Only the sizes and distances are its own, so 
 All that is painted is made on background threads when the map opens and fades in. The spiral is kept until the game closes;
 a star's nebulae are made again when another star is opened. `-Pshots=galaxy` takes the pictures.
 
+**Pins.** Your own places are marked on the globes where they are, the same on the map and in flight: your Launch Pad, your
+town, your outposts, and the finds you have been to. A globe shows those on the side turned to you, and the panel counts
+them all. A find you haven't been to is never marked: it stays one of the scan's signals. `GlobePin` holds where a pin goes,
+`Pins` on the server says which are yours, and `PinMarks` draws them. In flight they are sent on arrival at a star.
+
 ![Your home star](galaxy-star.png)
 ![Among the stars](galaxy-map.png)
 

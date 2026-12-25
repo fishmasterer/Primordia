@@ -19,6 +19,7 @@ public final class DeepPayloads {
         r.playToClient(Course.TYPE, Course.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.course(msg.body())));
         r.playToClient(Warp.TYPE, Warp.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.warp(msg.ticks(), msg.star())));
         r.playToClient(Ships.TYPE, Ships.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.ships(msg.at())));
+        r.playToClient(Pins.TYPE, Pins.STREAM_CODEC, (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.DeepClient.pins(msg.pins())));
     }
 
     private static ResourceLocation id(String path) {
@@ -48,6 +49,15 @@ public final class DeepPayloads {
         public static final Type<Warp> TYPE = new Type<>(id("deep_warp"));
         public static final StreamCodec<ByteBuf, Warp> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Warp::ticks, ByteBufCodecs.stringUtf8(64), Warp::star, Warp::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Your own places on every planet's globe ({@link dev.primordia.neoforge.voyage.Pins#all}). */
+    public record Pins(CompoundTag pins) implements CustomPacketPayload {
+        public static final Type<Pins> TYPE = new Type<>(id("deep_pins"));
+        public static final StreamCodec<ByteBuf, Pins> STREAM_CODEC = ByteBufCodecs.COMPOUND_TAG.map(Pins::new, Pins::pins);
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }

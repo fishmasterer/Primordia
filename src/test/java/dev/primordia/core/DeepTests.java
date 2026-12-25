@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.galaxy.Asteroids;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.Galaxy;
+import dev.primordia.core.galaxy.GlobePin;
 import dev.primordia.core.galaxy.PlanetId;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.Star;
@@ -57,10 +58,32 @@ public final class DeepTests {
         starsDrift();
         fromSpace();
         onTheMap();
+        pins();
         realGround();
         cityLights();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Your places are marked where they are: the spot you would fly down to, on the side it is on. */
+    static void pins() {
+        double half = SystemLayout.half(PlanetRecipe.EDGE), worst = 0;
+        SystemLayout.Body ball = new SystemLayout.Body(SystemLayout.Kind.GENERATED, "x", 0, "", 100, 5, -40, 60, 1);
+        List<GlobePin> pins = new java.util.ArrayList<>();
+        for (int i = 0; i < 40; i++) pins.add(GlobePin.at(GlobePin.Kind.values()[i % 4], Math.sin(i) * half * 0.98, Math.cos(i * 3) * half * 0.9, half).orElseThrow());
+        List<GlobePin> back = GlobePin.unpack(GlobePin.pack(pins));
+        boolean kinds = back.size() == pins.size();
+        for (int i = 0; i < back.size(); i++) {
+            kinds &= back.get(i).kind() == pins.get(i).kind();
+            double[] u = back.get(i).up(), g = SystemLayout.ground(ball, ball.x() + u[0] * 60, ball.y() + u[1] * 60, ball.z() + u[2] * 60, half);
+            worst = Math.max(worst, Math.hypot(g[0] - Math.sin(i) * half * 0.98, g[1] - Math.cos(i * 3) * half * 0.9));
+        }
+        check("pins come through the network as they went in", kinds);
+        check("and each is over the land it stands on, within a block (" + worst + ")", worst < 1);
+        check("a place past the land has none", GlobePin.at(GlobePin.Kind.TOWN, half + 1, 0, half).isEmpty());
+        double[] up = pins.get(3).up();
+        check("a pin shows from its own side and not from the other", pins.get(3).faces(up[0] * 3, up[1] * 3, up[2] * 3) && !pins.get(3).faces(-up[0] * 3, -up[1] * 3, -up[2] * 3));
+        check("nothing that isn't a pin is one", GlobePin.unpack(new int[]{-1}).isEmpty());
     }
 
     /** The same bodies on the galaxy map: each planet by the seed its ball has in the Deep, made once, and a belt that is a ring. */

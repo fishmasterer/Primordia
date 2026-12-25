@@ -409,7 +409,11 @@ public final class Deep {
 
     /** How far each way from its middle a body's land is spread round its ball. */
     private static double half(SystemLayout.Body b, Optional<Planet> planet) {
-        if (b.kind() == SystemLayout.Kind.HOME) return SystemLayout.HOME_HALF;
+        return b.kind() == SystemLayout.Kind.HOME ? SystemLayout.HOME_HALF : half(planet);
+    }
+
+    /** The same for any planet but home. */
+    public static double half(Optional<Planet> planet) {
         return planet.filter(f -> f.edge() > 0).map(f -> SystemLayout.half(f.edge())).orElse(150.0); // the End has no edge, and little land
     }
 

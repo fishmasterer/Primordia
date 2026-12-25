@@ -9,10 +9,12 @@ import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.EmpireLand;
 import dev.primordia.core.galaxy.EmpireSpace;
+import dev.primordia.core.galaxy.GlobePin;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.galaxy.deep.BallLook;
+import dev.primordia.core.galaxy.deep.BallMap;
 import dev.primordia.core.galaxy.deep.BallMesh;
 import dev.primordia.core.galaxy.deep.MapBodies;
 import dev.primordia.core.voyage.Empire;
@@ -160,6 +162,11 @@ public class GalaxyMapScreen extends Screen {
     private boolean readOnly;
 
     private final MapCamera camera;
+    /** The real ground of the planets round the star you are at, by planet. */
+    private CompoundTag grounds = new CompoundTag();
+    /** Your own places on the planets, by planet, and those in sight now. */
+    private Map<String, List<GlobePin>> pins = Map.of();
+    private final List<PinMarks.Mark> pinned = new ArrayList<>();
     private final SpaceDraw space;
     private final MapSky sky;
     private final MapBodies bodies = new MapBodies(Util.backgroundExecutor());
@@ -234,6 +241,8 @@ public class GalaxyMapScreen extends Screen {
         lacks = chart.getCompound("Lacks");
         readScan(chart.getCompound("Scan"));
         waters = chart.getCompound("Waters");
+        grounds = chart.getCompound("Grounds");
+        pins = PinMarks.read(chart.getCompound("Pins"));
         kilnLit = chart.getBoolean("KilnLit");
         kilnLitBy = chart.getString("KilnLitBy");
         empires = chart.getCompound("Empires");
@@ -546,6 +555,7 @@ public class GalaxyMapScreen extends Screen {
             look = BallLook.story(w.id).orElseGet(() -> BallLook.plain(c, SpaceDraw.shade(c, 0.62) & 0xFFFFFF, c));
             own = SystemLayout.mix(seed + w.id.hashCode());
         }
+        look = look.on(BallMap.unpack(grounds.getByteArray(w.id)).orElse(null));
         int[] water = waters.getIntArray(w.id);
         return MapBodies.Looks.planet(water.length == 2 ? look.watered(water[0], water[1]) : look, own);
     }
@@ -1040,6 +1050,7 @@ public class GalaxyMapScreen extends Screen {
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
 
         Dot over = busy() || held ? null : starAt(mouseX, mouseY);
+        drawPins(g);
         drawNames(g, over);
         heading(g);
         if (dive != 0) { // into the planet's sky
@@ -1051,7 +1062,7 @@ public class GalaxyMapScreen extends Screen {
         else side(g, f);
         if (!showEmpires && hunt >= 0) clues(g);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        List<String> tip = over == null || system ? List.of() : tip(over);
+        List<String> tip = over == null || system ? pinned.stream().filter(m -> onMap(mouseX, mouseY) && m.under(mouseX, mouseY)).findFirst().map(m -> List.of(PinMarks.name(m.kind(), 1))).orElse(List.of()) : tip(over);
         if (!tip.isEmpty()) Tidepool.tooltip(g, font, tip, mouseX, mouseY, width, height);
     }
 
@@ -1318,6 +1329,38 @@ public class GalaxyMapScreen extends Screen {
             space.line(px - 1, py + 1.5, px + 4, py + 1.5, 5, alpha(INK, (int) (255 * k)));
             space.line(px, py + 1.5, px + 3, py + 1.5, 3, alpha(post.colour(), (int) (255 * k)));
         }
+    }
+
+    /** Your own places, on the near side of the globes they are on. */
+    private void drawPins(GuiGraphics g) {
+        pinned.clear();
+        Dot d = stars.get(star);
+        double k = near(d);
+        if (!system || dive != 0 || k < 0.5) return;
+        for (Body b : around(d).bodies) {
+            if (b.world == null || !pins.containsKey(b.world.id)) continue;
+            double[] p = placed(b.at[0], b.at[1], b.at[2]);
+            for (GlobePin pin : pins.get(b.world.id)) {
+                if (!pin.faces(-p[0] / b.r, -p[1] / b.r, -p[2] / b.r)) continue;
+                double[] u = pin.up();
+                MapCamera.Spot s = camera.spot(b.at[0] + u[0] * b.r, b.at[1] + u[2] * b.r, b.at[2] + u[1] * b.r);
+                if (s.shown() && !hidden(d, b, s)) PinMarks.place(pinned, pin.kind(), midX() + s.x(), midY() + s.y());
+            }
+        }
+        PinMarks.draw(g, pinned, k * 2 - 1);
+    }
+
+    /** Whether another globe, or the sun, is in front of a spot on one. */
+    private boolean hidden(Dot d, Body on, MapCamera.Spot s) {
+        double[] sun = d.at();
+        if (covers(sun, sun(d), s)) return true;
+        for (Body b : around(d).bodies) if (b != on && covers(b.at, b.r, s)) return true;
+        return false;
+    }
+
+    private boolean covers(double[] at, double r, MapCamera.Spot s) {
+        MapCamera.Spot o = camera.spot(at[0], at[1], at[2]);
+        return o.shown() && o.depth() < s.depth() && Math.hypot(o.x() - s.x(), o.y() - s.y()) < r * camera.scale(o.depth());
     }
 
     private void drawShip(GuiGraphics g) {
@@ -1710,6 +1753,10 @@ public class GalaxyMapScreen extends Screen {
                 + signals(scan.getCompound(world.id).getInt("Signals")) : p.blurb().substring(inShort(world).isEmpty() ? 0 : inShort(world).length() + 2);
         c.words(about, Glass.TEXT);
         c.gap(4);
+        for (GlobePin.Kind kind : GlobePin.Kind.values()) { // yours here, those round the far side too
+            int n = (int) pins.getOrDefault(world.id, List.of()).stream().filter(pin -> pin.kind() == kind).count();
+            if (n > 0) c.marked((x, y) -> PinMarks.shape(c.on(), kind, x, y, 255), PinMarks.name(kind, n), Glass.BRIGHT);
+        }
         if (p != null && p.ring() == 0) kiln(c);
         if (p != null && (p.ring() > 0 || p.reachable())) {
             c.row(Tidepool.tr("voyage.chart.row.gravity"), Math.round(p.gravity() * 100) + "%", Glass.BRIGHT);
