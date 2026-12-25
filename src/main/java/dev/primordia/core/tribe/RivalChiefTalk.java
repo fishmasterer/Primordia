@@ -159,6 +159,48 @@ public final class RivalChiefTalk {
         return String.format(line, us);
     }
 
+    /** What the chief says about the trade pact ({@link PactRules}): naming its price, and answering an offer or a payment. */
+    public enum Pact { PRICE, AGREED, COUNTER, ENDS_TALK, SHORT, SEALED }
+
+    // Rows follow Pact, then the voices. %1$s is its people's name, %2$s the price ("3 loads of fish").
+    private static final String[][] PACT = {
+            {"You carry far, not cheat. Pact, maybe. %2$s.", "%1$s chief make pact with strong only. Price: %2$s!",
+                    "Pact! New thing! You bring %2$s, yes?", "Pact. %2$s."},                                        // PRICE
+            {"Hm. Hm. Safe enough. %2$s, then pact.", "Hah! You bargain like hunter. %2$s. Bring!",
+                    "Ooh, clever! Yes, %2$s. Go get!", "Fair. %2$s."},                                              // AGREED
+            {"Too little. Winter long. %2$s.", "You insult %1$s! %2$s!",
+                    "Hm, no. Why so small? Try %2$s.", "No. %2$s."},                                                // COUNTER
+            {"Too much talk. %1$s nervous now. Come tomorrow.", "Enough! Chief not trader. Come tomorrow!",
+                    "Head full of numbers. Tomorrow we play again.", "Done talking. Tomorrow."},                    // ENDS_TALK
+            {"Not all here. %1$s wait. %2$s.", "Where rest? %1$s want %2$s!",
+                    "I count. Not enough! %2$s.", "Not enough. %2$s."},                                             // SHORT
+            {"Good. %1$s not hide from you now. We walk with you.", "Pact! Strong with strong. %1$s hunt beside you!",
+                    "Pact made! Now show %1$s everything!", "Done. We follow."},                                    // SEALED
+    };
+
+    /**
+     * The chief on the pact, in its fixed trait's voice. {@code loads} of {@code goods} is the price it now asks, or
+     * the agreed one. Turning an offer down it adds a word from its hidden trait, which a full route has always taught
+     * the player ({@link RivalTribe#hiddenKnown()}).
+     */
+    public static String pact(String tribe, RivalPersonality who, Pact about, int loads, String goods) {
+        String us = shortName(tribe);
+        String line = PACT[about.ordinal()][voice(who.fixed())];
+        if (about == Pact.COUNTER) line += switch (who.hidden()) {
+            case WARLIKE -> " Or we fight for it. Fight fun too.";
+            case GREEDY -> " %1$s count every one.";
+            case FORGIVING -> " No anger. Ask again.";
+            case STUBBORN -> " %1$s not bend easy.";
+            default -> "";
+        };
+        return String.format(line, us, loads(loads) + " of " + goods);
+    }
+
+    /** "1 load" or "3 loads". */
+    public static String loads(int n) {
+        return n == 1 ? "1 load" : n + " loads";
+    }
+
     private static final String[][] MEMBER = {
             {"Chief like you. I like you, little.", "You friend? Then pass.", "Hah. You again."},          // FRIENDLY
             {"Chief say watch you. I watch.", "Not your food. Go.", "Talk to chief. Not me."},           // WARY
