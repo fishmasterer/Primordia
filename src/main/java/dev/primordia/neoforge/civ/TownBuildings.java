@@ -636,7 +636,7 @@ public final class TownBuildings {
                 WorkOrder o = found.get();
                 ServerLevel level = TribeHuts.levelOf(server, o);
                 if (level == null) continue;
-                if (b.done() || b.repairing()) TribeHuts.douse(level, o);
+                if (b.done() || b.repairing()) TribeHuts.douse(level, t.id(), o);
                 if (!b.done() || b.refitting()) continue; // its builders are at it already
                 int gone = gone(level, o);
                 if (gone <= 0) continue;

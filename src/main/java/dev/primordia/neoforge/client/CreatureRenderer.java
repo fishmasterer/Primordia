@@ -379,12 +379,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      */
     static void renderTribeTool(dev.primordia.neoforge.entity.CreatureEntity entity, Genome genome, CreatureRig rig, CreatureRig.Pose pose,
                                 CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
-        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, entity.tribeTool());
+        var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(entity.tribeTool().equals("water_bucket") ? "minecraft" : dev.primordia.neoforge.Primordia.MODID, entity.tribeTool());
         var item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
         String tool = entity.tribeTool();
-        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign") || tool.equals("tribe_chief_staff");
+        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign") || tool.equals("tribe_chief_staff") || tool.equals("water_bucket");
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         poseStack.pushPose();

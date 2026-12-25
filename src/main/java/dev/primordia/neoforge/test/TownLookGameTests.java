@@ -36,6 +36,7 @@ import dev.primordia.neoforge.civ.TownDressLayer;
 import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownRefits;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.TownScenes;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -434,7 +435,9 @@ public final class TownLookGameTests {
                 Claims.map(server).ownerAt(ref).ifPresent(o -> Claims.unclaim(server, ref, o));
             }
         var s = RivalCityRules.start(1);
-        RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(),
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", body.id(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(),
                 c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
         cities.put(record);
         UUID id = record.id();
@@ -478,7 +481,14 @@ public final class TownLookGameTests {
         CityLooks.wreck(server, id);
         int down = CityLooks.ruins(server, id).size();
         helper.assertTrue(down > 3 && CityLooks.standing(server, laid) == 0, "Every building is down: " + down);
+        helper.assertTrue(TownScenes.surrendering(id), "Its people are called out to give themselves up");
+        RivalCityWorld.forTestsTownsfolk(level, laid);
+        helper.assertTrue(RivalCityWorld.citizens(server, id).size() >= 3, "and come at any hour: " + RivalCityWorld.citizens(server, id).size());
+        helper.assertTrue(CityLooks.rubble(server, laid).isEmpty() && !TownScenes.forTestsMoment(server, laid).orElseThrow().after().contains("ruins"), "No rubble to see yet");
         helper.assertTrue(CityLooks.dress(level, laid) && matches(level, laid, now) < 0.92, "and the world shows it: " + matches(level, laid, now));
+        helper.assertTrue(CityLooks.rubble(server, laid).size() == down && TownScenes.forTestsMoment(server, laid).orElseThrow().after().contains("ruins"), "for its citizens to look at");
+        for (BlockPos r : CityLooks.rubble(server, laid).keySet())
+            helper.assertTrue(CityLooks.ruins(server, id).contains(CityDress.pieceAt(r.getX() - laid.x(), r.getZ() - laid.z())), "Each at its own piece: " + r);
         helper.assertTrue(level.getBlockState(new BlockPos(laid.x(), laid.y() + 1, laid.z())).is(RivalCityWorld.RIVAL_HALL.get()), "but for the Hall");
         helper.assertTrue(level.getBlockState(mine).is(Blocks.DIAMOND_BLOCK), "and your block");
         towns.tickOnlineDay(town);
@@ -487,6 +497,7 @@ public final class TownLookGameTests {
         for (int i = 0; i < down; i++) towns.tickOnlineDay(town);
         helper.assertTrue(CityLooks.standing(server, laid) == 1 && CityLooks.dress(level, laid) && matches(level, laid, now) > 0.97, "In the end it stands whole: " + matches(level, laid, now));
 
+        RivalCityWorld.forTestsHide(server, id);
         RivalCityWorld.forget(server, id);
         helper.assertTrue(CityLooks.pieces(level, laid).equals(own), "A city that is gone leaves nothing behind");
         done(helper, at);
