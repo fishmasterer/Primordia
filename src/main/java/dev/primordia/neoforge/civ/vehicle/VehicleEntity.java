@@ -700,6 +700,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     // ---- on rails ---------------------------------------------------------------------------------------------
 
+    /** Whether it has a bore head. */
+    boolean digger() {
+        return bores;
+    }
+
     public boolean railCar() {
         return railCar;
     }

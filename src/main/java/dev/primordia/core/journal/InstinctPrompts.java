@@ -29,7 +29,10 @@ public final class InstinctPrompts {
         CLIMB("climb", "Climb to height 320 to reach space"),
         PICK("pick", "[key:map]: pick a planet to fly to"),
         WARP("warp", "[key:map]: pick a star to warp to"),
-        WAYMARK("waymark", "Use the lens: it points to the Waymark");
+        WAYMARK("waymark", "Use the lens: it points to the Waymark"),
+        DIG("dig", "Hold [key:jump] to dig"),
+        CAVE("cave", "Its spice lies in a cave below"),
+        RAILS("rails", "A Rail car only goes fast on rails");
 
         public final String id, text;
 
@@ -92,6 +95,9 @@ public final class InstinctPrompts {
 
     /** Hits by the same big-creature move before "step aside". */
     public static final int DODGE_HITS = 2;
+
+    /** Seconds at the helm of a vehicle that could dig, or a rail car off its rails, before a word on it. */
+    public static final int HELM_SECONDS = 6;
 
     /** Ticks crouched near prey without fading before "stay crouched". */
     public static final int STEALTH_TICKS = 30;

@@ -52,9 +52,10 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
     public record Route(String city, boolean open, List<String> lines) {}
 
     /**
-     * A wellspring: its name, who has it ("free", "eyed", "city", "town", or "yours"), and one line on how it stands.
+     * A wellspring: its name, who has it ("free", "eyed", "city", "town", or "yours"), one line on how it stands, and its cave
+     * ("closed", "open", or nothing when it has none).
      */
-    public record Spring(int x, int z, String name, String state, String line) {}
+    public record Spring(int x, int z, String name, String state, String line, String cave) {}
 
     /**
      * A road's line, a point every few blocks: the first {@code paved} points are paved, the rest surveyed. {@code red}
@@ -124,6 +125,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(s.name);
             buf.writeUtf(s.state);
             buf.writeUtf(s.line, 512);
+            buf.writeUtf(s.cave);
         });
         list(b, m.roads, (buf, r) -> {
             buf.writeUtf(r.to);
@@ -168,7 +170,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         List<Node> nodes = list(b, buf -> new Node(buf.readInt(), buf.readInt(), buf.readUtf()));
         List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readUtf()));
         List<Route> routes = list(b, buf -> new Route(buf.readUtf(), buf.readBoolean(), list(buf, bb -> bb.readUtf(512))));
-        List<Spring> springs = list(b, buf -> new Spring(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(512)));
+        List<Spring> springs = list(b, buf -> new Spring(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readUtf(512), buf.readUtf()));
         List<Road> roads = list(b, buf -> new Road(buf.readUtf(), list(buf, FriendlyByteBuf::readInt), list(buf, FriendlyByteBuf::readInt),
                 buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readInt(), buf.readInt()));
         List<TribeMark> tribes = list(b, buf -> new TribeMark(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(512)));

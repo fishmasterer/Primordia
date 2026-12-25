@@ -241,6 +241,14 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_ROLL = register("vehicle.roll");
     /** Hull cuts through water. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_SAIL = register("vehicle.sail");
+    /** Wheels clack on rails. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_RAIL = register("vehicle.rail");
+    /** Bore head grinds. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BORE_GRIND = register("vehicle.bore");
+    /** Rock comes down. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BORE_FALL = register("vehicle.bore_fall");
+    /** Spice cave breathes. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SPICE_CAVE = register("cave.spice");
     /** Timbers creak. */
     public static final DeferredHolder<SoundEvent, SoundEvent> VEHICLE_CREAK = register("vehicle.creak");
     /** Ram hits. */

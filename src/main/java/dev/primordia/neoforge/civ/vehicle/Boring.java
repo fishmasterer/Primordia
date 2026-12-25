@@ -85,7 +85,7 @@ public final class Boring {
             Cell c = s.across(s.air() + 1).get(0);
             BlockPos at = new BlockPos(c.x(), c.y(), c.z());
             level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, solid(level, s)), at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5, 12, 0.9, 0.9, 0.9, 0.05);
-            level.playSound(null, at, solid(level, s).getSoundType(level, at, p).getHitSound(), SoundSource.BLOCKS, 0.8f, 0.6f);
+            level.playSound(null, at, dev.primordia.neoforge.sound.PrimordiaSounds.BORE_GRIND.get(), SoundSource.BLOCKS, 0.8f, 1f);
         }
         if (v.bored < BoreRules.SLICE_TICKS) return;
         v.bored = 0;
@@ -95,7 +95,15 @@ public final class Boring {
             return;
         }
         dig(level, v, p, s);
+        dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.DIG);
         progress(level, v, p, s);
+    }
+
+    /** Whether a driver could dig here if they knew how. */
+    public static boolean could(ServerLevel level, VehicleEntity v, ServerPlayer p) {
+        if (!v.digger() || v.knockedOut() || v.refitting() || v.aloft()) return false;
+        Slice s = next(v, p);
+        return s != null && !open(level, s) && refusal(level, v, p, s, false).isEmpty();
     }
 
     private static Slice next(VehicleEntity v, ServerPlayer p) {
@@ -202,7 +210,7 @@ public final class Boring {
             cut = true;
         }
         Cell mid = s.across(s.air() + 1).get(0);
-        if (cut) level.playSound(null, at(mid), net.minecraft.sounds.SoundEvents.STONE_BREAK, SoundSource.BLOCKS, 1.2f, 0.6f);
+        if (cut) level.playSound(null, at(mid), dev.primordia.neoforge.sound.PrimordiaSounds.BORE_FALL.get(), SoundSource.BLOCKS, 1f, 1f);
         for (ItemStack i : ore) {
             ItemStack left = put(v, i);
             if (!left.isEmpty()) Block.popResource(level, at(mid), left);

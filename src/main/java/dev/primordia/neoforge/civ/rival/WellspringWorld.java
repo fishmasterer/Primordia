@@ -463,6 +463,10 @@ public final class WellspringWorld {
         Set<UUID> told = new HashSet<>(List.of(p.getUUID()));
         RivalCities.townOf(p.server, p.getUUID()).filter(t -> s.state() == State.TOWN && t.id().equals(s.who())).ifPresent(t -> told.addAll(RivalCities.members(p.server, t)));
         Notify.eventAll(p.server, List.copyOf(told), "town", "civ.wellsprings.cave_reached", s.kind().displayName, s.root().store());
+        for (UUID id : told) {
+            ServerPlayer one = p.server.getPlayerList().getPlayer(id);
+            if (one != null) dev.primordia.neoforge.progress.Prompts.done(one, dev.primordia.core.journal.InstinctPrompts.Prompt.CAVE);
+        }
     }
 
     // ---- being there ------------------------------------------------------------------------------------------------
@@ -476,6 +480,7 @@ public final class WellspringWorld {
         String dim = p.level().dimension().location().toString();
         for (Site s : Data.get(p.server).all()) {
             if (!s.dim().equals(dim) || s.distanceTo(p.getBlockX(), p.getBlockZ()) > Wellsprings.SPRING) continue;
+            if (s.caveMark().equals("closed") && stores() && s.state() == State.TOWN && s.who().equals(t.get().id()) && s.fromCave()) dev.primordia.neoforge.progress.Prompts.show(p, dev.primordia.core.journal.InstinctPrompts.Prompt.CAVE);
             ServerLevel level = p.serverLevel();
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, s.x(), s.z());
             level.sendParticles(p, ParticleTypes.END_ROD, true, s.x() + 0.5, y + 2.5, s.z() + 0.5, 30, 0.2, 2.0, 0.2, 0.01);
