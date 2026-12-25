@@ -70,9 +70,11 @@ public final class DevShots {
     static final boolean RELEASE = "release".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=civ}: the Civilization stage in a world from the last release ({@link CivShots}). */
     static final boolean CIV = "civ".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=plants}: a generated planet's plant colours, on every leaf and on moss, then the same blocks at home. */
+    static final boolean PLANTS = "plants".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=sky}: planets' skies ({@link HeavenShots}). */
     static final boolean SKY = "sky".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -144,6 +146,10 @@ public final class DevShots {
         if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
+        if (PLANTS) {
+            plants(mc, c);
+            return;
+        }
         if (HERD) {
             herd(mc, c);
             return;
@@ -2279,6 +2285,56 @@ public final class DevShots {
     private static void point(Minecraft mc, double x, double y) {
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, x * mc.getWindow().getScreenWidth(), "xpos");
         net.neoforged.fml.util.ObfuscationReflectionHelper.setPrivateValue(net.minecraft.client.MouseHandler.class, mc.mouseHandler, y * mc.getWindow().getScreenHeight(), "ypos");
+    }
+
+    private static void plants(Minecraft mc, net.minecraft.client.multiplayer.ClientPacketListener c) {
+        var server = mc.getSingleplayerServer();
+        if (server == null) return;
+        String[] looks = {"Glow woods", "Violet steppe", "Painted savanna"};
+        for (int i = 0; i < looks.length; i++) {
+            int n = i;
+            if (tick == 20 + i * 400) server.execute(() -> {
+                var rolled = dev.primordia.core.planetgen.PlanetRoller.ofLook(dev.primordia.core.planetgen.PlanetRoller.lookIndex(looks[n]), 5);
+                var level = dev.primordia.neoforge.worldgen.RuntimePlanets.make(server, rolled.recipe(new dev.primordia.core.galaxy.PlanetId("plants", n), looks[n], dev.primordia.core.galaxy.PlanetFamily.BARREN));
+                var sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+                level.getChunk(0, 0); // until it is made its height is the bottom of the world
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, 0, 0);
+                sp.teleportTo(level, 0.5, y + 4, 0.5, 180, 12);
+                plantRow(level, new net.minecraft.core.BlockPos(-8, y, -9));
+            });
+            if (tick == 60 + i * 400) {
+                mc.options.hideGui = true;
+                mc.options.renderDistance().set(10);
+                c.sendCommand("gamemode spectator");
+                c.sendCommand("time set 6000");
+            }
+            if (tick == 380 + i * 400) shot(mc, "plants-" + (i + 1));
+            if (tick == 390 + i * 400) {
+                c.sendCommand("tp @s ~ ~8 ~ 0 14");
+            }
+            if (tick == 410 + i * 400) shot(mc, "plants-" + (i + 1) + "-land");
+        }
+        if (tick == 1230) server.execute(() -> {
+            var sp = server.getPlayerList().getPlayer(mc.player.getUUID());
+            sp.teleportTo(server.overworld(), 0.5, -56, 0.5, 180, 12);
+            plantRow(server.overworld(), new net.minecraft.core.BlockPos(-8, -60, -9));
+        });
+        if (tick == 1330) shot(mc, "plants-4-home");
+        if (tick == 1350) mc.stop();
+    }
+
+    /** Every kind of leaf, then moss, a moss carpet and grass, on a floor of their own. */
+    private static void plantRow(net.minecraft.server.level.ServerLevel level, net.minecraft.core.BlockPos at) {
+        var b = java.util.List.of(net.minecraft.world.level.block.Blocks.OAK_LEAVES, net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES, net.minecraft.world.level.block.Blocks.BIRCH_LEAVES,
+                net.minecraft.world.level.block.Blocks.AZALEA_LEAVES, net.minecraft.world.level.block.Blocks.FLOWERING_AZALEA_LEAVES, net.minecraft.world.level.block.Blocks.CHERRY_LEAVES,
+                net.minecraft.world.level.block.Blocks.MOSS_BLOCK, net.minecraft.world.level.block.Blocks.GRASS_BLOCK);
+        for (int i = 0; i < b.size(); i++) for (int x = 0; x < 2; x++) for (int up = 0; up < 2; up++) {
+            var state = b.get(i).defaultBlockState();
+            if (state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) state = state.setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
+            level.setBlockAndUpdate(at.offset(i * 2 + x, up, 0), state);
+            if (up == 0) level.setBlockAndUpdate(at.offset(i * 2 + x, -1, 2), net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
+            if (up == 0) level.setBlockAndUpdate(at.offset(i * 2 + x, 0, 2), (i % 2 == 0 ? net.minecraft.world.level.block.Blocks.MOSS_CARPET : net.minecraft.world.level.block.Blocks.SHORT_GRASS).defaultBlockState());
+        }
     }
 
     static void shot(Minecraft mc, String name) {

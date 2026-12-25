@@ -247,7 +247,7 @@ final class PlanetLooks {
             d.patch("prismarine", 0.22, 20).patch("pink_concrete_powder", 0.29, 28).wet(Shape.BRANCHES, "brain_coral_block", "brain_coral_block", 1.6, 3, 7).wet(Shape.CAP, "horn_coral_block", "fire_coral_block", 0.8, 3, 6)
                     .grove(Shape.BRANCHES, "magenta_concrete", "pink_concrete", 1.5, 4, 9, 0.6, 70).thing(Shape.BULB, "dead_brain_coral_block", "yellow_terracotta", 0.6, 3, 8).thing(Shape.BOULDER, "prismarine", "", 0.4, 1, 3);
             d.region("Coral gardens", ROSE, LILAC, 0.6, ANY.patches(0.36, 190), r -> r.patch("sand", 0.25, 18).patch("magenta_concrete_powder", 0.15, 14).thing(Shape.BRANCHES, "pink_concrete", "magenta_concrete", 1.6, 4, 10).thing(Shape.CAP, "white_terracotta", "orange_concrete", 0.7, 4, 9).wet(Shape.BRANCHES, "bubble_coral_block", "tube_coral_block", 2, 3, 7));
-            d.region("Green cays", GRASS, TEAL, 0.5, ANY.patches(0.45, 180).above(d.sea + 6), r -> r.patch("sand", 0.2, 18).patch("moss_block", 0.3, 22).thing(Shape.UMBRELLA, "jungle_wood", "azalea_leaves", 1.8, 6, 12).thing(Shape.COVER, "short_grass", "", 10, 1, 1));
+            d.region("Leafy cays", GRASS, TEAL, 0.5, ANY.patches(0.45, 180).above(d.sea + 6), r -> r.patch("sand", 0.2, 18).patch("moss_block", 0.3, 22).thing(Shape.UMBRELLA, "jungle_wood", "azalea_leaves", 1.8, 6, 12).thing(Shape.COVER, "short_grass", "", 10, 1, 1));
         });
         look("Archipelago", "Drowned forest", mild, true, List.of(MOSS, FUNGAL, GRASS), List.of(GREEN, STORM, DUSK, LIME), d -> {
             d.forms(CONTINENTS, SINKS, SHELVES, SPINE, BASIN);
@@ -330,7 +330,7 @@ final class PlanetLooks {
             d.stamps("kopjes", Kind.DOME, 280, 0.5).size(24, 46, 1, 44).wobble(0.3).paint(Zone.TOP, Dressing.BANDS, 6, 1).landmark(28, 40, 40);
             d.patch("grass_block", 0.3, 44).patch("coarse_dirt", 0.22, 24).patch(d.palette.light(), 0.14, 28).grove(Shape.UMBRELLA, "acacia_wood", "acacia_leaves", 1.6, 7, 14, 0.7, 100).thing(Shape.BOULDER, d.palette.dark(), "", 0.5, 1, 4)
                     .grove(Shape.COVER, "short_grass", "", 12, 1, 1, 0.5, 40);
-            d.region("Green plains", GRASS, BLUE, 0.6, ANY.patches(0.4, 230).below(d.level(0.7)), r -> r.patch("coarse_dirt", 0.12, 18).patch("moss_block", 0.15, 22).grove(Shape.ROUND, "acacia_wood", "acacia_leaves", 1.2, 6, 11, 0.6, 80).thing(Shape.COVER, "short_grass", "", 18, 1, 1));
+            d.region("Open plains", GRASS, BLUE, 0.6, ANY.patches(0.4, 230).below(d.level(0.7)), r -> r.patch("coarse_dirt", 0.12, 18).patch("moss_block", 0.15, 22).grove(Shape.ROUND, "acacia_wood", "acacia_leaves", 1.2, 6, 11, 0.6, 80).thing(Shape.COVER, "short_grass", "", 18, 1, 1));
             d.region("Red rocks", d.other(RUSTY, OCHRE), RUST, 0.6, ANY.patches(0.36, 210), r -> r.patch(r.palette.dark(), 0.2, 24).patch(r.palette.light(), 0.12, 20).thing(Shape.BOULDER, r.palette.under(), "", 1.3, 1, 5).thing(Shape.PILLARS, r.palette.under(), "", 0.8, 3, 10).thing(Shape.COVER, "dead_bush", "", 4, 1, 1));
         });
 
@@ -410,7 +410,7 @@ final class PlanetLooks {
             String leaf = d.pick(List.of("purple_wool", "magenta_wool", "cyan_wool", "flowering_azalea_leaves"));
             d.patch("moss_block", 0.34, 36).patch(d.palette.light(), 0.24, 24).grove(Shape.UMBRELLA, "stripped_dark_oak_wood", leaf, 1.5, 8, 16, 0.6, 100).thing(Shape.BULB, "purpur_pillar", leaf, 0.5, 4, 9)
                     .thing(Shape.BOULDER, d.palette.dark(), "", 0.5, 1, 3);
-            d.region("Green sea", GRASS, BLUE, 0.5, ANY.patches(0.34, 220), r -> r.patch("moss_block", 0.3, 26).patch("podzol", 0.1, 18).grove(Shape.ROUND, "cherry_wood", "flowering_azalea_leaves", 1.1, 6, 12, 0.6, 80).thing(Shape.COVER, "short_grass", "", 14, 1, 1).thing(Shape.COVER, "allium", "", 5, 1, 1));
+            d.region("Grass sea", GRASS, BLUE, 0.5, ANY.patches(0.34, 220), r -> r.patch("moss_block", 0.3, 26).patch("podzol", 0.1, 18).grove(Shape.ROUND, "cherry_wood", "flowering_azalea_leaves", 1.1, 6, 12, 0.6, 80).thing(Shape.COVER, "short_grass", "", 14, 1, 1).thing(Shape.COVER, "allium", "", 5, 1, 1));
             d.region("White stones", PALE, COLD, 0.5, ANY.patches(0.36, 210), r -> r.patch("light_gray_terracotta", 0.3, 24).patch("moss_block", 0.15, 16).thing(Shape.PILLARS, "smooth_quartz", "", 1, 2, 9).thing(Shape.BOULDER, "diorite", "", 0.8, 1, 4));
         });
 

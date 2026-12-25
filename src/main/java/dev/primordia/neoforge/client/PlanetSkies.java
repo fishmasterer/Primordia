@@ -18,7 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Each generated planet's own sky, fog and water. Those colours belong to a biome, and a biome is learned at login and
+ * Each generated planet's own sky, fog, water, grass and leaves. Those colours belong to a biome, and a biome is learned at login and
  * shared by many planets. A client is only ever in one world, though, so on arrival this client's copies of the
  * planet's biomes, one for each of its regions, are given its colours. Everything that asks a biome then follows, the
  * game's own renderer and a replacement like Sodium alike, and the game blends one region's air into the next.
@@ -141,6 +141,7 @@ public final class PlanetSkies {
     /** Leaving the server: the next one's biomes are its own. */
     static void left() {
         plain();
+        PlanetLeaves.painted(null);
         tint = null;
     }
 
@@ -152,8 +153,12 @@ public final class PlanetSkies {
         for (PlanetAir.Region region : msg.regions()) {
             Biome biome = biomes.get(region.biome());
             if (biome == null) continue;
-            set(biome.getSpecialEffects(), region.sky()); // changed in place: NeoForge keeps the biome's own field to itself
+            var look = biome.getSpecialEffects();
+            set(look, region.sky()); // changed in place: NeoForge keeps the biome's own field to itself
+            look.grassColorOverride = region.plants().map(dev.primordia.core.galaxy.PlanetPlants::grass);
+            look.foliageColorOverride = region.plants().map(dev.primordia.core.galaxy.PlanetPlants::leaves);
         }
+        PlanetLeaves.painted(msg.regions().stream().anyMatch(r -> r.plants().isPresent()) ? msg.dimension() : null);
         mc.level.clearTintCaches(); // sent before the first chunks, so nothing is drawn in the old colours yet
     }
 }

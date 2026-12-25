@@ -485,6 +485,11 @@ public final class RuntimePlanetGameTests {
         }
         helper.assertTrue(living.size() == 3 && new java.util.HashSet<>(living.values()).size() == 1 && !living.get(0).isEmpty(), "Three regions, one set of creatures: " + living);
         helper.assertTrue(new java.util.HashSet<>(PlanetSky.all(recipe)).size() == 3, "Each region has its own air: " + PlanetSky.all(recipe));
+        var told = dev.primordia.neoforge.worldgen.PlanetAir.of(server.registryAccess(), recipe).regions();
+        helper.assertTrue(told.size() == 3 && told.stream().map(t -> t.plants().orElseThrow()).distinct().count() == 3, "A client is told the plant colours of each: " + told);
+        var wire = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.worldgen.PlanetAir.STREAM_CODEC.encode(wire, dev.primordia.neoforge.worldgen.PlanetAir.of(server.registryAccess(), recipe));
+        helper.assertTrue(dev.primordia.neoforge.worldgen.PlanetAir.STREAM_CODEC.decode(wire).regions().equals(told), "And reads the same");
 
         var s = recipe.script();
         var old = new PlanetRecipe(new PlanetId("gametest-regions", 1), "Old", recipe.seed(), recipe.archetype(), 1, List.of(), recipe.seaLevel(), recipe.fluid(), recipe.palette(), recipe.skyColor(), recipe.fogColor(),

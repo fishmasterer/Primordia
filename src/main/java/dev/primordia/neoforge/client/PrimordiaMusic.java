@@ -105,7 +105,7 @@ public final class PrimordiaMusic {
         }
 
         boolean heard() {
-            return playing != null && playing.getVolume() > Playing.SILENT;
+            return playing != null && playing.loudness() > Playing.SILENT;
         }
 
         void tick(Minecraft mc, boolean wanted, boolean moved) {
@@ -155,6 +155,11 @@ public final class PrimordiaMusic {
         @Override
         public void tick() {
             volume = Mth.clamp(volume + (wanted ? 1f : -1f) / FADE, SILENT, 1);
+        }
+
+        /** How far the fade is. {@code getVolume} needs the sound file, which there is none of when the sound system didn't start (no audio device): it crashed. */
+        float loudness() {
+            return volume;
         }
 
         void end() {
