@@ -47,6 +47,7 @@ public final class RivalTests {
         feudsAndAlliances();
         netherCamps();
         playtestDec22();
+        routines();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -705,6 +706,42 @@ public final class RivalTests {
         }
         check("a hostile chief only warns", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.HOSTILE, false, List.of("Hide Drum"), "fish", 1).size() == 1);
         check("a won chief follows", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.FRIENDLY, true, List.of(), "", 0).get(0).contains("Nimor walk with you"));
+    }
+
+    /** Playtest, 25 Dec 2026: a rival camp's members keep a day with roles from their land. */
+    static void routines() {
+        for (String kit : List.of("plains", "taiga", "desert", "savanna", "snow", "swamp", "jungle", "crimson_forest", "nowhere")) {
+            var pool = dev.primordia.core.tribe.RivalRoutineRules.pool(kit);
+            check("six roles for " + kit, pool.size() == 6);
+            check("slot 1 guards in " + kit, dev.primordia.core.tribe.RivalRoutineRules.roleOf(kit, 1) == dev.primordia.core.tribe.RivalRoutineRules.Role.GUARD);
+            for (var role : pool) check(role + " stays in the camp's leash", role.range <= 16 && !role.tool.isEmpty());
+        }
+        check("snow camps fish", dev.primordia.core.tribe.RivalRoutineRules.roleOf("snow", 0) == dev.primordia.core.tribe.RivalRoutineRules.Role.FISHER);
+        check("savanna camps hunt", dev.primordia.core.tribe.RivalRoutineRules.roleOf("savanna", 0) == dev.primordia.core.tribe.RivalRoutineRules.Role.HUNTER);
+        check("jungle camps gather", dev.primordia.core.tribe.RivalRoutineRules.roleOf("jungle", 0) == dev.primordia.core.tribe.RivalRoutineRules.Role.GATHERER);
+        check("unknown land fills like the plains", dev.primordia.core.tribe.RivalRoutineRules.pool("nowhere").equals(dev.primordia.core.tribe.RivalRoutineRules.pool("plains")));
+        check("a fallen member's slot is filled first", dev.primordia.core.tribe.RivalRoutineRules.freeSlot(List.of(0, 2, 3)) == 1
+                && dev.primordia.core.tribe.RivalRoutineRules.freeSlot(List.of()) == 0);
+        check("morning works", dev.primordia.core.tribe.RivalRoutineRules.phase(6000, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.WORK);
+        check("dusk at the fire", dev.primordia.core.tribe.RivalRoutineRules.phase(12000, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.GATHER);
+        check("night sleeps", dev.primordia.core.tribe.RivalRoutineRules.phase(18000, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.SLEEP);
+        check("dawn wakes", dev.primordia.core.tribe.RivalRoutineRules.phase(24500, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.WAKE);
+        check("a late member still works at dusk's edge", dev.primordia.core.tribe.RivalRoutineRules.phase(11600, -300) == dev.primordia.core.tribe.RivalRoutineRules.Phase.WORK);
+        boolean inBounds = true;
+        for (long seed = -50; seed < 50; seed++) { int sh = dev.primordia.core.tribe.RivalRoutineRules.shift(seed * 7919); inBounds &= Math.abs(sh) <= dev.primordia.core.tribe.RivalRoutineRules.SHIFT; }
+        check("shifts stay within bounds", inBounds);
+        check("guards stay up at night", !dev.primordia.core.tribe.RivalRoutineRules.sleeps(dev.primordia.core.tribe.RivalRoutineRules.Role.GUARD)
+                && dev.primordia.core.tribe.RivalRoutineRules.sleeps(dev.primordia.core.tribe.RivalRoutineRules.Role.HUNTER));
+        java.util.Set<String> posts = new HashSet<>();
+        for (int slot = 0; slot < 6; slot++) {
+            int[] o = dev.primordia.core.tribe.RivalRoutineRules.post(slot, 0);
+            check("a post is six out, slot " + slot, Math.abs(Math.hypot(o[0], o[1]) - 6) < 1.5);
+            posts.add(o[0] + "," + o[1]);
+            int[] f = dev.primordia.core.tribe.RivalRoutineRules.place(slot, dev.primordia.core.tribe.RivalRoutineRules.Phase.GATHER);
+            check("a place at the fire is near it, slot " + slot, Math.hypot(f[0], f[1]) <= 4 && Math.hypot(f[0], f[1]) >= 2);
+        }
+        check("guards spread round the camp", posts.size() >= 5);
+        check("work lasts 6 to 12 seconds", dev.primordia.core.tribe.RivalRoutineRules.workTicks(0) == 120 && dev.primordia.core.tribe.RivalRoutineRules.workTicks(-1) <= 240);
     }
 
     static void check(String name, boolean ok) {

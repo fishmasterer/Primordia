@@ -7,6 +7,18 @@ and a player, their companions or their kin makes it a champion. When that fight
 The rules are in `core/companion/ChampionRules`, the state in `neoforge/entity/Champion`. Everything else is the boss
 fight that alphas, giants and apexes have: threat, moves, wind-ups, co-op health and recovery.
 
+## A camp's day, and picking out the chief
+
+A rival camp's members keep a day (`core/tribe/RivalRoutineRules`, `neoforge/tribe/RivalLife`). Each has a role from its
+camp's land and carries that role's tool, as the player's tribe does: snow and swamp camps fish, savanna and taiga camps
+hunt, jungle and plains camps gather, desert camps gather and build, and slot 1 of every camp is a guard. They work from
+morning to late afternoon, sit at the fire at dusk and sleep round it at night, while guards keep posts six blocks out.
+It is all for show: nothing they do moves a block or changes the record. They drop it to fight, and stop to watch a
+performance or a player who walks right up to them.
+
+The chief stands a quarter taller, wears a headdress in its tribe's colour, holds the chief's staff and shows its name
+from afar. It keeps to its Totem, walks over to one of its members now and then, and sits at the fire at dusk.
+
 ## Tribe and city
 
 | | Tribe's chief | City's chief |

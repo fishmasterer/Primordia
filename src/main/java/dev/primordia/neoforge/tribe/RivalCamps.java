@@ -312,7 +312,8 @@ public final class RivalCamps {
             c.setCustomName(Component.literal("Chief of the " + r.name()).withStyle(ChatFormatting.GOLD));
             strengthen(c, r.won());
             c.setHealth(c.getMaxHealth());
-        }
+            RivalLife.dressChief(r, c); // taller, a headdress in its colour, the staff, its name shown from afar
+        } else RivalLife.assign(level, r, c, guards(level.getServer(), r.id())); // a role from its camp's land
         c.restrictTo(campPos(r), 16);
         Rivals.toughen(level.getServer(), r, c);
         Alliances.dressCampMember(level.getServer(), r, c);
@@ -425,6 +426,12 @@ public final class RivalCamps {
         routed(server, rival);
     }
 
+    /** Whether this rival's guards are running from the fall of their champion, without sending them on. */
+    static boolean running(MinecraftServer server, UUID rival) {
+        Long until = routs.get().get(rival);
+        return until != null && server.overworld().getGameTime() < until;
+    }
+
     /** Whether this rival's guards are running from the fall of their champion; if so, sends them on. */
     private static boolean routed(MinecraftServer server, UUID rival) {
         Long until = routs.get().get(rival);
@@ -489,6 +496,9 @@ public final class RivalCamps {
             if (joined >= room) break;
             if (!(find(server, id) instanceof CreatureEntity c) || !c.isAlive() || isChief(c)) continue;
             c.getPersistentData().remove(TAG_RIVAL);
+            c.getPersistentData().remove(RivalLife.TAG_ROLE);
+            c.getPersistentData().remove(RivalLife.TAG_SLOT);
+            c.setTribeTool(""); // its new tribe's huts give it its tools
             c.removeTag(dev.primordia.neoforge.nest.Raids.RAIDER_TAG);
             c.setCustomName(null);
             c.clearRestriction();
