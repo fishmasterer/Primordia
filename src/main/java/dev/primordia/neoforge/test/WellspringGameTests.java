@@ -251,6 +251,7 @@ public final class WellspringGameTests {
         level.setBlock(first.offset(1, 0, 1), net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 2);
         v.hold().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RAIL, 9));
         for (int i = 0; i < 12; i++) {
+            if (i == 8) v.load(v.saveWithoutId(new net.minecraft.nbt.CompoundTag())); // halfway up, the world is closed and opened
             p.setXRot(i < 6 ? 0 : -45);
             v.setPos(low.getX() - 0.9 + i, low.getY() + Math.max(0, i - 7) / 2.0, low.getZ() + 12.5);
             says.accept(null, "It digs, " + i);
@@ -421,8 +422,23 @@ public final class WellspringGameTests {
         r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, again.id()).orElseThrow();
         helper.assertTrue(r.equals(dev.primordia.core.civ.SpiceRoot.NONE) && level.getBlockState(first).is(chest.getBlock()) && level.getBlockState(second).is(chest.getBlock()),
                 "With no room anywhere there is none: " + r);
-        // A ramp stops short of what was built in its way, and never starts on somebody else's land.
         WellspringWorld.forTestsForget(server, again.id());
+        // The town that holds it can't keep its cave from being made to go on getting its spice above.
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, "Wheelby", 400);
+        var held = spring(helper);
+        hill(helper, held, true);
+        WellspringWorld.forTestsPut(server, now(helper, held).heldByTown(t.id(), UUID.randomUUID(), 0));
+        var own = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, p.getUUID());
+        dev.primordia.neoforge.claim.Claims.claim(server, dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), new BlockPos(held.x(), 0, held.z())), own, 0, null);
+        var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, held.x() + 0.5, top - 38, held.z() + 0.5);
+        level.addFreshEntity(stand);
+        r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, held.id()).orElseThrow();
+        helper.assertTrue(r.open() && now(helper, held).fromCave(), "Neither their own claim nor a thing left there stops it: " + r);
+        stand.discard();
+        dev.primordia.neoforge.claim.Claims.releaseAll(server, own);
+        cleanUp(helper, held, t);
+        // A ramp stops short of what was built in its way, and never starts on somebody else's land.
         var third = spring(helper);
         hill(helper, third, true);
         var other = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, UUID.randomUUID());
