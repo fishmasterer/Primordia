@@ -43,7 +43,7 @@ public final class CampPeace {
     }
 
     private static void tell(ServerPlayer p, RivalTribe r) {
-        p.displayClientMessage(Rivals.notYours(p.server, r, "tribe.rivals.not_your_camp"), true);
+        p.displayClientMessage(Rivals.notYours(p.server, r, Rivals.Tried.CAMP), true);
     }
 
     private static void breakBlock(BlockEvent.BreakEvent e) {

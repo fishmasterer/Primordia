@@ -900,16 +900,24 @@ public final class Rivals {
         }).orElse("");
     }
 
+    /** What an outsider tried at a rival that faces another tribe. */
+    public enum Tried { DEAL, TOPPLE, CAMP }
+
     /** The line for a player who tried something at a rival that faces another tribe: whose rival it is. */
-    public static net.minecraft.network.chat.Component notYours(MinecraftServer server, RivalTribe r, String key) {
+    public static net.minecraft.network.chat.Component notYours(MinecraftServer server, RivalTribe r, Tried tried) {
         String owner = ownerName(server, r);
-        return owner.isEmpty() ? Notify.text(key + "_unnamed", r.name()) : Notify.text(key, r.name(), owner);
+        boolean named = !owner.isEmpty();
+        return switch (tried) {
+            case DEAL -> named ? Notify.text("tribe.rivals.not_your_rival", r.name(), owner) : Notify.text("tribe.rivals.not_your_rival_unnamed", r.name());
+            case TOPPLE -> named ? Notify.text("tribe.rivals.not_your_totem", r.name(), owner) : Notify.text("tribe.rivals.not_your_totem_unnamed", r.name());
+            case CAMP -> named ? Notify.text("tribe.rivals.not_your_camp", r.name(), owner) : Notify.text("tribe.rivals.not_your_camp_unnamed", r.name());
+        };
     }
 
     /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
     public static net.minecraft.network.chat.Component whyNoDeal(ServerPlayer p, RivalTribe r) {
         if (TribeSavedData.get(p.server).get(r.tribe()).isEmpty()) return Notify.text("tribe.rivals.ignores", r.name());
-        if (!ourSide(p, r)) return notYours(p.server, r, "tribe.rivals.not_your_rival");
+        if (!ourSide(p, r)) return notYours(p.server, r, Tried.DEAL);
         if (Stages.isSpawnling(p)) return Notify.text("tribe.rivals.ignores_spawnling", r.name());
         return Notify.text("tribe.rivals.chief_only", r.name());
     }
@@ -919,7 +927,7 @@ public final class Rivals {
         ServerLevel level = p.serverLevel();
         BlockPos base = RivalTotemBlock.base(level.getBlockState(pos), pos);
         return RivalSavedData.get(p.server).at(level.dimension().location().toString(), base.getX(), base.getY(), base.getZ())
-                .filter(r -> keptOut(p, r)).map(r -> notYours(p.server, r, "tribe.rivals.not_your_totem"))
+                .filter(r -> keptOut(p, r)).map(r -> notYours(p.server, r, Tried.TOPPLE))
                 .orElseGet(() -> Notify.text("team.player_property.only_chief_tribe_this"));
     }
 
