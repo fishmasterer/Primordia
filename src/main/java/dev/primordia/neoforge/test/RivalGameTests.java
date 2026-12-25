@@ -171,13 +171,15 @@ public final class RivalGameTests {
         stranger.moveTo(p.position());
         RivalTribe r = rivalAt(helper, t, new BlockPos(5, 1, 1));
         meter(server, r, -70);
-        var marks = dev.primordia.neoforge.tribe.RivalMoods.build(p).marks();
+        // Other tests' rivals stand in the arenas next door and now show as someone else's, so look at this Totem's mark only.
+        BlockPos totem = helper.absolutePos(new BlockPos(5, 1, 1));
+        var marks = dev.primordia.neoforge.tribe.RivalMoods.build(p).marks().stream().filter(m -> m.totem().equals(totem)).toList();
         helper.assertTrue(marks.size() == 1 && marks.get(0).mood() == dev.primordia.core.tribe.RivalRules.Mood.HOSTILE && !marks.get(0).won()
-                && marks.get(0).totem().equals(helper.absolutePos(new BlockPos(5, 1, 1))), "One hostile mark: " + marks);
-        var theirs = dev.primordia.neoforge.tribe.RivalMoods.build(stranger).marks();
+                && marks.get(0).owner().isEmpty(), "One hostile mark: " + marks);
+        var theirs = dev.primordia.neoforge.tribe.RivalMoods.build(stranger).marks().stream().filter(m -> m.totem().equals(totem)).toList();
         helper.assertTrue(theirs.size() == 1 && !theirs.get(0).owner().isEmpty(), "Someone else sees whose rival it is, not its mood: " + theirs);
         p.moveTo(p.position().add(60, 0, 0));
-        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMoods.build(p).marks().isEmpty(), "None from 60 blocks off");
+        helper.assertTrue(dev.primordia.neoforge.tribe.RivalMoods.build(p).marks().stream().noneMatch(m -> m.totem().equals(totem)), "None from 60 blocks off");
         RivalSavedData.get(server).forgetTribe(t.id());
         TribeSavedData.get(server).remove(t.id());
         helper.succeed();
