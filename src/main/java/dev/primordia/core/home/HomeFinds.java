@@ -41,6 +41,11 @@ public final class HomeFinds {
             this.radius = radius;
         }
 
+        /** How far its working blocks reach from its middle: a wreck's plates lie out past its hull. */
+        public int reach() {
+            return this == CRASHED_SHIP ? radius + PLATE_MAX - 8 : radius;
+        }
+
         public String id() {
             return name().toLowerCase(Locale.ROOT);
         }
@@ -91,7 +96,7 @@ public final class HomeFinds {
         }
 
         public boolean reaches(int x, int z, int more) {
-            int r = kind.radius + more;
+            int r = kind.reach() + more;
             return Math.abs(x - x()) <= r && Math.abs(z - z()) <= r;
         }
     }
@@ -139,7 +144,7 @@ public final class HomeFinds {
     /** Every find whose cell could reach within {@code reach} blocks of a place. Whether the land took it is the world's to say. */
     public static List<Spot> near(long seed, int x, int z, int reach, int spawnX, int spawnZ) {
         List<Spot> out = new ArrayList<>();
-        int far = reach + Kind.CRASHED_SHIP.radius;
+        int far = reach + Kind.CRASHED_SHIP.reach();
         for (int cx = Math.floorDiv(x - far, CELL); cx <= Math.floorDiv(x + far, CELL); cx++)
             for (int cz = Math.floorDiv(z - far, CELL); cz <= Math.floorDiv(z + far, CELL); cz++) {
                 Spot s = spot(seed, cx, cz, spawnX, spawnZ);

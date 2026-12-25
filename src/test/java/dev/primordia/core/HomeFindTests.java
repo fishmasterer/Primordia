@@ -142,7 +142,19 @@ public final class HomeFindTests {
         check("a won-over outcast joins if there is room, else 15 food", HomeFinds.settledFood(true, true) == 0 && HomeFinds.settledFood(true, false) == 15 && HomeFinds.settledFood(false, true) == 15);
     }
 
+    /** Every working block lies within its kind's reach, or nothing would draw it or answer a click on it. */
+    static void reach() {
+        boolean inside = true;
+        for (HomeFinds.Kind k : HomeFinds.Kind.values())
+            for (int turn = 0; turn < 4; turn++)
+                for (long seed = 1; seed < 400; seed++)
+                    for (var w : dev.primordia.core.home.HomeFindShapes.works(k, seed * 0x9E3779B97F4A7C15L, "k" + seed, turn))
+                        if (Math.abs(w.x()) > k.reach() || Math.abs(w.z()) > k.reach()) inside = false;
+        check("every working block lies within its find's reach", inside);
+    }
+
     public static void main(String[] args) {
+        reach();
         deck();
         grid();
         pay();

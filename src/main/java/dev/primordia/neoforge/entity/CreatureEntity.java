@@ -3076,6 +3076,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
+        if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) return; // a find's guard is won over at its find, never fed away
         if (isGiant() || isApex()) { // a giant or the apex never joins a pack (see progress.Giants), not even for food
             player.displayClientMessage(Notify.text("entity.creature_entity.giant_wont_befriend", getName().getString()), true);
             return;

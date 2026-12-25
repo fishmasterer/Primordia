@@ -193,7 +193,9 @@ final class HomeHeaps {
         HomeFindWork.givePart(p, p.serverLevel(), a.pos(), key, false);
         int taken = HomeFinds.spots(bits | bit);
         if (taken >= HomeFinds.BONE_AT.length) {
-            int pay = HomeFinds.heapPay(bits, false);
+            // The clean take pays only with a giant asleep by the heap, not in the days after one is felled.
+            boolean asleep = e != null || HomeFinds.sleeps(HomeFindWork.data(p.server).get().find(key).fell(), WorldClock.day(p.server));
+            int pay = asleep ? HomeFinds.heapPay(bits, false) : 0;
             if (pay > 0) {
                 HomeFindWork.mark(p, key, HomeFinds.SETTLED_BIT);
                 Progression.giveDna(p, pay, "took a heap's bones while its giant slept");

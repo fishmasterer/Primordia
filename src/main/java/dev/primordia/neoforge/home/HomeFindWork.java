@@ -78,7 +78,7 @@ public final class HomeFindWork {
         NeoForge.EVENT_BUS.addListener(HomeFindWork::struck);
         NeoForge.EVENT_BUS.addListener(HomeFindWork::founding);
         NeoForge.EVENT_BUS.addListener((EntityJoinLevelEvent e) -> {
-            if (e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(GUARD) && !owned(c)) e.setCanceled(true);
+            if (e.getEntity() instanceof CreatureEntity c && c.getPersistentData().contains(GUARD) && !c.isTame() && !owned(c)) e.setCanceled(true);
         });
         NeoForge.EVENT_BUS.addListener(HomeFindWork::died);
         NeoForge.EVENT_BUS.addListener(HomeFindWork::hurt);

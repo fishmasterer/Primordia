@@ -60,7 +60,7 @@ public final class HomeFindsWorld {
         }
 
         public boolean reaches(int px, int pz, int more) {
-            int r = kind.radius + more;
+            int r = kind.reach() + more;
             return Math.abs(px - x) <= r && Math.abs(pz - z) <= r;
         }
 
