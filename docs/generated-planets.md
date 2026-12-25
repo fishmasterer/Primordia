@@ -87,6 +87,32 @@ with `Draft.region`, giving it a palette, an air to lean towards, where it lies,
   one set of species lives in all of them. A client is told each one's colours on arrival.
 - **A planet saved before there were regions has none**, and stays one biome all over.
 
+## Plant colours
+
+No planet's grass is home's green by default. `PlanetPlants` holds sixteen hand-picked cards, each two kindred grasses and two
+kindred leaves that go with them: teal under amber, gold under crimson, violet under rose. Two of the cards are greens, so a
+green world is still met now and then.
+
+- **Which card.** The star's name picks where to start, and each planet round it is five cards further on. No two planets
+  of a star share a card. Of the card's two leaves, the planet's own ground takes the one that stands out more from its
+  horizon.
+- **Regions.** The first takes the card's other grass and leaves, the second the colours half way between.
+- **Never saved.** The colours are worked out from the planet's address and fog, so a planet somebody has landed on, or
+  one saved long ago, has them too. They change how its ground looks and not a block of it. Changing a card, or the
+  number of cards, repaints planets people know.
+- **What takes them.** Grass, ferns, vines and every leaf but a cherry's. Spruce and birch have one green everywhere in the
+  game, and azalea leaves and moss have it in the picture; `PlanetLeaves` colours those on a generated planet only.
+  A dead planet has a card as well, which shows once a colony brings it to life.
+- **Where they are seen.** On the ground (`PlanetSkies`, from `PlanetAir`) and from a ship's windows (`Outlook`).
+- **Left as they are.** The quiet world, which is as green as home on purpose, the overworld, and Hush and the other
+  worlds made by hand.
+
+`./gradlew runClient -Pshots=plants` takes pictures of every leaf and moss on three planets, then at home.
+
+Six planets, a row each: the planet's own ground, then its two regions. From the renderer below, not the game.
+
+![Plant colours on six planets](plant-colours.jpg)
+
 ## Creatures
 
 A living planet's species are its own (`PlanetNatives`). This is what a fair planet has; see "Life in grades" for the

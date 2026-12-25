@@ -7,14 +7,17 @@ import dev.primordia.core.galaxy.PlanetCharacter.Ring;
 import dev.primordia.core.galaxy.PlanetCharacter.RingKind;
 import dev.primordia.core.galaxy.PlanetCharacter.Sky;
 import dev.primordia.core.galaxy.PlanetCharacter.Spin;
+import dev.primordia.core.planetgen.PlanetRoller;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Dependency-free checks for a planet's sky and day (docs/planet-sky.md): its time of day, sleeping to dawn, how
- * light its nights are, and where its sun, moons, ring and giant are. Run with {@code ./gradlew planetSkyTests}.
+ * light its nights are, where its sun, moons, ring and giant are, and the colours of its plants. Run with {@code ./gradlew planetSkyTests}.
  */
 public final class PlanetSkyTests {
     private static int passed, failed;
@@ -31,6 +34,7 @@ public final class PlanetSkyTests {
         storms();
         doubleStars();
         weatherKinds();
+        plants();
         System.out.println("Planet sky tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -289,5 +293,32 @@ public final class PlanetSkyTests {
         long blueLocked = java.util.stream.IntStream.range(0, 8).filter(i -> PlanetCharacters.day(blues, i).locked()).count();
         check("half a double red dwarf's planets are locked, a blue pair's none: " + redLocked + ", " + blueLocked, redLocked == 4 && blueLocked == 0);
         check("pairs by name", StarPairs.PAIRS.stream().allMatch(p -> StarPairs.Pair.byId(p.id()).equals(java.util.Optional.of(p))) && StarPairs.Pair.byId("").isEmpty());
+    }
+
+    private static void plants() {
+        int looks = PlanetRoller.looks();
+        boolean each = true, same = true, clear = true;
+        Set<Integer> met = new HashSet<>();
+        for (int star = 0; star < 200; star++) {
+            Set<Integer> cards = new HashSet<>();
+            for (int i = 0; i < 6; i++) {
+                PlanetId id = new PlanetId("star-" + star, i);
+                PlanetRecipe r = PlanetRoller.ofLook((star + i) % looks, star * 31L + i).recipe(id, "Test", PlanetFamily.BARREN);
+                var plants = PlanetPlants.all(r).orElseThrow();
+                each &= plants.size() == r.script().regions().size() + 1;
+                same &= plants.equals(PlanetPlants.all(r).orElseThrow());
+                var card = PlanetPlants.CARDS.get(PlanetPlants.card(id));
+                clear &= PlanetPlants.apart(plants.getFirst().leaves(), r.fogColor()) == Math.max(PlanetPlants.apart(card.leaves(), r.fogColor()), PlanetPlants.apart(card.leavesToo(), r.fogColor()));
+                cards.add(PlanetPlants.card(id));
+            }
+            same &= cards.size() == 6;
+            met.addAll(cards);
+        }
+        check("every region of a planet has its plant colours", each);
+        check("they are the same every time, and no two planets of a star share them", same);
+        check("a planet's leaves are the ones that stand out from its horizon", clear);
+        check("every card of plant colours is met", met.size() == PlanetPlants.CARDS.size());
+        check("grass and leaves are told apart on every card but the greens", PlanetPlants.CARDS.stream().filter(c -> PlanetPlants.apart(c.grass(), c.leaves()) < 90).count() <= 2);
+        check("the quiet world is as green as home", PlanetPlants.all(HiddenHome.planet(TestPlanets.MOON)).isEmpty());
     }
 }

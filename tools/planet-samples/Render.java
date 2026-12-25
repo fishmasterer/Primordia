@@ -29,7 +29,9 @@ import javax.imageio.ImageIO;
 public final class Render {
     private static final int TALL = 384, WIDE = 1280, HIGH = 720;
     private static final byte AIR = 0, SOLID = 1, FLUID = 2, PLANT = 3, LEAVES = 4;
-    private static final int GRASS = 0x79C05A, FOLIAGE = 0x59AE30, WATER = 0x3F76E4;
+    private static final int WATER = 0x3F76E4;
+    /** The grass and leaves of home, for a planet with none of its own. */
+    private static final int[] GREEN = {0x79C05A, 0x59AE30};
     private static final Set<String> UNDRAWN = Set.of("cave_air", "void_air", "snow", "glow_lichen");
     private static final double[] SUN = unit(-.55, .62, -.4);
     private static final double VIEW = Math.tan(Math.toRadians(35));
@@ -44,8 +46,8 @@ public final class Render {
     private final short[] blocks;
     private final String[] names;
     private final byte[] kind;
-    /** Block, then top, side or bottom, then 16 by 16 colours. */
-    private final int[][][] faces;
+    /** Region, block, then top, side or bottom, then 16 by 16 colours. */
+    private final int[][][][] faces;
     /** Which region each four blocks by four are in, and each region's sky and fog. */
     private final byte[] regions;
     private final double[][] skies, fogs;
@@ -65,8 +67,13 @@ public final class Render {
         regions = Files.exists(map) ? Files.readAllBytes(map) : new byte[side / 4 * (side / 4)];
         names = Files.readAllLines(samples.resolve(id + ".names")).stream().map(n -> n.substring(n.indexOf(':') + 1)).toArray(String[]::new);
         kind = new byte[names.length];
-        faces = new int[names.length][][];
-        for (int i = 1; i < names.length; i++) look(i, names[i]);
+        Path plants = samples.resolve(id + ".plants");
+        List<String> own = Files.exists(plants) ? Files.readAllLines(plants) : List.of();
+        faces = new int[Math.max(3, airs.size())][names.length][][];
+        for (int r = 0; r < faces.length; r++) {
+            int[] colours = r < own.size() ? Arrays.stream(own.get(r).split("\t")).mapToInt(Integer::decode).toArray() : GREEN;
+            for (int i = 1; i < names.length; i++) look(faces[r], i, names[i], colours[0], colours[1]);
+        }
         skies = airs.stream().map(a -> rgb(a[0])).toArray(double[][]::new);
         fogs = airs.stream().map(a -> rgb(a[1])).toArray(double[][]::new);
     }
@@ -168,7 +175,7 @@ public final class Render {
 
     // ---- what blocks look like ---------------------------------------------------------------------------------
 
-    private void look(int i, String n) {
+    private void look(int[][][] faces, int i, String n, int grass, int leaves) {
         if (UNDRAWN.contains(n) || n.endsWith("air")) return;
         kind[i] = SOLID;
         if (n.equals("water") || n.equals("lava")) {
@@ -189,14 +196,23 @@ public final class Render {
                 bottom = texture(n + "_bottom", n + "_top", n, bare + "_top", log);
             }
         }
-        if (n.equals("grass_block")) top = tint(top, GRASS);
+        if (n.equals("grass_block")) {
+            top = tint(top, grass);
+            int[] fringe = tint(texture("grass_block_side_overlay"), grass);
+            for (int p = 0; p < 256; p++) if (fringe[p] >>> 24 > 100) side[p] = fringe[p];
+        }
         if (n.equals("grass_block") || n.equals("podzol") || n.equals("mycelium")) bottom = texture("dirt");
         if (n.endsWith("leaves")) {
             kind[i] = LEAVES;
-            if (!n.contains("cherry") && !n.contains("azalea")) top = side = bottom = tint(side, FOLIAGE);
+            // As the game draws them there: azalea leaves are an oak's, and only a cherry keeps its own colour (PlanetLeaves).
+            if (n.contains("azalea")) side = texture("oak_leaves");
+            if (!n.contains("cherry")) top = side = bottom = tint(side, leaves);
+        } else if (n.startsWith("moss_")) {
+            top = side = bottom = tint(texture("grass_block_top"), dark(grass));
         } else if (side != null && holed(side) && !n.contains("glass") && !n.equals("ice")) {
             kind[i] = PLANT;
-            if (n.contains("grass") || n.contains("fern")) side = tint(side, GRASS);
+            if (n.contains("grass") && !n.contains("seagrass") || n.contains("fern")) side = tint(side, grass);
+            if (n.equals("vine")) side = tint(side, leaves);
             top = bottom = side;
         }
         if (side == null || top == null) {
@@ -206,6 +222,11 @@ public final class Render {
             top = side = bottom = grey;
         }
         faces[i] = new int[][]{top, side, bottom};
+    }
+
+    /** Moss is a shade darker than the grass. */
+    private static int dark(int c) {
+        return (c >> 16 & 255) * 4 / 5 << 16 | (c >> 8 & 255) * 4 / 5 << 8 | (c & 255) * 4 / 5;
     }
 
     /** The first of these textures there is, or null. */
@@ -276,7 +297,7 @@ public final class Render {
                     for (int pane = 0; pane < 2 && hit != null; pane++) {
                         double den = pane == 0 ? dx - dz : dx + dz, s = (pane == 0 ? pz - px : 1 - px - pz) / den, qx = px + dx * s, qy = py + dy * s;
                         if (Math.abs(den) < 1e-6 || s < 0 || s > best || qx < 0 || qx >= 1 || qy < 0 || qy >= 1) continue;
-                        int c = faces[b][1][(15 - (int) (qy * 16)) * 16 + (int) (qx * 16)];
+                        int c = faces[region(x, z)][b][1][(15 - (int) (qy * 16)) * 16 + (int) (qx * 16)];
                         if (c >>> 24 < 100) continue;
                         best = s;
                         colour = c;
@@ -284,7 +305,7 @@ public final class Render {
                     far = t + best;
                 } else {
                     double u = axis == 0 ? pz : px, v = axis == 1 ? pz : 1 - py;
-                    colour = faces[b][axis != 1 ? 1 : sy < 0 ? 0 : 2][texel(v) * 16 + texel(u)];
+                    colour = faces[region(x, z)][b][axis != 1 ? 1 : sy < 0 ? 0 : 2][texel(v) * 16 + texel(u)];
                     if (k == SOLID) colour |= 0xff000000;
                 }
                 if (colour >>> 24 >= 100) {
