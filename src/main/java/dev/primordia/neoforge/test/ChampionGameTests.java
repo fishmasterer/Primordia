@@ -208,15 +208,13 @@ public final class ChampionGameTests {
     public static void musicWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
-            var drum = MusicRules.Instrument.DRUM;
-            // One performance each, as a tribe without the Show for a full band's double (TribeRules.performanceCap) needs.
+            // One performance a day each, as a tribe without the Show for a full band's double (TribeRules.performanceCap) needs.
             for (int round = 0; round < RivalRules.TRIALS_TO_WIN; round++) {
-                RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, List.of(drum, drum, drum, drum));
+                RivalMusic.forTestsRested(c.p.server, c.rival);
+                RivalMusic.forTestsRun(c.p.server, c.p.getUUID(), c.rival, 4);
                 RivalMusic.forTestsBand(c.rival, MusicRules.BAND_FULL);
                 for (int i = 0; i < 4; i++) {
-                    RivalMusic.forTestsTick(c.p.server);
-                    RivalMusic.played(c.p, drum);
-                    RivalMusic.forTestsSkipPause(c.rival);
+                    RivalMusic.forTestsAnswer(c.p, true);
                     peaceful(helper, chief, "a tune");
                 }
             }

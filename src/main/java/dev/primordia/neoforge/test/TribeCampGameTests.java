@@ -176,7 +176,7 @@ public final class TribeCampGameTests {
         helper.succeed();
     }
 
-    /** With kin playing along and the call's instrument on a stand at home, the band answers when the chief doesn't. */
+    /** With kin playing along, kin with a stand at home play that instrument's notes in each call for the chief. */
     @GameTest(template = "floor", batch = "tribe_camp")
     public static void bandAnswersFromItsStand(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
@@ -193,30 +193,16 @@ public final class TribeCampGameTests {
                 r.members(), r.size(), r.food(), true, 0, 0, null, null, null, null);
         RivalSavedData.get(server).put(r);
         helper.setBlock(new BlockPos(3, 1, 3), Primordia.RIVAL_TOTEM.get());
-        var D = MusicRules.Instrument.DRUM;
         var H = MusicRules.Instrument.HORN;
+        // Kin with a Horn Stand play the horn's notes the chief misses: a horn-heavy bar passes on the band's notes.
+        var thunder = dev.primordia.core.tribe.RhythmRules.byName("Thunder");
+        int carried = thunder.carried(EnumSet.of(H));
+        helper.assertTrue(carried == 2 && !dev.primordia.core.tribe.RhythmRules.passes(carried, 0, thunder.noteCount())
+                && dev.primordia.core.tribe.RhythmRules.passes(carried + 2, 0, thunder.noteCount()), "The band carries the horn; the chief plays the rest");
         RivalMusic.reset();
-        RivalMusic.forTestsRun(server, p.getUUID(), r.id(), List.of(H, D, H, H));
+        RivalMusic.forTestsRun(server, p.getUUID(), r.id(), 4);
         RivalMusic.forTestsBand(r.id(), 1);
-        RivalMusic.forTestsStands(r.id(), EnumSet.of(H));
-        RivalMusic.forTestsTick(server);
-        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == H, "The rival calls for the horn");
-        RivalMusic.forTestsCallAge(server, r.id(), MusicRules.BAND_ANSWER_TICKS);
-        RivalMusic.forTestsTick(server);
-        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == null && RivalMusic.forTestsRunning(r.id()), "The band answered it from the Horn Stand");
-        RivalMusic.forTestsSkipPause(r.id());
-        RivalMusic.forTestsTick(server);
-        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == D, "Then the drum, which has no stand");
-        RivalMusic.forTestsCallAge(server, r.id(), MusicRules.BAND_ANSWER_TICKS);
-        RivalMusic.forTestsTick(server);
-        helper.assertTrue(RivalMusic.forTestsCall(r.id()) == D, "nobody answers it but the chief");
-        RivalMusic.played(p, D);
-        for (int i = 0; i < 2; i++) {
-            RivalMusic.forTestsSkipPause(r.id());
-            RivalMusic.forTestsTick(server);
-            RivalMusic.forTestsCallAge(server, r.id(), MusicRules.BAND_ANSWER_TICKS);
-            RivalMusic.forTestsTick(server);
-        }
+        for (int i = 0; i < 4; i++) RivalMusic.forTestsAnswer(p, true);
         helper.assertFalse(RivalMusic.forTestsRunning(r.id()), "Four answered: the performance is over");
         helper.assertTrue(RivalSavedData.get(server).get(r.id()).orElseThrow().trials().passed() == 1, "and it counts");
         RivalMusic.reset();

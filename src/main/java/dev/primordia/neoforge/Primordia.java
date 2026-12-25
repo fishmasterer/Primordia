@@ -640,6 +640,12 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.packFight(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CombatFeedbackPayload.TYPE, dev.primordia.neoforge.network.CombatFeedbackPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.combatFeedback(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.RhythmCallPayload.TYPE, dev.primordia.neoforge.network.RhythmCallPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.rhythmCall(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.RhythmEndPayload.TYPE, dev.primordia.neoforge.network.RhythmEndPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.rhythmEnd(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.RhythmResultPayload.TYPE, dev.primordia.neoforge.network.RhythmResultPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.RhythmResultPayload::handle);
     }
 
     private static void reloadListeners(AddReloadListenerEvent e) {

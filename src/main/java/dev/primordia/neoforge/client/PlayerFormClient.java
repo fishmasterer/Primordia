@@ -194,6 +194,12 @@ public final class PlayerFormClient {
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
             while (STANCE.consumeClick()) toggleStance();
+            if (RhythmClient.active()) {
+                // During a song Z, X and C play the drum, flute and horn (RhythmClient), not abilities or displays.
+                for (int i = 0; i < 3; i++) while (ABILITY[i].consumeClick()) { }
+                while (HEAVY.consumeClick()) { }
+                return;
+            }
             if (ClientForms.self().isEmpty()) ClientState.socialStance = false;
             if (ClientState.socialStance) {
                 for (int i = 0; i < ABILITY.length; i++) {

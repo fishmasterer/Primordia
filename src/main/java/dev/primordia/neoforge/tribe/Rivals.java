@@ -893,6 +893,11 @@ public final class Rivals {
         });
     }
 
+    /** The rival won't listen to music again before game tick {@code tick} ({@link RivalTribe#restingUntil}). */
+    public static void restUntil(MinecraftServer server, UUID rival, long tick) {
+        RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, new RivalTribe.Outcome(r.restingUntil(tick), 0, 0), "", false));
+    }
+
     public static void trialFailed(MinecraftServer server, UUID rival) {
         ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.SONG_BAD);
         RivalSavedData.get(server).get(rival).ifPresent(r ->

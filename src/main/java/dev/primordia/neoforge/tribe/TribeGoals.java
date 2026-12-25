@@ -399,7 +399,7 @@ public final class TribeGoals {
             report(c, foraging ? dev.primordia.core.job.Tasks.FORAGE : dev.primordia.core.job.Tasks.HARVEST, "");
             double skill = TribeRoles.skill(c, Roles.GATHERER);
             int base = TribeWorkRules.HARVEST_TICKS * (foraging ? TribeWorkRules.FORAGE_SLOWDOWN : 1);
-            if (++work < dev.primordia.neoforge.civ.Moods.pace(c, dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(base, skill)))) return; // the day's shorter hours
+            if (++work < dev.primordia.neoforge.civ.Moods.pace(c, RivalMusic.rehearsedPace(level.getServer(), t.get().id(), dev.primordia.core.job.DayRoutine.faster(TribeWorkRules.ticksFor(base, skill))))) return; // the day's shorter hours
             work = 0;
             if (foraging) {
                 USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
