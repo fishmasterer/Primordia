@@ -62,7 +62,15 @@ The Tribe stage's find (`HomeCamps`). Old camps are not on the grid: a tribe's l
 - Won-over camps lean the tribe's mark Welcoming and driven-off ones Aggressive; that only breaks a tie between the
   raid and the trials (`TribeCard.decide`).
 
+## Spice wellspring
+
+The Gold wellspring under a new name (`Wellsprings.Kind.GOLD`, saved id still `gold`) and look (`SpiceVents`): a vent
+mound of terracotta round a glowing mouth, raised the first time its land is loaded, old wellsprings included. At dawn,
+when its store gains its 12, it throws a plume for ten seconds; the plume stands 8, 16 or 26 blocks high for a store up
+to 20, up to 40, or more, and a thin wisp of the same size shows between dawns, so its fullness reads from afar. Its
+rules, numbers, ways of taking, Claim Post and Atlas mark don't change; Stone and Green wellsprings don't change.
+
 ## Still to build
 
-The spice wellspring's new look, and the later uses in the brief (Great Bone, Bone Arch, the wreck's star, nest travel,
+The later uses in the brief (Great Bone, Bone Arch, the wreck's star, nest travel,
 rest stops).

@@ -392,6 +392,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Guards | The creatures that keep a bone field or crashed ship; won over or beaten, never both | mobs, defenders |
 | Old camp | A home find for the Tribe stage: two near each tribe, with a band of outcasts and a cache that is the tribe's once (an armoury or a larder) | ruins, abandoned village |
 | Outcast | One of the three creatures at an old camp; won over with food or a call, or driven off | bandit, exile |
+| Spice wellspring | The wellspring that gives wealth (it was the Gold wellspring): a vent mound whose dawn plume stands higher the fuller its store. Not a Spice vent, which is Space's | geyser, gold wellspring |
 
 ## Messages
 
