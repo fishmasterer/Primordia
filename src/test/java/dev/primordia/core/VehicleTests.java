@@ -82,6 +82,13 @@ public final class VehicleTests {
         check("each trait but the Hermit's is best at one thing", java.util.Arrays.stream(RivalTrait.values()).map(FleetRules::speciality).flatMap(java.util.Optional::stream).distinct().count() == 4
                 && FleetRules.speciality(RivalTrait.HERMIT).isEmpty());
         List<String> problems = new java.util.ArrayList<>();
+        float hull = 0;
+        int seconds = 0;
+        while (hull < 150 && seconds < 1000) {
+            hull = dev.primordia.core.civ.war.EngineRules.mended(hull, 150);
+            seconds++;
+        }
+        check("at home a hull mends in five minutes, and no further: " + seconds, Math.abs(seconds - 300) <= 1 && hull == 150);
         var t = FleetTuning.read(java.util.Map.of("per_city", 6.0, "nonsense", 1.0), problems);
         check("a data pack's numbers are read, and a wrong name is reported", t.perCity() == 6 && t.strength() == 0.15 && problems.size() == 1);
     }

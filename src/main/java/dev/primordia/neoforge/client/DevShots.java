@@ -1496,8 +1496,10 @@ public final class DevShots {
         if (t == 179) shot(mc, "parts-2-scrolled");
         if (t > 180 && t < 240) s.forTestsBody(0.3 + t % 20 * 0.01);
         if (t == 239) shot(mc, "parts-3-body");
-        if (t == 241) s.forTestsList(dev.primordia.core.part.PartCategories.Category.KITS);
-        if (t == 260) shot(mc, "parts-4-after");
+        if (t == 241) s.forTestsBodies();
+        if (t == 245) mouse(mc, 28, 112); // over a mammal: the creature tries it on
+        if (t == 260) shot(mc, "parts-4-bodies");
+        if (t == 261) { mouse(mc, 2, 2); s.forTestsList(dev.primordia.core.part.PartCategories.Category.ALL); }
         if (t == 262) s.forTestsLook(dev.primordia.core.genome.SpineEdits.Shape.CHEST, null);
         if (t == 290) shot(mc, "parts-5-heavy-chest");
         if (t == 292) s.forTestsLook(null, dev.primordia.core.genome.HideIdeas.IDEAS.get(1).paint());
@@ -1510,10 +1512,29 @@ public final class DevShots {
         if (t == 410) shot(mc, "parts-9-home-body-woolly");
         if (t == 412) s.forTestsWear("primordia:kit_home_runner");
         if (t == 440) shot(mc, "parts-10-home-body-runner");
-        if (t == 450) done(mc);
+        // Each pointed at: only it lights up, and only one of a pair.
+        for (int i = 0; i < POINTED.length; i++) {
+            int at = 442 + i * 24;
+            if (t == at) {
+                var g = wearing("mouth_basic", "spikes_back", "leg_stout");
+                for (String more : new String[]{"detail_frill", "wing_feather", "fin_side", "ears_long"})
+                    g = dev.primordia.core.genome.GenomeEdits.addPart(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE.get("primordia:" + more).orElseThrow());
+                mc.setScreen(new dev.primordia.neoforge.client.editor.EditorScreen(mc.player, g));
+                ((dev.primordia.neoforge.client.editor.EditorScreen) mc.screen).forTestsBodies();
+                return;
+            }
+            if (t == at + 4 || t == at + 12) {
+                double[] p = s.forTestsAt("primordia:" + POINTED[i], false);
+                if (p == null) LOG.info("POINT {}: not in sight", POINTED[i]);
+                else mouse(mc, p[0], p[1]);
+            }
+            if (t == at + 20) shot(mc, "parts-point-" + POINTED[i]);
+        }
+        if (t == 442 + POINTED.length * 24) done(mc);
     }
 
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+    private static final String[] POINTED = {"wing_feather", "detail_frill", "leg_stout", "ears_long"};
     private static final String[] DRAGGED = {"eyes_basic", "mouth_basic", "detail_horns", "spikes_back", "wing_feather", "arm_claw", "leg_stout"};
     private static dev.primordia.core.genome.PartPlacement dragBefore;
     private static double[] dragAt;

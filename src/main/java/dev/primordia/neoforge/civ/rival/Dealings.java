@@ -59,6 +59,7 @@ public final class Dealings {
                 .then(Commands.literal("tribute")
                         .then(Commands.literal("pay").executes(c -> answer(c, true)))
                         .then(Commands.literal("refuse").executes(c -> answer(c, false))))));
+        Offers.register();
     }
 
     public static boolean enabled() {
@@ -106,19 +107,19 @@ public final class Dealings {
     }
 
     /** The news page of every member who is on: who did it, so that a deed that costs the town is never a secret. */
-    private static void news(ServerPlayer p, Town t, Notify.Tone tone, String key, Object... args) {
+    static void news(ServerPlayer p, Town t, Notify.Tone tone, String key, Object... args) {
         Object[] all = new Object[args.length + 1];
         all[0] = p.getGameProfile().getName();
         System.arraycopy(args, 0, all, 1, args.length);
         Notify.newsAll(p.server, RivalCities.members(p.server, t), tone, key, all);
     }
 
-    private static Optional<ChiefTalk.Reply> refuse(ServerPlayer p, String key, Object... args) {
+    static Optional<ChiefTalk.Reply> refuse(ServerPlayer p, String key, Object... args) {
         Notify.bar(p, Notify.Tone.NOTE, key, args);
         return Optional.empty();
     }
 
-    private static Optional<ChiefTalk.Reply> notAllowed(ServerPlayer p, Town t) {
+    static Optional<ChiefTalk.Reply> notAllowed(ServerPlayer p, Town t) {
         return refuse(p, "civ.dealings.rank", t.name());
     }
 
@@ -198,7 +199,7 @@ public final class Dealings {
     }
 
     /** Whether a rival city may be raided for a pact or for pay: never one that any town holds, nor a free city. */
-    private static boolean fairGame(MinecraftServer server, RivalCity o) {
+    static boolean fairGame(MinecraftServer server, RivalCity o) {
         return o.placed() && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
     }
 
@@ -221,6 +222,7 @@ public final class Dealings {
     private static void declared(MinecraftServer server, RivalCity on, Town t) {
         int meter = Relations.get(server, Side.town(t.id()), Side.city(on.id())).meter();
         if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, on.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "you set a city against it");
+        Offers.fought(server, on.id(), t);
     }
 
     // ---- a pact -------------------------------------------------------------------------------------------------
@@ -268,14 +270,21 @@ public final class Dealings {
         long day = online(server, t.id());
         put(server, c.id(), t.id(), CityDealings.PACT_DAY, (int) day + 1);
         if (!CityDealings.agrees(t.id(), c.id(), day, RivalCities.trueRelation(server, c, t))) return Optional.of(ChiefTalk.Reply.NO_PACT);
+        return Optional.of(joinPact(p, c, t, on.get(), pactPays(server)));
+    }
+
+    /** The city stands with the town against another from now on, and pays its fund so much. */
+    static ChiefTalk.Reply joinPact(ServerPlayer p, RivalCity c, Town t, RivalCity on, int pays) {
+        var server = p.server;
+        long day = online(server, t.id());
         endPact(server, c.id(), t.id());
-        RivalCities.putProgress(server, c.id(), t.id(), CityDealings.PACT, target.toString(), (int) day + 1);
-        RivalCityData.get(server).put(standing(server, c.id(), t.id()).withTreaty(true).logged(day, 0, "a pact against " + on.get().name(), true));
-        Money.earnFund(server, t.id(), pactPays(server), MoneyRules.PACT);
-        declared(server, on.get(), t);
+        RivalCities.putProgress(server, c.id(), t.id(), CityDealings.PACT, on.id().toString(), (int) day + 1);
+        RivalCityData.get(server).put(standing(server, c.id(), t.id()).withTreaty(true).logged(day, 0, "a pact against " + on.name(), true));
+        Money.earnFund(server, t.id(), pays, MoneyRules.PACT);
+        declared(server, on, t);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
-        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", c.name(), on.get().name(), Money.text(pactPays(server)));
-        return Optional.of(ChiefTalk.Reply.PACT);
+        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", c.name(), on.name(), Money.text(pays));
+        return ChiefTalk.Reply.PACT;
     }
 
     /** What a city pays a town for a pact on this server's difficulty. */
@@ -302,6 +311,7 @@ public final class Dealings {
 
     /** The town attacked the city: a treaty between them is broken by it. */
     static void attacked(MinecraftServer server, UUID city, UUID town) {
+        TownSavedData.get(server).get(town).ifPresent(t -> Offers.fought(server, city, t));
         if (treaty(server, city, town)) broke(server, city, town);
     }
 
@@ -438,7 +448,14 @@ public final class Dealings {
             }
             return;
         }
-        if (!threats) return;
+        // One thing at a time: a town hears no demand while an offer waits, and no offer on the day of a demand.
+        if (Offers.waiting(server, t)) return;
+        if (!threats || !demandTribute(server, t)) Offers.ask(server, t);
+    }
+
+    /** The most hostile of the stronger cities demands tribute. Returns whether one did. */
+    private static boolean demandTribute(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
         RivalCity by = null;
         int worst = 0, ours = RivalActs.townStrength(server, t);
         for (UUID id : data.atlas(t.id())) {
@@ -450,10 +467,11 @@ public final class Dealings {
             by = c.get();
             worst = relation;
         }
-        if (by == null) return;
+        if (by == null) return false;
         put(server, by.id(), t.id(), CityDealings.DEMAND, CityDealings.tribute(by.level()));
         put(server, by.id(), t.id(), CityDealings.DEMAND_LEFT, CityDealings.demandDays());
         tellDemand(server, by, t, CityDealings.demandDays());
+        return true;
     }
 
     /** Everyone on hears of the demand; those who may answer it get the two buttons. */
@@ -472,7 +490,7 @@ public final class Dealings {
         return CityDealings.sparedUntil(0) - 1;
     }
 
-    private static MutableComponent button(String key, String command, Component hover) {
+    static MutableComponent button(String key, String command, Component hover) {
         return Notify.text(key).withStyle(Style.EMPTY.withColor(ChatFormatting.AQUA)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command)).withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
     }
@@ -522,6 +540,7 @@ public final class Dealings {
         if (!may(p, t)) return notAllowed(p, t);
         put(server, c.id(), t.id(), CityDealings.PAUSED, stop ? (int) online(server, t.id()) + 1 : 0);
         news(p, t, Notify.Tone.NEWS, stop ? "civ.dealings.stopped" : "civ.dealings.resumed", c.name());
+        if (!stop) Offers.resumed(server, c, t);
         return Optional.of(stop ? ChiefTalk.Reply.STOPPED : ChiefTalk.Reply.RESUMED);
     }
 
@@ -559,6 +578,7 @@ public final class Dealings {
         if (sum > 0) out.add(c.name() + " demands " + Money.text(sum).getString() + " of " + t.name() + ". Days left to answer: " + get(server, c.id(), t.id(), CityDealings.DEMAND_LEFT) + ".");
         pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + o.name() + "."),
                 () -> { if (treaty(server, c.id(), t.id())) out.add("A treaty stands between " + c.name() + " and " + t.name() + "."); });
+        Offers.line(server, c, t).ifPresent(out::add);
         if (hired(server, c.id(), t.id())) out.add("It raids for " + t.name() + " at dawn.");
         if (paused(server, c.id(), t.id())) out.add("You have stopped your trade with it.");
         if (CityDealings.spared(get(server, c.id(), t.id(), CityDealings.SPARED), online(server, t.id()))) out.add("You paid it to leave " + t.name() + " be.");

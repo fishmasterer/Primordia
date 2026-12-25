@@ -180,7 +180,8 @@
     "angry_below": 35,
     "dancing_from": 60,
     "drive_off_chance": 0.5,
-    "drive_off_seconds": 60
+    "drive_off_seconds": 60,
+    "mend_seconds": 300
   },
   "acts": {
     "hard_hulls_cities": 1,
@@ -250,7 +251,24 @@
     "buy_from": 0,
     "bribe_steps": -2,
     "sway_relation": -6,
-    "people": 6
+    "people": 6,
+    "cave_store": 40,
+    "cave_refill": 6,
+    "dig_days": 3
+  },
+  "offers": {
+    "chance": 0.25,
+    "cities": 2,
+    "days": 3,
+    "rest": 6,
+    "dislikes": -20,
+    "pact_more": 4000,
+    "stop_pays": 2000,
+    "stop_more": 0.5,
+    "stop_steps": 1,
+    "stop_days": 5,
+    "stop_broken": -3,
+    "fought_days": 5
   },
   "rivals": {
     "per_city": 2,

@@ -121,6 +121,14 @@ public final class PartTiers {
         return 1 + (t - 1) * (wingOrFin ? 0.15 : 0.2);
     }
 
+    /** Parts with the tiers of each line together, lowest first; the lines keep the order their first part came in. */
+    public static java.util.List<java.util.List<PartDefinition>> lines(Collection<PartDefinition> parts) {
+        Map<String, java.util.List<PartDefinition>> out = new LinkedHashMap<>();
+        for (PartDefinition d : parts) out.computeIfAbsent(baseOf(d.id()), k -> new java.util.ArrayList<>()).add(d);
+        for (var line : out.values()) line.sort(java.util.Comparator.comparingInt(d -> tierOf(d.id())));
+        return new java.util.ArrayList<>(out.values());
+    }
+
     /** Roman numeral for a tier: "", "II", "III", "IV". */
     public static String numeral(int tier) {
         return switch (tier) {

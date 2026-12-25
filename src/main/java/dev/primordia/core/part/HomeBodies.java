@@ -37,6 +37,12 @@ public final class HomeBodies {
         return null;
     }
 
+    /** The sculpted body a genome wears, a home one or one from another planet, or null for the classic built body. */
+    public static String body(Genome g) {
+        for (PartPlacement p : g.parts()) if (dev.primordia.core.look.BodyKit.is(p.partId())) return p.partId();
+        return null;
+    }
+
     /** The plan a home body was drawn for, or null. */
     static BodyPlan planOf(String kitId) {
         for (BodyPlan plan : BodyPlan.ALL) if (WildDesigns.kitsOf(plan).contains(kitId)) return plan;
@@ -46,7 +52,7 @@ public final class HomeBodies {
     /**
      * {@code g} wearing {@code kitId} in place of any sculpted body it wore (null: back to the classic built body).
      * Wearing one takes off body coats, shells and ears, which have nothing to sit on.
-     * The body is sized to the spine as the wild's are: length against the plan's, girth against its thickest point.
+     * A home body is sized to the spine as the wild's are: length against the plan's, girth against its thickest point.
      */
     public static Genome wear(Genome g, String kitId, PartLookup lookup) {
         BodyPlan plan = kitId == null ? null : planOf(kitId);
@@ -55,13 +61,12 @@ public final class HomeBodies {
             if (dev.primordia.core.look.BodyKit.is(p.partId())) continue;
             // As on the wild's sculpted bodies (WildDesigns.sculpted): coats, shells and box shapes for the torso,
             // and ears, have nothing to sit on, so they come off. Undo puts them back.
-            if (plan != null && (p.partId().contains(":ears_")
+            if (kitId != null && (p.partId().contains(":ears_")
                     || lookup.get(p.partId()).map(d -> d.slot().is(PartSlot.BODY)).orElse(false))) continue;
             parts.add(p);
         }
-        if (plan != null) {
-            parts.add(sized(g, kitId, plan));
-        }
+        if (plan != null) parts.add(sized(g, kitId, plan));
+        else if (kitId != null) parts.add(new PartPlacement(kitId, 0.5, 0, Vec3.ZERO, 1, false));
         return g.withParts(parts);
     }
 
@@ -82,14 +87,5 @@ public final class HomeBodies {
         List<PartPlacement> parts = new ArrayList<>(g.parts());
         parts.replaceAll(p -> p.partId().equals(kitId) ? sized(g, kitId, plan) : p);
         return g.withParts(parts);
-    }
-
-    /** The home body {@code step} places after the one worn (null, the classic body, sits before the first). */
-    public static String next(Genome g, int step) {
-        List<String> ring = new ArrayList<>();
-        ring.add(null);
-        ring.addAll(ALL);
-        int at = Math.max(0, ring.indexOf(worn(g)));
-        return ring.get(Math.floorMod(at + step, ring.size()));
     }
 }

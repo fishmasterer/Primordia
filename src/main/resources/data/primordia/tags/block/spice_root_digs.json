@@ -1,0 +1,32 @@
+{
+  "values": [
+    "#minecraft:base_stone_overworld",
+    "#minecraft:dirt",
+    "#minecraft:sand",
+    "#minecraft:coal_ores",
+    "#minecraft:copper_ores",
+    "#minecraft:iron_ores",
+    "#minecraft:gold_ores",
+    "#minecraft:redstone_ores",
+    "#minecraft:lapis_ores",
+    "#minecraft:diamond_ores",
+    "#minecraft:emerald_ores",
+    "minecraft:raw_iron_block",
+    "minecraft:raw_copper_block",
+    "minecraft:infested_stone",
+    "minecraft:infested_deepslate",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:calcite",
+    "minecraft:smooth_basalt",
+    "minecraft:dripstone_block",
+    "minecraft:pointed_dripstone",
+    "minecraft:magma_block",
+    "minecraft:snow",
+    "minecraft:powder_snow",
+    "minecraft:glow_lichen",
+    "minecraft:moss_carpet"
+  ]
+}

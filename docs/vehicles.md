@@ -82,6 +82,13 @@ else a tap rig Harvester, else a crate Trader.
 
 The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).
 
+## Mending
+
+A damaged vehicle mends by itself on its town's land, in a city the town holds and by its own Workshop: from nothing to whole in 5 minutes
+(`mend_seconds`), for no cost. It starts 10 seconds after the last hit, and not while a siege or raid is fought there. Spore's vehicles heal in
+their city too; the rate is ours. A knocked-out vehicle still has to be mended at a Workshop, for a quarter of its cost. The server setting
+`vehicleMending` turns it off.
+
 A crew can be sent places on its own: `docs/vehicle-orders.md`.
 
 ## In the world
