@@ -16,9 +16,11 @@
             Fell: 12L,
             Players: {
                 9a41b237-a305-4571-a606-28b914cdc8ff: 4363
-            }
+            },
+            Quiet: -1L
         },
         "-1,0": {
+            Fell: -1L,
             Players: {
                 3e4549b2-dd75-48d0-b4c6-45cbf17e3cdf: 3
             },
