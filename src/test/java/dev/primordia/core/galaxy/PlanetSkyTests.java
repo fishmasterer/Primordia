@@ -187,6 +187,24 @@ public final class PlanetSkyTests {
         check("a moon comes round in its days", Math.abs(a - b) < 1e-9);
         check("and is elsewhere halfway", Math.abs(PlanetHeavens.orbit(0, MOON, MOON.days() / 2.0) - a) > 0.4);
         Moon other = new Moon(0.7, 0xC9A27A, 20);
+        // Moons of every kind are dealt, a home-like one stays grey, and only small ones are lumps.
+        java.util.Map<PlanetCharacter.MoonKind, Integer> kinds = new java.util.EnumMap<>(PlanetCharacter.MoonKind.class);
+        boolean small = true, round = true, lumps = false;
+        double[] toSun = PlanetHeavens.onPath(0, 0);
+        for (Star s : Galaxy.generate(42, 1200).stars()) if (s.address() % 8 == 0) for (PlanetRecipe r : StarPlanets.roll(s)) for (Moon m : r.character().sky().moons()) {
+            boolean first = kinds.merge(m.kind(), 1, Integer::sum) == 1;
+            small &= m.kind() != PlanetCharacter.MoonKind.LUMPY || m.size() < 1;
+            if (!first) continue;
+            int[] cells = SkyPixels.ballCells(SkyPixels.moon(0, m, 0.5, 0), toSun, 0, 0, List.of());
+            int there = 0, n = (int) Math.round(Math.sqrt(cells.length));
+            for (int c : cells) if (c != 0) there++;
+            boolean full = there > n * n * 0.72;
+            if (m.kind() == PlanetCharacter.MoonKind.LUMPY) lumps = !full && there > n * n * 0.25;
+            else round &= full;
+        }
+        check("moons of every kind are dealt: " + kinds, kinds.size() == PlanetCharacter.MoonKind.values().length && kinds.values().stream().allMatch(k -> k * 20 > kinds.values().stream().mapToInt(x -> x).sum()));
+        check("the home world's stays grey", new Moon(1, 0xD8D8D4, 8).kind() == PlanetCharacter.MoonKind.CRATERED);
+        check("only a small moon is a lump, and only a lump isn't round", small && round && lumps);
         check("three moons on three paths",
                 PlanetHeavens.tilt(0, MOON) != PlanetHeavens.tilt(1, other) && PlanetHeavens.tilt(1, other) != PlanetHeavens.tilt(2, MOON));
         check("two moons are at different places", PlanetHeavens.orbit(0, MOON, 3) != PlanetHeavens.orbit(1, other, 3));

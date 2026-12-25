@@ -230,8 +230,7 @@ public final class Deep {
     public static void changed(MinecraftServer server, Star star) {
         layouts.get().remove(star.address());
         if (level(server).getChunkSource().getGenerator() instanceof DeepChunks c) c.gone(star.address(), dev.primordia.neoforge.voyage.WorldBreaker.gone(server, star.address()));
-        CompoundTag now = write(layout(server, star), star, Galaxies.galaxy(server), server);
-        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (Integer.valueOf(star.address()).equals(where.get().get(p.getUUID()))) Net.send(p, new DeepPayloads.System(now));
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) if (Integer.valueOf(star.address()).equals(where.get().get(p.getUUID()))) tell(p, star);
     }
 
     private static SystemLayout layout(Star star, Map<String, Planet> files, java.util.Set<Integer> gone) {
@@ -408,17 +407,25 @@ public final class Deep {
         return up;
     }
 
-    /** How far each way from its middle a planet's land is spread round its ball: a little short of where ships are turned back. */
+    /** How far each way from its middle a body's land is spread round its ball. */
     private static double half(SystemLayout.Body b, Optional<Planet> planet) {
         if (b.kind() == SystemLayout.Kind.HOME) return SystemLayout.HOME_HALF;
-        return planet.filter(f -> f.edge() > 0).map(f -> f.edge() * 0.92).orElse(150.0); // the End has no edge, and little land
+        return planet.filter(f -> f.edge() > 0).map(f -> SystemLayout.half(f.edge())).orElse(150.0); // the End has no edge, and little land
     }
 
     /** The middle of a ball's land: your pad at home, the middle of the map on a planet. */
     private static BlockPos middle(ServerPlayer p, Level level, SystemLayout.Body b) {
         if (b.kind() != SystemLayout.Kind.HOME) return BlockPos.ZERO;
-        return Jumps.homePad(p).filter(s -> s.dim().equals(level.dimension().location().toString())).map(s -> s.pos())
-                .orElseGet(() -> level.getServer().overworld().getSharedSpawnPos());
+        return homeMiddle(p, level.dimension().location().toString());
+    }
+
+    private static BlockPos homeMiddle(ServerPlayer p, String dim) {
+        return Jumps.homePad(p).filter(s -> s.dim().equals(dim)).map(s -> s.pos()).orElseGet(() -> p.server.overworld().getSharedSpawnPos());
+    }
+
+    /** The middle of the home ball's land for a player who flies up from the overworld. */
+    static BlockPos homeMiddle(ServerPlayer p) {
+        return homeMiddle(p, Level.OVERWORLD.location().toString());
     }
 
     /** This near a gas giant's clouds a pilot is told there is no ground under them. */
@@ -620,22 +627,32 @@ public final class Deep {
         p.connection.send(new ClientboundInitializeBorderPacket(p.serverLevel().getWorldBorder()));
         Star s = Galaxies.galaxy(p.server).star(star).orElseThrow();
         MinecraftServer server = p.server;
-        var rolls = Landings.prepare(server, star);
-        boolean ready = rolls.isDone();
-        Net.send(p, new DeepPayloads.System(write(layout(server, s), s, Galaxies.galaxy(server), server)));
-        // Through a black hole or on joining, nothing rolled them on the way: their names and skies follow.
-        if (!ready) rolls.thenRunAsync(() -> {
+        var ground = Globes.prepare(server, star);
+        boolean ready = ground.isDone();
+        tell(p, s);
+        // Through a black hole or on joining, nothing rolled them on the way: their names, skies and ground follow.
+        if (!ready) ground.thenRunAsync(() -> {
             ServerPlayer now = server.getPlayerList().getPlayer(p.getUUID());
             if (now != null && Integer.valueOf(star).equals(where.get().get(now.getUUID())))
-                Net.send(now, new DeepPayloads.System(write(layout(server, s), s, Galaxies.galaxy(server), server)));
+                tell(now, s);
         }, server);
         Net.send(p, new DeepPayloads.Course(courses.get().getOrDefault(p.getUUID(), "")));
         NeoForge.EVENT_BUS.post(new SystemEvent.Arrived(p, star));
     }
 
+    private static void tell(ServerPlayer p, Star star) {
+        Net.send(p, new DeepPayloads.System(write(layout(p.server, star), star, Galaxies.galaxy(p.server), p.server, p)));
+    }
+
     /** Shows someone in a ship's rooms what is round the star it is at, for its windows; null for nothing. They aren't there themselves. */
     public static void show(ServerPlayer p, @Nullable Star star) {
-        Net.send(p, new DeepPayloads.System(star == null ? new CompoundTag() : write(layout(p.server, star), star, Galaxies.galaxy(p.server), p.server)));
+        if (star == null) Net.send(p, new DeepPayloads.System(new CompoundTag()));
+        else {
+            var ground = Globes.prepare(p.server, star.address());
+            boolean ready = ground.isDone();
+            tell(p, star);
+            if (!ready) ground.thenRunAsync(() -> dev.primordia.neoforge.voyage.Rides.lost(p), p.server); // and is shown it again, with the planets' ground
+        }
     }
 
     /** The body a pilot is flying to: marked on their screen until they get there. "" for none. */
@@ -651,6 +668,11 @@ public final class Deep {
 
     /** A system for its visitors: its bodies, its belt, and the galaxy's other stars as points of light with no names. */
     public static CompoundTag write(SystemLayout l, Star star, Galaxy g, @Nullable MinecraftServer server) {
+        return write(l, star, g, server, null);
+    }
+
+    /** @param to whose eyes it is for: their own cities are lit in their own colour */
+    private static CompoundTag write(SystemLayout l, Star star, Galaxy g, @Nullable MinecraftServer server, @Nullable ServerPlayer to) {
         CompoundTag t = new CompoundTag();
         t.putInt("Star", l.star());
         t.putString("Name", star.name());
@@ -678,10 +700,16 @@ public final class Deep {
                     e.putInt("Air", r.skyColor());
                     e.putString("Name", r.name());
                     // Its own ground, seas and cloud on its ball (docs/the-deep.md, "How it looks").
-                    e.putIntArray("Look", dev.primordia.core.galaxy.deep.BallLooks.of(r, Deep::fromAfar).pack());
+                    e.putIntArray("Look", dev.primordia.core.galaxy.deep.BallLooks.of(r, Globes::fromAfar).pack());
+                    (server != null ? Globes.map(b.id()) : dev.primordia.core.galaxy.deep.BallLooks.map(r, Globes::fromAfar)).ifPresent(m -> e.putByteArray("Ground", m.pack()));
                     // Its moons and ring round its ball, as from its ground (docs/planet-sky.md).
                     r.dealt().ifPresent(c -> e.putIntArray("Heavens", dev.primordia.core.galaxy.PlanetHeavens.pack(c.sky())));
                 });
+            if (server != null && b.kind() != SystemLayout.Kind.SUN && b.kind() != SystemLayout.Kind.BLACK_HOLE && b.kind() != SystemLayout.Kind.GIANT) {
+                List<dev.primordia.core.galaxy.deep.CityLight> cities = Globes.cities(server, b, half(b, b.kind() == SystemLayout.Kind.GENERATED
+                        ? Landings.rolled(server, b.id()).map(dev.primordia.core.galaxy.PlanetRecipe::planet) : Planets.get(b.id())), to);
+                if (!cities.isEmpty()) e.putIntArray("Cities", dev.primordia.core.galaxy.deep.CityLight.pack(cities));
+            }
             list.add(e);
         }
         t.put("Bodies", list);
@@ -701,12 +729,6 @@ public final class Deep {
         }
         t.putIntArray("Sky", sky);
         return t;
-    }
-
-    /** A block's colour from afar, as on the game's maps. */
-    private static int fromAfar(String block) {
-        ResourceLocation id = ResourceLocation.tryParse(block);
-        return id == null ? 0x808080 : net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id).defaultMapColor().col;
     }
 
     /** The most stars drawn in one system's sky. */
