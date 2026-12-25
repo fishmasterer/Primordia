@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.ClaimNodes;
+import dev.primordia.core.civ.SpiceRoot;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.WellspringRules;
 import dev.primordia.core.civ.WellspringRules.Claim;
@@ -136,6 +137,7 @@ public final class WellspringWorld {
                 e.putLong("Day", s.day());
                 if (s.post() != null) e.putUUID("Post", s.post());
                 e.putInt("Store", s.store());
+                e.put("Root", save(s.root()));
                 ListTag by = new ListTag();
                 claims.getOrDefault(s.id(), Map.of()).forEach((t, c) -> {
                     CompoundTag k = new CompoundTag();
@@ -172,6 +174,29 @@ public final class WellspringWorld {
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.WELLSPRINGS);
         }
 
+        private static CompoundTag save(SpiceRoot r) {
+            CompoundTag c = new CompoundTag();
+            c.putString("State", r.state().name().toLowerCase());
+            c.putInt("Y", r.y());
+            c.putInt("Store", r.store());
+            c.putBoolean("Reached", r.reached());
+            c.putInt("Dug", r.dug());
+            c.putInt("Spin", r.spin());
+            c.putInt("Steps", r.steps());
+            c.putInt("Cut", r.cut());
+            if (r.parked()) {
+                c.putDouble("ParkX", r.parkX());
+                c.putDouble("ParkY", r.parkY());
+                c.putDouble("ParkZ", r.parkZ());
+            }
+            return c;
+        }
+
+        private static SpiceRoot root(CompoundTag c) {
+            return new SpiceRoot(SpiceRoot.State.byId(c.getString("State")), c.getInt("Y"), c.getInt("Store"), c.getBoolean("Reached"), c.getInt("Dug"), c.getInt("Spin"),
+                    c.getInt("Steps"), c.getInt("Cut"), c.contains("ParkY"), c.getDouble("ParkX"), c.getDouble("ParkY"), c.getDouble("ParkZ"));
+        }
+
         static Data load(CompoundTag saved, HolderLookup.Provider reg) {
             CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.WELLSPRINGS);
             Data d = new Data();
@@ -179,7 +204,7 @@ public final class WellspringWorld {
                 CompoundTag e = (CompoundTag) t;
                 Site s = new Site(e.getUUID("Id"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), Wellsprings.Kind.byId(e.getString("Kind")),
                         State.byId(e.getString("State")), e.hasUUID("Who") ? e.getUUID("Who") : null, e.getLong("Day"),
-                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"));
+                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"), root(e.getCompound("Root")));
                 d.sites.put(s.id(), s);
                 for (Tag k : e.getList("Claims", Tag.TAG_COMPOUND)) {
                     CompoundTag c = (CompoundTag) k;
@@ -311,8 +336,10 @@ public final class WellspringWorld {
         hearOfBribes(server, d);
         fleetGone(server, d);
         for (Site was : d.all()) {
-            Site s = was.withStore(WellspringRules.refilled(was.store()));
-            if (s.store() != was.store()) d.put(s);
+            // The city that holds one digs a day further down to its cave.
+            SpiceRoot root = was.state() == State.CITY ? was.root().refilled().dugOn() : was.root().refilled();
+            Site s = was.withStore(WellspringRules.refilled(was.store())).withRoot(root);
+            if (!s.equals(was)) d.put(s);
             switch (s.state()) {
                 case TOWN -> {
                     Optional<Town> t = towns.get(s.who());
@@ -325,7 +352,7 @@ public final class WellspringWorld {
                     }
                     if (!stores) {
                         int own = ClaimNodes.dailyYield(post.get().kind(), post.get().distanceTo(t.get().hall().x(), t.get().hall().z()));
-                        pay(server, t.get(), s.kind().good, Wellsprings.bonus(own));
+                        pay(server, t.get(), s.kind().good, Wellsprings.bonus(own) + (s.root().reached() ? Wellsprings.CAVE_YIELD : 0));
                         continue;
                     }
                     if (online - post.get().lastVisit() == ClaimNodes.FADE_DAYS - 1)
@@ -427,6 +454,14 @@ public final class WellspringWorld {
             if (cities.atlas(t.id()).contains(city)) Notify.eventAll(server, RivalCities.members(server, t), "town", key, args);
     }
 
+    /** Somebody stands in the cave under a spice wellspring for the first time. */
+    public static void caveReached(ServerPlayer p, Site s) {
+        Data.get(p.server).put(s.withRoot(s.root().found()));
+        Set<UUID> told = new HashSet<>(List.of(p.getUUID()));
+        RivalCities.townOf(p.server, p.getUUID()).filter(t -> s.state() == State.TOWN && t.id().equals(s.who())).ifPresent(t -> told.addAll(RivalCities.members(p.server, t)));
+        Notify.eventAll(p.server, List.copyOf(told), "town", "civ.wellsprings.cave_reached", s.kind().displayName, s.root().store());
+    }
+
     // ---- being there ------------------------------------------------------------------------------------------------
 
     /** A town's member near a wellspring sees where it is and reads how it stands above the hotbar. */
@@ -456,7 +491,7 @@ public final class WellspringWorld {
             case CITY -> who + " holds it";
             case TOWN -> viewer.id().equals(s.who()) ? "Yours" : who + " holds it";
         };
-        return how + ". " + s.store() + " " + s.kind().good.name().toLowerCase() + " in it.";
+        return how + ". " + s.store() + " " + s.kind().good.name().toLowerCase() + " in it" + (!s.root().open() ? "." : s.root().reached() ? ", " + s.root().store() + " in its cave." : ". More lies deep below.");
     }
 
     /** The three bars a town has at a city's wellspring. */

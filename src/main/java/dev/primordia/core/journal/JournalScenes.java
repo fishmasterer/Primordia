@@ -225,6 +225,11 @@ public final class JournalScenes {
                     step("Plant a Claim Post there.", "Then send a harvester to fetch from it.", you(Spot.LEFT), item("primordia:claim_post", Spot.MID), bar(1.0, Spot.ABOVE_MID)),
                     step("Rivals race you for them.", "They arrive in 3 days.", wild(Spot.LEFT), item("primordia:claim_post", Spot.MID), you(Spot.RIGHT)),
                     step("Buy it, bribe, preach or fight.", "Then it is yours.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("spice_cave", List.of(
+                    step("A cave lies under the vent.", "About 40 blocks down.", item("minecraft:orange_terracotta", Spot.ABOVE_MID), item("minecraft:shroomlight", Spot.MID), you(Spot.LEFT)),
+                    step("Tunnel down to it.", "3 wide, 3 high, with slabs to climb.", you(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.ABOVE_LEFT), item("minecraft:spruce_slab", Spot.RIGHT)),
+                    step("Drive in and stop.", "It loads, and crews know the way.", you(Spot.LEFT), item("minecraft:shroomlight", Spot.RIGHT), bar(1.0, Spot.ABOVE_MID)),
+                    step("Rival cities dig too.", "Their ramp takes 3 days.", wild(Spot.LEFT), item("minecraft:iron_pickaxe", Spot.MID), item("minecraft:shroomlight", Spot.RIGHT)))),
             new Scene("travel", List.of(
                     step("Open a trade route.", "At a rival city's market.", you(Spot.LEFT), item("primordia:trade_tally", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Better roads, more deliveries.", "Trail 1, Road 2, Rail 3 a day.", item("minecraft:dirt_path", Spot.LEFT), item("minecraft:gravel", Spot.MID), item("minecraft:rail", Spot.RIGHT)),

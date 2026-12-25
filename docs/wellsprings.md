@@ -34,6 +34,30 @@ A wellspring gives nothing until someone fetches it. It has a **store**, and veh
 - What is aboard is lost with the vehicle. Nothing loads for a town with no member on.
 - The post still costs its upkeep, and fades after 5 online days unvisited.
 
+## The cave under a spice wellspring
+
+Our own: Spore has nothing underground. A Spice wellspring has more spice in a cave (`core/civ/SpiceRoot`, a "root" in the code) about 40
+blocks under it. Making it, and the ramps, is `neoforge/home/SpiceRoots`.
+
+| What | Number |
+| --- | --- |
+| Its store | 40, and 6 more each dawn, on top of the store above ground |
+| How deep | 40 blocks; 48 or 56 where something built is in the way; else that wellspring has none |
+| Its size | 9 by 9 and 5 high, in a shell of terracotta |
+| A city's ramp | 3 days' digging, 3 wide, half a block a step so that wheels can climb it |
+| With `wellspringStores` off | 4 more a day for the town that holds it, once the cave is reached |
+
+- **It is made the first time its land is loaded**, in old worlds too, and only out of natural ground (the block tag
+  `primordia:spice_root_digs`), air, water and lava. It waits while the land over it is claimed by anyone but the holder, or a player
+  stands where it goes.
+- **Holding it** is holding the wellspring: whoever's Claim Post stands above loads from it, and nobody else.
+- **Working it.** Dig down to it, bring a vehicle in and stop: it loads as at the post. Where a member stops is where the town's
+  harvester crews go from then on. A crew works whichever of the two stores has more, and goes back for the other. Out of
+  sight, or once stuck, it is simply there after the usual time. If the place is blocked it goes to the post until a member parks below again.
+- **Cities dig.** A city that holds one digs its ramp a third further each dawn, round and round from the ground beside the mound to the
+  cave. It is drawn when the land is loaded. It never goes through what was built or someone else's claim, and stops there. Whoever takes the
+  wellspring gets as much of the ramp as the city had days to dig. For now a city draws only from the store above ground.
+
 ## Taking one
 
 - **A free one: a Claim Post** within 12 blocks of the centre. No survey is needed. It counts toward the town's cap.

@@ -894,6 +894,7 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> WELLSPRINGS = Versioned.nbt("wellsprings")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::wellspringStores)
+            .step(2, SaveFormats::spiceRoots)
             .build();
 
     /**
@@ -908,6 +909,28 @@ public final class SaveFormats {
         }
         in.put("Loads", new net.minecraft.nbt.ListTag());
         in.put("Bribed", new net.minecraft.nbt.ListTag());
+        return in;
+    }
+
+    /**
+     * v3 (caves under spice wellsprings): each has a {@code Root}. A spice wellspring's is full and is carved when its land is next
+     * loaded; a city that holds one already has had its days to dig down.
+     */
+    static CompoundTag spiceRoots(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Sites", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c)) continue;
+            boolean spice = c.getString("Kind").equals("gold");
+            CompoundTag root = new CompoundTag();
+            root.putString("State", spice ? "waiting" : "none");
+            root.putInt("Y", 0);
+            root.putInt("Store", spice ? 40 : 0);
+            root.putBoolean("Reached", false);
+            root.putInt("Dug", spice && c.getString("State").equals("city") ? 3 : 0);
+            root.putInt("Spin", -1);
+            root.putInt("Steps", 0);
+            root.putInt("Cut", 0);
+            c.put("Root", root);
+        }
         return in;
     }
 
