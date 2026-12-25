@@ -8,14 +8,22 @@ import dev.primordia.core.galaxy.CoreSpace;
 import dev.primordia.core.galaxy.Routes;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.EmpireLand;
+import dev.primordia.core.galaxy.EmpireSpace;
+import dev.primordia.core.galaxy.GlobePin;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.StarSystem;
+import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.galaxy.deep.BallLook;
+import dev.primordia.core.galaxy.deep.BallMap;
+import dev.primordia.core.galaxy.deep.BallMesh;
+import dev.primordia.core.galaxy.deep.MapBodies;
 import dev.primordia.core.voyage.Empire;
 import dev.primordia.core.voyage.Hazard;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.Planet;
 import dev.primordia.core.voyage.PlanetRules;
 import dev.primordia.core.voyage.ship.ShipLayout;
+import dev.primordia.neoforge.client.ui.Glass;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -55,16 +63,16 @@ import java.util.TreeMap;
 public class GalaxyMapScreen extends Screen {
     private static final Theme T = Theme.VOYAGE;
     /** The side panel: its size, and the room inside its edge. */
-    private static final int SIDE_W = 150, SIDE_H = 212, EDGE = 11, LISTED = 4;
+    private static final int SIDE_W = 150, SIDE_H = 248, EDGE = 11, LISTED = 4;
     private static final int GOLD = 0xFFF2C14E, INK = 0xFF12263E, DIM = 0xFF5F7FA2, GOOD = 0xFF8FE08A, WARN = 0xFFFF9A7A, TEAL = 0xFF7FE3D4, SICK = 0x7FE05A, ALARM = 0xFF5A46;
     /** Where your own world sits on its orbit, out of the way of its neighbours. */
     private static final int HOME_ANGLE = 215;
     /** How far off the camera stands beside a star, the nearest the wheel takes it, and where a star's system ends. */
     private static final double BESIDE = 8.5, NEAREST = 5, SYSTEM = 15, AMONG = 75;
     /** The innermost and outermost orbits; two stars are never nearer than 7. */
-    private static final double ORBIT_IN = 1.35, ORBIT_OUT = 3.2;
-    /** How far from a star its holder's space goes: stars a short hop apart run together. */
-    private static final double SPACE = 7.5;
+    private static final double ORBIT_IN = 1.6, ORBIT_OUT = 3.4;
+    /** How far from a star its holder's space goes. */
+    private static final double SPACE = EmpireSpace.REACH;
     private static final long DIVE_MS = 900, ANSWER_MS = 2500;
 
     /** A star the team knows. {@code name} is empty until it is charted. */
@@ -100,11 +108,20 @@ public class GalaxyMapScreen extends Screen {
     /** Whoever holds a star: an empire, or a town ({@code EmpireLand.TOWN} and its id). */
     private record Holder(String id, String name, int colour, boolean core) {}
 
-    /** An edge of someone's space, in the galaxy. */
-    private record Edge(double[] from, double[] to, int colour) {}
-
     /** The ship crossing the map: from one place to another, and what happens when it arrives. */
     private record Flight(double[] from, double[] to, long start, long ms, Runnable then) {}
+
+    /**
+     * Something round a star as the map draws it: one of its worlds, or a gas giant by its number.
+     *
+     * @param of   the middle of its orbit, and {@code ring} how wide that is
+     * @param r    how big it is
+     * @param dim  whether it can't be gone to at all
+     */
+    private record Body(World world, int giant, double[] of, double ring, double[] at, double r, MapBodies.Looks looks, String key, boolean dim) {}
+
+    /** All there is round a star, and its belt: how far out, or 0 for none. */
+    private record Around(List<Body> bodies, double belt) {}
 
     /** Something solid beside a star, drawn furthest first. */
     private record Thing(double depth, Runnable draw) {}
@@ -127,7 +144,12 @@ public class GalaxyMapScreen extends Screen {
     /** What the server sent of the empires ({@link Empires#chart}): stances, posts and news. */
     private CompoundTag empires;
     private final Map<String, Holder> holders = new TreeMap<>();
-    private final List<Edge> borders = new ArrayList<>();
+    /** Each star's worlds and what is drawn round it, worked out when first asked for. */
+    private final Map<Integer, List<World>> worlds = new java.util.HashMap<>();
+    private final Map<Integer, Around> around = new java.util.HashMap<>();
+    /** Where each empire's name goes: over the middle of its stars. */
+    private List<Holder> named = List.of();
+    private Map<String, List<Dot>> theirs = Map.of();
     /** How far down the list of empires is scrolled, in rows, and how many rows it has beyond what fits. */
     private int listed, more;
     private ShipLayout design;
@@ -140,7 +162,22 @@ public class GalaxyMapScreen extends Screen {
     private boolean readOnly;
 
     private final MapCamera camera;
+    /** The real ground of the planets round the star you are at, by planet. */
+    private CompoundTag grounds = new CompoundTag();
+    /** Your own places on the planets, by planet, and those in sight now. */
+    private Map<String, List<GlobePin>> pins = Map.of();
+    private final List<PinMarks.Mark> pinned = new ArrayList<>();
     private final SpaceDraw space;
+    private final MapSky sky;
+    private final MapBodies bodies = new MapBodies(Util.backgroundExecutor());
+    /** The belt last drawn, in pieces, and whose it is. */
+    private BallMesh[] belt;
+    private int beltOf = -1;
+    /** How far down the panel's facts are scrolled, and how far they can be. */
+    private int scrolled, below;
+    /** What the panel was last about, so that a new pick is read from its top, and whether it has a button to hail someone. */
+    private Object about;
+    private boolean hailing;
     /** Whether the camera is beside the picked star, where its planets are picked, rather than out among the stars. */
     private boolean system = true;
     /** Whether the side panel lists the empires instead of what is picked. */
@@ -183,6 +220,8 @@ public class GalaxyMapScreen extends Screen {
         read(chart);
         camera = new MapCamera(1.6, extent * 2.6, extent);
         space = new SpaceDraw(camera);
+        sky = new MapSky(camera);
+        borders();
         star = at;
         world = firstPick();
         double[] p = stars.get(at).at();
@@ -202,6 +241,8 @@ public class GalaxyMapScreen extends Screen {
         lacks = chart.getCompound("Lacks");
         readScan(chart.getCompound("Scan"));
         waters = chart.getCompound("Waters");
+        grounds = chart.getCompound("Grounds");
+        pins = PinMarks.read(chart.getCompound("Pins"));
         kilnLit = chart.getBoolean("KilnLit");
         kilnLitBy = chart.getString("KilnLitBy");
         empires = chart.getCompound("Empires");
@@ -221,7 +262,9 @@ public class GalaxyMapScreen extends Screen {
             CompoundTag all = empires.getCompound(list);
             for (String id : all.getAllKeys()) holders.put(id, new Holder(id, all.getCompound(id).getString("Name"), all.getCompound(id).getInt("Colour"), all.getCompound(id).getBoolean("Core")));
         }
-        borders();
+        worlds.clear();
+        around.clear();
+        if (sky != null) borders();
         hunts.clear();
         CompoundTag h = chart.getCompound("Hunts");
         clueHelp = h.getBoolean("Help");
@@ -258,6 +301,8 @@ public class GalaxyMapScreen extends Screen {
 
     private void readScan(CompoundTag planets) {
         scan = planets;
+        worlds.clear();
+        around.clear();
         for (String id : planets.getAllKeys()) {
             cover.putDouble(id, planets.getCompound(id).getDouble("Cover"));
             lacks.putString(id, planets.getCompound(id).getString("Lacks"));
@@ -285,25 +330,24 @@ public class GalaxyMapScreen extends Screen {
         return new World(id, new Planet(t.getString("Name"), 1, angle, id, true, t.getDouble("Gravity"), hazards, List.of(), 0, "", Planet.Life.NONE), i, orbit, angle, giant, moon, label);
     }
 
-    /** Works out the outline of each holder's space: a circle round every star of theirs, less what falls in another. */
+    /** Tells the map whose space is where: round every star of theirs, up to where another's begins. */
     private void borders() {
-        borders.clear();
-        int parts = 40;
-        Map<String, List<Dot>> theirs = new java.util.HashMap<>();
-        for (Dot d : stars.values()) theirs.computeIfAbsent(d.empire, k -> new ArrayList<>()).add(d);
+        List<EmpireSpace.Held> held = new ArrayList<>();
+        List<Integer> colours = new ArrayList<>();
+        Map<String, Integer> numbers = new java.util.HashMap<>();
+        Map<String, List<Dot>> all = new java.util.HashMap<>();
         for (Dot d : stars.values()) {
             Holder h = owner(d).orElse(null);
             if (h == null || h.core()) continue;
-            List<Dot> near = theirs.get(d.empire).stream().filter(o -> o != d && d.distance(o) < 2 * SPACE).toList();
-            double[] last = null;
-            for (int i = 0; i <= parts; i++) {
-                double a = i * 2 * Math.PI / parts;
-                double[] p = {d.x + Math.cos(a) * SPACE, d.y + Math.sin(a) * SPACE, 0};
-                boolean inside = near.stream().anyMatch(o -> Math.hypot(p[0] - o.x, p[1] - o.y) < SPACE);
-                if (last != null && !inside) borders.add(new Edge(last, p, h.colour()));
-                last = inside ? null : p;
-            }
+            all.computeIfAbsent(h.id(), k -> new ArrayList<>()).add(d);
+            held.add(new EmpireSpace.Held(d.x, d.y, numbers.computeIfAbsent(h.id(), k -> {
+                colours.add(h.colour() & 0xFFFFFF);
+                return colours.size() - 1;
+            })));
         }
+        theirs = all;
+        named = all.keySet().stream().map(holders::get).sorted(Comparator.comparingInt((Holder h) -> -all.get(h.id()).size())).toList();
+        sky.empires(new EmpireSpace(held), colours.stream().mapToInt(Integer::intValue).toArray());
     }
 
     /** The server sent the map again, most often after a hop: the ship flies to where it is now, and the view with it. */
@@ -365,6 +409,10 @@ public class GalaxyMapScreen extends Screen {
 
     /** What circles a star, nearest first. A star only seen shows the story planets, which everyone knew of before. */
     private List<World> worlds(Dot d) {
+        return worlds.computeIfAbsent(d.address, k -> findWorlds(d));
+    }
+
+    private List<World> findWorlds(Dot d) {
         List<World> out = new ArrayList<>();
         if (d.role.equals(Star.Role.HOME.id)) out.add(new World(PlanetRules.HOME, null, 1, HOME_ANGLE));
         if (!d.role.isEmpty()) for (var e : new TreeMap<>(Planets.all()).entrySet())
@@ -380,7 +428,7 @@ public class GalaxyMapScreen extends Screen {
     }
 
     /** How big a gas giant is, and how far from its middle its moons go round. */
-    private static final double GIANT = 0.3, MOON = 0.5;
+    private static final double GIANT = 0.44, MOON = 0.66;
 
     /** Whether a giant has an orbit to itself: one beside a planet that was there first shares the planet's. */
     private static boolean alone(List<World> all, int giant) {
@@ -434,13 +482,83 @@ public class GalaxyMapScreen extends Screen {
     }
 
     private double[] place(Dot d, World w) {
-        List<World> all = worlds(d);
-        return all.contains(w) ? place(d, all, w) : d.at();
+        return body(d, w).map(Body::at).orElseGet(d::at);
     }
 
+    private Optional<Body> body(Dot d, World w) {
+        return around(d).bodies.stream().filter(b -> b.world != null && b.world.equals(w)).findFirst();
+    }
+
+    /** How big a world is drawn where there is room for it. */
     private static double size(World w) {
-        if (w.moon) return 0.13;
-        return w.id.isEmpty() ? 0.2 : w.planet == null ? 0.33 : 0.24 + 0.05 * Math.min(2, w.planet.gravity());
+        if (w.moon) return 0.17;
+        return w.stub >= 0 ? 0.36 : w.planet == null ? 0.5 : 0.34 + 0.06 * Math.min(2, w.planet.gravity());
+    }
+
+    /** What is round a star, each thing where it goes and no larger than its neighbours leave room for. */
+    private Around around(Dot d) {
+        return around.computeIfAbsent(d.address, k -> {
+            List<World> all = worlds(d);
+            long seed = SystemLayout.seed(plain(d));
+            List<Body> out = new ArrayList<>();
+            for (World w : all) {
+                double[] of = w.moon && w.giant < d.giants.length ? place(d, all, w.giant) : d.at();
+                boolean closed = !w.id.isEmpty() && w.planet != null && !w.planet.reachable();
+                out.add(new Body(w, -1, of, w.moon ? MOON : ring(d, all, w), place(d, all, w), size(w), looks(d, w, seed), d.address + "/" + w.stub + w.id, closed));
+            }
+            for (int i = 0; i < d.giants.length; i++)
+                out.add(new Body(null, i, d.at(), ring(d, all, i), place(d, all, i), GIANT, MapBodies.Looks.giant(StarSystem.packedLook(d.giants[i]), StarSystem.packedRing(d.giants[i]), SystemLayout.mix(seed + 100 + i)),
+                        d.address + "/giant" + i, false));
+            List<Body> fitted = new ArrayList<>();
+            for (Body b : out) {
+                double room = 1;
+                for (Body o : out) if (o != b) room = Math.min(room, (Math.hypot(b.at[0] - o.at[0], b.at[1] - o.at[1]) - 0.04) / (b.r + o.r));
+                fitted.add(new Body(b.world, b.giant, b.of, b.ring, b.at, b.r * Math.max(0.4, room), b.looks, b.key, b.dim));
+            }
+            return new Around(fitted, d.charted() ? belt(d, all) : 0);
+        });
+    }
+
+    /** How far out a star's belt is on the map: between the same two orbits as in the Deep. */
+    private static double belt(Dot d, List<World> all) {
+        Optional<SystemLayout.Belt> belt = SystemLayout.of(plain(d), List.of()).belt();
+        if (belt.isEmpty()) return 0;
+        double inside = 0, outside = 0;
+        for (World w : all) if (!w.moon) {
+            if (SystemLayout.orbit(w.orbit) < belt.get().radius()) inside = Math.max(inside, ring(d, all, w));
+            else outside = outside == 0 ? ring(d, all, w) : Math.min(outside, ring(d, all, w));
+        }
+        for (int i = 0; i < d.giants.length; i++) {
+            double ring = ring(d, all, i);
+            if (SystemLayout.orbit(StarSystem.orbit(d.giants[i])) < belt.get().radius()) inside = Math.max(inside, ring);
+            else outside = outside == 0 ? ring : Math.min(outside, ring);
+        }
+        if (inside == 0 && outside == 0) return (ORBIT_IN + ORBIT_OUT) / 2;
+        return inside == 0 ? outside - 0.5 : outside == 0 ? inside + 0.45 : (inside + outside) / 2;
+    }
+
+    /** What a world looks like: as from a ship, once it is known. */
+    private MapBodies.Looks looks(Dot d, World w, long seed) {
+        if (w.id.isEmpty()) return MapBodies.Looks.planet(MapBodies.UNREAD, SystemLayout.mix(seed + 7 + w.stub));
+        CompoundTag read = scan.getCompound(w.id);
+        BallLook look;
+        long own;
+        if (w.stub >= 0) {
+            int land = read.getInt("Land");
+            look = BallLook.unpack(read.getIntArray("Look")).orElseGet(() -> BallLook.plain(land, read.getInt("Low"), land));
+            own = read.getLong("Seed");
+        } else if (w.planet == null) {
+            look = BallLook.HOME;
+            own = SystemLayout.mix(seed + 1);
+        } else {
+            int c = colour(w.planet) & 0xFFFFFF;
+            look = BallLook.story(w.id).orElseGet(() -> BallLook.plain(c, SpaceDraw.shade(c, 0.62) & 0xFFFFFF, c));
+            own = SystemLayout.mix(seed + w.id.hashCode());
+        }
+        BallMap ground = BallMap.unpack(grounds.getByteArray(w.id)).orElse(null);
+        look = w.stub >= 0 ? look.on(ground) : look.surveyed(ground);
+        int[] water = waters.getIntArray(w.id);
+        return MapBodies.Looks.planet(water.length == 2 ? look.watered(water[0], water[1]) : look, own);
     }
 
     /** Where the ship waits: over the world it is on, or off its star. */
@@ -448,10 +566,10 @@ public class GalaxyMapScreen extends Screen {
         Dot d = stars.get(at);
         if (!orbit) for (World w : worlds(d)) if (w.id.equals(here)) {
             double[] p = place(d, w);
-            return new double[]{p[0] - 0.3, p[1], p[2] + size(w) + 0.36};
+            return new double[]{p[0] - 0.3, p[1], p[2] + body(d, w).map(Body::r).orElse(0.4) + 0.36};
         }
         double[] s = d.at();
-        return new double[]{s[0] + 0.75, s[1] + 0.85, s[2] + 0.35};
+        return new double[]{s[0] + 0.95, s[1] + 0.95, s[2] + 0.35};
     }
 
     /** Where the ship is now. */
@@ -587,8 +705,15 @@ public class GalaxyMapScreen extends Screen {
         system = true;
         showEmpires = false;
         double[] p = d.at();
-        camera.fly(p[0], p[1], p[2], BESIDE);
+        camera.fly(p[0], p[1], p[2], beside(d));
         rebuildWidgets();
+    }
+
+    /** How far off a star's whole system is in the view, moons and all. */
+    private double beside(Dot d) {
+        double far = ORBIT_OUT + 0.45;
+        for (Body b : around(d).bodies) far = Math.max(far, Math.hypot(b.at[0] - d.x, b.at[1] - d.y) + b.r);
+        return Math.min(SYSTEM * 0.8, BESIDE * far / (ORBIT_OUT + 0.45));
     }
 
     /**
@@ -704,43 +829,45 @@ public class GalaxyMapScreen extends Screen {
         this.font = Tidepool.font();
         lens();
         Tidepool.Rect f = panel();
-        int x = f.x() + EDGE, w = f.w() - 2 * EDGE, half = (w - 4) / 2, y = f.bottom() - EDGE - Tidepool.BUTTON_H;
-        go = TidepoolButton.tide(Component.literal(Tidepool.tr(flies() ? landing() && star == at ? "voyage.chart.course" : "voyage.chart.warp" : landing() ? "voyage.chart.jump" : "voyage.chart.hop")), b -> go())
-                .bounds(x + half + 4, y, half, Tidepool.BUTTON_H).theme(T).primary().build();
-        if (!towards.isEmpty()) go.setMessage(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.chart.fly_to", towards), half - 8)));
+        int x = f.x() + EDGE, w = f.w() - 2 * EDGE, y = f.bottom() - 10;
+        go = Glass.button(Component.literal(Tidepool.tr(flies() ? landing() && star == at ? "voyage.chart.course" : "voyage.chart.warp" : landing() ? "voyage.chart.jump" : "voyage.chart.hop")), b -> go(),
+                x, y - 38, w, 19).primary();
+        if (!towards.isEmpty()) go.setMessage(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.chart.fly_to", towards), w - 8)));
         if (readOnly) { // at a chart table: the helm sets the course
             go.setMessage(Component.literal(Tidepool.tr("voyage.chart.read_only")));
             go.active = false;
         }
         addRenderableWidget(go);
-        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("voyage.chart.stay")), b -> onClose())
-                .bounds(x, y, half, Tidepool.BUTTON_H).theme(T).build());
-        addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(system ? "voyage.chart.galaxy" : "voyage.chart.system")), b -> {
+        boolean met = !Empires.all().isEmpty();
+        int each = met ? (w - 6) / 3 : (w - 3) / 2;
+        addRenderableWidget(Glass.button(Component.literal(Tidepool.tr(system ? "voyage.chart.galaxy" : "voyage.chart.system")), b -> {
             if (busy()) return;
             if (system) leave(ours);
             else enter(stars.get(star));
-        }).bounds(x, y - 24, half, Tidepool.BUTTON_H).theme(T).build());
-        if (!Empires.all().isEmpty())
-            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr(showEmpires ? "voyage.chart.back" : "voyage.chart.empires")), b -> {
-                showEmpires = !showEmpires;
-                rebuildWidgets();
-            }).bounds(x + half + 4, y - 24, half, Tidepool.BUTTON_H).theme(T).build());
+        }, x, y - 16, each, 16));
+        if (met) addRenderableWidget(Glass.button(Component.literal(Tidepool.tr(showEmpires ? "voyage.chart.back" : "voyage.chart.empires")), b -> {
+            showEmpires = !showEmpires;
+            rebuildWidgets();
+        }, x + each + 3, y - 16, each, 16));
+        int last = x + (each + 3) * (met ? 2 : 1);
+        addRenderableWidget(Glass.button(Component.literal(Tidepool.tr("voyage.chart.stay")), b -> onClose(), last, y - 16, x + w - last, 16));
         // Hail whoever holds the star the ship is at, or at home see what your own town wants done.
         Dot here = stars.get(at);
         boolean home = here.role.equals(Star.Role.HOME.id) && !orbit;
         Holder held = owner(here).filter(h -> !h.id().startsWith(EmpireLand.TOWN)).orElse(null);
-        if (!showEmpires && star == at && (home || held != null)) {
+        hailing = !showEmpires && star == at && (home || held != null);
+        if (hailing) {
             String label = held == null ? Tidepool.tr("voyage.chart.town_jobs") : Tidepool.fit(font, Tidepool.tr("voyage.chart.hail", held.name()), w - 12);
-            addRenderableWidget(TidepoolButton.tide(Component.literal(label), b ->
-                    PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", ""))).bounds(x, y - 48, w, Tidepool.BUTTON_H).theme(T).build());
+            addRenderableWidget(Glass.button(Component.literal(label), b ->
+                    PacketDistributor.sendToServer(new VoyagePayloads.EnvoyAct(held == null ? Jobs.TOWN : EmpireLand.STAR + at, "open", "")), x, y - 57, w, 16));
         }
         // The town's hunts: pick one to read its clues and see which stars they leave.
         if (!showEmpires && !hunts.isEmpty())
-            addRenderableWidget(TidepoolButton.tide(Component.literal(hunt < 0 ? Tidepool.tr("voyage.chart.hunts", hunts.size()) : Tidepool.tr("voyage.chart.hunt", hunt + 1, hunts.size())), b -> {
+            addRenderableWidget(Glass.button(Component.literal(hunt < 0 ? Tidepool.tr("voyage.chart.hunts", hunts.size()) : Tidepool.tr("voyage.chart.hunt", hunt + 1, hunts.size())), b -> {
                 hunt = hunt + 1 >= hunts.size() ? -1 : hunt + 1;
                 dim();
                 rebuildWidgets();
-            }).bounds(6, 6, 120, Tidepool.BUTTON_H).theme(T).build());
+            }, 6, 6, 120, Tidepool.BUTTON_H));
         // Colonies under threat, then teammates, up from the corner: each is a place to go.
         if (!showEmpires) {
             int up = height - 33, shown = 0;
@@ -748,22 +875,19 @@ public class GalaxyMapScreen extends Screen {
                 if (!stars.containsKey(a.star) || shown >= PLACES) continue;
                 long left = Math.max(0, a.until - Util.getMillis()) / 60_000;
                 String label = a.until == 0 ? Tidepool.tr("voyage.chart.alarm_now", a.name) : Tidepool.tr("voyage.chart.alarm", a.name, left + 1);
-                addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.fit(font, label, 118)), b -> show(a.star, a.planet, ""))
-                        .bounds(6, up - 16 * shown++, 124, 14).theme(T).primary().build());
+                addRenderableWidget(Glass.button(Component.literal(Tidepool.fit(font, label, 118)), b -> show(a.star, a.planet, ""), 6, up - 16 * shown++, 124, 14).primary());
             }
             for (Mate m : mates) {
                 Dot d = stars.get(m.star);
                 if (d == null || shown >= PLACES) continue;
                 String place = m.star == at && m.planet.equals(here) ? Tidepool.tr("voyage.chart.with_you") : worlds(d).stream().filter(o -> !m.planet.isEmpty() && o.id.equals(m.planet)).findFirst().map(this::worldName).orElse(title(d));
-                addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.chart.mate", m.name, place), 118)), b -> show(m.star, m.planet, m.name))
-                        .bounds(6, up - 16 * shown++, 124, 14).theme(T).build());
+                addRenderableWidget(Glass.button(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.chart.mate", m.name, place), 118)), b -> show(m.star, m.planet, m.name), 6, up - 16 * shown++, 124, 14));
             }
         }
         // An empire that is calling is answered from here.
         if (!showEmpires && !ShipClient.callers().isEmpty()) {
             var c = ShipClient.callers().get(0);
-            addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.talk.answer", c.name()), 208)), b -> ShipClient.answerCall())
-                    .bounds(width / 2 - 110, 6, 220, Tidepool.BUTTON_H).theme(T).primary().build());
+            addRenderableWidget(Glass.button(Component.literal(Tidepool.fit(font, Tidepool.tr("voyage.talk.answer", c.name()), 208)), b -> ShipClient.answerCall(), width / 2 - 110, 6, 220, Tidepool.BUTTON_H).primary());
         }
         go.active = !readOnly && !busy() && (landing() ? refusal(world) : hopRefusal()) == null;
     }
@@ -785,16 +909,15 @@ public class GalaxyMapScreen extends Screen {
 
     private World worldAt(double mx, double my) {
         Dot d = stars.get(star);
-        List<World> all = worlds(d);
         World best = null;
         double nearest = 1e9;
-        for (int i = 0; i < all.size(); i++) {
-            double[] p = place(d, all, all.get(i));
-            MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
-            double r = Math.max(9, size(all.get(i)) * camera.scale(s.depth()) + 3);
+        for (Body b : around(d).bodies) {
+            if (b.world == null) continue;
+            MapCamera.Spot s = camera.spot(b.at[0], b.at[1], b.at[2]);
+            double r = Math.max(9, b.r * camera.scale(s.depth()) + 3);
             if (s.shown() && s.depth() < nearest && Math.hypot(mx - midX() - s.x(), my - midY() - s.y()) <= r) {
                 nearest = s.depth();
-                best = all.get(i);
+                best = b.world;
             }
         }
         return best;
@@ -853,6 +976,10 @@ public class GalaxyMapScreen extends Screen {
             listed = Math.max(0, Math.min(more, listed - (int) Math.signum(up)));
             return true;
         }
+        if (!showEmpires && below > 0 && panel().contains(mx, my)) {
+            scrolled = Math.max(0, Math.min(below, scrolled - (int) Math.signum(up) * 11));
+            return true;
+        }
         if (!onMap(mx, my) || up == 0) return super.mouseScrolled(mx, my, sideways, up);
         if (busy()) return true;
         double factor = Math.pow(0.78, up), next = camera.goal() * factor;
@@ -878,6 +1005,12 @@ public class GalaxyMapScreen extends Screen {
     }
 
     @Override
+    public void removed() {
+        sky.close();
+        super.removed();
+    }
+
+    @Override
     public boolean isPauseScreen() {
         return false;
     }
@@ -886,7 +1019,7 @@ public class GalaxyMapScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fillGradient(0, 0, width, height, 0xFF050B16, 0xFF0B1526);
+        g.fillGradient(0, 0, width, height, 0xFF03050C, 0xFF060A16);
     }
 
     @Override
@@ -895,8 +1028,22 @@ public class GalaxyMapScreen extends Screen {
         if (minecraft == null || minecraft.screen != this) return; // it arrived, and the map closed
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = panel();
+        g.flush();
+        double beside = near(), out = 1 - beside;
+        Dot in = stars.values().stream().filter(d -> near(d) > 0.02).min(Comparator.comparingDouble(d -> camera.from(d.x, d.y))).orElse(null);
+        sky.enter(midX(), midY());
+        if (in != null) sky.backdrop(SystemLayout.seed(plain(in)), near(in));
+        sky.leave();
         space.begin(g, midX(), midY());
-        space.galaxy(radius, extent, 0.3 + 0.7 * smooth(9, 70, camera.distance()), width * 1.6, height);
+        space.night(height);
+        space.grains(radius, extent, 1.2 * out, width * 1.6, height * 1.3);
+        space.flush();
+        sky.enter(midX(), midY());
+        sky.galaxy(radius, extent, out);
+        sky.land(extent, 0.95 * out);
+        if (in != null) sky.sunlight(in.x, in.y, in.at()[2], MapBodies.shine(sunKind(in)), near(in));
+        sky.leave();
+        space.begin(g, midX(), midY());
         drawStars();
         drawSystems(g);
         space.end();
@@ -904,18 +1051,19 @@ public class GalaxyMapScreen extends Screen {
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
 
         Dot over = busy() || held ? null : starAt(mouseX, mouseY);
+        drawPins(g);
         drawNames(g, over);
         heading(g);
         if (dive != 0) { // into the planet's sky
             double k = smooth(0.45, 1, (Util.getMillis() - dive) / (double) DIVE_MS);
             g.fill(0, 0, width, height, alpha(Tidepool.lighten(colour(world.planet)), (int) (k * 235)));
         }
-        T.panel(g, f);
+        Glass.panel(g, f);
         if (showEmpires) empires(g, f);
         else side(g, f);
         if (!showEmpires && hunt >= 0) clues(g);
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
-        List<String> tip = over == null || system ? List.of() : tip(over);
+        List<String> tip = over == null || system ? pinned.stream().filter(m -> onMap(mouseX, mouseY) && m.under(mouseX, mouseY)).findFirst().map(m -> List.of(PinMarks.name(m.kind(), 1))).orElse(List.of()) : tip(over);
         if (!tip.isEmpty()) Tidepool.tooltip(g, font, tip, mouseX, mouseY, width, height);
     }
 
@@ -977,20 +1125,31 @@ public class GalaxyMapScreen extends Screen {
         return Math.max(near(d), smooth(0.35, 0.75, s.depth() / camera.distance()));
     }
 
+    /** The kind of a star's light: a double star's comes from the brighter of the two. */
+    private static Star.Kind sunKind(Dot d) {
+        return d.kind == Star.Kind.BINARY ? dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y).primary() : d.kind;
+    }
+
     private void drawStars() {
         double out = 1 - near(), blink = Util.getMillis() / 1000.0;
         boolean many = stars.size() > 2000;
-        // The empires' space, as a tint in the dust round their stars.
-        for (Dot d : stars.values()) owner(d).ifPresent(e -> {
+        // The Gloam's space has no border: it is a tint in the dust round its stars.
+        for (Dot d : stars.values()) owner(d).filter(Holder::core).ifPresent(e -> {
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
             if (Math.abs(s.x()) > width || Math.abs(s.y()) > height) return;
-            space.glow(space.x(s), space.y(s), Math.min(height, SPACE * 1.2 * camera.scale(s.depth())), e.colour(), 0.5 * fade(d, s) * (0.4 + 0.6 * out));
+            space.glow(space.x(s), space.y(s), Math.min(height, SPACE * 1.2 * camera.scale(s.depth())), e.colour(), 0.4 * fade(d, s) * out);
         });
         // Too small to make out from very far off, where the tint does for it.
-        if (out > 0.05 && SPACE * camera.scale(camera.distance()) > 2.5) for (Edge b : borders) {
-            MapCamera.Spot s = camera.spot(b.from[0], b.from[1], 0);
-            if (s.shown() && Math.abs(s.x()) < width && Math.abs(s.y()) < height) space.line(b.from, b.to, 0.8, alpha(b.colour, (int) (150 * out)));
+        if (out > 0.05 && SPACE * camera.scale(camera.distance()) > 2) {
+            EmpireSpace.Lines b = sky.borders();
+            for (int i = 0; i < b.size(); i++) {
+                MapCamera.Spot s = camera.spot(b.at()[i * 4], b.at()[i * 4 + 1], 0);
+                if (!s.shown() || Math.abs(s.x()) > width || Math.abs(s.y()) > height) continue;
+                MapCamera.Spot e = camera.spot(b.at()[i * 4 + 2], b.at()[i * 4 + 3], 0);
+                int c = alpha(Tidepool.lighten(sky.borderColour(b.who()[i])), (int) (235 * out));
+                if (e.shown()) space.soft(space.x(s), space.y(s), space.x(e), space.y(e), Math.min(0.5, 0.12 * camera.scale(s.depth())), c, c);
+            }
         }
         // How far the drive reaches, from where the ship is.
         Dot from = stars.get(at);
@@ -1016,126 +1175,193 @@ public class GalaxyMapScreen extends Screen {
             if (k < 0.02 || Math.abs(s.x()) > width || Math.abs(s.y()) > height) continue;
             double close = near(d), x = space.x(s), y = space.y(s), real = sun(d) * camera.scale(s.depth());
             // A dot when far; its true size once the camera is beside it.
-            double r = Math.max(d.charted() ? 1.25 : 0.85, Math.min(real, 2.6 + (real - 2.6) * close));
+            double r = Math.max(d.charted() ? 0.7 : 0.55, Math.min(real * 1.3, 2.2) * (1 - 0.55 * near())) * (d.kind == Star.Kind.BLUE ? 1.2 : 1);
             boolean inReach = inReach(from, d);
+            // Beside it, its true face takes over from its light.
+            k *= 1 - close;
+            if (k < 0.02) continue;
             double bright = k * (d.charted() ? 1 : 0.8) * (inReach ? 1 : 0.6) * (dimmed.contains(d.address) ? 0.2 : 1);
             var pair = d.kind == Star.Kind.BINARY ? dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y) : null;
             int c = colour(pair == null ? d.kind : pair.primary()) & 0xFFFFFF;
             if (d.kind == Star.Kind.CENTRE) {
                 double beat = 1 + 0.08 * Math.sin(blink * 1.7) + 0.05 * Math.sin(blink * 4.1);
-                space.glow(x, y, r * 7 * beat, kilnLit ? 0xFFC24A : 0xE0501A, 0.55 * k);
-                space.glow(x, y, r * 2.4, kilnLit ? 0xFFE8B0 : 0xFF7A2A, bright);
+                space.glow(x, y, r * 9 * beat, kilnLit ? 0xFFC24A : 0xE0501A, 0.55 * k);
+                space.glow(x, y, r * 4, kilnLit ? 0xFFE8B0 : 0xFF7A2A, bright);
                 continue;
             }
-            double wide = 4.2 - 1.2 * close;
             if (d.kind == Star.Kind.BLACK_HOLE) {
-                space.glow(x, y, r * wide * 1.1, c, 0.7 * bright);
+                space.glow(x, y, r * 6.5, c, 0.7 * bright);
+                if (r > 1.2) space.glow(x, y, r * 2.4, 0xF0E0FF, bright);
+                if (r > 1.2) space.disc(x, y, r * 0.8, alpha(0, (int) (255 * k)));
                 continue;
             }
             if (many && real < 0.85 && !d.charted()) { // thousands of far lights: one glow does for each
-                space.glow(x, y, r * 1.9, c, bright);
+                space.glow(x, y, r * 3.4, c, bright);
                 continue;
             }
-            space.glow(x, y, r * wide, c, 0.75 * bright);
-            space.glow(x, y, r * 1.9, c, bright);
-            space.glow(x, y, r * 1.4, 0xFFFFFF, bright);
+            space.glow(x, y, r * 6.5, c, 0.6 * bright);
+            space.glow(x, y, r * 3.8, c, bright);
+            space.glow(x, y, r * 2.2, Tidepool.lighten(c), bright);
+            space.glow(x, y, r * 1.5, 0xFFFFFF, 0.9 * bright);
             // A people seen there: a small warm spark below the star, like a fire seen from far off.
             if (d.people) space.glow(x + r * 2.2, y + r * 2.2, Math.max(1.1, r * 0.7), PEOPLE_SPARK, bright);
             if (!d.sick.isEmpty()) space.glow(x + r * 2.6, y - r * 2.6, 2.2, SICK, 0.6 + 0.4 * Math.sin(blink * 3)); // a planet there is sick
             if (alarmed(d.address, null)) space.halo(x, y, 6 + 5 * (blink % 1), 1.2, alpha(ALARM, (int) (230 * (1 - blink % 1) * Math.max(0.4, out)))); // a colony there is under threat
-            if (pair != null && r > 1.6) { // its second sun, in its own colour
+            if (pair != null && r > 1.3) { // its second sun, in its own colour
                 int second = colour(pair.companion()) & 0xFFFFFF;
-                double big = pair.companion() == Star.Kind.RED ? 1.9 : pair.companion() == Star.Kind.BLUE ? 1.3 : 1.6;
-                space.glow(x + r * 1.9, y - r * 0.9, r * big, second, bright);
-                space.glow(x + r * 1.9, y - r * 0.9, r * big * 0.47, 0xFFFFFF, bright);
+                double big = pair.companion() == Star.Kind.RED ? 0.7 : pair.companion() == Star.Kind.BLUE ? 0.5 : 0.6;
+                space.glow(x + r * 2.2, y - r * 1.4, r * big * 4, second, bright);
+                space.glow(x + r * 2.2, y - r * 1.4, r * big * 1.7, 0xFFFFFF, bright);
             }
         }
         space.flush();
     }
 
+    /** How big a star is when the camera is beside it. */
     private static double sun(Dot d) {
-        return switch (d.kind) {
-            case RED -> 0.42;
-            case BLUE -> 0.5;
-            case CENTRE -> 0.62;
-            case BLACK_HOLE, YOUNG -> 0.38;
-            default -> 0.46;
+        return switch (sunKind(d)) {
+            case RED -> d.kind == Star.Kind.BINARY ? 0.48 : 0.64;
+            case BLUE -> d.kind == Star.Kind.BINARY ? 0.55 : 0.76;
+            case BLACK_HOLE -> 0.4;
+            case YOUNG -> 0.6;
+            default -> d.kind == Star.Kind.BINARY ? 0.52 : 0.7;
         };
     }
 
     /** What is beside the star the camera is at, and the ship wherever it is. */
     private void drawSystems(GuiGraphics g) {
         List<Thing> things = new ArrayList<>();
-        for (Dot d : stars.values()) {
+        Dot d = stars.values().stream().filter(o -> near(o) > 0.02).min(Comparator.comparingDouble(o -> camera.from(o.x, o.y))).orElse(null);
+        double[] ship = ship();
+        // Diving, it is always between the viewer and the planet.
+        double shipAt = dive != 0 ? 0 : camera.spot(ship[0], ship[1], ship[2]).depth();
+        if (d != null) {
             double k = near(d);
-            if (k < 0.02) continue;
             double[] sun = d.at();
-            MapCamera.Spot s = camera.spot(sun[0], sun[1], sun[2]);
-            double u = camera.scale(s.depth());
+            Star.Kind kind = sunKind(d);
+            int shine = MapBodies.shine(kind);
+            Around all = around(d);
             if (d.kind == Star.Kind.YOUNG) for (int i = 0; i < 90; i++) { // still in its dust, no planets yet
                 double a = i * 2.39996, r = 0.9 + 2.2 * (i % 30) / 30;
                 MapCamera.Spot q = camera.spot(sun[0] + Math.cos(a) * r, sun[1] + Math.sin(a) * r, sun[2]);
-                if (q.shown()) space.glow(space.x(q), space.y(q), 0.5 * u, 0xC890B8, 0.22 * k);
+                if (q.shown()) space.glow(space.x(q), space.y(q), 0.5 * camera.scale(q.depth()), 0xC890B8, 0.22 * k);
             }
-            if (d.kind == Star.Kind.BLACK_HOLE) {
-                for (int i = 0; i < 3; i++) space.ring(sun, 0.62 + i * 0.14, 72, false, 1.6 - i * 0.4, alpha(0xD8B8FF, (int) (k * (200 - i * 60))));
-                things.add(new Thing(s.depth(), () -> space.ball(space.x(s), space.y(s), 0.36 * u * k, 0x000000, 0x000000, null, 0, 0)));
+            for (Body b : all.bodies) {
+                if (b.giant >= 0 && !alone(worlds(d), b.giant)) continue;
+                boolean picked = d.address == star && b.world != null && b.world.equals(world);
+                space.orbit(b.of, b.ring, Math.atan2(b.at[1] - b.of[1], b.at[0] - b.of[0]), picked ? GOLD & 0xFFFFFF : 0x5C86C4, picked ? 0xFFE9A8 : b.looks.tint(), k, picked);
             }
-            List<World> all = worlds(d);
-            for (int i = 0; i < all.size(); i++) {
-                World w = all.get(i);
-                double[] p = place(d, all, w);
-                if (w.moon) space.ring(place(d, all, w.giant), MOON, 48, false, 0.6, alpha(d.address == star && w.equals(world) ? GOLD : 0x6F92BC, (int) (k * 90)));
-                else space.ring(sun, ring(d, all, w), 128, false, 0.7, alpha(d.address == star && w.equals(world) ? GOLD : 0x6F92BC, (int) (k * 120)));
-                things.add(new Thing(camera.spot(p[0], p[1], p[2]).depth(), () -> drawWorld(d, w, p, k)));
+            space.flush();
+            // All of it keeps its true place, in a measure where the sun is as far off as a sun is drawn.
+            double[] to = placed(d.x, d.y, sun[2]);
+            double unit = MapBodies.SUN_AT / Math.max(0.1, Math.sqrt(to[0] * to[0] + to[1] * to[1] + to[2] * to[2]));
+            long seed = SystemLayout.seed(plain(d));
+            double big = sun(d) * k;
+            things.add(new Thing(edge(sun, big), () -> bodies.star(kind, to[0] * unit, to[1] * unit, to[2] * unit, big * unit, seed)));
+            if (d.kind == Star.Kind.BINARY) {
+                var pair = dev.primordia.core.galaxy.StarPairs.of(d.address, d.x, d.y);
+                double second = sun(d) * Math.max(0.45, Math.min(0.75, dev.primordia.core.galaxy.PlanetHeavens.sun(pair).secondSize())) * k;
+                double[] at = {sun[0] + 0.86 * k, sun[1] - 0.3 * k, sun[2] + 0.22 * k}, q = placed(at[0], at[1], at[2]);
+                things.add(new Thing(edge(at, second), () -> bodies.star(pair.companion(), q[0] * unit, q[1] * unit, q[2] * unit, second * unit, seed + 1)));
             }
-            for (int i = 0; i < d.giants.length; i++) {
-                double[] p = place(d, all, i);
-                int[] c = StarSystem.colours(StarSystem.packedLook(d.giants[i]));
-                long seed = d.address * 31L + i;
-                if (alone(all, i)) space.ring(sun, ring(d, all, i), 128, false, 0.7, alpha(0x6F92BC, (int) (k * 120)));
-                MapCamera.Spot q = camera.spot(p[0], p[1], p[2]);
-                if (q.shown()) things.add(new Thing(q.depth(), () -> {
-                    double r = GIANT * camera.scale(q.depth()) * k;
-                    space.glow(space.x(q), space.y(q), r * 1.5, c[0], 0.4 * k);
-                    space.ball(space.x(q), space.y(q), r, c[0], c[1], camera.facing(sun[0] - p[0], sun[1] - p[1], sun[2] - p[2]), seed, Util.getMillis() / 20000.0, true);
-                }));
+            // Lit from the sun, but also a little from over the viewer's shoulder, so that no planet is only a dark round.
+            double turned = Math.round(camera.turned() / (Math.PI / 4)) * (Math.PI / 4);
+            for (Body b : all.bodies) {
+                double[] p = placed(b.at[0], b.at[1], b.at[2]);
+                double sx = sun[0] - b.at[0], sy = sun[1] - b.at[1], len = Math.max(1e-6, Math.hypot(sx, sy));
+                double[] light = {sx / len * 0.8 - Math.sin(turned) * 0.72, 0.7, sy / len * 0.8 + Math.cos(turned) * 0.72};
+                things.add(new Thing(edge(b.at, b.r), () -> bodies.planet(b.key, b.looks, p[0] * unit, p[1] * unit, p[2] * unit, b.r * k * unit, light, b.dim ? SpaceDraw.shade(shine, 0.55) & 0xFFFFFF : shine, b.r < 0.25)));
+            }
+            if (all.belt > 0) {
+                if (beltOf != d.address || belt == null) {
+                    belt = MapBodies.belt(all.belt, 0.13, seed, shine);
+                    beltOf = d.address;
+                }
+                for (int i = 0; i < belt.length; i++) {
+                    BallMesh piece = belt[i];
+                    double a = 2 * Math.PI * (i + 0.5) / belt.length;
+                    things.add(new Thing(edge(new double[]{sun[0] + Math.cos(a) * all.belt, sun[1] + Math.sin(a) * all.belt, sun[2]}, 0), () -> bodies.rocks(piece, to[0] * unit, to[1] * unit, to[2] * unit, k * unit)));
+                }
             }
         }
-        double[] ship = ship();
-        // Diving, it is always between the viewer and the planet.
-        things.add(new Thing(dive != 0 ? 0 : camera.spot(ship[0], ship[1], ship[2]).depth(), () -> drawShip(g)));
         things.sort(Comparator.comparingDouble(Thing::depth).reversed());
-        for (Thing t : things) t.draw.run();
+        space.flush();
+        solids(things.stream().filter(t -> t.depth >= shipAt).toList());
+        drawShip(g);
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        solids(things.stream().filter(t -> t.depth < shipAt).toList());
+        space.resume();
+        if (d != null) marks(d);
     }
 
-    private void drawWorld(Dot d, World w, double[] p, double k) {
-        MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
-        if (!s.shown()) return;
-        double x = space.x(s), y = space.y(s), r = size(w) * camera.scale(s.depth()) * k;
-        boolean open = !w.id.isEmpty() && (w.planet == null || w.planet.reachable());
-        int land = w.id.isEmpty() ? 0x6E8198 : w.planet == null ? 0x6FC06A : colour(w.planet) & 0xFFFFFF;
-        if (w.read()) land = scan.getCompound(w.id).getInt("Land");
-        int sea = w.read() ? scan.getCompound(w.id).getInt("Low") : w.id.isEmpty() ? 0x56677C : w.planet == null ? 0x3E86D0 : Tidepool.darken(colour(w.planet)) & 0xFFFFFF;
-        if (waters.getIntArray(w.id).length == 2) {
-            int[] now = dev.primordia.core.voyage.WaterRules.fromAfar(land, sea, waters.getIntArray(w.id)[0], waters.getIntArray(w.id)[1]);
-            land = now[0];
-            sea = now[1];
-        }
-        if (!open && !w.id.isEmpty()) {
-            land = SpaceDraw.shade(land, 0.6) & 0xFFFFFF;
-            sea = SpaceDraw.shade(sea, 0.6) & 0xFFFFFF;
-        }
-        double[] sun = d.at();
-        if (!w.id.isEmpty()) space.glow(x, y, r * 1.7, land, 0.5 * k); // its air
-        space.ball(x, y, r, land, sea, camera.facing(sun[0] - p[0], sun[1] - p[1], sun[2] - p[2]), w.id.hashCode() * 31L + w.stub + d.address, Util.getMillis() / 14000.0);
-        if (d.address == star && w.equals(world) && dive == 0) space.halo(x, y, r + 3, 1, alpha(GOLD, (int) (255 * k)));
-        Empire post = w.id.isEmpty() ? null : Empires.all().get(empires.getCompound("Posts").getString(w.id));
-        if (post != null) { // a pip in the colour of the empire whose Trade Post is there
-            double px = x + r * 0.8 + 1, py = y - r * 0.8 - 4;
+    /** A place from the eye, as x, height and y. */
+    private double[] placed(double x, double y, double h) {
+        double[] eye = camera.eye();
+        return new double[]{x - eye[0], h - eye[1], y - eye[2]};
+    }
+
+    /** How far off the edge of a ball is seen: of two apart, the one whose edge is nearer is never behind the other. */
+    private double edge(double[] at, double r) {
+        double[] p = placed(at[0], at[1], at[2]);
+        return Math.sqrt(Math.max(0, p[0] * p[0] + p[1] * p[1] + p[2] * p[2] - r * r));
+    }
+
+    private void solids(List<Thing> things) {
+        if (things.isEmpty()) return;
+        sky.enter(midX(), midY());
+        bodies.begin(sky.pen(), camera.axes()[2], Util.getMillis() / 1000.0 % 100000);
+        for (Thing t : things) t.draw.run();
+        sky.done();
+        sky.leave();
+    }
+
+    /** What is marked on a star's worlds: the one picked, and whose Trade Posts are where. */
+    private void marks(Dot d) {
+        double k = near(d);
+        for (Body b : around(d).bodies) {
+            if (b.world == null) continue;
+            MapCamera.Spot s = camera.spot(b.at[0], b.at[1], b.at[2]);
+            if (!s.shown()) continue;
+            double x = space.x(s), y = space.y(s), r = b.r * camera.scale(s.depth()) * k;
+            if (d.address == star && b.world.equals(world) && dive == 0) space.bracket(x, y, r + 5, alpha(GOLD, (int) (255 * k)));
+            Empire post = b.world.id.isEmpty() ? null : Empires.all().get(empires.getCompound("Posts").getString(b.world.id));
+            if (post == null) continue;
+            double px = x + r * 0.8 + 1, py = y - r * 0.8 - 4; // a pip in the colour of the empire whose Trade Post is there
             space.line(px - 1, py + 1.5, px + 4, py + 1.5, 5, alpha(INK, (int) (255 * k)));
             space.line(px, py + 1.5, px + 3, py + 1.5, 3, alpha(post.colour(), (int) (255 * k)));
         }
+    }
+
+    /** Your own places, on the near side of the globes they are on. */
+    private void drawPins(GuiGraphics g) {
+        pinned.clear();
+        Dot d = stars.get(star);
+        double k = near(d);
+        if (!system || dive != 0 || k < 0.5) return;
+        for (Body b : around(d).bodies) {
+            if (b.world == null || !pins.containsKey(b.world.id)) continue;
+            double[] p = placed(b.at[0], b.at[1], b.at[2]);
+            for (GlobePin pin : pins.get(b.world.id)) {
+                if (!pin.faces(-p[0] / b.r, -p[1] / b.r, -p[2] / b.r)) continue;
+                double[] u = pin.up();
+                MapCamera.Spot s = camera.spot(b.at[0] + u[0] * b.r, b.at[1] + u[2] * b.r, b.at[2] + u[1] * b.r);
+                if (s.shown() && !hidden(d, b, s)) PinMarks.place(pinned, pin.kind(), midX() + s.x(), midY() + s.y());
+            }
+        }
+        PinMarks.draw(g, pinned, k * 2 - 1);
+    }
+
+    /** Whether another globe, or the sun, is in front of a spot on one. */
+    private boolean hidden(Dot d, Body on, MapCamera.Spot s) {
+        double[] sun = d.at();
+        if (covers(sun, sun(d), s)) return true;
+        for (Body b : around(d).bodies) if (b != on && covers(b.at, b.r, s)) return true;
+        return false;
+    }
+
+    private boolean covers(double[] at, double r, MapCamera.Spot s) {
+        MapCamera.Spot o = camera.spot(at[0], at[1], at[2]);
+        return o.shown() && o.depth() < s.depth() && Math.hypot(o.x() - s.x(), o.y() - s.y()) < r * camera.scale(o.depth());
     }
 
     private void drawShip(GuiGraphics g) {
@@ -1172,9 +1398,7 @@ public class GalaxyMapScreen extends Screen {
         space.flush();
         ShipPreview.fly(g, design, x, y, (float) length, (float) camera.bearing(dx, dy), (float) camera.tipDegrees(), (float) bank,
                 ShipClient.speciesPaint(Minecraft.getInstance().player));
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
+        space.resume();
     }
 
     /** What the view is of, over its top left corner. */
@@ -1206,16 +1430,25 @@ public class GalaxyMapScreen extends Screen {
         if (near > 0.5) {
             if (!system) return;
             Dot d = stars.get(star);
-            List<World> all = worlds(d);
             if (near(d) < 0.5) return;
-            for (int i = 0; i < all.size(); i++) {
-                World w = all.get(i);
-                double[] p = place(d, all, w);
-                MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
-                if (!s.shown()) continue;
-                Tidepool.centred(g, font, worldName(w), (int) (midX() + s.x()), (int) (midY() + s.y() + size(w) * camera.scale(s.depth()) + 5), alarmed(d.address, w.id) ? alpha(ALARM, 255) : w.equals(world) ? GOLD : T.text(), true);
+            List<int[]> taken = taken();
+            double[] sun = d.at();
+            MapCamera.Spot sunAt = camera.spot(sun[0], sun[1], sun[2]);
+            int sx = (int) (midX() + sunAt.x()), sy = (int) (midY() + sunAt.y()), sr = (int) (sun(d) * camera.scale(sunAt.depth()) * 0.85);
+            taken.add(new int[]{sx - sr, sy - sr, sx + sr, sy + sr});
+            for (Body b : around(d).bodies) {
+                World w = b.world;
+                MapCamera.Spot s = camera.spot(b.at[0], b.at[1], b.at[2]);
+                if (w == null || !s.shown()) continue;
                 List<String> who = w.id.isEmpty() ? List.of() : who(d.address, w.id);
-                if (!who.isEmpty()) Tidepool.centred(g, font, String.join(", ", who), (int) (midX() + s.x()), (int) (midY() + s.y() + size(w) * camera.scale(s.depth()) + 15), TEAL, true);
+                String name = worldName(w), with = String.join(", ", who);
+                int wide = Math.max(font.width(name), font.width(with)), tall = who.isEmpty() ? 9 : 19, x = (int) (midX() + s.x()), r = (int) (b.r * camera.scale(s.depth())), y = (int) (midY() + s.y()) + r + 5;
+                // Under it, or over it where something else is there already.
+                int above = (int) (midY() + s.y()) - r - 5 - tall;
+                if (!free(taken, x - wide / 2, y, wide, tall) && free(taken, x - wide / 2, above, wide, tall)) y = above;
+                taken.add(new int[]{x - wide / 2, y, x + wide / 2, y + tall});
+                Tidepool.centred(g, font, name, x, y, alarmed(d.address, w.id) ? alpha(ALARM, 255) : w.equals(world) ? GOLD : T.text(), true);
+                if (!who.isEmpty()) Tidepool.centred(g, font, with, x, y + 10, TEAL, true);
             }
             return;
         }
@@ -1223,13 +1456,13 @@ public class GalaxyMapScreen extends Screen {
         if (flight == null) { // the picked star, in a gold bracket
             double[] p = picked.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
-            if (s.shown()) bracket(g, (int) Math.round(midX() + s.x()), (int) Math.round(midY() + s.y()), 6);
+            if (s.shown()) bracket(g, (int) Math.round(midX() + s.x()), (int) Math.round(midY() + s.y()), 8);
         }
         // Names, the ones that matter most first, and none over another.
         List<Dot> named = new ArrayList<>(stars.values());
         named.removeIf(d -> !d.charted() && d.address != star || camera.distance() > 190 && d.address != star && d.address != at && d != over && !d.role.equals(Star.Role.CENTRE.id));
         named.sort(Comparator.comparingInt(d -> d.address == star ? 0 : d.address == at ? 1 : !d.role.isEmpty() ? 2 : 3));
-        List<int[]> taken = new ArrayList<>(List.of(new int[]{0, 0, 14 + font.width(Tidepool.title(getTitle().getString())), 24}, new int[]{0, height - 17, panel().x(), height}));
+        List<int[]> taken = taken();
         double[] ship = ship();
         MapCamera.Spot sh = camera.spot(ship[0], ship[1], ship[2]);
         int hx = (int) (midX() + sh.x()), hy = (int) (midY() + sh.y());
@@ -1240,19 +1473,58 @@ public class GalaxyMapScreen extends Screen {
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
             int w = font.width(name), x = (int) (midX() + s.x()) - w / 2, y = (int) (midY() + s.y()) - (d.address == at ? 30 : 17);
-            if (!s.shown() || x + w > panel().x()) continue;
+            if (!s.shown() || x + w > panel().x() || !free(taken, x, y, w, 9)) continue;
             taken.add(new int[]{x, y, x + w, y + 9});
             g.drawString(font, name, x, y, TEAL, true);
         }
+        empireNames(g, taken);
         for (Dot d : named) {
             double[] p = d.at();
             MapCamera.Spot s = camera.spot(p[0], p[1], p[2]);
             if (fade(d, s) < 0.5 || Math.abs(s.x()) > width || Math.abs(s.y()) > height) continue;
             String name = title(d);
             int w = font.width(name), x = (int) (midX() + s.x()) - w / 2, y = (int) (midY() + s.y()) + 8;
-            if (x + w > panel().x() || taken.stream().anyMatch(r -> x < r[2] + 2 && r[0] < x + w + 2 && y < r[3] && r[1] < y + 9)) continue;
+            if (x + w > panel().x() || !free(taken, x, y, w, 9)) continue;
             taken.add(new int[]{x, y, x + w, y + 9});
             g.drawString(font, name, x, y, d.address == star ? GOLD : T.muted(), true);
+        }
+    }
+
+    /** The places on the map where words and buttons stand already, as left, top, right and bottom. */
+    private List<int[]> taken() {
+        int top = font.width(Tidepool.title(system ? title(stars.get(star)) : getTitle().getString())), credits = font.width(Tidepool.money(MoneyClient.balance()));
+        List<int[]> out = new ArrayList<>(List.of(new int[]{0, 0, 14 + top, system ? 34 : 22}, new int[]{0, 35, 14 + credits, 47}, new int[]{0, height - 17, panel().x(), height}));
+        for (var c : children()) if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.visible) out.add(new int[]{w.getX() - 1, w.getY() - 1, w.getRight() + 1, w.getBottom() + 1});
+        return out;
+    }
+
+    private static boolean free(List<int[]> taken, int x, int y, int w, int h) {
+        return taken.stream().noneMatch(r -> x < r[2] + 2 && r[0] < x + w + 2 && y < r[3] && r[1] < y + h);
+    }
+
+    /** The largest empires' names over the middle of what is seen of their space, while that is large enough to tell apart. */
+    private void empireNames(GuiGraphics g, List<int[]> taken) {
+        if (SPACE * camera.scale(camera.distance()) < 9) return;
+        int shown = 0;
+        for (Holder h : named) {
+            if (shown >= 14) return;
+            double sum = 0, top = 1e9;
+            int n = 0;
+            for (Dot d : theirs.get(h.id())) {
+                MapCamera.Spot s = camera.spot(d.x, d.y, 0);
+                double x = midX() + s.x(), y = midY() + s.y();
+                if (!s.shown() || x < 0 || x > panel().x() || y < 0 || y > height) continue;
+                sum += x;
+                top = Math.min(top, y - SPACE * 0.8 * camera.scale(s.depth()));
+                n++;
+            }
+            if (n == 0) continue;
+            String name = h.name().startsWith("the ") ? h.name().substring(4) : h.name();
+            int w = font.width(name), x = (int) Math.max(3, Math.min(panel().x() - w - 3, sum / n - w / 2.0)), y = (int) Math.max(26, top - 11);
+            if (y > height - 30 || !free(taken, x, y, w, 9)) continue;
+            taken.add(new int[]{x, y, x + w, y + 9});
+            g.drawString(font, name, x, y, 0xFF000000 | Tidepool.lighten(h.colour()), true);
+            shown++;
         }
     }
 
@@ -1306,7 +1578,7 @@ public class GalaxyMapScreen extends Screen {
         if (more > listed) g.drawString(font, Tidepool.tr("voyage.chart.more", more - listed), x + 9, y, T.muted(), false);
         y += 11;
         var news = empires.getList("News", Tag.TAG_COMPOUND);
-        int room = (f.bottom() - 58 - y) / 9;
+        int room = (f.bottom() - 54 - y) / 9;
         for (int i = news.size() - 1; i >= 0 && room > 0; i--) {
             for (var line : font.split(Component.literal("· " + HailScreen.newsLine(news.getCompound(i))), w)) {
                 if (room-- <= 0) break;
@@ -1316,27 +1588,97 @@ public class GalaxyMapScreen extends Screen {
         }
     }
 
+    /** What is picked: its picture and name, its facts, what stands in the way, then the ship's energy over the buttons. */
     private void side(GuiGraphics g, Tidepool.Rect f) {
-        int x = f.x() + EDGE, y = f.y() + EDGE + 1, w = f.w() - 2 * EDGE;
-        // Fuel, as pips: a full tank makes any hop the drive can.
-        g.drawString(font, Tidepool.tr("voyage.chart.fuel"), x, y, T.muted(), false);
-        int px = x + font.width(Tidepool.tr("voyage.chart.fuel")) + 4;
-        for (int i = 0; i < tank; i++, px += 9) {
-            g.fill(px, y, px + 7, y + 7, INK);
-            if (i < fuel) g.fill(px + 1, y + 1, px + 6, y + 6, GOLD);
+        int x = f.x() + EDGE, w = f.w() - 2 * EDGE;
+        boolean planet = system && world != null;
+        Object now = planet ? world : star;
+        if (!now.equals(about)) scrolled = 0;
+        about = now;
+        portrait(g, f, planet);
+        Dot d = stars.get(star);
+        String name = planet ? worldName(world) : d.charted() ? d.name : Tidepool.tr("voyage.chart.uncharted_short");
+        // Clear of the picture: a long name goes on two lines, and what it is under that.
+        int room = w - 38, ty = f.y() + 12;
+        List<String> names = twoLines(name, room);
+        if (names.size() > 1) ty -= 5;
+        for (String n : names) {
+            g.drawString(font, Tidepool.title(n), x, ty, Glass.GOLD, true);
+            ty += 12;
         }
-        y += 11;
-        g.drawString(font, Tidepool.tr("voyage.chart.drive", drive, reach), x, y, T.muted(), false);
-        // Who is flying: their philosophy and rank.
-        var deeds = ShipClient.deeds();
-        if (!deeds.philosophy().isEmpty()) {
-            y += 11;
-            String who = Tidepool.tr("voyage.chart.pilot", Tidepool.tr("philosophy." + deeds.philosophy()), dev.primordia.core.voyage.Ranks.rank(deeds.points()));
-            g.drawString(font, Tidepool.fit(font, who, w), x, y, T.text(), false);
+        String kind = planet ? world.read() ? scan.getCompound(world.id).getString("Kind") : inShort(world) : kindName(d);
+        var kinds = font.split(Component.literal(kind), names.size() > 1 ? room : room + 4);
+        for (int i = 0; i < Math.min(names.size() > 1 ? 1 : 2, kinds.size()); i++) g.drawString(font, kinds.get(i), x, (names.size() > 1 ? f.y() + 34 : f.y() + 26) + i * 10, Glass.KIND, false);
+        Glass.rule(g, x, f.y() + 47, w);
+
+        // The ship's energy and range, over the buttons.
+        int strip = f.bottom() - 10 - (hailing ? 72 : 53);
+        String fuelName = Tidepool.tr("voyage.chart.fuel"), range = Tidepool.tr("voyage.chart.range", reach);
+        Glass.hairline(g, x, strip - 5, w);
+        g.drawString(font, fuelName, x, strip, Glass.LABEL, false);
+        g.drawString(font, range, x + w - font.width(range), strip, Glass.LABEL, false);
+        int pips = x + font.width(fuelName) + 4;
+        Glass.pips(g, pips, strip, fuel, tank, x + w - font.width(range) - 4 - pips);
+
+        // What stands in the way is always in sight, under whatever room the facts have.
+        String why = planet && !world.id.isEmpty() ? refusal(world) : hopRefusal();
+        String note = why == null ? "" : planet && !world.id.isEmpty() ? Tidepool.tr("voyage.chart.why." + why, world.planet == null ? 0 : world.planet.ring())
+                : planet && star == at ? "" : Tidepool.tr("voyage.chart.why_hop." + why);
+        int bottom = strip - 9;
+        if (!note.isEmpty()) {
+            var lines = font.split(Component.literal(note), w);
+            bottom -= lines.size() * 10;
+            for (int i = 0; i < lines.size(); i++) g.drawString(font, lines.get(i), x, bottom + 1 + i * 10, "already_there".equals(why) ? TEAL : WARN, false);
+            bottom -= 3;
         }
-        y += 14;
-        if (system && world != null) world(g, x, y, w);
-        else star(g, x, y, w);
+        int top = f.y() + 53;
+        Glass.Column c = new Glass.Column(g, font, x, top - scrolled, w, top, bottom);
+        if (planet) world(c);
+        else star(c);
+        below = Math.max(0, c.y() - 3 + scrolled - bottom);
+        scrolled = Math.min(scrolled, below);
+        if (below > 0) { // there is more: the wheel moves it
+            int tall = bottom - top, thumb = Math.max(8, tall * tall / (tall + below)), at = top + (tall - thumb) * scrolled / below;
+            g.fill(f.right() - 5, top, f.right() - 4, bottom, 0x299DBEFF);
+            g.fill(f.right() - 5, at, f.right() - 4, at + thumb, Glass.GOLD);
+        }
+    }
+
+    /** What a planet of the story is in a few words, the first of what is said of it; nothing where those are too many for under its name. */
+    private String inShort(World w) {
+        int end = w.planet == null ? -1 : w.planet.blurb().indexOf(". "), room = SIDE_W - 2 * EDGE - 38;
+        if (end < 0) return "";
+        String first = w.planet.blurb().substring(0, end);
+        return font.split(Component.literal(first), room).size() > (twoLines(worldName(w), room).size() > 1 ? 1 : 2) ? "" : first;
+    }
+
+    /** A name on one line, or on two where it is too long for one and has a space to break at. */
+    private List<String> twoLines(String name, int room) {
+        if (font.width(Tidepool.title(name)) <= room) return List.of(name);
+        for (int i = name.lastIndexOf(' '); i > 0; i = name.lastIndexOf(' ', i - 1))
+            if (font.width(Tidepool.title(name.substring(0, i))) <= room) return List.of(name.substring(0, i), Tidepool.fitTitle(font, name.substring(i + 1), room));
+        return List.of(Tidepool.fitTitle(font, name, room));
+    }
+
+    /** A picture of what is picked in the panel's top corner: the planet, or else the star. */
+    private void portrait(GuiGraphics g, Tidepool.Rect f, boolean planet) {
+        g.flush();
+        double x = f.right() - 24, y = f.y() + 24, r = (planet ? 20 : 15) * MapBodies.SUN_AT / MapSky.PORTRAIT;
+        double[] on = MapSky.FRONT[2];
+        double px = on[0] * MapBodies.SUN_AT, py = on[1] * MapBodies.SUN_AT, pz = on[2] * MapBodies.SUN_AT;
+        Dot d = stars.get(star);
+        long seed = SystemLayout.seed(plain(d));
+        g.enableScissor(f.x() + 1, f.y() + 1, f.right() - 1, f.y() + 47);
+        sky.enterPortrait(x, y);
+        bodies.begin(sky.pen(), on, Util.getMillis() / 1000.0 % 100000, r * 1.6);
+        if (planet) bodies.planet("portrait", body(d, world).map(Body::looks).orElseGet(() -> looks(d, world, seed)), px, py, pz, r, new double[]{-0.8, 0.75, 0.45}, 0xFFFFFF, true);
+        else if (d.kind == Star.Kind.BLACK_HOLE && d.charted()) bodies.star(d.kind, px, py, pz, r * 0.42, seed);
+        else bodies.star(sunKind(d), px, py, pz, r, seed);
+        sky.done();
+        sky.leave();
+        g.disableScissor();
+        RenderSystem.enableBlend();
+        RenderSystem.disableDepthTest();
     }
 
     /** The picked hunt's clues, under its button: who asked, then each clue. */
@@ -1349,7 +1691,7 @@ public class GalaxyMapScreen extends Screen {
         if (!clueHelp) lines.add(Tidepool.tr("voyage.chart.hunt_no_help"));
         int h = 6;
         for (String l : lines) h += font.split(Component.literal(l), w - 8).size() * 10;
-        T.panel(g, new Tidepool.Rect(x, y, w, h));
+        Glass.panel(g, new Tidepool.Rect(x, y, w, h));
         int ly = y + 4;
         for (int i = 0; i < lines.size(); i++) ly = wrap(g, lines.get(i), x + 4, ly, w - 8, i == 0 ? T.head() : T.text());
     }
@@ -1363,97 +1705,82 @@ public class GalaxyMapScreen extends Screen {
         return y;
     }
 
-    /** Each hazard by what it takes from a body, as the HUD shows it there, and its name. */
-    private int hazards(GuiGraphics g, List<Hazard> list, int x, int y, int w) {
-        int at = x;
-        for (Hazard h : list) {
-            String name = Tidepool.tr("voyage.hazard." + h.id);
-            int wide = 11 + font.width(name);
-            if (at > x && at + wide > x + w) {
-                at = x;
-                y += 10;
-            }
-            Tidepool.icon(g, "hazard_" + h.id, at, y - 1);
-            g.drawString(font, name, at + 11, y, T.text(), false);
-            at += wide + 6;
-        }
-        return y + 10;
-    }
-
-    private void star(GuiGraphics g, int x, int y, int w) {
+    private void star(Glass.Column c) {
         Dot d = stars.get(star);
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, title(d), w)), x, y, T.head(), false);
-        y = wrap(g, kindName(d), x, y + 13, w, T.text());
         int n = worlds(d).size();
-        if (d.charted() || n > 0) y = wrap(g, n == 0 ? Tidepool.tr("voyage.chart.no_planets") : Tidepool.tr("voyage.chart.planet_count", n), x, y, w, T.muted());
-        if (d.giants.length > 0) y = wrap(g, Tidepool.tr("voyage.chart.giant_count", d.giants.length), x, y, w, T.muted());
-        if (owner(d).isPresent()) y = wrap(g, Tidepool.tr("voyage.chart.held_by", owner(d).get().name()), x, y, w, T.text());
-        if (d.role.equals(Star.Role.CENTRE.id)) y = kiln(g, x, y);
-        if (!d.sick.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.sick", d.sick), x, y, w, SICK | 0xFF000000);
-        if (!d.by.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.charted_by", d.by, d.day), x, y, w, T.muted());
+        if (d.charted() || n > 0) c.row(Tidepool.tr("voyage.chart.row.planets"), n == 0 ? Tidepool.tr("voyage.chart.row.none") : "" + n, Glass.BRIGHT);
+        if (d.giants.length > 0) c.row(Tidepool.tr("voyage.chart.row.giants"), "" + d.giants.length, Glass.BRIGHT);
+        owner(d).ifPresent(o -> c.row(Tidepool.tr("voyage.chart.row.held"), o.name().startsWith("the ") && !o.core() ? o.name().substring(4) : o.name(), 0xFF000000 | Tidepool.lighten(o.colour())));
+        if (d.role.equals(Star.Role.CENTRE.id)) kiln(c);
+        if (star != at) distance(c, d);
+        if (!d.by.isEmpty()) {
+            c.row(Tidepool.tr("voyage.chart.row.charted"), d.by, Glass.BRIGHT);
+            c.row(Tidepool.tr("voyage.chart.row.charted_on"), Tidepool.tr("voyage.chart.row.day", d.day), Glass.BRIGHT);
+        }
         List<String> who = who(d.address, null);
-        if (!who.isEmpty()) y = wrap(g, Tidepool.tr("voyage.chart.here", String.join(", ", who)), x, y, w, TEAL);
-        for (Alarm a : alarms) if (a.star == d.address) y = wrap(g, Tidepool.tr("voyage.chart.under_threat", a.name), x, y, w, WARN);
-        if (star != at) {
-            double far = stars.get(at).distance(d);
-            y = wrap(g, Tidepool.tr("voyage.chart.away", Math.round(far)), x, y, w, T.muted());
-            if (inReach(stars.get(at), d)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.hop_cost", DriveRange.cost(far)), x, y, w, T.muted());
-            else if (route().isPresent())
-                y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
-        }
-        String why = hopRefusal();
-        if (why != null) wrap(g, Tidepool.tr("voyage.chart.why_hop." + why), x, y + 3, w, why.equals("already_there") ? 0xFF7FE3D4 : WARN);
+        if (!who.isEmpty()) c.words(Tidepool.tr("voyage.chart.here", String.join(", ", who)), TEAL);
+        if (!d.sick.isEmpty()) c.words(Tidepool.tr("voyage.chart.sick", d.sick), SICK | 0xFF000000);
+        for (Alarm a : alarms) if (a.star == d.address) c.words(Tidepool.tr("voyage.chart.under_threat", a.name), WARN);
+        // Who is flying: their philosophy and rank.
+        var deeds = ShipClient.deeds();
+        if (!deeds.philosophy().isEmpty()) c.row(Tidepool.tr("voyage.chart.row.pilot"), Tidepool.tr("voyage.chart.pilot", Tidepool.tr("philosophy." + deeds.philosophy()), dev.primordia.core.voyage.Ranks.rank(deeds.points())), Glass.BRIGHT);
+        c.row(Tidepool.tr("voyage.chart.row.drive"), Tidepool.tr("voyage.chart.row.level", drive), Glass.BRIGHT);
     }
 
-    private int kiln(GuiGraphics g, int x, int y) {
-        g.drawString(font, Tidepool.tr("voyage.chart.kiln_drive", CoreSpace.HEART_DRIVE, drive), x, y, drive >= CoreSpace.HEART_DRIVE ? GOOD : GOLD, false);
-        y += 10;
+    /** How far off a star is, and what going there takes. */
+    private void distance(Glass.Column c, Dot d) {
+        double far = stars.get(at).distance(d);
+        c.row(Tidepool.tr("voyage.chart.row.distance"), "" + Math.round(far), Glass.BRIGHT);
+        if (inReach(stars.get(at), d)) c.row(Tidepool.tr(flies() ? "voyage.chart.row.warp_costs" : "voyage.chart.row.hop_costs"), Tidepool.tr("voyage.chart.row.energy", DriveRange.cost(far)), Glass.BRIGHT);
+        else route().ifPresent(o -> c.words(Tidepool.tr("voyage.chart.route", o.hops(), o.total(), o.paidFor(fuel)), T.muted()));
+    }
+
+    private void kiln(Glass.Column c) {
+        c.row(Tidepool.tr("voyage.chart.row.needs"), Tidepool.tr("voyage.chart.row.level", CoreSpace.HEART_DRIVE), drive >= CoreSpace.HEART_DRIVE ? GOOD : GOLD);
         int bar = kilnLitBy.lastIndexOf('|');
-        if (bar > 0) {
-            g.drawString(font, Tidepool.tr("voyage.chart.kiln_lit_by", kilnLitBy.substring(0, bar), kilnLitBy.substring(bar + 1)), x, y, GOLD, false);
-            y += 10;
-        }
-        return y;
+        if (bar > 0) c.words(Tidepool.tr("voyage.chart.kiln_lit_by", kilnLitBy.substring(0, bar), kilnLitBy.substring(bar + 1)), GOLD);
     }
 
-    private void world(GuiGraphics g, int x, int y, int w) {
+    private void world(Glass.Column c) {
         Planet p = world.planet;
-        g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, worldName(world), w)), x, y, T.head(), false);
-        y += 13;
         if (world.id.isEmpty()) {
-            y = wrap(g, Tidepool.tr(star == at ? "voyage.chart.why.no_world" : "voyage.chart.unread"), x, y, w, T.text());
-            String no = hopRefusal();
-            if (no != null && star != at) wrap(g, Tidepool.tr("voyage.chart.why_hop." + no), x, y + 3, w, WARN);
+            c.words(Tidepool.tr(star == at ? "voyage.chart.why.no_world" : "voyage.chart.unread"), Glass.TEXT);
             return;
         }
         String why = refusal(world);
         boolean locked = "ring_locked".equals(why) || "kiln_shut".equals(why);
         String about = p == null ? Tidepool.tr("voyage.chart.home_blurb") : world.read()
                 ? Tidepool.tr("voyage.chart.scan." + scan.getCompound(world.id).getString("Life")) + (scan.getCompound(world.id).getBoolean("Sea") ? " " + Tidepool.tr("voyage.chart.scan.sea") : "")
-                + signals(scan.getCompound(world.id).getInt("Signals")) : p.blurb();
-        String kind = world.read() ? scan.getCompound(world.id).getString("Kind") : "";
-        if (!kind.isEmpty()) y = wrap(g, kind, x, y, w, T.muted()) + 2;
-        y = wrap(g, about, x, y, w, T.text()) + 2;
-        if (world.read()) for (Tag line : scan.getCompound(world.id).getList("Traits", Tag.TAG_STRING))
-            y = wrap(g, traitLine(line.getAsString()), x, y, w, T.muted());
-        if (p != null && p.ring() == 0) y = kiln(g, x, y);
+                + signals(scan.getCompound(world.id).getInt("Signals")) : p.blurb().substring(inShort(world).isEmpty() ? 0 : inShort(world).length() + 2);
+        c.words(about, Glass.TEXT);
+        c.gap(4);
+        for (GlobePin.Kind kind : GlobePin.Kind.values()) { // yours here, those round the far side too
+            int n = (int) pins.getOrDefault(world.id, List.of()).stream().filter(pin -> pin.kind() == kind).count();
+            if (n > 0) c.marked((x, y) -> PinMarks.shape(c.on(), kind, x, y, 255), PinMarks.name(kind, n), Glass.BRIGHT);
+        }
+        if (p != null && p.ring() == 0) kiln(c);
         if (p != null && (p.ring() > 0 || p.reachable())) {
-            y = wrap(g, Tidepool.tr("voyage.chart.gravity", Math.round(p.gravity() * 100)), x, y, w, T.muted());
-            // The hazards share a line or two, so all four of the Kiln's fit.
+            c.row(Tidepool.tr("voyage.chart.row.gravity"), Math.round(p.gravity() * 100) + "%", Glass.BRIGHT);
+            // The hazards share a line or two, each by what it takes from a body, as the HUD shows it there.
             if (!p.hazardList().isEmpty()) {
-                y = hazards(g, p.hazardList(), x, y, w);
+                c.icons(Tidepool.tr(p.hazardList().size() == 1 ? "voyage.chart.row.hazard" : "voyage.chart.row.hazards"),
+                        p.hazardList().stream().map(h -> new String[]{"hazard_" + h.id, Tidepool.tr("voyage.hazard." + h.id)}).toList());
                 if (cover.contains(world.id)) {
                     int pct = (int) Math.round(cover.getDouble(world.id) * 100);
-                    y = wrap(g, Tidepool.tr("voyage.chart.cover", pct), x, y, w, pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);
+                    c.row(Tidepool.tr("voyage.chart.row.cover"), pct + "%", pct >= 100 ? GOOD : pct > 0 ? GOLD : 0xFFFF8A6A);
                     String lack = lacks.getString(world.id);
-                    if (!lack.isEmpty()) y = wrap(g, Tidepool.tr("voyage.hazard.how." + lack), x, y, w, T.muted());
+                    if (!lack.isEmpty()) c.words(Tidepool.tr("voyage.hazard.how." + lack), T.muted());
                 }
             }
             if (p.ring() == 0 && !locked && at != star && route().isPresent())
-                y = wrap(g, Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), x, y, w, T.muted());
-            else if (!world.id.equals(here) && !locked && !(flies() && star == at)) y = wrap(g, Tidepool.tr(flies() ? "voyage.chart.warp_cost" : "voyage.chart.cost", cost(world)), x, y, w, T.muted());
+                c.words(Tidepool.tr("voyage.chart.route", route().get().hops(), route().get().total(), route().get().paidFor(fuel)), T.muted());
+            else if (!world.id.equals(here) && !locked && !(flies() && star == at))
+                c.row(Tidepool.tr(flies() ? "voyage.chart.row.warp_costs" : "voyage.chart.row.jump_costs"), Tidepool.tr("voyage.chart.row.energy", cost(world)), Glass.BRIGHT);
         }
-        if (why != null) wrap(g, Tidepool.tr("voyage.chart.why." + why, p == null ? 0 : p.ring()), x, y + 3, w, WARN);
+        if (world.read()) {
+            c.gap(2);
+            for (Tag line : scan.getCompound(world.id).getList("Traits", Tag.TAG_STRING)) c.words(traitLine(line.getAsString()), T.muted());
+        }
     }
 
     /** A line of what a planet is like ({@link dev.primordia.core.galaxy.PlanetTraits}): its phrases joined, the first one whole. */
@@ -1467,6 +1794,11 @@ public class GalaxyMapScreen extends Screen {
     }
 
     // ---- for development screenshots (DevShots) ----------------------------------------------------------------
+
+    /** Whether everything on it has been painted. */
+    boolean devReady() {
+        return drawnAt != 0 && sky.ready() && bodies.ready();
+    }
 
     /** Beside a star, or out among the stars about one from this far off. */
     void devShow(boolean beside, int address, double distance) {

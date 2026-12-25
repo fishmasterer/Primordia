@@ -151,6 +151,20 @@ public final class HomeFindsWorld {
         }
     }
 
+    /** The finds in a level that a player, or their tribe, has done something at. */
+    public static List<Placed> visited(ServerPlayer p, ServerLevel level) {
+        String dim = level.dimension().location().toString();
+        HomeFindBook book = HomeFindsData.get(level.getServer()).get();
+        Optional<java.util.UUID> tribe = HomeFindWork.tribeOf(p);
+        List<Placed> out = new ArrayList<>();
+        book.finds().forEach((key, f) -> {
+            if (f.player(p.getUUID()) == 0 && tribe.map(f::tribe).orElse(0) == 0) return;
+            if (key.startsWith(HomeFindBook.OldCamp.PREFIX) && book.camp(key).filter(c -> c.placed() && c.dim().equals(dim)).isEmpty()) return;
+            byKey(level, key).ifPresent(out::add);
+        });
+        return out;
+    }
+
     static Placed camp(HomeFindBook.OldCamp c) {
         return new Placed(c.key(), Kind.OLD_CAMP, c.x(), c.y(), c.z(), c.turn(), c.key().hashCode() * 0x9E3779B97F4A7C15L ^ c.x() * 31L ^ c.z());
     }

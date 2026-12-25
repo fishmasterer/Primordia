@@ -122,6 +122,8 @@ public final class Jumps {
         t.put("Scan", Landings.scan(p));
         t.put("Waters", Climates.waters(p.server));
         t.put("Hunts", Hunts.chart(p));
+        t.put("Pins", Pins.all(p));
+        t.put("Grounds", dev.primordia.neoforge.voyage.space.Globes.grounds(p, Galaxies.at(p)));
         t.put("Crew", Crews.chart(p));
         t.put("Alarms", ColonyThreats.chart(p));
         return t;

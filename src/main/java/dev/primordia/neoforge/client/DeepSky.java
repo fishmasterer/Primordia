@@ -192,7 +192,7 @@ final class DeepSky extends DimensionSpecialEffects {
     // ---- the pen ----------------------------------------------------------------------------------------------
 
     /** Puts what the scene draws on the screen, in as few batches as it comes in. */
-    private static final class Brush implements Pen {
+    static final class Brush implements Pen {
         private Matrix4f view;
         private BufferBuilder open;
         private boolean soft, deep;
@@ -213,6 +213,12 @@ final class DeepSky extends DimensionSpecialEffects {
                 l.buffer.close();
                 return true;
             });
+        }
+
+        /** Lets go of every ball on the graphics card. */
+        void close() {
+            loaded.values().forEach(l -> l.buffer.close());
+            loaded.clear();
         }
 
         void end() {

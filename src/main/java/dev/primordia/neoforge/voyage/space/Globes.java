@@ -3,6 +3,7 @@ package dev.primordia.neoforge.voyage.space;
 import dev.primordia.core.civ.TownLevel;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.deep.BallLook;
@@ -25,6 +26,7 @@ import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -202,6 +204,13 @@ public final class Globes {
     static int fromAfar(String block) {
         ResourceLocation id = ResourceLocation.tryParse(block);
         return id == null ? 0x808080 : BuiltInRegistries.BLOCK.get(id).defaultMapColor().col;
+    }
+
+    /** The ground of a star's planets, as far as it is worked out, by planet: for a player's galaxy map. */
+    public static CompoundTag grounds(ServerPlayer p, Star star) {
+        CompoundTag out = new CompoundTag();
+        for (SystemLayout.Body b : Deep.bodies(p.server, star)) surveyed(p.server, b, p).ifPresent(g -> out.putByteArray(b.id(), g.pack()));
+        return out;
     }
 
     // ---- cities -----------------------------------------------------------------------------------------------

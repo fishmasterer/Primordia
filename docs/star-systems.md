@@ -26,6 +26,30 @@ Rules in `core/galaxy/StarSystem`, places in the Deep in `SystemLayout`, the map
   With the added worlds, fewer than one near pair in 100 falls short of it.
 - **A comet** is only a light in the sky of the Deep.
 
+## On the galaxy map
+
+The map draws a star the way the Deep does: the same balls, looks, rings, belt and nebulae, from `core/galaxy/deep`,
+through a true lens (`MapCamera`). Only the sizes and distances are its own, so that all of a system fits in one view.
+
+| Piece | Where | What it does |
+|---|---|---|
+| `GalaxyMapScreen` | `neoforge/client` | The map: what is picked, where things go, names, the side panel |
+| `MapSky` | `neoforge/client` | What lies behind and on the disc: a star's nebulae, the spiral, empires' space, sunlight |
+| `MapBodies` | `core/galaxy/deep` | Suns, planets, giants, rings and belts as the map wants them, a rough cut first and a fine one after |
+| `GalaxyPaint` | `core/galaxy/deep` | The spiral: arms, dust lanes, the bright middle, and the arms of the Reach |
+| `EmpireSpace` | `core/galaxy` | Whose space a place is in, its tint and its border |
+
+All that is painted is made on background threads when the map opens and fades in. The spiral is kept until the game closes;
+a star's nebulae are made again when another star is opened. `-Pshots=galaxy` takes the pictures.
+
+**Pins.** Your own places are marked on the globes where they are, the same on the map and in flight: your Launch Pad, your
+town, your outposts, and the finds you have been to. A globe shows those on the side turned to you, and the panel counts
+them all. A find you haven't been to is never marked: it stays one of the scan's signals. `GlobePin` holds where a pin goes,
+`Pins` on the server says which are yours, and `PinMarks` draws them. In flight they are sent on arrival at a star.
+
+![Your home star](galaxy-star.png)
+![Among the stars](galaxy-map.png)
+
 ## Old worlds
 
 Nothing here is saved; it is worked out from the star each time. The planets a star already had come first, with the numbers,

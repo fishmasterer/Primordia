@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.galaxy.Charting;
 import dev.primordia.core.galaxy.DriveRange;
+import dev.primordia.core.galaxy.EmpireSpace;
 import dev.primordia.core.galaxy.Galaxy;
 import dev.primordia.core.galaxy.MapCamera;
 import dev.primordia.core.galaxy.PlanetFamily;
@@ -44,6 +45,7 @@ public final class GalaxyTests {
     private static final int[] SIZES = {100, 300, 1000};
 
     public static void main(String[] args) throws Exception {
+        empireSpace();
         sameSeedSameGalaxy();
         spacingAndCounts();
         blackHoles();
@@ -588,6 +590,18 @@ public final class GalaxyTests {
         check("x runs right and y towards the viewer", c.spot(41, -30, 1).x() > 0 && c.spot(40, -29, 1).y() > 0 && c.spot(40, -29, 1).depth() < 8);
         check("higher is further up the screen", c.spot(40, -30, 2).y() < 0);
         check("headings: right is a quarter turn, away from the viewer none", Math.abs(c.bearing(1, 0) - 90) < 1e-9 && Math.abs(c.bearing(0, -1)) < 1e-9);
+        double[] eye = c.eye();
+        double[][] axes = c.axes();
+        boolean lens = true;
+        for (double[] p : new double[][]{{0.3, 0.4, 0}, {-0.5, 0.2, 0.1}, {0, -0.6, -0.1}}) {
+            p[0] += c.lookX();
+            p[1] += c.lookY();
+            double[] to = {p[0] - eye[0], p[2] - eye[1], p[1] - eye[2]}, seen = new double[3];
+            for (int i = 0; i < 3; i++) for (int k = 0; k < 3; k++) seen[i] += axes[i][k] * to[k];
+            MapCamera.Spot at = c.spot(p[0], p[1], p[2]);
+            lens &= Math.abs(at.depth() - seen[2]) < 1e-6 && Math.abs(at.x() - c.focal() * seen[0] / seen[2]) < 1e-6 && Math.abs(at.y() + c.focal() * seen[1] / seen[2]) < 1e-6;
+        }
+        check("what is drawn through the map's lens is where the map says it is", lens);
         check("behind the eye isn't shown", !c.spot(40, 0, 1).shown());
 
         boolean back = true, level = true;
@@ -737,5 +751,24 @@ public final class GalaxyTests {
             failed++;
             System.out.println("FAILED: " + what);
         }
+    }
+
+    /** Whose space is where on the map: round each star, joined where stars are near, and halved where empires meet. */
+    static void empireSpace() {
+        EmpireSpace e = new EmpireSpace(List.of(new EmpireSpace.Held(0, 0, 0), new EmpireSpace.Held(9, 0, 0), new EmpireSpace.Held(0, 10, 1), new EmpireSpace.Held(60, 0, 1)));
+        check("a star's space is its holder's", e.at(0, 0) == 0 && e.at(0, 10) == 1 && e.at(60, 1) == 1);
+        check("two of an empire's stars share the space between them", e.at(4.5, 0) == 0 && e.at(30, 0) == -1);
+        check("a lone star's space goes as far as it should", e.at(60, EmpireSpace.REACH - 0.1) == 1 && e.at(60, EmpireSpace.REACH + 0.1) == -1);
+        check("two empires meet about midway, and never overlap", e.at(0, 4.4) == 0 && e.at(0, 5.6) == 1 && e.inside(0, 0, 5.6) < 0 && e.inside(1, 0, 4.4) < 0);
+        EmpireSpace.Lines l = e.borders(30, 0, 50, 200);
+        boolean on = l.size() > 100, both = false;
+        for (int i = 0; i < l.size(); i++) {
+            on &= Math.abs(e.inside(l.who()[i], l.at()[i * 4], l.at()[i * 4 + 1])) < 0.35;
+            both |= l.who()[i] == 1;
+        }
+        check("borders are drawn along the edge of each empire's space", on && both);
+        int[] paint = e.paint(30, 0, 50, 100, new int[]{0xFF0000, 0x00FF00});
+        check("the space is painted in its holder's colour, and nothing outside it", (paint[50 * 100 + 20] & 0xFFFFFF) == 0xFF0000 && paint[50 * 100 + 20] >>> 24 > 20 && paint[50 * 100 + 60] == 0);
+        check("no empires, no borders", new EmpireSpace(List.of()).borders(0, 0, 50, 50).size() == 0);
     }
 }

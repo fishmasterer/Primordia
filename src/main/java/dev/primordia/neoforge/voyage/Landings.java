@@ -232,6 +232,7 @@ public final class Landings {
 
     private static void read(ServerPlayer p, PlanetRecipe r, CompoundTag into) {
         CompoundTag t = read(r, Planets.cover(p, r.planet()));
+        Galaxies.galaxy(p.server).star(Integer.parseInt(r.id().star())).ifPresent(s -> t.putLong("Seed", dev.primordia.core.galaxy.StarSystem.ball(s, r.id().index())));
         t.putString("Lacks", Planets.lacks(p, r.planet()).map(h -> h.id).orElse(""));
         into.put(r.id().dimension(), t);
     }
@@ -250,6 +251,8 @@ public final class Landings {
         String top = r.script().dressing() == null ? "" : r.script().dressing().top();
         t.putInt("Land", colour(top.isEmpty() ? r.palette().surface() : top));
         t.putInt("Low", r.fluid().equals("minecraft:air") ? colour(r.palette().rock()) : colour(r.fluid()));
+        // Its ball on the map, as it is in the Deep.
+        t.putIntArray("Look", dev.primordia.core.galaxy.deep.BallLooks.of(r, Landings::colour).pack());
         t.putDouble("Cover", cover);
         ListTag traits = new ListTag();
         for (String line : dev.primordia.core.galaxy.PlanetTraits.lines(r)) traits.add(StringTag.valueOf(line));

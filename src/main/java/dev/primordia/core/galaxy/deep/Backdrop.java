@@ -21,11 +21,16 @@ public final class Backdrop {
 
     /** One face as 0xFFRRGGBB, row by row. */
     public static int[] face(long seed, int face) {
-        int[] gas = GASES[Math.floorMod(Grain.mix(seed + 1), GASES.length)], out = new int[SIDE * SIDE];
-        for (int j = 0; j < SIDE; j++) for (int i = 0; i < SIDE; i++) {
-            double[] b = CubeBall.box(face, i + 0.5, j + 0.5, SIDE);
+        return face(seed, face, SIDE, TONES);
+    }
+
+    /** The same, {@code side} pixels along and in this many tones: the galaxy map's is finer than a ship's window. */
+    public static int[] face(long seed, int face, int side, int tones) {
+        int[] gas = GASES[Math.floorMod(Grain.mix(seed + 1), GASES.length)], out = new int[side * side];
+        for (int j = 0; j < side; j++) for (int i = 0; i < side; i++) {
+            double[] b = CubeBall.box(face, i + 0.5, j + 0.5, side);
             double len = Math.sqrt(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]);
-            out[j * SIDE + i] = 0xFF000000 | at(seed, gas, b[0] / len, b[1] / len, b[2] / len, i, j);
+            out[j * side + i] = 0xFF000000 | at(seed, gas, b[0] / len, b[1] / len, b[2] / len, i, j, tones);
         }
         return out;
     }
@@ -45,7 +50,7 @@ public final class Backdrop {
 
     private static final int[] DITHER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 
-    private static int at(long seed, int[] gas, double x, double y, double z, int i, int j) {
+    private static int at(long seed, int[] gas, double x, double y, double z, int i, int j, int tones) {
         // Everything is blown about by the same wind, so that the clouds have wisps and not blobs.
         double wx = Grain.hills(seed + 11, x * 1.9 + 5, y * 1.9 + 5, z * 1.9 + 5, 3) - 0.5, wy = Grain.hills(seed + 12, x * 1.9 + 5, y * 1.9 + 5, z * 1.9 + 5, 3) - 0.5;
         double px = x + wx * 0.9, py = y + wy * 0.6, pz = z - wx * 0.5;
@@ -61,7 +66,7 @@ public final class Backdrop {
         two *= Math.max(0, thin);
         double edge = (DITHER[(j & 3) * 4 + (i & 3)] + 0.5) / 16 - 0.5;
         int out = 0;
-        double light = Math.min(1, 0.62 * milk + 0.62 * one + 0.62 * two), step = Math.max(0, Math.round(light * TONES + edge * 0.3)) / (double) TONES;
+        double light = Math.min(1, 0.62 * milk + 0.62 * one + 0.62 * two), step = Math.max(0, Math.round(light * tones + edge * 0.3)) / (double) tones;
         if (light <= 1e-6 || step == 0) return 0x030408;
         for (int s = 0; s <= 16; s += 8) {
             double c = (0.62 * milk * (gas[2] >> s & 255) + 0.62 * one * (gas[0] >> s & 255) + 0.62 * two * (gas[1] >> s & 255)) / light;

@@ -62,6 +62,20 @@ public record StarSystem(List<World> worlds, List<Giant> giants) {
         return Math.floorMod(seed, PlanetCharacters.GIANTS.length);
     }
 
+    /** The seed a planet's ball has in the Deep, by its number; 0 for no such planet. Its ground has another. */
+    public static long ball(Star star, int index) {
+        return of(star).worlds().stream().filter(w -> w.stub.index() == index).mapToLong(w -> w.stub.seed()).findFirst().orElse(0);
+    }
+
+    /** A giant's ring: 0 for none, as two in three have; else 1, with 2 for a broad one and how it leans (0 to 15) above that. */
+    public static int ring(long seed) {
+        long m = seed + 41;
+        m = (m ^ m >>> 30) * 0xBF58476D1CE4E5B9L;
+        m = (m ^ m >>> 27) * 0x94D049BB133111EBL;
+        m ^= m >>> 31;
+        return Math.floorMod(m, 3) != 0 ? 0 : 1 | (int) (m >>> 8 & 1) << 1 | (int) (m >>> 12 & 15) << 2;
+    }
+
     /** A giant's two colours. */
     public static int[] colours(int look) {
         return PlanetCharacters.GIANTS[Math.floorMod(look, PlanetCharacters.GIANTS.length)].clone();
@@ -109,9 +123,9 @@ public record StarSystem(List<World> worlds, List<Giant> giants) {
         }).toArray();
     }
 
-    /** Each giant as one number: its orbit, its look and its bearing. */
+    /** Each giant as one number: its orbit, its look, its bearing and its ring. */
     public int[] packGiants() {
-        return giants.stream().mapToInt(g -> g.orbit | g.look() << 4 | bearing(g.x, g.z) << 8).toArray();
+        return giants.stream().mapToInt(g -> g.orbit | g.look() << 4 | bearing(g.x, g.z) << 8 | ring(g.seed) << 17).toArray();
     }
 
     /** Degrees round from up on the map, as story planets' files have it. */
@@ -128,7 +142,10 @@ public record StarSystem(List<World> worlds, List<Giant> giants) {
 
     public static int packedLook(int packed) { return packed >> 4 & 15; }
 
-    public static int bearing(int packed) { return packed >> 8; }
+    public static int bearing(int packed) { return packed >> 8 & 511; }
+
+    /** A packed giant's {@link #ring(long)}. */
+    public static int packedRing(int packed) { return packed >> 17 & 63; }
 
     /** {@link #label(int)}, from the packed worlds. */
     public static String packedLabel(int[] worlds, int index) {
