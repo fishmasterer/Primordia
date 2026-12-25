@@ -650,12 +650,13 @@ public final class RivalMusic {
         return r == null || r.startAt == NONE ? -1 : r.startAt;
     }
 
-    /** For tests: the player's next call starts now (its count-in begins in a moment). */
+    /** For tests: the player's next call is sent and has begun this tick (its count-in is playing). */
     public static void forTestsStartNow(MinecraftServer server, UUID player) {
         Running r = running.get().get(player);
         if (r == null) return;
         r.nextAt = 0;
         tick(server);
+        if (r.startAt != NONE) r.startAt = server.overworld().getGameTime();
     }
 
     /** For tests: a new day, so the rival listens again after a performance (its saved rest is over). */
