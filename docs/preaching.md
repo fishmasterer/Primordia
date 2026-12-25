@@ -8,12 +8,12 @@ Numbers: `civ_tuning.json`, section `vehicles`.
 
 Park a vehicle with a horn, drum, harp or stage, and no weapon, within 24 blocks of a rival city's edge. Stay aboard, or have a guard
 crew work it or go there by itself (`docs/vehicle-orders.md`). Citizens come out to listen, day or night. Playing for them (below) is what
-wins them over. Left to itself, with a crew or with you just sitting there, a vehicle does a third of what the table says every 10 seconds (a **tick**).
+wins them over. Left to itself, with a crew or with you just sitting there, a vehicle does half of what the table says every 10 seconds (a **tick**).
 
 | What | Number | From |
 | --- | --- | --- |
 | Citizens one small horn, drum or harp wins in a tick | 0.15 | Spore |
-| Left to itself | x0.33 | ours |
+| Left to itself | x0.5 | ours |
 | All of them together, for each vehicle after the first | +15% | Spore's number; how it is added is ours |
 | A big horn, gong, organ or stage | x1.5 | ours |
 | A held Devout city | one step better, +0.5 | ours |

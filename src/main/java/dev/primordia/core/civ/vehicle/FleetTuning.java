@@ -49,7 +49,7 @@ public record FleetTuning(int perCity, int perHall, int perHouse, int most, int 
                        double fail, double pass, int shows, int warns) {}
 
     public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 24, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.02, 0.02, 24, 35, 60,
-            new Sets(0.33, 1.5, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75));
+            new Sets(0.5, 1.5, 0.25, 0.25, 50, 0.5, 25, 10, 10, 10, 10, 50, 75));
     private static volatile FleetTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */

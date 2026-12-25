@@ -179,7 +179,7 @@
     "turn_back_each": 0.02,
     "angry_below": 35,
     "dancing_from": 60,
-    "preach_unattended": 0.33,
+    "preach_unattended": 0.5,
     "set_citizens": 1.5,
     "set_less": 0.25,
     "set_least": 0.25,

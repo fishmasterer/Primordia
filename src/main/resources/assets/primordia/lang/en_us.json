@@ -3058,7 +3058,7 @@
   "primordia.msg.civ.preaching.driven_off": "An angry crowd in %s drove your preachers off. Nobody there will listen before tomorrow. A failed call stirs a crowd up. A hungry or beaten city is easier to win, and quicker to anger.",
   "primordia.msg.civ.preaching.temper_rises": "The crowd of %s is losing patience with you: temper %s of 100. Play for them well and it falls.",
   "primordia.msg.civ.preaching.temper_high": "The crowd of %s has nearly had enough: temper %s of 100. At 100 they drive you off for the day.",
-  "primordia.msg.civ.preaching.set.how": "Press %s to play for the crowd of %s. By itself your vehicle wins only a third of what it could.",
+  "primordia.msg.civ.preaching.set.how": "Press %s to play for the crowd of %s. By itself your vehicle wins only half of what it could.",
   "primordia.msg.civ.preaching.set.starts": "The crowd of %s gathers. They play a bar of their own anthem, then you play it back: Z drum, X flute, C horn.",
   "primordia.msg.civ.preaching.set.duel": "The performer of %s has come out to answer you! Longer calls, and each one you miss turns citizens back to the city.",
   "primordia.msg.civ.preaching.set.lessons": "First, three slow songs to learn the keys. They can't go wrong.",
