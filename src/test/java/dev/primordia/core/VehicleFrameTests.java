@@ -2,6 +2,7 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.vehicle.AirRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
+import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.LegacyVehicles;
 import dev.primordia.core.civ.vehicle.Mount;
 import dev.primordia.core.civ.vehicle.VehicleCheck;
@@ -9,6 +10,7 @@ import dev.primordia.core.civ.vehicle.VehicleCheck.Code;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleDesign.Fitted;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
+import dev.primordia.core.civ.vehicle.VehicleMesh;
 import dev.primordia.core.civ.vehicle.VehiclePart;
 import dev.primordia.core.civ.vehicle.VehiclePart.Domain;
 import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
@@ -20,6 +22,7 @@ import dev.primordia.core.civ.vehicle.VehicleTuning;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ship.FlightCheck;
 import dev.primordia.core.voyage.ship.Modules;
+import dev.primordia.core.voyage.ship.ShipAnim;
 import dev.primordia.core.voyage.ship.ShipClass;
 import dev.primordia.core.voyage.ship.ShipFixes;
 import dev.primordia.core.voyage.ship.HullWalk;
@@ -51,6 +54,7 @@ public final class VehicleFrameTests {
         check();
         decks();
         flight();
+        handling();
         seam();
         words();
         System.out.println("Vehicle frame tests: " + passed + " passed, " + failed + " failed");
@@ -388,6 +392,71 @@ public final class VehicleFrameTests {
     }
 
     /** Each part snaps on to something, the right way round, and is no fault of its own there. */
+    /** The helm, sails, dives, and how a body lies. */
+    static void handling() {
+        double at = 0;
+        int ticks = 0;
+        while (at < 1 && ticks < 100) {
+            double was = at;
+            at = Handling.helm(at, 1, true);
+            ticks++;
+            if (at <= was) break;
+        }
+        check("the helm goes over in a second or two, " + ticks, at == 1 && ticks > 10 && ticks < 45);
+        for (int i = 0; i < 20; i++) at = Handling.helm(at, 0, true);
+        check("and comes back by itself", at == 0);
+        for (Handling.Way w : Handling.Way.values())
+            check(w + " turns best at speed, and always a little", Handling.bite(w, 0) == w.least && w.least >= 0.25 && Handling.bite(w, w.full) == 1 && Handling.bite(w, 99) == 1 && Handling.bite(w, -w.full) == 1);
+
+        Handling.Sails s = new Handling.Sails();
+        check("a tap sets one more sail", s.tick(1, false) == 1 && s.tick(0, false) == 1);
+        for (int i = 0; i < 40; i++) s.tick(1, false);
+        check("held, all of them, and they stay", s.set() == Handling.FULL_SAIL && s.tick(0, false) == Handling.FULL_SAIL);
+        check("a tap back takes one in", s.tick(-1, false) == 3);
+        s.tick(0, false);
+        check("jump furls them once however long it is held", s.tick(0, true) == 0 && s.tick(0, true) == 0);
+        s.tick(0, false);
+        check("and raises them all", s.tick(0, true) == Handling.FULL_SAIL);
+        check("full sail is full speed, and half is half", Handling.underSail(4, 0, false) == 1 && Handling.underSail(2, 0, false) == 0.5);
+        check("furled, it can be rowed on and back, or lies still", Handling.underSail(0, 1, true) == Handling.ROW && Handling.underSail(0, 1, false) == Handling.PADDLE && Handling.underSail(0, -1, true) < 0 && Handling.underSail(0, 0, true) == 0);
+
+        check("a dive is faster than a climb, and within what the server allows", Handling.pitched(12, 12, -1) > 12 && Handling.pitched(12, 12, 1) < 12 && Handling.DIVE < AirRules.SPARE);
+        check("a climb never costs a slow plane its lift", Handling.pitched(5.2, 5.2, 1) >= VehicleTuning.TAKE_OFF);
+        check("a dive carries an idle plane", Handling.pitched(6, 12, -1) > 6 && Handling.pitched(6, 12, 0) == 6);
+        var right = Handling.air(AirRules.Kind.PLANE, 1, 12, 2, 0);
+        check("a plane banks into its turn and lifts its nose to climb, " + right, right.lean() == Handling.BANK && right.nose() > 5 && Handling.air(AirRules.Kind.PLANE, -1, 12, -3, 0).nose() < -5);
+        check("and flies level straight on", Handling.air(AirRules.Kind.PLANE, 0, 12, 0, 77).equals(new Handling.Lie(0, 0, 0)));
+        double most = 0, storm = 0;
+        for (int t = 0; t < 2000; t++) {
+            most = Math.max(most, Math.abs(Handling.sea(5, 9, t, Handling.waves(true, false, false), false, 0, 0).lean()));
+            storm = Math.max(storm, Math.abs(Handling.sea(5, 9, t, Handling.waves(true, true, true), false, 0, 0).lean()));
+        }
+        check("a boat rocks at rest, and more in a storm: " + most + ", " + storm, most > 2 && most < 5 && storm > most * 1.5 && storm < 10);
+        check("it leans out of a turn, at speed", Handling.sea(0, 0, 0, 0, false, 1, 1).lean() < -5 && Handling.sea(0, 0, 0, 0, false, 0, 1).lean() == 0);
+        double[] tail = Handling.tipped(new Handling.Lie(20, 0, 0), 0.5, 0, 0.5, -2), side = Handling.tipped(new Handling.Lie(0, 20, 0), 0.5, -2, 0.5, 0), flat = Handling.tipped(Handling.Lie.LEVEL, 0.5, 1, 2, 3);
+        check("nose up, the tail goes down; leaning right, the right side does", tail[1] < 0 && side[1] < 0 && Math.abs(flat[0] - 1) + Math.abs(flat[1] - 2) + Math.abs(flat[2] - 3) < 1e-9);
+        Handling.Body body = new Handling.Body();
+        double far = 0;
+        for (int i = 0; i < 80; i++) {
+            body.tick(right);
+            far = Math.max(far, body.at(1).lean());
+        }
+        check("a body rolls to its lean and not past it", far <= Handling.BANK + 1e-6 && far > Handling.BANK - 0.1);
+
+        // A sail is taken in on the channel a ship folds its gear by, and is whole in the editor.
+        for (String id : VehicleParts.BUNDLED) {
+            var part = VehicleParts.get(id).orElseThrow();
+            if (!part.does().kin().equals("sail")) continue;
+            var gathers = part.look().boxes().stream().flatMap(b -> b.anims().stream()).filter(a -> a.on() == ShipAnim.On.GEAR && a.does() == ShipAnim.Does.STRETCH).toList();
+            check(id + " can be furled", !gathers.isEmpty() && gathers.stream().allMatch(a -> a.from() == 1 && a.to() < 0.2));
+        }
+        double[] reach = FrameStats.length(plane());
+        check("a plane reaches behind and ahead of its middle, " + reach[0] + " to " + reach[1], reach[0] < 0 && reach[1] > 0);
+        var skiff = VehicleDesign.of("s", SKIFF, List.of(SAIL), VehicleLooks.DEFAULT);
+        java.util.function.ToDoubleFunction<Double> cloth = set -> VehicleMesh.pieces(skiff, 0, false, 0, set).stream().filter(p -> p.role() == VehicleMesh.Role.CLOTH).mapToDouble(p -> 2 * p.hy()).sum();
+        check("an old boat's sail furls too", cloth.applyAsDouble(0.0) < cloth.applyAsDouble(1.0) * 0.3 && VehicleMesh.pieces(skiff, 0, false, 0).equals(VehicleMesh.pieces(skiff, 0, false, 0, 1)));
+    }
+
     /** Climbing, taking off, ceilings, landings and the skies that are shut. */
     static void flight() {
         AirRules.Kind up = AirRules.Kind.BALLOON, wing = AirRules.Kind.PLANE;

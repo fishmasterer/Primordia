@@ -10,9 +10,9 @@
   "vehicle": {"group": "boat", "kin": "sail", "top": 9, "sail": 2, "ways": "ahead", "soft": true, "on": ["sea"], "is": "sail"},
   "boxes": [
     [7, 0, 7, 9, 32, 9, "wood"],
-    [-5, 8, 9.2, 21, 18, 9.9, "cloth"],
+    [-5, 8, 9.2, 21, 18, 9.9, "cloth", {"do": "stretch", "on": "gear", "axis": "-y", "at": [8, 18, 8], "from": 1, "to": 0.12}],
     [-6, 18, 7.6, 22, 19.4, 9.4, "wood"],
-    [-2, 20, 9.2, 18, 29, 9.9, "cloth"],
+    [-2, 20, 9.2, 18, 29, 9.9, "cloth", {"do": "stretch", "on": "gear", "axis": "-y", "at": [8, 29, 8], "from": 1, "to": 0.12}],
     [-3, 29, 7.6, 19, 30.4, 9.4, "wood"],
     [9, 30, 7.7, 17, 33, 8.3, "hull", {"do": "swing", "on": "turn", "axis": "y", "at": [8, 31, 8], "from": 0, "to": 20}]
   ]

@@ -272,6 +272,29 @@ def lines(o):
     return '{\n' + ',\n'.join(out) + '\n}\n'
 
 
+def furl(id, boxes):
+    """Sails gather to their yard as they are taken in, on the channel a ship folds its gear by: at none of it they are full."""
+    left, cloth = 0.12, [x for x in boxes if x[6] == 'cloth']
+    up, down = id == 'v_fin_sail', id == 'v_fan_sail'
+    for x in boxes:
+        pen = any(h['on'] == 'turn' for h in x[7:])
+        if x[6] in ('cloth', 'hull') and not pen:
+            if up or down:
+                axis, at = 'y', min(c[1] for c in cloth)
+            else:
+                # The cloth it is, or is sewn on; the double sail's two hang from a yard each.
+                hung = [c for c in cloth if id != 'v_double_sail' or c[1] <= x[1] and c[4] >= x[4]]
+                axis, at = '-y', max(c[4] for c in hung)
+            x.insert(7, {'do': 'stretch', 'on': 'gear', 'axis': axis, 'at': [8, at, 8], 'from': 1, 'to': left})
+        elif x[6] == 'wood' and not (up or down) and id != 'v_double_sail' and x[3] - x[0] > 10:
+            yard = max(c[4] for c in cloth)
+            if x[4] < yard - 2:
+                x.append(slide('gear', 'y', round((yard - x[4]) * (1 - left), 2)))
+
+
+for id, o in parts:
+    if o['vehicle'].get('kin') == 'sail':
+        furl(id, o['boxes'])
 os.makedirs(OUT, exist_ok=True)
 for f in os.listdir(OUT):
     if f.startswith('v_') and f.endswith('.json') and f[:-5] not in dict(parts):

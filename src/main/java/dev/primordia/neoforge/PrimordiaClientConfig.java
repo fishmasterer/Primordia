@@ -49,7 +49,7 @@ public final class PrimordiaClientConfig {
                 .define("instinctPrompts", true);
         SHIP_OUTLOOK = b.comment("Show the land and other ships outside the windows of a ship you are inside. Off, there is only sky and haze, and the server sends less.")
                 .define("shipOutlook", true);
-        SHIP_LEANS = b.comment("Tip the view from a ship's seats and outside its windows as it turns, climbs and dives. Turn it off if that makes you feel unwell.")
+        SHIP_LEANS = b.comment("Tip the view from a ship's seats and outside its windows as it turns, climbs and dives, and from a vehicle's seat as it banks or rocks. Turn it off if that makes you feel unwell.")
                 .define("shipLeans", true);
         STEER_BY_LOOKING = b.comment("A ship you fly turns to where you look. Off: only the side keys turn it, and your view turns with it.")
                 .define("steerByLooking", true);
