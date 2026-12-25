@@ -307,7 +307,10 @@ public final class HelpOut {
                 double a = c.getRandom().nextDouble() * Math.PI * 2;
                 int r = scoutRadius(t.get());
                 BlockPos edge = totem.offset((int) Math.round(Math.cos(a) * r), 0, (int) Math.round(Math.sin(a) * r));
-                to = c.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
+                // A camp under a roof or a mountain is walked through its own rooms and tunnels, not over its top.
+                to = CampGround.covered(c.level(), totem)
+                        ? CampGround.reach((net.minecraft.server.level.ServerLevel) c.level(), totem, r).nearest(edge, List.of()).orElse(totem)
+                        : c.level().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, edge);
                 leg = 0;
             }
             TribeGoals.walkTo(c, to, 0.9);

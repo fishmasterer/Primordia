@@ -1,0 +1,308 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.anim.Activity;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.progress.Diet;
+import dev.primordia.core.progress.StageGoals;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.HutKind;
+import dev.primordia.core.tribe.HutPlan;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.core.tribe.TribeRules;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.CampGround;
+import dev.primordia.neoforge.tribe.TribeHuts;
+import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.TribeWorkData;
+import dev.primordia.neoforge.work.WorkData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Tribes that live anywhere a player can build (docs/tribe-camps.md): in a mountain, on a cliff, on a platform, in an
+ * underwater dome, in a small hall. Each base is built high over its arena, a batch to itself, and taken down after.
+ */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class TribeBaseGameTests {
+    private TribeBaseGameTests() {}
+
+    /** Half the width of the rock a base stands in, and how high it reaches over and under the Totem's floor. */
+    private static final int HALF = 18, UP = 14, DOWN = 3;
+
+    private static BlockPos totem(GameTestHelper helper) { return helper.absolutePos(new BlockPos(4, 41, 4)); }
+
+    /** Nothing round the Totem's spot: a base that failed its test next door may still stand. */
+    private static BlockPos empty(GameTestHelper helper) {
+        BlockPos at = totem(helper);
+        air(helper.getLevel(), at.offset(-HALF - 1, -DOWN - 1, -HALF - 1), at.offset(HALF + 1, UP + 1, HALF + 1));
+        CampGround.forget();
+        return at;
+    }
+
+    private static void fill(ServerLevel level, BlockPos a, BlockPos b, BlockState s) {
+        for (BlockPos p : BlockPos.betweenClosed(a, b)) level.setBlock(p, s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    private static void air(ServerLevel level, BlockPos a, BlockPos b) { fill(level, a, b, Blocks.AIR.defaultBlockState()); }
+
+    /** Solid stone with a square hall {@code half} blocks each way of the Totem and 4 high, and a tunnel east to the open. */
+    private static BlockPos mountain(GameTestHelper helper, int half) {
+        ServerLevel level = helper.getLevel();
+        BlockPos t = totem(helper);
+        fill(level, t.offset(-HALF, -DOWN, -HALF), t.offset(HALF, UP, HALF), Blocks.STONE.defaultBlockState());
+        air(level, t.offset(-half, 0, -half), t.offset(half, 3, half));
+        air(level, t.offset(half, 0, 0), t.offset(HALF, 2, 0));
+        level.setBlock(t, Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(t.above(), Blocks.OAK_LOG.defaultBlockState(), Block.UPDATE_ALL);
+        CampGround.forget();
+        return t;
+    }
+
+    private static Tribe tribe(GameTestHelper helper, UUID chief, BlockPos at, int n, List<CreatureEntity> out) {
+        ServerLevel level = helper.getLevel();
+        UUID id = UUID.randomUUID();
+        List<TribeMember> members = new ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            CreatureEntity c = Primordia.CREATURE.get().create(level);
+            c.moveTo(at.getX() + 1.5, at.getY(), at.getZ() + 0.5 + i % 2, 0, 0);
+            c.setGenome(Presets.ALL.get("starter").apply(chief));
+            Ownership.assign(c, Owner.settlement(id));
+            c.setPersistenceRequired();
+            level.addFreshEntity(c);
+            members.add(new TribeMember(c.getUUID(), TribeMember.Kind.KIN, Roles.IDLE, i + 1));
+            out.add(c);
+        }
+        Tribe t = new Tribe(id, chief, "Hall Tribe", new Tribe.Totem(level.dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 200, members, 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, n);
+        TribeSavedData.get(level.getServer()).put(t);
+        return t;
+    }
+
+    private static void targets(GameTestHelper helper, Tribe t, String role, int n) {
+        TribeWorkData d = TribeWorkData.get(helper.getLevel().getServer());
+        var w = d.of(t);
+        for (String r : JobCatalogue.tribeIds()) w = w.withTarget(r, 0);
+        d.put(w.withAuto(false).withTarget(role, n));
+        TribeRoles.recheck(helper.getLevel().getServer(), t);
+    }
+
+    private static void hour(GameTestHelper helper, int time) {
+        long now = helper.getLevel().getDayTime();
+        helper.getLevel().setDayTime(now - Math.floorMod(now, 24_000L) + time);
+    }
+
+    private static void done(GameTestHelper helper, Tribe t, List<CreatureEntity> kin) {
+        ServerLevel level = helper.getLevel();
+        kin.forEach(CreatureEntity::discard);
+        if (t != null) {
+            Claims.releaseAll(level.getServer(), new Claimant(Claimant.SETTLEMENT, t.id()));
+            TribeSavedData.get(level.getServer()).remove(t.id());
+        }
+        BlockPos at = totem(helper);
+        air(level, at.offset(-HALF - 1, -DOWN - 1, -HALF - 1), at.offset(HALF + 1, UP + 1, HALF + 1));
+        level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new AABB(at).inflate(HALF + 4)).forEach(net.minecraft.world.entity.Entity::discard);
+        CampGround.forget();
+        helper.succeed();
+    }
+
+    /** In a mountain, good hut spots are shown in the rock beside the hall, on its floor and never on the mountaintop, each with its doorway open. */
+    @GameTest(template = "floor", batch = "tribe_base_spots")
+    public static void hutSpotsInAMountain(GameTestHelper helper) {
+        BlockPos t = mountain(helper, 6);
+        ServerLevel level = helper.getLevel();
+        helper.assertTrue(CampGround.covered(level, t), "The Totem is under cover");
+        int shown = 0;
+        for (HutKind k : HutKind.values()) {
+            var bp = TribeHuts.blueprint(k).orElseThrow();
+            for (int turns = 0; turns < 4; turns++) {
+                List<BlockPos> spots = TribeHuts.suggestions(level, t, bp, turns, List.of());
+                shown += spots.size();
+                for (BlockPos s : spots) helper.assertTrue(s.getY() == t.getY(), k + " is suggested on the hall's floor, not at " + s.subtract(t));
+                helper.assertTrue(turns != 0 || !spots.isEmpty(), "A spot is shown for a " + k);
+            }
+        }
+        helper.assertTrue(shown > 40, "Spots shown: " + shown);
+        level.setBlock(t.offset(9, 0, 0), Blocks.IRON_ORE.defaultBlockState(), Block.UPDATE_ALL);
+        helper.assertTrue(TribeHuts.clearable(level.getBlockState(t.offset(9, 0, 0))), "Ore is natural ground");
+        helper.assertFalse(TribeHuts.clearable(Blocks.COBBLESTONE.defaultBlockState()), "A player's cobblestone is not");
+        done(helper, null, List.of());
+    }
+
+    /** In a hall too small for the sleeping ring everyone still finds a place, lies down and rests. */
+    @GameTest(template = "floor", batch = "tribe_base_sleep", timeoutTicks = 900)
+    public static void aSmallHallSleeps(GameTestHelper helper) {
+        BlockPos at = mountain(helper, 2);
+        hour(helper, 14_500);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), at, 4, kin);
+        helper.succeedWhen(() -> {
+            for (CreatureEntity c : kin) helper.assertTrue(c.activity() == Activity.REST,
+                    "Resting: " + c.activity() + " at " + c.position().subtract(Vec3.atBottomCenterOf(at)));
+            done(helper, t, kin);
+        });
+    }
+
+    /** Builders carve a hut into the rock and finish it, and none of them ends up on the mountaintop. */
+    @GameTest(template = "floor", batch = "tribe_base_build", timeoutTicks = 9000)
+    public static void buildersCarveAHut(GameTestHelper helper) {
+        BlockPos at = mountain(helper, 5);
+        ServerLevel level = helper.getLevel();
+        hour(helper, 1_000);
+        List<CreatureEntity> kin = new ArrayList<>();
+        ServerPlayer chief = TestPlayers.mock(helper);
+        Tribe t = tribe(helper, chief.getUUID(), at, 2, kin);
+        for (var chunk : TribeRules.claimChunks(t.totem().dim(), at.getX(), at.getZ(), 1))
+            Claims.claim(level.getServer(), chunk, new Claimant(Claimant.SETTLEMENT, t.id()), 0, t.chief());
+        targets(helper, t, Roles.BUILDER, 2);
+        TribeHuts.Stake stake = new TribeHuts.Stake("den", t.id(), 0);
+        List<BlockPos> spots = TribeHuts.suggestions(level, stake);
+        helper.assertFalse(spots.isEmpty(), "A spot for a Den");
+        var order = TribeHuts.stake(chief, stake, spots.get(0));
+        helper.assertTrue(order.isPresent(), "Staked in the rock");
+        helper.onEachTick(() -> {
+            for (CreatureEntity c : kin) if (c.isAlive()) helper.assertTrue(c.getY() < at.getY() + UP, "No builder on the mountaintop");
+        });
+        helper.succeedWhen(() -> {
+            hour(helper, 2_000);
+            var o = WorkData.get(level.getServer()).board().get(order.get().id()).orElseThrow();
+            helper.assertTrue(o.status() == dev.primordia.core.work.WorkOrder.Status.DONE, "Built: " + o.placed() + ", " + o.status()
+                    + " builders " + kin.stream().map(c -> c.position().subtract(Vec3.atBottomCenterOf(at)).toString()).toList());
+            done(helper, t, kin);
+        });
+    }
+
+    /** A camp on two floors: a place on the upper floor is not reached from right under it, and a farm far over the Totem is found. */
+    @GameTest(template = "floor", batch = "tribe_base_floors", timeoutTicks = 1500)
+    public static void aFarmUpTheStairs(GameTestHelper helper) {
+        BlockPos at = mountain(helper, 3);
+        ServerLevel level = helper.getLevel();
+        // A stair west from the hall, one block up a step, to a chamber nine over the Totem's floor.
+        for (int i = 1; i <= 9; i++) air(level, at.offset(-3 - i, i, 0), at.offset(-3 - i, i + 3, 0));
+        air(level, at.offset(-15, 9, -2), at.offset(-12, 12, 2));
+        BlockPos crop = at.offset(-14, 9, 1);
+        level.setBlock(crop.below(), Blocks.FARMLAND.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(crop.north().below(), Blocks.WATER.defaultBlockState(), Block.UPDATE_ALL);
+        level.setBlock(crop.above(2), Blocks.GLOWSTONE.defaultBlockState(), Block.UPDATE_ALL);
+        CropBlock wheat = (CropBlock) Blocks.WHEAT;
+        level.setBlock(crop, wheat.getStateForAge(wheat.getMaxAge()), Block.UPDATE_ALL);
+        CampGround.forget();
+        CampGround.Reach reach = CampGround.look(level, at, 20);
+        helper.assertTrue(reach.has(at.offset(-12, 9, 0)), "The chamber is part of the camp");
+        helper.assertFalse(reach.has(at.offset(0, UP + 1, 0)), "The mountaintop is not");
+        hour(helper, 2_000);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), at, 1, kin);
+        targets(helper, t, Roles.GATHERER, 1);
+        helper.succeedWhen(() -> {
+            BlockState s = level.getBlockState(crop);
+            helper.assertTrue(s.is(Blocks.WHEAT) && !wheat.isMaxAge(s), "The far crop is picked, " + s + " gatherer at "
+                    + kin.get(0).position().subtract(Vec3.atBottomCenterOf(at)));
+            done(helper, t, kin);
+        });
+    }
+
+    /** On a small platform, a cliff ledge or in a dome under water, everyone's place is on its dry floor. */
+    @GameTest(template = "floor", batch = "tribe_base_places")
+    public static void placesOnAPlatformALedgeAndInADome(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = empty(helper);
+        fill(level, at.offset(-3, -1, -3), at.offset(3, -1, 3), Blocks.OAK_PLANKS.defaultBlockState());
+        CampGround.forget();
+        places(helper, at, 3, "platform");
+        // A cliff: rock on one side, a long drop on the other.
+        fill(level, at.offset(-8, -1, -8), at.offset(2, -1, 8), Blocks.STONE.defaultBlockState());
+        fill(level, at.offset(-8, 0, -8), at.offset(-3, 8, 8), Blocks.STONE.defaultBlockState());
+        CampGround.forget();
+        places(helper, at, 8, "ledge");
+        // A dome: a dry room in a glass shell, water all round it.
+        fill(level, at.offset(-8, -2, -8), at.offset(8, 8, 8), Blocks.GLASS.defaultBlockState());
+        fill(level, at.offset(-7, -1, -7), at.offset(7, 7, 7), Blocks.WATER.defaultBlockState());
+        fill(level, at.offset(-4, -1, -4), at.offset(4, 5, 4), Blocks.GLASS.defaultBlockState());
+        air(level, at.offset(-3, 0, -3), at.offset(3, 4, 3));
+        CampGround.forget();
+        places(helper, at, 3, "dome");
+        done(helper, null, List.of());
+    }
+
+    private static void places(GameTestHelper helper, BlockPos at, int half, String base) {
+        ServerLevel level = helper.getLevel();
+        Set<BlockPos> used = new HashSet<>();
+        for (int i = 0; i < 8; i++) {
+            BlockPos p = BlockPos.containing(CampGround.place(level, at, i, 8, 6.5));
+            helper.assertTrue(Math.max(Math.abs(p.getX() - at.getX()), Math.abs(p.getZ() - at.getZ())) <= half && level.getBlockState(p).isAir()
+                    && level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP), "Place " + i + " is on the " + base + "'s floor: " + p.subtract(at));
+            used.add(p);
+        }
+        helper.assertTrue(used.size() == 8, "Everyone has a place of their own on the " + base + ": " + used.size());
+    }
+
+    /** On open, level ground the ring is exactly the plain one. */
+    @GameTest(template = "floor", batch = "tribe_base_open")
+    public static void openGroundKeepsTheRing(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos at = empty(helper);
+        fill(level, at.offset(-12, -1, -12), at.offset(12, -1, 12), Blocks.GRASS_BLOCK.defaultBlockState());
+        CampGround.forget();
+        helper.assertFalse(CampGround.covered(level, at), "Open to the sky");
+        for (int i = 0; i < 6; i++) {
+            Vec3 plain = dev.primordia.neoforge.tribe.TribeLife.around(at, i, 6, 6.5);
+            helper.assertTrue(CampGround.place(level, at, i, 6, 6.5).distanceTo(plain) < 1e-6, "Place " + i + " unchanged");
+        }
+        done(helper, null, List.of());
+    }
+
+    /** A member walks through a shut wooden door to its bed place. */
+    @GameTest(template = "floor", batch = "tribe_base_door", timeoutTicks = 900)
+    public static void membersOpenDoors(GameTestHelper helper) {
+        BlockPos at = mountain(helper, 2);
+        ServerLevel level = helper.getLevel();
+        air(level, at.offset(8, 0, -2), at.offset(12, 3, 2));
+        BlockState door = Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, Direction.WEST);
+        air(level, at.offset(5, 0, 0), at.offset(5, 3, 0));
+        fill(level, at.offset(5, 2, 0), at.offset(5, 3, 0), Blocks.STONE.defaultBlockState());
+        level.setBlock(at.offset(5, 0, 0), door, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        level.setBlock(at.offset(5, 1, 0), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        CampGround.forget();
+        hour(helper, 14_500);
+        List<CreatureEntity> kin = new ArrayList<>();
+        Tribe t = tribe(helper, UUID.randomUUID(), at, 1, kin);
+        CreatureEntity c = kin.get(0);
+        c.moveTo(at.getX() + 10.5, at.getY(), at.getZ() + 0.5, 90, 0);
+        helper.succeedWhen(() -> {
+            helper.assertTrue(c.getX() < at.getX() + 4, "Through the door: " + c.position().subtract(Vec3.atBottomCenterOf(at))
+                    + " wide " + c.getBbWidth() + " tall " + c.getBbHeight() + " hits " + c.horizontalCollision + " nav " + c.getNavigation().getClass().getSimpleName()
+                    + " path " + c.getNavigation().getPath() + " door " + level.getBlockState(at.offset(5, 0, 0)) + " goals " + c.goalSelector.getAvailableGoals().stream().filter(g -> g.isRunning()).map(g -> g.getGoal().getClass().getSimpleName()).toList());
+            done(helper, t, kin);
+        });
+    }
+}

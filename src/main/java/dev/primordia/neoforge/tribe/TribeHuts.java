@@ -340,6 +340,8 @@ public final class TribeHuts {
     public static List<BlockPos> suggestions(net.minecraft.world.level.Level level, BlockPos totem, Blueprint bp, int turns, List<BlockPos> taken) {
         List<BlockPos> out = new ArrayList<>();
         int reach = Math.max(bp.sizeX(), bp.sizeZ()) + 1;
+        // Under a roof or a mountain the highest block is not the camp's floor: the rooms round the Totem are.
+        if (CampGround.covered(level, totem)) return inside(level, totem, bp, turns, taken, reach);
         for (int r : RINGS) {
             for (int a = 0; a < 8 && out.size() < MAX_SUGGESTIONS; a++) {
                 double ang = Math.PI / 4 * a + (r == RINGS[1] ? Math.PI / 8 : 0);
@@ -352,6 +354,49 @@ public final class TribeHuts {
             }
         }
         return out;
+    }
+
+    /** How far above or below the Totem a room may lie for its floor to be suggested. */
+    static final int ROOM_RISE = 12;
+
+    /**
+     * Suggested spots for a camp under cover: on the floors that can be walked to from the Totem, or carved into the
+     * rock beside them, and always with the hut's doorway on such a floor.
+     */
+    private static List<BlockPos> inside(net.minecraft.world.level.Level level, BlockPos totem, Blueprint bp, int turns, List<BlockPos> taken, int apart) {
+        List<BlockPos> out = new ArrayList<>();
+        CampGround.Reach rooms = CampGround.look(level, totem, RINGS[RINGS.length - 1] + apart);
+        for (int r : RINGS) {
+            for (int a = 0; a < 16 && out.size() < MAX_SUGGESTIONS; a++) {
+                double ang = Math.PI / 8 * a;
+                BlockPos cell = new BlockPos(totem.getX() + (int) Math.round(r * Math.cos(ang)), totem.getY(), totem.getZ() + (int) Math.round(r * Math.sin(ang)));
+                BlockPos at = rooms.level(cell, ROOM_RISE).orElse(cell);
+                if (near(at, out, apart) || near(at, taken, apart)) continue;
+                if (fits(level, bp, at, turns) && wayIn(rooms, bp, at, turns)) out.add(at);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Whether the hut's doorway opens on a floor that can be walked to. Its doorways are the open floor cells at its
+     * edge; a hut with none (a rack, a stand) only needs such a floor beside it.
+     */
+    static boolean wayIn(CampGround.Reach rooms, Blueprint bp, BlockPos origin, int turns) {
+        java.util.Set<BlockPos> floor = new java.util.HashSet<>();
+        List<BlockPos> doors = new ArrayList<>(), edge = new ArrayList<>();
+        for (Blueprint.Placement p : Building.steps(bp, turns)) if (p.y() == 0) floor.add(origin.offset(p.x(), 0, p.z()));
+        for (Blueprint.Placement p : Building.steps(bp, turns)) {
+            if (p.y() != 0) continue;
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                BlockPos out = origin.offset(p.x(), 0, p.z()).relative(d);
+                if (floor.contains(out)) continue;
+                edge.add(out);
+                if (p.isAir()) doors.add(out);
+            }
+        }
+        for (BlockPos out : doors.isEmpty() ? edge : doors) if (rooms.level(out, 1).isPresent()) return true;
+        return false;
     }
 
     private static boolean near(BlockPos p, List<BlockPos> others, int d) {
@@ -472,6 +517,8 @@ public final class TribeHuts {
             p.displayClientMessage(Component.literal(describe(no.get())).withStyle(ChatFormatting.RED), true);
             return Optional.empty();
         }
+        BlockPos totem = Tribes.totemPos(t.get());
+        boolean blind = CampGround.covered(level, origin) && !wayIn(CampGround.look(level, totem, HutRules.FAR_DOOR), bp.get(), origin, s.turns());
         // Food is the Tribe's only price: the stake pays it, and the builders gather their own wood and stone (free order).
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.get().id()), k.get().style(s.style()).blueprint(), level.dimension().location().toString(),
                 origin.getX(), origin.getY(), origin.getZ(), s.turns(), true);
@@ -487,6 +534,8 @@ public final class TribeHuts {
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
         if (s.paid()) Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.moved_builders_raise", k.get().title());
         else Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.staked_for_food_builders", k.get().title(), k.get().food());
+        // Dug into rock with its doorway at a wall: it still goes up, but nobody can walk in until the chief digs to it.
+        if (blind) Notify.news(p, Notify.Tone.NOTE, "tribe.tribe_huts.doorway_blocked", k.get().title());
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.STAKE_HUT);
         return Optional.of(o);
     }
