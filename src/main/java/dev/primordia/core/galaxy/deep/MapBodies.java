@@ -147,13 +147,47 @@ public final class MapBodies {
     }
 
     static BallMesh make(Looks l, double[] light, int sun, int n) {
+        BallMesh mesh;
         if (l.look == null) {
             int[] c = StarSystem.colours(l.giant);
-            return BallMesh.still(null, BallMesh.giant(l.seed, c[0], c[1], n), light, sun, 0, 1);
+            mesh = BallMesh.still(null, BallMesh.giant(l.seed, c[0], c[1], n), light, sun, 0, 1);
+        } else {
+            BallGround ground = new BallGround(l.look, l.seed);
+            mesh = BallMesh.planet(calm(ground, 1.6 / n), n, light, sun, l.look.air());
+            if (l.look.cloud() > 0) mesh = BallMesh.still(mesh, BallMesh.clouds(ground, l.look.clouds(), n), light, sun, 1.012, 1.02);
         }
-        BallGround ground = new BallGround(l.look, l.seed);
-        BallMesh land = BallMesh.planet(ground, n, light, sun, l.look.air());
-        return l.look.cloud() <= 0 ? land : BallMesh.still(land, BallMesh.clouds(ground, l.look.clouds(), n), light, sun, 1.012, 1.02);
+        for (int i = 0; i < mesh.rgb.length; i++) mesh.rgb[i] = settled(mesh.rgb[i]);
+        return mesh;
+    }
+
+    /** The same ground with each spot like those round it, and level: the map shows a planet's lands, not every cell of them. */
+    private static Globe calm(Globe ground, double reach) {
+        return way -> {
+            Globe.Spot here = ground.at(way);
+            double[] side = Math.abs(way[1]) > 0.9 ? DeepScene.unit(0, -way[2], way[1]) : DeepScene.unit(-way[2], 0, way[0]);
+            double[] up = {side[1] * way[2] - side[2] * way[1], side[2] * way[0] - side[0] * way[2], side[0] * way[1] - side[1] * way[0]};
+            int r = 0, g = 0, b = 0, all = 0;
+            for (int i = 0; i < 9; i++) {
+                double u = (i % 3 - 1) * reach, v = (i / 3 - 1) * reach;
+                Globe.Spot s = i == 4 ? here : ground.at(DeepScene.unit(way[0] + side[0] * u + up[0] * v, way[1] + side[1] * u + up[1] * v, way[2] + side[2] * u + up[2] * v));
+                if (s.height() == 0 != (here.height() == 0)) continue; // a coast stays a coast
+                r += s.rgb() >> 16 & 255;
+                g += s.rgb() >> 8 & 255;
+                b += s.rgb() & 255;
+                all++;
+            }
+            return new Globe.Spot(here.height() == 0 ? 0 : 1, here.rise() * 0.5, r / all << 16 | g / all << 8 | b / all, here.shines());
+        };
+    }
+
+    /** The sky's own light, which lies over everything on the map, and how much of it. */
+    private static final int DUSK = 0x3D4283;
+    private static final double VEIL = 0.19, GREYED = 0.06;
+
+    /** A colour as it sits in the map's sky: no darker or brighter than what is behind it bears. */
+    private static int settled(int argb) {
+        int grey = (int) (0.3 * (argb >> 16 & 255) + 0.55 * (argb >> 8 & 255) + 0.15 * (argb & 255));
+        return 0xFF000000 | Grain.mix(Grain.mix(argb & 0xFFFFFF, grey * 0x10101, GREYED), DUSK, VEIL);
     }
 
     // ---- a belt -----------------------------------------------------------------------------------------------
