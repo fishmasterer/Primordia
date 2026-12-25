@@ -24,6 +24,9 @@ import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 
+import dev.primordia.core.civ.war.AssaultRules;
+import dev.primordia.core.civ.war.CampWork;
+import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
@@ -179,6 +182,8 @@ public final class CivTests {
         tradeContracts();
         guardRules();
         siegeRules();
+        assaultRules();
+        campWork();
         townRaidRules();
         rivalActRules();
         governorRules();
@@ -1920,6 +1925,85 @@ public final class CivTests {
         check("guards whose city likes you stand down", SiegeRules.defending(6, 50) == 4 && SiegeRules.defending(2, 100) == 0);
         check("the winner takes a fifth of the stockpile, nothing from a hermit",
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
+    }
+
+    static void assaultRules() {
+        check("the town's own signal opens a siege on a city nobody holds, and only that", AssaultRules.applies(false, false)
+                && !AssaultRules.applies(true, false) && !AssaultRules.applies(false, true) && !AssaultRules.applies(true, true));
+        check("with an engine or ladders ready there is no wait; on foot the camp stands 2 minutes first", AssaultRules.wait(1, 0) == 0
+                && AssaultRules.wait(0, 0) == 2400 && AssaultRules.wait(0, 1400) == 1000 && AssaultRules.wait(0, 5000) == 0);
+        check("an assault lasts 15 minutes", AssaultRules.length() == 18000 && AssaultRules.left(17980) == 20 && AssaultRules.left(20000) == 0);
+        check("a hit sets a build back a quarter of its time, never past the whole of it", AssaultRules.struck(1000, 200, 3600) == 1900 && AssaultRules.struck(3700, 200, 3600) == 3800);
+        check("a build grows from nothing to done", AssaultRules.built(3600, 0, 3600) == 0 && AssaultRules.built(3600, 1800, 3600) == 0.5 && AssaultRules.built(3600, 9000, 3600) == 1);
+
+        check("a palisade gate has 200, a stone one 400", AssaultRules.gateHealth(false) == 200 && AssaultRules.gateHealth(true) == 400);
+        double gate = 0;
+        int blows = 0;
+        for (int t = 0; gate < 1; t += 20) for (int i = 0; i < AssaultRules.ramBlows(t, t + 20); i++) {
+            gate = AssaultRules.struckGate(gate, false, SiegeTuning.now().ramBlow());
+            blows++;
+        }
+        check("ten blows of a ram bring a palisade gate down: " + blows, blows == 10 && gate == 1);
+        check("one blow every 2 seconds", AssaultRules.ramBlows(0, 20) == 0 && AssaultRules.ramBlows(20, 40) == 1 && AssaultRules.ramBlows(0, 400) == 10);
+        check("a gate takes a quarter of a besieger's blow", AssaultRules.onGate(8) == 2);
+        check("a gate that still stands never reads 0", AssaultRules.gateLeft(0.9999, true) == 1 && AssaultRules.gateLeft(1, true) == 0 && AssaultRules.gateLeft(0.4, true) == 240);
+        check("an old gate meter is the same share of its health", AssaultRules.gateLeft(0.25, false) == 150 && AssaultRules.gateLeft(0.25, true) == 300);
+
+        int r = dev.primordia.core.civ.CityGrid.WALL;
+        check("a ladder stands against the plain wall on any side", AssaultRules.ladderAt(12, -r - 2, r, true).isEmpty() && AssaultRules.ladderAt(r + 2, -28, r, false).isEmpty()
+                && AssaultRules.ladderAt(-r - 2, 30, r, true).isEmpty());
+        check("not inside it, on it or out in the field", AssaultRules.ladderAt(12, -r + 1, r, true).orElse(null) == AssaultRules.NoLadder.NOT_THE_WALL
+                && AssaultRules.ladderAt(12, -r, r, true).orElse(null) == AssaultRules.NoLadder.NOT_THE_WALL && AssaultRules.ladderAt(12, -r - 9, r, true).orElse(null) == AssaultRules.NoLadder.NOT_THE_WALL);
+        check("not at a gate, nor a corner, nor a stone wall's towers", AssaultRules.ladderAt(3, r + 2, r, false).orElse(null) == AssaultRules.NoLadder.GATE
+                && AssaultRules.ladderAt(r - 1, r + 2, r, false).orElse(null) == AssaultRules.NoLadder.TOWER && AssaultRules.ladderAt(-20, r + 2, r, true).orElse(null) == AssaultRules.NoLadder.TOWER
+                && AssaultRules.ladderAt(-20, r + 2, r, false).isEmpty());
+        int push = 0;
+        for (int i = 0; i < 7; i++) push = AssaultRules.push(push, true, false, 20);
+        check("a guard pushes a ladder off in 8 seconds", !AssaultRules.pushedOff(push) && AssaultRules.pushedOff(AssaultRules.push(push, true, false, 20)));
+        check("somebody at the top stops it, and so does the guard's going", AssaultRules.push(push, true, true, 20) == 0 && AssaultRules.push(push, false, false, 20) == 0);
+
+        check("the waves end on the square's old marks", AssaultRules.starts(1) == 0 && AssaultRules.ends(1) == 0.5 && AssaultRules.ends(2) == 0.75 && AssaultRules.ends(3) == 1);
+        check("a meter says which wave it is in", AssaultRules.wave(0) == 1 && AssaultRules.wave(0.49) == 1 && AssaultRules.wave(0.5) == 2 && AssaultRules.wave(0.75) == 3);
+        check("the meter is the share of the wave beaten", AssaultRules.meter(1, 0, 1, 4) == 0.125 && AssaultRules.meter(2, 0, 1, 2) == 0.625 && AssaultRules.meter(3, 0, 5, 5) == 1);
+        check("a wave of nobody is over", AssaultRules.meter(1, 0, 0, 0) == 0.5);
+        check("the last blow of each wave lands on its beat", SiegeRules.beat(AssaultRules.meter(1, 0, 3, 4), AssaultRules.meter(1, 0, 4, 4)) == SiegeRules.Beat.RALLY
+                && SiegeRules.secondBell(AssaultRules.meter(2, 0, 3, 4), AssaultRules.meter(2, 0, 4, 4)) && SiegeRules.beat(AssaultRules.meter(3, 0, 3, 4), 1) == SiegeRules.Beat.CAPTAIN);
+        double kept = SiegeRules.kept(0.6, true), done = AssaultRules.share(kept, 1);
+        check("what a failed assault keeps, the next one starts from", Math.abs(done - 0.6) < 1e-9 && AssaultRules.laidUp(5, done) == 3 && Math.abs(AssaultRules.meter(1, done, 0, 2) - kept) < 1e-9);
+        check("an assault that got to the chief leaves the first wave beaten", AssaultRules.share(SiegeRules.kept(1, true), 1) == 1);
+        check("half of a wave's beaten guards get up once the square has been empty 30 seconds", AssaultRules.getUp(5) == 3 && AssaultRules.getUp(1) == 1 && AssaultRules.getUp(0) == 0
+                && !AssaultRules.away(580) && AssaultRules.away(600));
+        check("a large body's blows count half as much again on a captain", AssaultRules.onCaptain(4, 2.6) == 6 && AssaultRules.onCaptain(4, 1.8) == 4);
+
+        var problems = new java.util.ArrayList<String>();
+        var t = SiegeTuning.read(java.util.Map.of("ram_blow", 30.0, "nonsense", 1.0), problems);
+        check("a pack's siege numbers are read by name", t.ramBlow() == 30 && t.gateStone() == SiegeTuning.USUAL.gateStone() && problems.size() == 1);
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("sieges");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            problems.clear();
+            check("the mod's own file says the usual siege numbers", SiegeTuning.read(section, problems).equals(SiegeTuning.USUAL) && problems.isEmpty()
+                    && section.size() == SiegeTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void campWork() {
+        check("ladders are 10 materials and a minute", CampWork.LADDERS.materials() == 10 && CampWork.LADDERS.ticks() == 1200 && CampWork.LADDERS.items().isEmpty()
+                && CampWork.LADDERS.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).isEmpty());
+        check("a ram takes 3 minutes, a tower 5, a catapult 4", CampWork.RAM.ticks() == 3600 && CampWork.TOWER.ticks() == 6000 && CampWork.CATAPULT.ticks() == 4800);
+        for (CampWork w : CampWork.values()) {
+            check(w.id + " is found by its id", CampWork.of(w.id).orElse(null) == w);
+            w.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).ifPresent(d -> {
+                check("a camp's " + w.id + " is a war vehicle a Workshop could build", dev.primordia.core.civ.vehicle.VehicleRules.valid(d) && dev.primordia.core.civ.vehicle.VehicleRules.warVehicle(d));
+                var whole = dev.primordia.core.civ.vehicle.VehicleRules.cost(d);
+                int wood = whole.getOrDefault("#minecraft:logs", 0) * 4 + whole.getOrDefault("#minecraft:planks", 0);
+                check("its wood comes from the stockpile, the rest from whoever orders it", w.materials() == wood && w.items().size() == whole.size() - (whole.containsKey("#minecraft:planks") ? 2 : 1)
+                        && w.items().entrySet().stream().allMatch(e -> whole.get(e.getKey()).equals(e.getValue())));
+            });
+        }
     }
 
     static void townRaidRules() {
