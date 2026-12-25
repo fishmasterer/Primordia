@@ -4,25 +4,42 @@ import dev.primordia.core.civ.TownLevel;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.galaxy.PlanetRecipe;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.galaxy.Star;
+import dev.primordia.core.galaxy.deep.BallLook;
 import dev.primordia.core.galaxy.deep.BallLooks;
 import dev.primordia.core.galaxy.deep.BallMap;
+import dev.primordia.core.galaxy.deep.BallSurvey;
 import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.voyage.Outpost;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.util.ServerScoped;
+import dev.primordia.neoforge.voyage.Jumps;
 import dev.primordia.neoforge.voyage.Landings;
+import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.voyage.Voyage;
 import dev.primordia.neoforge.voyage.people.EmpireCities;
 import dev.primordia.neoforge.voyage.people.PlanetPeoples;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.neoforged.neoforge.common.Tags;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -36,7 +53,8 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * What the planets of a star have on them that can be seen from the Deep (docs/the-deep.md, "How it looks"): their real
- * ground, worked out from their recipes away from the server's own thread, and the cities on them.
+ * ground, worked out away from the server's own thread from their recipes, or for home and the story's planets from the
+ * worlds the game makes, and the cities on them.
  */
 public final class Globes {
     private Globes() {}
@@ -81,6 +99,105 @@ public final class Globes {
         return made == null ? Optional.empty() : made.getNow(Optional.empty());
     }
 
+    // ---- home and the story's planets -------------------------------------------------------------------------
+
+    /**
+     * Looks over home, as one player's ball has it, and the story's planets round a star. It takes seconds for each, a row
+     * at a time so that chunks are made in between; so it is asked for as soon as a ship is flown, and never waited for.
+     */
+    static CompletableFuture<Void> survey(MinecraftServer server, Star star, @Nullable ServerPlayer to) {
+        List<CompletableFuture<?>> all = new ArrayList<>();
+        for (SystemLayout.Body b : Deep.bodies(server, star)) {
+            if (b.kind() != SystemLayout.Kind.HOME && b.kind() != SystemLayout.Kind.STORY) continue;
+            ServerLevel level = b.kind() == SystemLayout.Kind.HOME ? server.overworld() : Planets.get(b.id()).map(f -> Jumps.level(server, f.dimension())).orElse(null);
+            // A flat world, as the Kiln's, has nothing on it to show, and keeps the look it has.
+            if (level == null || level.getChunkSource().getGenerator() instanceof FlatLevelSource || b.id().equals(KILN)) continue;
+            String key = key(server, b, to);
+            all.add(maps.get().computeIfAbsent(key, k -> {
+                BlockPos middle = b.kind() == SystemLayout.Kind.HOME ? homeMiddle(server, to) : BlockPos.ZERO;
+                return look(new Made(level), middle, Deep.half(b, Planets.get(b.id()))).thenApply(Optional::of).exceptionally(e -> {
+                    com.mojang.logging.LogUtils.getLogger().error("Primordia could not look over {} for its globe", key, e);
+                    return Optional.empty();
+                });
+            }));
+        }
+        return CompletableFuture.allOf(all.toArray(CompletableFuture[]::new));
+    }
+
+    private static CompletableFuture<BallMap> look(Made world, BlockPos middle, double half) {
+        BallSurvey survey = new BallSurvey(world, middle.getX(), middle.getZ(), half, world.seaLevel);
+        CompletableFuture<Void> rows = CompletableFuture.completedFuture(null);
+        for (int j = 0; j < BallSurvey.ROWS; j++) {
+            int row = j;
+            rows = rows.thenRunAsync(() -> survey.row(row), Util.backgroundExecutor());
+        }
+        return rows.thenApplyAsync(v -> survey.map(), Util.backgroundExecutor());
+    }
+
+    /** The same of a world that isn't open: the tests' server has none of the story's. */
+    public static CompletableFuture<BallMap> forTestsLook(ChunkGenerator gen, RandomState random, LevelHeightAccessor heights, double half) {
+        return look(new Made(gen, random, heights, sea(gen)), BlockPos.ZERO, half);
+    }
+
+    private static final String KILN = "primordia:kiln";
+
+    /** The ground of home, as one player's ball has it, or of a story planet, if it is worked out by now. */
+    static Optional<BallMap> surveyed(MinecraftServer server, SystemLayout.Body b, @Nullable ServerPlayer to) {
+        return map(key(server, b, to));
+    }
+
+    private static BlockPos homeMiddle(MinecraftServer server, @Nullable ServerPlayer to) {
+        return to == null ? server.overworld().getSharedSpawnPos() : Deep.homeMiddle(to);
+    }
+
+    /** Home's ball has the player's own pad in the middle of its land, so there is one for each pad. */
+    private static String key(MinecraftServer server, SystemLayout.Body b, @Nullable ServerPlayer to) {
+        if (b.kind() != SystemLayout.Kind.HOME) return b.id();
+        BlockPos middle = homeMiddle(server, to);
+        return "home " + middle.getX() + " " + middle.getZ();
+    }
+
+    /** The level of a world's sea, or NaN where it has none, as among the islands of Loft and the End. */
+    private static double sea(ChunkGenerator gen) {
+        return gen instanceof NoiseBasedChunkGenerator g && (g.generatorSettings().value().defaultFluid().isAir() || g.generatorSettings().is(NoiseGeneratorSettings.END)) ? Double.NaN : gen.getSeaLevel();
+    }
+
+    /** A world as its generator makes it. Safe away from the server's thread: it asks only what chunks being made ask. */
+    private record Made(ChunkGenerator gen, RandomState random, LevelHeightAccessor heights, double seaLevel) implements BallSurvey.World {
+        Made(ServerLevel level) {
+            this(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), LevelHeightAccessor.create(level.getMinBuildHeight(), level.getHeight()), sea(level.getChunkSource().getGenerator()));
+        }
+
+        @Override
+        public double height(int x, int z) {
+            int h = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, heights, random);
+            return h <= heights.getMinBuildHeight() ? Double.NaN : h;
+        }
+
+        @Override
+        public int colour(int x, int z, double height) {
+            double y = Double.isNaN(seaLevel) ? height : Math.max(height, seaLevel);
+            return ground(gen.getBiomeSource().getNoiseBiome(x >> 2, (int) y >> 2, z >> 2, random.sampler()));
+        }
+    }
+
+    /** What a land's ground looks like from afar: the story planets' own, and any other land's by what kind it is. */
+    private static int ground(Holder<Biome> b) {
+        Optional<Integer> own = b.unwrapKey().flatMap(k -> BallLook.land(k.location().toString()));
+        if (own.isPresent()) return own.get();
+        if (b.is(BiomeTags.IS_END)) return 0xDDE0A5;
+        if (b.is(BiomeTags.IS_BADLANDS)) return 0xB9683C;
+        if (b.is(Tags.Biomes.IS_SNOWY) || b.is(Tags.Biomes.IS_ICY) || b.value().getBaseTemperature() < 0.15f) return 0xE6EEF4;
+        if (b.is(Tags.Biomes.IS_DESERT) || b.is(BiomeTags.IS_BEACH) || b.is(Tags.Biomes.IS_SANDY)) return 0xD9CB8C;
+        if (b.is(BiomeTags.IS_JUNGLE)) return 0x3C8A34;
+        if (b.is(BiomeTags.IS_SAVANNA)) return 0xA6A253;
+        if (b.is(Tags.Biomes.IS_SWAMP)) return 0x5B6E44;
+        if (b.is(BiomeTags.IS_TAIGA)) return 0x4F7757;
+        if (b.is(BiomeTags.IS_FOREST)) return 0x4B8440;
+        if (b.is(Tags.Biomes.IS_MOUNTAIN)) return 0x8A9470;
+        return 0x74A94C;
+    }
+
     /** A block's colour from afar, as on the game's maps. */
     static int fromAfar(String block) {
         ResourceLocation id = ResourceLocation.tryParse(block);
@@ -98,7 +215,7 @@ public final class Globes {
         UUID town = to == null ? null : RivalCities.townOf(server, to.getUUID()).map(t -> t.id()).orElse(null);
         List<CityLight> out = new ArrayList<>();
         if (b.kind() == SystemLayout.Kind.HOME) {
-            BlockPos middle = to == null ? server.overworld().getSharedSpawnPos() : Deep.homeMiddle(to);
+            BlockPos middle = homeMiddle(server, to);
             String home = Level.OVERWORLD.location().toString();
             for (var t : TownSavedData.get(server).all())
                 if (t.hall() != null && t.hall().dim().equals(home))

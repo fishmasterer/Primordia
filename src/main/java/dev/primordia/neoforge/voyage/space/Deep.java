@@ -326,6 +326,8 @@ public final class Deep {
                 if (is(ship.level())) {
                     if (!strayed(p, ship)) dive(p, ship, now);
                 } else if (ship.getY() >= DeepRules.LEAVE) rise(p, ship);
+                else if (now % 100 == 0 && leaves(ship.level())) // the globes it will see from up there take a while to look over
+                    ballOf(server, ship.level(), Jumps.homeDim(p)).ifPresent(b -> Globes.survey(server, b.star(), p));
             });
             moved(p, systemOf(p).map(Star::address).orElse(-1));
         }
@@ -408,7 +410,7 @@ public final class Deep {
     }
 
     /** How far each way from its middle a body's land is spread round its ball. */
-    private static double half(SystemLayout.Body b, Optional<Planet> planet) {
+    static double half(SystemLayout.Body b, Optional<Planet> planet) {
         if (b.kind() == SystemLayout.Kind.HOME) return SystemLayout.HOME_HALF;
         return planet.filter(f -> f.edge() > 0).map(f -> SystemLayout.half(f.edge())).orElse(150.0); // the End has no edge, and little land
     }
@@ -492,14 +494,10 @@ public final class Deep {
         if (planet != null) {
             BlockPos under = ground(to, x, z);
             boolean dry = dry(to, under);
-            if (!dry) { // the beacon is set at the nearest landing zone, and a planet nobody has looked over brings the ship there too
+            if (!dry) { // the beacon is set at the nearest landing zone; the ship still comes down where it was aimed
                 List<Integer> zone = zone(planet, x, z);
                 under = ground(to, zone.get(0), zone.get(1));
                 if (under.getY() <= to.getMinBuildHeight() + 1) under = new BlockPos(under.getX(), 64, under.getZ());
-                if (b.kind() == SystemLayout.Kind.GENERATED) {
-                    x = under.getX();
-                    z = under.getZ();
-                }
             }
             Optional<BlockPos> outpost = Jumps.outpost(p, to);
             atOutpost = outpost.isPresent();
@@ -628,14 +626,18 @@ public final class Deep {
         Star s = Galaxies.galaxy(p.server).star(star).orElseThrow();
         MinecraftServer server = p.server;
         var ground = Globes.prepare(server, star);
-        boolean ready = ground.isDone();
+        var lands = Globes.survey(server, s, p);
+        boolean ready = ground.isDone(), seen = lands.isDone();
         tell(p, s);
-        // Through a black hole or on joining, nothing rolled them on the way: their names, skies and ground follow.
-        if (!ready) ground.thenRunAsync(() -> {
+        // Through a black hole or on joining, nothing rolled them on the way: their names, skies and ground follow. So does
+        // the ground of home and the story's planets, which takes longer to look over.
+        Runnable more = () -> {
             ServerPlayer now = server.getPlayerList().getPlayer(p.getUUID());
             if (now != null && Integer.valueOf(star).equals(where.get().get(now.getUUID())))
                 tell(now, s);
-        }, server);
+        };
+        if (!ready) ground.thenRunAsync(more, server);
+        if (!seen) lands.thenRunAsync(more, server);
         Net.send(p, new DeepPayloads.Course(courses.get().getOrDefault(p.getUUID(), "")));
         NeoForge.EVENT_BUS.post(new SystemEvent.Arrived(p, star));
     }
@@ -649,9 +651,12 @@ public final class Deep {
         if (star == null) Net.send(p, new DeepPayloads.System(new CompoundTag()));
         else {
             var ground = Globes.prepare(p.server, star.address());
-            boolean ready = ground.isDone();
+            var lands = Globes.survey(p.server, star, p);
+            boolean ready = ground.isDone(), seen = lands.isDone();
             tell(p, star);
-            if (!ready) ground.thenRunAsync(() -> dev.primordia.neoforge.voyage.Rides.lost(p), p.server); // and is shown it again, with the planets' ground
+            Runnable more = () -> dev.primordia.neoforge.voyage.Rides.lost(p); // and is shown it again, with the planets' ground
+            if (!ready) ground.thenRunAsync(more, p.server);
+            if (!seen) lands.thenRunAsync(more, p.server);
         }
     }
 
@@ -705,6 +710,7 @@ public final class Deep {
                     // Its moons and ring round its ball, as from its ground (docs/planet-sky.md).
                     r.dealt().ifPresent(c -> e.putIntArray("Heavens", dev.primordia.core.galaxy.PlanetHeavens.pack(c.sky())));
                 });
+            if (server != null && (b.kind() == SystemLayout.Kind.HOME || b.kind() == SystemLayout.Kind.STORY)) Globes.surveyed(server, b, to).ifPresent(m -> e.putByteArray("Ground", m.pack()));
             if (server != null && b.kind() != SystemLayout.Kind.SUN && b.kind() != SystemLayout.Kind.BLACK_HOLE && b.kind() != SystemLayout.Kind.GIANT) {
                 List<dev.primordia.core.galaxy.deep.CityLight> cities = Globes.cities(server, b, half(b, b.kind() == SystemLayout.Kind.GENERATED
                         ? Landings.rolled(server, b.id()).map(dev.primordia.core.galaxy.PlanetRecipe::planet) : Planets.get(b.id())), to);
