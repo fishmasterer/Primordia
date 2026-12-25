@@ -1,0 +1,16 @@
+{
+    DataVersion: 1,
+    Camps: [],
+    Finds: {
+        "test:old_camp@minecraft:overworld#-7697483,-59,7759515": {
+            Fell: -1L,
+            Players: {
+                d66ea389-7e7e-4640-ab01-c685332da90a: 3
+            },
+            Quiet: -1L,
+            Tribes: {
+                6ebe9b05-f525-45fa-b86f-249c60fe2da7: 2
+            }
+        }
+    }
+}

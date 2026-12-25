@@ -1,0 +1,41 @@
+{
+    DataVersion: 4,
+    Bribed: [],
+    Loads: [
+        {
+            From: [I; -329415239, 579356069, -1511937758, -240616192],
+            Good: "wealth",
+            N: 1,
+            Vehicle: [I; 276214691, -1753395212, -1480047050, 255994361]
+        }
+    ],
+    Seeded: {},
+    Sites: [
+        {
+            Claims: [],
+            Day: 0L,
+            Dim: "minecraft:overworld",
+            Id: [I; -329415239, 579356069, -1511937758, -240616192],
+            Kind: "gold",
+            Post: [I; 1679339233, 797263890, -1952304642, -1583381932],
+            Root: {
+                Cut: 0,
+                Dug: 0,
+                ParkX: -7697444.5d,
+                ParkY: -38.0d,
+                ParkZ: 7759844.5d,
+                Reached: 1b,
+                Spin: -1,
+                State: "open",
+                Steps: 0,
+                Store: 2,
+                Y: -38
+            },
+            State: "town",
+            Store: 0,
+            Who: [I; 1949786879, 283395808, -2137508691, 83924058],
+            X: -7697445,
+            Z: 7759842
+        }
+    ]
+}
