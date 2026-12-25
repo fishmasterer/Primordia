@@ -54,7 +54,8 @@ public final class FoeClient {
         ShipTools.clientFoe = s -> s == ship && live() && !down && FoeState.of(foe.state()).ordinal() < FoeState.STRUCK.ordinal();
     }
 
-    private static boolean live() {
+    /** Whether the panel is up. */
+    static boolean live() {
         return foe != null && Util.getMillis() - toldAt < STAYS;
     }
 

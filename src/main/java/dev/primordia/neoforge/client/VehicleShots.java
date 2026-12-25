@@ -1,0 +1,406 @@
+package dev.primordia.neoforge.client;
+
+import com.mojang.logging.LogUtils;
+import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.vehicle.VehicleDesign;
+import dev.primordia.core.civ.vehicle.VehicleStarter;
+import dev.primordia.core.civ.war.CampWork;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.vehicle.PreachSongs;
+import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
+import dev.primordia.neoforge.civ.vehicle.Vehicles;
+import dev.primordia.neoforge.civ.war.SiegeCamp;
+import dev.primordia.neoforge.civ.war.SiegeLadders;
+import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.Storm;
+import dev.primordia.neoforge.rhythm.Songs;
+import dev.primordia.neoforge.tribe.RivalMusic;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
+/**
+ * Two parts of {@code -Pshots=release}: the ready-made vehicles, driven and stood on, and a rival city that is played to
+ * and then besieged. Every step is one entry of a list; one that fails is logged and the rest go on.
+ */
+final class VehicleShots {
+    private VehicleShots() {}
+
+    private static final Logger LOG = LogUtils.getLogger();
+
+    /** What to do, how many ticks to wait after it and the picture to take then, if any, what to do on each of those ticks, and what to wait for first. */
+    private record Step(int ticks, @Nullable String shot, Runnable act, @Nullable Runnable each, @Nullable BooleanSupplier until) {}
+
+    /** One part: its steps and how far it has got. */
+    private static final class Scene {
+        final List<Step> steps = new ArrayList<>();
+        int at = -1, left, waited;
+
+        void step(int ticks, @Nullable String shot, Runnable act) {
+            steps.add(new Step(ticks, shot, act, null, null));
+        }
+
+        void held(int ticks, @Nullable String shot, Runnable act, Runnable each) {
+            steps.add(new Step(ticks, shot, act, each, null));
+        }
+
+        void await(BooleanSupplier until) {
+            steps.add(new Step(1, null, () -> { }, null, until));
+        }
+
+        /** One client tick. Returns whether it is over. */
+        boolean tick(Minecraft mc) {
+            mc.getToasts().clear();
+            if (at >= 0) {
+                Step s = steps.get(at);
+                if (s.until != null && !s.until.getAsBoolean() && ++waited < MOST_WAIT) return false;
+                if (s.each != null) s.each.run();
+                if (--left > 0) return false;
+                waited = 0;
+                if (s.shot != null) {
+                    DevShots.shot(mc, s.shot);
+                    LOG.info("Shots: {} at {} on {}", s.shot, mc.player.position(), mc.screen);
+                }
+            }
+            if (++at >= steps.size()) return true;
+            Step s = steps.get(at);
+            left = s.ticks;
+            try {
+                s.act.run();
+            } catch (RuntimeException e) {
+                LOG.error("Shots: step {} ({}) failed", at, s.shot, e);
+            }
+            return false;
+        }
+    }
+
+    private static final int MOST_WAIT = 4_000;
+
+    private static void server(Minecraft mc, Consumer<ServerPlayer> act) {
+        var server = mc.getSingleplayerServer();
+        UUID me = mc.player.getUUID();
+        if (server != null) server.execute(() -> {
+            try {
+                act.accept(server.getPlayerList().getPlayer(me));
+            } catch (RuntimeException e) {
+                LOG.error("Shots: the server's part failed", e);
+            }
+        });
+    }
+
+    // ---- the ready-made vehicles -----------------------------------------------------------------------------------
+
+    /** The middle of the ground they stand on, in the air away from everything else. */
+    private static final BlockPos YARD = new BlockPos(-1600, 141, 1200);
+    private static final List<VehicleStarter> ROW = List.of(VehicleStarter.CART_STARTER, VehicleStarter.WAGON_STARTER, VehicleStarter.CREW_WAGON,
+            VehicleStarter.TAP_WAGON, VehicleStarter.RAM_WAGON, VehicleStarter.BANNER_CART);
+    private static final Map<VehicleStarter, UUID> PARKED = new ConcurrentHashMap<>();
+    private static volatile boolean yard;
+    @Nullable private static Scene vehicles, city;
+
+    static boolean vehicles(Minecraft mc) {
+        if (vehicles == null) vehicles = yardScene(mc);
+        return vehicles.tick(mc);
+    }
+
+    private static void yard(ServerPlayer p) {
+        ServerLevel level = p.server.overworld();
+        level.setDayTime(5000);
+        for (BlockPos b : BlockPos.betweenClosed(YARD.offset(-45, -1, -50), YARD.offset(45, -1, 34))) level.setBlock(b, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        // A basin for the boats: walls and a floor first, so no water runs out.
+        for (int pass = 0; pass < 2; pass++) for (int x = -22; x <= 22; x++) for (int z = 35; z <= 65; z++) for (int y = -5; y <= -1; y++) {
+            boolean rim = Math.abs(x) == 22 || z == 35 || z == 65 || y == -5;
+            if (rim == (pass == 0)) level.setBlock(YARD.offset(x, y, z), (rim ? Blocks.SANDSTONE : Blocks.WATER).defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        for (int i = 0; i < ROW.size(); i++) park(p, ROW.get(i), -27 + i * 11, -12);
+        park(p, VehicleStarter.BALLOON, -9, -42);
+        park(p, VehicleStarter.PLANE, 9, -42);
+        park(p, VehicleStarter.SKIFF_STARTER, -9, 50);
+        park(p, VehicleStarter.BARGE_STARTER, 9, 50);
+        yard = true;
+    }
+
+    /** One of them as it is now: its chunk may have been put away and read again since it was made, and then it is another object. */
+    private static VehicleEntity parked(ServerPlayer p, VehicleStarter kind) {
+        if (p.server.overworld().getEntity(PARKED.get(kind)) instanceof VehicleEntity v) return v;
+        throw new IllegalStateException("No " + kind + " in the world");
+    }
+
+    private static void park(ServerPlayer p, VehicleStarter kind, int dx, int dz) {
+        VehicleEntity v = Vehicles.spawn(p.server.overworld(), YARD.offset(dx, 0, dz), VehicleDesign.framed(kind.layout(Vehicles.speciesLooks(p))), null, 0);
+        if (v != null) PARKED.put(kind, v.getUUID());
+        LOG.info("Shots: {} {}", kind, v == null ? "not made" : "is " + v.getBbWidth() + " wide at " + v.position());
+    }
+
+    private static Consumer<ServerPlayer> look(double x, double y, double z, double tx, double ty, double tz) {
+        return p -> CivShotsWorld.view(p, YARD.getX() + 0.5 + x, YARD.getY() + y, YARD.getZ() + 0.5 + z, YARD.getX() + 0.5 + tx, YARD.getY() + ty, YARD.getZ() + 0.5 + tz);
+    }
+
+    /** Lets go of the air over a vehicle, so the player comes down on it. */
+    private static void drop(ServerPlayer p, VehicleEntity v) {
+        double top = v.hull().stream().mapToDouble(b -> b[4]).max().orElse(3);
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+        p.teleportTo(p.serverLevel(), v.getX(), v.getY() + top + 0.6, v.getZ(), 0, 25);
+    }
+
+    /** Where the player is from the middle of a vehicle, as their own game has it. */
+    private static void where(Minecraft mc, String when, VehicleStarter kind) {
+        VehicleEntity seen = null;
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof VehicleEntity v && v.getUUID().equals(PARKED.get(kind))) seen = v;
+        if (seen != null)
+            LOG.info("Shots: {}: {} at {}, turned {}, the player {} from it, on ground {}", when, kind, seen.position(), seen.getYRot(), mc.player.position().subtract(seen.position()), mc.player.onGround());
+        else LOG.warn("Shots: {}: no {}", when, kind);
+    }
+
+    private static Scene yardScene(Minecraft mc) {
+        Scene s = new Scene();
+        var keys = mc.options;
+        s.step(5, null, () -> server(mc, p -> {
+            CivShotsWorld.view(p, YARD.getX(), YARD.getY() + 10, YARD.getZ() + 14, YARD.getX(), YARD.getY(), YARD.getZ() - 12);
+            p.teleportTo(p.server.overworld(), YARD.getX(), YARD.getY() + 10, YARD.getZ() + 14, 180, 20);
+            yard(p);
+        }));
+        s.await(() -> yard && !mc.level.getBlockState(YARD.below()).isAir());
+        s.step(80, "vehicles-01-row", () -> { keys.hideGui = true; server(mc, look(0, 8, 14, 0, 1, -12)); });
+        s.step(30, "vehicles-02-cart-wagon", () -> server(mc, look(-21, 4, 0, -21.5, 1.5, -12)));
+        s.step(30, "vehicles-03-coach-tap", () -> server(mc, look(1, 4, 0, 0.5, 1.5, -12)));
+        s.step(30, "vehicles-04-war-parade", () -> server(mc, look(23, 4, 0, 22.5, 1.5, -12)));
+        s.step(30, "vehicles-05-airship-biplane", () -> server(mc, look(2, 5, -25, 0, 2, -42)));
+        s.step(50, "vehicles-06-boats", () -> server(mc, look(0, 6, 33, 0, 0.5, 51)));
+        // Driven: ahead, round a bend, and as the driver sees it.
+        s.step(30, "vehicles-07-aboard", () -> {
+            keys.hideGui = false;
+            keys.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server(mc, p -> {
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(YARD.getX() - 16, YARD.getY(), YARD.getZ() - 3);
+                p.startRiding(parked(p, VehicleStarter.WAGON_STARTER), true);
+            });
+        });
+        s.held(50, "vehicles-08-driving", () -> where(mc, "before the drive", VehicleStarter.WAGON_STARTER), () -> keys.keyUp.setDown(true));
+        s.held(30, "vehicles-09-turning", () -> where(mc, "after 50 ticks ahead", VehicleStarter.WAGON_STARTER), () -> keys.keyLeft.setDown(true));
+        s.step(15, "vehicles-10-drivers-eyes", () -> {
+            where(mc, "after 30 ticks of turning", VehicleStarter.WAGON_STARTER);
+            keys.keyLeft.setDown(false);
+            keys.setCameraType(CameraType.FIRST_PERSON);
+        });
+        // Stood on while it goes: straight, then turning. Nobody drives it, so it is pushed.
+        s.step(30, null, () -> {
+            keys.keyUp.setDown(false);
+            server(mc, ServerPlayer::stopRiding);
+        });
+        s.step(40, "vehicles-11-standing", () -> {
+            keys.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server(mc, p -> drop(p, parked(p, VehicleStarter.CREW_WAGON)));
+        });
+        s.held(40, "vehicles-12-carried", () -> where(mc, "standing", VehicleStarter.CREW_WAGON), () -> server(mc, p -> push(parked(p, VehicleStarter.CREW_WAGON), 0)));
+        s.held(30, "vehicles-13-carried-round", () -> where(mc, "after 40 ticks carried", VehicleStarter.CREW_WAGON), () -> server(mc, p -> push(parked(p, VehicleStarter.CREW_WAGON), 2)));
+        s.step(20, "vehicles-14-standing-eyes", () -> {
+            where(mc, "after 30 ticks carried round", VehicleStarter.CREW_WAGON);
+            keys.setCameraType(CameraType.FIRST_PERSON);
+        });
+        // Got up on from the ground, with a jump.
+        s.step(25, null, () -> {
+            keys.setCameraType(CameraType.THIRD_PERSON_BACK);
+            server(mc, p -> p.teleportTo(p.serverLevel(), YARD.getX() - 26.5, YARD.getY(), YARD.getZ() - 5, 180, 10));
+        });
+        s.held(35, "vehicles-15-jumped-up", () -> where(mc, "before the jump", VehicleStarter.CART_STARTER), () -> {
+            keys.keyUp.setDown(true);
+            keys.keyJump.setDown(true);
+        });
+        s.step(20, null, () -> {
+            where(mc, "after the jump", VehicleStarter.CART_STARTER);
+            keys.keyUp.setDown(false);
+            keys.keyJump.setDown(false);
+        });
+        s.step(30, "vehicles-16-on-the-barge", () -> server(mc, p -> drop(p, parked(p, VehicleStarter.BARGE_STARTER))));
+        s.step(5, null, () -> {
+            where(mc, "on the steamer", VehicleStarter.BARGE_STARTER);
+            server(mc, p -> PARKED.keySet().forEach(k -> parked(p, k).discard()));
+        });
+        return s;
+    }
+
+    private static void push(VehicleEntity v, float turn) {
+        v.setYRot(v.getYRot() + turn);
+        Vec3 ahead = Vec3.directionFromRotation(0, v.getYRot()).scale(0.2);
+        v.setDeltaMovement(ahead.x, v.getDeltaMovement().y, ahead.z);
+    }
+
+    // ---- a rival city ----------------------------------------------------------------------------------------------
+
+    private static final int RING = RivalCityLayout.wallRing(CitySize.TOWN);
+    private static volatile boolean built;
+    private static int raised;
+    @Nullable private static volatile BlockPos banner;
+
+    static boolean city(Minecraft mc) {
+        if (city == null) city = cityScene(mc);
+        return city.tick(mc);
+    }
+
+    /** The first city round the player's town, grown to one with a wall. */
+    private static RivalCity rival(ServerPlayer p) {
+        return CivShotsWorld.city(p, 0).orElseThrow();
+    }
+
+    /** A few chunks of its ground a pass, until it stands. */
+    private static void raise(ServerPlayer p) {
+        if (built || Towns.ledBy(p).isEmpty()) return;
+        RivalCity c = rival(p);
+        var data = RivalCityData.get(p.server);
+        if (c.size().ordinal() < CitySize.TOWN.ordinal()) {
+            c = c.grown(2, 24, List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.PLAYHOUSE), c.stock());
+            data.put(c);
+        }
+        if (c.placed() && RivalCityWorld.builtSize(data.shown(c.id())).filter(b -> b.ordinal() >= CitySize.TOWN.ordinal()).isPresent()) {
+            LOG.info("Shots: {} ({}) stands at {} {} {}", c.name(), c.trait(), c.x(), c.y(), c.z());
+            built = true;
+            return;
+        }
+        int left = 8;
+        for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++)
+            if (left > 0 && p.server.overworld().setChunkForced((c.x() >> 4) + x, (c.z() >> 4) + z, true)) left--;
+    }
+
+    /** Looks from an offset of the city's middle, over the ground there, to another over the city's own ground. */
+    private static void from(ServerPlayer p, double dx, double up, double dz, double tx, double tup, double tz) {
+        RivalCity c = rival(p);
+        double y = ground(p, c, dx, dz) + up, ty = c.y() + tup; // not the ground there, which can be a roof
+        if (p.serverLevel() != p.server.overworld()) p.teleportTo(p.server.overworld(), c.x(), y, c.z(), 0, 0);
+        CivShotsWorld.view(p, c.x() + 0.5 + dx, y, c.z() + 0.5 + dz, c.x() + 0.5 + tx, ty, c.z() + 0.5 + tz);
+    }
+
+    private static int ground(ServerPlayer p, RivalCity c, double dx, double dz) {
+        return p.server.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.x() + (int) dx, c.z() + (int) dz);
+    }
+
+    private static void ladder(ServerPlayer p) {
+        RivalCity c = rival(p);
+        ServerLevel level = p.serverLevel();
+        for (int x = 8; x < RING; x++) for (int z = -RING - 5; z <= -RING + 1; z++) {
+            BlockPos at = new BlockPos(c.x() + x, ground(p, c, x, -RING - 7) + 1, c.z() + z);
+            if (level.getBlockState(at).isAir() || !level.getBlockState(at.north()).isAir() || !SiegeLadders.forTestsRaise(p, at, Direction.NORTH)) continue;
+            LOG.info("Shots: a ladder is up {} east of the gate, at {}", x, at.north());
+            from(p, x + 5, 3, z - 9, x, 3, z);
+            return;
+        }
+        LOG.warn("Shots: no place on the wall took a ladder");
+    }
+
+    /** The next wave: everyone standing in this one goes down. */
+    private static void beat(ServerPlayer p) {
+        RivalCity c = rival(p);
+        for (UUID id : Storm.forTestsMembers(c.id()))
+            if (p.serverLevel().getEntity(id) instanceof dev.primordia.neoforge.entity.CreatureEntity e) {
+                e.invulnerableTime = 0;
+                e.hurt(p.serverLevel().damageSources().playerAttack(p), 100_000);
+            }
+    }
+
+    private static Scene cityScene(Minecraft mc) {
+        Scene s = new Scene();
+        s.step(60, null, () -> {
+            mc.player.connection.sendCommand("time set 3000");
+            server(mc, p -> {
+                if (p.serverLevel() != p.server.overworld()) p.teleportTo(p.server.overworld(), 0, 160, 0, 0, 0);
+                p.server.setDifficulty(Difficulty.NORMAL, true);
+            });
+        });
+        s.step(80, null, () -> server(mc, p -> {
+            if (Towns.ledBy(p).isEmpty()) p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "primordia test stage civilization");
+        }));
+        s.await(() -> {
+            if (raised++ % 40 == 0) server(mc, VehicleShots::raise);
+            return built;
+        });
+        s.step(5, null, () -> { if (!built) LOG.warn("Shots: the city never stood; the pictures of it are of nothing"); });
+        s.step(100, "city-01-from-the-north", () -> server(mc, p -> from(p, 14, 16, -RING - 34, 0, 2, -RING)));
+        // A set played to its crowd, from an airship with a horn parked by the gate.
+        s.step(60, "city-02-aboard-the-horn", () -> server(mc, p -> {
+            RivalCity c = rival(p);
+            RivalMusic.setLessonsDone(p, true);
+            BlockPos at = new BlockPos(c.x() + 14, ground(p, c, 14, -RING - 12), c.z() - RING - 12);
+            VehicleEntity v = Vehicles.spawn(p.serverLevel(), at, VehicleDesign.framed(VehicleStarter.BALLOON.layout(Vehicles.speciesLooks(p))), Towns.ledBy(p).orElseThrow().id(), 0);
+            PARKED.put(VehicleStarter.BALLOON, v.getUUID());
+            p.teleportTo(at.getX(), at.getY() + 1, at.getZ() - 3);
+            p.startRiding(v, true);
+        }));
+        s.step(50, "city-03-set-starts", () -> server(mc, p -> LOG.info("Shots: the set started: {}", PreachSongs.start(p))));
+        s.step(80, "city-04-set-call", () -> { });
+        s.step(80, "city-05-set-answer", () -> { });
+        s.step(160, "city-06-set-later", () -> { });
+        s.step(20, null, () -> server(mc, p -> {
+            Songs.of(p.getUUID()).ifPresent(x -> Songs.stop(p, x)); // as getting off does, so its panel goes too
+            p.stopRiding();
+            parked(p, VehicleStarter.BALLOON).discard();
+        }));
+        // The siege camp, as it is built.
+        s.step(50, "siege-01-frames", () -> server(mc, p -> {
+            RivalCity c = rival(p);
+            BlockPos at = new BlockPos(c.x(), ground(p, c, 0, -RING - 26), c.z() - RING - 26);
+            p.serverLevel().setBlockAndUpdate(at, Sieges.WAR_BANNER.get().defaultBlockState());
+            banner = at;
+            from(p, 9, 5, -RING - 38, 0, 1, -RING - 26);
+            LOG.info("Shots: a siege is declared: {}", Sieges.declare(p, at, true));
+            for (CampWork w : List.of(CampWork.LADDERS, CampWork.RAM, CampWork.CATAPULT)) LOG.info("Shots: {} ordered: {}", w, SiegeCamp.forTestsOrder(p, at, w));
+        }));
+        s.step(50, "siege-02-frames-half", () -> server(mc, p -> SiegeCamp.forTestsWork(p.server, rival(p).id(), CampWork.LADDERS.ticks() - 200)));
+        s.step(20, "siege-03-camp-screen", () -> server(mc, p -> PacketDistributor.sendToPlayer(p, SiegeCamp.forTestsView(p, banner))));
+        s.step(50, "siege-04-camp-ready", () -> {
+            mc.setScreen(null);
+            server(mc, p -> SiegeCamp.forTestsWork(p.server, rival(p).id(), CampWork.TOWER.ticks()));
+        });
+        s.step(60, "siege-05-assault", () -> server(mc, p -> {
+            LOG.info("Shots: the assault is sounded: {}", Storm.forTestsSound(p, banner));
+            from(p, 3, 4, -RING - 16, 0, 3, -RING);
+        }));
+        s.step(50, "siege-06-gate-cracked", () -> server(mc, p -> {
+            RivalCity c = rival(p);
+            BlockPos bars = new BlockPos(c.x(), c.y(), c.z() - RING);
+            var siege = Sieges.on(p.server, c.id()).orElseThrow();
+            for (int i = 0; i < 20 && siege.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH) < 0.6; i++) Sieges.catapultHit(p.serverLevel(), c.id(), bars);
+            LOG.info("Shots: the north gate has lost {}", siege.gate(dev.primordia.core.civ.war.SiegeRules.Gate.NORTH));
+            from(p, 1, 1, -RING - 8, 0, 2, -RING);
+        }));
+        s.step(40, "siege-07-ladder", () -> server(mc, VehicleShots::ladder));
+        s.step(100, "siege-08-square", () -> server(mc, p -> from(p, 7, 3, 9, 0, 1, 0)));
+        s.step(80, "siege-09-second-wave", () -> server(mc, VehicleShots::beat));
+        s.step(30, "siege-10-captain", () -> server(mc, p -> {
+            LOG.info("Shots: wave {}", Storm.forTestsWave(rival(p).id()));
+            Storm.forTestsCaptain(p.serverLevel(), rival(p).id()).ifPresentOrElse(e -> CivShotsWorld.view(p, e.getX() + 3, e.getY() + 1.5, e.getZ() + 4, e.getX(), e.getY() + 1, e.getZ()),
+                    () -> LOG.warn("Shots: no captain"));
+        }));
+        s.step(20, null, () -> server(mc, p -> {
+            Sieges.forTestsForget(p.server, rival(p).id());
+            p.server.setDifficulty(Difficulty.PEACEFUL, true);
+        }));
+        return s;
+    }
+}
