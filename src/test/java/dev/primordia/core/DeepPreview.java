@@ -13,6 +13,7 @@ import dev.primordia.core.galaxy.deep.BallLooks;
 import dev.primordia.core.galaxy.deep.CityLight;
 import dev.primordia.core.galaxy.deep.BallMesh;
 import dev.primordia.core.galaxy.deep.DeepScene;
+import dev.primordia.core.galaxy.deep.Descent;
 import dev.primordia.core.galaxy.deep.Pen;
 
 import javax.imageio.ImageIO;
@@ -177,6 +178,11 @@ public final class DeepPreview {
                 .map(c -> c.cities().stream().map(x -> CityLight.of(x, PlanetRecipe.EDGE, CityLight.Who.PEOPLE)).toList()).orElse(List.of()));
     }
 
+    /** A planet with both land and sea, and air. */
+    private static boolean shored(PlanetRecipe r) {
+        return r.sea() && !r.airless() && look(r).seaShare() > 0.3 && look(r).seaShare() < 0.7;
+    }
+
     /** One star, and what is round it, as the server would send it. */
     record Spot(Star star, SystemLayout layout, Map<String, PlanetRecipe> made) {
         static Spot of(Predicate<Star> which) {
@@ -221,6 +227,39 @@ public final class DeepPreview {
         scene.draw(p, eye, place);
         System.out.printf("%s: %d patches, %.0f ms here%n", name, p.patches, (System.nanoTime() - from) / 1e6);
         ImageIO.write(p.picture(), "png", new File(dir, name + ".png"));
+    }
+
+    /** The way down to a planet: its landing mark from afar and near, then the air closing in and clearing. */
+    private static void descent(Spot s, SystemLayout.Body b) throws IOException {
+        if (!only.isEmpty() && only.stream().noneMatch("descent"::contains)) return;
+        double[] ks = {0, 0, 0.3, 0.5, Descent.MOST, 1};
+        double[] fars = {5, 1.9, 1.5, 1.35, 1.2, 1.2};
+        BufferedImage sheet = new BufferedImage(W * 3 / 2, H, BufferedImage.TYPE_INT_RGB);
+        DeepScene scene = new DeepScene(Runnable::run);
+        for (int i = 0; i < ks.length; i++) {
+            double[] at = off(s, b, b.radius() * fars[i], 20 * fars[i], 1), to = {b.x() + 18, b.y() + 22, b.z() - 12}, v = {to[0] - at[0], to[1] - at[1], to[2] - at[2]};
+            double yaw = Math.toDegrees(Math.atan2(-v[0], v[2])), pitch = -Math.toDegrees(Math.atan2(v[1], Math.hypot(v[0], v[2])));
+            Descent.Aim aim = Descent.aim(s.layout, at[0], at[1], at[2], v, v).orElseThrow();
+            Paper p = new Paper(yaw, pitch);
+            DeepScene.Eye eye = new DeepScene.Eye(at[0], at[1], at[2], 12, p.on, new double[3], 128, 0, new double[]{0, 0, 1}, false);
+            scene.draw(new Paper(yaw, pitch), eye, s.place(), aim);
+            p.backdrop(s.layout.sun().seed());
+            scene.draw(p, eye, s.place(), aim);
+            BufferedImage pic = p.picture();
+            int px = 3; // a pixel of the game's own screen
+            Descent.paint((x0, y0, x1, y1, c) -> {
+                double a = (c >>> 24) / 255.0;
+                for (int y = y0 * px; y < Math.min(H, y1 * px); y++) for (int x = x0 * px; x < Math.min(W, x1 * px); x++) {
+                    int was = pic.getRGB(x, y), out = 0;
+                    for (int k = 0; k <= 16; k += 8) out |= (int) ((was >> k & 255) * (1 - a) + (c >> k & 255) * a) << k;
+                    pic.setRGB(x, y, out);
+                }
+            }, (W + px - 1) / px, H / px, ks[i], 3 + i * 0.4, new Descent.Air(s.place().looks().apply(b).air(), true));
+            var g = sheet.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(pic, i % 3 * W / 2, i / 3 * H / 2, W / 2, H / 2, null);
+        }
+        ImageIO.write(sheet, "png", new File(dir, "descent.png"));
     }
 
     /** Each kind of moon three times: from space, and under it as it hangs full in a planet's night sky. */
@@ -307,6 +346,8 @@ public final class DeepPreview {
         shot("giant", moons, off(moons, giant, giant.radius() * 3.2, 120, 0.8), mid(giant), 6, still);
         SystemLayout.Body sol = home.layout.sun();
         shot("sun", home, new double[]{sol.x() + 900, 120, sol.z() + 300}, mid(sol), 10, still);
+        Spot shores = Spot.of(s -> s.role() == Star.Role.NONE && StarPlanets.roll(s).stream().anyMatch(DeepPreview::shored));
+        descent(shores, shores.body(b -> shores.made.containsKey(b.id()) && shored(shores.made.get(b.id()))));
         int n = 0;
         for (Star s : GALAXY.stars()) {
             if (s.role() != Star.Role.NONE || s.planets().isEmpty() || s.address() % 7 != 3 || n >= 6) continue;

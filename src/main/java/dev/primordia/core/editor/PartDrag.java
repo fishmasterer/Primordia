@@ -41,6 +41,24 @@ public final class PartDrag {
     }
 
     /**
+     * Which copy of a mirrored part a box belongs to: 0 for its own side, 1 for the mirrored one. A part's copies are drawn
+     * one after the other with the same boxes each; an eye part can have several on a side.
+     */
+    public static int copyOf(BodyMesher.Built drawn, int box, int instances) {
+        if (instances < 2) return 0;
+        int owner = drawn.owners().get(box), before = 0, all = 0;
+        for (int i = 0; i < drawn.owners().size(); i++) {
+            if (drawn.owners().get(i) != owner) continue;
+            if (i < box) before++;
+            all++;
+        }
+        List<CreatureLook.Mount> at = mounts(drawn, owner);
+        int copies = at.isEmpty() || all % at.size() != 0 ? instances : at.size();
+        int k = Math.min(copies - 1, before / Math.max(1, all / copies));
+        return copies == instances ? k : at.get(k).side() < 0 ? 1 : 0;
+    }
+
+    /**
      * The part as a player takes it in hand. A sculpted body draws a species' eyes and mouth at its skull's size, whatever
      * their own; from the first edit they are drawn at their own, which starts from what is on screen.
      */

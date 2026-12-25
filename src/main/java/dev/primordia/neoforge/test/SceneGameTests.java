@@ -155,6 +155,34 @@ public final class SceneGameTests {
         });
     }
 
+    /** A fire is out at once; two citizens leave their work to wet down what still glows. */
+    @GameTest(template = "floor", batch = "scene_fire", timeoutTicks = 900)
+    public static void twoCitizensPutOutAFire(GameTestHelper helper) {
+        Place w = place(helper, "Firehold");
+        w.p.moveTo(w.at.getX() + 0.5, w.at.getY(), w.at.getZ() - 1.5);
+        boolean[] seen = new boolean[2];
+        List<BlockPos> burned = List.of(w.at.above(1).south(3), w.at.above(1).south(3).east());
+        helper.onEachTick(() -> {
+            w.hold(helper);
+            var now = TownScenes.playing(w.town.id());
+            if (!now.isEmpty() && now.get(0).id.equals("primordia:bucket_line")) {
+                seen[0] = true;
+                seen[1] |= now.get(0).begun() && w.kin.stream().anyMatch(c -> c.tribeTool().equals("water_bucket"));
+            }
+        });
+        helper.runAfterDelay(60, () -> {
+            TownScenes.burned(helper.getLevel(), w.town.id(), burned);
+            TownScenes.burned(helper.getLevel(), w.town.id(), burned);
+            helper.assertTrue(TownScenes.forTestsEmbers(w.town.id()) == 2, "Embers are left, once: " + TownScenes.forTestsEmbers(w.town.id()));
+        });
+        helper.succeedWhen(() -> {
+            helper.assertTrue(seen[0] && seen[1], "Nobody has come yet " + TownScenes.forTestsEmbers(w.town.id()));
+            helper.assertTrue(TownScenes.playing(w.town.id()).isEmpty() && TownScenes.forTestsEmbers(w.town.id()) == 0, "It still glows");
+            helper.assertTrue(held(w) == 0 && w.kin.stream().noneMatch(c -> c.tribeTool().equals("water_bucket")), "They put the bucket down");
+            w.done(helper);
+        });
+    }
+
     /** The shipped scenes: all of them sound, and one for everything a scene can go by. */
     @GameTest(template = "floor", batch = "scene_content")
     public static void everythingATownCanBeHasItsScene(GameTestHelper helper) {

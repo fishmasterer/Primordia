@@ -92,6 +92,9 @@ public final class TribeCampGameTests {
     @GameTest(template = "floor", batch = "tribe_camp", timeoutTicks = 900)
     public static void fisherBringsFish(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
+        // Its working day: at dusk a fisher goes to the fire and then to bed, whatever hour the tests before this one left.
+        long now = helper.getLevel().getDayTime();
+        helper.getLevel().setDayTime(now - Math.floorMod(now, 24_000L) + 1_000);
         List<CreatureEntity> kin = new ArrayList<>();
         Tribe t = tribe(helper, TestPlayers.mock(helper).getUUID(), 1, 0, kin);
         Fishers.reset();
@@ -113,7 +116,8 @@ public final class TribeCampGameTests {
         helper.succeedWhen(() -> {
             helper.assertTrue(Fishers.left(helper.getLevel(), middle) == 0, "The pond is fished out for today: " + Fishers.left(helper.getLevel(), middle)
                     + " left; the fisher at " + helper.relativeVec(kin.get(0).position()) + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
-            helper.assertTrue(now(helper, t).food() > 0, "The catch reached the store: fisher at " + helper.relativeVec(kin.get(0).position()));
+            helper.assertTrue(now(helper, t).food() > 0, "The catch reached the store: fisher at " + helper.relativeVec(kin.get(0).position())
+                    + " is " + dev.primordia.neoforge.job.Activities.of(kin.get(0).getUUID()));
             TribeSavedData.get(server).remove(t.id());
         });
     }

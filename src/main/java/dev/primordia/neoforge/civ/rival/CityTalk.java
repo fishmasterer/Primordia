@@ -42,6 +42,7 @@ public final class CityTalk {
             GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
+            YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
@@ -176,7 +177,9 @@ public final class CityTalk {
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
         acts.add(action(KIND, "Say a kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
         acts.add(action(HARD, "Say a hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", word));
-        if (sum <= 0) {
+        Optional<Offers.Offer> offer = Offers.open(server, t).filter(o -> o.by().id().equals(c.id()));
+        offer.ifPresent(o -> acts.addAll(0, offered(server, o, t, rank)));
+        if (sum <= 0 && offer.isEmpty()) {
             int relation = RivalCities.relation(server, c, t);
             Optional<RivalCity> on = Dealings.pact(server, c.id(), t.id());
             if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + on.get().name() + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".", rank));
@@ -185,9 +188,16 @@ public final class CityTalk {
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
         if (TradeRoutes.isOpen(server, c.id(), t.id()))
-            acts.add(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", "Your caravans go back to " + c.name() + ".", rank)
+            acts.add(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Relation with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
+                            .orElse("Your caravans go back to " + c.name() + "."), rank)
                     : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
         return acts;
+    }
+
+    /** The three answers to what it came to the town with ({@link Offers}). */
+    private static List<CityTalkPayload.Action> offered(net.minecraft.server.MinecraftServer server, Offers.Offer o, Town t, Optional<Component> rank) {
+        return List.of(action(YES, "Accept", Offers.gain(server, o), rank), action(MORE, "Bargain", Offers.bargain(server, o, t), rank),
+                action(NO, "Refuse", "Relation " + CityDealings.refusal() + ".", rank));
     }
 
     /** The chief's own ask ({@link CityAsks}): to hear it, or to hand over what it asked for. */
@@ -259,7 +269,7 @@ public final class CityTalk {
 
     /** Gifts, words and the answer to a demand go by letter. A pact, a raid, trade and the price of the city take a visit. */
     static boolean byLetter(String action) {
-        return action.equals(BACK) || action.equals(PAY) || action.equals(REFUSE) || action.equals(KIND) || action.equals(HARD) || action.equals(GIFT) || action.startsWith(GIFT + ":");
+        return action.equals(BACK) || action.equals(YES) || action.equals(NO) || action.equals(MORE) || action.equals(PAY) || action.equals(REFUSE) || action.equals(KIND) || action.equals(HARD) || action.equals(GIFT) || action.startsWith(GIFT + ":");
     }
 
     /** What the Atlas sends to write to a city it shows. */
@@ -363,6 +373,13 @@ public final class CityTalk {
             case RESUME -> r = Dealings.trade(p, c, t, false);
             case PAY -> r = Dealings.payTribute(p, c, t);
             case REFUSE -> r = Dealings.refuseTribute(p, c, t);
+            case YES, NO, MORE -> {
+                Optional<Offers.Offer> o = Offers.open(p.server, t).filter(x -> x.by().id().equals(c.id()));
+                if (o.isPresent()) {
+                    other = o.get().about().name();
+                    r = Offers.answer(p, o.get(), t, action.equals(YES) ? Offers.Answer.ACCEPT : action.equals(NO) ? Offers.Answer.REFUSE : Offers.Answer.BARGAIN);
+                }
+            }
             default -> {
                 Optional<UUID> pact = target(p, c, t, action, PACT), raid = target(p, c, t, action, HIRE);
                 other = pact.or(() -> raid).flatMap(id -> RivalCityData.get(p.server).get(id)).map(RivalCity::name).orElse("");

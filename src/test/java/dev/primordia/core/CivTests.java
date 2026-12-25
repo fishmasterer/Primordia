@@ -18,6 +18,8 @@ import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityOffers;
+import dev.primordia.core.civ.rival.OfferTuning;
 import dev.primordia.core.civ.rival.*;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
@@ -160,6 +162,7 @@ public final class CivTests {
         townStreets();
         claimNodes();
         wellsprings();
+        spiceRoots();
         workingWellsprings();
         rivalAims();
         cityWays();
@@ -170,6 +173,7 @@ public final class CivTests {
         tradeRoute();
         cityPrice();
         cityDealings();
+        cityOffers();
         chiefFavours();
         tradeContracts();
         guardRules();
@@ -322,6 +326,8 @@ public final class CivTests {
                 && WellspringRules.delivered(1) == 1 && WellspringRules.delivered(0) == 0);
         check("wellspring load: a crew leaves when full, or with enough when there is no more", WellspringRules.leaves(20, 20, 5) && WellspringRules.leaves(2, 20, 0)
                 && !WellspringRules.leaves(1, 20, 0) && !WellspringRules.leaves(19, 20, 5));
+        check("wellspring railway: half the loss, for ten days after a ride", WellspringRules.delivered(20, true) == 17 && WellspringRules.delivered(1, true) == 1 && !WellspringRules.railway(0, 0)
+                && WellspringRules.railway(1, 0) && WellspringRules.railway(5, 13) && !WellspringRules.railway(5, 14));
         check("wellspring load: a day's flow comes to what a post paid before", WellspringRules.delivered(T.refill()) == dev.primordia.core.civ.Wellsprings.RICH
                 && WellspringRules.delivered(WellspringRules.cityTakes(60)) == dev.primordia.core.civ.Wellsprings.CITY_YIELD);
         check("wellspring store: a city takes no more than there is", WellspringRules.cityTakes(4) == 4 && WellspringRules.cityTakes(0) == 0);
@@ -417,6 +423,36 @@ public final class CivTests {
                 && dev.primordia.core.civ.Wellsprings.describe(held, "Elvale", true, 0).contains("each day")
                 && dev.primordia.core.civ.Wellsprings.describeSimple(held, "Elvale", true, 0).contains("pays your town")
                 && dev.primordia.core.civ.Wellsprings.describe(ours, "Rivalton", false, 0).contains("war"));
+    }
+
+    static void spiceRoots() {
+        var R = dev.primordia.core.civ.SpiceRoot.fresh(dev.primordia.core.civ.Wellsprings.Kind.GOLD);
+        check("spice root: only a spice wellspring has one, full", R.state() == dev.primordia.core.civ.SpiceRoot.State.WAITING && R.store() == 40
+                && dev.primordia.core.civ.SpiceRoot.fresh(dev.primordia.core.civ.Wellsprings.Kind.STONE).equals(dev.primordia.core.civ.SpiceRoot.NONE));
+        check("spice root: 6 more each dawn, up to 40", R.withStore(0).refilled().store() == 6 && R.withStore(38).refilled().store() == 40 && dev.primordia.core.civ.SpiceRoot.NONE.refilled().store() == 0);
+        var dug = R.opened(20).ramped(0, 90);
+        check("spice root: a city is through on its third day", dug.due() == 0 && dug.dugOn().due() == 30 && dug.dugOn().dugOn().dugOn().due() == 90
+                && dug.dugOn().dugOn().dugOn().dugOn().dug() == 3 && !dug.cutTo(89).reached() && dug.cutTo(90).reached());
+        for (int spin = 0; spin < 4; spin++) {
+            var ramp = dev.primordia.core.civ.SpiceRoot.ramp(spin, 120);
+            boolean joined = true, apart = true, outside = true;
+            java.util.Map<String, java.util.List<int[]>> open = new java.util.HashMap<>();
+            for (int i = 0; i < ramp.size(); i++) {
+                var step = ramp.get(i);
+                if (i > 0) {
+                    var last = ramp.get(i - 1);
+                    joined &= step.half() - last.half() <= 1 && step.half() >= last.half() && step.columns().stream().filter(c -> last.columns().stream()
+                            .anyMatch(b -> Math.abs(b.dx() - c.dx()) + Math.abs(b.dz() - c.dz()) == 1)).count() >= 3;
+                }
+                for (var c : step.columns()) {
+                    outside &= i == 0 || dev.primordia.core.civ.SpiceRoot.hollow(c.dx(), c.dz()) == 0;
+                    for (int[] other : open.computeIfAbsent(c.dx() + "," + c.dz(), k -> new java.util.ArrayList<>())) apart &= step.floor() - 1 > other[1] + 1;
+                    open.get(c.dx() + "," + c.dz()).add(new int[]{step.floor(), step.top()});
+                }
+            }
+            check("spice ramp " + spin + ": 3 wide without a gap, half a block a step, clear of the cave and of its own turns", ramp.size() == 120 && joined && apart && outside);
+        }
+        check("spice ramp: it comes up 40 blocks in about 90 steps", dev.primordia.core.civ.SpiceRoot.ramp(0, 90).get(89).half() >= 78);
     }
 
     static void playerTrade() {
@@ -1003,9 +1039,10 @@ public final class CivTests {
         RivalCity caught = RivalCityRules.catchUp(city(1, RivalTrait.DEVOUT).withLastDay(0), 500);
         check("catch-up runs at most 30 days and lands on today", caught.lastDay() == 500);
 
-        check("Martial starts wary, Merchant warm", RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MARTIAL, false, false)) == -10
-                && RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MERCHANT, true, true)) == 10);
-        check("relation is clamped", RivalCityRules.relation(-95, RivalCityRules.standing(RivalTrait.MARTIAL, true, false)) == -100);
+        check("Martial starts wary, Merchant warm", RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MARTIAL, false)) == -10
+                && RivalCityRules.relation(0, RivalCityRules.standing(RivalTrait.MERCHANT, true)) == -5);
+        check("a shared enemy is worth 15", RivalCityRules.relation(0, java.util.List.of(RivalCityRules.sharedEnemy("Ash"))) == 15);
+        check("relation is clamped", RivalCityRules.relation(-95, RivalCityRules.standing(RivalTrait.MARTIAL, true)) == -100);
         check("the meter drifts to 0", RivalCityRules.drift(5) == -1 && RivalCityRules.drift(-5) == 1 && RivalCityRules.drift(0) == 0);
 
         check("Martial likes sieges, resists trade", RivalTrait.MARTIAL.multiplier(LoyaltySource.SIEGE, false) == 1.5
@@ -1278,7 +1315,7 @@ public final class CivTests {
         RivalCity c = city(1, RivalTrait.MARTIAL);
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withBar(Bar.SWAY, 30).logged(1, 12, "a Feast", false)
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
-        var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true, false);
+        var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
         var card = AtlasView.card(c, s, 0, 0, 7, standing, false, java.util.Map.of("minecraft:sand", "Sand"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
@@ -1319,6 +1356,42 @@ public final class CivTests {
         check("a chief with nothing to tell says so in its own voice", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3).equals(List.of("Nothing. Good.")));
         check("every trait has its words", java.util.Arrays.stream(RivalTrait.values()).allMatch(t -> !ChiefFavours.granted(t, "Ash", "Oakmere").contains("{")
                 && !ChiefFavours.resting(t, "Ash", "Oakmere").isEmpty() && !ChiefFavours.newsOpening(t).isEmpty()));
+    }
+
+    static void cityOffers() {
+        var pact = java.util.Optional.of(CityOffers.Kind.PACT);
+        var stop = java.util.Optional.of(CityOffers.Kind.STOP);
+        check("one that doesn't dislike you wants you against an enemy that does", CityOffers.asks(-19, -20, true, 2, true, false).equals(pact));
+        check("never about a city it has no quarrel with, nor one that likes you", CityOffers.asks(50, -60, false, 3, true, true).isEmpty() && CityOffers.asks(50, -19, true, 3, true, true).isEmpty());
+        check("nor of a town with one city, nor where no pact could be made", CityOffers.asks(50, -60, true, 1, true, false).isEmpty() && CityOffers.asks(50, -60, true, 2, false, false).isEmpty());
+        check("one that dislikes you wants its enemy's trade stopped, if there is any", CityOffers.asks(-20, 40, true, 1, false, true).equals(stop) && CityOffers.asks(-20, 40, true, 2, true, false).isEmpty());
+        int asked = 0, sold = 0;
+        boolean steady = true;
+        for (int day = 0; day < 2000; day++) {
+            var town = new java.util.UUID(day, 4);
+            var city = new java.util.UUID(9, day);
+            if (CityOffers.today(town, city, day)) asked++;
+            boolean a = CityOffers.agrees(CityOffers.Kind.STOP, town, city, day, -40);
+            steady &= a == CityOffers.agrees(CityOffers.Kind.STOP, town, city, day, -40);
+            if (a) sold++;
+        }
+        check("it asks one dawn in four, and pays for a stopped trade one time in two: " + asked + ", " + sold, Math.abs(asked - 500) < 80 && Math.abs(sold - 1000) < 100 && steady);
+        check("more for a pact goes by what it thinks of you", CityOffers.bargain(CityOffers.Kind.PACT, 0) == 0 && CityOffers.bargain(CityOffers.Kind.PACT, 80) == 0.95);
+        check("4,000 for a pact, 2,000 for the trade", CityOffers.more(CityOffers.Kind.PACT) == dev.primordia.core.civ.CivTuning.money(4000) && CityOffers.more(CityOffers.Kind.STOP) == dev.primordia.core.civ.CivTuning.money(2000));
+        check("pleased on the day you fight its enemy and four more", CityOffers.holds(CityOffers.foughtUntil(3), 3) && CityOffers.holds(CityOffers.foughtUntil(3), 7) && !CityOffers.holds(CityOffers.foughtUntil(3), 8)
+                && !CityOffers.holds(0, 0));
+        var problems = new java.util.ArrayList<String>();
+        var t = OfferTuning.read(java.util.Map.of("rest", 9.0, "nonsense", 1.0), problems);
+        check("a pack's numbers are read by name", t.rest() == 9 && t.days() == OfferTuning.USUAL.days() && problems.size() == 1);
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("offers");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            problems.clear();
+            check("the mod's own file says the usual numbers", OfferTuning.read(section, problems).equals(OfferTuning.USUAL) && problems.isEmpty() && section.size() == 12);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     static void cityDealings() {

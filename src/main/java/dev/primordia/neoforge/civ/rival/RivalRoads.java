@@ -206,6 +206,7 @@ public final class RivalRoads {
                 case PREACH -> "preachers";
                 case RAID -> "raiders";
             });
+            if (met.contains(c.id())) Offers.fought(server, c.id(), t);
             if (p.kind == Kind.TRADE && met.contains(o.id()) && RivalActs.free(server, o.id())) RivalCities.addRelation(server, o.id(), id, RoadParties.PARTNER_ATTACKED, "you attacked a city it trades with");
             RivalActs.tell(server, t, Notify.text("civ.rival_roads.stopped." + kind, c.name(), o.name()).withStyle(ChatFormatting.GREEN));
         }

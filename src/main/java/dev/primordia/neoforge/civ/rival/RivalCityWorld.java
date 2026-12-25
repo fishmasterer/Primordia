@@ -774,9 +774,16 @@ public final class RivalCityWorld {
 
             public void goIn(CreatureEntity e) { send(level.getServer(), c.id(), e); }
             public boolean sheltering() { return besieged(level.getServer(), c.id()); }
-            public BlockPos called(int index, int shown) { return dev.primordia.neoforge.civ.vehicle.Preaching.called(level, c.id(), index, shown); }
+            public BlockPos called(int index, int shown) {
+                // Just taken, a few come out at any hour to give themselves up.
+                if (index < GIVING_UP && dev.primordia.neoforge.civ.TownScenes.surrendering(c.id())) return new BlockPos(c.x(), c.y() + 1, c.z());
+                return dev.primordia.neoforge.civ.vehicle.Preaching.called(level, c.id(), index, shown);
+            }
         }, level.getDayTime());
     }
+
+    /** Citizens called to the square of a city that has just been taken. */
+    private static final int GIVING_UP = 9;
 
     /** A city whose people keep the townsfolk's day: where it is, what stands, and how one of them is shown and sent in. */
     public interface Streets {

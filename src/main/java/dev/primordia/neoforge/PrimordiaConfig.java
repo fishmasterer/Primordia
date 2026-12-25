@@ -25,7 +25,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue RIVALS;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
-    public static final ModConfigSpec.BooleanValue CITY_DEALINGS;
+    public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
     /** Earthworks crews and rival cities pave roads (docs/roads.md). */
     public static final ModConfigSpec.BooleanValue ROADS;
     public static final ModConfigSpec.BooleanValue WILD_VANILLA_LIFE;
@@ -34,7 +34,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
-    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS;
+    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
     public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
@@ -135,6 +135,8 @@ public final class PrimordiaConfig {
         CITY_DEALINGS = b.comment("Towns can deal with a rival city's chief: gifts, words, pacts against another city, paid raids, stopping trade, and tribute",
                 "that hostile cities demand (never with raids off or on Peaceful). Off: the chief only talks, and pacts already made do nothing.")
                 .define("cityDealings", true);
+        CITY_OFFERS = b.comment("Rival cities come to a town by themselves to offer a pact against a city both dislike, or to demand that it stop trading with their enemy.",
+                "Needs cityDealings. Off: nothing new is asked, and an offer that waits is dropped.").define("cityOffers", true);
         ROADS = b.comment("Towns' Earthworks crews, and rival cities, pave roads in the world along their trade routes, on natural ground nobody else has claimed.",
                 "Off: nobody paves, and no road, bridge or road outpost is built or mended. Roads already laid stay.").define("roads", true);
         TOWN_SHAPING = b.comment("Let a town with a Shaper's Hall order its Earthworks crew to level, raise, lower or smooth ground on its own claimed land, once a day.",
@@ -162,6 +164,8 @@ public final class PrimordiaConfig {
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
+        VEHICLE_MENDING = b.comment("A town's damaged vehicles mend by themselves on its own land and in cities it holds, for nothing, while nobody fights there.",
+                "Off: only a refit makes one whole. A knocked-out vehicle always has to be mended at a Workshop.").define("vehicleMending", true);
         VEHICLE_ORDERS = b.comment("Guards crewing a vehicle can be sent places on their own: to a city to preach, trade, attack or defend, or wherever they are shown.",
                 "Vehicles on the road or preaching with nobody near keep the chunk they are in loaded while a member of their town is on.",
                 "Off: the whistle only has a crew follow, park and work, or climb down.").define("vehicleOrders", true);

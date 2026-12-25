@@ -3,6 +3,8 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.vehicle.VehicleRules;
 import dev.primordia.core.civ.war.EngineRules;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.war.PlayerSieges;
@@ -10,6 +12,7 @@ import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.Ticks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -139,7 +142,27 @@ public final class KnockOuts {
         TownSavedData.get(server).get(v.town()).ifPresent(t -> Notify.chatAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, key, v.design().name()));
     }
 
+    /**
+     * One second of a damaged vehicle on its town's land, in a city the town holds or by its own Workshop: it mends, as Spore's do in
+     * their city, once it hasn't been struck for a while and while nobody fights there.
+     */
+    static void mend(ServerLevel level, VehicleEntity v, Optional<Claimant> land) {
+        if (v.town() == null || v.getHealth() >= v.getMaxHealth() || !PrimordiaConfig.get(PrimordiaConfig.VEHICLE_MENDING)
+                || level.getGameTime() - v.struckAt() < EngineRules.MEND_AFTER * 20L) return;
+        MinecraftServer server = level.getServer();
+        boolean ours = land.filter(o -> Claimant.SETTLEMENT.equals(o.kind()) ? o.id().equals(v.town())
+                : Claimant.CITY.equals(o.kind()) && RivalCities.holder(server, o.id()).filter(v.town()::equals).isPresent()).isPresent();
+        if (!ours && !atHome(level, v) || in(server, level, v.town(), v.position(), true)) return;
+        v.setHealth(EngineRules.mended(v.getHealth(), v.getMaxHealth()));
+        if (v.getHealth() >= v.getMaxHealth()) level.playSound(null, v.blockPosition(), PrimordiaSounds.VEHICLE_REFIT.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
+        else if (Ticks.every(v, 100)) level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getY() + 0.8, v.getZ(), 3, 0.7, 0.4, 0.7, 0);
+    }
+
     // ---- for tests ---------------------------------------------------------------------------------------------
+
+    public static void forTestsMend(ServerLevel level, VehicleEntity v) {
+        mend(level, v, dev.primordia.neoforge.claim.Claims.ownerAt(level.getServer(), level.dimension(), v.blockPosition()));
+    }
 
     public static void forTestsTow(ServerLevel level, VehicleEntity v) {
         tow(level, v);

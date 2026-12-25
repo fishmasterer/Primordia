@@ -53,7 +53,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), income = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), income = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             section(root, "mood", mood, problems);
@@ -65,6 +65,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
             section(root, "difficulty", difficulty, problems);
             section(root, "missions", missions, problems);
             section(root, "rivals", rivals, problems);
+            section(root, "offers", offers, problems);
             section(root, "income", income, problems);
         } catch (RuntimeException e) {
             problems.add("not a JSON object of sections");
@@ -79,6 +80,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
         dev.primordia.core.civ.CivDifficulty.use(difficulty, problems);
         dev.primordia.core.civ.rival.CityMissions.use(dev.primordia.core.civ.rival.CityMissions.Tuning.read(missions, problems));
         dev.primordia.core.civ.rival.AimTuning.use(dev.primordia.core.civ.rival.AimTuning.read(rivals, problems));
+        dev.primordia.core.civ.rival.OfferTuning.use(dev.primordia.core.civ.rival.OfferTuning.read(offers, problems));
         try {
             CivTuning.use(JsonParser.parseString(json));
         } catch (RuntimeException e) {

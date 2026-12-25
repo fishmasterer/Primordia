@@ -32,13 +32,38 @@ stopping trade and buying the city do. Rules:
   unless another town has a treaty with it. It is held as Joined, and hangs the banner of the route the town has won most
   cities by.
 
+## Cities that come to you
+
+As in Spore, rival cities also come with offers of their own. Rules: `core/civ/rival/CityOffers`; world side: `neoforge/civ/rival/Offers`;
+numbers: the `offers` part of `civ_tuning.json` (`OfferTuning`). Two cities are **enemies** when one is the other's nemesis
+(`docs/rivals-act.md`) or a pact sets them against each other. **Dislike** is a relation of -20 or less.
+
+| It asks | When | Accept | Refuse | Bargain |
+| --- | --- | --- | --- | --- |
+| Stand together against its enemy | it doesn't dislike the town, its enemy does, and the town has two cities or more, its own counted | a pact as above: 2,000 to the fund, and war | relation -10 | 4,000 instead, as likely as it is to agree to a pact; if not, it takes back its offer |
+| Stop trading with its enemy | it dislikes the town, which has an open route there | the trade stops, relation +10 | relation -10 | 2,000 to the fund instead of the +10, one time in two; if not, that is a refusal |
+
+- **When.** At a dawn with a leader or steward on, a city that has something to ask does so one time in four, and then rests 6 online
+  days. A town hears one thing at a time, tribute included. Hermits, besieged cities and those that answer to another never ask.
+- **Answer** at the chief, by letter, or with `/town offer accept`, `refuse` or `bargain`. Three such dawns without an answer count as a refusal.
+  An offer is dropped if it no longer makes sense, say because the two made up or a town took one of them.
+- **A stopped trade** is a promise for 5 online days. Starting it sooner costs 30 relation with the city that asked.
+- **From Spore:** who asks what of whom, the three answers, the step a refusal costs, the 2,000 and the 4,000. In Spore the city that proposes has
+  a second city too; most of ours have one, so that is left out. The odds, the days, what a stopped trade earns and the 5 days are ours.
+
+## A shared enemy
+
+When a town declares a siege on a city, sets another against it or stops its vehicles on the road, that city's enemies think 15 more of the
+town for 5 online days. The town is told which. It holds once however often the town fights, and not for a city that dislikes the town or
+that the town has lately fought too. Spore does the same with a passing opinion; the 15 and the 5 days are ours.
+
 ## Several towns on one server
 
 - No deal ever sets a city on a player's town, or on a city a town holds. A paid raid whose target is taken first gives the
   money back to the fund.
 - Everything belongs to the town. Each deal is told to every member who is on, with the name of who made it.
 - Free cities and Charter cities make no deals.
-- Server setting: `cityDealings`.
+- Server settings: `cityDealings`, and `cityOffers` for what cities ask by themselves.
 
 What is kept is in the town's standing with the city, as progress (`dealings`, `pact`, `hired`), so the save format is
 unchanged.

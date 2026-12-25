@@ -51,14 +51,14 @@ final class EditorDragTests {
     private static ArtLookup art;
 
     /** One creature as the editor draws it. */
-    private record Shown(Genome g, List<Vec3> spine, BodyMesher.Built drawn, int body) {
+    private record Shown(Genome g, List<Vec3> spine, BodyMesher.Built drawn, int body, Img atlas) {
         static Shown of(Genome g) {
             CreatureRig rig = new CreatureRig(g, parts);
             CreatureLook look = CreatureLook.build(g, parts, rig, art);
             var motion = new CreatureRig.Motion(0, 0, 0, 0);
             var pose = rig.pose(motion, CreatureRig.FLAT);
             var drawn = BodyMesher.built(g, parts, rig, pose, motion, 0, look, FaceInput.NONE);
-            return new Shown(g, pose.spine(), drawn, look.bodyBoxes());
+            return new Shown(g, pose.spine(), drawn, look.bodyBoxes(), look.atlas());
         }
 
         List<OrientedBox> of(int part) {
@@ -99,6 +99,8 @@ final class EditorDragTests {
             turns(s, on);
             drags(s, on);
         }
+        clearSkinIsPassedThrough();
+        everyPartCanBePointedAt();
         speciesFacesStay();
         homeBodyFollowsTheSpine();
     }
@@ -241,6 +243,62 @@ final class EditorDragTests {
             best = Math.min(best, d.sub(dir.scale(d.dot(dir))).length());
         }
         return best;
+    }
+
+    /** A plane painted on its left half only: a click on the right half goes to the box behind it. */
+    private static void clearSkinIsPassedThrough() {
+        Img atlas = new Img(16, 16);
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 8; x++) atlas.set(x, y, 0xFF808080);
+        Vec3 x = new Vec3(1, 0, 0), y = Vec3.UP, z = new Vec3(0, 0, 1), in = new Vec3(0, 0, -1);
+        OrientedBox sail = OrientedBox.skinned(Vec3.ZERO, x, y, z, 0.5, 0.5, 0, dev.primordia.core.look.Skin.box(0, 0, 16, 16, 0, false));
+        OrientedBox back = new OrientedBox(new Vec3(0, 0, -1), x, y, z, 0.5, 0.5, 0.1, OrientedBox.Paint.BASE);
+        var boxes = List.of(sail, back);
+        // The north face runs from the creature's right to its left: +x is u = 0.
+        check("a click on the painted half takes the sail", EditorGeometry.raycastSeen(new Vec3(0.25, 0, 5), in, boxes, atlas).box() == 0);
+        check("a click on its clear half takes what is behind", EditorGeometry.raycastSeen(new Vec3(-0.25, 0, 5), in, boxes, atlas).box() == 1);
+        check("where the plain ray would take the sail", EditorGeometry.raycast(new Vec3(-0.25, 0, 5), in, boxes).box() == 0);
+        check("and with nothing behind it, nothing", EditorGeometry.raycastSeen(new Vec3(-0.25, 0, 5), in, List.of(sail), atlas) == null);
+        // A hollow box: through the clear front onto the inside of its painted back.
+        OrientedBox hollow = OrientedBox.skinned(Vec3.ZERO, x, y, z, 0.25, 0.25, 0.25, dev.primordia.core.look.Skin.box(0, 0, 4, 4, 4, false));
+        Img far = new Img(16, 16);
+        for (int v = 4; v < 8; v++) for (int u = 12; u < 16; u++) far.set(u, v, 0xFF808080);
+        var hit = EditorGeometry.raycastSeen(new Vec3(0, 0, 5), in, List.of(hollow), far);
+        check("the inside of a far face shows through a clear near one", hit != null && Math.abs(hit.point().z() + 0.25) < 1e-6);
+    }
+
+    /** From some side, every part is what a click on it finds, and its two copies are told apart by their side. */
+    private static void everyPartCanBePointedAt() {
+        Shown s = Shown.of(creature(null));
+        Set<Integer> found = new java.util.HashSet<>();
+        int solid = 0, seen = 0;
+        for (int turn = 0; turn < 8; turn++) {
+            double a = Math.PI * turn / 4;
+            Vec3 in = new Vec3(Math.cos(a) * 0.9, -0.43, Math.sin(a) * 0.9).normalize(), right = in.cross(Vec3.UP).normalize(), up = right.cross(in);
+            for (double u = -1.5; u <= 1.5; u += 0.03) for (double v = -1.5; v <= 1.5; v += 0.03) {
+                Vec3 from = new Vec3(0, 0.5, 0).add(right.scale(u)).add(up.scale(v)).sub(in.scale(20));
+                var box = EditorGeometry.raycast(from, in, s.drawn.boxes());
+                var hit = EditorGeometry.raycastSeen(from, in, s.drawn.boxes(), s.atlas);
+                if (box != null && PartDrag.ownerOf(box, s.drawn) >= 0) solid++;
+                if (hit == null) continue;
+                int owner = PartDrag.ownerOf(hit, s.drawn);
+                if (owner >= 0) { seen++; found.add(owner); }
+            }
+        }
+        for (String id : WORN) check(id + " can be pointed at", found.contains(s.find(id)));
+        check("parts take no more of the screen than they are painted on (" + seen + " of " + solid + " spots)", seen < solid);
+        for (String id : List.of("leg_stout", "wing_feather", "arm_claw", "eyes_basic")) for (String kit : new String[]{null, "primordia:kit_home_woolly"}) {
+            Shown on = Shown.of(creature(kit));
+            int i = on.find(id), copies = on.g.parts().get(i).instances();
+            double[] x = new double[2];
+            int[] n = new int[2];
+            for (int k = 0; k < on.drawn.boxes().size(); k++) {
+                if (on.drawn.owners().get(k) != i) continue;
+                int c = PartDrag.copyOf(on.drawn, k, copies);
+                x[c] += on.drawn.boxes().get(k).center().x();
+                n[c]++;
+            }
+            check(id + ": a pair's two copies are one on each side", copies == 2 && n[0] == n[1] && n[0] > 0 && x[0] * x[1] < 0);
+        }
     }
 
     /** A species' own eye and mouth sizes still don't show on a sculpted head: only what a player sets does. */

@@ -115,6 +115,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Performer (of a city) | The citizen a city that leans to you sends out to play against you | champion (that is the last stand's), rival |
 | Temper (of a crowd) | How near a city's crowd is to driving your preachers off today, 0 to 100 | anger, patience meter, mood (that is the city's) |
 | Harvester | A vehicle with a tap rig, for working Claim Posts and carrying home what a wellspring's store holds | miner, extractor |
+| Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
+| Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |
@@ -273,6 +275,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
+| Offer (from a city) | What a rival city asks of your town by itself: a pact against its enemy, or that you stop trading with it. You accept, refuse or bargain | proposal, embargo, quest |
+| Enemy (of a city) | The city another is set against, by its nemesis or a pact. Fighting it pleases the other | rival (that is any city no town holds) |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
 | Grand act | One of twelve things a town can call, four for each route: three given by how its people played earlier stages, and a last act | super weapon, power (that is a ship's) |
 | Last act | The fourth grand act of each route: it takes every city on the Atlas that no town holds, once ever, by a vote | finisher, ultimate |
@@ -396,6 +400,7 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Guards | The creatures that keep a bone field or crashed ship; won over or beaten, never both | mobs, defenders |
 | Old camp | A home find for the Tribe stage: two near each tribe, with a band of outcasts and a cache that is the tribe's once (an armoury or a larder) | ruins, abandoned village |
 | Outcast | One of the three creatures at an old camp; won over with food or a call, or driven off | bandit, exile |
+| Spice cave | The cave deep under a Spice wellspring, with a store of its own. A rival city that holds the wellspring digs a ramp to it | spice root, mine |
 | Spice wellspring | The wellspring that gives wealth (it was the Gold wellspring): a vent mound whose dawn plume stands higher the fuller its store. Not a Spice vent, which is Space's | geyser, gold wellspring |
 
 ## Messages

@@ -91,6 +91,8 @@ public final class Errands {
         /** The wellspring it is sent to, and what is left of the money it carries for it. */
         @Nullable UUID site;
         int paid;
+        /** It goes down to the cave under that wellspring. */
+        boolean deep;
 
         /** Memory only. */
         @Nullable UUID foe;
@@ -122,6 +124,7 @@ public final class Errands {
             t.putInt("Gift", gift);
             if (site != null) t.putUUID("Site", site);
             if (paid > 0) t.putInt("Paid", paid);
+            if (deep) t.putBoolean("Deep", true);
             return t;
         }
 
@@ -134,6 +137,7 @@ public final class Errands {
             e.gift = t.getInt("Gift");
             e.site = t.hasUUID("Site") ? t.getUUID("Site") : null;
             e.paid = t.getInt("Paid");
+            e.deep = t.getBoolean("Deep");
             return e;
         }
     }
@@ -175,7 +179,13 @@ public final class Errands {
             return CrewOrders.work(true, v.horizontalCollision, v.getYRot());
         }
         double dx = x - v.getX(), dz = z - v.getZ();
-        if (dx * dx + dz * dz <= near * near) return stop;
+        boolean close = dx * dx + dz * dz <= near * near;
+        if (v.railed() && (!close || t.deep)) {
+            Site s = t.deep ? site(v.getServer(), t) : null;
+            CrewOrders.Steer on = v.along(x, s == null ? Double.NaN : s.root().parkY(), z);
+            if (on != null) return on;
+        }
+        if (close) return stop;
         if (t.aside > 0) t.aside--;
         else if (blocked(v)) {
             t.aside = ErrandRules.ASIDE_TICKS;
@@ -249,7 +259,7 @@ public final class Errands {
 
     private static void travel(ServerLevel level, VehicleEntity v, Trip t, Town town) {
         double far = Math.hypot(t.x - v.getX(), t.z - v.getZ());
-        if (far <= ErrandRules.THERE) {
+        if (far <= ErrandRules.THERE && (t.what != Errand.WELL || t.deep == down(level.getServer(), v, t))) {
             arrive(level, v, t, town);
             return;
         }
@@ -270,14 +280,47 @@ public final class Errands {
         }
     }
 
+    /** Whether a vehicle bound for a wellspring's cave is in it, and not on the ground above. */
+    private static boolean down(MinecraftServer server, VehicleEntity v, Trip t) {
+        Site s = site(server, t);
+        return s != null && WellspringHaul.inCave(v, s);
+    }
+
+    /** Sets it down in the cave, where a member of the town has parked before. False if that place is no longer free. */
+    private static boolean landDeep(ServerLevel level, VehicleEntity v, Site s) {
+        var r = s.root();
+        if (!r.open() || !r.parked()) return false;
+        BlockPos at = BlockPos.containing(r.parkX(), r.parkY(), r.parkZ());
+        level.getChunk(at);
+        if (!level.noCollision(v, v.getBoundingBox().move(r.parkX() - v.getX(), r.parkY() + 0.01 - v.getY(), r.parkZ() - v.getZ()))
+                || level.noCollision(v, v.getBoundingBox().move(r.parkX() - v.getX(), r.parkY() - 1 - v.getY(), r.parkZ() - v.getZ()))) return false;
+        hold(level, at);
+        v.setDeltaMovement(Vec3.ZERO);
+        v.teleportTo(r.parkX(), r.parkY(), r.parkZ());
+        VehicleSavedData.get(level.getServer()).setOut(v.getUUID(), GlobalPos.of(level.dimension(), v.blockPosition()));
+        return true;
+    }
+
     private static double seconds(MinecraftServer server, VehicleEntity v, Trip t, double far) {
         VehicleRules.Ground g = sea(v) ? VehicleRules.Ground.OPEN_SEA
-                : t.city != null && Roads.paved(server, v.town(), t.city) ? VehicleRules.Ground.ROAD : VehicleRules.Ground.ROUGH;
+                : v.railCar() && WellspringHaul.railway(server, TownSavedData.get(server).get(v.town()).orElse(null), site(server, t)) ? VehicleRules.Ground.RAIL : t.city != null && Roads.paved(server, v.town(), t.city) ? VehicleRules.Ground.ROAD : VehicleRules.Ground.ROUGH;
         return ErrandRules.seconds(far, VehicleRules.speedOn(v.design(), g));
     }
 
     /** Sets it down where it was going, or as near as there is ground (or water) for it. */
     private static boolean land(ServerLevel level, VehicleEntity v, Trip t) {
+        if (t.deep) {
+            Site s = site(level.getServer(), t);
+            if (s != null && landDeep(level, v, s)) return true;
+            // The place is blocked or gone: up to the post, until somebody parks down there again.
+            t.deep = false;
+            ClaimNodes.Post post = s == null ? null : post(level.getServer(), v.town(), s);
+            if (post != null) {
+                WellspringWorld.Data.get(level.getServer()).put(s.withRoot(s.root().unparked()));
+                t.x = post.x() + 6;
+                t.z = post.z();
+            } // else it is lost: over the place, the crew sees that and turns for home
+        }
         for (int r = 0; r <= 24; r += 4)
             for (int i = 0; i < (r == 0 ? 1 : 8); i++) {
                 int x = (int) Math.floor(t.x + r * Math.cos(i * Math.PI / 4)), z = (int) Math.floor(t.z + r * Math.sin(i * Math.PI / 4));
@@ -374,7 +417,7 @@ public final class Errands {
                 yield c == null || held(server, c, town) || !Preaching.enabled() || Preaching.refusal(server, c, town) != null ? "civ.errands.done_preaching" : null;
             }
             case ATTACK_CITY -> besieged(server, t.city, town) ? null : "civ.errands.siege_over";
-            case WELL -> t.site != null && WellspringWorld.stores() ? (WellspringHaul.at(level, v).filter(s -> s.id().equals(t.site)).isPresent() ? null : "civ.errands.well_gone")
+            case WELL -> t.site != null && WellspringWorld.stores() ? (WellspringHaul.at(level, v).filter(s -> s.site().id().equals(t.site)).isPresent() ? null : "civ.errands.well_gone")
                     : TownSavedData.get(server).posts(town.id()).stream().anyMatch(p -> p.dim().equals(dim(level))
                     && v.distanceToSqr(p.x() + 0.5, p.y(), p.z() + 0.5) <= ClaimNodes.RIG_RANGE * ClaimNodes.RIG_RANGE) ? null : "civ.errands.well_gone";
             case SWAY_WELL -> {
@@ -389,7 +432,8 @@ public final class Errands {
             goHome(level, v, t);
             return;
         }
-        Site well = t.what == Errand.WELL ? site(server, t) : null;
+        WellspringHaul.Spot well = t.what == Errand.WELL && t.site != null ? WellspringHaul.at(level, v).orElse(null) : null;
+        if (well != null && WellspringHaul.swaps(server, v, well) && toWell(level, v, town, well.site())) return;
         if (well != null && WellspringHaul.leaves(server, v, well)) {
             double[] at = homeOf(level, v, t);
             if (at != null) {
@@ -432,10 +476,16 @@ public final class Errands {
         return null;
     }
 
+    /** The town's Claim Post on a wellspring, if it holds it. */
+    @Nullable
+    private static ClaimNodes.Post post(MinecraftServer server, UUID town, Site s) {
+        return s.state() != State.TOWN || !s.who().equals(town) ? null
+                : TownSavedData.get(server).posts(town).stream().filter(p -> p.id().equals(s.post())).findFirst().orElse(null);
+    }
+
     /** Sends a harvester to one of the town's own wellsprings, to go back and forth from there. */
     private static boolean toWell(ServerLevel level, VehicleEntity v, Town town, Site s) {
-        ClaimNodes.Post post = s.state() != State.TOWN || !town.id().equals(s.who()) ? null
-                : TownSavedData.get(level.getServer()).posts(town.id()).stream().filter(p -> p.id().equals(s.post())).findFirst().orElse(null);
+        ClaimNodes.Post post = post(level.getServer(), town.id(), s);
         if (post == null) return false;
         toPost(level, v, post, s, true);
         return true;
@@ -443,7 +493,9 @@ public final class Errands {
 
     private static void toPost(ServerLevel level, VehicleEntity v, ClaimNodes.Post post, @Nullable Site s, boolean again) {
         double dx = v.getX() - post.x(), dz = v.getZ() - post.z(), far = Math.max(1, Math.hypot(dx, dz));
-        Trip t = new Trip(Errand.WELL, null, post.x() + dx / far * 6, post.z() + dz / far * 6, v.getX(), v.getZ());
+        boolean deep = s != null && WellspringHaul.deep(s);
+        Trip t = new Trip(Errand.WELL, null, deep ? s.root().parkX() : post.x() + dx / far * 6, deep ? s.root().parkZ() : post.z() + dz / far * 6, v.getX(), v.getZ());
+        t.deep = deep;
         if (s != null) t.site = s.id();
         t.again = again;
         start(level, v, t);

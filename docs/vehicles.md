@@ -82,6 +82,13 @@ else a tap rig Harvester, else a crate Trader.
 
 The numbers are in `civ_tuning.json`, section `vehicles` (`FleetTuning`).
 
+## Mending
+
+A damaged vehicle mends by itself on its town's land, in a city the town holds and by its own Workshop: from nothing to whole in 5 minutes
+(`mend_seconds`), for no cost. It starts 10 seconds after the last hit, and not while a siege or raid is fought there. Spore's vehicles heal in
+their city too; the rate is ours. A knocked-out vehicle still has to be mended at a Workshop, for a quarter of its cost. The server setting
+`vehicleMending` turns it off.
+
 A crew can be sent places on its own: `docs/vehicle-orders.md`.
 
 ## In the world
@@ -111,6 +118,19 @@ no block physics. The box a vehicle moves as always stays level: how its body li
   its turns. Each player's game works it out from how the vehicle goes, so nothing is sent. Under anyone who walks its decks it
   hardly tips.
 - **Riders, the view and wakes** are `client/VehicleFeel`. The client setting `shipLeans` off keeps the vehicle you sit in level.
+
+## On rails
+
+A vehicle with **rail trucks** (`rail` in a part's file) runs on the game's own rails: 9 blocks a second with any load, and 2 anywhere else. The rules
+are `RailRules`: where it is on a rail, where it comes to after some blocks along the track, and which way a crew sets out.
+
+- The rails steer it. Forward goes the way it faces, back goes backwards. Standing still it can be turned, to go the other way or to drive off across the rails.
+- At the end of a track it drives on over the ground, slowly.
+- On rails it moves as a box as small as a minecart's and a little off the ground, so slopes and curves are no wall to it. Whether it does is read
+  from the rail under it (`VehicleEntity.makeBoundingBox`), so the server and its driver's game agree. Its body is wider than that box: dig tunnels 3 wide,
+  and 4 high on slopes, or it goes through the corners.
+- A crew looks up to 1,024 rails along the track each way, as far as the world is loaded, and takes the way that comes nearest to where it is going. Where
+  the track leads no nearer it leaves it.
 
 ## In the air
 

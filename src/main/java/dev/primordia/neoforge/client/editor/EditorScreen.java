@@ -120,7 +120,11 @@ public class EditorScreen extends Screen {
     private CreatureRig.Pose lastPose;
     private int bodyBoxes;
     private Matrix4f view;
-    private int hovered = -2;
+    /** What is under the mouse (-2 nothing, -1 the body, otherwise a part) and which of a pair's two copies. */
+    private int hovered = -2, hoveredCopy;
+    /** The painted skin of the last frame, so a click goes through what is clear in it. */
+    private dev.primordia.core.look.Img lastAtlas;
+    private final GlowMask glowMask = new GlowMask();
     private final List<Button> toolbar = new ArrayList<>();
     private Button undoButton, redoButton;
 
@@ -200,6 +204,8 @@ public class EditorScreen extends Screen {
         summaryY = height - 22 - 6 - SUMMARY_H;
         swatchY = -1;
         hideChips.clear();
+        partList = null;
+        gallery = null;
 
         if (confirmLeave) {
             buildConfirmLeave();
@@ -235,6 +241,7 @@ public class EditorScreen extends Screen {
     public void removed() {
         super.removed();
         thumbs.close();
+        glowMask.close();
         if (hintsShown()) hintsSeen = true; // a card kept shut by a small window still waits to be read
         if (!leaving && unsaved()) stash = new Stash(target.getUUID(), original, draft);
         if (minecraft != null && target == minecraft.player) PacketDistributor.sendToServer(new dev.primordia.neoforge.network.EditorClosedPayload());
@@ -734,6 +741,14 @@ public class EditorScreen extends Screen {
     public void forTestsList(dev.primordia.core.part.PartCategories.Category c) {
         category = c;
         listScroll[0] = 0;
+        bodiesOpen = false;
+        rebuildWidgets();
+    }
+
+    /** Development screenshots: the gallery of bodies opened. */
+    public void forTestsBodies() {
+        bodiesOpen = true;
+        selectBody();
         rebuildWidgets();
     }
 
@@ -755,11 +770,16 @@ public class EditorScreen extends Screen {
         for (int i = bodyBoxes; lastDrawn != null && i < lastDrawn.boxes().size(); i++) {
             int owner = lastDrawn.owners().get(i);
             if (owner < 0 || draft.parts().get(owner) != forTestsPart(partId)) continue;
-            double[] at = toScreen(lastDrawn.boxes().get(i).center());
-            if (ownerAt(at[0], at[1]) == owner && vertebraAt(at[0], at[1]) < 0) return at;
+            OrientedBox b = lastDrawn.boxes().get(i);
+            for (int k = 0; k < 27; k++) { // its middle may be clear or hidden
+                double[] at = toScreen(b.center().add(b.ax().scale(b.hx() * SPOTS[k % 3])).add(b.ay().scale(b.hy() * SPOTS[k / 3 % 3])).add(b.az().scale(b.hz() * SPOTS[k / 9])));
+                if (ownerAt(at[0], at[1]) == owner && vertebraAt(at[0], at[1]) < 0) return at;
+            }
         }
         return null;
     }
+
+    private static final double[] SPOTS = {0, 0.7, -0.7};
 
     /** Development screenshots: a part as the draft has it now, the last of its kind. */
     public PartPlacement forTestsPart(String partId) {
@@ -795,7 +815,7 @@ public class EditorScreen extends Screen {
     private List<PartDefinition> allParts() {
         List<PartDefinition> list = new ArrayList<>(PartDataLoader.INSTANCE.all().values());
         if (swimEditor()) list.removeIf(d -> !dev.primordia.core.tidepool.SwimParts.isSwimPart(d.id()));
-        list.removeIf(d -> dev.primordia.core.part.HomeBodies.isHome(d.id())); // worn from the Body row, not added as a part
+        list.removeIf(d -> dev.primordia.core.look.BodyKit.is(d.id())); // worn from the gallery of bodies, not added as a part
         list.sort(Comparator.comparing((PartDefinition d) -> d.slot().ordinal()).thenComparing(PartDefinition::id));
         return list;
     }
@@ -807,10 +827,10 @@ public class EditorScreen extends Screen {
     private EditBox searchBox;
 
     /** Search and ability rows above the part list (the category tabs run down the list's side). Returns the list's top. */
-    private int buildFilters(List<PartDefinition> shown) {
-        int y = 20, w = leftW;
+    private int buildFilters(List<PartDefinition> shown, String hint) {
+        int y = LIST_Y, w = leftW;
         searchBox = new EditBox(font, 8, y, w, 14, Component.literal(Tidepool.tr("editor.search")));
-        searchBox.setHint(Component.literal(Tidepool.tr("editor.search")).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
+        searchBox.setHint(Component.literal(Tidepool.fit(font, hint, w - 10)).withStyle(net.minecraft.ChatFormatting.DARK_GRAY));
         searchBox.setMaxLength(32);
         searchBox.setValue(search);
         searchBox.setResponder(v -> {
@@ -849,8 +869,7 @@ public class EditorScreen extends Screen {
         List<PartDefinition> parts = new ArrayList<>(allParts());
         // A higher tier shows once you own it, so the list doesn't triple with parts you can't use yet.
         parts.removeIf(d -> dev.primordia.core.part.PartTiers.tierOf(d.id()) > 1 && !usable(d));
-        boolean space = minecraft != null && minecraft.player != null && dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.form.Forms.get(minecraft.player).stage());
-        if (!space) parts.removeIf(d -> dev.primordia.core.part.PartCategories.fromSpace(d) && !usable(d));
+        if (!inSpaceStage()) parts.removeIf(d -> dev.primordia.core.part.PartCategories.fromSpace(d) && !usable(d));
         return parts;
     }
 
@@ -864,13 +883,80 @@ public class EditorScreen extends Screen {
     /** The heading over the part list: the open category and how many parts it shows. */
     private String listHeading = "";
 
+    /** The DNA line sits under the list's tabs, and the list (or its search box) under that. */
+    private static final int DNA_Y = 21, LIST_Y = 38;
+    /** The left column shows the gallery of bodies instead of the parts; kept while the game runs. */
+    private static boolean bodiesOpen;
+    private static final double[] bodyScroll = {0};
+    private BodyGallery gallery;
+
+    /** Parts and Bodies, over the left column. */
+    private void buildListTabs() {
+        int half = (leftW - 2) / 2;
+        for (int i = 0; i < 2; i++) {
+            final boolean bodies = i == 1;
+            var b = tb(Component.literal(Tidepool.tr(bodies ? "editor.bodies" : "editor.parts")), btn -> showBodies(bodies)).bounds(8 + i * (half + 2), 5, half, 14)
+                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr(bodies ? "editor.bodies.tip" : "editor.parts.tip"))));
+            if (bodies == bodiesOpen) b.primary();
+            addRenderableWidget(b.build());
+        }
+    }
+
+    private void showBodies(boolean on) {
+        if (bodiesOpen == on) return;
+        bodiesOpen = on;
+        rebuildWidgets();
+    }
+
+    private static final List<String> BODY_KINDS = List.of("mammal", "reptile", "bird", "amphibian", "insect");
+
+    /** Every body to wear: the classic one, the home bodies kind by kind, then those of other planets. */
+    private List<BodyGallery.Body> bodies() {
+        List<BodyGallery.Body> out = new ArrayList<>();
+        out.add(new BodyGallery.Body(null, Tidepool.tr("editor.bodies.group.classic"), bodyName(null), false));
+        for (String kind : BODY_KINDS) for (String id : dev.primordia.core.part.HomeBodies.ALL)
+            if (dev.primordia.core.wild.WildDesigns.kindOf(id).equals(kind))
+                out.add(new BodyGallery.Body(id, Tidepool.tr("editor.bodies.group." + kind), bodyName(id), false));
+        boolean space = inSpaceStage();
+        for (PartDefinition d : PartDataLoader.INSTANCE.all().values().stream().sorted(Comparator.comparing(PartDefinition::id)).toList()) {
+            if (!dev.primordia.core.look.BodyKit.is(d.id()) || dev.primordia.core.part.HomeBodies.isHome(d.id())) continue;
+            boolean usable = usable(d);
+            if (!usable && !space && dev.primordia.core.part.PartCategories.fromSpace(d)) continue;
+            out.add(new BodyGallery.Body(d.id(), Tidepool.tr("editor.bodies.group.other"),
+                    usable ? describe(d) : bodyName(d.id()) + "\n" + Tidepool.tr("editor.locked", d.unlock().hint()), !usable));
+        }
+        return out;
+    }
+
+    private static String bodyName(String id) {
+        if (id == null) return Tidepool.tr("editor.home_body.classic");
+        if (!dev.primordia.core.part.HomeBodies.isHome(id)) return prettyName(id);
+        return Tidepool.tr("editor.home_body", capitalised(id.substring(id.indexOf("kit_home_") + 9)),
+                Tidepool.tr("editor.home_body.kind." + dev.primordia.core.wild.WildDesigns.kindOf(id)));
+    }
+
+    private boolean inSpaceStage() {
+        return minecraft != null && minecraft.player != null && dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.form.Forms.get(minecraft.player).stage());
+    }
+
     private void buildPalette() {
+        // A swimmer's body is its own kind, with none to swap it for.
+        boolean showing = bodiesOpen && !swimEditor();
+        if (!swimEditor()) buildListTabs();
+        if (showing) {
+            listHeading = "";
+            emptyListY = -1;
+            gallery = new BodyGallery(8, LIST_Y, leftW, height - 8 - LIST_Y, T, bodies(), dev.primordia.core.part.HomeBodies.body(draft), () -> draft, thumbs, bodyScroll,
+                    b -> wearBody(b.id()));
+            addRenderableWidget(gallery);
+            return;
+        }
         List<PartDefinition> base = shownBase();
         boolean filtered = base.size() > 12;
-        int top = filtered ? buildFilters(base) : 20;
         // A category that was open may have nothing to show any more, or not for this player.
         if (!filtered || dev.primordia.core.part.PartCategories.filter(base, category, "", "", EditorScreen::prettyName).isEmpty())
             category = dev.primordia.core.part.PartCategories.Category.ALL;
+        int top = filtered ? buildFilters(base, Tidepool.tr("editor.search_in", Tidepool.tr(category.key()).toLowerCase(Locale.ROOT))) : LIST_Y;
         List<PartDefinition> parts = filtered
                 ? dev.primordia.core.part.PartCategories.filter(base, category, abilityFilter, search, EditorScreen::prettyName) : base;
         List<dev.primordia.core.part.PartCategories.Category> cats = new ArrayList<>();
@@ -886,10 +972,10 @@ public class EditorScreen extends Screen {
         // Parts you can place first; locked ones wait at the bottom.
         parts = new ArrayList<>(parts);
         parts.sort(Comparator.comparing((PartDefinition d) -> !usable(d)));
-        listHeading = filtered ? Tidepool.tr(category.key()) + " (" + parts.size() + ")" : Tidepool.tr("editor.parts");
+        listHeading = swimEditor() ? Tidepool.tr("editor.parts") : ""; // elsewhere the tabs say it
         emptyListY = parts.isEmpty() ? top + 4 : -1;
         emptyListX = filtered ? 8 + PartList.STRIP_W + 4 : 8;
-        partList = new PartList(8, top, leftW, height - 8 - top, T, parts, cats, samples::get, category, this::usable,
+        partList = new PartList(8, top, leftW, height - 8 - top, T, dev.primordia.core.part.PartTiers.lines(parts), cats, samples::get, category, this::usable,
                 def -> usable(def) ? swimEditor() ? describeInWater(def) : describe(def) : Tidepool.tr("editor.locked", def.unlock().hint()),
                 () -> draft, thumbs, listScroll, new PartList.Host() {
                     @Override public void add(PartDefinition def) { addFromList(def); }
@@ -1263,16 +1349,13 @@ public class EditorScreen extends Screen {
         addRenderableWidget(new ValueSlider(x, r + ROW, w, 14, Tidepool.tr("editor.thickness"), GenomeEdits.MIN_RADIUS, GenomeEdits.MAX_RADIUS,
                 draft.maxRadius(), v -> String.format(Locale.ROOT, "%.2f", v),
                 v -> draft = dev.primordia.core.part.HomeBodies.refit(GenomeEdits.reshape(draft, draft.spineLength(), v))));
-        // A sculpted body to wear (HomeBodies), stepped through with the arrows; "Classic" is the body built from the spine.
+        // The body it wears; the button opens the gallery to swap it.
         if (!swimEditor()) {
-            String worn = dev.primordia.core.part.HomeBodies.worn(draft);
-            String bodyName = worn == null ? Tidepool.tr("editor.home_body.classic")
-                    : Tidepool.tr("editor.home_body", capitalised(worn.substring(worn.indexOf("kit_home_") + 9)),
-                    Tidepool.tr("editor.home_body.kind." + dev.primordia.core.wild.WildDesigns.kindOf(worn)));
-            addRenderableWidget(tb(Component.literal("<"), b -> wearBody(-1)).bounds(x, r + 2 * ROW, 14, 14).build());
-            addRenderableWidget(tb(Component.literal(Tidepool.fit(font, bodyName, w - 40)), b -> wearBody(1)).bounds(x + 16, r + 2 * ROW, w - 32, 14)
-                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.home_body.tip")))).build());
-            addRenderableWidget(tb(Component.literal(">"), b -> wearBody(1)).bounds(x + w - 14, r + 2 * ROW, 14, 14).build());
+            String name = Tidepool.tr("editor.body_row", bodyName(dev.primordia.core.part.HomeBodies.body(draft)));
+            var row = tb(Component.literal(Tidepool.fit(font, name, w - 8)), b -> showBodies(!bodiesOpen)).bounds(x, r + 2 * ROW, w, 14)
+                    .tooltip(Tooltip.create(Component.literal(Tidepool.tr("editor.bodies.tip"))));
+            if (bodiesOpen) row.primary();
+            addRenderableWidget(row.build());
             r += ROW;
         }
         // Ready outlines for the back: one heavy mass and thin ends read best (see SpineEdits.Shape).
@@ -1323,9 +1406,9 @@ public class EditorScreen extends Screen {
 
     private int swatchCols = 3;
 
-    /** Puts on the next (or last) sculpted home body, or back to the classic built one, as one undo step. */
-    private void wearBody(int step) {
-        Genome g = dev.primordia.core.part.HomeBodies.wear(draft, dev.primordia.core.part.HomeBodies.next(draft, step), PartDataLoader.INSTANCE);
+    /** Swaps the body for another (null: the classic built one), as one undo step. */
+    private void wearBody(String bodyId) {
+        Genome g = dev.primordia.core.part.HomeBodies.wear(draft, bodyId, PartDataLoader.INSTANCE);
         if (g.equals(draft)) return;
         history.record(draft);
         pressSnapshot = null; // recorded here, so the click doesn't record it again
@@ -1509,7 +1592,7 @@ public class EditorScreen extends Screen {
         }
         thumbs.frame(g, draft);
         super.render(g, mouseX, mouseY, partialTick);
-        T.heading(g, font, Tidepool.fit(font, listHeading, leftW), 8, 8, 0);
+        if (!listHeading.isEmpty()) T.heading(g, font, Tidepool.fit(font, listHeading, leftW), 8, 8, 0);
         int tcx = (prevX0 + prevX1) / 2;
         T.titlePlate(g, font, Tidepool.fit(font, draft.name(), prevX1 - prevX0 - 40), tcx, 7);
 
@@ -1533,6 +1616,7 @@ public class EditorScreen extends Screen {
 
         renderPaintSwatches(g);
         if (summaryHidden) pendingTip = null; else renderSummary(g, mouseX, mouseY);
+        renderDna(g, mouseX, mouseY);
         if (inspectorOverflow > 0) {
             // A thin scrollbar at the column's edge says there's more below (or above).
             int top = INSPECT_Y + 15, track = inspectorBottom - top;
@@ -1551,6 +1635,12 @@ public class EditorScreen extends Screen {
             thumbs.draw(g, carried, draft, (int) carriedX, (int) carriedY, 22);
         }
         if (pendingTip == null && partList != null && carried == null) pendingTip = partList.hoverTip(mouseX, mouseY);
+        if (pendingTip == null && gallery != null) {
+            var body = gallery.at(mouseX, mouseY);
+            if (body != null) pendingTip = body.tip();
+        }
+        if (pendingTip == null && !making() && mouseX >= 8 && mouseX < 8 + leftW && mouseY >= DNA_Y && mouseY < DNA_Y + 14)
+            pendingTip = Tidepool.tr("editor.dna.tip", ClientState.dna(), Math.max(0, cachedCost), Math.max(0, -cachedCost));
         if (pendingTip != null) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
         g.pose().popPose();
     }
@@ -1579,7 +1669,9 @@ public class EditorScreen extends Screen {
                     + (vertebra == 0 ? " " + Tidepool.tr("editor.vert.tail") : vertebra == n - 1 ? " " + Tidepool.tr("editor.vert.head") : "");
             colour = 0xFFA0FFA0;
         } else if (selected >= 0 && selected < draft.parts().size()) {
-            t = prettyName(current().partId()) + "  " + (selected + 1) + "/" + draft.parts().size();
+            int at = 1, of = 0; // the body worn isn't one of the parts
+            for (int i = 0; i < draft.parts().size(); i++) if (!isBody(i)) { of++; if (i < selected) at++; }
+            t = prettyName(current().partId()) + "  " + at + "/" + of;
         } else {
             T.heading(g, font, Tidepool.tr("editor.body"), x, y - 1, 0);
             if (draft.parts().isEmpty()) Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("editor.add_hint"), prevX1 - prevX0 - 8),
@@ -1587,6 +1679,33 @@ public class EditorScreen extends Screen {
             return;
         }
         Tidepool.centred(g, font, Tidepool.fit(font, t, w - 32), x + w / 2, y, colour, false);
+    }
+
+    /**
+     * The DNA left once this draft is saved, over the list where it is spent, and what the draft takes or gives back beside
+     * it. With a part under the mouse in the list, both are as if it had been added.
+     */
+    private void renderDna(GuiGraphics g, int mouseX, int mouseY) {
+        refresh();
+        int x = 8, w = leftW, right = x + w - 5;
+        T.card(g, x, DNA_Y, w, 14);
+        Tidepool.icon(g, "dna", x + 4, DNA_Y + 2);
+        if (making()) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("editor.dna_free"), w - 20), x + 16, DNA_Y + 3, T.dna(), false);
+            return;
+        }
+        var trying = partList == null ? null : partList.partAt(mouseX, mouseY);
+        int cost = trying == null ? cachedCost : StatCalculator.editCost(original, GenomeEdits.addPart(draft, trying), PartDataLoader.INSTANCE);
+        int left = ClientState.dna() - cost;
+        if (cost != 0) {
+            String change = (cost > 0 ? "\u2212" : "+") + Math.abs(cost);
+            right -= font.width(change);
+            g.drawString(font, change, right, DNA_Y + 3, cost > 0 ? T.buttonText(false, true) : T.cardGood(), false);
+            right -= 4;
+        }
+        String text = Tidepool.tr("editor.dna_left", left);
+        if (font.width(text) > right - x - 16) text = String.valueOf(left);
+        g.drawString(font, text, x + 16, DNA_Y + 3, left < 0 ? Tidepool.BAD : T.dna(), false);
     }
 
     private void renderPaintSwatches(GuiGraphics g) {
@@ -1709,7 +1828,7 @@ public class EditorScreen extends Screen {
         int cy = y + 11;
         Tidepool.icon(g, "dna", x, cy - 1);
         String cost = making() ? Tidepool.tr("editor.species_free", dev.primordia.core.voyage.SpeciesMaking.MADE) : draft.equals(original) ? Tidepool.tr("editor.no_change")
-                : Tidepool.tr(cachedCost < 0 ? "editor.refund" : "editor.cost", Math.abs(cachedCost), ClientState.dna());
+                : Tidepool.tr(cachedCost < 0 ? "editor.refund" : "editor.cost", Math.abs(cachedCost));
         g.drawString(font, Tidepool.fit(font, cost, prevX1 - x - 12), x + 12, cy, cachedCost > ClientState.dna() ? Tidepool.BAD : T.dna(), false);
     }
 
@@ -1826,12 +1945,21 @@ public class EditorScreen extends Screen {
         }
         Life life = mood.life(seed);
         motion = motion.withLife(life);
-        CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
         // Spore's paint preview: a colour scheme under the mouse shows on the creature before it is clicked.
         Genome shown = draft;
         if (paintSlot >= 0) for (HideChip chip : hideChips) if (chip.isMouseOver(renderMouseX, renderMouseY)) shown = GenomeEdits.withPaint(draft, chip.paint());
-        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, rig);
-        BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, rig, pose, motion, mood.attack(), look.look(),
+        // So does a body under the mouse in the gallery.
+        CreatureRig shownRig = rig;
+        var body = gallery == null || pen || confirmLeave || drag != Drag.NONE ? null : gallery.at(renderMouseX, renderMouseY);
+        trying = body != null && !java.util.Objects.equals(body.id(), dev.primordia.core.part.HomeBodies.body(draft));
+        if (trying) {
+            shown = dev.primordia.core.part.HomeBodies.wear(draft, body.id(), PartDataLoader.INSTANCE);
+            if (tryRig == null || !shown.equals(tryRigFor)) tryRig = new CreatureRig(tryRigFor = shown, PartDataLoader.INSTANCE);
+            shownRig = tryRig;
+        }
+        CreatureRig.Pose pose = shownRig.pose(motion, CreatureRig.FLAT);
+        var look = dev.primordia.neoforge.client.look.CreatureLooks.get(shown, shownRig);
+        BodyMesher.Built drawn = BodyMesher.built(shown, PartDataLoader.INSTANCE, shownRig, pose, motion, mood.attack(), look.look(),
                 new dev.primordia.core.look.FaceInput(mood.lookYaw(), mood.lookPitch(), seed, false, life.happy() > 0.3));
         List<OrientedBox> boxes = drawn.boxes();
 
@@ -1857,8 +1985,9 @@ public class EditorScreen extends Screen {
             renderPenFloor(g, ps);
             ps.translate(0, penState.y, 0);
             ps.mulPose(Axis.YP.rotation((float) penState.heading));
-        } else {
+        } else if (!trying) { // what can be taken hold of is always the draft's
             view = new Matrix4f(ps.last().pose());
+            lastAtlas = look.look() == null ? null : look.look().atlas();
             lastBoxes = boxes;
             lastDrawn = drawn;
             lastPose = pose;
@@ -1870,12 +1999,17 @@ public class EditorScreen extends Screen {
         PoseStack.Pose last = ps.last();
         if (silhouette) drawSilhouette(boxes, look, buffers, last);
         else CreatureRenderer.drawLook(boxes, shown, look, last, buffers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-        if (!pen && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(drawn, buffers, last);
+        if (!pen && !trying && !confirmLeave && paintSlot < 0 && !silhouette) highlightParts(drawn, look, buffers, last);
         g.flush();
         Lighting.setupFor3DItems();
         ps.popPose();
         g.disableScissor();
     }
+
+    /** The preview is showing a body from the gallery on the creature, not the draft. */
+    private boolean trying;
+    private CreatureRig tryRig;
+    private Genome tryRigFor;
 
     /** Whether the preview shows the creature as a flat dark shape (O, or the button by "?"). */
     private static boolean silhouette;
@@ -1900,28 +2034,38 @@ public class EditorScreen extends Screen {
     }
 
     /**
-     * A glassy shell over the selected part (gold) and the part under the mouse (white), so you can see what a
-     * drag will grab.
+     * Lights up the selected part (gold) and the part under the mouse (white), so you can see what a drag will grab. Only
+     * what a part's skin covers is lit, and of a pair only the one under the mouse.
      */
-    private void highlightParts(BodyMesher.Built drawn, net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
+    private void highlightParts(BodyMesher.Built drawn, dev.primordia.neoforge.client.look.CreatureLooks.Entry look,
+                                net.minecraft.client.renderer.MultiBufferSource buffers, PoseStack.Pose last) {
         int sel = vertebra >= 0 ? -1 : selected;
         int hov = drag == Drag.NONE ? hovered : -2;
         if (sel < 0 && hov < 0) return;
-        VertexConsumer glass = buffers.getBuffer(RenderType.entityTranslucent(CreatureRenderer.SKIN));
+        List<OrientedBox> boxes = new ArrayList<>();
+        List<Integer> colours = new ArrayList<>();
         for (int i = bodyBoxes; i < drawn.boxes().size(); i++) {
-            OrientedBox b = drawn.boxes().get(i);
             int owner = drawn.owners().get(i);
-            int colour = owner == sel ? SELECTED_GLOW : owner == hov ? HOVER_GLOW : 0;
+            if (owner < 0 || owner >= draft.parts().size()) continue;
+            int colour = owner == sel ? SELECTED_GLOW
+                    : owner == hov && PartDrag.copyOf(drawn, i, draft.parts().get(owner).instances()) == hoveredCopy ? HOVER_GLOW : 0;
             if (colour == 0) continue;
-            // A hair bigger than the box, so the shell sits just over its surface.
-            OrientedBox shell = new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + GLOW_GAP, b.hy() + GLOW_GAP, b.hz() + GLOW_GAP,
-                    OrientedBox.Paint.WHITE);
-            CreatureRenderer.drawBox(glass, last, shell, colour, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            // A hair bigger than the box, so the glow sits just over its surface.
+            OrientedBox b = drawn.boxes().get(i);
+            boxes.add(new OrientedBox(b.center(), b.ax(), b.ay(), b.az(), b.hx() + GLOW_GAP, b.hy() + GLOW_GAP, b.hz() + GLOW_GAP, OrientedBox.Paint.WHITE, b.skin()));
+            colours.add(colour);
         }
+        if (boxes.isEmpty()) return;
+        VertexConsumer plain = buffers.getBuffer(RenderType.entityTranslucent(CreatureRenderer.SKIN));
+        for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).skin() == null)
+            CreatureRenderer.drawBox(plain, last, boxes.get(i), colours.get(i), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        VertexConsumer skinned = buffers.getBuffer(RenderType.entityTranslucent(glowMask.of(look)));
+        for (int i = 0; i < boxes.size(); i++) if (boxes.get(i).skin() != null)
+            CreatureRenderer.drawSkinned(skinned, last, boxes.get(i), look.width(), look.height(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, colours.get(i));
     }
 
-    private static final int SELECTED_GLOW = 0x60FFD040, HOVER_GLOW = 0x48FFFFFF;
-    private static final double GLOW_GAP = 0.02;
+    private static final int SELECTED_GLOW = 0x60FFD040, HOVER_GLOW = 0x60FFFFFF;
+    private static final double GLOW_GAP = 0.005;
 
     /** Back to the starting angle, zoom and centre (middle-click, or double-click empty space). */
     private void resetView() {
@@ -2002,13 +2146,40 @@ public class EditorScreen extends Screen {
         if (view == null || lastPose == null) return null;
         Vec3[] r = ray(mx, my);
         List<OrientedBox> boxes = bodyOnly ? lastBoxes.subList(0, Math.min(bodyBoxes, lastBoxes.size())) : lastBoxes;
-        return EditorGeometry.raycast(r[0], r[1], boxes);
+        return bodyOnly ? EditorGeometry.raycast(r[0], r[1], boxes) : EditorGeometry.raycastSeen(r[0], r[1], boxes, lastAtlas);
     }
 
     /** -2 nothing, -1 the body, otherwise a part index. */
     private int ownerAt(double mx, double my) {
-        int owner = lastDrawn == null ? -2 : PartDrag.ownerOf(pick(mx, my, false), lastDrawn);
+        return ownerOf(boxAt(mx, my));
+    }
+
+    private int ownerOf(int box) {
+        if (box < 0 || lastDrawn == null || box >= lastDrawn.owners().size()) return -2;
+        int owner = lastDrawn.owners().get(box);
         return owner < draft.parts().size() ? owner : -1; // the last frame can still show a part just removed
+    }
+
+    /** How near a part, in pixels, the empty space beside it still takes it: feelers and claws are thin. */
+    private static final int REACH = 2;
+
+    /** The drawn box under the mouse, or one of a part just beside it, or -1. */
+    private int boxAt(double mx, double my) {
+        EditorGeometry.Hit hit = pick(mx, my, false);
+        if (hit != null) return hit.box();
+        for (int k = 0; k < 8; k++) {
+            double a = Math.PI * k / 4;
+            hit = pick(mx + REACH * Math.cos(a), my + REACH * Math.sin(a), false);
+            if (hit != null && ownerOf(hit.box()) >= 0) return hit.box();
+        }
+        return -1;
+    }
+
+    /** Where the mouse is, not rounded to a whole pixel of the screen's scale: the same spot a click reports. */
+    private double[] mouseNow() {
+        if (minecraft == null) return new double[]{renderMouseX, renderMouseY};
+        return new double[]{minecraft.mouseHandler.xpos() * width / Math.max(1, minecraft.getWindow().getScreenWidth()),
+                minecraft.mouseHandler.ypos() * height / Math.max(1, minecraft.getWindow().getScreenHeight())};
     }
 
     private PartDefinition defOf(PartPlacement p) {
@@ -2017,12 +2188,12 @@ public class EditorScreen extends Screen {
 
     /** The boxes of one copy of a part as last drawn: the nearer to the viewer when it is a pair. */
     private List<OrientedBox> copyInFront(int part) {
-        List<OrientedBox> own = new ArrayList<>();
-        if (lastDrawn == null) return own;
-        for (int i = 0; i < lastDrawn.boxes().size(); i++) if (lastDrawn.owners().get(i) == part) own.add(lastDrawn.boxes().get(i));
-        if (part >= draft.parts().size() || !draft.parts().get(part).mirror() || own.size() < 2 || own.size() % 2 != 0) return own;
-        List<OrientedBox> one = own.subList(0, own.size() / 2), two = own.subList(own.size() / 2, own.size());
-        return depth(one) >= depth(two) ? one : two;
+        List<OrientedBox> one = new ArrayList<>(), two = new ArrayList<>();
+        if (lastDrawn == null || part >= draft.parts().size()) return one;
+        int copies = draft.parts().get(part).instances();
+        for (int i = 0; i < lastDrawn.boxes().size(); i++) if (lastDrawn.owners().get(i) == part)
+            (PartDrag.copyOf(lastDrawn, i, copies) == 0 ? one : two).add(lastDrawn.boxes().get(i));
+        return two.isEmpty() || !one.isEmpty() && depth(one) >= depth(two) ? one : two;
     }
 
     /** How near the viewer boxes are, on average. */
@@ -2159,12 +2330,20 @@ public class EditorScreen extends Screen {
         return near(p, mx, my) && (near(p, mx, my, 3) || ownerAt(mx, my) < 0);
     }
 
+    /** Whether the mouse is on a handle of the selected part: anywhere near it, but over another part only on the handle itself. */
+    private boolean onOwn(double[] p, double mx, double my) {
+        if (!near(p, mx, my)) return false;
+        if (near(p, mx, my, 3)) return true;
+        int owner = ownerAt(mx, my);
+        return owner < 0 || owner == selected;
+    }
+
     /** Whether there is a part or a handle under the mouse: the body holds still for it to be taken. */
     private boolean aiming() {
-        double mx = renderMouseX, my = renderMouseY;
+        double mx = mouseNow()[0], my = mouseNow()[1];
         if (pen || view == null || lastPose == null || !inPreview(mx, my)) return false;
         double[][] ph = vertebra >= 0 ? null : partHandle();
-        return hovered >= 0 || ph != null && near(ph[1], mx, my) || vertebra < 0 && near(kneeHandle(), mx, my) || vertebraAt(mx, my) >= 0;
+        return hovered >= 0 || ph != null && onOwn(ph[1], mx, my) || vertebra < 0 && onOwn(kneeHandle(), mx, my) || vertebraAt(mx, my) >= 0;
     }
 
     private void renderHandles(GuiGraphics g, int mouseX, int mouseY) {
@@ -2172,19 +2351,20 @@ public class EditorScreen extends Screen {
             int alpha = (int) Math.max(16, Math.min(255, (noteUntil - Util.getMillis()) * 255 / 600));
             g.drawCenteredString(font, note, (prevX0 + prevX1) / 2, prevY0 + 38, alpha << 24 | 0xFFE0A0);
         }
-        if (view == null) return;
+        if (view == null || trying) return;
+        double mx = mouseNow()[0], my = mouseNow()[1];
         g.enableScissor(prevX0, prevY0, prevX1, prevY1);
         double[][] sh = spineHandles();
-        if (sh != null) for (double[] h : sh) square(g, h, onSpine(h, mouseX, mouseY) ? 0xFFFFFFFF : 0xFF60C0E0);
+        if (sh != null) for (double[] h : sh) square(g, h, onSpine(h, mx, my) ? 0xFFFFFFFF : 0xFF60C0E0);
         double[][] vh = vertebraHandles();
         if (vh != null) for (int i = 0; i < vh.length; i++)
-            dot(g, vh[i], i == vertebra || onSpine(vh[i], mouseX, mouseY) ? 0xFFFFFFFF : 0xFF70D870);
+            dot(g, vh[i], i == vertebra || onSpine(vh[i], mx, my) ? 0xFFFFFFFF : 0xFF70D870);
         double[][] ph = vertebra >= 0 ? null : partHandle();
         if (ph != null) {
-            square(g, ph[1], near(ph[1], mouseX, mouseY) ? 0xFFFFFFFF : 0xFFFFD040);
+            square(g, ph[1], onOwn(ph[1], mx, my) ? 0xFFFFFFFF : 0xFFFFD040);
         }
         double[] kh = vertebra >= 0 ? null : kneeHandle();
-        if (kh != null) dot(g, kh, near(kh, mouseX, mouseY) ? 0xFFFFFFFF : 0xFFE080F0);
+        if (kh != null) dot(g, kh, onOwn(kh, mx, my) ? 0xFFFFFFFF : 0xFFE080F0);
         if (drag == Drag.PART && snap != null && snap.snapped() && selected >= 0) renderSnapGuides(g);
         g.disableScissor();
         if (drag == Drag.PART && snap != null && snap.snapped()) {
@@ -2193,13 +2373,16 @@ public class EditorScreen extends Screen {
         }
         if (!inPreview(mouseX, mouseY)) hovered = -2;
         if (inPreview(mouseX, mouseY) && drag == Drag.NONE) {
-            hovered = ownerAt(mouseX, mouseY);
-            String label = hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : hovered == -1 ? Tidepool.tr("editor.hover.body") : null;
-            if (sh != null && (onSpine(sh[0], mouseX, mouseY) || onSpine(sh[1], mouseX, mouseY))) label = Tidepool.tr("editor.hover.stretch");
-            int vi = vertebraAt(mouseX, mouseY);
+            int box = boxAt(mx, my);
+            hovered = ownerOf(box);
+            hoveredCopy = hovered < 0 ? 0 : PartDrag.copyOf(lastDrawn, box, draft.parts().get(hovered).instances());
+            // Only parts are named: the body is what they sit on, not one of them.
+            String label = hovered >= 0 ? prettyName(draft.parts().get(hovered).partId()) : null;
+            if (sh != null && (onSpine(sh[0], mx, my) || onSpine(sh[1], mx, my))) label = Tidepool.tr("editor.hover.stretch");
+            int vi = vertebraAt(mx, my);
             if (vi >= 0) label = Tidepool.tr(vi == 0 || vi == vh.length - 1 ? "editor.hover.vertebra_end" : "editor.hover.vertebra");
-            if (ph != null && near(ph[1], mouseX, mouseY)) label = Tidepool.tr(limbSelected() ? "editor.hover.lengthen" : "editor.hover.resize");
-            if (kh != null && near(kh, mouseX, mouseY)) label = Tidepool.tr("editor.hover.knee");
+            if (ph != null && onOwn(ph[1], mx, my)) label = Tidepool.tr(limbSelected() ? "editor.hover.lengthen" : "editor.hover.resize");
+            if (kh != null && onOwn(kh, mx, my)) label = Tidepool.tr("editor.hover.knee");
             if (label != null) g.drawString(font, label, mouseX + 8, mouseY - 4, 0xFFFFE0A0, true);
         }
     }
@@ -2314,13 +2497,13 @@ public class EditorScreen extends Screen {
         lastClick = now;
         lastClickX = mx;
         lastClickY = my;
-        if (kh != null && near(kh, mx, my)) {
+        if (kh != null && onOwn(kh, mx, my)) {
             drag = Drag.KNEE;
             CreatureRig.LegPose leg = lastPose.legs().get(selectedLeg());
             double[] mid = toScreen(leg.hip().add(leg.foot()).scale(0.5));
             double dx = kh[0] - mid[0], dy = kh[1] - mid[1], len = Math.hypot(dx, dy);
             dragAxis = len < 1e-3 ? new double[]{1, 0} : new double[]{dx / len, dy / len};
-        } else if (ph != null && near(ph[1], mx, my)) {
+        } else if (ph != null && onOwn(ph[1], mx, my)) {
             drag = Drag.HANDLE;
             handleFrom = ph[0];
             handleStartDist = Math.max(4, Math.hypot(ph[1][0] - ph[0][0], ph[1][1] - ph[0][1]));

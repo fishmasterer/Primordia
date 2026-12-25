@@ -236,6 +236,14 @@ public final class EngineRules {
         return VehicleRules.stats(d).buildTicks() / 4;
     }
 
+    /** Seconds after its last hit before a damaged vehicle begins to mend at home. */
+    public static final int MEND_AFTER = 10;
+
+    /** A damaged vehicle's hull after a second at home. */
+    public static float mended(float hull, float most) {
+        return Math.min(most, hull + most / dev.primordia.core.civ.vehicle.FleetTuning.now().mendSeconds());
+    }
+
     /**
      * Whether fire from above burns a vehicle: any plating turns it. (A ram takes the front mount itself, so a ram is
      * only ever plated on its sides.)

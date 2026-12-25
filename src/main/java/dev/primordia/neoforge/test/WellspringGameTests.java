@@ -160,6 +160,227 @@ public final class WellspringGameTests {
         }).thenSucceed();
     }
 
+    private static void haul(ServerLevel level, VehicleEntity v, double went, int seconds) {
+        for (int i = 0; i < seconds; i++) dev.primordia.neoforge.civ.vehicle.WellspringHaul.forTestsStep(level, v, went);
+    }
+
+    /** Lays a rail with this shape on a stone, at a place from the test's corner. */
+    private static void rail(GameTestHelper helper, int x, int y, int z, net.minecraft.world.level.block.state.properties.RailShape shape) {
+        BlockPos at = helper.absolutePos(new BlockPos(x, y, z));
+        helper.getLevel().setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2 | 16);
+        helper.getLevel().setBlock(at, net.minecraft.world.level.block.Blocks.RAIL.defaultBlockState().setValue(net.minecraft.world.level.block.RailBlock.SHAPE, shape), 2 | 16);
+    }
+
+    @GameTest(template = "floor", batch = "wellspring_railway", timeoutTicks = 900)
+    public static void aRailCarFollowsItsTrackAndLosesLess(GameTestHelper helper) {
+        var R = net.minecraft.world.level.block.state.properties.RailShape.class;
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p, "Wheelby", 400);
+        // Outside the test's own walls, which a car can't pass.
+        BlockPos site = helper.absolutePos(new BlockPos(32, 1, 9));
+        var s = WellspringWorld.forTestsAdd(server, level.dimension().location().toString(), site.getX(), site.getZ(), Wellsprings.Kind.GOLD);
+        // East and up three, along, down again, then round to the north, past the wellspring and some way off it.
+        int z = 30, x = -40, y = 1;
+        for (int i = 0; i < 6; i++) rail(helper, x++, y, z, Enum.valueOf(R, "EAST_WEST"));
+        for (int i = 0; i < 3; i++) rail(helper, x++, y++, z, Enum.valueOf(R, "ASCENDING_EAST"));
+        for (int i = 0; i < 5; i++) rail(helper, x++, y, z, Enum.valueOf(R, "EAST_WEST"));
+        for (int i = 0; i < 3; i++) rail(helper, x++, --y, z, Enum.valueOf(R, "ASCENDING_WEST"));
+        while (x < 18) rail(helper, x++, y, z, Enum.valueOf(R, "EAST_WEST"));
+        rail(helper, x, y, z, Enum.valueOf(R, "NORTH_WEST"));
+        while (z > 5) rail(helper, x, y, --z, Enum.valueOf(R, "NORTH_SOUTH"));
+        // Level ground from the track to the floor the wellspring is on.
+        for (BlockPos b : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(17, 0, 3)), helper.absolutePos(new BlockPos(40, 0, 20))))
+            if (level.getBlockState(b).isAir()) level.setBlock(b, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2 | 16);
+        helper.assertTrue(ClaimPosts.plant(level, t, s), "The town's post stands on it");
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(-38, 1, 30)),
+                VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.RAIL_CAR.layout(VehicleLooks.DEFAULT)), t.id(), 90);
+        VehicleSavedData.get(server).addVehicle(t.id(), v.getUUID(), "Test");
+        var guard = crew(level, p, v);
+        helper.assertTrue(v.railed(), "It stands on the rails at " + v.position());
+        var no = Errands.sendToWell(p, v);
+        helper.assertTrue(no.isEmpty(), "It is sent to work it: " + no.map(Component::getString).orElse(""));
+        double low = helper.absolutePos(new BlockPos(0, 1, 0)).getY(), corner = helper.absolutePos(new BlockPos(18, 1, 30)).getX();
+        double[] seen = {0, 0, 0};
+        int[] off = {0};
+        helper.onEachTick(() -> {
+            if (v.isRemoved() || Errands.forTestsAt(v).equals("well there")) return;
+            p.moveTo(v.getX() + 3, v.getY(), v.getZ(), 0, 0);
+            seen[0] = Math.max(seen[0], v.getY() - low);
+            seen[1] = Math.max(seen[1], v.position().subtract(v.xo, v.yo, v.zo).length() * 20);
+            if (Math.abs(v.getX() - corner - 0.5) < 0.1) seen[2]++;
+            if (!v.railed()) off[0]++;
+        });
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(Errands.forTestsAt(v).equals("well there"), "It gets there: " + Errands.forTestsAt(v) + " at "
+                + v.position().subtract(net.minecraft.world.phys.Vec3.atLowerCornerOf(helper.absolutePos(BlockPos.ZERO))) + " went " + java.util.Arrays.toString(seen) + " off " + off[0])).thenExecute(() -> {
+            helper.assertTrue(seen[0] > 2.9 && seen[0] < 3.1 && seen[2] > 10 && off[0] > 20 && off[0] < 200, "Over the hill and round the corner on its rails, and off them for the last of it: " + java.util.Arrays.toString(seen) + " off " + off[0]);
+            helper.assertTrue(seen[1] > 8 && seen[1] < 12, "At a rail car's speed: " + seen[1]);
+            var d = WellspringWorld.Data.get(server);
+            d.putLoad(v.getUUID(), new WellspringWorld.Data.Load(Resource.WEALTH, 20, s.id()));
+            helper.assertTrue(dev.primordia.neoforge.civ.vehicle.WellspringHaul.forTestsUnload(level, v, t) == 14, "Without a railway three tenths are lost");
+            // A member at the helm takes a load from the post, then along the rails, for so many seconds of each.
+            helper.assertTrue(p.startRiding(v, true), "A member gets on");
+            BlockPos post = helper.absolutePos(new BlockPos(29, 1, 9)), on = helper.absolutePos(new BlockPos(18, 1, 25)), beside = helper.absolutePos(new BlockPos(26, 1, 25));
+            int[][] rides = {{30, 10, 14}, {40, 2, 17}};
+            for (int[] r : rides) {
+                d.putLoad(v.getUUID(), new WellspringWorld.Data.Load(Resource.WEALTH, 20, s.id()));
+                v.setPos(post.getX() + 0.5, post.getY(), post.getZ() + 0.5);
+                haul(level, v, 0, 1);
+                v.setPos(on.getX() + 0.5, on.getY(), on.getZ() + 0.5);
+                helper.assertTrue(v.railed(), "It is on the rails");
+                haul(level, v, 9, r[0]);
+                v.setPos(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+                haul(level, v, 2, r[1]);
+                int home = dev.primordia.neoforge.civ.vehicle.WellspringHaul.forTestsUnload(level, v, t);
+                helper.assertTrue(home == r[2], r[0] + " seconds on rails and " + r[1] + " off them bring home " + r[2] + ": " + home);
+            }
+            helper.assertTrue(now(helper, s).ridden() > 0 && now(helper, s).free().ridden() == 0, "It is kept until somebody else holds it");
+            p.stopRiding();
+            guard.discard();
+            v.discard();
+            for (BlockPos b : BlockPos.betweenClosed(helper.absolutePos(new BlockPos(-41, 0, 3)), helper.absolutePos(new BlockPos(40, 4, 31))))
+                if (!level.getBlockState(b).isAir()) level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
+            cleanUp(helper, s, t);
+        }).thenSucceed();
+    }
+
+    /** A hill of stone over the wellspring, or air again, and how high its top is. */
+    private static int hill(GameTestHelper helper, Wellsprings.Site s, boolean stone) {
+        ServerLevel level = helper.getLevel();
+        int low = helper.absolutePos(BlockPos.ZERO).getY() + 4, top = low + 57;
+        var b = (stone ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(s.x() - 10, low, s.z() - 10, s.x() + 10, top - 1 + (stone ? 0 : 14), s.z() + 10)) level.setBlock(p, b, 2 | 16);
+        return top;
+    }
+
+    @GameTest(template = "floor", batch = "spice_root_dig", timeoutTicks = 200)
+    public static void aCityDigsDownToTheCaveInThreeDays(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, "Wheelby", 400);
+        RivalCity c = city(helper, t, RivalTrait.BUILDER, 300);
+        var s = spring(helper);
+        int top = hill(helper, s, true);
+        WellspringWorld.forTestsPut(p.server, now(helper, s).eyedBy(c.id(), 0).heldByCity(0));
+        var r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow();
+        helper.assertTrue(r.open() && r.y() == top - 40 && level.getBlockState(new BlockPos(s.x(), r.y() + 2, s.z())).isAir()
+                && !level.getBlockState(new BlockPos(s.x(), r.y() - 1, s.z())).isAir(), "The cave is 40 down: " + r);
+        r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow();
+        helper.assertTrue(r.cut() == 0 && !r.reached(), "No day dug, no ramp: " + r);
+        for (int day = 1; day <= 3; day++) {
+            WellspringWorld.forTestsPut(p.server, now(helper, s).withRoot(r.dugOn()));
+            for (int i = 0; i < 10; i++) r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow();
+            helper.assertTrue(r.steps() > 60 && r.cut() == r.due() && r.reached() == (day == 3), "Day " + day + ": " + r);
+        }
+        for (var step : dev.primordia.core.civ.SpiceRoot.ramp(r.spin(), r.steps()))
+            for (var col : step.columns()) {
+                BlockPos at = new BlockPos(s.x() + col.dx(), r.y() + step.floor(), s.z() + col.dz());
+                helper.assertTrue(!level.getBlockState(at).getCollisionShape(level, at).isEmpty() && level.getBlockState(at.above()).isAir() && level.getBlockState(at.above(3)).isAir(),
+                        "The ramp is open and has a floor at " + step);
+            }
+        hill(helper, s, false);
+        cleanUp(helper, s, t);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "spice_root_built", timeoutTicks = 200)
+    public static void aCaveKeepsOutOfWhatIsBuilt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var chest = net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState();
+        var s = spring(helper);
+        int top = hill(helper, s, true);
+        BlockPos first = new BlockPos(s.x() + 2, top - 38, s.z()), second = first.below(10);
+        level.setBlock(first, chest, 2);
+        var r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow();
+        helper.assertTrue(r.open() && r.y() == top - 48 && level.getBlockState(first).is(chest.getBlock()), "It goes deeper: " + r);
+        WellspringWorld.forTestsForget(server, s.id());
+        var again = spring(helper);
+        hill(helper, again, true);
+        level.setBlock(first, chest, 2);
+        level.setBlock(second, chest, 2);
+        r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, again.id()).orElseThrow();
+        helper.assertTrue(r.equals(dev.primordia.core.civ.SpiceRoot.NONE) && level.getBlockState(first).is(chest.getBlock()) && level.getBlockState(second).is(chest.getBlock()),
+                "With no room anywhere there is none: " + r);
+        // A ramp stops short of what was built in its way, and never starts on somebody else's land.
+        WellspringWorld.forTestsForget(server, again.id());
+        var third = spring(helper);
+        hill(helper, third, true);
+        var other = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, UUID.randomUUID());
+        var chunk = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), new BlockPos(third.x(), 0, third.z()));
+        dev.primordia.neoforge.claim.Claims.claim(server, chunk, other, 0, null);
+        r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, third.id()).orElseThrow();
+        helper.assertTrue(!r.open() && r.state() != dev.primordia.core.civ.SpiceRoot.State.NONE, "On claimed land it waits: " + r);
+        dev.primordia.neoforge.claim.Claims.releaseAll(server, other);
+        for (int i = 0; i < 3; i++) r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, third.id()).orElseThrow();
+        helper.assertTrue(r.open(), "And then it is made: " + r);
+        WellspringWorld.forTestsPut(server, now(helper, third).withRoot(r.dugOn()));
+        for (int i = 0; i < 5; i++) r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, third.id()).orElseThrow();
+        var next = dev.primordia.core.civ.SpiceRoot.ramp(r.spin(), r.steps()).get(r.steps() - 1 - r.cut() - 3);
+        BlockPos wall = new BlockPos(third.x() + next.columns().get(1).dx(), r.y() + next.air(), third.z() + next.columns().get(1).dz());
+        level.setBlock(wall, chest, 2);
+        int cut = r.cut();
+        WellspringWorld.forTestsPut(server, now(helper, third).withRoot(r.dugOn().dugOn()));
+        for (int i = 0; i < 8; i++) r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, third.id()).orElseThrow();
+        helper.assertTrue(r.cut() == cut + 3 && level.getBlockState(wall).is(chest.getBlock()) && !r.reached(), "It stops at the chest: " + r);
+        hill(helper, third, false);
+        cleanUp(helper, third);
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "spice_root_harvest", timeoutTicks = 1200)
+    public static void aHarvesterWorksTheCaveOnceShown(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p, "Wheelby", 400), stranger = town(helper, TestPlayers.mock(helper), "Farby", 700);
+        var s = spring(helper);
+        hill(helper, s, true);
+        helper.assertTrue(ClaimPosts.plant(level, t, s), "The town's post stands on it");
+        int y = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow().y();
+        helper.assertTrue(now(helper, s).root().open(), "It has its cave: " + now(helper, s).root());
+        WellspringWorld.forTestsPut(server, now(helper, s).withStore(0).withRoot(now(helper, s).root().withStore(3)));
+        BlockPos in = new BlockPos(s.x(), y, s.z()).subtract(helper.absolutePos(BlockPos.ZERO));
+        VehicleEntity theirs = vehicle(helper, stranger, in.offset(0, 0, -2), null, "v_tap_rig"), v = vehicle(helper, t, in.offset(0, 0, 2), null, "v_tap_rig");
+        var d = WellspringWorld.Data.get(server);
+        p.startRiding(v, true);
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(d.load(v.getUUID()).filter(l -> l.n() == 3).isPresent(), "It loads what the cave has: " + d.load(v.getUUID()) + " " + now(helper, s) + ", at " + v.position() + " ridden by " + v.getPassengers() + ", posts "
+                + TownSavedData.get(server).posts(t.id()))).thenExecute(() -> {
+            var r = now(helper, s).root();
+            helper.assertTrue(r.store() == 0 && r.parked() && r.reached() && now(helper, s).store() == 0, "From the cave's own store, and the place is kept: " + r);
+            helper.assertTrue(d.load(theirs.getUUID()).isEmpty(), "Another town's vehicle gets nothing");
+            theirs.discard();
+            p.stopRiding();
+            d.putLoad(v.getUUID(), null);
+            // From up on the hill, its crew goes down there by itself, since there is more there.
+            v.teleportTo(s.x() + 14.5, helper.absolutePos(new BlockPos(0, 1, 0)).getY(), s.z() + 0.5);
+            var guard = crew(level, p, v);
+            WellspringWorld.forTestsPut(server, now(helper, s).withRoot(r.withStore(9)));
+            var no = Errands.sendToWell(p, v);
+            helper.assertTrue(no.isEmpty(), "It is sent to work it: " + no.map(Component::getString).orElse(""));
+            Errands.forTestsStep(level, v, true);
+            helper.assertTrue(Errands.forTestsAt(v).equals("well there") && Math.abs(v.getY() - y) < 1, "It is in the cave: " + Errands.forTestsAt(v) + " at " + v.position() + ", was " + r + ", now " + now(helper, s).root());
+            // The cave dry, it goes up to the post for what is there.
+            WellspringWorld.forTestsPut(server, now(helper, s).withStore(5).withRoot(now(helper, s).root().withStore(0)));
+            d.putLoad(v.getUUID(), null);
+            Errands.forTestsStep(level, v, false);
+            if (!Errands.forTestsAt(v).equals("well there") || v.getY() < y + 10) Errands.forTestsStep(level, v, true);
+            helper.assertTrue(Errands.forTestsAt(v).equals("well there") && v.getY() > y + 10, "It works the store above now: " + Errands.forTestsAt(v) + " at " + v.position());
+            WellspringWorld.forTestsPut(server, now(helper, s).withStore(0).withRoot(now(helper, s).root().withStore(9)));
+            // Blocked, it goes up to the post, and forgets the place.
+            v.teleportTo(s.x() + 14.5, helper.absolutePos(new BlockPos(0, 1, 0)).getY(), s.z() + 0.5);
+            level.setBlock(BlockPos.containing(r.parkX(), y, r.parkZ()), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 2);
+            Errands.sendToWell(p, v);
+            Errands.forTestsStep(level, v, true);
+            helper.assertTrue(v.getY() > y + 10 && !now(helper, s).root().parked(), "Up at the post: " + v.position() + " " + now(helper, s).root());
+            guard.discard();
+            v.discard();
+            hill(helper, s, false);
+            cleanUp(helper, s, t, stranger);
+        }).thenSucceed();
+    }
+
     @GameTest(template = "floor", batch = "wellspring_cart", timeoutTicks = 400)
     public static void aCartCarriesALittle(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
@@ -169,7 +390,7 @@ public final class WellspringGameTests {
         helper.assertTrue(ClaimPosts.plant(helper.getLevel(), t, s), "The town's post stands on it");
         VehicleEntity v = vehicle(helper, t, new BlockPos(6, 1, 6), VehiclePart.CARGO_CRATE, null);
         var d = WellspringWorld.Data.get(server);
-        d.putLoad(v.getUUID(), new WellspringWorld.Data.Load(Resource.WEALTH, WellspringTuning.now().cartLoad() - 1));
+        d.putLoad(v.getUUID(), new WellspringWorld.Data.Load(Resource.WEALTH, WellspringTuning.now().cartLoad() - 1, s.id()));
         helper.startSequence().thenIdle(80).thenExecute(() -> {
             helper.assertTrue(now(helper, s).store() == WellspringTuning.now().store(), "Nobody aboard, nothing is loaded");
             p.startRiding(v, true);

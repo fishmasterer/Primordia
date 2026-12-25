@@ -27,9 +27,9 @@ public final class VehicleCheck {
     /** What an issue is about. Errors come first, in the order the editor shows them. */
     public enum Code {
         SHIP_PART(true), UNKNOWN(true), TOO_MANY(true), LIMIT(true), LOCKED(true), BENCH(true), OUTSIDE(true), OVERLAP(true), LOOSE(true), FACING(true),
-        MIXED(true), WHEELS_AND_LEGS(true), WINGS_AND_BAGS(true), WRONG_KIND(true), NO_MOVER(true), NO_OARS(true), OFF_GROUND(true), CARRY(true), FLOAT(true), ENGINE(true),
+        MIXED(true), WHEELS_AND_LEGS(true), RAIL_WHEELS(true), WINGS_AND_BAGS(true), WRONG_KIND(true), NO_MOVER(true), NO_OARS(true), OFF_GROUND(true), CARRY(true), FLOAT(true), ENGINE(true),
         BURNER(true), PROPELLER(true), TAIL(true), LANDING(true), LIFT(true), TAKE_OFF(true), ON_BED(true), ONE_SIEGE_JOB(true), TOWER(true), ONE_PURPOSE(true), BLOCKED(true),
-        SLOW(false), LARGE_BODY(false), CRATES(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false), DECKS(false);
+        SLOW(false), LARGE_BODY(false), CRATES(false), RAILS(false), OARS_SEAT(false), NO_PURPOSE(false), PLATE(false), HORN(false), DECKS(false);
 
         public final boolean error;
 
@@ -90,6 +90,10 @@ public final class VehicleCheck {
         Optional<Placed> wheel = first(l, p -> p.group() == Group.WHEELS), leg = first(l, VehiclePartSpec::step);
         if (sails) wheel.ifPresent(p -> add(out, Code.MIXED, "Wheels and a hull don't mix. Pick land or sea.", p));
         if (leg.isPresent() && first(l, p -> p.group() == Group.WHEELS && !p.step()).isPresent()) add(out, Code.WHEELS_AND_LEGS, "Use wheels or legs, not both.", leg.get());
+        first(l, VehiclePartSpec::rail).ifPresent(p -> {
+            if (flies) add(out, Code.RAIL_WHEELS, "Rail wheels only go on a land vehicle.", p);
+            else if (first(l, q -> q.group() == Group.WHEELS && !q.rail()).isPresent()) add(out, Code.RAIL_WHEELS, "Rail wheels don't mix with other wheels or legs.", p);
+        });
         boolean wings = first(l, p -> p.wing() > 0).isPresent(), bags = first(l, p -> p.bag() > 0).isPresent();
         if (wings && bags) add(out, Code.WINGS_AND_BAGS, "Wings or a gas bag, not both.", first(l, p -> p.bag() > 0).get());
         first(l, p -> !p.on().contains(s.domain()) && p.group() != Group.WHEELS).ifPresent(p ->
@@ -128,10 +132,11 @@ public final class VehicleCheck {
         double most = Math.max(s.speed(), s.airSpeed());
         if (most > 0 && s.weight() > s.pull()) {
             double plain = most + (s.weight() - s.pull()) / VehicleTuning.OVER_A_SPEED * (s.steps() && !flies ? VehicleRules.LEGS_FACTOR : 1);
-            if (first(l, VehiclePartSpec::onBed).isEmpty() || most < VehicleRules.CARGO_SPEED_CAP) add(out, Code.SLOW, "Heavy for its pull: speed " + speed(most) + " of " + speed(plain) + ". Add an engine or take weight off.", null);
+            if (first(l, VehiclePartSpec::onBed).isEmpty() || s.rail() || most < VehicleRules.CARGO_SPEED_CAP) add(out, Code.SLOW, "Heavy for its pull: speed " + speed(most) + " of " + speed(plain) + ". Add an engine or take weight off.", null);
         }
         if (s.needsPull()) add(out, Code.LARGE_BODY, "Heavy: only a large body can drive it. Add an engine.", null);
-        first(l, VehiclePartSpec::onBed).ifPresent(p -> add(out, Code.CRATES, "Crates hold it to " + VehicleRules.CARGO_SPEED_CAP + " speed.", p));
+        if (s.rail()) add(out, Code.RAILS, "On rails it goes " + speed(s.speed()) + ", crates or not. Off them it crawls at " + speed(RailRules.CRAWL) + ".", null);
+        else first(l, VehiclePartSpec::onBed).ifPresent(p -> add(out, Code.CRATES, "Crates hold it to " + VehicleRules.CARGO_SPEED_CAP + " speed.", p));
         first(l, VehiclePartSpec::row).ifPresent(p -> add(out, Code.OARS_SEAT, "Oars take a seat: " + s.seats() + " left.", p));
         if (s.purpose() == FrameStats.Purpose.NONE) add(out, Code.NO_PURPOSE, "No purpose yet. Add a crate, a weapon, a horn or a tap rig.", null);
         first(l, p -> p.armour() > 0).filter(p -> FrameStats.armour(l, Mount.FRONT) == 1 && FrameStats.armour(l, Mount.SIDES) == 1).ifPresent(p ->
@@ -168,6 +173,7 @@ public final class VehicleCheck {
             case DECKS -> put(l, DECK, "Add a deck.");
             case MIXED -> fewer(l, p -> p.group() == Group.WHEELS, p -> p.floats() > 0);
             case WHEELS_AND_LEGS -> fewer(l, VehiclePartSpec::step, p -> p.group() == Group.WHEELS && !p.step());
+            case RAIL_WHEELS -> first(l, p -> p.group() == Group.WHEELS && !p.rail()).isPresent() ? fewer(l, VehiclePartSpec::rail, p -> p.group() == Group.WHEELS && !p.rail()) : go(i, "Take it off.");
             case SHIP_PART, UNKNOWN, TOO_MANY, LIMIT, WRONG_KIND -> i.where() == null ? Optional.empty() : Optional.of(new Fix(How.FIX, null, i.where(), l.remove(i.where()), "Takes the " + name(i.where()) + " off."));
             case ON_BED -> l.at(i.where().x(), i.where().y() - 1, i.where().z()).filter(p -> p.size().cells() == 1 && VehicleParts.spec(p).map(s -> s.group() == Group.BODY && s.floats() == 0).orElse(false) && put(l, BED, "").isPresent())
                     .flatMap(p -> l.swap(p, BED)).map(next -> new Fix(How.FIX, null, i.where(), next, "Puts a cart bed under it.")).or(() -> go(i, "Move it on to a cart bed."));
@@ -178,7 +184,7 @@ public final class VehicleCheck {
             case BLOCKED -> go(i, "Clear the space ahead of it.");
             case WINGS_AND_BAGS, ONE_SIEGE_JOB, TOWER, ONE_PURPOSE, HORN -> go(i, "Take one of them off.");
             case PLATE -> go(i, "Add another beside it, or one on the other side.");
-            case LOCKED, CRATES, NO_PURPOSE -> Optional.empty();
+            case LOCKED, CRATES, RAILS, NO_PURPOSE -> Optional.empty();
         };
     }
 

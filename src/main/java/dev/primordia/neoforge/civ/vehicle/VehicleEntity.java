@@ -4,6 +4,7 @@ import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.vehicle.AirRules;
 import dev.primordia.core.civ.vehicle.Handling;
+import dev.primordia.core.civ.vehicle.RailRules;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
@@ -94,6 +95,12 @@ public class VehicleEntity extends LivingEntity implements Decked {
     public int sinceRam = 100;
     /** Client: what its moving parts do, for one built from parts. */
     public final dev.primordia.core.voyage.ship.ShipAnim.Running rig = new dev.primordia.core.voyage.ship.ShipAnim.Running();
+    /** Whether it has rail wheels. */
+    private boolean railCar;
+    /** Server: the ride of the load aboard, from its wellspring so far, and how far it went in the last second. */
+    @Nullable WellspringHaul.Ride ride;
+    private Vec3 secondAgo = Vec3.ZERO;
+    double wentLately;
     /** Where each rider sits on one built from parts, or empty. */
     private List<double[]> seats = List.of();
     /** How it flies, or null; whether it is in the air now, and for how many ticks. */
@@ -129,6 +136,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
     @Nullable private net.minecraft.core.GlobalPos home;
     private long knockedAt;
+    private long struckAt = Long.MIN_VALUE / 2; // not saved: a vehicle loaded again hasn't been struck lately
     /** Server: the besieged city whose war wagon this is, for its one sortie, and the point it drives at. */
     @Nullable private UUID sortie;
     @Nullable private Vec3 way;
@@ -179,6 +187,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
     void setKnockedOut(boolean out) {
         entityData.set(DATA_KNOCKED, out);
         if (out) knockedAt = level().getGameTime();
+    }
+
+    /** As if nobody had struck it for a while (tests). */
+    public void forTestsRested() {
+        struckAt = Long.MIN_VALUE / 2;
+    }
+
+    /** When it was last struck. */
+    long struckAt() {
+        return struckAt;
     }
 
     long knockedAt() {
@@ -245,6 +263,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
         hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
+        railCar = design.frame() != null && design.frame().stats().rail();
         length = design.frame() == null ? new double[]{-dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
         reach = top = 0;
@@ -580,6 +599,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     protected void tickRidden(Player p, Vec3 in) {
+        boolean rolls = railed() && getDeltaMovement().horizontalDistanceSqr() > 1e-4; // the rails steer it
         if (knockedOut() || !VehicleRules.canDrive(design, p.getBbHeight())) return;
         if (!isControlledByLocalInstance()) { // the server hears from its pilot's game where it heads
             yBodyRot = yHeadRot = getYRot();
@@ -590,7 +610,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double sin = Mth.sin(before * Mth.DEG_TO_RAD), cos = Mth.cos(before * Mth.DEG_TO_RAD);
         double along = (getDeltaMovement().z * cos - getDeltaMovement().x * sin) * 20;
         helm = Handling.helm(helm, in.x, design.chassis().heavy());
-        double rate = turnRate() * Handling.bite(way(), along);
+        double rate = rolls ? 0 : railed() ? turnRate() : turnRate() * Handling.bite(way(), along);
         if (along < -0.2 && !aloft) rate = -rate; // going astern steers the other way, like a cart
         float yaw = before - (float) (helm * rate);
         setYRot(yaw);
@@ -609,6 +629,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (!isControlledByLocalInstance() || !isAlive()) return;
         if (flies != null && fly(input)) return;
         boolean sea = flies != null || design.chassis().domain == VehiclePart.Domain.SEA;
+        if (railCar) ground = sampleGround();
         double target = 0;
         if (knockedOut()) target = 0;
         else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
@@ -624,11 +645,15 @@ public class VehicleEntity extends LivingEntity implements Decked {
         Vec3 fwd = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 v = getDeltaMovement();
         double along = v.x * fwd.x + v.z * fwd.z;
+        var rail = rail().orElse(null);
+        if (rail != null) along = Math.signum(along) * v.length(); // on a slope part of its way is up
         double accel = design.chassis().heavy() ? 0.012 : 0.02;
         double next = along + Mth.clamp(target - along, -accel * 2, accel);
         // A boat with someone at the helm runs on, and slides a little through its turns.
         boolean glides = sea && flies == null && isInWater() && getControllingPassenger() != null;
         if (target == 0) next = glides ? Math.abs(along) < 0.004 ? 0 : along * Handling.COAST : next * 0.85;
+        if (rail != null && roll(rail, fwd, next)) return;
+        if (railCar) next = Mth.clamp(next, -RailRules.CRAWL / 20, RailRules.CRAWL / 20);
         double side = glides ? (v.x * fwd.z - v.z * fwd.x) * Handling.DRIFT : 0;
         double vy = v.y;
         if (isInWater()) {
@@ -636,12 +661,125 @@ public class VehicleEntity extends LivingEntity implements Decked {
             if (sea) vy = vy * 0.6 + (depth - 0.25) * 0.08;
             else vy = vy * 0.8 - 0.01;
         } else {
-            vy = (vy - 0.08) * 0.98;
+            vy = rail != null ? Mth.clamp(rail.y() - getY(), -0.2, 0.2) : (vy - 0.08) * 0.98;
         }
         setDeltaMovement(fwd.x * next + fwd.z * side, vy, fwd.z * next - fwd.x * side);
+        if (rail != null) offRails();
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
     }
+
+    // ---- on rails ---------------------------------------------------------------------------------------------
+
+    public boolean railCar() {
+        return railCar;
+    }
+
+    /** Whether it has rail wheels and stands or goes on rails. */
+    public boolean railed() {
+        return railCar && rail().isPresent();
+    }
+
+    /** How far it went in the last second, in blocks (server). */
+    double wentLately() {
+        return wentLately;
+    }
+
+    /** The rails in the world, as far as they are loaded. */
+    @Nullable
+    private RailRules.Shape railIn(int x, int y, int z) {
+        BlockPos at = new BlockPos(x, y, z);
+        if (!level().isLoaded(at)) return null;
+        var s = level().getBlockState(at);
+        return s.getBlock() instanceof net.minecraft.world.level.block.BaseRailBlock b ? RailRules.Shape.valueOf(b.getRailDirection(s, level(), at, null).name()) : null;
+    }
+
+    /** The rail it is on, for one with wheels for it. */
+    private java.util.Optional<RailRules.Spot> rail() {
+        return railCar ? RailRules.on(this::railIn, getX(), getY(), getZ()) : java.util.Optional.empty();
+    }
+
+    /** On rails it moves as a small box off the ground, so that slopes and curves are no wall to it. Its place says so, so both sides agree. */
+    @Override
+    protected net.minecraft.world.phys.AABB makeBoundingBox() {
+        var whole = super.makeBoundingBox();
+        if (!railed()) return whole;
+        double half = Math.min(RailRules.WIDE, getBbWidth()) / 2;
+        return new net.minecraft.world.phys.AABB(getX() - half, getY() + RailRules.LIFT, getZ() - half, getX() + half, getY() + Math.max(getBbHeight(), RailRules.LIFT + 0.5), getZ() + half);
+    }
+
+    /** One tick along the rails. False when it lies across them or stands at their end, where it drives as it would anywhere. */
+    private boolean roll(RailRules.Spot rail, Vec3 fwd, double next) {
+        if (leaves && crewMode == dev.primordia.core.civ.vehicle.CrewOrders.Mode.ERRAND) return false;
+        double way = next < 0 ? -1 : 1;
+        Boolean on = RailRules.along(rail, fwd.x * way, fwd.z * way).orElse(null);
+        if (on == null) return false;
+        if (Math.abs(next) < 1e-3) {
+            setDeltaMovement(Vec3.ZERO);
+            return true;
+        }
+        RailRules.Go go = RailRules.go(this::railIn, rail, on, Math.abs(next));
+        Vec3 d = new Vec3(go.at().x() - getX(), go.at().y() - getY(), go.at().z() - getZ());
+        if (go.end() && d.horizontalDistance() < 0.02) return false;
+        // From beside the middle of the track it comes on to it a little at a time.
+        double most = Math.abs(next) + 0.15;
+        if (d.length() > most) d = d.scale(most / d.length());
+        Vec3 was = position();
+        setDeltaMovement(d);
+        move(MoverType.SELF, d);
+        resetFallDistance();
+        double hx = go.headX() * way, hz = go.headZ() * way;
+        setYRot(getYRot() + Mth.clamp(Mth.wrapDegrees(dev.primordia.core.civ.vehicle.CrewOrders.yawTowards(hx, hz) - getYRot()), -RAIL_TURN, RAIL_TURN));
+        yBodyRot = yHeadRot = getYRot();
+        double yaw = getYRot() * Mth.DEG_TO_RAD, went = Math.min(Math.abs(next), position().distanceTo(was));
+        setDeltaMovement(-Mth.sin((float) yaw) * went * way, 0, Mth.cos((float) yaw) * went * way);
+        return true;
+    }
+
+    /**
+     * Before it drives off the rails, where it is its whole size again: only where that has room, on the ground there or a block up from
+     * beside a slope. Else it stays on them.
+     */
+    private void offRails() {
+        Vec3 d = getDeltaMovement();
+        double x = getX() + d.x, z = getZ() + d.z;
+        if (RailRules.on(this::railIn, x, getY(), z).isPresent()) return;
+        for (double y : new double[]{getY(), Math.ceil(getY() - 1e-3)})
+            if (level().noCollision(this, getDimensions(getPose()).makeBoundingBox(x, y + 1e-3, z))) {
+                setDeltaMovement(d.x, y - getY(), d.z);
+                return;
+            }
+        setDeltaMovement(0, d.y, 0);
+    }
+
+    /** Degrees a tick it comes round to the way the track goes. */
+    private static final float RAIL_TURN = 25;
+
+    /** A crew's steering on the track towards a place, or null where the rails lead no nearer to it. */
+    @Nullable
+    dev.primordia.core.civ.vehicle.CrewOrders.Steer along(double x, double y, double z) {
+        RailRules.Spot at = rail().orElse(null);
+        if (at == null) return null;
+        Vec3 to = new Vec3(x, Double.isNaN(y) ? -999 : y, z);
+        // Near it, it looks again often, so as not to go past.
+        int look = Math.hypot(x - getX(), z - getZ()) < 32 ? 4 : 40;
+        if (railWay == null || railFor.distanceToSqr(to) > 4 || dev.primordia.neoforge.util.Ticks.every(this, look)) {
+            railFor = to;
+            var way = RailRules.way(this::railIn, at, x, y, z).orElse(null);
+            railWay = way == null ? new Vec3(0, 0, 0) : new Vec3(way[0], 0, way[1]);
+        } else if (railWay.lengthSqr() > 0) { // on round the curves, the way it goes already
+            double yaw = getYRot() * Mth.DEG_TO_RAD;
+            boolean on = RailRules.along(at, -Math.sin(yaw), Math.cos(yaw)).orElse(true);
+            railWay = new Vec3(at.headX(on), 0, at.headZ(on));
+        }
+        leaves = railWay.lengthSqr() == 0; // then it drives off across the rails
+        return leaves ? null : new dev.primordia.core.civ.vehicle.CrewOrders.Steer(dev.primordia.core.civ.vehicle.CrewOrders.yawTowards(railWay.x, railWay.z), 1);
+    }
+
+    /** Server: the way its crew goes along the track now, none if it leads no nearer, and the place that is for. */
+    @Nullable private Vec3 railWay;
+    private boolean leaves;
+    private Vec3 railFor = Vec3.ZERO;
 
     // ---- flying -----------------------------------------------------------------------------------------------
 
@@ -773,6 +911,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** What it stands or floats on now. */
     VehicleRules.Ground sampleGround() {
         if (aloft) return VehicleRules.Ground.AIR;
+        if (railed()) return VehicleRules.Ground.RAIL;
         if (isInWater()) {
             return level().getBiome(blockPosition()).is(BiomeTags.IS_OCEAN) ? VehicleRules.Ground.OPEN_SEA : VehicleRules.Ground.RIVER;
         }
@@ -802,6 +941,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return;
         }
         holdWalkers();
+        if (railed()) resetFallDistance();
         if (sails()) trim();
         if (refitTo != null) {
             if (level().getGameTime() >= refitDone) finishRefit();
@@ -815,6 +955,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (reload > 0) reload--;
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if (stats.ram() && dev.primordia.neoforge.util.Ticks.every(this, 5)) Vehicles.ramChampion((ServerLevel) level(), this);
+        if (dev.primordia.neoforge.util.Ticks.every(this, 20)) {
+            wentLately = position().distanceTo(secondAgo);
+            secondAgo = position();
+        }
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) Vehicles.secondTick((ServerLevel) level(), this);
         if (stats.catapult() && !knockedOut() && reload == 0 && !getPassengers().isEmpty() && getDeltaMovement().horizontalDistanceSqr() < 0.0025) {
             if (Vehicles.throwCatapult((ServerLevel) level(), this)) reload = dev.primordia.core.civ.vehicle.SiegeHooks.CATAPULT_RELOAD_TICKS;
@@ -920,12 +1064,18 @@ public class VehicleEntity extends LivingEntity implements Decked {
             to = Handling.sea(getX(), getZ(), level().getGameTime() % 72000, Handling.waves(open, level().isRaining(), level().isThundering()),
                     design.chassis().heavy(), along / Math.max(1, VehicleRules.speedOn(design, ground)), turned);
         }
+        var rail = to == Handling.Lie.LEVEL && !steady ? rail().orElse(null) : null;
+        if (rail != null && rail.shape().slope()) RailRules.along(rail, -Math.sin(yaw), Math.cos(yaw)).ifPresent(on -> slope = Math.toDegrees(Math.atan(rail.rise(on))));
+        else slope = 0;
+        if (slope != 0) to = new Handling.Lie(slope, 0, 0);
         // Whoever walks its decks stands on them as they lie level, so it hardly tips under them.
         if (to != Handling.Lie.LEVEL && !hull.isEmpty() && level().players().stream().anyMatch(p -> p.getVehicle() == null && onDecks(p.position()))) to = to.times(0.12);
         body.tick(to);
     }
 
     private double stroke;
+    /** Client: how steep the rails are that it goes up or down, in degrees. */
+    private double slope;
 
     /** What is built from parts may reach well past the box it moves as. */
     @Override
@@ -958,7 +1108,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (level() instanceof net.minecraft.server.level.ServerLevel l && town() != null && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && dev.primordia.neoforge.civ.act.GrandActs.hardHulls(l.getServer(), town())) return false;
-        return super.hurt(source, (float) (amount * armour(source)));
+        boolean hit = super.hurt(source, (float) (amount * armour(source)));
+        if (hit) struckAt = level().getGameTime();
+        return hit;
     }
 
     /**
