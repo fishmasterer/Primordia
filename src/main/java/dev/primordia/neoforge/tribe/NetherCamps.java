@@ -270,9 +270,8 @@ public final class NetherCamps {
         if (kind.isEmpty()) return false;
         long day = WorldClock.day(p.server);
         if (!r.won() && Rivals.isAsk(r.askToday(day), held)
-                && Rivals.askCount(p, r.askToday(day)) >= (r.pactReady()
-                        ? Rivals.pactTerms(p.server, r.id()).map(Rivals.PactView::items).orElse(Integer.MAX_VALUE)
-                        : r.dealOn(day).items())) return false; // a full deal or the pact's price goes to the route
+                && (r.pactReady() || Rivals.askCount(p, r.askToday(day)) >= r.dealOn(day).items()))
+            return false; // a full deal goes to the route, and the pact's goods to the pact (which names its price)
         if (!r.won() && RivalRules.raids(Rivals.meter(p.server, r))) {
             p.displayClientMessage(Notify.text("tribe.nether_camps.won_t_trade_with", r.name()), true);
             return true;

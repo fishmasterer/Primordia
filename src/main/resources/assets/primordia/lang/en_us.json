@@ -3868,6 +3868,8 @@
   "primordia.msg.tribe.rivals.trader_asks": "Your Trader asks for %s %s to carry to the %s, wanted %s. Use them on the Trader.",
   "primordia.msg.tribe.rivals.trader_brought": "Your Trader brought a load to the %s (%s/%s).",
   "primordia.msg.tribe.rivals.pact_price": "The %s will seal the pact for %s loads: %s %s (you carry %s).",
+  "primordia.msg.tribe.rivals.deal_on_its_way": "A Trader is already carrying the %s's deal. Hand over the next one when it arrives.",
+  "primordia.msg.tribe.rivals.deal_gone_gift": "The deal your Trader carried to the %s had closed on the way. They took the load as a gift.",
   "primordia.msg.tribe.pact.pay": "Seal the pact: %s loads of %s",
   "primordia.msg.tribe.pact.pay_hint": "Hand over %s %s and they join you",
   "primordia.msg.tribe.pact.pay_short": "You need %s %s (you carry %s)",

@@ -143,6 +143,26 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
+    public static void oldTradeDeliveriesLoadAsPoints(GameTestHelper helper) {
+        net.minecraft.nbt.CompoundTag trade = new net.minecraft.nbt.CompoundTag();
+        trade.putInt("Deliveries", 3);
+        trade.putBoolean("Started", true);
+        net.minecraft.nbt.CompoundTag rival = new net.minecraft.nbt.CompoundTag();
+        rival.put("Trade", trade);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        list.add(rival);
+        net.minecraft.nbt.CompoundTag file = new net.minecraft.nbt.CompoundTag();
+        file.put("Rivals", list);
+        net.minecraft.nbt.CompoundTag once = dev.primordia.neoforge.save.SaveFormats.rivalTradePoints(file.copy());
+        RivalTribe.Trade t = dev.primordia.neoforge.tribe.RivalSavedData.readTrade(
+                once.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getCompound("Trade"));
+        helper.assertTrue(t.deliveries() == 6 && t.deal() == 0 && t.dealDay() == -1 && t.started(), "three deliveries are six points: " + t);
+        net.minecraft.nbt.CompoundTag twice = dev.primordia.neoforge.save.SaveFormats.rivalTradePoints(once.copy());
+        helper.assertTrue(twice.equals(once), "the step leaves an upgraded file alone");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
     public static void aFullTradeRouteWaitsOnThePact(GameTestHelper helper) {
         RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);

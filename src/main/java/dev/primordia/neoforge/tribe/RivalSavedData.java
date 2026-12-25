@@ -240,7 +240,7 @@ public final class RivalSavedData extends SavedData {
     }
 
     /** The trade route as saved (v2 and later; {@code SaveFormats.rivalTradePoints} turned older deliveries into points). */
-    static RivalTribe.Trade readTrade(CompoundTag tr) {
+    public static RivalTribe.Trade readTrade(CompoundTag tr) {
         return new RivalTribe.Trade(tr.getInt("Deliveries"), tr.contains("LastDay") ? tr.getLong("LastDay") : -1,
                 tr.getInt("Missed"), tr.getBoolean("Started"), tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE,
                 tr.getInt("Deal"), tr.contains("DealDay") ? tr.getLong("DealDay") : -1);

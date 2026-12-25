@@ -17,9 +17,9 @@ The rules are in `core/tribe/TradeDeals`, `PactRules` and `RivalTribe` (`deliver
 
 | Deal | Wants | Worth | Open for |
 |---|---|---|---|
-| Load | 1 load | 2 points | 2 days |
-| Big order | 2 loads | 5 points | 3 days |
-| Rush | 1 load | 3 points | today only |
+| Load | 1 load | 2 points | 2 more days |
+| Big order | 2 loads | 5 points | 3 more days |
+| Rush | 1 load | 3 points | by tomorrow night |
 
 A load is 16 items (3 buckets of water). The first deal is always a plain load. After that the kinds come round in a
 cycle of four (two loads, one big order, one rush), turned by the rival's seed. A deal never wants the same goods as
@@ -27,6 +27,8 @@ the one before.
 
 - The chief fills a deal by bringing its goods to the rival's Totem, or by handing them to a Trader, who walks them
   over. Its worth counts at once and the next deal is posted the same moment, so a busy chief can go quickly.
+- "More days" count after the day a deal is posted, so a deal posted late in the day never lapses that dusk.
+- A Trader carries one load for a rival at a time. If its deal closed on the way, the rival takes the load as a gift.
 - A deal that lapses (its last day's dusk passes) costs a point on a started route, and the next deal is posted for
   tomorrow. Banked goodwill (20) forgives the lapse instead. Missing a deal no longer moves the relation meter.
 - Each counted run or deal still warms the rival (`METER_DELIVERY`, more if it is Greedy).

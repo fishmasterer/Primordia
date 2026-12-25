@@ -613,6 +613,10 @@ public final class Rivals {
             if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r; // the route furthest along first
         }
         if (to == null) return false;
+        if (TraderWalk.bound(to.id())) {
+            p.displayClientMessage(Notify.text("tribe.rivals.deal_on_its_way", to.name()), true);
+            return true;
+        }
         RivalRules.Ask ask = to.askToday(day);
         int load = to.dealOn(day).items();
         String what = ask.name().toLowerCase(java.util.Locale.ROOT);
@@ -630,7 +634,7 @@ public final class Rivals {
         p.serverLevel().playSound(null, trader.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.1f);
         if (TraderWalk.send(p.server, t, trader.getUUID(), to, true))
             p.displayClientMessage(Notify.text("tribe.rivals.trader_sets_out", load, what, to.name()), true);
-        else deliveredByHand(p.server, t, to.id()); // too far to walk in view: carried there off-screen
+        else deliveredByHand(p.server, t, to.id(), to.trade().deal()); // too far to walk in view: carried there off-screen
         return true;
     }
 
@@ -643,10 +647,21 @@ public final class Rivals {
         forget(server, tribe);
     }
 
-    /** A load the chief handed a trader, handed over at the rival's camp: always counts, and tells the chief. */
-    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival) {
-        deliver(server, rival, true);
+    /**
+     * A load the chief handed a trader for deal number {@code deal}, handed over at the rival's camp: it fills that
+     * deal if it is still the open one, and tells the chief. If the deal lapsed or the pact opened on the way, the
+     * load is taken as a gift instead.
+     */
+    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival, int deal) {
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        Optional<RivalTribe> before = RivalSavedData.get(server).get(rival);
+        if (before.isEmpty() || before.get().won()) return;
+        if (before.get().pactReady() || before.get().trade().deal() != deal) {
+            giveGift(server, before.get(), RivalRules.METER_GIFT);
+            if (chief != null) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.deal_gone_gift", before.get().name());
+            return;
+        }
+        deliver(server, rival, true);
         if (chief == null) return;
         RivalSavedData.get(server).get(rival).ifPresent(after -> {
             if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_filled_deal",
@@ -1086,7 +1101,8 @@ public final class Rivals {
         RivalRules.Ask ask = r.askToday(today);
         dev.primordia.core.tribe.TradeDeals.Deal deal = r.dealOn(today);
         // Food short of a load is a gift to a tribe not yet fed today, so "food first" never asks for sixteen berries.
-        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < deal.items();
+        int wanted = r.pactReady() ? pactTerms(p.server, r.id()).map(PactView::items).orElse(deal.items()) : deal.items();
+        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < wanted;
         if (isAsk(ask, held) && !firstFood) {
             if (r.pactReady()) {
                 payPact(p, r.id(), held);

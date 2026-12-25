@@ -363,7 +363,7 @@ public final class RivalTests {
                 kinds.add(d.kind());
                 herbOk &= d.ask() != RivalRules.Ask.MEAT;
                 if (prev != null) neverTwice &= prev.ask() != d.ask();
-                sized &= d.items() == RivalRules.handLoad(d.ask()) * d.kind().loads && d.lastDay() == 10 + d.kind().days - 1;
+                sized &= d.items() == RivalRules.handLoad(d.ask()) * d.kind().loads && d.lastDay() == 10 + d.kind().days;
                 prev = d;
             }
             check("the first deal is a plain load", TradeDeals.deal(Diet.OMNIVORE, false, seed, 0, 0).kind() == TradeDeals.Kind.LOAD);
@@ -378,7 +378,7 @@ public final class RivalTests {
 
         RivalTribe r = rival(Diet.OMNIVORE);
         TradeDeals.Deal first = r.dealOn(4);
-        check("an unposted deal opens on the day it is looked at", first.lastDay() == 4 + first.kind().days - 1 && r.askToday(4) == first.ask());
+        check("an unposted deal opens on the day it is looked at", first.lastDay() == 4 + first.kind().days && r.askToday(4) == first.ask());
         RivalTribe posted = r.tradeDayEnd(4).rival();
         check("dusk posts it", posted.trade().dealDay() == 4 && posted.dealOn(9).lastDay() == first.lastDay());
         var filled = posted.deliver(5, 0, true);

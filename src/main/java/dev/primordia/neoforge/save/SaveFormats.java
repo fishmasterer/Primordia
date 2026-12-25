@@ -1049,7 +1049,7 @@ public final class SaveFormats {
      * deliveries, six to a win; it is route points now, twelve to the pact. Each delivery becomes two points, so a route
      * keeps its share of the way, and the route has no deal posted yet.
      */
-    static CompoundTag rivalTradePoints(CompoundTag in) {
+    public static CompoundTag rivalTradePoints(CompoundTag in) {
         for (net.minecraft.nbt.Tag t : in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
             if (!(t instanceof CompoundTag c) || !c.contains("Trade")) continue;
             CompoundTag tr = c.getCompound("Trade");

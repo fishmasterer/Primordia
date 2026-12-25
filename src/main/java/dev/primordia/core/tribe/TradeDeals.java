@@ -25,7 +25,10 @@ public final class TradeDeals {
         public final int loads;
         /** Route points it is worth. */
         public final int worth;
-        /** Days it stays open, counting the day it is posted: it lapses at the last one's dusk. */
+        /**
+         * Days it stays open after the day it is posted: it lapses at the last one's dusk. A deal posted late in a day
+         * never lapses that same dusk.
+         */
         public final int days;
 
         Kind(int loads, int worth, int days) {
@@ -51,7 +54,7 @@ public final class TradeDeals {
         List<RivalRules.Ask> asks = nether ? NetherCampRules.asksFor(diet) : RivalRules.asksFor(diet);
         RivalRules.Ask ask = asks.get(goodIndex(asks.size(), seed, n));
         Kind kind = kindOf(seed, n);
-        return new Deal(ask, kind, RivalRules.handLoad(ask) * kind.loads, kind.worth, postedDay + kind.days - 1);
+        return new Deal(ask, kind, RivalRules.handLoad(ask) * kind.loads, kind.worth, postedDay + kind.days);
     }
 
     /** Which of the {@code size} goods deal {@code n} wants: a step of 1 to size-1 from the last, so never the same twice running. */
