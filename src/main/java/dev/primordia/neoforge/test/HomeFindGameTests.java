@@ -19,10 +19,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * In-game checks for home finds (docs/home-finds.md). Finds are wider than a test floor, so these run in their own
- * batch and put each find down with the test command's placing.
+ * In-game checks for home finds (docs/home-finds.md). Finds are wider than a test floor and each test resets every
+ * find's state, so each runs in a batch of its own and puts its find down with the test command's placing.
  */
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
@@ -42,7 +44,7 @@ public final class HomeFindGameTests {
     }
 
     /** A bone field's skull is shut until its four ribs are dug; its share is had once per player, and a second player has their own. */
-    @GameTest(template = "floor", batch = "home_finds", timeoutTicks = 100)
+    @GameTest(template = "floor", batch = "home_finds_share", timeoutTicks = 100)
     public static void eachPlayerHasTheirOwnShare(GameTestHelper helper) {
         HomeFindWork.forTestsReset(helper.getLevel().getServer());
         var f = HomeFindsWorld.placeForTest(helper.getLevel(), HomeFinds.Kind.BONE_FIELD, helper.absolutePos(new BlockPos(2, 1, 2)), 0);
@@ -79,7 +81,7 @@ public final class HomeFindGameTests {
     }
 
     /** A find's guard that loads with no encounter behind it (the server stopped mid-fight) is not let back in. */
-    @GameTest(template = "floor", batch = "home_finds")
+    @GameTest(template = "floor", batch = "home_finds_stray")
     public static void strayGuardsDoNotLoad(GameTestHelper helper) {
         HomeFindWork.forTestsReset(helper.getLevel().getServer());
         CreatureEntity c = Primordia.CREATURE.get().create(helper.getLevel());
@@ -96,7 +98,7 @@ public final class HomeFindGameTests {
     }
 
     /** No Nest, Totem, Town Hall or Claim Post is founded within 48 blocks of a find. */
-    @GameTest(template = "floor", batch = "home_finds")
+    @GameTest(template = "floor", batch = "home_finds_founding")
     public static void noFoundingNearAFind(GameTestHelper helper) {
         HomeFindWork.forTestsReset(helper.getLevel().getServer());
         BlockPos at = helper.absolutePos(new BlockPos(2, 1, 2));
@@ -106,5 +108,77 @@ public final class HomeFindGameTests {
         helper.assertTrue(!HomeFindWork.forTestsRefusesFounding(helper.getLevel(), at.east(edge + 8)), "Founding past the edge is let be");
         HomeFindWork.forTestsReset(helper.getLevel().getServer());
         helper.succeed();
+    }
+
+    /** A tribe led by {@code chief}, its Totem by the test floor, with food in store. */
+    private static dev.primordia.core.tribe.Tribe tribe(GameTestHelper helper, UUID chief, int food) {
+        BlockPos at = helper.absolutePos(new BlockPos(1, 1, 1));
+        var t = dev.primordia.core.tribe.Tribe.found(UUID.randomUUID(), chief, "Camp Test Tribe",
+                new dev.primordia.core.tribe.Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
+                new dev.primordia.core.tribe.ChiefCopy(null, dev.primordia.core.progress.Diet.OMNIVORE, Set.of(), dev.primordia.core.progress.StageGoals.Style.KINDRED), food, 0, 0);
+        dev.primordia.neoforge.tribe.TribeSavedData.get(helper.getLevel().getServer()).put(t);
+        return t;
+    }
+
+    private static int tribeBits(GameTestHelper helper, String key, UUID tribe) {
+        return dev.primordia.neoforge.home.HomeFindsData.get(helper.getLevel().getServer()).get().find(key).tribe(tribe);
+    }
+
+    /**
+     * An old camp's band is won over with 20 of the tribe's food, and one outcast joins; the cache is the tribe's once:
+     * food from a larder, or a rack from an armoury.
+     */
+    @GameTest(template = "floor", batch = "home_finds_camp_won", timeoutTicks = 100)
+    public static void oldCampWonOverWithFood(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        HomeFindWork.forTestsReset(server);
+        dev.primordia.neoforge.home.HomeCamps.forTestsReset();
+        ServerPlayer chief = evolved(helper, 2.5, 4.5);
+        var t = tribe(helper, chief.getUUID(), 60);
+        var f = HomeFindsWorld.placeForTest(helper.getLevel(), HomeFinds.Kind.OLD_CAMP, helper.absolutePos(new BlockPos(2, 1, 2)), 0);
+        BlockPos cache = works(f, HomeFindShapes.Look.CACHE).get(0).pos();
+        dev.primordia.neoforge.home.HomeCamps.forTestsWake(helper.getLevel(), f, t.id());
+        helper.assertTrue(HomeFindWork.forTestsGuards(f.key()).size() == HomeFinds.OUTCAST_COUNT, "Three outcasts sit at the fire");
+        dev.primordia.neoforge.home.HomeCamps.forTestsCache(chief, cache);
+        var after = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id()).orElseThrow();
+        helper.assertTrue(HomeFinds.has(tribeBits(helper, f.key(), t.id()), HomeFinds.SETTLED_BIT | HomeFinds.WON_BIT), "The tribe settled the camp by winning it over");
+        helper.assertTrue(after.food() == 60 - HomeFinds.CAMP_GIFT, "The gift cost 20 food, had " + after.food());
+        helper.assertTrue(after.population() == 1, "One outcast joined, the tribe has " + after.population());
+        helper.assertTrue(HomeFindWork.forTestsEncounter(f.key()).isEmpty(), "The band is gone");
+
+        int food = after.food();
+        var racks = dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id()).size();
+        dev.primordia.neoforge.home.HomeCamps.forTestsCache(chief, cache);
+        int food2 = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id()).orElseThrow().food();
+        int racks2 = dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id()).size();
+        helper.assertTrue(food2 > food || racks2 == racks + 1, "The cache gave food or a rack");
+        dev.primordia.neoforge.home.HomeCamps.forTestsCache(chief, cache);
+        helper.assertTrue(dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id()).orElseThrow().food() == food2
+                && dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id()).size() == racks2, "The cache is the tribe's once");
+        HomeFindWork.forTestsReset(server);
+        helper.succeed();
+    }
+
+    /** Outcasts struck down to a quarter of their health run instead of dying; when all three have run, the camp is settled. */
+    @GameTest(template = "floor", batch = "home_finds_camp_driven", timeoutTicks = 200)
+    public static void oldCampDrivenOff(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        HomeFindWork.forTestsReset(server);
+        dev.primordia.neoforge.home.HomeCamps.forTestsReset();
+        ServerPlayer chief = evolved(helper, 2.5, 4.5);
+        var t = tribe(helper, chief.getUUID(), 0);
+        var f = HomeFindsWorld.placeForTest(helper.getLevel(), HomeFinds.Kind.OLD_CAMP, helper.absolutePos(new BlockPos(2, 1, 2)), 0);
+        dev.primordia.neoforge.home.HomeCamps.forTestsWake(helper.getLevel(), f, t.id());
+        List<CreatureEntity> band = HomeFindWork.forTestsGuards(f.key());
+        for (CreatureEntity c : band) c.hurt(helper.getLevel().damageSources().playerAttack(chief), 1000f);
+        for (CreatureEntity c : band) helper.assertTrue(c.isAlive() && c.getHealth() < c.getMaxHealth() * 0.3f, "Nobody dies at an old camp: they run at a quarter of their health, " + c.getHealth() + "/" + c.getMaxHealth());
+        helper.runAfterDelay(120, () -> {
+            int bits = tribeBits(helper, f.key(), t.id());
+            helper.assertTrue(HomeFinds.has(bits, HomeFinds.SETTLED_BIT) && !HomeFinds.has(bits, HomeFinds.WON_BIT), "Driven off: settled, not won, bits " + bits);
+            helper.assertTrue(dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id()).orElseThrow().food() == HomeFinds.SETTLED_FOOD,
+                    "Driving them off leaves 15 food");
+            HomeFindWork.forTestsReset(server);
+            helper.succeed();
+        });
     }
 }

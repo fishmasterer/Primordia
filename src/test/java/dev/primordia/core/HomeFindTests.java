@@ -153,8 +153,33 @@ public final class HomeFindTests {
         check("every working block lies within its find's reach", inside);
     }
 
+    static void campPlacing() {
+        boolean inRing = true, same = true;
+        for (int i = 0; i < 2; i++)
+            for (int k = 0; k < HomeFinds.CAMP_TRIES; k++)
+                for (long tribe = 1; tribe < 60; tribe++) {
+                    int[] s = HomeFinds.campSpot(99L, tribe * 7919, i, k, 1000, -500);
+                    double d = Math.hypot(s[0] - 1000, s[1] + 500);
+                    if (d < HomeFinds.CAMP_MIN - 1 || d > HomeFinds.CAMP_MAX + 1) inRing = false;
+                    if (!java.util.Arrays.equals(s, HomeFinds.campSpot(99L, tribe * 7919, i, k, 1000, -500))) same = false;
+                }
+        check("a tribe's camps lie 200 to 450 blocks from its Totem", inRing);
+        check("a camp's spot is the same for the same tribe", same);
+        check("a camp within 450 blocks counts as near", HomeFinds.campNear(450, 0, 0, 0) && !HomeFinds.campNear(451, 0, 0, 0));
+        int won = HomeFinds.SETTLED_BIT | HomeFinds.WON_BIT, driven = HomeFinds.SETTLED_BIT;
+        check("won camps lean Welcoming, driven-off ones Aggressive", HomeFinds.lean(List.of(won, won, driven)) == 1 && HomeFinds.lean(List.of(driven)) == -1
+                && HomeFinds.lean(List.of(HomeFinds.WON_BIT)) == 0);
+        java.util.Map<dev.primordia.core.tribe.RivalTribe.Route, Integer> tie = java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.RAID, 2, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 2);
+        check("a tie with no camps is Industrious", dev.primordia.core.tribe.TribeCard.decide(tie, 0).orElseThrow() == dev.primordia.core.tribe.TribeCard.INDUSTRIOUS);
+        check("camps break a tie between raiding and the trials", dev.primordia.core.tribe.TribeCard.decide(tie, 1).orElseThrow() == dev.primordia.core.tribe.TribeCard.FRIENDLY
+                && dev.primordia.core.tribe.TribeCard.decide(tie, -1).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
+        java.util.Map<dev.primordia.core.tribe.RivalTribe.Route, Integer> clear = java.util.Map.of(dev.primordia.core.tribe.RivalTribe.Route.RAID, 3, dev.primordia.core.tribe.RivalTribe.Route.TRIALS, 1);
+        check("camps change nothing without a tie", dev.primordia.core.tribe.TribeCard.decide(clear, 1).orElseThrow() == dev.primordia.core.tribe.TribeCard.AGGRESSIVE);
+    }
+
     public static void main(String[] args) {
         reach();
+        campPlacing();
         deck();
         grid();
         pay();

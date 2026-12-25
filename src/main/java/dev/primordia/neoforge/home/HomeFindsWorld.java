@@ -126,7 +126,7 @@ public final class HomeFindsWorld {
         if (level.getServer() != null && level.getServer().isSameThread())
             for (HomeFindBook.OldCamp c : HomeFindsData.get(level.getServer()).get().camps()) {
                 Placed p = camp(c);
-                if (c.dim().equals(dim) && p.reaches(x, z, reach)) out.add(p);
+                if (c.placed() && c.dim().equals(dim) && p.reaches(x, z, reach)) out.add(p);
             }
         return out;
     }
