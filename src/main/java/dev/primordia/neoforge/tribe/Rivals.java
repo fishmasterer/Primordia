@@ -87,6 +87,7 @@ public final class Rivals {
         CampStores.register();
         ChiefPowers.register();
         RivalMusic.register();
+        PactTalk.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {

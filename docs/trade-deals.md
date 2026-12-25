@@ -45,7 +45,14 @@ asking for.
   That seals the pact and the rival is won by Trade, with the usual 150 DNA, spoils and alliance.
 - Nothing counts or lapses while the pact waits.
 
-## For the chief talk screen
+## On the chief talk screen
+
+With a pact open, the rival chief's screen (`RivalChiefScreen`, choices from `neoforge/tribe/PactTalk`) offers "Seal the
+pact" (enabled when you carry the price) and "Offer N loads" one and two loads under the current price, while tries
+are left and no price is agreed yet.
+
+The hooks underneath:
+
 
 `Rivals.pactTerms(server, rival)` returns a `PactView` (asking price in loads, the goods, items, tries left, whether a
 price is agreed) when a pact is open. `Rivals.haggle(player, rival, loads)` returns the chief's `PactRules.Reply`
