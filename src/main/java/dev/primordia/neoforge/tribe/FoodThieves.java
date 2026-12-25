@@ -54,6 +54,8 @@ public final class FoodThieves {
         final CreatureEntity body;
         int carries;
         long runsUntil;
+        /** Where it came in from, to go back to. */
+        BlockPos from;
 
         Thief(UUID tribe, UUID rival, CreatureEntity body) {
             this.tribe = tribe;
@@ -120,13 +122,14 @@ public final class FoodThieves {
         if (level == null || !level.isLoaded(Tribes.totemPos(t)) || !Tribes.totemStands(level, t)) return null;
         Optional<Genome> body = SpeciesRegistry.get(server).find(rival.species()).map(s -> s.body());
         double toward = Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x());
-        BlockPos at = out(t, toward, ThiefRules.SPAWN_DISTANCE);
-        if (body.isEmpty() || !level.isLoaded(at)) return null;
+        if (body.isEmpty() || !level.isLoaded(out(t, toward, ThiefRules.SPAWN_DISTANCE))) return null;
+        BlockPos at = CampWay.arrival(level, Tribes.totemPos(t), toward, ThiefRules.SPAWN_DISTANCE, List.of());
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
         c.setGenome(body.get());
-        c.moveTo(at.getX() + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
+        c.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, level.random.nextFloat() * 360, 0);
         track(c, t, rival);
+        OUT.get().get(c.getUUID()).from = at;
         if (!level.addFreshEntity(c)) {
             OUT.get().remove(c.getUUID());
             return null;
@@ -134,7 +137,7 @@ public final class FoodThieves {
         level.playSound(null, at, PrimordiaSounds.PROWLER_HOWL.get(), SoundSource.HOSTILE, 1.0f, 1.3f);
         boolean watched = TribeRoles.work(server, t).built(HutKind.WATCH_POST) > 0;
         for (ServerPlayer p : TribeTools.side(server, t)) {
-            if (watched) Notify.alert(p, "tribe.food_thieves.coming_from", rival.name(), NightProwlers.compass(toward));
+            if (watched) Notify.alert(p, "tribe.food_thieves.coming_from", rival.name(), NightProwlers.compass(Math.atan2(at.getZ() - t.totem().z(), at.getX() - t.totem().x())));
             else Notify.alert(p, "tribe.food_thieves.coming", rival.name());
         }
         return c;
@@ -176,9 +179,8 @@ public final class FoodThieves {
                 c.level().playSound(null, c.blockPosition(), PrimordiaSounds.PROWLER_RAID.get(), SoundSource.HOSTILE, 1.0f, 1.2f);
                 for (ServerPlayer p : TribeTools.side(server, t.get())) Notify.alert(p, "tribe.food_thieves.took", rival.get().name(), x.carries);
                 turn(x, t.get(), rival.get());
-            } else if (c.getNavigation().isDone()) {
-                BlockPos totem = Tribes.totemPos(t.get());
-                c.getNavigation().moveTo(totem.getX() + 0.5, totem.getY(), totem.getZ() + 0.5, 1.1);
+            } else if (c.level() instanceof ServerLevel level && (c.getNavigation().isDone() || CampGround.covered(level, Tribes.totemPos(t.get())))) {
+                CampWay.approach(level, c, Tribes.totemPos(t.get()), 1.1);
             }
         }
     }
@@ -212,6 +214,11 @@ public final class FoodThieves {
 
     private static void run(Thief x, Tribe t, RivalTribe rival) {
         x.body.runFrom(null); // it stops for nobody
+        if (x.from != null && x.body.level() instanceof ServerLevel level && CampGround.covered(level, Tribes.totemPos(t))) {
+            x.body.restrictTo(x.from, 1);
+            CampWay.retreat(level, x.body, Tribes.totemPos(t), x.from, 1.4);
+            return;
+        }
         BlockPos home = out(t, Math.atan2(rival.camp().z() - t.totem().z(), rival.camp().x() - t.totem().x()), ThiefRules.GONE + 4);
         x.body.restrictTo(home, 1);
         x.body.getNavigation().moveTo(home.getX() + 0.5, x.body.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, home.getX(), home.getZ()), home.getZ() + 0.5, 1.4);

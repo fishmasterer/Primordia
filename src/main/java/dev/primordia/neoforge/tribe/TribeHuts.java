@@ -151,6 +151,7 @@ public final class TribeHuts {
         });
         WorldClock.every(40, TribeHuts::checkDone);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(TribeHuts::packUpClick);
+        HutRooms.register();
     }
 
     // ---- reading ------------------------------------------------------------------------------------------------
@@ -620,7 +621,8 @@ public final class TribeHuts {
         HutKind k = plan.get().kind();
         int style = 0;
         for (int i = 0; i < k.styles().size(); i++) if (k.styles().get(i).blueprint().equals(o.get().blueprint())) style = i;
-        Building.takeDown(level, o.get());
+        boolean room = HutRooms.isRoom(o.get());
+        if (!room) Building.takeDown(level, o.get()); // a room dug by hand stays as it is
         o.get().retire();
         WorkData.get(p.server).setDirty();
         Tribe now = plan.get().done() ? t.get().withHutLost(k) : t.get();
@@ -634,7 +636,7 @@ public final class TribeHuts {
         stake.set(STAKE.get(), new Stake(k.id(), tribe, o.get().turns(), style, stood));
         if (!p.getInventory().add(stake.copy())) p.drop(stake.copy(), false);
         level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 1, 0.8f);
-        Notify.news(p, Notify.Tone.NEWS, "tribe.tribe_huts.packed_up", k.title());
+        Notify.news(p, Notify.Tone.NEWS, room ? "tribe.hut_rooms.left" : "tribe.tribe_huts.packed_up", k.title());
         return Optional.of(stake);
     }
 
@@ -657,6 +659,10 @@ public final class TribeHuts {
                         ServerLevel level = levelOf(server, o);
                         if (level == null) return;
                         douse(level, t.id(), o);
+                        if (HutRooms.isRoom(o)) {
+                            if (intactCheck) HutRooms.check(level, t, h, o);
+                            return;
+                        }
                         if (intactCheck) checkIntact(server, level, t, h, o);
                     });
                     continue;
@@ -725,7 +731,7 @@ public final class TribeHuts {
             if (found.isEmpty()) continue;
             WorkOrder o = found.get();
             ServerLevel level = levelOf(server, o);
-            if (level == null) continue;
+            if (level == null || HutRooms.isRoom(o)) continue; // the room is the chief's own work: it doesn't burn
             List<BlockPos> blocks = new java.util.ArrayList<>(hutBlocks(o));
             blocks.removeIf(p -> !level.isLoaded(p) || level.getBlockState(p).isAir() || level.getBlockEntity(p) != null);
             if (blocks.isEmpty()) continue;
