@@ -1954,6 +1954,40 @@ public final class CreatureGameTests {
 
     // ---- calling lost companions back (Cobblemon audit) -------------------------------------------------
 
+    /** A companion that lost its owner goes into their Nest storage (Dec 2026: "go back to the nest if they get lost"). */
+    @GameTest(template = "floor", batch = "recall")
+    public static void lostCompanionGoesHomeToTheNest(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        c.tame(p);
+        helper.assertTrue(dev.primordia.neoforge.entity.LostCompanions.mayBeLost(c, p), "A following companion beside its owner can be lost");
+        var storage = dev.primordia.neoforge.nest.CreatureStorage.get(p.server);
+        int before = storage.size(p.getUUID());
+        p.setData(Primordia.HOME, java.util.List.of(net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), helper.absolutePos(new BlockPos(1, 1, 1)))));
+        helper.assertTrue(dev.primordia.neoforge.entity.LostCompanions.goHome(c, p), "The lost companion found nowhere to go");
+        helper.assertTrue(c.isRemoved() && storage.size(p.getUUID()) == before + 1, "It should have gone into Nest storage");
+        storage.take(p.getUUID(), c.getUUID());
+        p.setData(Primordia.HOME, java.util.List.of());
+        helper.succeed();
+    }
+
+    /** With no Nest to go to, a lost companion finds its owner instead. */
+    @GameTest(template = "floor", batch = "recall")
+    public static void lostCompanionWithNoNestFindsItsOwner(GameTestHelper helper) {
+        ServerPlayer p = playerNear(helper);
+        p.setData(Primordia.HOME, java.util.List.of());
+        CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 3));
+        c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("hexapod").apply(java.util.UUID.randomUUID()));
+        c.tame(p);
+        c.setNoAi(true);
+        c.teleportTo(p.getX() + 6, p.getY(), p.getZ() + 6);
+        helper.assertTrue(dev.primordia.neoforge.entity.LostCompanions.goHome(c, p), "It found no way back");
+        helper.assertTrue(!c.isRemoved() && c.distanceTo(p) < 4, "It should be beside its owner: " + c.distanceTo(p));
+        c.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "recall", timeoutTicks = 400)
     public static void whistleCallsAFarCompanionBack(GameTestHelper helper) {
         ServerPlayer p = playerNear(helper);
