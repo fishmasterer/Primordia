@@ -1,0 +1,25 @@
+{
+    DataVersion: 2,
+    Charted: {
+        1cc5f2d4-06ac-46cf-a401-018c58e1ebbe: [I; 290],
+        54b7ddc9-952a-489a-8160-281126058efb: [I; 2],
+        5f53704b-75aa-42e9-88f4-78feb24a008e: [I; 2, 290],
+        e3edaa8f-46c9-4c83-9a4d-1a0ebe7c284b: [I; 1]
+    },
+    First: [
+        {
+            Day: 3L,
+            Player: "test-mock-player",
+            Star: 2
+        },
+        {
+            Day: 3L,
+            Player: "test-mock-player",
+            Star: 290
+        }
+    ],
+    Paid: {},
+    Peoples: [I; 290],
+    Reach: 69,
+    Size: 300
+}
