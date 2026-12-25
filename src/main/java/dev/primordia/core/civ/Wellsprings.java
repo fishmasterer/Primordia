@@ -80,38 +80,43 @@ public final class Wellsprings {
      * last day of a FREE one's grace. {@code post} is a TOWN's Claim Post. {@code store} is what there is to fetch
      * above ground, and {@code root} the cave under a spice one.
      */
-    public record Site(UUID id, String dim, int x, int z, Kind kind, State state, UUID who, long day, UUID post, int store, SpiceRoot root) {
+    public record Site(UUID id, String dim, int x, int z, Kind kind, State state, UUID who, long day, UUID post, int store, SpiceRoot root, int ridden) {
         /** A new one, full. */
         public Site(UUID id, String dim, int x, int z, Kind kind) {
-            this(id, dim, x, z, kind, State.FREE, null, 0, null, WellspringTuning.now().store(), SpiceRoot.fresh(kind));
+            this(id, dim, x, z, kind, State.FREE, null, 0, null, WellspringTuning.now().store(), SpiceRoot.fresh(kind), 0);
         }
 
         public Site withStore(int n) {
-            return new Site(id, dim, x, z, kind, state, who, day, post, Math.max(0, n), root);
+            return new Site(id, dim, x, z, kind, state, who, day, post, Math.max(0, n), root, ridden);
         }
 
         public Site withRoot(SpiceRoot r) {
-            return new Site(id, dim, x, z, kind, state, who, day, post, store, r);
+            return new Site(id, dim, x, z, kind, state, who, day, post, store, r, ridden);
+        }
+
+        /** Ridden home by rail with a load: one more than the town's online day, or 0 for never. Another holder starts over. */
+        public Site withRidden(int n) {
+            return new Site(id, dim, x, z, kind, state, who, day, post, store, root, n);
         }
 
         public Site free() {
-            return new Site(id, dim, x, z, kind, State.FREE, null, 0, null, store, root);
+            return new Site(id, dim, x, z, kind, State.FREE, null, 0, null, store, root, 0);
         }
 
         public Site drivenOff(long today) {
-            return new Site(id, dim, x, z, kind, State.FREE, who, today + GRACE_DAYS, null, store, root);
+            return new Site(id, dim, x, z, kind, State.FREE, who, today + GRACE_DAYS, null, store, root, 0);
         }
 
         public Site eyedBy(UUID city, long today) {
-            return new Site(id, dim, x, z, kind, State.EYED, city, today + MOVE_DAYS, null, store, root);
+            return new Site(id, dim, x, z, kind, State.EYED, city, today + MOVE_DAYS, null, store, root, 0);
         }
 
         public Site heldByCity(long today) {
-            return new Site(id, dim, x, z, kind, State.CITY, who, today, null, store, root);
+            return new Site(id, dim, x, z, kind, State.CITY, who, today, null, store, root, 0);
         }
 
         public Site heldByTown(UUID town, UUID post, long today) {
-            return new Site(id, dim, x, z, kind, State.TOWN, town, today, post, store, root);
+            return new Site(id, dim, x, z, kind, State.TOWN, town, today, post, store, root, 0);
         }
 
         public double distanceTo(int px, int pz) {

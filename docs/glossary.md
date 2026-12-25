@@ -112,6 +112,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Part (of a vehicle) | One piece of a vehicle: a bench, a wheel, a crate, a ram. Not a module, which is a ship's | module, component, chassis |
 | Preach; preacher | To win over a rival city's citizens with a parked vehicle that has a horn, drum, harp or stage; the vehicle that does | convert, missionary work, brainwash |
 | Harvester | A vehicle with a tap rig, for working Claim Posts and carrying home what a wellspring's store holds | miner, extractor |
+| Rail car; Rail truck | A vehicle that runs on rails; the wheels that make it one | train, locomotive, bogie |
+| Railway (of a wellspring) | A track home from it that a member has ridden with a load, so less is lost | rail line, supply line |
 | Vehicle check | The list of what stops a vehicle from being built, with Fix, Add or Go beside each line | flight check (that is a ship's) |
 | Weight; Pull; Holds up | What a vehicle weighs, what its crew and engine move at full speed, and what its wheels, hull or wings keep up | mass, thrust, capacity |
 | Starter | A whole vehicle or ship to begin from | preset, template |

@@ -147,6 +147,7 @@ v_tall_track
 v_light_track
 v_skirted_track
 v_runner
+v_rail_truck
 v_long_oar
 v_triple_oars
 v_leaf_oars

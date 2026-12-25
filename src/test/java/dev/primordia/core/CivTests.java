@@ -326,6 +326,8 @@ public final class CivTests {
                 && WellspringRules.delivered(1) == 1 && WellspringRules.delivered(0) == 0);
         check("wellspring load: a crew leaves when full, or with enough when there is no more", WellspringRules.leaves(20, 20, 5) && WellspringRules.leaves(2, 20, 0)
                 && !WellspringRules.leaves(1, 20, 0) && !WellspringRules.leaves(19, 20, 5));
+        check("wellspring railway: half the loss, for ten days after a ride", WellspringRules.delivered(20, true) == 17 && WellspringRules.delivered(1, true) == 1 && !WellspringRules.railway(0, 0)
+                && WellspringRules.railway(1, 0) && WellspringRules.railway(5, 13) && !WellspringRules.railway(5, 14));
         check("wellspring load: a day's flow comes to what a post paid before", WellspringRules.delivered(T.refill()) == dev.primordia.core.civ.Wellsprings.RICH
                 && WellspringRules.delivered(WellspringRules.cityTakes(60)) == dev.primordia.core.civ.Wellsprings.CITY_YIELD);
         check("wellspring store: a city takes no more than there is", WellspringRules.cityTakes(4) == 4 && WellspringRules.cityTakes(0) == 0);

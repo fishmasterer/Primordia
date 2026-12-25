@@ -75,8 +75,8 @@ public final class WellspringWorld {
         /** Bribes a city hasn't heard of yet. */
         final List<Bribed> bribed = new ArrayList<>();
 
-        /** Goods from a wellspring aboard a vehicle. */
-        public record Load(Resource good, int n) {}
+        /** Goods aboard a vehicle, and the wellspring they are from, or null for a load from before that was kept. */
+        public record Load(Resource good, int n, @javax.annotation.Nullable UUID from) {}
 
         record Bribed(UUID city, UUID town, String kind) {}
 
@@ -138,6 +138,7 @@ public final class WellspringWorld {
                 if (s.post() != null) e.putUUID("Post", s.post());
                 e.putInt("Store", s.store());
                 e.put("Root", save(s.root()));
+                if (s.ridden() > 0) e.putInt("Ridden", s.ridden());
                 ListTag by = new ListTag();
                 claims.getOrDefault(s.id(), Map.of()).forEach((t, c) -> {
                     CompoundTag k = new CompoundTag();
@@ -159,6 +160,7 @@ public final class WellspringWorld {
                 e.putUUID("Vehicle", v);
                 e.putString("Good", l.good().name().toLowerCase());
                 e.putInt("N", l.n());
+                if (l.from() != null) e.putUUID("From", l.from());
                 carried.add(e);
             });
             tag.put("Loads", carried);
@@ -204,7 +206,7 @@ public final class WellspringWorld {
                 CompoundTag e = (CompoundTag) t;
                 Site s = new Site(e.getUUID("Id"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), Wellsprings.Kind.byId(e.getString("Kind")),
                         State.byId(e.getString("State")), e.hasUUID("Who") ? e.getUUID("Who") : null, e.getLong("Day"),
-                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"), root(e.getCompound("Root")));
+                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"), root(e.getCompound("Root")), e.getInt("Ridden"));
                 d.sites.put(s.id(), s);
                 for (Tag k : e.getList("Claims", Tag.TAG_COMPOUND)) {
                     CompoundTag c = (CompoundTag) k;
@@ -216,7 +218,7 @@ public final class WellspringWorld {
             for (Tag t : tag.getList("Loads", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;
                 for (Resource good : Resource.values())
-                    if (good.name().equalsIgnoreCase(e.getString("Good"))) d.loads.put(e.getUUID("Vehicle"), new Load(good, e.getInt("N")));
+                    if (good.name().equalsIgnoreCase(e.getString("Good"))) d.loads.put(e.getUUID("Vehicle"), new Load(good, e.getInt("N"), e.hasUUID("From") ? e.getUUID("From") : null));
             }
             for (Tag t : tag.getList("Bribed", Tag.TAG_COMPOUND)) {
                 CompoundTag e = (CompoundTag) t;

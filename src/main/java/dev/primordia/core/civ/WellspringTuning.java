@@ -29,12 +29,14 @@ import java.util.Map;
  * @param people       the people at a wellspring who can be preached to
  * @param caveStore    goods the cave under a spice wellspring holds when full
  * @param caveRefill   goods it gains each dawn
+ * @param railLoss     the share of a load lost from a wellspring with a railway home
+ * @param railDays     online days a railway counts after a member last rode it with a load
  * @param digDays      days a city that holds one takes to dig down to its cave
  */
 public record WellspringTuning(int store, int refill, int loadLeast, int loadMost, int cartLoad, double loss, int loadSeconds, int cityDraws,
                                double buy, double buyACity, double bribe, double merchant, double inPerson, int dealSeconds, int buyFrom, int bribeSteps,
-                               int swayRelation, int people, int caveStore, int caveRefill, int digDays) {
-    public static final WellspringTuning USUAL = new WellspringTuning(60, 12, 2, 20, 6, 0.3, 3, 6, 1400, 600, 0.5, 1.25, 1.25, 30, 0, -2, -6, 6, 40, 6, 3);
+                               int swayRelation, int people, int caveStore, int caveRefill, int digDays, double railLoss, int railDays) {
+    public static final WellspringTuning USUAL = new WellspringTuning(60, 12, 2, 20, 6, 0.3, 3, 6, 1400, 600, 0.5, 1.25, 1.25, 30, 0, -2, -6, 6, 40, 6, 3, 0.15, 10);
     private static volatile WellspringTuning now = USUAL;
 
     public WellspringTuning {
@@ -52,7 +54,8 @@ public record WellspringTuning(int store, int refill, int loadLeast, int loadMos
                 of(left, "merchant_price", u.merchant, 0, 100), of(left, "in_person", u.inPerson, 0, 100), (int) of(left, "deal_seconds", u.dealSeconds, 1, 3600),
                 (int) of(left, "buy_from", u.buyFrom, -100, 100), (int) of(left, "bribe_steps", u.bribeSteps, -10, 0),
                 (int) of(left, "sway_relation", u.swayRelation, -100, 0), (int) of(left, "people", u.people, 1, 1000),
-                (int) of(left, "cave_store", u.caveStore, 0, 100000), (int) of(left, "cave_refill", u.caveRefill, 0, 100000), (int) of(left, "dig_days", u.digDays, 0, 1000));
+                (int) of(left, "cave_store", u.caveStore, 0, 100000), (int) of(left, "cave_refill", u.caveRefill, 0, 100000), (int) of(left, "dig_days", u.digDays, 0, 1000),
+                of(left, "rail_loss", u.railLoss, 0, 1), (int) of(left, "rail_days", u.railDays, 0, 1000));
         for (String id : left.keySet()) problems.add("unknown wellsprings number " + id);
         return t;
     }
