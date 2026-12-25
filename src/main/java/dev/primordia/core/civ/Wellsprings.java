@@ -24,7 +24,7 @@ public final class Wellsprings {
     public enum Kind {
         STONE("stone", "Stone wellspring", Resource.MATERIALS, ClaimNodes.Kind.ORE_CAVE),
         GREEN("green", "Green wellspring", Resource.FOOD, ClaimNodes.Kind.FARMLAND),
-        GOLD("gold", "Gold wellspring", Resource.WEALTH, ClaimNodes.Kind.CROSSING);
+        GOLD("gold", "Spice wellspring", Resource.WEALTH, ClaimNodes.Kind.CROSSING);
 
         public final String id, displayName;
         public final Resource good;
