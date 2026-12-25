@@ -225,6 +225,13 @@ tasks.register('locomotionSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
+tasks.register('homeFindTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free tests of the finds on the home world.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.HomeFindTests'
+}
+tasks.named('check') { dependsOn 'homeFindTests' }
 tasks.register('voyageTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free Voyage (Space stage) tests.'

@@ -453,6 +453,11 @@ public final class JournalScenes {
                     step("Every herd has a home nest.", "Out in the wild.", item("primordia:herd_nest", Spot.MID), wild(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Friendly herds heal you there.", "And may leave you a gift.", you(Spot.LEFT), item("primordia:herd_nest", Spot.MID), glyph("icon_health", Spot.ABOVE_LEFT)),
                     step("Hostile herds defend it.", "Keep your distance.", you(Spot.LEFT), item("primordia:herd_nest", Spot.MID), wild(Spot.RIGHT), glyph("ability_roar", Spot.ABOVE_RIGHT)))),
+            new Scene("home_finds", List.of(
+                    step("You come upon a find.", "Out in new land.", you(Spot.LEFT), item("minecraft:bone_block", Spot.MID), glyph("gem_dna", Spot.ABOVE_MID)),
+                    step("Win the guards over, or beat them.", "Not both.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
+                    step("Dig the ribs, then the skull.", "A part, once for each player.", you(Spot.LEFT), item("minecraft:suspicious_gravel", Spot.MID), item("minecraft:bone", Spot.ABOVE_MID)),
+                    step("Sneak bones from a sleeping giant.", "Or fell it.", you(Spot.LEFT), item("minecraft:bone", Spot.MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)))),
             new Scene("eggs", List.of(
                     step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),

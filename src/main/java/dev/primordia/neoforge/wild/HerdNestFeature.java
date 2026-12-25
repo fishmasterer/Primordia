@@ -34,6 +34,7 @@ public class HerdNestFeature extends Feature<NoneFeatureConfiguration> {
             if (origin == null) return false;
         }
         boolean nether = isNether(level);
+        if (dev.primordia.neoforge.home.HomeFindsWorld.inFootprint(level.getLevel(), origin.getX(), origin.getZ(), 4)) return false; // a find's ground is its own
         int y = surface(level, origin.getX(), origin.getY(), origin.getZ());
         BlockPos at = new BlockPos(origin.getX(), y, origin.getZ());
         if (!isGround(level.getBlockState(at.below())) || !level.getFluidState(at).isEmpty()) return false;

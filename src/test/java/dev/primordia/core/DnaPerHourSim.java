@@ -44,6 +44,8 @@ public final class DnaPerHourSim {
         default int giftDna() { return 0; }
         /** DNA from a fossil that holds no part. */
         default int fossilDna(Random rng) { return DnaRewards.FOSSIL_MIN + rng.nextInt(DnaRewards.FOSSIL_MAX - DnaRewards.FOSSIL_MIN + 1); }
+        /** Finds on the home world met per hour ({@link dev.primordia.core.home.HomeFinds}; none before them). */
+        default double homeFindsPerHour() { return 0; }
     }
 
     /** The rules before the 0.18 study ladder (0.17.5): kills, meals and impresses carried the stage. */
@@ -82,6 +84,7 @@ public final class DnaPerHourSim {
         public int instinctDna() { return dev.primordia.core.progress.Instincts.INSTINCT_DNA; }
         public int bondDna() { return dev.primordia.core.progress.CreatureGoals.BOND_DNA; }
         public int giftDna() { return dev.primordia.core.progress.CreatureGoals.GIFT_DNA; }
+        public double homeFindsPerHour() { return HOME_FINDS_PER_HOUR; }
         public double raidsPerHour(int level) {
             // Three in-game nights an hour, a raid on 10% of them, each defended or calmed for 50 DNA.
             return level < dev.primordia.core.nest.RaidRules.MIN_LEVEL ? 0
@@ -101,6 +104,8 @@ public final class DnaPerHourSim {
     static final int[] NEW_BIOMES_BY_HOUR = {10, 8, 6, 5, 4, 3, 3, 2, 2, 2, 1, 1};
     /** Parts found in fossils (by biome) and in chests, from data/primordia/parts. */
     static final int FOSSIL_PARTS = 23, LOOT_PARTS = 7;
+    /** Fossil and chest parts in the game now (73 and 9), which the model's 30 stand in for. */
+    static final int GAME_PARTS = 82;
     /** Loot-part samples found per hour in structure chests (unchanged by this pass). */
     static final double LOOT_SAMPLES_PER_HOUR = 1.0;
     static final int WILD_KILLS_PER_HOUR = 6;
@@ -108,6 +113,9 @@ public final class DnaPerHourSim {
     static final int IMPRESSES_PER_HOUR = 3;
     /** New species met per new biome: each biome has three, and you meet about half of them. */
     static final double SPECIES_MET_PER_NEW_BIOME = 1.5;
+
+    /** Home finds met per hour (brief: about 12 in the 8-hour stage), and the minutes one takes away from the rest of the hour. */
+    static final double HOME_FINDS_PER_HOUR = 1.5, MINUTES_A_FIND = 5;
 
     /** Vanilla mobs a creature typically kills: name, max health, hostile, weight. */
     record Mob(String id, double hp, boolean hostile, int weight) {}
@@ -119,9 +127,13 @@ public final class DnaPerHourSim {
     static final int[] MEALS = {8, 8, 5, 6, 3, 4, 5};
 
     public record Hour(int biome, int kills, int food, int fossil, int samples, int social, int nest, int partsUnlocked, int total,
-                       int study, int instincts) {
+                       int study, int instincts, int finds) {
         public Hour(int biome, int kills, int food, int fossil, int samples, int social, int nest, int partsUnlocked, int total) {
-            this(biome, kills, food, fossil, samples, social, nest, partsUnlocked, total, 0, 0);
+            this(biome, kills, food, fossil, samples, social, nest, partsUnlocked, total, 0, 0, 0);
+        }
+
+        public Hour(int biome, int kills, int food, int fossil, int samples, int social, int nest, int partsUnlocked, int total, int study, int instincts) {
+            this(biome, kills, food, fossil, samples, social, nest, partsUnlocked, total, study, instincts, 0);
         }
     }
 
@@ -133,12 +145,12 @@ public final class DnaPerHourSim {
     }
 
     public static List<Hour> run(Rules r, Play play, int hours) {
-        double[][] acc = new double[hours][11];
+        double[][] acc = new double[hours][12];
         for (int seed = 0; seed < RUNS; seed++) {
             List<Hour> one = runOnce(r, play, hours, new Random(seed));
             for (int h = 0; h < hours; h++) {
                 Hour x = one.get(h);
-                int[] v = {x.biome(), x.kills(), x.food(), x.fossil(), x.samples(), x.social(), x.nest(), x.partsUnlocked(), x.total(), x.study(), x.instincts()};
+                int[] v = {x.biome(), x.kills(), x.food(), x.fossil(), x.samples(), x.social(), x.nest(), x.partsUnlocked(), x.total(), x.study(), x.instincts(), x.finds()};
                 for (int i = 0; i < v.length; i++) acc[h][i] += v[i];
             }
         }
@@ -146,7 +158,7 @@ public final class DnaPerHourSim {
         for (double[] a : acc) {
             int[] v = new int[a.length];
             for (int i = 0; i < a.length; i++) v[i] = (int) Math.round(a[i] / RUNS);
-            out.add(new Hour(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10]));
+            out.add(new Hour(v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8], v[9], v[10], v[11]));
         }
         return out;
     }
@@ -189,7 +201,7 @@ public final class DnaPerHourSim {
     static List<Hour> runOnce(Rules r, Play play, int hours, Random rng) {
         double fossilsPerHour = FOSSILS_PER_HOUR_AT_BEFORE * r.fossilDensity() / DENSITY_0_7;
         int fossilLeft = FOSSIL_PARTS, lootLeft = LOOT_PARTS, unlocked = 0;
-        double fossilCarry = 0, lootCarry = 0, speciesCarry = 0, raidCarry = 0, alphaCarry = 0;
+        double fossilCarry = 0, lootCarry = 0, speciesCarry = 0, raidCarry = 0, alphaCarry = 0, findCarry = 0, findParts = 0;
         List<Known> known = new ArrayList<>();
         int lifetime = 0, level = 1, pendingMigration = 0;
         List<Hour> out = new ArrayList<>();
@@ -279,12 +291,30 @@ public final class DnaPerHourSim {
             int whole = (int) raidCarry;
             nest += whole;
             raidCarry -= whole;
-            int earned = biome + kills + food + fossil + samples + social + study + instincts;
+            // Home finds: each pays about what its five minutes would have earned elsewhere, plus its part or creature.
+            findCarry += r.homeFindsPerHour();
+            int finds = 0;
+            while (findCarry >= 1) {
+                findCarry--;
+                var kind = dev.primordia.core.home.HomeFinds.DECK.get(rng.nextInt(dev.primordia.core.home.HomeFinds.DECK.size()));
+                finds += kind == dev.primordia.core.home.HomeFinds.Kind.BONE_HEAP && rng.nextBoolean()
+                        ? dev.primordia.core.home.HomeFinds.dnaFought(kind) : dev.primordia.core.home.HomeFinds.dna(kind);
+                // The model's 23 + 7 parts stand in for the game's 73 + 9: a find's parts count for the same share of them.
+                findParts += dev.primordia.core.home.HomeFinds.parts(kind) * (FOSSIL_PARTS + LOOT_PARTS) / (double) GAME_PARTS;
+                boolean chest = kind == dev.primordia.core.home.HomeFinds.Kind.CRASHED_SHIP;
+                while (findParts >= 1) {
+                    findParts--;
+                    if (chest && lootLeft > 0) { lootLeft--; unlocked++; }
+                    else if (!chest && fossilLeft > 0) { fossilLeft--; unlocked++; }
+                }
+            }
+            double away = 1 - r.homeFindsPerHour() * MINUTES_A_FIND / 60;
+            int earned = (int) Math.round((biome + kills + food + fossil + samples + social + study + instincts) * away) + finds;
             int newLevel = DnaRewards.level(lifetime + earned);
             for (int l = level + 1; l <= newLevel; l++) pendingMigration += r.migration(l);
             lifetime += earned + nest;
             level = DnaRewards.level(lifetime);
-            out.add(new Hour(biome, kills, food, fossil, samples, social, nest, unlocked, earned + nest, study, instincts));
+            out.add(new Hour(biome, kills, food, fossil, samples, social, nest, unlocked, earned + nest, study, instincts, finds));
         }
         return out;
     }
@@ -363,6 +393,7 @@ public final class DnaPerHourSim {
         row.accept("Hour 1: impressing and new species", Hour::social);
         row.accept("Hour 1: study ladder", Hour::study);
         row.accept("Hour 1: Daily Instincts", Hour::instincts);
+        row.accept("Hour 1: home finds", Hour::finds);
         row.accept("Hour 1: total DNA", Hour::total);
         row.accept("Parts unlocked after hour 1", Hour::partsUnlocked);
         sb.append("| Migrations and raids, first 10 hours | 0 | ").append(a.stream().limit(10).mapToInt(Hour::nest).sum()).append(" |\n");

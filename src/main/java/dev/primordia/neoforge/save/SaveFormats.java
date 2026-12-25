@@ -150,6 +150,14 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /**
+     * World data {@code primordia_home_finds} (HomeFindsData): each player's and tribe's bits at each find on the home
+     * world, the day each heap's giant fell and each nest went quiet, and where the old camps were put.
+     */
+    public static final Migrations<CompoundTag> HOME_FINDS = Versioned.nbt("home_finds")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
             .step(0, Versioned.introduced())
