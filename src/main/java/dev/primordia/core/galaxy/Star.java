@@ -65,6 +65,16 @@ public record Star(int address, double x, double y, String name, Kind kind, Role
             this.ring = ring;
         }
 
+        /** What a story star is, the same in every galaxy. */
+        public Kind kind() {
+            return switch (this) {
+                case CENTRE -> Kind.CENTRE;
+                case NEAR -> Kind.RED;
+                case FAR -> Kind.BLUE;
+                case HOME, NONE -> Kind.YELLOW;
+            };
+        }
+
         public boolean cluster() {
             return this == HOME || this == NEAR || this == FAR;
         }

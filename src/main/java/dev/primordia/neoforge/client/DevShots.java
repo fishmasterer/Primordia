@@ -72,7 +72,9 @@ public final class DevShots {
     static final boolean CIV = "civ".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=plants}: a generated planet's plant colours, on every leaf and on moss, then the same blocks at home. */
     static final boolean PLANTS = "plants".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = PLANTS || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=sky}: planets' skies ({@link HeavenShots}). */
+    static final boolean SKY = "sky".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -179,6 +181,10 @@ public final class DevShots {
                 }
                 default -> rooms(mc, c);
             }
+            return;
+        }
+        if (SKY) {
+            if (HeavenShots.run(mc, c, tick)) mc.stop();
             return;
         }
         if (HUTS) {

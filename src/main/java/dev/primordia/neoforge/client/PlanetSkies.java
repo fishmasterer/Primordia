@@ -32,10 +32,14 @@ public final class PlanetSkies {
     /** The sky of a planet with air: the overworld's, with the planet's own sun, moons, ring and giant. */
     private static final ResourceLocation PLANET = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "planet");
 
+    /** The sky of a story planet: the overworld's, with its own star's sun. */
+    private static final ResourceLocation STORY = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "story");
+
     @SubscribeEvent
     public static void effects(RegisterDimensionSpecialEffectsEvent e) {
         e.register(AIRLESS, new PlanetSkyEffects(false));
         e.register(PLANET, new PlanetSkyEffects(true));
+        e.register(STORY, new PlanetSkyEffects(true));
     }
 
     /** What was chosen for the world this client is in, and what every biome looked like before it was laid over them. */

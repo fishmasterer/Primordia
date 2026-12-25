@@ -15,6 +15,7 @@ import dev.primordia.core.galaxy.PlanetCharacter;
 import dev.primordia.core.galaxy.PlanetClock;
 import dev.primordia.core.galaxy.PlanetHeavens;
 import dev.primordia.core.galaxy.PlanetRecipe;
+import dev.primordia.core.galaxy.SkyPixels;
 import dev.primordia.neoforge.worldgen.PlanetSkyMsg;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -25,7 +26,6 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
@@ -34,18 +34,20 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * The sky of a generated planet (docs/planet-sky.md): the game's own sky in the planet's colours, with its sun
  * coloured and sized by its star, a second sun for a double star, up to three moons with phases on paths of their
- * own, a ring, and the giant a moon circles. A planet saved before planets had characters is drawn as the game draws
- * any sky. One for planets with air and one for those without, which have no clouds or sunrise and stay dark.
+ * own, a ring, and the giant a moon circles, all in flat cells ({@link SkyPixels}). A story planet has its star's sun and
+ * a moon like home's. A planet saved before planets had characters is drawn as the game draws any sky. One for planets with air and one for those without, which have no clouds or sunrise and stay dark.
  */
 final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
-    private static final ResourceLocation SUN = ResourceLocation.withDefaultNamespace("textures/environment/sun.png");
     /** How far off the sky is drawn, as the game draws its sun and moon. */
     private static final float FAR = 100;
-    /** A home-sized moon, as the angle from its middle to its edge. */
-    private static final double MOON_DEGREES = 3.2;
+    /** A story planet's one moon: as the home world's. */
+    private static final PlanetCharacter.Moon HOME_MOON = new PlanetCharacter.Moon(1, 0xD8D8D4, 8);
 
     private final boolean air;
 
@@ -59,8 +61,8 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
     }
 
     private static PlanetHeavens.Sun sunOf(ClientLevel level) {
-        PlanetSkyMsg m = PlanetSkyClient.forLevel(level);
-        return m == null ? PlanetHeavens.HOME_SUN : m.sun();
+        PlanetSkyClient.Shown s = PlanetSkyClient.shown(level);
+        return s == null ? PlanetHeavens.HOME_SUN : s.sun();
     }
 
     @Override
@@ -103,8 +105,8 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
     /** The game's own sky, but with this planet's sun and what else hangs there. */
     @Override
     public boolean renderSky(ClientLevel level, int ticks, float partial, Matrix4f view, Camera camera, Matrix4f projection, boolean foggy, Runnable setupFog) {
-        PlanetSkyMsg m = PlanetSkyClient.forLevel(level);
-        if (m == null) return false;
+        PlanetSkyClient.Shown shown = PlanetSkyClient.shown(level);
+        if (shown == null) return false;
         LevelRenderer lr = Minecraft.getInstance().levelRenderer;
         setupFog.run();
         if (foggy) return true;
@@ -129,11 +131,7 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
 
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE, GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         float clear = 1 - level.getRainLevel(partial);
-        PlanetCharacter.Sky sky = m.heavens();
-        PlanetHeavens.Sun sun = m.sun();
         Matrix4f at = pose.last().pose();
-        if (sun.twin()) sun(tesselator, at, PlanetHeavens.onPath(turn - sun.trail() / 360.0, 0), 30 * sun.secondSize(), sun.second(), clear);
-        sun(tesselator, at, PlanetHeavens.onPath(turn, 0), 30 * sun.size(), sun.colour(), clear);
 
         float stars = level.getStarBrightness(partial) * clear;
         if (stars > 0) {
@@ -151,20 +149,35 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         if (stars > 0.2f && PlanetWeatherClient.aurora(level)) aurora(tesselator, pose.last().pose(), ticks + partial, Math.min(1, (stars - 0.2f) * 2));
 
-        // What hangs there, nearest last: the giant, the moons, the ring. They hide the stars and suns behind them.
+        // The suns over the stars, then what hangs there, nearest last: the giant, the moons, the ring.
         RenderSystem.defaultBlendFunc();
-        double[] toSun = PlanetHeavens.onPath(turn, 0);
         float day = Mth.clamp((level.getSkyDarken(partial) - 0.2f) / 0.8f, 0, 1);
-        double days = m.days(level.getGameTime());
-        sky.giant().ifPresent(g -> ball(tesselator, at, PlanetHeavens.giantAt(m.seed()), PlanetHeavens.giantRadius(g), g.colour(), g.bands(), m.seed(), toSun, day, clear, 0.9f, 0.3f, 28));
-        for (int i = 0; i < sky.moons().size(); i++) {
-            PlanetCharacter.Moon moon = sky.moons().get(i);
-            double[] where = PlanetHeavens.onPath(PlanetHeavens.moonTurn(turn, PlanetHeavens.orbit(i, moon, days)), PlanetHeavens.tilt(i, moon));
-            ball(tesselator, at, where, MOON_DEGREES * moon.size(), moon.colour(), moon.colour(), 0, toSun, day, clear, 0.6f, 0, 10);
+        int plain = Mth.color((float) colour.x, (float) colour.y, (float) colour.z) & 0xFFFFFF;
+        List<SkyPixels.SunDisc> discs = new ArrayList<>();
+        for (SkyPixels.SunAt sun : shown.suns()) {
+            double[] where = sun.at(turn);
+            discs.add(sun.disc(turn));
+            cells(tesselator, at, where, SkyPixels.pathFrame(where, 0), SkyPixels.CELL, SkyPixels.sunPicture(sun.look(), sun.cells()), clear);
         }
-        if (sky.ring().kind() != PlanetCharacter.RingKind.NONE) {
-            double z = PlanetSkyClient.standingZ(level, camera.getPosition().z);
-            ring(tesselator, at, sky.ring(), PlanetHeavens.latitude(z, PlanetRecipe.EDGE), day, clear);
+        PlanetSkyMsg m = shown.told();
+        if (m == null) {
+            // The game's moon: always opposite the sun, its phase by the day, so it is lit from where a sun would be for that.
+            double phase = level.getMoonPhase() / 8.0;
+            ball(tesselator, at, SkyPixels.moon(0, HOME_MOON, turn + 0.5, 0), PlanetHeavens.onPath(turn + phase, 0), day, plain, discs, clear);
+        } else {
+            PlanetCharacter.Sky sky = m.heavens();
+            double[] toSun = PlanetHeavens.onPath(turn, 0);
+            double days = m.days(level.getGameTime());
+            sky.giant().ifPresent(g -> ball(tesselator, at, SkyPixels.giant(g, m.seed()), toSun, day, plain, discs, clear));
+            for (int i = 0; i < sky.moons().size(); i++) {
+                PlanetCharacter.Moon moon = sky.moons().get(i);
+                double round = PlanetHeavens.moonTurn(turn, PlanetHeavens.orbit(i, moon, days));
+                ball(tesselator, at, SkyPixels.moon(i, moon, round, PlanetHeavens.tilt(i, moon)), toSun, day, plain, discs, clear);
+            }
+            if (sky.ring().kind() != PlanetCharacter.RingKind.NONE) {
+                double z = PlanetSkyClient.standingZ(level, camera.getPosition().z);
+                ring(tesselator, at, sky.ring(), PlanetHeavens.latitude(z, PlanetRecipe.EDGE), day, clear);
+            }
         }
 
         RenderSystem.disableBlend();
@@ -244,110 +257,86 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         pose.popPose();
     }
 
-    /** Two directions square to {@code d} and to each other: its right and its up as seen from here. */
-    private static double[][] frame(double[] d) {
-        double[] up = Math.abs(d[1]) > 0.98 ? new double[]{0, 0, 1} : new double[]{0, 1, 0};
-        double[] r = cross(d, up);
-        normalise(r);
-        double[] u = cross(r, d);
-        return new double[][]{r, u};
-    }
-
-    private static double[] cross(double[] a, double[] b) {
-        return new double[]{a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]};
-    }
-
     private static void normalise(double[] v) {
         double l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
         for (int i = 0; i < 3; i++) v[i] /= l;
     }
 
-    /** The game's sun picture, tinted and sized, facing you where the sun is. */
-    private static void sun(Tesselator t, Matrix4f m, double[] d, double half, int rgb, float clear) {
-        double[][] f = frame(d);
-        double[] r = f[0], u = f[1];
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, SUN);
-        RenderSystem.setShaderColor((rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f, clear);
-        BufferBuilder b = t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        double[][] corners = {{-1, -1}, {1, -1}, {1, 1}, {-1, 1}};
-        for (double[] c : corners) {
-            float x = (float) (d[0] * FAR + (r[0] * c[0] + u[0] * c[1]) * half), y = (float) (d[1] * FAR + (r[1] * c[0] + u[1] * c[1]) * half),
-                    z = (float) (d[2] * FAR + (r[2] * c[0] + u[2] * c[1]) * half);
-            b.addVertex(m, x, y, z).setUv((float) (c[0] + 1) / 2, (float) (c[1] + 1) / 2);
-        }
-        BufferUploader.drawWithShader(b.buildOrThrow());
-        RenderSystem.setShaderColor(1, 1, 1, 1);
+    /** A moon or the giant, lit by the sun so that it shows its phase, and hiding the suns it passes in front of. */
+    private static void ball(Tesselator t, Matrix4f m, SkyPixels.Ball b, double[] toSun, float day, int sky, List<SkyPixels.SunDisc> suns, float clear) {
+        cells(t, m, b.at(), b.frame(), b.cell(), SkyPixels.ballCells(b, toSun, day, sky, suns), clear);
     }
 
     /**
-     * A ball lit by the sun, so that it shows its phase: a moon, or the giant with its bands. Its lit side is pale by
-     * day; its dark side hides the stars at night and by day is gone (a moon) or faint (the giant).
+     * A square picture of flat cells ({@code cell} a side), facing you where {@code d} points. Neighbours share their
+     * corners exactly, so no crack shows between them.
      */
-    private static void ball(Tesselator t, Matrix4f m, double[] d, double degrees, int colour, int bands, long seed, double[] toSun, float day, float clear,
-                             float dayAlpha, float darkByDay, int rings) {
-        double[][] f = frame(d);
-        double[] r = f[0], u = f[1];
-        double half = Math.tan(Math.toRadians(degrees)) * FAR;
-        int round = rings * 2;
+    private static void cells(Tesselator t, Matrix4f m, double[] d, double[][] frame, double cell, int[] argb, float clear) {
+        if (clear <= 0) return;
+        int side = (int) Math.round(Math.sqrt(argb.length)), wide = side + 1;
+        double[] r = frame[0], u = frame[1];
+        float[] at = new float[wide * wide * 3];
+        for (int j = 0, k = 0; j < wide; j++)
+            for (int i = 0; i < wide; i++) {
+                double x = (i - side / 2.0) * cell, y = (j - side / 2.0) * cell;
+                for (int a = 0; a < 3; a++) at[k++] = (float) (d[a] * SkyPixels.FAR + r[a] * x + u[a] * y);
+            }
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        for (int k = 0; k < rings; k++)
-            for (int s = 0; s < round; s++) {
-                int[][] corners = {{k, s}, {k + 1, s}, {k + 1, s + 1}, {k, s + 1}};
-                for (int[] c : corners) {
-                    double rad = c[0] / (double) rings, a = c[1] * 2 * Math.PI / round;
-                    double cu = rad * Math.cos(a), cv = rad * Math.sin(a), w = Math.sqrt(Math.max(0, 1 - cu * cu - cv * cv));
-                    // The ball's face here, toward you; the sun lights what faces it.
-                    double nx = cu * r[0] + cv * u[0] - w * d[0], ny = cu * r[1] + cv * u[1] - w * d[1], nz = cu * r[2] + cv * u[2] - w * d[2];
-                    double light = Math.max(0, nx * toSun[0] + ny * toSun[1] + nz * toSun[2]);
-                    int base = colour;
-                    if (bands != colour) {
-                        double lat = cv + 0.08 * Math.sin(cu * 5 + seed % 7);
-                        double band = 0.5 + 0.5 * Math.sin(lat * 13 + (seed & 15));
-                        base = mix(colour, bands, band * band);
-                    }
-                    float shade = (float) (0.05 + 0.95 * light);
-                    float lit = (float) Math.min(1, light * 3);
-                    float alpha = clear * Mth.lerp(lit, Mth.lerp(day, 0.95f, darkByDay), Mth.lerp(day, 1, dayAlpha));
-                    float x = (float) (d[0] * FAR + (r[0] * cu + u[0] * cv) * half), y = (float) (d[1] * FAR + (r[1] * cu + u[1] * cv) * half),
-                            z = (float) (d[2] * FAR + (r[2] * cu + u[2] * cv) * half);
-                    b.addVertex(m, x, y, z).setColor((base >> 16 & 255) / 255f * shade, (base >> 8 & 255) / 255f * shade, (base & 255) / 255f * shade, alpha);
-                }
+        for (int j = 0; j < side; j++)
+            for (int i = 0; i < side; i++) {
+                int c = argb[j * side + i];
+                int alpha = (int) ((c >>> 24) * clear);
+                if (alpha == 0) continue;
+                c = alpha << 24 | c & 0xFFFFFF;
+                int low = (j * wide + i) * 3, high = low + wide * 3;
+                b.addVertex(m, at[low], at[low + 1], at[low + 2]).setColor(c);
+                b.addVertex(m, at[low + 3], at[low + 4], at[low + 5]).setColor(c);
+                b.addVertex(m, at[high + 3], at[high + 4], at[high + 5]).setColor(c);
+                b.addVertex(m, at[high], at[high + 1], at[high + 2]).setColor(c);
             }
         MeshData mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
     }
 
-    private static int mix(int a, int b, double k) {
-        int out = 0;
-        for (int s = 0; s <= 16; s += 8) out |= (int) ((a >> s & 255) * (1 - k) + (b >> s & 255) * k) << s;
-        return out;
-    }
-
     /** The ring, lying as it does from where you stand: a line overhead on the equator, a wide arch toward the edge of the map. */
     private static void ring(Tesselator t, Matrix4f m, PlanetCharacter.Ring ring, double latitude, float day, float clear) {
         double[] edges = PlanetHeavens.ringEdges(ring.kind());
-        int steps = 160;
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferBuilder b = t.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float bright = 0.7f + 0.3f * day;
-        int bandsOf = ring.kind() == PlanetCharacter.RingKind.BROAD ? 4 : 1;
-        for (int band = 0; band < bandsOf; band++) {
-            double in = Mth.lerp(band / (double) bandsOf, edges[0], edges[1]), out = Mth.lerp((band + 0.85) / bandsOf, edges[0], edges[1]);
-            float alpha = clear * (bandsOf == 1 ? 0.75f : band % 2 == 0 ? 0.6f : 0.38f) * (1 - 0.25f * day);
-            strip(b, m, steps, i -> PlanetHeavens.turned(PlanetHeavens.ringPoint(latitude, in, i), ring.tilt()),
-                    i -> PlanetHeavens.turned(PlanetHeavens.ringPoint(latitude, out, i), ring.tilt()), ring.colour(), bright, alpha);
+        RenderSystem.disableCull(); // the south of the map sees its other face
+        // Its plane as it lies, not bent onto the sky, so that a cell's sides stay straight.
+        if (Math.abs(latitude) > 0.05) for (SkyPixels.Run run : SkyPixels.ringRuns(ring.kind())) {
+            double low = run.b() * SkyPixels.RING_CELL, high = (run.b() + 1) * SkyPixels.RING_CELL, from = run.from() * SkyPixels.RING_CELL, to = run.to() * SkyPixels.RING_CELL;
+            double there = SkyPixels.ringFade(SkyPixels.ringPlace(latitude, (from + to) / 2, (low + high) / 2));
+            if (there <= 0) continue;
+            float alpha = (float) (clear * run.alpha() * (1 - 0.25 * day) * there);
+            corner(b, m, ring, latitude, from, low, bright, alpha);
+            corner(b, m, ring, latitude, to, low, bright, alpha);
+            corner(b, m, ring, latitude, to, high, bright, alpha);
+            corner(b, m, ring, latitude, from, high, bright, alpha);
         }
         // Seen edge-on, from near the equator, the ring is a bright thread across the sky.
         float thread = clear * 0.8f * (float) Math.max(0, 1 - Math.abs(latitude) / 6);
         if (thread > 0) {
             double mid = (edges[0] + edges[1]) / 2;
-            strip(b, m, steps, i -> PlanetHeavens.turned(lift(PlanetHeavens.ringPoint(latitude, mid, i), -0.004), ring.tilt()),
+            strip(b, m, 160, i -> PlanetHeavens.turned(lift(PlanetHeavens.ringPoint(latitude, mid, i), -0.004), ring.tilt()),
                     i -> PlanetHeavens.turned(lift(PlanetHeavens.ringPoint(latitude, mid, i), 0.004), ring.tilt()), ring.colour(), bright, thread);
         }
         MeshData mesh = b.build();
         if (mesh != null) BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
+    }
+
+    /** One planet radius as drawn: the whole ring, 3.45 of them away at most, stays as near as the rest of the sky. */
+    private static final double RADIUS = 28;
+
+    private static void corner(BufferBuilder b, Matrix4f m, PlanetCharacter.Ring ring, double latitude, double a, double out, float bright, float alpha) {
+        double[] p = PlanetHeavens.turned(SkyPixels.ringPlace(latitude, a, out), ring.tilt());
+        int rgb = ring.colour();
+        b.addVertex(m, (float) (p[0] * RADIUS), (float) (p[1] * RADIUS), (float) (p[2] * RADIUS))
+                .setColor((rgb >> 16 & 255) / 255f * bright, (rgb >> 8 & 255) / 255f * bright, (rgb & 255) / 255f * bright, alpha);
     }
 
     private static double[] lift(double[] d, double by) {
@@ -364,9 +353,10 @@ final class PlanetSkyEffects extends DimensionSpecialEffects.OverworldEffects {
         float red = (rgb >> 16 & 255) / 255f * bright, green = (rgb >> 8 & 255) / 255f * bright, blue = (rgb & 255) / 255f * bright;
         for (int i = 0; i < steps; i++) {
             double[] a = inner.at(i / (double) steps), c = outer.at(i / (double) steps), d = outer.at((i + 1) / (double) steps), e = inner.at((i + 1) / (double) steps);
-            if (a[1] < -0.05 && c[1] < -0.05 && d[1] < -0.05 && e[1] < -0.05) continue; // behind the planet
+            float there = (float) SkyPixels.ringFade(a);
+            if (there <= 0) continue; // behind the planet
             for (double[] p : new double[][]{a, c, d, e})
-                b.addVertex(m, (float) (p[0] * FAR), (float) (p[1] * FAR), (float) (p[2] * FAR)).setColor(red, green, blue, alpha);
+                b.addVertex(m, (float) (p[0] * FAR), (float) (p[1] * FAR), (float) (p[2] * FAR)).setColor(red, green, blue, alpha * there);
         }
     }
 }

@@ -159,10 +159,7 @@ public final class Galaxy {
         Star.Kind[] kind = new Star.Kind[size];
         int[] link = new int[size];
         java.util.Arrays.fill(link, -1);
-        kind[0] = Star.Kind.CENTRE;
-        kind[1] = Star.Kind.YELLOW;
-        kind[2] = Star.Kind.RED;
-        kind[3] = Star.Kind.BLUE;
+        for (Star.Role x : Star.Role.values()) if (x.ring >= 0) kind[x.ring] = x.kind();
         for (int pair = 0; pair < Math.max(2, size / 60); pair++) {
             int a = hole(r, at, kind, radius, -1), b = hole(r, at, kind, radius, a);
             kind[a] = kind[b] = Star.Kind.BLACK_HOLE;

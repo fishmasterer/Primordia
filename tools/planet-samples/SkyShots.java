@@ -8,6 +8,7 @@ import dev.primordia.core.galaxy.PlanetCharacter.Sky;
 import dev.primordia.core.galaxy.PlanetCharacter.Spin;
 import dev.primordia.core.galaxy.PlanetClock;
 import dev.primordia.core.galaxy.PlanetHeavens;
+import dev.primordia.core.galaxy.SkyPixels;
 import dev.primordia.core.galaxy.StarPairs;
 import dev.primordia.core.galaxy.Star;
 
@@ -17,13 +18,14 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import javax.imageio.ImageIO;
 
 /**
  * Draws planet skies as PlanetSkyEffects does (docs/planet-sky.md), from the same numbers ({@link PlanetHeavens},
- * {@link PlanetClock}), one ray a pixel: the sky's colour for the time of day, stars, the star's sun or suns, the giant,
+ * {@link PlanetClock}, {@link SkyPixels}), one ray a pixel: the sky's colour for the time of day, stars, the star's sun or suns, the giant,
  * the moons with their phases, the ring, and a line of hills. A stand-in for the game's picture, to judge the sky by.
  *
  * <pre>./gradlew compileJava && java -cp build/classes/java/main tools/planet-samples/SkyShots.java &lt;folder&gt;</pre>
@@ -106,11 +108,12 @@ public final class SkyShots {
         double[] fw = {-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)};
         double[] rt = norm(cross(fw, new double[]{0, 1, 0}));
         double[] up = cross(rt, fw);
+        List<Sprite> sprites = sprites(s, turn, days, bright);
         for (int py = 0; py < HIGH; py++)
             for (int px = 0; px < WIDE; px++) {
                 double sx = (2.0 * px / WIDE - 1) * f, sy = (1 - 2.0 * py / HIGH) * f * HIGH / WIDE;
                 double[] d = norm(new double[]{fw[0] + rt[0] * sx + up[0] * sy, fw[1] + rt[1] * sx + up[1] * sy, fw[2] + rt[2] * sx + up[2] * sy});
-                img.setRGB(px, py, pixel(s, d, turn, days, bright, land, toSun, sun, lat));
+                img.setRGB(px, py, pixel(s, d, turn, days, bright, land, toSun, sun, lat, sprites));
             }
         Graphics2D g = img.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
@@ -144,7 +147,7 @@ public final class SkyShots {
         return s.time();
     }
 
-    static int pixel(Shot s, double[] d, double turn, double days, double bright, double land, double[] toSun, PlanetHeavens.Sun sun, double lat) {
+    static int pixel(Shot s, double[] d, double turn, double days, double bright, double land, double[] toSun, PlanetHeavens.Sun sun, double lat, List<Sprite> sprites) {
         // the sky's colour, as the game fades it by the time of day
         double[] c = rgb(s.skyColour());
         for (int i = 0; i < 3; i++) c[i] *= bright;
@@ -162,19 +165,8 @@ public final class SkyShots {
             long cell = (long) Math.floor(r[0] * 300) * 73856093L ^ (long) Math.floor(r[1] * 300) * 19349663L ^ (long) Math.floor(r[2] * 300) * 83492791L;
             if (Math.floorMod(mix(cell), 900) == 0) for (int i = 0; i < 3; i++) c[i] += stars * 0.8;
         }
-        // the suns: the game's square picture, tinted, with a soft glow
-        add(c, square(d, PlanetHeavens.onPath(turn, 0), 15 * sun.size()), sun.colour());
-        if (sun.twin()) add(c, square(d, PlanetHeavens.onPath(turn - sun.trail() / 360.0, 0), 15 * sun.secondSize()), sun.second());
-        // the giant, the moons, the ring: nearest last
-        if (s.sky().giant().isPresent()) {
-            Giant gi = s.sky().giant().get();
-            over(c, ball(d, PlanetHeavens.giantAt(s.seed()), PlanetHeavens.giantRadius(gi), gi.colour(), gi.bands(), s.seed(), toSun, bright, 0.9, 0.3));
-        }
-        for (int i = 0; i < s.sky().moons().size(); i++) {
-            Moon m = s.sky().moons().get(i);
-            double[] at = PlanetHeavens.onPath(PlanetHeavens.moonTurn(turn, PlanetHeavens.orbit(i, m, days)), PlanetHeavens.tilt(i, m));
-            over(c, ball(d, at, 3.2 * m.size(), m.colour(), m.colour(), 0, toSun, bright, 0.6, 0));
-        }
+        // the suns, the giant, the moons and the ring in the game's own cells (SkyPixels): nearest last
+        for (Sprite sprite : sprites) over(c, sprite.sample(d));
         if (s.sky().ring().kind() != RingKind.NONE) over(c, ring(d, s.sky().ring(), lat, bright));
         // a line of hills, lit as the land is
         double el = Math.toDegrees(Math.asin(d[1])), az = Math.atan2(d[0], -d[2]);
@@ -187,44 +179,43 @@ public final class SkyShots {
         return pack(c);
     }
 
-    /** The game's sun: a bright square with a faint glow round it, {@code half} across at a hundred off. */
-    static double square(double[] d, double[] at, double half) {
-        double[][] fr = frame(at);
-        double k = dot(d, at);
-        if (k <= 0) return 0;
-        double u = Math.abs(dot(d, fr[0]) / k * 100), v = Math.abs(dot(d, fr[1]) / k * 100), m = Math.max(u, v);
-        if (m < half) return 1;
-        return 0.35 * Math.exp(-(m - half) / (half * 0.6));
+    /** A grid of cells, facing you at a place in the sky. */
+    record Sprite(double[] at, double[][] frame, double cell, int[] argb) {
+        /** Coverage and colour of the cell a ray falls in, or null. */
+        double[] sample(double[] d) {
+            int side = (int) Math.round(Math.sqrt(argb.length));
+            double k = dot(d, at);
+            if (k <= 0) return null;
+            int i = (int) Math.floor(dot(d, frame[0]) / k * SkyPixels.FAR / cell + side / 2.0), j = (int) Math.floor(dot(d, frame[1]) / k * SkyPixels.FAR / cell + side / 2.0);
+            if (i < 0 || j < 0 || i >= side || j >= side) return null;
+            double[] c = rgb(argb[j * side + i] & 0xFFFFFF);
+            return new double[]{c[0], c[1], c[2], (argb[j * side + i] >>> 24) / 255.0};
+        }
     }
 
-    /** Coverage and colour of a ball lit by the sun, or null where it isn't. */
-    static double[] ball(double[] d, double[] at, double degrees, int colour, int bands, long seed, double[] toSun, double day, double dayAlpha, double darkByDay) {
-        double k = dot(d, at);
-        if (k <= 0) return null;
-        double[][] fr = frame(at);
-        double t = Math.tan(Math.toRadians(degrees));
-        double cu = dot(d, fr[0]) / k / t, cv = dot(d, fr[1]) / k / t, rr = cu * cu + cv * cv;
-        if (rr > 1) return null;
-        double w = Math.sqrt(1 - rr);
-        double[] n = {cu * fr[0][0] + cv * fr[1][0] - w * at[0], cu * fr[0][1] + cv * fr[1][1] - w * at[1], cu * fr[0][2] + cv * fr[1][2] - w * at[2]};
-        double light = Math.max(0, dot(n, toSun));
-        int base = colour;
-        if (bands != colour) {
-            double latb = cv + 0.08 * Math.sin(cu * 5 + seed % 7), band = 0.5 + 0.5 * Math.sin(latb * 13 + (seed & 15));
-            base = mixRgb(colour, bands, band * band);
+    static List<Sprite> sprites(Shot s, double turn, double days, double bright) {
+        List<Sprite> out = new ArrayList<>();
+        List<SkyPixels.SunDisc> discs = new ArrayList<>();
+        for (SkyPixels.SunAt sun : SkyPixels.suns(s.star(), s.sky().secondSun(), s.pair())) {
+            double[] at = sun.at(turn);
+            discs.add(sun.disc(turn));
+            out.add(new Sprite(at, SkyPixels.pathFrame(at, 0), SkyPixels.CELL, SkyPixels.sunPicture(sun.look(), sun.cells())));
         }
-        double shade = 0.05 + 0.95 * light, lit = Math.min(1, light * 3);
-        double alpha = lerp(lit, lerp(day, 0.95, darkByDay), lerp(day, 1, dayAlpha));
-        double[] c = rgb(base);
-        return new double[]{c[0] * shade, c[1] * shade, c[2] * shade, alpha};
+        List<SkyPixels.Ball> balls = new ArrayList<>();
+        s.sky().giant().ifPresent(g -> balls.add(SkyPixels.giant(g, s.seed())));
+        for (int i = 0; i < s.sky().moons().size(); i++) {
+            Moon m = s.sky().moons().get(i);
+            balls.add(SkyPixels.moon(i, m, PlanetHeavens.moonTurn(turn, PlanetHeavens.orbit(i, m, days)), PlanetHeavens.tilt(i, m)));
+        }
+        int r = s.skyColour(), sky = (int) ((r >> 16 & 255) * bright) << 16 | (int) ((r >> 8 & 255) * bright) << 8 | (int) ((r & 255) * bright);
+        for (SkyPixels.Ball b : balls) out.add(new Sprite(b.at(), b.frame(), b.cell(), SkyPixels.ballCells(b, PlanetHeavens.onPath(turn, 0), bright, sky, discs)));
+        return out;
     }
 
     static double[] ring(double[] dIn, Ring ring, double lat, double day) {
         double[] d = PlanetHeavens.turned(dIn, -ring.tilt());
-        if (d[1] < 0) return null; // behind the planet
         double fl = Math.toRadians(lat);
         double[] axis = {0, Math.sin(fl), -Math.cos(fl)};
-        double[] edges = PlanetHeavens.ringEdges(ring.kind());
         double[] c = rgb(ring.colour());
         double bright = 0.7 + 0.3 * day;
         double den = dot(d, axis);
@@ -234,13 +225,8 @@ public final class SkyShots {
         double t = -Math.sin(fl) / den;
         if (t <= 0) return null;
         double qx = d[0] * t, qy = d[1] * t + 1, qz = d[2] * t;
-        double r = Math.sqrt(qx * qx + qy * qy + qz * qz);
-        if (r < edges[0] || r > edges[1]) return null;
-        int bandsOf = ring.kind() == RingKind.BROAD ? 4 : 1;
-        double share = (r - edges[0]) / (edges[1] - edges[0]) * bandsOf;
-        int band = (int) Math.min(bandsOf - 1, Math.floor(share));
-        if (share - band > 0.85) return null; // the gap between bands
-        double alpha = (bandsOf == 1 ? 0.75 : band % 2 == 0 ? 0.6 : 0.38) * (1 - 0.25 * day);
+        double alpha = SkyPixels.ringCell(ring.kind(), qx, qy * Math.cos(fl) + qz * Math.sin(fl), day) * SkyPixels.ringFade(d);
+        if (alpha <= 0) return null;
         return new double[]{c[0] * bright, c[1] * bright, c[2] * bright, alpha};
     }
 
