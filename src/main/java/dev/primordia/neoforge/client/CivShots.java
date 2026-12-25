@@ -168,6 +168,8 @@ final class CivShots {
         step(30, "civ-10-towns-other-city", () -> server(mc, p -> CivShotsWorld.city(p, 1).ifPresent(c -> TownsMenu.open(p, c.id().toString()))));
         step(5, null, () -> mc.setScreen(null));
         step(40, "civ-11-atlas", () -> server(mc, Atlas::open));
+        step(10, "civ-11b-atlas-card", () -> { if (mc.screen instanceof AtlasScreen s) s.show(true); });
+        step(10, "civ-11c-atlas-key", () -> { if (mc.screen instanceof AtlasScreen s) s.show(false); });
         step(5, null, () -> mc.setScreen(null));
         step(40, "civ-12-keeper", () -> server(mc, p -> CityTalk.forTestsKeeper(p, p)));
         step(5, null, () -> mc.setScreen(null));

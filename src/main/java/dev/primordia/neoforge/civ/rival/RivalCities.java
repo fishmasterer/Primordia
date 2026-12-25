@@ -331,6 +331,7 @@ public final class RivalCities {
     public static void newDay(MinecraftServer server) {
         if (!enabled()) return;
         RivalCityData data = RivalCityData.get(server);
+        AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
             RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);

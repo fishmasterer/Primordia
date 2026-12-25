@@ -10,7 +10,7 @@ Rich resource sites that towns and rival cities race for. Rules are in `core/civ
 - Each town's Atlas gets one wellspring for every two rival cities (at least one), placed between neighbouring cities
   and a little toward the Hall, on dry unclaimed land at least 160 blocks from cities, Halls and each other.
 - Three kinds: Stone (materials), Green (food) and Gold (treasure, 50 credits a good).
-- The Atlas marks them with a diamond: pale free, gold with a city on its way, red held, green yours. Within 32 blocks
+- The Atlas marks them with a drop: pale free, gold with a city on its way, red held, green yours. Within 32 blocks
   a town's member sees a column of light at the centre and reads its state above the hotbar.
 
 ## Working one

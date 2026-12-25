@@ -51,6 +51,7 @@ public final class Atlas {
 
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
+        AtlasLands.register();
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ATLAS.get());
         });
@@ -155,7 +156,60 @@ public final class Atlas {
         // Other chiefs' tribes don't stretch the map: they show only when they fall inside it.
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
-                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes));
+                p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, realms(server, t, dim),
+                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads))));
+    }
+
+    /** Places the town already knows, as {x, z, blocks round it}, for land its members crossed before the Atlas kept any. */
+    static List<int[]> known(List<OpenAtlasPayload.City> cities, List<OpenAtlasPayload.Post> posts, List<OpenAtlasPayload.TribeMark> tribes,
+                             List<OpenAtlasPayload.Road> roads) {
+        List<int[]> out = new ArrayList<>();
+        for (var c : cities) if (c.met()) out.add(new int[]{c.x(), c.z(), 96});
+        for (var m : tribes) if (!m.kind().equals(AtlasView.TRIBE_OTHER)) out.add(new int[]{m.x(), m.z(), 64});
+        for (var post : posts) out.add(new int[]{post.x(), post.z(), 48});
+        for (var r : roads) for (int i = 0; i < r.xs().size(); i += 4) out.add(new int[]{r.xs().get(i), r.zs().get(i), 32});
+        return out;
+    }
+
+    /**
+     * The nations whose borders the map draws: the town with every city that answers to it, other towns it has met with
+     * theirs, and each free city with those it has absorbed. Only met cities show one, so a border gives no rumour away.
+     */
+    static List<dev.primordia.core.civ.rival.AtlasPainter.Realm> realms(net.minecraft.server.MinecraftServer server, Town t, String dim) {
+        RivalCityData data = RivalCityData.get(server);
+        TownSavedData towns = TownSavedData.get(server);
+        long online = towns.onlineDays(t.id());
+        Map<UUID, Integer> numbers = new HashMap<>();
+        List<dev.primordia.core.civ.rival.AtlasPainter.Realm> out = new ArrayList<>();
+        List<Town> halls = new ArrayList<>(List.of(t));
+        for (UUID other : data.metTowns(t.id())) towns.get(other).filter(o -> o.hall().dim().equals(dim)).ifPresent(halls::add);
+        for (Town h : halls) out.add(new dev.primordia.core.civ.rival.AtlasPainter.Realm(h.hall().x(), h.hall().z(),
+                dev.primordia.core.civ.rival.AtlasLand.reach("city"), numbers.computeIfAbsent(h.id(), k -> numbers.size()), colour(server, h)));
+        for (UUID id : data.citiesOf(t.id())) {
+            Optional<RivalCity> found = data.get(id).filter(c -> c.dim().equals(dim));
+            if (found.isEmpty() || !data.standing(id, t.id(), online).met()) continue;
+            RivalCity c = found.get();
+            UUID nation = id;
+            int colour = c.colour();
+            Optional<Town> holder = RivalActs.holder(server, id);
+            Optional<RivalCity> absorber = RivalActs.Data.get(server).absorbedBy(id).flatMap(data::get);
+            if (holder.isPresent()) {
+                nation = holder.get().id();
+                colour = colour(server, holder.get());
+            } else if (absorber.isPresent()) {
+                nation = absorber.get().id();
+                colour = absorber.get().colour();
+            }
+            out.add(new dev.primordia.core.civ.rival.AtlasPainter.Realm(c.x(), c.z(), dev.primordia.core.civ.rival.AtlasLand.reach(c.size().displayName.toLowerCase()),
+                    numbers.computeIfAbsent(nation, k -> numbers.size()), colour));
+        }
+        return out;
+    }
+
+    /** A town's colour on the map: the one its Hall and banners wear. */
+    static int colour(net.minecraft.server.MinecraftServer server, Town t) {
+        return net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, t).colour(), net.minecraft.world.item.DyeColor.YELLOW)
+                .getTextureDiffuseColor() & 0xFFFFFF;
     }
 
     /**

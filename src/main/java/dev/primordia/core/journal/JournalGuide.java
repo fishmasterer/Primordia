@@ -263,7 +263,7 @@ public final class JournalGuide {
                     "Drive a vehicle in and stop, and it loads there. Your harvester crews know the way from then on.",
                     "A rival city that holds a Spice wellspring digs a ramp to the cave in 3 days. The ramp stays when you take the wellspring.")),
             new Page("wellsprings", "Wellsprings", List.of(
-                    "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a diamond: pale is free, gold has a city on its way, red is held, green is yours.",
+                    "Wellsprings are a few rich sites in the land between the rival cities. Your Atlas marks each with a drop: pale is free, gold has a city on its way, red is held, green is yours.",
                     "Place a Claim Post within 12 blocks of a free wellspring to take it. It needs no survey, counts toward your cap and fades if nobody visits. The wellspring fills up a little each dawn, but gives your town nothing until someone fetches it.",
                     "Send a harvester, a vehicle with a tap rig, to work it: its crew goes back and forth by itself, and a third of each load is lost on the way. Any other vehicle carries a little if you drive it there and home.",
                     "Rival cities want wellsprings too. A city without one sends its people to the nearest free one and holds it 3 days later. Your town is told when they set out, so you can get a post there first.",

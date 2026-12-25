@@ -170,6 +170,7 @@ public final class CivTests {
         rivalCities();
         rivalCityLayout();
         atlasView();
+        atlasLand();
         tradeRoute();
         cityPrice();
         cityDealings();
@@ -1287,6 +1288,62 @@ public final class CivTests {
         var peak = new java.util.ArrayList<RivalCityLayout.Sample>();
         for (var s : flat) peak.add(new RivalCityLayout.Sample(s.dx(), s.dz(), s.dx() == 0 && s.dz() == 0 ? 80 : 64, false));
         check("the plaza sits at its middle height, not a peak", RivalCityLayout.plazaY(peak) == 64);
+    }
+
+    static void atlasLand() {
+        for (var k : AtlasLand.Kind.values()) {
+            byte c = AtlasLand.cell(k, 4, true);
+            check("a cell keeps its land, light and guess: " + k, AtlasLand.kind(c) == k
+                    && AtlasLand.shade(c) == 4 && AtlasLand.guess(c));
+        }
+        check("unseen land is nothing", AtlasLand.kind((byte) 0) == null);
+        long far = AtlasLand.key(-3, 7);
+        check("chunk keys read back", AtlasLand.keyX(far) == -3 && AtlasLand.keyZ(far) == 7);
+
+        var chunks = new java.util.HashMap<Long, byte[]>();
+        for (int z = -20; z < 20; z++)
+            for (int x = -20; x < 20; x++) {
+                byte[] c = new byte[AtlasLand.PER_CHUNK];
+                java.util.Arrays.fill(c, AtlasLand.cell(x < -8 ? AtlasLand.Kind.WATER
+                        : AtlasLand.Kind.MEADOW, 2, false));
+                chunks.put(AtlasLand.key(x, z), c);
+            }
+        for (int reach : new int[]{400, 2500, 9000}) {
+            var g = AtlasLand.grid(chunks, 5, -9, reach);
+            check("a grid of any reach stays small and finds its land: " + reach, g.side() <= AtlasLand.MAX_SIDE
+                    && AtlasLand.kind(g.at(-200, 3)) == AtlasLand.Kind.WATER
+                    && AtlasLand.kind(g.at(100, -100)) == AtlasLand.Kind.MEADOW
+                    && g.at(390, 0) == 0 && g.at(100000, 0) == 0);
+            var back = AtlasLand.Grid.unpack(g.x0(), g.z0(), g.step(), g.side(), g.pack());
+            check("and comes over the network whole: " + reach, java.util.Arrays.equals(back.cells(), g.cells()));
+        }
+        check("a broken grid is an empty one", AtlasLand.Grid.unpack(0, 0, 4, 64, new byte[]{1, 2, 3}).side() == 0);
+
+        var realms = java.util.List.of(new AtlasPainter.Realm(0, 0, 200, 0, 0xE0C040),
+                new AtlasPainter.Realm(300, 0, 200, 0, 0xE0C040), new AtlasPainter.Realm(-300, 0, 200, 1, 0x3050C0));
+        check("a nation's cities join up, and two nations meet halfway", AtlasPainter.nation(realms, 150, 0) == 0
+                && AtlasPainter.nation(realms, -140, 0) == 0 && AtlasPainter.nation(realms, -160, 0) == 1
+                && AtlasPainter.nation(realms, 0, 300) == -1);
+
+        var land = AtlasLand.grid(chunks, 0, 0, 600);
+        var v = new AtlasPainter.View(384, 196, 4, 0, 0);
+        var none = java.util.List.<AtlasPainter.Mark>of();
+        int[] plain = AtlasPainter.paint(v, land, java.util.List.of(), java.util.List.of(), none);
+        int[] ruled = AtlasPainter.paint(v, land, realms, java.util.List.of(), none);
+        boolean solid = plain.length == 384 * 196;
+        for (int c : plain) solid &= c >>> 24 == 255;
+        check("the map has no holes", solid);
+        int sea = plain[v.py(0) * 384 + v.px(-250)], paper = plain[v.py(0) * 384 + v.px(600)];
+        check("water is blue, unseen land is paper", (sea & 255) > (sea >> 16 & 255) && (paper >> 16 & 255) > (paper & 255) + 30);
+        int changed = 0;
+        for (int i = 0; i < plain.length; i++) if (plain[i] != ruled[i]) changed++;
+        check("borders show, and only over the nations' land", changed > 5000 && plain[v.py(-380) * 384 + v.px(0)] == ruled[v.py(-380) * 384 + v.px(0)]);
+        for (String icon : java.util.List.of("village", "town", "city", "hall", "tent", "spring", "post", "node", "rumour", "stop"))
+            AtlasPainter.paint(v, land, realms, java.util.List.of(), java.util.List.of(
+                    new AtlasPainter.Mark(icon, 0, 0, 0xFF0000, -1), new AtlasPainter.Mark(icon, -770, 390, 0xFF0000, -1)));
+        long t = System.nanoTime();
+        for (int i = 0; i < 20; i++) AtlasPainter.paint(v, land, realms, java.util.List.of(), none);
+        System.out.println("  atlas painted in " + (System.nanoTime() - t) / 20_000_000.0 + " ms");
     }
 
     static void atlasView() {

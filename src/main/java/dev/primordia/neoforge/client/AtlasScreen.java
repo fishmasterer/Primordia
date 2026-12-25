@@ -1,82 +1,167 @@
 package dev.primordia.neoforge.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
+import dev.primordia.core.civ.rival.AtlasLand;
+import dev.primordia.core.civ.rival.AtlasPainter;
+import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
-import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The Atlas: a map of the town's world, north up, the Town Hall in the middle, scaled to the farthest rival. It shows
- * everything and orders nothing. Rumoured cities are rings with a name; met ones a size mark and two bars; click one
- * for its card, where every number has its reason beside it. Tribes are tents in their own colours, edged by whose
- * they are or, for a rival camp, its mood.
+ * The Atlas: a painted map of the town's world, north up. Land the town's members have explored is drawn in colour
+ * ({@link AtlasPainter}), the rest is blank paper; drag to move, scroll to zoom. It shows everything and orders
+ * nothing. Rumoured cities are rings with a name; met ones a picture by size, edged by their mood; click one for its
+ * card, where every number has its reason beside it.
  */
 public class AtlasScreen extends Screen {
     private static final Theme T = Theme.CIV;
-    private static final int W = 400, H = 226;
-    private static final int ROAD = 0xFF8A6A44;
-    private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, POST = 0xFF7A4A1E,
-            NODE = 0xFF2F7F9F, SPRING = 0xFFE8E0C0, YOU = 0xFFFFFFFF, INK = 0xFF2E1C10, PALE = 0xFFB9AC8C;
+    private static final int W = 400, H = 226, CARD_W = 134, KEY_W = 124;
+    private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, INK = AtlasPainter.INK,
+            CREAM = AtlasPainter.CREAM, PALE = 0xFFB9AC8C, RUMOUR = 0xFF6E604A;
+    /** The closest zoom, blocks to a pixel, and how much one step of the wheel changes it. */
+    private static final double CLOSEST = 1.5, STEP = 1.35;
+    private static final ResourceLocation PAINTED = ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, "atlas_painted");
 
     private OpenAtlasPayload atlas;
     private int selected = -1;
-    /** The Trade page instead of the map (0.24.6 playtest: route details shouldn't live only in chat). */
-    private boolean trade;
-    private int scroll, contentH;
+    private boolean trade, key;
+    private int scroll, contentH, cardScroll, cardH;
+    /** What is on show; fitted to the marks when the Atlas opens. */
+    private double scale, viewX, viewZ, widest;
+    private boolean dirty = true;
+    private DynamicTexture painted;
+    /** Where a press on the map began, and whether it has become a drag. */
+    private boolean pressed, dragged;
+    private double pressX, pressY;
     /** Writes to the chosen city: gifts, words and tribute, once you have met it. */
-    private net.minecraft.client.gui.components.Button write;
+    private TidepoolButton write;
 
     public AtlasScreen(OpenAtlasPayload atlas) {
         super(Component.literal("Atlas"));
         this.atlas = atlas;
+        fit();
     }
 
     static void open(OpenAtlasPayload msg) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof AtlasScreen s) s.atlas = msg;
-        else mc.setScreen(new AtlasScreen(msg));
+        if (mc.screen instanceof AtlasScreen s) {
+            s.atlas = msg;
+            if (s.selected >= msg.cities().size()) s.selected = -1;
+            s.dirty = true;
+        } else mc.setScreen(new AtlasScreen(msg));
     }
 
     private Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
     }
 
-    /** The square map area inside the frame. */
+    private static final int MAP_W = W - 16, MAP_H = H - 30;
+
     private Tidepool.Rect map() {
         Tidepool.Rect f = frame();
-        int side = f.h() - 32;
-        return new Tidepool.Rect(f.x() + 8, f.y() + 24, side, side);
+        return new Tidepool.Rect(f.x() + 8, f.y() + 22, Math.min(MAP_W, f.w() - 16), Math.min(MAP_H, f.h() - 30));
     }
 
-    private Tidepool.Rect side() {
-        Tidepool.Rect f = frame(), m = map();
-        return new Tidepool.Rect(m.right() + 6, m.y(), f.right() - m.right() - 14, m.h());
+    /** The chosen city's card, over the map's right side. */
+    private Tidepool.Rect card() {
+        Tidepool.Rect m = map();
+        return new Tidepool.Rect(m.right() - CARD_W - 4, m.y() + 4, CARD_W, m.h() - 8);
     }
 
-    private int sx(Tidepool.Rect m, int x) {
-        return m.cx() + (int) Math.round((x - atlas.hallX()) * (m.w() / 2.0 - 6) / atlas.radius());
+    private Tidepool.Rect keyCard() {
+        Tidepool.Rect m = map();
+        return new Tidepool.Rect(m.right() - KEY_W - 4, m.y() + 4, KEY_W, m.h() - 8);
     }
 
-    private int sy(Tidepool.Rect m, int z) {
-        return m.y() + m.h() / 2 + (int) Math.round((z - atlas.hallZ()) * (m.h() / 2.0 - 6) / atlas.radius());
+    private boolean picked() {
+        return selected >= 0 && selected < atlas.cities().size();
+    }
+
+    /** The map's right edge that nothing covers. */
+    private int clearRight() {
+        return picked() ? card().x() : key ? keyCard().x() : map().right();
+    }
+
+    /** Shows every city, town and the Hall; your own spot doesn't stretch it. */
+    private void fit() {
+        double x0 = atlas.hallX() - 200, x1 = atlas.hallX() + 200, z0 = atlas.hallZ() - 160, z1 = atlas.hallZ() + 160;
+        List<int[]> at = new ArrayList<>();
+        for (var c : atlas.cities()) at.add(new int[]{c.x(), c.z()});
+        for (var t : atlas.towns()) at.add(new int[]{t.x(), t.z()});
+        for (int[] p : at) {
+            x0 = Math.min(x0, p[0]);
+            x1 = Math.max(x1, p[0]);
+            z0 = Math.min(z0, p[1]);
+            z1 = Math.max(z1, p[1]);
+        }
+        scale = Math.max(CLOSEST, Math.max((x1 - x0) / (MAP_W - 70), (z1 - z0) / (MAP_H - 50)));
+        widest = scale * STEP;
+        viewX = (x0 + x1) / 2;
+        viewZ = (z0 + z1) / 2;
+    }
+
+    private AtlasPainter.View view() {
+        Tidepool.Rect m = map();
+        return new AtlasPainter.View(m.w(), m.h(), scale, viewX, viewZ);
+    }
+
+    private int sx(int x) { return map().x() + view().px(x); }
+
+    private int sy(int z) { return map().y() + view().py(z); }
+
+    /** Zooms, keeping the spot under (mx, my) where it is. */
+    private void zoom(double by, double mx, double my) {
+        Tidepool.Rect m = map();
+        AtlasPainter.View v = view();
+        double next = Math.max(CLOSEST, Math.min(widest, scale * by));
+        double bx = v.bx(mx - m.x()), bz = v.bz(my - m.y());
+        viewX = bx - (mx - m.x() - m.w() / 2.0) * next;
+        viewZ = bz - (my - m.y() - m.h() / 2.0) * next;
+        scale = next;
+        keepNear();
+    }
+
+    /** The view never leaves the town's part of the world behind. */
+    private void keepNear() {
+        double r = atlas.radius();
+        viewX = Math.max(atlas.hallX() - r, Math.min(atlas.hallX() + r, viewX));
+        viewZ = Math.max(atlas.hallZ() - r, Math.min(atlas.hallZ() + r, viewZ));
+        dirty = true;
     }
 
     @Override
     protected void init() {
         this.font = Tidepool.font();
-        Tidepool.Rect s = side();
-        write = addRenderableWidget(dev.primordia.neoforge.client.ui.TidepoolButton.of(Tidepool.tr("atlas.write"), b -> {
+        Tidepool.Rect s = card();
+        write = addRenderableWidget(TidepoolButton.of(Tidepool.tr("atlas.write"), b -> {
+            if (!picked()) return;
             var c = atlas.cities().get(selected);
             net.neoforged.neoforge.network.PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CityTalkActionPayload(
                     dev.primordia.neoforge.civ.rival.CityTalk.LETTER, dev.primordia.neoforge.civ.rival.CityTalk.to(c.x(), c.z())));
         }, s.x() + 6, s.bottom() - 24, s.w() - 12).theme(T));
+        write.visible = false;
+        dirty = true;
+    }
+
+    @Override
+    public void removed() {
+        if (painted != null) Minecraft.getInstance().getTextureManager().release(PAINTED);
+        painted = null;
+        super.removed();
     }
 
     @Override
@@ -89,123 +174,355 @@ public class AtlasScreen extends Screen {
         Tidepool.scrim(g, width, height);
     }
 
+    // ---- painting ---------------------------------------------------------------------------------------------
+
+    /** Paints the map again if the view or the news changed since the last frame. */
+    private void repaint() {
+        Tidepool.Rect m = map();
+        NativeImage image = painted == null ? null : painted.getPixels();
+        if (image == null || image.getWidth() != m.w() || image.getHeight() != m.h()) {
+            painted = new DynamicTexture(m.w(), m.h(), false);
+            Minecraft.getInstance().getTextureManager().register(PAINTED, painted);
+            image = painted.getPixels();
+            dirty = true;
+        }
+        if (!dirty) return;
+        dirty = false;
+        List<AtlasPainter.Way> ways = new ArrayList<>();
+        for (var r : atlas.roads()) ways.add(new AtlasPainter.Way(r.xs(), r.zs(), r.paved(), r.red()));
+        int[] px = AtlasPainter.paint(view(), atlas.land(), atlas.realms(), ways, marks());
+        for (int i = 0; i < px.length; i++) image.setPixelRGBA(i % m.w(), i / m.w(), FastColor.ABGR32.fromArgb32(px[i]));
+        painted.upload();
+    }
+
+    /** Every picture on the map, the ones that matter most last, so they lie on top. */
+    private List<AtlasPainter.Mark> marks() {
+        List<AtlasPainter.Mark> out = new ArrayList<>();
+        for (var n : atlas.nodes()) out.add(new AtlasPainter.Mark("node", n.x(), n.z(), 0, CREAM));
+        for (var p : atlas.posts()) out.add(new AtlasPainter.Mark("post", p.x(), p.z(), p.daysLeft() > 0 ? 0xE6BC3C : 0x9A9A92, CREAM));
+        for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
+        for (var w : atlas.springs()) out.add(new AtlasPainter.Mark("spring", w.x(), w.z(),
+                switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
+        for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
+        for (var t : atlas.towns()) out.add(new AtlasPainter.Mark("hall", t.x(), t.z(), 0, stance(t.stance())));
+        for (var c : atlas.cities()) {
+            if (!c.met()) out.add(new AtlasPainter.Mark("rumour", c.x(), c.z(), onPaper(c.colour()), CREAM));
+            else out.add(new AtlasPainter.Mark(picture(c.size()), c.x(), c.z(), c.colour(), edge(c)));
+        }
+        out.add(new AtlasPainter.Mark("hall", atlas.hallX(), atlas.hallZ(), 0, CREAM));
+        return out;
+    }
+
+    private static String picture(String size) {
+        return size.equals("city") || size.equals("town") ? size : "village";
+    }
+
+    /** Held cities wear their path's colour (docs/glossary.md), joined and chartered ones gold; the rest their mood's. */
+    private static int edge(OpenAtlasPayload.City c) {
+        if (c.held().isEmpty()) return dev.primordia.core.social.Reputation.band(c.relation()).colour;
+        var path = dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(dev.primordia.core.lineage.Path::of).orElse(dev.primordia.core.lineage.Path.NONE);
+        return path.hasIcon() ? path.colour : GOLD;
+    }
+
+    /** A city's colour, darkened if it is too pale to show on blank paper. */
+    private static int onPaper(int c) {
+        int light = ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10;
+        if (light <= 150) return c & 0xFFFFFF;
+        return (c >> 16 & 255) * 140 / light << 16 | (c >> 8 & 255) * 140 / light << 8 | (c & 255) * 140 / light;
+    }
+
+    private static int stance(String stance) {
+        return switch (stance) { case "war" -> WAR; case "allied" -> ALLIED; default -> NEUTRAL; };
+    }
+
+    private int ring(OpenAtlasPayload.City c) {
+        return Math.max(7, (int) Math.round(c.ring() / 2.0 / scale));
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
-        Tidepool.Rect f = frame(), m = map(), s = side();
-        write.visible = !trade && selected >= 0 && selected < atlas.cities().size() && atlas.cities().get(selected).met() && atlas.cities().get(selected).held().isEmpty();
+        Tidepool.Rect f = frame(), m = map();
+        write.visible = !trade && picked() && atlas.cities().get(selected).met() && atlas.cities().get(selected).held().isEmpty();
         T.panel(g, f);
-        T.titlePlate(g, font, atlas.town() + " Atlas", f.cx(), f.y() + 4);
+        T.titlePlate(g, font, Tidepool.tr("atlas.title", atlas.town()), f.cx(), f.y() + 4);
         tabs(g, mouseX, mouseY);
         if (trade) {
             renderTrade(g, mouseX, mouseY);
             return;
         }
-        T.card(g, m.x(), m.y(), m.w(), m.h());
-        g.enableScissor(m.x() + 2, m.y() + 2, m.right() - 2, m.bottom() - 2);
-        // Distance rings every quarter of the radius.
-        for (int q = 1; q <= 4; q++) ring(g, m.cx(), m.y() + m.h() / 2, (int) Math.round((m.w() / 2.0 - 6) * q / 4), 0x40000000);
-        g.drawString(font, "N", m.cx() - 2, m.y() + 4, T.cardMuted(), false);
-        for (var n : atlas.nodes()) dot(g, sx(m, n.x()), sy(m, n.z()), 1, NODE);
-        // Roads: paved stretches solid, surveyed ones dashed, red roads in red, a cross where the crew waits.
-        for (var r : atlas.roads()) {
-            int colour = r.red() ? WAR : ROAD;
-            for (int i = 1; i < r.xs().size(); i++)
-                line(g, sx(m, r.xs().get(i - 1)), sy(m, r.zs().get(i - 1)), sx(m, r.xs().get(i)), sy(m, r.zs().get(i)), colour, i >= r.paved());
-            if (r.stopped()) {
-                int x = sx(m, r.stopX()), y = sy(m, r.stopZ());
-                for (int k = -2; k <= 2; k++) { dot(g, x + k, y + k, 0, WAR); dot(g, x + k, y - k, 0, WAR); }
-            }
-        }
-        for (var p : atlas.posts()) {
-            int x = sx(m, p.x()), y = sy(m, p.z());
-            g.fill(x, y - 4, x + 1, y + 2, POST);
-            g.fill(x + 1, y - 4, x + 4, y - 2, p.daysLeft() > 0 ? GOLD : NEUTRAL);
-        }
-        int spring = -1;
-        for (int i = 0; i < atlas.springs().size(); i++) {
-            var w = atlas.springs().get(i);
-            int x = sx(m, w.x()), y = sy(m, w.z());
-            int c = switch (w.state()) { case "yours" -> ALLIED; case "free" -> SPRING; case "eyed" -> GOLD; default -> WAR; };
-            // A diamond, so it reads apart from the square towns and round cities.
-            for (int d = 0; d <= 4; d++) g.fill(x - (4 - d), y - d, x + (4 - d) + 1, y - d + 1, INK);
-            for (int d = 1; d <= 4; d++) g.fill(x - (4 - d), y + d, x + (4 - d) + 1, y + d + 1, INK);
-            for (int d = 0; d <= 3; d++) g.fill(x - (3 - d), y - d, x + (3 - d) + 1, y - d + 1, c);
-            for (int d = 1; d <= 3; d++) g.fill(x - (3 - d), y + d, x + (3 - d) + 1, y + d + 1, c);
-            if (Math.abs(mouseX - x) <= 4 && Math.abs(mouseY - y) <= 4) spring = i;
-        }
-        int tribe = -1;
-        for (int i = 0; i < atlas.tribes().size(); i++) {
-            var t = atlas.tribes().get(i);
-            int x = sx(m, t.x()), y = sy(m, t.z());
-            tent(g, x, y, 0xFF000000 | t.colour(), tribeEdge(t.kind()));
-            if (Math.abs(mouseX - x) <= 4 && mouseY >= y - 5 && mouseY <= y + 2) tribe = i;
-        }
-        for (var t : atlas.towns()) {
-            int c = switch (t.stance()) { case "war" -> WAR; case "allied" -> ALLIED; default -> NEUTRAL; };
-            int x = sx(m, t.x()), y = sy(m, t.z());
-            g.fill(x - 3, y - 3, x + 4, y + 4, c);
-        }
-        // Your Hall.
-        int hx = m.cx(), hy = m.y() + m.h() / 2;
-        g.fill(hx - 3, hy - 3, hx + 4, hy + 4, INK);
-        g.fill(hx - 2, hy - 2, hx + 3, hy + 3, GOLD);
-        int hover = -1;
-        var labels = new java.util.ArrayList<int[]>();
+        repaint();
+        g.fill(m.x() - 1, m.y() - 1, m.right() + 1, m.bottom() + 1, INK);
+        g.blit(PAINTED, m.x(), m.y(), 0, 0, m.w(), m.h(), m.w(), m.h());
+        g.enableScissor(m.x(), m.y(), m.right(), m.bottom());
         for (int i = 0; i < atlas.cities().size(); i++) {
             var c = atlas.cities().get(i);
-            int x = sx(m, c.x()), y = sy(m, c.z());
-            int colour = 0xFF000000 | c.colour();
-            if (!c.met()) {
-                int r = Math.max(4, (int) Math.round(c.ring() / 2.0 * (m.w() / 2.0 - 6) / atlas.radius()));
-                ring(g, x, y, r, 0xA0000000 | (c.colour() & 0xFFFFFF));
-                if (Math.hypot(mouseX - x, mouseY - y) <= r) hover = i;
-            } else {
-                if (!c.held().isEmpty()) {
-                    // Held cities wear their path's colour (docs/glossary.md); joined and chartered ones stay gold.
-                    var path = dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(dev.primordia.core.lineage.Path::of)
-                            .orElse(dev.primordia.core.lineage.Path.NONE);
-                    g.fill(x - 5, y - 5, x + 6, y + 6, path.hasIcon() ? path.colour : GOLD);
-                }
-                sizeMark(g, x, y, c.size(), colour);
-                if (Math.abs(mouseX - x) <= 5 && Math.abs(mouseY - y) <= 5) hover = i;
+            if (!c.met()) ring(g, sx(c.x()), sy(c.z()), ring(c), 0xFF000000 | onPaper(c.colour()), true);
+            if (i == selected) {
+                int r = c.met() ? 12 : ring(c) + 2;
+                ring(g, sx(c.x()), sy(c.z()), r, 0xFFFFFFFF, false);
+                ring(g, sx(c.x()), sy(c.z()), r + 1, INK, false);
             }
-            if (i == selected) ring(g, x, y, 8, YOU);
-            int w = font.width(c.name()), lx = Math.max(m.x() + 3, Math.min(x - w / 2, m.right() - 3 - w)), ly = labelY(labels, lx, w, y);
-            labels.add(new int[]{lx, ly, lx + w, ly + font.lineHeight});
-            g.drawString(font, c.name(), lx, ly, c.met() ? INK : T.cardMuted(), false);
         }
-        // You.
-        int yx = sx(m, atlas.youX()), yy = sy(m, atlas.youZ());
-        double a = Math.toRadians(atlas.youYaw() + 90);
-        dot(g, yx, yy, 2, YOU);
-        for (int k = 2; k <= 6; k++) dot(g, yx + (int) Math.round(Math.cos(a) * k), yy + (int) Math.round(Math.sin(a) * k), 0, YOU);
+        names(g, m);
+        you(g, m);
+        compass(g, m);
         g.disableScissor();
-
-        renderSide(g, s);
+        if (picked()) renderCard(g, card());
+        else if (key) renderKey(g, keyCard());
+        for (int i = 0; i < 3; i++) {
+            Tidepool.Rect b = tool(i);
+            boolean on = b.contains(mouseX, mouseY) || i == 2 && key && !picked();
+            g.fill(b.x(), b.y(), b.right(), b.bottom(), INK);
+            g.fill(b.x() + 1, b.y() + 1, b.right() - 1, b.bottom() - 1, on ? GOLD : 0xFFF3E3B8);
+            String s = TOOLS[i];
+            g.drawString(font, s, b.cx() - font.width(s) / 2, b.y() + 3, INK, false);
+        }
         write.render(g, mouseX, mouseY, partialTick);
-        if (tribe >= 0 && hover < 0) {
-            var t = atlas.tribes().get(tribe);
-            List<String> tip = new ArrayList<>();
-            tip.add(t.name() + " at " + t.x() + ", " + t.z());
-            for (var line : font.getSplitter().splitLines(t.line(), 200, net.minecraft.network.chat.Style.EMPTY)) tip.add(line.getString());
-            T.tooltip(g, font, tip, mouseX, mouseY, width, height);
-        } else if (spring >= 0 && hover < 0) {
-            var w = atlas.springs().get(spring);
-            List<String> tip = new ArrayList<>();
-            tip.add(w.name() + " at " + w.x() + ", " + w.z());
-            for (var line : font.getSplitter().splitLines(w.line(), 200, net.minecraft.network.chat.Style.EMPTY)) tip.add(line.getString());
-            T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        if (!dragged) tooltip(g, m, mouseX, mouseY);
+    }
+
+    private static final String[] TOOLS = {"+", "-", "?"};
+
+    /** Zoom in, zoom out and the key, down the map's clear right edge. */
+    private Tidepool.Rect tool(int i) {
+        return new Tidepool.Rect(clearRight() - 17, map().bottom() - 47 + i * 15, 13, 13);
+    }
+
+    /** Names in ink with a paper edge, so they read on any land; each finds a row clear of the others and of the small marks. */
+    private void names(GuiGraphics g, Tidepool.Rect m) {
+        List<int[]> taken = new ArrayList<>();
+        for (var t : atlas.tribes()) taken.add(box(t.x(), t.z(), 4));
+        for (var w : atlas.springs()) taken.add(box(w.x(), w.z(), 4));
+        for (var c : atlas.cities()) taken.add(box(c.x(), c.z(), 5));
+        taken.add(box(atlas.hallX(), atlas.hallZ(), 6));
+        name(g, m, taken, atlas.town(), atlas.hallX(), atlas.hallZ(), 7, T.cardHead());
+        if (picked()) {
+            var c = atlas.cities().get(selected);
+            name(g, m, taken, c.name(), c.x(), c.z(), 14, INK);
         }
-        if (hover >= 0 && hover != selected) {
-            var c = atlas.cities().get(hover);
-            List<String> tip = new ArrayList<>();
-            tip.add(c.name() + (c.met() ? ", " + c.size() : " (rumoured)"));
-            if (c.met() && c.held().isEmpty()) tip.add("Relation " + c.relation() + ". " + dev.primordia.core.civ.rival.AtlasView.bars(c.bars()));
-            else if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + (c.held().isEmpty() ? "" : ", " + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held())));
-            tip.add("Click for its card");
-            T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        for (int i = 0; i < atlas.cities().size(); i++) {
+            var c = atlas.cities().get(i);
+            if (i != selected) name(g, m, taken, c.name(), c.x(), c.z(), c.met() ? 7 : ring(c) + 1, c.met() ? INK : RUMOUR);
         }
+        for (var t : atlas.towns()) name(g, m, taken, t.name(), t.x(), t.z(), 7, stance(t.stance()));
+    }
+
+    private int[] box(int x, int z, int r) {
+        return new int[]{sx(x) - r, sy(z) - r, sx(x) + r + 1, sy(z) + r + 1};
+    }
+
+    private void name(GuiGraphics g, Tidepool.Rect m, List<int[]> taken, String name, int bx, int bz, int off, int colour) {
+        int x = sx(bx), y = sy(bz), right = clearRight();
+        if (x < m.x() - 8 || x > right + 4 || y < m.y() - 8 || y > m.bottom() + 8) return;
+        int w = font.width(name), lh = font.lineHeight;
+        int lx = Math.max(m.x() + 3, Math.min(x - w / 2, right - 3 - w));
+        int ly = y + off;
+        for (int at : new int[]{y + off, y - off - lh, y + off + lh, y - off - 2 * lh}) {
+            boolean clear = at >= m.y() + 2 && at + lh <= m.bottom() - 1;
+            for (int[] r : taken) if (lx < r[2] && lx + w > r[0] && at < r[3] && at + lh > r[1]) { clear = false; break; }
+            if (clear) { ly = at; break; }
+        }
+        taken.add(new int[]{lx, ly, lx + w, ly + lh});
+        halo(g, name, lx, ly, colour);
+    }
+
+    private void halo(GuiGraphics g, String s, int x, int y, int colour) {
+        for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) if (dx != 0 || dy != 0) g.drawString(font, s, x + dx, y + dy, CREAM, false);
+        g.drawString(font, s, x, y, colour, false);
+    }
+
+    /** You: a red arrow the way you face, held at the edge when you are off the map. */
+    private void you(GuiGraphics g, Tidepool.Rect m) {
+        int x = Math.max(m.x() + 6, Math.min(clearRight() - 6, sx(atlas.youX()))), y = Math.max(m.y() + 6, Math.min(m.bottom() - 6, sy(atlas.youZ())));
+        double a = Math.toRadians(atlas.youYaw() + 90), c = Math.cos(a), s = Math.sin(a);
+        for (int pass = 0; pass < 2; pass++)
+            for (int j = -7; j <= 7; j++)
+                for (int i = -7; i <= 7; i++) {
+                    double along = i * c + j * s, side = Math.abs(-i * s + j * c), grow = pass == 0 ? 1.3 : 0;
+                    // A dart: a point ahead, two tails behind, a notch between them.
+                    if (along <= 5 + grow && along >= -4 - grow && side <= (5 - along) * 0.42 + grow && !(along < -1.5 - grow && side < (-1.5 - along) * 0.9 - grow))
+                        g.fill(x + i, y + j, x + i + 1, y + j + 1, pass == 0 ? 0xFFFFFFFF : 0xFFD83030);
+                }
+    }
+
+    private void compass(GuiGraphics g, Tidepool.Rect m) {
+        int x = m.x() + 13, y = m.y() + 25;
+        for (int k = 0; k < 9; k++) {
+            g.fill(x - k / 3, y - 9 + k, x + k / 3 + 1, y - 8 + k, WAR);
+            g.fill(x - (2 - k / 3), y + k, x + 3 - k / 3, y + k + 1, T.cardMuted());
+        }
+        String n = Tidepool.tr("atlas.north");
+        halo(g, n, x - font.width(n) / 2 + 1, y - 19, INK);
+        int blocks = 50;
+        for (int q : new int[]{100, 200, 400, 1000, 2000}) if (blocks / scale < 28) blocks = q;
+        int len = (int) Math.round(blocks / scale), bx = m.x() + 8, by = m.bottom() - 9;
+        g.fill(bx - 1, by - 1, bx + len + 1, by + 3, INK);
+        g.fill(bx, by, bx + len / 2, by + 2, CREAM);
+        g.fill(bx + len / 2, by, bx + len, by + 2, WAR);
+        halo(g, Tidepool.tr("atlas.blocks", blocks), bx, by - 12, INK);
+    }
+
+    private static void ring(GuiGraphics g, int cx, int cy, int r, int colour, boolean dashed) {
+        int steps = Math.max(24, r * 6);
+        for (int i = 0; i < steps; i++) {
+            if (dashed && i * 24 / steps % 2 == 1) continue;
+            double a = i * Math.PI * 2 / steps;
+            int x = cx + (int) Math.round(Math.cos(a) * r), y = cy + (int) Math.round(Math.sin(a) * r);
+            g.fill(x, y, x + 1, y + 1, colour);
+        }
+    }
+
+    // ---- what is under the pointer ------------------------------------------------------------------------------
+
+    /** The city under a spot on the screen, or -1. */
+    private int cityAt(double mx, double my) {
+        int best = -1;
+        double bestD = 1;
+        for (int i = 0; i < atlas.cities().size(); i++) {
+            var c = atlas.cities().get(i);
+            double d = Math.hypot(mx - sx(c.x()), my - sy(c.z())) / (c.met() ? 9 : ring(c) + 1);
+            if (d <= bestD) { best = i; bestD = d; }
+        }
+        return best;
+    }
+
+    /** Whether a spot is bare map: inside it, and not under a card or a tool. */
+    private boolean onMap(double mx, double my) {
+        if (!map().contains(mx, my) || mx >= clearRight()) return false;
+        for (int i = 0; i < 3; i++) if (tool(i).contains(mx, my)) return false;
+        return true;
+    }
+
+    private boolean over(int x, int z, int r, int mouseX, int mouseY) {
+        return Math.abs(mouseX - sx(x)) <= r && Math.abs(mouseY - sy(z)) <= r;
+    }
+
+    private void tooltip(GuiGraphics g, Tidepool.Rect m, int mouseX, int mouseY) {
+        List<String> tip = new ArrayList<>();
+        for (int i = 0; i < 2; i++) if (tool(i).contains(mouseX, mouseY)) tip.add(Tidepool.tr(i == 0 ? "atlas.zoom_in" : "atlas.zoom_out"));
+        if (tool(2).contains(mouseX, mouseY)) tip.add(Tidepool.tr("atlas.key"));
+        if (tip.isEmpty() && onMap(mouseX, mouseY)) {
+            int city = cityAt(mouseX, mouseY);
+            if (city >= 0) {
+                if (city == selected) return;
+                var c = atlas.cities().get(city);
+                tip.add(c.name() + (c.met() ? ", " + c.size() : " (rumoured)"));
+                if (c.met() && c.held().isEmpty()) tip.add("Relation " + c.relation() + ". " + AtlasView.bars(c.bars()));
+                else if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + ", "
+                        + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held()));
+                tip.add(Tidepool.tr("atlas.click"));
+            } else small(tip, mouseX, mouseY);
+        }
+        if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+    }
+
+    private void small(List<String> tip, int mouseX, int mouseY) {
+        for (var t : atlas.towns()) if (over(t.x(), t.z(), 6, mouseX, mouseY)) {
+            tip(tip, t.name(), t.x(), t.z(), Tidepool.tr("atlas.town." + (t.stance().equals("war") || t.stance().equals("allied") ? t.stance() : "neutral")));
+            return;
+        }
+        for (var t : atlas.tribes()) if (over(t.x(), t.z(), 4, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
+        for (var w : atlas.springs()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, w.name(), w.x(), w.z(), w.line()); return; }
+        for (var p : atlas.posts()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) {
+            tip(tip, Tidepool.tr("atlas.post", p.kind()), p.x(), p.z(), p.daysLeft() > 0 ? Tidepool.tr("atlas.post.line", p.yield(), p.daysLeft()) : Tidepool.tr("atlas.post.faded"));
+            return;
+        }
+        for (var n : atlas.nodes()) if (over(n.x(), n.z(), 3, mouseX, mouseY)) { tip(tip, n.kind(), n.x(), n.z(), ""); return; }
+    }
+
+    private void tip(List<String> tip, String name, int x, int z, String line) {
+        tip.add(Tidepool.tr("atlas.at", name, x, z));
+        if (!line.isEmpty()) for (var l : font.getSplitter().splitLines(line, 200, Style.EMPTY)) tip.add(l.getString());
+    }
+
+    // ---- the cards over the map ---------------------------------------------------------------------------------
+
+    /** A picture from the map on a card, its middle on (cx, cy), {@code size} pixels to one. */
+    private static void picture(GuiGraphics g, String icon, int cx, int cy, int size, int colour, int edge) {
+        int w = AtlasPainter.iconWidth(icon) + 2, h = AtlasPainter.iconHeight(icon) + 2;
+        int[] px = new int[w * h];
+        AtlasPainter.stamp(px, w, h, icon, w / 2, h / 2, colour, edge);
+        int x0 = cx - w * size / 2, y0 = cy - h * size / 2;
+        for (int i = 0; i < px.length; i++)
+            if (px[i] != 0) g.fill(x0 + i % w * size, y0 + i / w * size, x0 + (i % w + 1) * size, y0 + (i / w + 1) * size, px[i]);
+    }
+
+    private void renderCard(GuiGraphics g, Tidepool.Rect s) {
+        var c = atlas.cities().get(selected);
+        T.card(g, s.x(), s.y(), s.w(), s.h());
+        int x = s.x() + 6, y = s.y() + 6, w = s.w() - 14, tx = x + 38;
+        if (c.met()) picture(g, picture(c.size()), x + 16, y + 13, 2, c.colour(), edge(c));
+        else picture(g, "rumour", x + 16, y + 13, 2, onPaper(c.colour()), CREAM);
+        g.drawString(font, Tidepool.title(c.name()), tx, y, T.cardHead(), false);
+        int dx = c.x() - atlas.hallX(), dz = c.z() - atlas.hallZ();
+        wrap(g, Tidepool.tr("atlas.where", c.met() ? cap(c.size()) : Tidepool.tr("atlas.rumoured"), (int) Math.round(Math.hypot(dx, dz)), AtlasView.direction(dx, dz)),
+                tx, y + 11, s.right() - 6 - tx, T.cardMuted());
+        y += 42;
+        if (c.met()) {
+            String n = (c.relation() > 0 ? "+" : "") + c.relation();
+            g.drawString(font, Tidepool.tr("relation.line", Tidepool.bandName(c.relation()), n), x, y, dev.primordia.core.social.Reputation.band(c.relation()).colour, false);
+            y += 10;
+            Tidepool.relationBar(g, x, y, w, c.relation());
+            y += 8;
+            if (c.held().isEmpty()) y = bars(g, c, x, y, w);
+            else {
+                g.drawString(font, Tidepool.tr("atlas.loyalty", c.loyalty()), x, y, T.cardText(), false);
+                y += 10;
+                T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
+                y += 10;
+            }
+        }
+        g.fill(x, y, x + w, y + 1, T.rule());
+        y += 3;
+        int bottom = s.bottom() - (write.visible ? 27 : 6), top = y, room = bottom - top;
+        cardScroll = Math.max(0, Math.min(cardScroll, Math.max(0, cardH - room)));
+        g.enableScissor(s.x(), top, s.right(), bottom);
+        y -= cardScroll;
+        for (String line : c.card())
+            y = line.startsWith("  ") ? wrap(g, line.substring(2), x + 5, y, w - 5, T.cardMuted()) : wrap(g, line, x, y, w, T.cardText());
+        g.disableScissor();
+        cardH = y + cardScroll - top;
+        if (cardH > room) {
+            int bar = Math.max(10, room * room / cardH), at = top + (room - bar) * cardScroll / (cardH - room);
+            g.fill(s.right() - 6, top, s.right() - 4, bottom, 0x20000000);
+            g.fill(s.right() - 6, at, s.right() - 4, at + bar, 0x90000000);
+        }
+    }
+
+    private static String cap(String s) {
+        return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
+    }
+
+    private void renderKey(GuiGraphics g, Tidepool.Rect s) {
+        T.card(g, s.x(), s.y(), s.w(), s.h());
+        int x = s.x() + 6, y = s.y() + 5, w = s.w() - 12;
+        T.heading(g, font, Tidepool.tr("atlas.key"), x, y, w);
+        long met = atlas.cities().stream().filter(OpenAtlasPayload.City::met).count(), held = atlas.cities().stream().filter(c -> !c.held().isEmpty()).count();
+        g.drawString(font, Tidepool.tr("atlas.key.sum", met, atlas.cities().size(), held), x, y + 12, T.cardMuted(), false);
+        y += 31;
+        int blue = 0x4C7FB8;
+        y = keyRow(g, "hall", 0, CREAM, "hall", x, y);
+        y = keyRow(g, "city", blue, dev.primordia.core.lineage.Path.PEACEFUL.colour, "held", x, y);
+        g.drawString(font, Tidepool.tr("atlas.key.held2"), x + 22, y - 12, T.cardText(), false);
+        y += 6;
+        y = keyRow(g, "town", blue, dev.primordia.core.social.Reputation.Band.HOSTILE.colour, "free", x, y);
+        g.drawString(font, Tidepool.tr("atlas.key.free2"), x + 22, y - 12, T.cardText(), false);
+        y += 6;
+        y = keyRow(g, "rumour", RUMOUR, CREAM, "rumour", x, y);
+        y = keyRow(g, "tent", 0x3FA79A, GOLD, "tribe", x, y);
+        y = keyRow(g, "spring", 0xBFE6E8, CREAM, "spring", x, y);
+        y = keyRow(g, "post", 0xE6BC3C, CREAM, "post", x, y);
+        y = keyRow(g, "node", 0, CREAM, "node", x, y);
+        g.fill(x + 1, y - 4, x + 17, y + 4, 0xFF38608C);
+        g.fill(x + 2, y - 3, x + 16, y + 3, 0xFFA9B890);
+        g.drawString(font, Tidepool.tr("atlas.key.border"), x + 22, y - 4, T.cardText(), false);
+    }
+
+    private int keyRow(GuiGraphics g, String icon, int colour, int edge, String text, int x, int y) {
+        picture(g, icon, x + 9, y, 1, colour, edge);
+        g.drawString(font, Tidepool.tr("atlas.key." + text), x + 22, y - 4, T.cardText(), false);
+        return y + 16;
     }
 
     /** The Map and Trade tabs at the frame's top right. */
@@ -215,7 +532,7 @@ public class AtlasScreen extends Screen {
     }
 
     private void tabs(GuiGraphics g, int mouseX, int mouseY) {
-        String[] names = {"Map", "Trade"};
+        String[] names = {Tidepool.tr("atlas.tab.map"), Tidepool.tr("atlas.tab.trade")};
         for (int i = 0; i < 2; i++) {
             Tidepool.Rect r = tab(i);
             boolean on = (i == 1) == trade;
@@ -260,81 +577,6 @@ public class AtlasScreen extends Screen {
         }
     }
 
-    @Override
-    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
-        if (trade) {
-            scroll = (int) Math.max(0, Math.min(Math.max(0, contentH - page().h()), scroll - sy * 20));
-            return true;
-        }
-        return super.mouseScrolled(mx, my, sx, sy);
-    }
-
-    /** Below the marker if that row is clear, else above it, then further out a line at a time, so names never sit on each other. */
-    private int labelY(java.util.List<int[]> taken, int lx, int w, int y) {
-        int lh = font.lineHeight + 1;
-        int[] tries = {y + 7, y - 7 - lh + 1, y + 7 + lh, y - 7 - 2 * lh + 1, y + 7 + 2 * lh};
-        for (int ly : tries) {
-            boolean clear = true;
-            for (int[] r : taken) if (lx < r[2] && lx + w > r[0] && ly < r[3] && ly + font.lineHeight > r[1]) { clear = false; break; }
-            if (clear) return ly;
-        }
-        return tries[0];
-    }
-
-    private void renderSide(GuiGraphics g, Tidepool.Rect s) {
-        T.card(g, s.x(), s.y(), s.w(), s.h());
-        int x = s.x() + 6, y = s.y() + 5, w = s.w() - 12;
-        if (selected < 0 || selected >= atlas.cities().size()) {
-            T.heading(g, font, "Your world", x, y, w);
-            y += 14;
-            long met = atlas.cities().stream().filter(OpenAtlasPayload.City::met).count();
-            long held = atlas.cities().stream().filter(c -> !c.held().isEmpty()).count();
-            y = wrap(g, atlas.cities().size() + " rival cities, " + met + " met, " + held + " answer to you.", x, y, w, T.cardText());
-            y = wrap(g, atlas.posts().size() + " Claim Posts, " + atlas.nodes().size() + " nodes found.", x, y, w, T.cardText());
-            if (!atlas.tribes().isEmpty()) {
-                long ours = atlas.tribes().stream().filter(t -> t.kind().equals(dev.primordia.core.civ.rival.AtlasView.TRIBE_YOURS)).count();
-                long camps = atlas.tribes().stream().filter(t -> !t.kind().equals(dev.primordia.core.civ.rival.AtlasView.TRIBE_YOURS)
-                        && !t.kind().equals(dev.primordia.core.civ.rival.AtlasView.TRIBE_OTHER)).count();
-                y = wrap(g, ours + " of your tribes, " + camps + " rival camps, " + (atlas.tribes().size() - ours - camps) + " other tribes.", x, y, w, T.cardText());
-            }
-            y += 6;
-            y = wrap(g, "Rings are rumours: the city is somewhere inside. Come within 96 blocks to meet it.", x, y, w, T.cardMuted());
-            y = wrap(g, "Sneak-use the Atlas to survey for nodes.", x, y + 4, w, T.cardMuted());
-            y = legend(g, x, y + 8, GOLD, "Your Hall; gold behind a city: it answers to you");
-            y = legend(g, x, y, POST, "Claim Post");
-            y = legend(g, x, y, NODE, "Node found");
-            if (!atlas.tribes().isEmpty()) {
-                tent(g, x + 2, y + 6, PALE, GOLD);
-                y = wrap(g, "Tribe: gold edge yours, grey another's; a rival camp green friendly, pale wary, red hostile", x + 8, y, side().w() - 20, T.cardMuted());
-            }
-            if (!atlas.springs().isEmpty()) y = legend(g, x, y, SPRING, "Wellspring: pale free, gold a city coming, red held, green yours");
-            legend(g, x, y, WAR, "Another town: red at war, green allied");
-            return;
-        }
-        var c = atlas.cities().get(selected);
-        boolean letters = c.met() && c.held().isEmpty();
-        T.heading(g, font, c.name(), x, y, w);
-        y += 14;
-        if (c.met()) {
-            g.drawString(font, Tidepool.tr("relation.line", Tidepool.bandName(c.relation()), (c.relation() > 0 ? "+" : "") + c.relation()), x, y,
-                    dev.primordia.core.social.Reputation.band(c.relation()).colour, false);
-            y += 10;
-            Tidepool.relationBar(g, x, y, w, c.relation());
-            y += 8;
-            if (c.held().isEmpty()) y = bars(g, c, x, y, w);
-            else {
-                g.drawString(font, "Loyalty " + c.loyalty(), x, y, T.cardText(), false);
-                y += 10;
-                T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
-                y += 10;
-            }
-        }
-        for (String line : c.card()) {
-            if (y > s.bottom() - (letters ? 30 : 10)) break;
-            y = wrap(g, line, x, y, w, line.startsWith("  ") ? T.cardMuted() : T.cardText());
-        }
-    }
-
     /** A city not yet yours: how full each of its three bars is, the fullest in gold and the others pale. */
     private int bars(GuiGraphics g, OpenAtlasPayload.City c, int x, int y, int w) {
         int label = 0;
@@ -351,39 +593,12 @@ public class AtlasScreen extends Screen {
         return y + 2;
     }
 
-    private int legend(GuiGraphics g, int x, int y, int colour, String text) {
-        if (colour == SPRING) g.fill(x - 1, y, x + 6, y + 7, INK); // as pale as the card without an edge
-        g.fill(x, y + 1, x + 5, y + 6, colour);
-        return wrap(g, text, x + 8, y, side().w() - 20, T.cardMuted());
-    }
-
     private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour) {
         for (var line : font.split(Component.literal(text), w)) {
             g.drawString(font, line, x, y, colour, false);
             y += 10;
         }
         return y;
-    }
-
-    /** A hut, three roofs, or a walled city with a tower (section 12). */
-    private static void sizeMark(GuiGraphics g, int x, int y, String size, int colour) {
-        switch (size) {
-            case "city" -> {
-                g.fill(x - 4, y - 3, x + 5, y + 4, INK);
-                g.fill(x - 3, y - 2, x + 4, y + 3, colour);
-                g.fill(x - 1, y - 6, x + 2, y - 2, INK);
-            }
-            case "town" -> {
-                for (int k = -1; k <= 1; k++) {
-                    g.fill(x + k * 3 - 1, y - 1, x + k * 3 + 2, y + 3, colour);
-                    g.fill(x + k * 3, y - 2, x + k * 3 + 1, y - 1, INK);
-                }
-            }
-            default -> {
-                g.fill(x - 2, y - 1, x + 3, y + 3, colour);
-                g.fill(x - 1, y - 2, x + 2, y - 1, INK);
-            }
-        }
     }
 
     /** A rival camp's edge shows its mood; a tribe's whose it is (won camps are gold, like your own). */
@@ -397,35 +612,23 @@ public class AtlasScreen extends Screen {
         };
     }
 
-    /** A tent with a pole, standing on (x, y): a triangle in the tribe's colour inside an edge, so it reads apart from towns and springs. */
-    private static void tent(GuiGraphics g, int x, int y, int colour, int edge) {
-        g.fill(x, y - 6, x + 1, y - 4, INK);
-        for (int d = 0; d <= 4; d++) g.fill(x - d - 1, y - 4 + d, x + d + 2, y - 3 + d, edge);
-        for (int d = 1; d <= 3; d++) g.fill(x - d + 1, y - 3 + d, x + d, y - 2 + d, colour);
-        g.fill(x, y - 1, x + 1, y + 1, INK);
-    }
+    // ---- the mouse ----------------------------------------------------------------------------------------------
 
-    /** A line a pixel wide; dashed for a stretch still to be paved. */
-    private static void line(GuiGraphics g, int x0, int y0, int x1, int y1, int colour, boolean dashed) {
-        int n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-        for (int i = 0; i <= n; i++) {
-            if (dashed && (i / 2) % 2 == 1) continue;
-            int x = x0 + (n == 0 ? 0 : Math.round((float) (x1 - x0) * i / n)), y = y0 + (n == 0 ? 0 : Math.round((float) (y1 - y0) * i / n));
-            g.fill(x, y, x + 1 + (dashed ? 0 : 1), y + 1 + (dashed ? 0 : 1), colour);
+    @Override
+    public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (trade) {
+            scroll = (int) Math.max(0, Math.min(Math.max(0, contentH - page().h()), scroll - sy * 20));
+            return true;
         }
-    }
-
-    private static void dot(GuiGraphics g, int x, int y, int r, int colour) {
-        g.fill(x - r, y - r, x + r + 1, y + r + 1, colour);
-    }
-
-    private static void ring(GuiGraphics g, int cx, int cy, int r, int colour) {
-        int steps = Math.max(16, r * 6);
-        for (int i = 0; i < steps; i++) {
-            double a = i * Math.PI * 2 / steps;
-            int x = cx + (int) Math.round(Math.cos(a) * r), y = cy + (int) Math.round(Math.sin(a) * r);
-            g.fill(x, y, x + 1, y + 1, colour);
+        if (picked() && card().contains(mx, my)) {
+            cardScroll = (int) Math.max(0, cardScroll - sy * 20);
+            return true;
         }
+        if (onMap(mx, my) && sy != 0) {
+            zoom(Math.pow(STEP, -sy), mx, my);
+            return true;
+        }
+        return super.mouseScrolled(mx, my, sx, sy);
     }
 
     @Override
@@ -436,20 +639,76 @@ public class AtlasScreen extends Screen {
                 scroll = 0;
                 return true;
             }
-        if (trade) return super.mouseClicked(mx, my, button);
-        Tidepool.Rect m = map();
-        if (m.contains(mx, my)) {
-            int best = -1;
-            double bestD = 10;
-            for (int i = 0; i < atlas.cities().size(); i++) {
-                var c = atlas.cities().get(i);
-                double d = Math.hypot(mx - sx(m, c.x()), my - sy(m, c.z()));
-                double reach = c.met() ? 7 : Math.max(6, c.ring() / 2.0 * (m.w() / 2.0 - 6) / atlas.radius());
-                if (d <= reach && d < bestD + reach) { best = i; bestD = d; }
+        if (trade || button != 0) return super.mouseClicked(mx, my, button);
+        for (int i = 0; i < 3; i++)
+            if (tool(i).contains(mx, my)) {
+                if (i == 2) {
+                    key = picked() || !key;
+                    selected = -1;
+                } else {
+                    Tidepool.Rect m = map();
+                    zoom(i == 0 ? 1 / STEP : STEP, (m.x() + clearRight()) / 2.0, m.y() + m.h() / 2.0);
+                }
+                return true;
             }
-            selected = best;
+        if (onMap(mx, my)) {
+            pressed = true;
+            dragged = false;
+            pressX = mx;
+            pressY = my;
             return true;
         }
         return super.mouseClicked(mx, my, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (!pressed) return super.mouseDragged(mx, my, button, dx, dy);
+        if (!dragged && Math.hypot(mx - pressX, my - pressY) > 3) {
+            dragged = true;
+            dx = mx - pressX;
+            dy = my - pressY;
+        }
+        if (dragged) {
+            viewX -= dx * scale;
+            viewZ -= dy * scale;
+            keepNear();
+        }
+        return true;
+    }
+
+    @Override
+    public boolean mouseReleased(double mx, double my, int button) {
+        if (!pressed) return super.mouseReleased(mx, my, button);
+        if (!dragged) pick(cityAt(pressX, pressY));
+        pressed = dragged = false;
+        return true;
+    }
+
+    /** Opens a city's card, and moves the map if the card would cover the city. */
+    private void pick(int city) {
+        selected = city;
+        cardScroll = 0;
+        if (city < 0) return;
+        int over = sx(atlas.cities().get(city).x()) - (clearRight() - 40);
+        if (over > 0) {
+            viewX += over * scale;
+            dirty = true;
+        }
+    }
+
+    /** For the release pictures ({@code CivShots}): the closest met city's card, zoomed in on it; or the key. */
+    void show(boolean card) {
+        key = !card;
+        selected = -1;
+        if (!card) return;
+        for (int i = 0; i < atlas.cities().size(); i++) if (atlas.cities().get(i).met()) {
+            viewX = atlas.cities().get(i).x();
+            viewZ = atlas.cities().get(i).z();
+            scale = Math.min(scale, 3);
+            dirty = true;
+            pick(i);
+            return;
+        }
     }
 }

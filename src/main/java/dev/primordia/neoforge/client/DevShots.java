@@ -74,7 +74,9 @@ public final class DevShots {
     static final boolean PLANTS = "plants".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=sky}: planets' skies ({@link HeavenShots}). */
     static final boolean SKY = "sky".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=atlas}: the Atlas of a new town in natural land ({@link AtlasShots}). */
+    static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -134,12 +136,16 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ROOMS || FLY || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
         if (!worldRequested && mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             mc.setScreen(new TitleScreen());
+            return;
+        }
+        if (ATLAS) {
+            if (mc.player != null && mc.level != null) AtlasShots.tick(mc);
             return;
         }
         // Once the scenes start, keep counting while our own screens are open.
