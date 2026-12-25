@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.CityBuilder;
 import dev.primordia.core.civ.CityDress;
+import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
@@ -261,6 +262,7 @@ public final class CityLooks {
     /** Force took the city: every building but its Hall falls. The world shows it once the city is loaded and its siege is over. */
     public static void wreck(MinecraftServer server, UUID city) {
         wreck(server, city, Integer.MAX_VALUE);
+        dev.primordia.neoforge.civ.TownScenes.captured(server, city);
     }
 
     /** Brings down up to {@code n} of a city's buildings. Returns how many fell. */
@@ -298,6 +300,18 @@ public final class CityLooks {
         if (d == null) return List.of();
         Optional<Holder> h = holder(server, city);
         return h.map(x -> x.town().id()).equals(d.by()) ? CityRuins.after(d.ruins(), day(server, h) - d.day()) : d.ruins();
+    }
+
+    /** The middle of each piece that stands in ruins in the world now, on its ground, and how far it reaches from there. */
+    public static java.util.Map<BlockPos, Integer> rubble(MinecraftServer server, RivalCity c) {
+        java.util.Map<BlockPos, Integer> out = new java.util.LinkedHashMap<>();
+        for (int i : Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of())) {
+            boolean ward = i >= CityDress.WARDS;
+            int half = (ward ? CityGrid.WARD : CityGrid.LOT) / 2;
+            int x0 = ward ? CityGrid.WARDS.get(i - CityDress.WARDS).x0() : CityGrid.LOTS.get(i).x0(), z0 = ward ? CityGrid.WARDS.get(i - CityDress.WARDS).z0() : CityGrid.LOTS.get(i).z0();
+            out.put(new BlockPos(c.x() + x0 + half, c.y(), c.z() + z0 + half), half);
+        }
+        return out;
     }
 
     /** The share of a city's buildings that stand, 0 to 1. */

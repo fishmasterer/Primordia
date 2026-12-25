@@ -21,14 +21,14 @@ public record Scene(String where, List<Place> places, List<Step> steps, String p
     public static final int SHORTEST = 60, LONGEST = 1200;
     /** Places are this near the middle. */
     public static final int REACH = 5;
-    public static final Set<String> WHERE = Set.of("square", "street", "gate", "firepit");
+    public static final Set<String> WHERE = Set.of("square", "street", "gate", "firepit", "fire", "rubble");
     /** What an actor can do. */
-    public static final Set<String> MOVES = Set.of("cheer", "dance", "work", "sit", "eat", "bow", "talk", "argue", "sing", "look_out", "watch", "wait");
-    /** What an actor can hold: the mod's own tools. */
-    public static final Set<String> TOOLS = Set.of("", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_basket", "protest_sign");
+    public static final Set<String> MOVES = Set.of("cheer", "dance", "work", "sit", "eat", "bow", "talk", "argue", "sing", "look_out", "watch", "wait", "put_out");
+    /** What an actor can hold: the mod's own tools, or a bucket. */
+    public static final Set<String> TOOLS = Set.of("", "tribe_mallet", "tribe_spear", "tribe_shield", "tribe_basket", "protest_sign", "water_bucket");
     public static final Set<String> TIMES = Set.of("any", "dawn", "day", "dusk", "night"), ATTITUDES = Set.of("any", "friendly", "neutral", "hostile"),
             SPECIALITIES = Set.of("any", "trade", "craft", "war", "faith", "farm"),
-            AFTER = Set.of("none", "taken", "won", "festival", "siege", "raid", "birth", "protest", "request"), STAGES = Set.of("both", "tribe", "civ");
+            AFTER = Set.of("none", "taken", "won", "festival", "siege", "raid", "birth", "protest", "request", "ruins", "fire", "captured"), STAGES = Set.of("both", "tribe", "civ");
 
     /** @param holds a tool this actor has in hand, or empty; {@code young} asks for a young one if there is one */
     public record Place(double x, double z, String holds, boolean young) {}
@@ -62,6 +62,16 @@ public record Scene(String where, List<Place> places, List<Step> steps, String p
         steps = List.copyOf(steps);
     }
 
+    /** Whether it is only played when something calls for it at once, a fire or the city's capture, and never by chance or at a stand. */
+    public boolean urgent() {
+        return when.after.equals("fire") || when.after.equals("captured");
+    }
+
+    /** Whether a Scene Stand can play it: it needs nothing but room and people. */
+    public boolean staged() {
+        return !urgent() && !where.equals("fire") && !where.equals("rubble");
+    }
+
     public int lasts() {
         return steps.stream().mapToInt(Step::ticks).sum();
     }
@@ -91,6 +101,8 @@ public record Scene(String where, List<Place> places, List<Step> steps, String p
         }
         if (lasts() < SHORTEST || lasts() > LONGEST) problem.accept("lasts " + lasts() + " ticks, not " + SHORTEST + " to " + LONGEST);
         if (!WHERE.contains(where) && !where.startsWith("building:")) problem.accept("unknown place " + where);
+        if (where.equals("fire") && !when.after.equals("fire")) problem.accept("a scene at a fire is after \"fire\"");
+        if (where.equals("rubble") && !when.after.equals("ruins")) problem.accept("a scene at rubble is after \"ruins\"");
         if (when.least > when.most) problem.accept("its mood range is empty");
         known(when.time, TIMES, "time", problem);
         known(when.speciality, SPECIALITIES, "speciality", problem);
