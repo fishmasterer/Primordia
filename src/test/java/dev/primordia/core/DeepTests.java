@@ -9,6 +9,14 @@ import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.StarPlanets;
 import dev.primordia.core.galaxy.StarSystem;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.galaxy.deep.Backdrop;
+import dev.primordia.core.galaxy.deep.BallGround;
+import dev.primordia.core.galaxy.deep.BallLook;
+import dev.primordia.core.galaxy.deep.BallLooks;
+import dev.primordia.core.galaxy.deep.BallMesh;
+import dev.primordia.core.galaxy.deep.CubeBall;
+import dev.primordia.core.galaxy.deep.DeepScene;
+import dev.primordia.core.galaxy.deep.Pen;
 import dev.primordia.core.voyage.Hull;
 import dev.primordia.core.voyage.ShipPart;
 import dev.primordia.core.voyage.ship.ShipLayout;
@@ -41,8 +49,121 @@ public final class DeepTests {
         moons();
         asteroids();
         starsDrift();
+        fromSpace();
         System.out.println("Deep tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** Planets from space: each its own ground's colours, the same coasts however finely it is cut, and seas as wide as its look says. */
+    static void fromSpace() {
+        Galaxy g = Galaxy.generate(42, Galaxy.DEFAULT_SIZE);
+        int planets = 0, airless = 0, cloudless = 0;
+        boolean same = true, bounded = true;
+        java.util.Set<Integer> grounds = new java.util.HashSet<>();
+        for (Star s : g.stars()) for (PlanetRecipe r : s.address() % 6 == 0 ? StarPlanets.roll(s) : List.<PlanetRecipe>of()) {
+            BallLook l = BallLooks.of(r, DeepPreview::block);
+            planets++;
+            grounds.add(l.grounds().get(0));
+            if (r.airless()) {
+                airless++;
+                if (l.cloud() == 0 && l.air() == -1) cloudless++;
+            }
+            BallLook back = BallLook.unpack(l.pack()).orElseThrow();
+            same &= back.grounds().equals(l.grounds()) && back.sea() == l.sea() && back.air() == l.air() && back.molten() == l.molten() && back.craters() == l.craters()
+                    && Math.abs(back.seaShare() - l.seaShare()) < 0.01 && Math.abs(back.cloud() - l.cloud()) < 0.01 && Math.abs(back.ice() - l.ice()) < 0.01;
+            bounded &= l.cloud() <= 0.7 && l.seaShare() <= 0.95 && l.grounds().size() >= 2;
+        }
+        check("planets of many colours have a look from space (" + planets + ", " + grounds.size() + " grounds)", planets > 30 && grounds.size() > 12 && bounded);
+        check("an airless planet has no cloud and no air round it", airless > 0 && airless == cloudless);
+        check("a look comes through the network as it went in", same);
+        check("a look that isn't one is refused", BallLook.unpack(new int[0]).isEmpty() && BallLook.unpack(new int[]{1, 2, 3, 4, 5, 9, 7}).isEmpty() && BallLook.unpack(new int[]{1, 2, 3, 4, 5, 3, 7}).isEmpty());
+
+        BallGround ground = new BallGround(BallLook.HOME, 77);
+        BallLook wet = BallLook.story("primordia:selke").orElseThrow(); // no ice to hide its sea
+        BallGround selke = new BallGround(wet, 78);
+        int sea = 0, cloud = 0, all = 0;
+        for (int f = 0; f < 6; f++) for (int j = 0; j < 40; j++) for (int i = 0; i < 40; i++) {
+            double[] w = CubeBall.way(f, i + 0.5, j + 0.5, 40);
+            all++;
+            if (selke.at(w).height() == 0) sea++;
+            if (selke.cloudy(w)) cloud++;
+        }
+        check("as much of a ball is sea and cloud as its look says (" + 100 * sea / all + "%, " + 100 * cloud / all + "%)", Math.abs(sea / (double) all - wet.seaShare()) < 0.05 && Math.abs(cloud / (double) all - wet.cloud()) < 0.05);
+        check("the poles of home are ice", ground.at(new double[]{0, 1, 0}).rgb() >> 16 > 200 && ground.at(new double[]{0, -1, 0}).rgb() >> 16 > 200);
+        check("a wetter planet has more sea and a drier one less", BallLook.HOME.watered(80, 40).seaShare() > BallLook.HOME.seaShare() && BallLook.HOME.watered(10, 50).seaShare() < BallLook.HOME.seaShare());
+
+        double[] light = {1, 0, 0};
+        BallMesh fine = BallMesh.planet(ground, 64, light, 0xFFFFFF, 0x9CC8FF), rough = BallMesh.planet(ground, 12, light, 0xFFFFFF, 0x9CC8FF);
+        float most = 0, least = 9;
+        long day = 0, night = 0;
+        for (int i = 0; i < fine.size(); i++) {
+            int bright = (fine.rgb[i] >> 16 & 255) + (fine.rgb[i] >> 8 & 255) + (fine.rgb[i] & 255);
+            if (fine.at[i * 12] > 0.5) day += bright;
+            if (fine.at[i * 12] < -0.5) night += bright;
+        }
+        for (int i = 0; i < fine.at.length; i += 3) {
+            float r = (float) Math.sqrt(fine.at[i] * fine.at[i] + fine.at[i + 1] * fine.at[i + 1] + fine.at[i + 2] * fine.at[i + 2]);
+            most = Math.max(most, r);
+            least = Math.min(least, r);
+        }
+        check("its mountains stay well inside its air (" + most + ")", least > 0.999 && most < 1 + (SystemLayout.AIR - 1) * 0.6);
+        check("its day side is far brighter than its night side", day > 4 * night && night > 0);
+        check("a far ball is cut coarsely, with no sides to its cells", rough.size() == 6 * 12 * 12 && fine.size() > 6 * 64 * 64);
+
+        // No face of the backdrop's box may show where it meets the next.
+        int[][] faces = new int[6][];
+        for (int f = 0; f < 6; f++) faces[f] = Backdrop.face(5, f);
+        int step = 0, inside = 0, brightest = 0;
+        for (int j = 4; j < Backdrop.SIDE - 4; j++) {
+            double b = (j + 0.5) / Backdrop.SIDE * 2 - 1, e = 1 - 1.0 / Backdrop.SIDE;
+            step = Math.max(step, apart(Backdrop.look(faces, new double[]{1, b, e}), Backdrop.look(faces, new double[]{e, b, 1})));
+            inside = Math.max(inside, apart(Backdrop.look(faces, new double[]{1, b, e}), Backdrop.look(faces, new double[]{1, b, e - 2.0 / Backdrop.SIDE})));
+        }
+        for (int[] f : faces) for (int c : f) brightest = Math.max(brightest, Math.max(c >> 16 & 255, Math.max(c >> 8 & 255, c & 255)));
+        check("the backdrop has no seams (" + step + " across an edge, " + inside + " beside it)", step <= Math.max(24, inside * 2));
+        check("the backdrop stays darker than what is in front of it (" + brightest + ")", brightest > 40 && brightest < 210);
+
+        // Every star's sky can be drawn from its edge, from by its sun and from inside a planet's air, with no bad number.
+        CountingPen pen = new CountingPen();
+        DeepScene scene = new DeepScene(Runnable::run);
+        for (Star.Kind kind : Star.Kind.values()) {
+            Star s = g.stars().stream().filter(x -> x.kind() == kind).findFirst().orElseThrow();
+            SystemLayout l = SystemLayout.of(s, List.of());
+            DeepScene.Place place = new DeepScene.Place(l, kind, dev.primordia.core.galaxy.StarPairs.of(s).orElse(null), new int[]{0, 0xFF00, 1 << 30, 0x8001}, new int[Star.Kind.values().length],
+                    b -> BallLook.HOME, b -> null);
+            List<double[]> eyes = new ArrayList<>(List.of(l.arrival(1, 0), new double[]{l.sun().x() + l.sun().radius() * 1.05, 0, l.sun().z()}, new double[]{l.sun().x(), l.sun().radius() * 1.2, l.sun().z()}));
+            for (SystemLayout.Body b : l.bodies()) if (b.planet()) eyes.add(new double[]{b.x(), b.y() + b.radius() * SystemLayout.AIR, b.z()});
+            for (double[] e : eyes) for (double bend : new double[]{0, 0.5}) for (double[] look : new double[][]{{1, 0, 0}, {0, -1, 0}, {-0.6, 0, 0.8}})
+                scene.draw(pen, new DeepScene.Eye(e[0], e[1], e[2], 33, look, new double[]{60, 3, 0}, 128, bend, new double[]{1, 0, 0}, bend > 0), place);
+        }
+        check("every kind of star's sky is drawn with whole numbers (" + pen.patches + " patches)", pen.patches > 10_000 && pen.balls > 0 && pen.bad == 0);
+    }
+
+    private static int apart(int a, int b) {
+        return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255));
+    }
+
+    /** Draws nothing, and counts numbers that are none. */
+    private static final class CountingPen implements Pen {
+        int patches, balls, bad;
+
+        @Override public void ink(Ink ink, boolean depth) {}
+
+        @Override public void patch(double[] a, double[] b, double[] c, double[] d, int ca, int cb, int cc, int cd) {
+            patches++;
+            for (double[] v : new double[][]{a, b, c, d}) for (double k : v) if (!Double.isFinite(k)) bad++;
+        }
+
+        @Override public void glow(double x, double y, double z, double r, int rgb, double k) {
+            if (!Double.isFinite(x + y + z + r + k)) bad++;
+        }
+
+        @Override public void ball(BallMesh mesh, double x, double y, double z, double r) {
+            balls++;
+            if (!Double.isFinite(x + y + z + r)) bad++;
+        }
+
+        @Override public void fresh() {}
     }
 
     /** The faint stars near a ship move as it flies, near ones faster, and none jumps or pops. */

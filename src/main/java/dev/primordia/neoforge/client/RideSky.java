@@ -110,7 +110,7 @@ final class RideSky extends DimensionSpecialEffects {
         if (within) return false;
         RideRules.Place at = RideClient.place(partial);
         if (at == null || over() == null) {
-            DeepSky.draw(at == null ? view : turned(view, at), at == null ? 0 : at.x(), at == null ? 0 : at.y(), at == null ? 0 : at.z(), (ticks + partial) / 20.0);
+            DeepSky.draw(at == null ? view : turned(view, at), at == null ? 0 : at.x(), at == null ? 0 : at.y(), at == null ? 0 : at.z(), (ticks + partial) / 20.0, 0);
             if (at != null && RideClient.now() != null) RideOutside.draw(level, turned(view, at), projection, at, partial, true);
             return true;
         }

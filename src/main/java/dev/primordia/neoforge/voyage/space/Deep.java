@@ -657,6 +657,8 @@ public final class Deep {
         t.putString("Kind", star.kind().id);
         dev.primordia.core.galaxy.StarPairs.of(star).ifPresent(p -> t.putString("Pair", p.id()));
         ListTag list = new ListTag();
+        // With no world open (DevShots) its planets are rolled here.
+        List<dev.primordia.core.galaxy.PlanetRecipe> own = server == null ? dev.primordia.core.galaxy.StarPlanets.roll(star) : List.of();
         CompoundTag waters = server == null ? new CompoundTag() : dev.primordia.neoforge.voyage.Climates.waters(server);
         for (SystemLayout.Body b : l.bodies()) {
             CompoundTag e = new CompoundTag();
@@ -671,10 +673,12 @@ public final class Deep {
             e.putLong("Seed", b.seed());
             if (waters.contains(b.id())) e.putIntArray("Water", waters.getIntArray(b.id()));
             // Named and coloured as on the map; until its star's planets are rolled, by its seed.
-            if (b.kind() == SystemLayout.Kind.GENERATED && server != null)
-                Landings.rolled(server, b.id()).ifPresent(r -> {
+            if (b.kind() == SystemLayout.Kind.GENERATED)
+                (server != null ? Landings.rolled(server, b.id()) : own.stream().filter(r -> r.id().dimension().equals(b.id())).findFirst()).ifPresent(r -> {
                     e.putInt("Air", r.skyColor());
                     e.putString("Name", r.name());
+                    // Its own ground, seas and cloud on its ball (docs/the-deep.md, "How it looks").
+                    e.putIntArray("Look", dev.primordia.core.galaxy.deep.BallLooks.of(r, Deep::fromAfar).pack());
                     // Its moons and ring round its ball, as from its ground (docs/planet-sky.md).
                     r.dealt().ifPresent(c -> e.putIntArray("Heavens", dev.primordia.core.galaxy.PlanetHeavens.pack(c.sky())));
                 });
@@ -697,6 +701,12 @@ public final class Deep {
         }
         t.putIntArray("Sky", sky);
         return t;
+    }
+
+    /** A block's colour from afar, as on the game's maps. */
+    private static int fromAfar(String block) {
+        ResourceLocation id = ResourceLocation.tryParse(block);
+        return id == null ? 0x808080 : net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(id).defaultMapColor().col;
     }
 
     /** The most stars drawn in one system's sky. */
