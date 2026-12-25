@@ -61,5 +61,5 @@ price is agreed) when a pact is open. `Rivals.haggle(player, rival, loads)` retu
 ## Saves
 
 The trade compound gains `Deal` (the current deal's number) and `DealDay` (the day it was posted, -1 before one is).
-Nothing else about a deal is saved. A save from before this change has no `Deal` key, and its `Deliveries` count is
-doubled into points, so a route keeps its share of the way.
+Nothing else about a deal is saved. `primordia_rivals` is format v2: the step `SaveFormats.rivalTradePoints` doubles an
+older save's `Deliveries` into points, so a route keeps its share of the way.

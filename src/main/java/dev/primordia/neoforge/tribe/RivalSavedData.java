@@ -239,16 +239,10 @@ public final class RivalSavedData extends SavedData {
                 new RivalTribe.Trials(c.getInt("TrialsPassed"), c.contains("TrialRetryAt") ? c.getLong("TrialRetryAt") : c.contains("TrialDay") && c.getLong("TrialDay") >= 0 ? 0 : -1), won);
     }
 
-    /**
-     * The trade route as saved. Before the Dec 2026 deals there was no "Deal" key and "Deliveries" counted
-     * deliveries, six to a win: each is two route points now, so a route keeps its share of the way.
-     */
+    /** The trade route as saved (v2 and later; {@code SaveFormats.rivalTradePoints} turned older deliveries into points). */
     static RivalTribe.Trade readTrade(CompoundTag tr) {
-        boolean deals = tr.contains("Deal");
-        int points = deals ? tr.getInt("Deliveries") : tr.getInt("Deliveries") * 2;
-        return new RivalTribe.Trade(Math.min(dev.primordia.core.tribe.RivalRules.TRADE_GOAL, points),
-                tr.contains("LastDay") ? tr.getLong("LastDay") : -1, tr.getInt("Missed"), tr.getBoolean("Started"),
-                tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE,
-                deals ? tr.getInt("Deal") : 0, deals && tr.contains("DealDay") ? tr.getLong("DealDay") : -1);
+        return new RivalTribe.Trade(tr.getInt("Deliveries"), tr.contains("LastDay") ? tr.getLong("LastDay") : -1,
+                tr.getInt("Missed"), tr.getBoolean("Started"), tr.contains("LastTick") ? tr.getLong("LastTick") : Long.MIN_VALUE,
+                tr.getInt("Deal"), tr.contains("DealDay") ? tr.getLong("DealDay") : -1);
     }
 }

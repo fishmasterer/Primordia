@@ -1041,7 +1041,25 @@ public final class SaveFormats {
     /** World data {@code primordia_rivals} (RivalSavedData). */
     public static final Migrations<CompoundTag> RIVALS = Versioned.nbt("rivals")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::rivalTradePoints)
             .build();
+
+    /**
+     * v2 (Dec 2026, trade deals and the pact, {@code docs/trade-deals.md}): a trade route's "Deliveries" counted
+     * deliveries, six to a win; it is route points now, twelve to the pact. Each delivery becomes two points, so a route
+     * keeps its share of the way, and the route has no deal posted yet.
+     */
+    static CompoundTag rivalTradePoints(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || !c.contains("Trade")) continue;
+            CompoundTag tr = c.getCompound("Trade");
+            if (tr.contains("Deal")) continue;
+            tr.putInt("Deliveries", Math.min(dev.primordia.core.tribe.RivalRules.TRADE_GOAL, tr.getInt("Deliveries") * 2));
+            tr.putInt("Deal", 0);
+            tr.putLong("DealDay", -1);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_tribe_cards} (TribeCards). */
     public static final Migrations<CompoundTag> TRIBE_CARDS = Versioned.nbt("tribe_cards")
