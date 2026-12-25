@@ -148,7 +148,7 @@ public final class SceneStands {
             return false;
         }
         if (!Roles.check(p, t.get(), TownRoles.Act.BUILD)) return false;
-        List<String> ids = List.copyOf(new TreeSet<>(TownScenes.REGISTRY.all().keySet()));
+        List<String> ids = List.copyOf(new TreeSet<>(TownScenes.REGISTRY.all().entrySet().stream().filter(e -> e.getValue().staged()).map(java.util.Map.Entry::getKey).toList()));
         if (ids.isEmpty()) return false;
         Pin now = at(level, pos).orElse(null);
         String scene = now == null ? ids.get(0) : hour ? now.scene : ids.get((ids.indexOf(now.scene) + 1) % ids.size());

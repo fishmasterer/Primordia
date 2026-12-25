@@ -79,6 +79,14 @@ public final class TribeDay {
         };
     }
 
+    /** Whether this grown member can leave what it does to put out a fire: it isn't asleep, on watch, in a protest or called to arms. */
+    public static boolean mayHelp(CreatureEntity c, Tribe t) {
+        return !c.isBaby() && TribeLife.free(c).isPresent() && switch (doing(c, t)) {
+            case BREAK, FIRE, WORK -> true;
+            default -> false;
+        };
+    }
+
     /** This guard's place among the tribe's guards, so they split evenly into two watches. */
     static int guardIndex(Tribe t, UUID member) {
         int n = 0;

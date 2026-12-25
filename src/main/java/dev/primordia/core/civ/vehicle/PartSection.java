@@ -13,7 +13,7 @@ public enum PartSection {
     BEDS, DECKS, TIMBER, IRON,
     SEATS, CABINS,
     PLATES,
-    WHEELS, TRACKS, LEGS,
+    WHEELS, TRACKS, RAILS, LEGS,
     HULLS, OARS, SAILS, PADDLES,
     BAGS, BURNERS, WINGS, PROPELLERS, TAILS,
     ENGINES,
@@ -43,7 +43,7 @@ public enum PartSection {
             case BODY -> s.bed() ? BEDS : s.deck() ? DECKS : id.contains("iron") ? IRON : TIMBER;
             case SEATS -> id.endsWith("_iron") || id.endsWith("_timber") ? CABINS : SEATS;
             case ARMOUR -> PLATES;
-            case WHEELS -> s.step() ? LEGS : id.contains("track") ? TRACKS : WHEELS;
+            case WHEELS -> s.step() ? LEGS : s.rail() ? RAILS : id.contains("track") ? TRACKS : WHEELS;
             case BOAT -> s.floats() > 0 ? HULLS : s.row() ? OARS : s.driven() ? PADDLES : SAILS;
             case AIR -> s.bag() > 0 ? BAGS : s.burner() ? BURNERS : s.wing() > 0 ? WINGS : s.driven() ? PROPELLERS : TAILS;
             case ENGINES -> ENGINES;

@@ -1,0 +1,28 @@
+{
+  "where": "fire",
+  "circle": false,
+  "when": {
+    "after": "fire"
+  },
+  "places": [
+    {
+      "x": -1,
+      "z": 0
+    },
+    {
+      "x": 1,
+      "z": 0,
+      "holds": "water_bucket"
+    }
+  ],
+  "steps": [
+    {
+      "do": "put_out",
+      "for": 180
+    },
+    {
+      "do": "cheer",
+      "for": 40
+    }
+  ]
+}

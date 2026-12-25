@@ -1,0 +1,39 @@
+{
+  "where": "rubble",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "after": "ruins",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.2,
+      "z": 0
+    },
+    {
+      "x": 1.2,
+      "z": 0
+    }
+  ],
+  "steps": [
+    {
+      "do": "watch",
+      "for": 60
+    },
+    {
+      "do": "bow",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "argue",
+      "for": 60,
+      "actor": 1
+    },
+    {
+      "do": "watch",
+      "for": 60
+    }
+  ]
+}

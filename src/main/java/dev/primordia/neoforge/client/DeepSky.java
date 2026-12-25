@@ -91,7 +91,7 @@ final class DeepSky extends DimensionSpecialEffects {
         double bend = ShipFeel.bend();
         BRUSH.begin(view);
         SCENE.draw(BRUSH, new DeepScene.Eye(x, y, z, seconds, new double[]{-view.m02(), -view.m12(), -view.m22()}, speed(x, y, z), blocks, bend, new double[]{way.x, way.y, way.z}, bend > 0 && ShipFeel.boosting()),
-                new DeepScene.Place(s, DeepClient.kind(), DeepClient.pair(), DeepClient.sky(), COLOURS, DeepClient::look, DeepSky::heavens));
+                new DeepScene.Place(s, DeepClient.kind(), DeepClient.pair(), DeepClient.sky(), COLOURS, DeepClient::look, DeepSky::heavens), DeepClient.aim());
         double warp = DeepClient.warping();
         if (warp > 0) streaks(BRUSH.glows(), view, warp, seconds);
         BRUSH.end();

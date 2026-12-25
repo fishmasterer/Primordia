@@ -1,0 +1,50 @@
+{
+  "where": "rubble",
+  "circle": false,
+  "weight": 2,
+  "when": {
+    "after": "ruins",
+    "stage": "civ"
+  },
+  "places": [
+    {
+      "x": -1.5,
+      "z": 0
+    },
+    {
+      "x": 0,
+      "z": 0,
+      "holds": "tribe_mallet"
+    },
+    {
+      "x": 1.5,
+      "z": 0,
+      "holds": "tribe_basket"
+    }
+  ],
+  "steps": [
+    {
+      "do": "look_out",
+      "for": 40
+    },
+    {
+      "do": "work",
+      "for": 120,
+      "actor": 1
+    },
+    {
+      "do": "talk",
+      "for": 40,
+      "actor": 0
+    },
+    {
+      "do": "bow",
+      "for": 40,
+      "actor": 2
+    },
+    {
+      "do": "watch",
+      "for": 40
+    }
+  ]
+}

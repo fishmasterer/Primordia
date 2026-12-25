@@ -123,7 +123,7 @@ public final class SpaceJobGameTests {
     private static void whenRunning(GameTestHelper helper, ServerLevel level, int waited, Runnable then) {
         boolean all = true;
         for (int x = 0; x <= 5; x++) for (int z = 0; z <= 5; z++) all &= level.isPositionEntityTicking(new BlockPos(x * 16 + 8, 80, z * 16 + 8));
-        if (all || waited >= 600) then.run();
+        if (all || waited >= 120) then.run();
         else helper.runAfterDelay(5, () -> whenRunning(helper, level, waited + 5, then));
     }
 

@@ -170,7 +170,7 @@ public final class VehicleRules {
     }
 
     /** What the vehicle is on. */
-    public enum Ground { ROAD, ROUGH, OPEN_SEA, RIVER, AIR }
+    public enum Ground { ROAD, ROUGH, OPEN_SEA, RIVER, AIR, /** Rails, under a vehicle with wheels for them. */ RAIL }
 
     /**
      * The share of a design's speed it gets on this ground. Wheels: full on roads, half on rough ground. Legs: the
@@ -183,7 +183,7 @@ public final class VehicleRules {
         if (sea) return g == Ground.OPEN_SEA || g == Ground.RIVER ? 1.0 : 0.1;
         if (g == Ground.OPEN_SEA || g == Ground.RIVER) return 0.25;
         if (d.has(VehiclePart.LEGS)) return 1.0;
-        return g == Ground.ROAD ? 1.0 : 0.5;
+        return g == Ground.ROAD || g == Ground.RAIL ? 1.0 : 0.5;
     }
 
     /** Blocks a second on this ground. */

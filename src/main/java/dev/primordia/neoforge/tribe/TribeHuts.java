@@ -607,7 +607,7 @@ public final class TribeHuts {
                     board.get(h.order()).ifPresent(o -> {
                         ServerLevel level = levelOf(server, o);
                         if (level == null) return;
-                        douse(level, o);
+                        douse(level, t.id(), o);
                         if (intactCheck) checkIntact(server, level, t, h, o);
                     });
                     continue;
@@ -641,18 +641,23 @@ public final class TribeHuts {
 
     /**
      * Members put out fire on and around a finished hut (tribe land stops explosions, not fire, and huts are wood).
-     * Like MineColonies' citizens and Banished's well, the settlement looks after its own buildings.
+     * Like MineColonies' citizens and Banished's well, the settlement looks after its own buildings. It goes out at once, so that
+     * it can't spread; the citizens seen putting it out ({@code TownScenes.burned}) are for show.
      */
-    public static void douse(ServerLevel level, WorkOrder o) {
+    public static void douse(ServerLevel level, java.util.UUID settlement, WorkOrder o) {
         BlockPos origin = new BlockPos(o.x(), o.y(), o.z());
         if (!level.isLoaded(origin)) return;
+        List<BlockPos> was = new java.util.ArrayList<>();
         for (BlockPos p : hutBlocks(o)) {
             if (!level.isLoaded(p)) continue;
             for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
                 BlockPos n = p.relative(d);
-                if (level.getBlockState(n).is(net.minecraft.tags.BlockTags.FIRE)) level.removeBlock(n, false);
+                if (!level.getBlockState(n).is(net.minecraft.tags.BlockTags.FIRE)) continue;
+                level.removeBlock(n, false);
+                was.add(n);
             }
         }
+        dev.primordia.neoforge.civ.TownScenes.burned(level, settlement, was);
     }
 
     /**

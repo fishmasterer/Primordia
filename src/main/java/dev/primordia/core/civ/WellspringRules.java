@@ -42,8 +42,23 @@ public final class WellspringRules {
 
     /** What reaches home of a load. One that is worth taking never comes to nothing, unless all of it is lost. */
     public static int delivered(int load) {
-        if (load <= 0 || t().loss() >= 1) return 0;
-        return Math.max(1, (int) Math.round(load * (1 - t().loss())));
+        return delivered(load, false);
+    }
+
+    /** The same, by whether there is a railway home from where it was loaded. */
+    public static int delivered(int load, boolean railway) {
+        double loss = railway ? Math.min(t().railLoss(), t().loss()) : t().loss();
+        if (load <= 0 || loss >= 1) return 0;
+        return Math.max(1, (int) Math.round(load * (1 - loss)));
+    }
+
+    /**
+     * Whether a wellspring's railway still counts: a member rode a load home on it in the last days the town was online.
+     *
+     * @param ridden one more than the town's online day then, or 0 for never
+     */
+    public static boolean railway(int ridden, long today) {
+        return ridden > 0 && today - (ridden - 1) < t().railDays();
     }
 
     /** What the city that holds a wellspring takes from its store today. */

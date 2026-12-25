@@ -8,7 +8,8 @@ import java.util.Optional;
 
 /**
  * What a planet looks like from space: the colours of its own ground and sea, how much of it is under water, its cloud,
- * its ice and its air. A made planet's comes from its recipe on the server; home and the story planets have theirs here.
+ * its ice and its air. A made planet's comes from its recipe on the server; home and the story planets have theirs here, and
+ * their ground is looked over by the server ({@link BallSurvey}).
  *
  * @param grounds  its ground's colours, the most common first
  * @param sea      its sea's colour; not used where {@code seaShare} is 0
@@ -43,6 +44,22 @@ public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean 
         return new BallLook(grounds, sea, map == null ? seaShare : map.seaShare(), molten, cloud, clouds, ice, craters, air, map, cities);
     }
 
+    /** Home or a story planet with its real ground on it: its snow is the land's own then, but for its highest peaks and poles. */
+    public BallLook surveyed(BallMap map) {
+        return map == null ? this : new BallLook(grounds, sea, seaShare, molten, cloud, clouds, Math.min(ice, 0.05), craters, air, null, cities).on(map);
+    }
+
+    /** What lies where there is no land on a planet. */
+    public enum Under { SEA, LAVA, SKY }
+
+    /** What a ship would come down over at a spot of this planet that is not land. */
+    public Under under(String id) {
+        return molten ? Under.LAVA : switch (id) {
+            case "primordia:loft", "primordia:the_end" -> Under.SKY; // islands with nothing under them
+            default -> Under.SEA;
+        };
+    }
+
     public BallLook lit(List<CityLight> cities) {
         return new BallLook(grounds, sea, seaShare, molten, cloud, clouds, ice, craters, air, map, cities);
     }
@@ -59,6 +76,21 @@ public record BallLook(List<Integer> grounds, int sea, double seaShare, boolean 
             "primordia:verdance", new BallLook(List.of(0x2F6B36, 0x437F3C, 0x5E4A78), 0x235268, 0.24, false, 0.3, 0xB9CDB4, 0, false, 0x86C070),
             "primordia:kiln", new BallLook(List.of(0x4C4656, 0x35303E, 0x6A5A5A), 0xFFB347, 0.14, true, 0, WHITE, 0, true, -1),
             "primordia:the_end", new BallLook(List.of(0xDDE0A5, 0xC2C58A), 0x1C1030, 0.5, false, 0, WHITE, 0, false, -1));
+
+    /** The ground of the story planets' own lands (their biomes), as from afar. */
+    private static final Map<String, Integer> LANDS = Map.ofEntries(
+            Map.entry("primordia:hush_plains", 0xA9ADB6), Map.entry("primordia:hush_highlands", 0xCDD0D6), Map.entry("primordia:hush_spires", 0x99918A), Map.entry("primordia:hush_basins", 0x737781),
+            Map.entry("primordia:selke_isles", 0x8E968C), Map.entry("primordia:selke_reef", 0xD0C690), Map.entry("primordia:selke_sea", 0x9C9468), Map.entry("primordia:selke_deeps", 0x59636C),
+            Map.entry("primordia:scald_tables", 0x6E5248), Map.entry("primordia:scald_basins", 0x3C2C2C), Map.entry("primordia:scald_cinder", 0x4A3E42), Map.entry("primordia:scald_ash", 0x7A3A2A),
+            Map.entry("primordia:brumal_tundra", 0xE2ECF4), Map.entry("primordia:brumal_glacier", 0xAECCE4), Map.entry("primordia:brumal_rifts", 0xC6D8E6), Map.entry("primordia:brumal_sea", 0x93BDDE),
+            Map.entry("primordia:fallow_dunes", 0xBFB08A), Map.entry("primordia:fallow_mesa", 0xA56A4A), Map.entry("primordia:fallow_waste", 0x83786B),
+            Map.entry("primordia:loft_islands", 0x7FB55F), Map.entry("primordia:loft_high", 0xE4ECF2), Map.entry("primordia:loft_stone", 0x9A9080),
+            Map.entry("primordia:verdance_canopy", 0x2F6B36), Map.entry("primordia:verdance_heights", 0x66653A), Map.entry("primordia:verdance_hollows", 0x6A5488), Map.entry("primordia:verdance_bog", 0x4B4A34));
+
+    /** The ground of one of the story planets' lands, or empty for any other. */
+    public static Optional<Integer> land(String biome) {
+        return Optional.ofNullable(LANDS.get(biome));
+    }
 
     public static Optional<BallLook> story(String id) {
         return Optional.ofNullable(STORY.get(id));

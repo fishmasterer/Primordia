@@ -28,6 +28,12 @@ public final class Scenes {
     public static final int GIVE_UP = 200;
     /** Ticks a player stands in a circle to have joined, and how much cheer a town can get that way in a day. */
     public static final int JOIN = 60, CHEER_A_DAY = 3;
+    /** Ticks a fire's embers, or a captured city's surrender, wait for citizens to come. */
+    public static final int CALL = 2400;
+    /** Embers left where a fire was put out, at most; each time somebody sprays for so many ticks one goes out. */
+    public static final int EMBERS = 5, SPRAY = 30;
+    /** Citizens this near a fire run to it, whatever their work. */
+    public static final int HELP = 32;
     /** How much more what just happened weighs, and what tells this place from another. */
     static final int NOTABLE = 6, PARTICULAR = 2;
 

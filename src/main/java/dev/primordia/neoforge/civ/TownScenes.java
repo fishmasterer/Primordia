@@ -132,22 +132,27 @@ public final class TownScenes {
         final Site site;
         public final String id;
         public final Scene scene;
-        final BlockPos at;
+        public final BlockPos at;
         final List<Vec3> spots;
         final List<CreatureEntity> cast;
         private final List<String> tools = new ArrayList<>();
         private final Map<UUID, Integer> standing = new HashMap<>();
+        /** What they face instead of the middle: a ruin, or a fire. */
+        @Nullable private final Vec3 focus;
+        @Nullable private final Fire fire;
         @Nullable private Entity prop;
         private int walked, tick = -1;
         private Scene.Step last;
 
-        Playing(Site site, String id, Scene scene, BlockPos at, List<Vec3> spots, List<CreatureEntity> cast) {
+        Playing(Site site, String id, Scene scene, BlockPos at, List<Vec3> spots, List<CreatureEntity> cast, @Nullable Vec3 focus, @Nullable Fire fire) {
             this.site = site;
             this.id = id;
             this.scene = scene;
             this.at = at;
             this.spots = spots;
             this.cast = List.copyOf(cast);
+            this.focus = focus;
+            this.fire = fire;
         }
 
         /** Whether everyone is in place and it has begun. */
@@ -156,6 +161,37 @@ public final class TownScenes {
         }
     }
 
+    /** Embers where a building's fire was put out, for show: they neither burn nor spread, and two citizens come to wet them down. */
+    private static final class Fire {
+        final List<Entity> embers;
+        final BlockPos at;
+        final long until;
+        long next;
+
+        Fire(BlockPos at, List<Entity> embers, long until) {
+            this.at = at;
+            this.embers = new ArrayList<>(embers);
+            this.until = until;
+        }
+
+        boolean out() {
+            embers.removeIf(Entity::isRemoved);
+            return embers.isEmpty();
+        }
+    }
+
+    /** A city that has just been taken: its people give themselves up, a few groups of them, while this lasts. */
+    private static final class Capture {
+        final long until;
+        int shown;
+
+        Capture(long until) {
+            this.until = until;
+        }
+    }
+
+    private static final ServerScoped<Map<UUID, List<Fire>>> fires = ServerScoped.of(HashMap::new); // memory-only: embers nobody has seen to yet, two minutes at most
+    private static final ServerScoped<Map<UUID, Capture>> captures = ServerScoped.of(HashMap::new); // memory-only: cities taken in the last two minutes
     private static final ServerScoped<Map<UUID, List<Playing>>> playing = ServerScoped.of(HashMap::new); // memory-only: scenes going on now, a few seconds each
     private static final ServerScoped<Map<UUID, Playing>> held = ServerScoped.of(HashMap::new); // memory-only: who is in one
     private static final ServerScoped<Map<UUID, Long>> next = ServerScoped.of(HashMap::new); // memory-only: when each place shows another
@@ -192,8 +228,14 @@ public final class TownScenes {
     private static void look(MinecraftServer server) {
         if (!enabled()) return;
         long now = server.overworld().getGameTime();
+        fires.get().values().removeIf(l -> {
+            l.removeIf(f -> f.out() || now >= f.until);
+            return l.isEmpty();
+        });
+        captures.get().values().removeIf(c -> now >= c.until || c.shown >= Scenes.AT_ONCE);
         for (Site s : sites(server)) {
             SceneStands.look(server, s.level, s.id);
+            if (!danger(s)) urgent(s, now);
             if (dev.primordia.neoforge.util.SharedTestWorld.is(server)) continue; // game tests count idle citizens: there a scene begins only when a test asks
             Long due = next.get().get(s.id);
             if (due == null) next.get().put(s.id, now + s.level.getRandom().nextInt(Scenes.GAP_LEAST)); // not all at once as somebody arrives
@@ -202,6 +244,101 @@ public final class TownScenes {
                 choose(s);
             }
         }
+    }
+
+    // ---- what can't wait: a fire, a city's capture ---------------------------------------------------------------
+
+    /**
+     * A settlement's building was on fire and is put out (the rule: {@code TribeHuts.douse}). While a player is near, embers are left
+     * where some of it burned, and two citizens come running to wet them down, as Spore's do with a pump and a hose.
+     */
+    public static void burned(ServerLevel level, UUID settlement, List<BlockPos> was) {
+        if (!enabled() || was.isEmpty() || nearest(level, was.get(0), Scenes.NEAR) == null) return;
+        long now = level.getServer().overworld().getGameTime();
+        List<Fire> here = fires.get().computeIfAbsent(settlement, k -> new ArrayList<>());
+        if (here.stream().anyMatch(f -> f.at.closerThan(was.get(0), Scenes.AREA))) return;
+        List<Entity> embers = new ArrayList<>();
+        int n = Math.min(Scenes.EMBERS, was.size());
+        for (int i = 0; i < n; i++) {
+            BlockPos at = was.get(i * was.size() / n);
+            embers.add(display(level, Blocks.FIRE.defaultBlockState(), Vec3.atLowerCornerOf(at), Scenes.CALL, true));
+        }
+        here.add(new Fire(was.get(0), embers, now + Scenes.CALL));
+    }
+
+    /** Force has taken a city: once the fighting is over its people come to the square and give themselves up, as Spore's do. */
+    public static void captured(MinecraftServer server, UUID city) {
+        if (enabled()) captures.get().put(city, new Capture(server.overworld().getGameTime() + Scenes.CALL));
+    }
+
+    /** Whether a city's people are called to its square to give themselves up. */
+    public static boolean surrendering(UUID city) {
+        return captures.get().containsKey(city);
+    }
+
+    private static void urgent(Site s, long now) {
+        for (Fire f : fires.get().getOrDefault(s.id, List.of())) {
+            if (now < f.next || f.out() || playing(s.id).stream().anyMatch(p -> p.fire == f)) continue;
+            f.next = now + Scenes.GIVE_UP;
+            call(s, "fire", f, helpers(s, f.at));
+        }
+        Capture c = captures.get().get(s.id);
+        if (c != null && c.shown < Scenes.AT_ONCE && call(s, "captured", null, free(s))) c.shown++;
+    }
+
+    /** Plays one of the scenes for this at once, if there are people and room for it. */
+    private static boolean call(Site s, String why, @Nullable Fire fire, List<CreatureEntity> who) {
+        List<Map.Entry<String, Scene>> all = REGISTRY.all().entrySet().stream().filter(e -> e.getValue().when().after().equals(why) && e.getValue().places().size() <= who.size())
+                .sorted(Map.Entry.comparingByKey()).toList();
+        if (all.isEmpty()) return false;
+        var pick = all.get(s.level.getRandom().nextInt(all.size()));
+        for (int i = 0; i < TRIES * 2; i++) {
+            BlockPos at = fire == null ? somewhere(s, pick.getValue().where()) : round(s, fire.at, 3, 7);
+            if (playing(s.id).stream().anyMatch(p -> p.at.closerThan(at, Scene.REACH))) continue;
+            if (begin(s, pick.getKey(), pick.getValue(), at, who, fire == null ? null : Vec3.atCenterOf(fire.at), fire)) return true;
+        }
+        return false;
+    }
+
+    /** Grown citizens near a fire who can leave what they do for it. */
+    private static List<CreatureEntity> helpers(Site s, BlockPos fire) {
+        List<CreatureEntity> out = new ArrayList<>();
+        s.tribe.ifPresent(t -> {
+            for (TribeMember m : t.members())
+                if (s.level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && !c.isDowned() && !c.isPassenger() && !holds(c.getUUID())
+                        && Math.hypot(c.getX() - fire.getX(), c.getZ() - fire.getZ()) <= Scenes.HELP && TribeDay.mayHelp(c, t)) out.add(c);
+        });
+        return out;
+    }
+
+    /** One stream of water from a citizen to the nearest ember, which goes out after a while. */
+    private static void spray(Playing p, CreatureEntity c) {
+        if (p.fire == null || p.fire.out()) return;
+        Vec3 from = c.getEyePosition(), to = p.fire.embers.get(0).position().add(0.5, 0.4, 0.5);
+        for (int i = 1; i <= 8; i++) {
+            double k = i / 8.0;
+            Vec3 at = from.lerp(to, k).add(0, Math.sin(Math.PI * k) * 1.2, 0);
+            p.site.level.sendParticles(ParticleTypes.SPLASH, at.x, at.y, at.z, 2, 0.08, 0.08, 0.08, 0);
+        }
+        if (p.tick % Scenes.SPRAY == 0) quench(p, p.fire.embers.get(0));
+    }
+
+    private static void quench(Playing p, Entity ember) {
+        Vec3 at = ember.position().add(0.5, 0.4, 0.5);
+        ember.discard();
+        p.site.level.sendParticles(ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 6, 0.25, 0.2, 0.25, 0.01);
+        p.site.level.playSound(null, BlockPos.containing(at), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 0.5f, 1f);
+    }
+
+    /** What lies in ruins here, and how far from its middle there is ground to stand on. */
+    private static Map<BlockPos, Integer> ruins(Site s) {
+        Map<BlockPos, Integer> out = new java.util.LinkedHashMap<>();
+        s.city.ifPresent(c -> dev.primordia.neoforge.civ.rival.CityLooks.rubble(s.level.getServer(), c).forEach((at, half) -> out.put(at.above(), half)));
+        s.town.ifPresent(t -> {
+            for (TownBuilding.Placed b : TownSavedData.get(s.level.getServer()).buildings(t.id()))
+                if (b.repairing()) out.put(TownBuildings.origin(s.centre, b, s.centre.getY()), (b.ward() ? dev.primordia.core.civ.CityGrid.WARD : dev.primordia.core.civ.CityPlan.PLOT) / 2);
+        });
+        return out;
     }
 
     /** Every place with a player near, once. */
@@ -266,6 +403,7 @@ public final class TownScenes {
         Optional<Town> theirs = by == null ? Optional.empty() : RivalCities.townOf(server, by.getUUID());
         Set<String> after = new HashSet<>(), has = new HashSet<>();
         String time = Scenes.time(s.level.getDayTime());
+        if (!ruins(s).isEmpty()) after.add("ruins");
         if (s.city.isPresent()) {
             RivalCity c = s.city.get();
             long today = WorldClock.day(server);
@@ -317,11 +455,18 @@ public final class TownScenes {
         Optional.ofNullable(shownLast.get().get(s.id)).ifPresent(not::add);
         Optional<String> id = Scenes.pick(REGISTRY.all(), moment(s, free.size()), not, s.level.getRandom().nextDouble());
         if (id.isEmpty()) return false;
-        Scene scene = REGISTRY.all().get(id.get());
+        return put(s, id.get(), REGISTRY.all().get(id.get()), free);
+    }
+
+    /** Tries a few spots for a scene, and begins it at the first that will do. */
+    private static boolean put(Site s, String id, Scene scene, List<CreatureEntity> free) {
+        List<Playing> now = playing.get().getOrDefault(s.id, List.of());
+        List<Map.Entry<BlockPos, Integer>> ruins = scene.where().equals("rubble") ? List.copyOf(ruins(s).entrySet()) : List.of();
         for (int i = 0; i < TRIES; i++) {
-            BlockPos at = somewhere(s, scene.where());
+            var ruin = ruins.isEmpty() ? null : ruins.get(s.level.getRandom().nextInt(ruins.size()));
+            BlockPos at = ruin == null ? somewhere(s, scene.where()) : round(s, ruin.getKey(), ruin.getValue() + 2, ruin.getValue() + 4);
             if (now.stream().anyMatch(p -> Scenes.crowded(p.at.getX(), p.at.getZ(), at.getX(), at.getZ())) || nearest(s.level, at, Scenes.NEAR) == null) continue;
-            if (begin(s, id.get(), scene, at, free)) return true;
+            if (begin(s, id, scene, at, free, ruin == null ? null : Vec3.atCenterOf(ruin.getKey()), null)) return true;
         }
         return false;
     }
@@ -334,7 +479,6 @@ public final class TownScenes {
     }
 
     private static BlockPos somewhere(Site s, String where) {
-        var rng = s.level.getRandom();
         BlockPos middle = s.centre;
         int least = 5, most = 9;
         switch (where) {
@@ -352,6 +496,11 @@ public final class TownScenes {
                 else { least = 10; most = 24; }
             }
         }
+        return round(s, middle, least, most);
+    }
+
+    private static BlockPos round(Site s, BlockPos middle, int least, int most) {
+        var rng = s.level.getRandom();
         double angle = rng.nextDouble() * Math.PI * 2, far = least + rng.nextDouble() * (most - least);
         return middle.offset((int) Math.round(Math.cos(angle) * far), 0, (int) Math.round(Math.sin(angle) * far));
     }
@@ -388,7 +537,7 @@ public final class TownScenes {
     }
 
     /** Sends the nearest free citizens to their places, a young one where one is asked for. */
-    private static boolean begin(Site s, String id, Scene scene, BlockPos at, List<CreatureEntity> free) {
+    private static boolean begin(Site s, String id, Scene scene, BlockPos at, List<CreatureEntity> free, @Nullable Vec3 focus, @Nullable Fire fire) {
         Optional<List<Vec3>> spots = room(s, scene, at);
         if (spots.isEmpty()) return false;
         List<CreatureEntity> left = new ArrayList<>(free), cast = new ArrayList<>();
@@ -399,7 +548,7 @@ public final class TownScenes {
             left.remove(who.get());
             cast.add(who.get());
         }
-        Playing p = new Playing(s, id, scene, at, spots.get(), cast);
+        Playing p = new Playing(s, id, scene, at, spots.get(), cast, focus, fire);
         playing.get().computeIfAbsent(s.id, k -> new ArrayList<>()).add(p);
         for (CreatureEntity c : cast) held.get().put(c.getUUID(), p);
         shownLast.get().put(s.id, id);
@@ -420,7 +569,7 @@ public final class TownScenes {
         for (CreatureEntity c : p.cast) if (!may(p, c)) return false;
         if (p.tick < 0) {
             boolean there = true;
-            for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i));
+            for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i), p.fire == null ? 1.0 : 1.4);
             if (!there) return (p.walked += STEP_TICKS) < Scenes.GIVE_UP; // somebody can't get there: everyone goes back
             p.tick = 0;
             for (int i = 0; i < p.cast.size(); i++) {
@@ -442,7 +591,7 @@ public final class TownScenes {
         return p.site.tribe.isEmpty() || TribeSavedData.get(p.site.level.getServer()).get(p.site.id).filter(t -> TribeDay.inScene(c, t)).isPresent();
     }
 
-    private static boolean walk(CreatureEntity c, Vec3 to) {
+    private static boolean walk(CreatureEntity c, Vec3 to, double speed) {
         if (RivalCityWorld.cityOf(c).isPresent()) c.restrictTo(BlockPos.containing(to), 1); // townsfolk stroll about in between
         double off = Math.hypot(c.getX() - to.x, c.getZ() - to.z);
         if (off <= THERE) {
@@ -450,7 +599,7 @@ public final class TownScenes {
             if (off > 0.4) c.getMoveControl().setWantedPosition(to.x, to.y, to.z, 0.6); // a path ends a step short: the last of it on foot
             return true;
         }
-        if (c.getNavigation().isDone()) c.getNavigation().moveTo(to.x, to.y, to.z, 1.0);
+        if (c.getNavigation().isDone()) c.getNavigation().moveTo(to.x, to.y, to.z, speed);
         return false;
     }
 
@@ -458,23 +607,28 @@ public final class TownScenes {
     private static Entity prop(Playing p) {
         var block = p.scene.prop().isEmpty() ? null : BuiltInRegistries.BLOCK.getOptional(ResourceLocation.tryParse(p.scene.prop())).orElse(Blocks.AIR);
         if (block == null || block == Blocks.AIR || !open(p.site.level, BlockPos.containing(p.at.getX(), p.spots.get(0).y, p.at.getZ()))) return null;
-        Display.BlockDisplay d = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, p.site.level) {
-            private int left = Scene.LONGEST + 100;
+        return display(p.site.level, block.defaultBlockState(), new Vec3(p.at.getX(), p.spots.get(0).y, p.at.getZ()), Scene.LONGEST + 100, false);
+    }
+
+    /** A block that is only shown, for so many ticks. {@code yields}: it goes at once when a real block is put there. */
+    private static Entity display(ServerLevel level, net.minecraft.world.level.block.state.BlockState state, Vec3 at, int ticks, boolean yields) {
+        Display.BlockDisplay d = new Display.BlockDisplay(EntityType.BLOCK_DISPLAY, level) {
+            private int left = ticks;
 
             @Override
             public void tick() {
                 super.tick();
-                if (--left <= 0) discard();
+                if (--left <= 0 || yields && !level().getBlockState(blockPosition()).isAir()) discard();
             }
 
             @Override
             public boolean shouldBeSaved() { return false; }
         };
         CompoundTag tag = new CompoundTag();
-        tag.put("block_state", NbtUtils.writeBlockState(block.defaultBlockState()));
+        tag.put("block_state", NbtUtils.writeBlockState(state));
         d.load(tag);
-        d.setPos(p.at.getX(), p.spots.get(0).y, p.at.getZ());
-        p.site.level.addFreshEntity(d);
+        d.setPos(at);
+        level.addFreshEntity(d);
         return d;
     }
 
@@ -485,7 +639,7 @@ public final class TownScenes {
         ServerPlayer near = p.scene.when().greets() ? nearest(p.site.level, p.at, Scenes.NEAR) : null;
         for (int i = 0; i < p.cast.size(); i++) {
             CreatureEntity c = p.cast.get(i);
-            walk(c, p.spots.get(i));
+            walk(c, p.spots.get(i), 1.0);
             boolean mine = now.actor() < 0 || now.actor() == i;
             String move = mine ? now.move() : "watch";
             face(p, c, i, move, near, now.actor());
@@ -500,6 +654,14 @@ public final class TownScenes {
                 case "bow" -> { if (fresh) c.playEat(); }
                 case "talk" -> { if (beat) Voices.say(c, Voice.Utterance.IDLE); }
                 case "argue" -> { a = beat ? Activity.WORK : Activity.NONE; if (beat) Voices.say(c, Voice.Utterance.ANNOYED); }
+                case "put_out" -> { // whoever holds the bucket sprays, the others pump
+                    if (p.scene.places().get(i).holds().equals("water_bucket")) {
+                        spray(p, c);
+                        break;
+                    }
+                    a = Activity.WORK;
+                    if (beat) p.site.level.playSound(null, c.blockPosition(), SoundEvents.BUCKET_FILL, SoundSource.NEUTRAL, 0.5f, 1f);
+                }
                 case "sing" -> { if (beat) sing(p, c, i); }
                 default -> {}
             }
@@ -518,6 +680,7 @@ public final class TownScenes {
     /** To the middle in a circle, all one way in a row, at whoever has the step, or at the player it is meant for (away from one it dislikes). */
     private static void face(Playing p, CreatureEntity c, int i, String move, @Nullable ServerPlayer near, int doer) {
         Vec3 to = p.scene.circle() ? new Vec3(p.at.getX() + 0.5, c.getEyeY(), p.at.getZ() + 0.5) : new Vec3(c.getX(), c.getEyeY(), c.getZ() + 4);
+        if (p.focus != null) to = new Vec3(p.focus.x, p.fire == null ? c.getEyeY() : p.focus.y, p.focus.z);
         if (doer >= 0 && doer != i) to = p.cast.get(doer).getEyePosition();
         if (near != null) {
             Vec3 at = near.getEyePosition();
@@ -566,6 +729,7 @@ public final class TownScenes {
             if (l.isEmpty()) playing.get().remove(p.site.id);
         }
         if (p.prop != null) p.prop.discard();
+        if (p.fire != null && p.tick >= p.scene.lasts()) for (Entity e : List.copyOf(p.fire.embers)) if (!e.isRemoved()) quench(p, e); // called away, they leave it for others
         for (int i = 0; i < p.cast.size(); i++) {
             CreatureEntity c = p.cast.get(i);
             held.get().remove(c.getUUID());
@@ -584,10 +748,25 @@ public final class TownScenes {
     public static boolean play(MinecraftServer server, UUID settlement, String id, BlockPos at) {
         Scene scene = REGISTRY.all().get(id);
         Optional<Site> s = TribeSavedData.get(server).get(settlement).flatMap(t -> site(server, t));
-        if (!enabled() || scene == null || s.isEmpty() || danger(s.get())) return false;
+        if (!enabled() || scene == null || !scene.staged() || s.isEmpty() || danger(s.get())) return false;
         List<Playing> now = playing.get().getOrDefault(settlement, List.of());
         if (now.size() >= Scenes.AT_ONCE || now.stream().anyMatch(p -> Scenes.crowded(p.at.getX(), p.at.getZ(), at.getX(), at.getZ()))) return false;
-        return begin(s.get(), id, scene, at, free(s.get()));
+        return begin(s.get(), id, scene, at, free(s.get()), null, null);
+    }
+
+    /** How many embers still glow at a settlement (tests). */
+    public static int forTestsEmbers(UUID settlement) {
+        return fires.get().getOrDefault(settlement, List.of()).stream().mapToInt(f -> f.out() ? 0 : f.embers.size()).sum();
+    }
+
+    /** Begins this scene at a city as if it had been chosen (tests). */
+    public static boolean forTestsPut(MinecraftServer server, RivalCity c, String id) {
+        return site(server, c).filter(s -> put(s, id, REGISTRY.all().get(id), free(s))).isPresent();
+    }
+
+    /** What this city would show now (tests). */
+    public static Optional<Scenes.Moment> forTestsMoment(MinecraftServer server, RivalCity c) {
+        return site(server, c).map(s -> moment(s, free(s).size()));
     }
 
     /** What this settlement would show now. */

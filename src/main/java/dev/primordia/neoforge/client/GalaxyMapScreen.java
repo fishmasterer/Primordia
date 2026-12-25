@@ -555,7 +555,8 @@ public class GalaxyMapScreen extends Screen {
             look = BallLook.story(w.id).orElseGet(() -> BallLook.plain(c, SpaceDraw.shade(c, 0.62) & 0xFFFFFF, c));
             own = SystemLayout.mix(seed + w.id.hashCode());
         }
-        look = look.on(BallMap.unpack(grounds.getByteArray(w.id)).orElse(null));
+        BallMap ground = BallMap.unpack(grounds.getByteArray(w.id)).orElse(null);
+        look = w.stub >= 0 ? look.on(ground) : look.surveyed(ground);
         int[] water = waters.getIntArray(w.id);
         return MapBodies.Looks.planet(water.length == 2 ? look.watered(water[0], water[1]) : look, own);
     }

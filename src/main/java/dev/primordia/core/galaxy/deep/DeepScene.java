@@ -59,6 +59,7 @@ public final class DeepScene {
     private final double fine;
     private Pen pen;
     private Eye eye;
+    private Descent.Aim aim;
 
     /** @param elsewhere where planets are made, so that no frame waits for one */
     public DeepScene(Executor elsewhere) {
@@ -121,6 +122,12 @@ public final class DeepScene {
     // ---- the whole --------------------------------------------------------------------------------------------
 
     public void draw(Pen pen, Eye eye, Place place) {
+        draw(pen, eye, place, null);
+    }
+
+    /** @param aim where the ship will come down, to be marked on its planet, or null */
+    public void draw(Pen pen, Eye eye, Place place, Descent.Aim aim) {
+        this.aim = aim;
         this.pen = pen;
         this.eye = eye;
         if (++frame % 200 == 0) kept.values().removeIf(k -> frame - k.used > STALE);
@@ -309,7 +316,44 @@ public final class DeepScene {
             cells(at, this.<BallMesh.Cells>cut(List.of("cloud", look), b.seed(), 0, angle * 0.8, 64, n -> BallMesh.clouds(new BallGround(look, b.seed()), look.clouds(), n)), light, sun, eye.seconds / 260, 1.038, 1.052);
         if (look.air() >= 0) haze(at, look.air(), light);
         lamps(at, look, light, angle);
+        if (aim != null && aim.body().id().equals(b.id())) mark(at, aim.way(), look);
         if (heavens != null) around(at, heavens, light, sun, b.seed());
+    }
+
+    /** The mark's colour over land, and over a sea or the open sky. */
+    public static final int LAND = 0xFFD24A, WET = 0x8FE6FF;
+
+    /** Four corners round the spot a ship will come down on, laid on the ball, and a dot in it. */
+    private void mark(Ball at, double[] way, BallLook look) {
+        boolean wet = look.map() != null && look.map().wet(way);
+        double[] east = Math.abs(way[1]) > 0.98 ? unit(1, 0, 0) : unit(-way[2], 0, way[0]);
+        double[] south = {east[1] * way[2] - east[2] * way[1], east[2] * way[0] - east[0] * way[2], east[0] * way[1] - east[1] * way[0]};
+        double[] v = new double[3];
+        put(v, at, way[0], way[1], way[2], 1.06);
+        // As large on the screen from near as from afar, within reason.
+        double r = Math.max(0.035, Math.min(0.13, 0.03 * Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) / at.r)), beat = 1 + 0.08 * Math.sin(eye.seconds * 4);
+        pen.ink(Pen.Ink.GLASS, false);
+        for (int pass = 0; pass < 2; pass++) {
+            double fat = pass == 0 ? 0.13 : 0;
+            int c = pass == 0 ? 0xA0101824 : 0xFF000000 | (wet ? WET : LAND);
+            for (int i = 0; i < 4; i++) {
+                double sx = (i & 1) == 0 ? -1 : 1, sy = (i & 2) == 0 ? -1 : 1, out = beat, in = beat - 0.24, arm = beat - 0.68;
+                laid(at, way, east, south, r, sx * (arm - fat), sy * (in - fat), sx * (out + fat), sy * (out + fat), c);
+                laid(at, way, east, south, r, sx * (in - fat), sy * (arm - fat), sx * (out + fat), sy * (in + fat), c);
+            }
+            laid(at, way, east, south, r, -0.15 - fat, -0.15 - fat, 0.15 + fat, 0.15 + fat, c);
+        }
+    }
+
+    /** A flat patch on a ball, from one corner to the other, in shares of {@code r} from the spot. */
+    private void laid(Ball at, double[] way, double[] east, double[] south, double r, double x0, double y0, double x1, double y1, int argb) {
+        double[][] v = new double[4][3], c = {{x0, y0}, {x0, y1}, {x1, y1}, {x1, y0}};
+        for (int i = 0; i < 4; i++) {
+            double a = c[i][0] * r, b = c[i][1] * r;
+            double[] w = unit(way[0] + east[0] * a + south[0] * b, way[1] + east[1] * a + south[1] * b, way[2] + east[2] * a + south[2] * b);
+            put(v[i], at, w[0], w[1], w[2], 1.06);
+        }
+        pen.patch(v[0], v[1], v[2], v[3], argb);
     }
 
     /** The glow over the cities on a planet's night side, which carries further than their windows. */

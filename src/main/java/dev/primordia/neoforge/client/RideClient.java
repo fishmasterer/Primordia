@@ -6,6 +6,7 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.neoforge.voyage.space.Deep;
 import dev.primordia.neoforge.voyage.Interiors;
 import dev.primordia.neoforge.voyage.VoyagePayloads;
 import net.minecraft.Util;
@@ -289,6 +290,7 @@ public final class RideClient {
         public static void screens(RegisterDimensionTransitionScreenEvent e) {
             e.registerIncomingEffect(Interiors.KEY, Dark::new);
             e.registerOutgoingEffect(Interiors.KEY, Dark::new);
+            e.registerConditionalEffect(Deep.KEY, Interiors.KEY, Dark::new); // the Deep has a screen of its own, for ships that fly there
         }
 
         @SubscribeEvent

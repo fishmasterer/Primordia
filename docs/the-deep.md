@@ -16,7 +16,12 @@ title screen (`-Pshots=deep`). The pictures here are from `./gradlew deepPreview
   and none goes slower than 40. There is no gravity and the pilot's look steers it.
 - The strip along the top shows which way each planet, the sun and any other ship is. Your course is the gold one.
 - Fly into a planet's air and you are over its land at y 300. Where you come in decides where you come down: round the
-  ball is east and west, up it is north. At home that is the 4,096 blocks round your Launch Pad.
+  ball is east and west, up it is north. At home that is the 4,096 blocks round your Launch Pad. You come down there over
+  sea too; the Landing Beacon then goes to the nearest landing zone.
+- As you come near a planet, a mark on it shows the spot you are flying to, and a line under the strip says what is there:
+  gold for land, blue for sea, lava or the open sky between floating islands.
+- The air closes round the ship in the last second of the way in, hides the change to the sky below, and clears again. It
+  does the same as you climb out. Where there is no air it is grey dust.
 - **M** opens the galaxy map from the pilot's seat (also on the action wheel, for controllers). A planet of this star
   becomes your course. Another star is a warp: the hop's range and energy, the drive's spool, the trip, and you come out
   at the edge of that system. If the pilot leaves the helm while it spools the warp stops and costs nothing. Going home
@@ -44,8 +49,12 @@ Everything is drawn in the game's own squares, as the planets' skies are ([plane
   spots, about 12 KB), and the ball is drawn from that, laid out as ships land on it (`SystemLayout.ground`). So a canyon,
   crater, escarpment or chain of peaks seen from space is the one you come down beside. Specks and
   small bumps are smoothed out of it and the sun lights its slopes gently, so it stays in broad, calm patches of colour.
-  Things as narrow as single towers, pits and slots only roughen it. The map's two ends are blended where they meet, and the poles are rounded off. Home's and
-  the story planets' land is made up from the colours written in `BallLook`.
+  Things as narrow as single towers, pits and slots only roughen it. The map's two ends are blended where they meet, and the poles are rounded off.
+- **So is home's and the story planets'.** `Globes.survey` asks those worlds' own generators how high the land is and what
+  biome it has, one column for every four spots (`BallSurvey`), as they were before anyone built there. Home's is laid
+  round your Launch Pad. That takes 2 to 4 seconds of one processor core for each world, on other threads and a row at a
+  time so chunks are made in between. It starts when you fly a ship under that sky or charge a warp there, so a globe seen
+  too soon has made-up land in the same colours until it is done. The Kiln is one flat floor and keeps its made-up look.
 - **Cities** are roofs by day and lit windows by night, where they stand on the ground, and bigger as they grow
   (`CityLight`). Amber is a planet's own people (at home, the rival cities), violet an empire, teal your own town, its
   colonies and the cities it has taken, and red another player's. An empire's cities show before anyone has landed there.
@@ -64,6 +73,8 @@ Everything is drawn in the game's own squares, as the planets' skies are ([plane
 
 ![Land forms from space](deep-6-landforms.png)
 ![City lights](deep-7-cities.png)
+![Home and the story's planets](deep-8-story-globes.png)
+![The way down](deep-9-descent.png)
 
 ## How it is built
 
@@ -78,7 +89,8 @@ Everything is drawn in the game's own squares, as the planets' skies are ([plane
 | `Warps` | `neoforge/voyage/space` | What picking something on the map does; warps and black holes |
 | `Grounds` | `neoforge/voyage/space` | Where a generated planet's level comes from. `Landings` sets it at start-up ([runtime-planets.md](runtime-planets.md)) |
 | `DeepChunks` | `neoforge/voyage/space` | The chunk generator: nothing but asteroids |
-| `DeepSky`, `DeepClient` | `neoforge/client` | The sky, the strip, the map's key, moving about outside |
+| `Descent` | `core/galaxy/deep` | Where a ship will touch a planet, and the air on the way in and out. Pure |
+| `DeepSky`, `DeepClient`, `DescentClient` | `neoforge/client` | The sky; the strip, the map's key and moving about outside; the air in place of the loading screen |
 
 The dimension is opened in code as the server starts, so worlds from before it have it too. Its type and biome are in
 the data pack (`dimension_type/deep.json`, `worldgen/biome/deep.json`). A planet in the Deep is no block and no entity:

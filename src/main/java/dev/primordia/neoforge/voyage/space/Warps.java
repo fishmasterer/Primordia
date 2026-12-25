@@ -180,6 +180,7 @@ public final class Warps {
         warps.get().put(p.getUUID(), new Warp(ship.getUUID(), to.address(), body, p.server.getTickCount() + wait, wait, 0));
         Grounds.Hook.current.prepare(p.server, to.address());
         Globes.prepare(p.server, to.address());
+        Globes.survey(p.server, to, p);
         tell(ship, wait, known(p, to));
         p.serverLevel().playSound(null, ship.blockPosition(), PrimordiaSounds.STAGE_ADVANCE.get(), SoundSource.PLAYERS, 0.6f, 0.7f);
         return true;
