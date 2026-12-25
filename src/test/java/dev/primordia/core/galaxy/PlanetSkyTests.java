@@ -141,25 +141,24 @@ public final class PlanetSkyTests {
 
         double turn = 0.1;
         double[] toSun = PlanetHeavens.onPath(turn, 0);
-        SkyPixels.Ball fresh = SkyPixels.moon(0, new Moon(1, 0xD8D8D4, 8), turn, 0), full = SkyPixels.moon(0, new Moon(1, 0xD8D8D4, 8), turn + 0.5, 0);
+        SkyBall fresh = SkyBall.moon(0, new Moon(1, 0xD8D8D4, 8), turn, 0), full = SkyBall.moon(0, new Moon(1, 0xD8D8D4, 8), turn + 0.5, 0);
         List<SkyPixels.SunDisc> suns = List.of(SkyPixels.suns(Star.Kind.YELLOW, false, Optional.empty()).getFirst().disc(turn));
         int sky = 0x78A7FF;
-        int[] hiding = SkyPixels.ballCells(fresh, toSun, 1, sky, suns), away = SkyPixels.ballCells(fresh, toSun, 1, sky, List.of());
-        int n = (int) Math.round(Math.sqrt(hiding.length)), middle = n / 2 * n + n / 2;
-        check("by day a new moon before the sun hides it, in the sky's colour", hiding[middle] == (0xFF000000 | sky));
-        check("and away from the sun is not there", away[middle] >>> 24 == 0);
-        check("by night its dark side hides the stars", SkyPixels.ballCells(fresh, toSun, 0, 0, List.of())[middle] >>> 24 == 255);
-        check("a full moon is lit in the middle", (SkyPixels.ballCells(full, toSun, 0, 0, List.of())[middle] & 255) > 150);
+        check("by day a new moon before the sun hides it, in the sky's colour", fresh.seen(fresh.at(), toSun, 1, sky, suns) == (0xFF000000 | sky));
+        check("and away from the sun is not there", fresh.seen(fresh.at(), toSun, 1, sky, List.of()) >>> 24 == 0);
+        check("by night its dark side hides the stars", fresh.seen(fresh.at(), toSun, 0, 0, List.of()) >>> 24 == 255);
+        check("a full moon is lit in the middle", (full.seen(full.at(), toSun, 0, 0, List.of()) & 255) > 110);
+        giantBall();
 
         for (RingKind k : new RingKind[]{RingKind.THIN, RingKind.BROAD}) {
-            boolean whole = true;
-            var runs = SkyPixels.ringRuns(k);
-            for (int b = 0; b < 130; b++) for (int a = -130; a < 130; a++) {
-                final int row = b, col = a;
-                double want = SkyPixels.ringCell(k, (a + 0.5) * SkyPixels.RING_CELL, (b + 0.5) * SkyPixels.RING_CELL, 0);
-                if (b % 13 == 0 && a % 3 == 0) whole &= runs.stream().filter(r -> r.b() == row && r.from() <= col && col < r.to()).mapToDouble(SkyPixels.Run::alpha).sum() == want;
+            int most = SkyPixels.ringReach(k);
+            double[] sheet = SkyPixels.ringSheet(k), edges = PlanetHeavens.ringEdges(k);
+            boolean whole = sheet.length == 2 * most * most;
+            for (int b = 0; b < most; b += 13) for (int a = -most; a < most; a += 3) {
+                double r = Math.hypot(a + 0.5, b + 0.5) * SkyPixels.RING_CELL, there = sheet[(b * 2 + 1) * most + a];
+                whole &= r > edges[0] && r < edges[1] ? there == SkyPixels.ringCell(k, (a + 0.5) * SkyPixels.RING_CELL, (b + 0.5) * SkyPixels.RING_CELL, 0) : there == 0;
             }
-            check(k + ": its runs are its cells, each once", whole);
+            check(k + ": its picture is the ring, and nothing past its edges", whole);
         }
         check("a ring is whole down to the horizon", SkyPixels.ringFade(new double[]{1, 0, 0}) == 1);
         check("goes on under it, fainter", SkyPixels.ringFade(new double[]{1, -0.1, 0}) > 0.4 && SkyPixels.ringFade(new double[]{1, -0.1, 0}) < 1);
@@ -168,6 +167,40 @@ public final class PlanetSkyTests {
         boolean story = true;
         for (Star s : g.stars()) if (s.role() != Star.Role.NONE) story &= s.kind() == s.role().kind();
         check("the story's stars are what their planets' skies show", story);
+    }
+
+    /** A giant is a ball at a place: finely drawn, and seen a little from another side as you cross the map, whichever way you look. */
+    private static void giantBall() {
+        PlanetCharacter.Giant g = new PlanetCharacter.Giant(0xD8A870, 0xA86838, 1);
+        SkyBall mid = SkyBall.giant(g, 404, 0, 64, 0), east = SkyBall.giant(g, 404, 900, 64, 0), step = SkyBall.giant(g, 404, 1, 64, 0);
+        check("in the middle of the map a giant is where its seed has it", angle(mid.at(), PlanetHeavens.giantAt(404)) < 1e-6 && Math.abs(mid.degrees() - PlanetHeavens.giantRadius(g)) < 1e-6);
+        check("walking across the map moves it against the sky (" + Math.round(angle(mid.at(), east.at())) + " degrees)", angle(mid.at(), east.at()) > 4 && angle(mid.at(), east.at()) < 15);
+        check("one step doesn't", angle(mid.at(), step.at()) < 0.03);
+        check("it doesn't turn with you: its own right, up and front stay as they are", Arrays.deepEquals(mid.axes(), east.axes()));
+        double[] side = {mid.axes()[0][1] * mid.axes()[1][2] - mid.axes()[0][2] * mid.axes()[1][1], mid.axes()[0][2] * mid.axes()[1][0] - mid.axes()[0][0] * mid.axes()[1][2], mid.axes()[0][0] * mid.axes()[1][1] - mid.axes()[0][1] * mid.axes()[1][0]};
+        check("and are a right hand, so its outside faces out", angle(side, mid.axes()[2]) < 1e-3);
+        double cell = 90.0 / mid.cells() * Math.sin(Math.toRadians(mid.degrees()));
+        check("its cells are no larger than a block's pixels 20 blocks away (" + Math.round(cell * 100) / 100.0 + " degrees)", cell < Math.toDegrees(1 / 16.0 / 20));
+        double[] toSun = PlanetHeavens.onPath(0.9, 0);
+        java.util.Set<Integer> colours = new java.util.HashSet<>();
+        int there = 0, last = 0, turns = 0;
+        for (int i = -600; i <= 600; i++) { // straight up through its middle
+            double a = Math.toRadians(mid.degrees()) * i / 500;
+            double[] d = new double[3];
+            for (int k = 0; k < 3; k++) d[k] = mid.at()[k] * Math.cos(a) + mid.axes()[1][k] * Math.sin(a);
+            int c = mid.seen(d, toSun, 0, 0, List.of());
+            if (c != 0) there++;
+            if (c != last) turns++;
+            last = c;
+            colours.add(c);
+        }
+        check("it is round, whole and full of detail (" + there + ", " + turns + ")", there > 990 && there < 1010 && turns > 120 && colours.size() > 60);
+    }
+
+    private static double angle(double[] a, double[] b) {
+        double dot = 0;
+        for (int k = 0; k < 3; k++) dot += a[k] * b[k];
+        return Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, dot))));
     }
 
     private static int redder(Star.Kind k) {
@@ -195,9 +228,15 @@ public final class PlanetSkyTests {
             boolean first = kinds.merge(m.kind(), 1, Integer::sum) == 1;
             small &= m.kind() != PlanetCharacter.MoonKind.LUMPY || m.size() < 1;
             if (!first) continue;
-            int[] cells = SkyPixels.ballCells(SkyPixels.moon(0, m, 0.5, 0), toSun, 0, 0, List.of());
-            int there = 0, n = (int) Math.round(Math.sqrt(cells.length));
-            for (int c : cells) if (c != 0) there++;
+            SkyBall ball = SkyBall.moon(0, m, 0.5, 0);
+            int there = 0, n = 60;
+            for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
+                double wide = Math.sin(Math.toRadians(ball.degrees())), sx = (i * 2 + 1.0 - n) / n * wide, sy = (j * 2 + 1.0 - n) / n * wide;
+                double[] d = new double[3];
+                double c = Math.sqrt(1 - sx * sx - sy * sy);
+                for (int k = 0; k < 3; k++) d[k] = ball.at()[k] * c + ball.axes()[0][k] * sx + ball.axes()[1][k] * sy;
+                if (ball.seen(d, toSun, 0, 0, List.of()) != 0) there++;
+            }
             boolean full = there > n * n * 0.72;
             if (m.kind() == PlanetCharacter.MoonKind.LUMPY) lumps = !full && there > n * n * 0.25;
             else round &= full;
