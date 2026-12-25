@@ -39,14 +39,36 @@ final class PartThumbs {
         pictures.draw(g, def.id(), cx, cy, px, (to, x, y, size) -> paint(to, make(def, body), x, y, size));
     }
 
+    /** Draws a whole body (null: the classic one) in the creature's colours and size, with a plain face to know it by. */
+    void drawBody(GuiGraphics g, String bodyId, Genome creature, int cx, int cy, int px) {
+        pictures.draw(g, "body " + bodyId, cx, cy, px, (to, x, y, size) -> {
+            Genome plain = creature.withParts(List.of());
+            for (String id : List.of("primordia:mouth_basic", "primordia:eyes_basic")) {
+                var def = PartDataLoader.INSTANCE.get(id).orElse(null);
+                if (def != null) plain = GenomeEdits.addPart(plain, def);
+            }
+            paint(to, make(dev.primordia.core.part.HomeBodies.wear(plain, bodyId, PartDataLoader.INSTANCE), true), x, y, size);
+        });
+    }
+
     void close() {
         pictures.close();
     }
 
     private static Thumb make(PartDefinition def, Genome body) {
         try {
+            // A whole body is drawn in place of the plain one, so its picture is all of it.
+            boolean whole = dev.primordia.core.part.PartCategories.of(def) == dev.primordia.core.part.PartCategories.Category.KITS;
             // Built the way the editor builds the creature (same look, art and placement), keeping only the part's boxes.
-            Genome g = GenomeEdits.addPart(body.withParts(List.of()), def);
+            return make(GenomeEdits.addPart(body.withParts(List.of()), def), whole);
+        } catch (RuntimeException e) {
+            return null; // a part that can't be built alone just has no picture
+        }
+    }
+
+    /** A picture of all of a creature, or of only its parts. */
+    private static Thumb make(Genome g, boolean whole) {
+        try {
             if (g.parts().isEmpty()) return null;
             CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
             CreatureRig.Pose pose = rig.pose(new CreatureRig.Motion(0, 0, 0, 0), CreatureRig.FLAT);
@@ -54,8 +76,6 @@ final class PartThumbs {
             List<OrientedBox> all = BodyMesher.build(g, PartDataLoader.INSTANCE, rig, pose, null, 0, look.look(),
                     dev.primordia.core.look.FaceInput.NONE);
             int body0 = Math.min(all.size(), look.look() != null ? look.look().bodyBoxes() : pose.spine().size() - 1);
-            // A whole body is drawn in place of the plain one, so its picture is all of it.
-            boolean whole = dev.primordia.core.part.PartCategories.of(def) == dev.primordia.core.part.PartCategories.Category.KITS;
             List<OrientedBox> part = whole ? all : all.subList(body0, all.size());
             if (part.isEmpty()) return null;
             double[] min = {Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE}, max = {-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE};

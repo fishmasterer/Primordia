@@ -668,9 +668,10 @@ public final class CoreTests {
                 && swapped.parts().stream().noneMatch(p -> p.partId().equals(woolly)) && swapped.parts().size() == worn.parts().size());
         check("Classic takes it off", dev.primordia.core.part.HomeBodies.worn(dev.primordia.core.part.HomeBodies.wear(swapped, null, PARTS)) == null
                 && dev.primordia.core.part.HomeBodies.wear(swapped, null, PARTS).parts().size() == kept);
-        check("the arrows step from Classic through every body and round", dev.primordia.core.part.HomeBodies.next(plain, 1).equals(dev.primordia.core.part.HomeBodies.ALL.get(0))
-                && dev.primordia.core.part.HomeBodies.next(plain, -1).equals(dev.primordia.core.part.HomeBodies.ALL.get(23))
-                && dev.primordia.core.part.HomeBodies.next(dev.primordia.core.part.HomeBodies.wear(plain, dev.primordia.core.part.HomeBodies.ALL.get(23), PARTS), 1) == null);
+        Genome alien = dev.primordia.core.part.HomeBodies.wear(worn, "primordia:kit_ape", PARTS);
+        check("a body from another planet takes its place too", "primordia:kit_ape".equals(dev.primordia.core.part.HomeBodies.body(alien))
+                && alien.parts().stream().filter(p -> dev.primordia.core.look.BodyKit.is(p.partId())).count() == 1 && alien.parts().size() == worn.parts().size());
+        check("a classic body wears none", dev.primordia.core.part.HomeBodies.body(plain) == null);
         // As in the data files: a body part of no complexity or cost, never found.
         Map<String, PartDefinition> defs = new java.util.HashMap<>();
         for (String id : plain.parts().stream().map(PartPlacement::partId).distinct().toList()) defs.put(id, PARTS.get(id).orElseThrow());
@@ -3301,6 +3302,13 @@ public final class CoreTests {
         check("three tiers per line", lines.containsKey("primordia:arm_claw_2") && lines.containsKey("primordia:arm_claw_3")
                 && !lines.containsKey("primordia:arm_grasper_2"));
         PartDefinition t2 = lines.get("primordia:arm_claw_2"), t3 = lines.get("primordia:arm_claw_3");
+        var mixed = new java.util.ArrayList<>(lines.values());
+        java.util.Collections.reverse(mixed);
+        var rows = dev.primordia.core.part.PartTiers.lines(mixed);
+        check("the editor lists a part's tiers in one row, lowest first", rows.size() == 3
+                && rows.stream().allMatch(r -> dev.primordia.core.part.PartTiers.tierOf(r.get(0).id()) == 1)
+                && rows.stream().mapToInt(java.util.List::size).sum() == lines.size()
+                && rows.stream().filter(r -> r.get(0).id().endsWith("arm_claw")).findFirst().orElseThrow().size() == 4);
         check("tier ids parse", dev.primordia.core.part.PartTiers.tierOf("primordia:arm_claw_3") == 3
                 && dev.primordia.core.part.PartTiers.baseOf("primordia:arm_claw_3").equals("primordia:arm_claw")
                 && dev.primordia.core.part.PartTiers.tierOf("primordia:mouth_tusks") == 1);

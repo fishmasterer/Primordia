@@ -2,6 +2,7 @@ package dev.primordia.core.genome;
 
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.anim.Vec3;
+import dev.primordia.core.look.Img;
 import dev.primordia.core.part.PartSlot;
 
 import java.util.List;
@@ -28,6 +29,59 @@ public final class EditorGeometry {
         }
         return best;
     }
+
+    /** The renderer leaves out texels fainter than this (0..255), so a click passes through them too. */
+    static final int SEEN_ALPHA = 26;
+
+    /**
+     * As {@link #raycast}, but only where a box shows: a ray goes through the clear texels of a skinned box, so the empty
+     * corners of a painted wing, fin or frill don't hide what is behind them.
+     */
+    public static Hit raycastSeen(Vec3 origin, Vec3 dir, List<OrientedBox> boxes, Img atlas) {
+        Hit best = null;
+        for (int i = 0; i < boxes.size(); i++) {
+            double t = seen(origin, dir, boxes.get(i), atlas);
+            if (t >= 0 && (best == null || t < best.t())) best = new Hit(i, t, origin.add(dir.scale(t)));
+        }
+        return best;
+    }
+
+    /** The distance to the first painted texel of the box on the ray, on its near face or through that on the inside of its far one, or -1. */
+    private static double seen(Vec3 origin, Vec3 dir, OrientedBox b, Img atlas) {
+        if (b.skin() == null || atlas == null) return intersect(origin, dir, b);
+        Vec3 d = origin.sub(b.center());
+        Vec3[] axes = {b.ax(), b.ay(), b.az()};
+        double[] half = {b.hx(), b.hy(), b.hz()};
+        double tMin = Double.NEGATIVE_INFINITY, tMax = Double.POSITIVE_INFINITY;
+        int in = -1, out = -1; // faces in OrientedBox.FACES order: -x, +x, -y, +y, -z, +z
+        for (int k = 0; k < 3; k++) {
+            double o = d.dot(axes[k]), v = dir.dot(axes[k]);
+            if (Math.abs(v) < 1e-12) {
+                if (Math.abs(o) > half[k]) return -1;
+                continue;
+            }
+            double near = ((v > 0 ? -half[k] : half[k]) - o) / v, far = ((v > 0 ? half[k] : -half[k]) - o) / v;
+            if (near > tMin) { tMin = near; in = 2 * k + (v > 0 ? 0 : 1); }
+            if (far < tMax) { tMax = far; out = 2 * k + (v > 0 ? 1 : 0); }
+        }
+        if (tMin > tMax) return -1;
+        if (tMin >= 0 && painted(b, in, d.add(dir.scale(tMin)), atlas)) return tMin;
+        return tMax >= 0 && painted(b, out, d.add(dir.scale(tMax)), atlas) ? tMax : -1;
+    }
+
+    /** Whether the texel of a face at {@code p}, a point on it from the box's middle, is one that is drawn. */
+    private static boolean painted(OrientedBox b, int face, Vec3 p, Img atlas) {
+        if (face < 0) return false;
+        float[] uv = b.skin().uv();
+        float u0 = Math.min(uv[face * 4], uv[face * 4 + 2]), u1 = Math.max(uv[face * 4], uv[face * 4 + 2]);
+        float v0 = Math.min(uv[face * 4 + 1], uv[face * 4 + 3]), v1 = Math.max(uv[face * 4 + 1], uv[face * 4 + 3]);
+        if (u1 - u0 < 1e-3 || v1 - v0 < 1e-3) return false; // the edge of a flat plane
+        float[] at = b.skin().at(face, part(p.dot(b.ax()), b.hx()), part(p.dot(b.ay()), b.hy()), part(p.dot(b.az()), b.hz()));
+        int x = (int) Math.floor(clamp(at[0], u0, u1 - 1e-3)), y = (int) Math.floor(clamp(at[1], v0, v1 - 1e-3));
+        return x >= 0 && y >= 0 && x < atlas.w() && y < atlas.h() && Img.alpha(atlas.get(x, y)) >= SEEN_ALPHA;
+    }
+
+    private static double part(double at, double half) { return half < 1e-9 ? 0 : clamp(at / half, -1, 1); }
 
     /** Slab test in the box's own axes; the entry distance, or -1 if the ray misses. */
     static double intersect(Vec3 origin, Vec3 dir, OrientedBox b) {
