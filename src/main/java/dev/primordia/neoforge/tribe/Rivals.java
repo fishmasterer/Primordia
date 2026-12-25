@@ -84,8 +84,11 @@ public final class Rivals {
         RivalRaids.register();
         FoodThieves.register();
         RivalMoods.register();
+        CampPeace.register();
+        CampStores.register();
         ChiefPowers.register();
         RivalMusic.register();
+        PactTalk.register();
         Alliances.register();
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NightFell e) -> dusk(e.getServer()));
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract e) -> {
@@ -485,7 +488,7 @@ public final class Rivals {
 
     /**
      * Fills the camp's barrels with what a tribe keeps: food, bones, feathers, string and the odd flint (0.19.0
-     * playtest: "barrels could be lootable"). Taking from them is stealing like sneaking at the Totem, only quieter.
+     * playtest: "barrels could be lootable"). Taking from them is theft: see {@link CampStores}.
      */
     static void stockBarrels(ServerLevel level, BlockPos at, int half, long seed) {
         stockBarrels(level, at, half, seed, false);
@@ -557,7 +560,8 @@ public final class Rivals {
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
         RivalTribe.Outcome o = r.deliver(WorldClock.day(server), WorldClock.now(server), byHand);
-        apply(server, r, o, "Your traders became allies of the " + r.name() + ".");
+        apply(server, r, o, "");
+        if (o.rival().pactReady() && !r.pactReady()) pactOpens(server, o.rival());
         return o.rival() != r;
     }
 
@@ -574,7 +578,7 @@ public final class Rivals {
         long day = WorldClock.day(server), now = WorldClock.now(server);
         List<RivalTribe> open = new ArrayList<>();
         for (RivalTribe r : of(server, t.id()))
-            if (!r.won() && r.trade().ready(now) && !RivalRules.raids(meter(server, r)) && !TraderWalk.bound(r.id())) open.add(r);
+            if (!r.won() && r.trade().ready(now) && r.trade().tradersHelp() && !RivalRules.raids(meter(server, r)) && !TraderWalk.bound(r.id())) open.add(r);
         open.sort(java.util.Comparator.comparingInt((RivalTribe r) -> -r.trade().deliveries()));
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         traders.removeIf(TraderWalk::away); // a trader already on the road carries one load at a time
@@ -606,17 +610,22 @@ public final class Rivals {
         long day = WorldClock.day(p.server);
         RivalTribe to = null;
         for (RivalTribe r : of(p.server, t.id())) {
-            if (r.won() || r.nether() || RivalRules.raids(meter(p.server, r)) || !isAsk(r.askToday(day), held)) continue;
+            if (r.won() || r.pactReady() || r.nether() || RivalRules.raids(meter(p.server, r)) || !isAsk(r.askToday(day), held)) continue;
             if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r; // the route furthest along first
         }
         if (to == null) return false;
+        if (TraderWalk.bound(to.id())) {
+            p.displayClientMessage(Notify.text("tribe.rivals.deal_on_its_way", to.name()), true);
+            return true;
+        }
         RivalRules.Ask ask = to.askToday(day);
+        int load = to.dealOn(day).items();
         String what = ask.name().toLowerCase(java.util.Locale.ROOT);
         if (TraderWalk.away(trader.getUUID())) {
             p.displayClientMessage(Notify.text("tribe.rivals.trader_on_road"), true);
             return true;
         }
-        int load = RivalRules.handLoad(ask), have = askCount(p, ask);
+        int have = askCount(p, ask);
         if (have < load) {
             p.displayClientMessage(Notify.text("tribe.rivals.trader_needs_load", load, what, to.name(), have), true);
             return true;
@@ -626,7 +635,7 @@ public final class Rivals {
         p.serverLevel().playSound(null, trader.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.1f);
         if (TraderWalk.send(p.server, t, trader.getUUID(), to, true))
             p.displayClientMessage(Notify.text("tribe.rivals.trader_sets_out", load, what, to.name()), true);
-        else deliveredByHand(p.server, t, to.id()); // too far to walk in view: carried there off-screen
+        else deliveredByHand(p.server, t, to.id(), to.trade().deal()); // too far to walk in view: carried there off-screen
         return true;
     }
 
@@ -639,14 +648,25 @@ public final class Rivals {
         forget(server, tribe);
     }
 
-    /** A load the chief handed a trader, handed over at the rival's camp: always counts, and tells the chief. */
-    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival) {
-        deliver(server, rival, true);
+    /**
+     * A load the chief handed a trader for deal number {@code deal}, handed over at the rival's camp: it fills that
+     * deal if it is still the open one, and tells the chief. If the deal lapsed or the pact opened on the way, the
+     * load is taken as a gift instead.
+     */
+    static void deliveredByHand(MinecraftServer server, Tribe t, UUID rival, int deal) {
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
+        Optional<RivalTribe> before = RivalSavedData.get(server).get(rival);
+        if (before.isEmpty() || before.get().won()) return;
+        if (before.get().pactReady() || before.get().trade().deal() != deal) {
+            giveGift(server, before.get(), RivalRules.METER_GIFT);
+            if (chief != null) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.deal_gone_gift", before.get().name());
+            return;
+        }
+        deliver(server, rival, true);
         if (chief == null) return;
         RivalSavedData.get(server).get(rival).ifPresent(after -> {
-            if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought",
-                    after.askToday(WorldClock.day(server)).name().toLowerCase(java.util.Locale.ROOT), after.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+            if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_filled_deal",
+                    after.name(), after.trade().deliveries(), RivalRules.TRADE_GOAL);
         });
     }
 
@@ -663,12 +683,12 @@ public final class Rivals {
         long day = WorldClock.day(server);
         RivalTribe to = null;
         for (RivalTribe r : of(server, t.id())) {
-            if (r.won() || r.nether() || RivalRules.raids(meter(server, r))) continue;
+            if (r.won() || r.pactReady() || r.nether() || RivalRules.raids(meter(server, r))) continue;
             if (to == null || r.trade().deliveries() > to.trade().deliveries()) to = r;
         }
         if (to == null || !WorldClock.tryCooldown(server, "trader_asks", t.id(), TRADER_ASK_TICKS)) return;
-        RivalRules.Ask ask = to.askToday(day);
-        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.trader_asks", RivalRules.handLoad(ask), ask.name().toLowerCase(java.util.Locale.ROOT), to.name());
+        dev.primordia.core.tribe.TradeDeals.Deal deal = to.dealOn(day);
+        Notify.bar(chief, Notify.Tone.NOTE, "tribe.rivals.trader_asks", deal.items(), deal.ask().name().toLowerCase(java.util.Locale.ROOT), to.name(), dealWhen(deal, day));
     }
 
     /** How often an idle Trader asks its chief for goods to carry (4 minutes). */
@@ -679,10 +699,122 @@ public final class Rivals {
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (deliver(server, rival) && chief != null) {
             RivalSavedData.get(server).get(rival).ifPresent(after -> {
-                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, "tribe.rivals.trader_brought",
-                        after.askToday(WorldClock.day(server)).name().toLowerCase(), after.name(), after.trade().deliveries(), RivalRules.ALLY_DELIVERIES);
+                if (!after.won()) Notify.news(chief, Notify.Tone.NOTE, after.trade().tradersHelp() ? "tribe.rivals.trader_brought" : "tribe.rivals.trader_brought_cap",
+                        after.name(), after.trade().deliveries(), RivalRules.TRADE_GOAL, after.name());
             });
         }
+    }
+
+    // ---- deals and the pact (Dec 2026) -------------------------------------------------------------------------
+
+    /** "by tonight", "by tomorrow night" or "within 3 days", for a deal's deadline. */
+    static String dealWhen(dev.primordia.core.tribe.TradeDeals.Deal deal, long day) {
+        long left = deal.daysLeft(day);
+        return left <= 1 ? "by tonight" : left == 2 ? "by tomorrow night" : "within " + left + " days";
+    }
+
+    /** The trade part of the look line: the open deal and the route's points, or the pact waiting. */
+    static String tradeWords(MinecraftServer server, RivalTribe r, long day) {
+        if (r.pactReady()) {
+            PactView v = pactTerms(server, r.id()).orElse(null);
+            return v == null ? "the pact" : "a pact for " + v.asking() + " loads of " + v.goods();
+        }
+        var d = r.dealOn(day);
+        return d.items() + " " + d.ask().name().toLowerCase(java.util.Locale.ROOT) + " " + dealWhen(d, day)
+                + " for " + d.worth() + " (" + r.trade().deliveries() + "/" + RivalRules.TRADE_GOAL + ")";
+    }
+
+    /** The route is full: the chief is told the rival's chief will now talk terms. */
+    static void pactOpens(MinecraftServer server, RivalTribe r) {
+        ServerPlayer chief = TribeSavedData.get(server).get(r.tribe()).map(t -> server.getPlayerList().getPlayer(t.chief())).orElse(null);
+        if (chief == null) return;
+        pactTerms(server, r.id()).ifPresent(v ->
+                Notify.news(chief, Notify.Tone.NEWS, "tribe.rivals.pact_opens", r.name(), v.asking(), v.goods(), v.items()));
+    }
+
+    /**
+     * The pact as the chief talk screen shows it: the price the rival's chief asks now (in loads, and items of
+     * {@code goods}), the offers under its lowest it will still hear today, and whether a price was agreed today.
+     */
+    public record PactView(UUID rival, int asking, String goods, int items, int triesLeft, boolean agreed) {}
+
+    /** A day's haggling with one rival's chief: never saved, so a restart only gives back a day's tries. */
+    private record Haggle(long day, int triesLeft, int price, boolean agreed) {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Haggle>> HAGGLES =
+            dev.primordia.neoforge.util.ServerScoped.of(HashMap::new); // memory-only: today's haggling; the pact itself is the saved route
+
+    private static Haggle haggle(MinecraftServer server, RivalTribe r) {
+        long day = WorldClock.day(server);
+        Haggle h = HAGGLES.get().get(r.id());
+        if (h != null && h.day() == day) return h;
+        h = new Haggle(day, dev.primordia.core.tribe.PactRules.TRIES_PER_DAY,
+                dev.primordia.core.tribe.PactRules.asking(meter(server, r), r.personality()), false);
+        HAGGLES.get().put(r.id(), h);
+        return h;
+    }
+
+    /** The pact's terms today, if the rival's route is full and the pact not yet paid. The talk screen's hook. */
+    public static Optional<PactView> pactTerms(MinecraftServer server, UUID rival) {
+        Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
+        if (found.isEmpty() || !found.get().pactReady()) return Optional.empty();
+        RivalTribe r = found.get();
+        Haggle h = haggle(server, r);
+        RivalRules.Ask ask = r.askToday(WorldClock.day(server));
+        return Optional.of(new PactView(r.id(), h.price(), ask.name().toLowerCase(java.util.Locale.ROOT),
+                h.price() * RivalRules.handLoad(ask), h.triesLeft(), h.agreed()));
+    }
+
+    /**
+     * The chief offers {@code loads} for the pact: the talk screen's hook for haggling. Agreed, the price holds for
+     * the day and is paid at the rival's Totem, or with {@link #payPact}. Returns the reply, or empty if there is no
+     * pact to talk about (or the price is already agreed).
+     */
+    public static Optional<dev.primordia.core.tribe.PactRules.Reply> haggle(ServerPlayer p, UUID rival, int loads) {
+        Optional<RivalTribe> found = RivalSavedData.get(p.server).get(rival);
+        Optional<Tribe> led = Tribes.ledBy(p);
+        if (found.isEmpty() || !found.get().pactReady() || led.isEmpty() || !led.get().id().equals(found.get().tribe()))
+            return Optional.empty();
+        RivalTribe r = found.get();
+        Haggle h = haggle(p.server, r);
+        if (h.agreed()) return Optional.empty();
+        int lowest = dev.primordia.core.tribe.PactRules.lowest(meter(p.server, r), r.personality());
+        var reply = dev.primordia.core.tribe.PactRules.reply(loads, h.price(), lowest, h.triesLeft());
+        HAGGLES.get().put(r.id(), new Haggle(h.day(), reply.triesLeft(), reply.counter(),
+                reply.answer() == dev.primordia.core.tribe.PactRules.Answer.AGREED));
+        return Optional.of(reply);
+    }
+
+    /**
+     * Pays the pact from the chief's inventory, {@code held} first: today's price in loads of the goods the rival
+     * trades for. Seals it and wins the rival. Returns whether it was paid; short of the goods, the chief is told.
+     */
+    public static boolean payPact(ServerPlayer p, UUID rival, ItemStack held) {
+        Optional<PactView> terms = pactTerms(p.server, rival);
+        Optional<RivalTribe> found = RivalSavedData.get(p.server).get(rival);
+        if (terms.isEmpty() || found.isEmpty()) return false;
+        PactView v = terms.get();
+        RivalTribe r = found.get();
+        RivalRules.Ask ask = r.askToday(WorldClock.day(p.server));
+        int have = askCount(p, ask);
+        if (have < v.items()) {
+            p.displayClientMessage(Notify.text("tribe.rivals.pact_price", r.name(), v.asking(), v.items(), v.goods(), have), true);
+            return false;
+        }
+        takeAsk(p, ask, held, v.items());
+        sealPact(p.server, r.id());
+        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.9f, 1.0f);
+        return true;
+    }
+
+    /** Seals a full route's pact once it is paid: the rival joins by trade. Returns whether it did. */
+    public static boolean sealPact(MinecraftServer server, UUID rival) {
+        Optional<RivalTribe> found = RivalSavedData.get(server).get(rival);
+        if (found.isEmpty() || !found.get().pactReady()) return false;
+        RivalTribe r = found.get();
+        HAGGLES.get().remove(r.id());
+        apply(server, r, r.sealPact(), "Your pact with the " + r.name() + " is sealed.");
+        return true;
     }
 
     /**
@@ -743,6 +875,7 @@ public final class Rivals {
     }
 
     public static void trialPassed(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.SONG_GOOD);
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
                 r.trialPassed(server.overworld().getGameTime(), meter(server, r) + Outfits.warmth(server, r.tribe(), r.personality().trialMeter())),
                 friendsLine(r)));
@@ -761,6 +894,7 @@ public final class Rivals {
     }
 
     public static void trialFailed(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.SONG_BAD);
         RivalSavedData.get(server).get(rival).ifPresent(r ->
                 apply(server, r, r.trialFailed(server.overworld().getGameTime(), drums(server, r)), ""));
     }
@@ -772,10 +906,12 @@ public final class Rivals {
     }
 
     public static void guardDefeated(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.GUARD_FELL);
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.guardDefeated(), ""));
     }
 
     static void raiderDefeated(MinecraftServer server, UUID rival) {
+        ChiefMemory.saw(server, rival, dev.primordia.core.tribe.RivalChiefTalk.Deed.RAIDERS_FELL);
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r, r.raiderDefeated(), ""));
     }
 
@@ -812,6 +948,7 @@ public final class Rivals {
         RivalTribe.Theft t = r.stealFood();
         if (t.taken() == 0) return -1;
         RivalCamps.endTruce(r.id()); // a robbed camp fights, fed or not
+        ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.THEFT);
         RivalSavedData.get(server).put(t.rival());
         Relations.change(server, Side.tribe(r.tribe()), Side.tribe(r.id()), t.meterDelta());
         Alliances.ripple(server, r, t.meterDelta());
@@ -821,22 +958,23 @@ public final class Rivals {
     /**
      * The chief holds the Chief's Staff out at a rival's Totem and demands tribute (brief T6): a rival the tribe's Show
      * outclasses by {@link dev.primordia.core.tribe.TribeRules#YIELD_RATIO} hands over food without a fight, and takes it
-     * a little badly; one that doesn't refuses and takes it worse. Once a day per rival.
+     * a little badly; one that doesn't refuses and takes it worse. Once a day per rival. Returns how the chief
+     * answers, or empty when nobody heard (no tribe, or no staff raised).
      */
-    static void demand(ServerPlayer p, RivalTribe r) {
+    static Optional<dev.primordia.core.tribe.RivalChiefTalk.Reply> demand(ServerPlayer p, RivalTribe r) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(r.tribe());
-        if (t.isEmpty()) return;
+        if (t.isEmpty()) return Optional.empty();
         long today = WorldClock.day(p.server);
         TribeWorkData data = TribeWorkData.get(p.server);
         dev.primordia.core.tribe.TribeWork w = data.of(t.get());
         // Only someone who may command the tribe, with its staff raised at the Totem, speaks for it.
         if (!TribeRoles.mayCommand(p, t.get()) || !w.gear().staff()) {
             p.displayClientMessage(Notify.text("tribe.tools.demand_no_staff", t.get().name()), true);
-            return;
+            return Optional.empty();
         }
         if (!w.gear().mayDemand(r.id(), today)) {
             p.displayClientMessage(Notify.text("tribe.tools.demanded_today", r.name()), true);
-            return;
+            return Optional.of(dev.primordia.core.tribe.RivalChiefTalk.Reply.DEMAND_NOT_TODAY);
         }
         data.put(w.withGear(w.gear().withDemand(r.id(), today)));
         RivalCamps.endTruce(r.id());
@@ -847,7 +985,8 @@ public final class Rivals {
             Relations.change(p.server, Side.tribe(r.tribe()), Side.tribe(r.id()), dev.primordia.core.tribe.TribeRules.REFUSED_METER);
             level.playSound(null, at, net.minecraft.sounds.SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1f, 0.6f);
             p.displayClientMessage(Notify.text("tribe.tools.demand_refused", r.name(), Math.round(ours), Math.round(theirs)), true);
-            return;
+            ChiefMemory.saw(p.server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.DEMAND_REFUSED);
+            return Optional.of(dev.primordia.core.tribe.RivalChiefTalk.Reply.DEMAND_REFUSED);
         }
         int give = Math.min(r.food(), dev.primordia.core.tribe.TribeRules.TRIBUTE_FOOD);
         if (give > 0) RivalSavedData.get(p.server).put(r.paid(give));
@@ -855,6 +994,8 @@ public final class Rivals {
         int kept = give > 0 ? Tribes.storeFood(p.server, r.tribe(), give) : 0;
         level.playSound(null, at, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 0.7f);
         p.displayClientMessage(Notify.text("tribe.tools.demand_yielded", r.name(), kept), true);
+        ChiefMemory.saw(p.server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.DEMAND_PAID);
+        return Optional.of(dev.primordia.core.tribe.RivalChiefTalk.Reply.DEMAND_YIELD);
     }
 
     /** The rival whose camp holds {@code pos}, if any: within its camp's square. */
@@ -871,6 +1012,62 @@ public final class Rivals {
         pos = RivalTotemBlock.base(level.getBlockState(pos), pos);
         return RivalSavedData.get(p.server).at(level.dimension().location().toString(), pos.getX(), pos.getY(), pos.getZ())
                 .map(r -> mayConquer(p, r) || p.isCreative() && p.hasPermissions(2)).orElse(true);
+    }
+
+    /** Whether {@code p} is on the side this rival faces: that tribe's chief or the chief's teammate, at any stage. */
+    static boolean ourSide(ServerPlayer p, RivalTribe r) {
+        return TribeSavedData.get(p.server).get(r.tribe()).map(t -> t.chief().equals(p.getUUID())
+                || dev.primordia.neoforge.team.Teams.allied(p.server, t.chief(), p.getUUID())).orElse(false);
+    }
+
+    /**
+     * Whether this rival's camp is closed to {@code p}: it faces someone else's tribe, so {@code p} can't break, loot
+     * or attack there ({@link CampPeace}). Each tribe's rivals are its own story to win. An op in creative mode is
+     * never kept out, and nor is anyone once the tribe it faced is gone.
+     */
+    public static boolean keptOut(ServerPlayer p, RivalTribe r) {
+        if (p.isCreative() && p.hasPermissions(2)) return false;
+        return TribeSavedData.get(p.server).get(r.tribe()).isPresent() && !ourSide(p, r);
+    }
+
+    /** The name of the chief whose tribe this rival faces, to tell an outsider whose rival it is; empty if unknown. */
+    public static String ownerName(MinecraftServer server, RivalTribe r) {
+        return TribeSavedData.get(server).get(r.tribe()).map(t -> {
+            ServerPlayer online = server.getPlayerList().getPlayer(t.chief());
+            if (online != null) return online.getGameProfile().getName();
+            return Optional.ofNullable(server.getProfileCache()).flatMap(c -> c.get(t.chief())).map(g -> g.getName()).orElse("");
+        }).orElse("");
+    }
+
+    /** What an outsider tried at a rival that faces another tribe. */
+    public enum Tried { DEAL, TOPPLE, CAMP }
+
+    /** The line for a player who tried something at a rival that faces another tribe: whose rival it is. */
+    public static net.minecraft.network.chat.Component notYours(MinecraftServer server, RivalTribe r, Tried tried) {
+        String owner = ownerName(server, r);
+        boolean named = !owner.isEmpty();
+        return switch (tried) {
+            case DEAL -> named ? Notify.text("tribe.rivals.not_your_rival", r.name(), owner) : Notify.text("tribe.rivals.not_your_rival_unnamed", r.name());
+            case TOPPLE -> named ? Notify.text("tribe.rivals.not_your_totem", r.name(), owner) : Notify.text("tribe.rivals.not_your_totem_unnamed", r.name());
+            case CAMP -> named ? Notify.text("tribe.rivals.not_your_camp", r.name(), owner) : Notify.text("tribe.rivals.not_your_camp_unnamed", r.name());
+        };
+    }
+
+    /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
+    public static net.minecraft.network.chat.Component whyNoDeal(ServerPlayer p, RivalTribe r) {
+        if (TribeSavedData.get(p.server).get(r.tribe()).isEmpty()) return Notify.text("tribe.rivals.ignores", r.name());
+        if (!ourSide(p, r)) return notYours(p.server, r, Tried.DEAL);
+        if (Stages.isSpawnling(p)) return Notify.text("tribe.rivals.ignores_spawnling", r.name());
+        return Notify.text("tribe.rivals.chief_only", r.name());
+    }
+
+    /** Why {@code p} can't break the rival Totem at {@code pos}: it faces another tribe, by name, or only a chief's side may. */
+    public static net.minecraft.network.chat.Component whyNoTopple(ServerPlayer p, BlockPos pos) {
+        ServerLevel level = p.serverLevel();
+        BlockPos base = RivalTotemBlock.base(level.getBlockState(pos), pos);
+        return RivalSavedData.get(p.server).at(level.dimension().location().toString(), base.getX(), base.getY(), base.getZ())
+                .filter(r -> keptOut(p, r)).map(r -> notYours(p.server, r, Tried.TOPPLE))
+                .orElseGet(() -> Notify.text("team.player_property.only_chief_tribe_this"));
     }
 
     /** Whether {@code p} may deal with this rival: its tribe's chief, never a Spawnling. */
@@ -908,6 +1105,7 @@ public final class Rivals {
     /** Sky Blossoms ({@link ChiefPowers}): warmth up to what gifts can reach, the day's welcome, and a minute's peace. */
     static void blossoms(MinecraftServer server, RivalTribe r) {
         BLOSSOMS.get().put(r.id(), WorldClock.day(server));
+        ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.BLOSSOMS);
         RivalCamps.lowerGuard(server, r, "tribe.rivals.they_watch_the_sky");
         apply(server, r, new RivalTribe.Outcome(r, RivalRules.giftMeter(meter(server, r), dev.primordia.core.tribe.ChiefPower.BLOSSOM_METER), 0), "", true, false);
     }
@@ -928,6 +1126,7 @@ public final class Rivals {
         if (taken == RivalRules.GiftTaken.TOO_MANY || r.won()) return taken;
         g[1]++;
         RivalCamps.fed(server, r);
+        ChiefMemory.saw(server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.GIFT);
         RivalTribe.Outcome o = r.gift();
         // The chief's Charisma warms a gift too, but never past what gifts alone can reach.
         apply(server, r, new RivalTribe.Outcome(o.rival(), RivalRules.giftMeter(meter, Outfits.warmth(server, r.tribe(), delta)), o.dna()), "", true, false);
@@ -941,7 +1140,7 @@ public final class Rivals {
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
         if (!mayDeal(p, r)) {
-            p.displayClientMessage(Notify.text("tribe.rivals.ignores", r.name()), true);
+            p.displayClientMessage(whyNoDeal(p, r), true);
             return true;
         }
         if (r.nether() && NetherCamps.barter(p, r, held)) return true;
@@ -957,21 +1156,32 @@ public final class Rivals {
         if (RivalMusic.offer(p, r, held)) return true;
         long today = WorldClock.day(p.server);
         RivalRules.Ask ask = r.askToday(today);
+        dev.primordia.core.tribe.TradeDeals.Deal deal = r.dealOn(today);
         // Food short of a load is a gift to a tribe not yet fed today, so "food first" never asks for sixteen berries.
-        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < RivalRules.handLoad(ask);
+        int wanted = r.pactReady() ? pactTerms(p.server, r.id()).map(PactView::items).orElse(deal.items()) : deal.items();
+        boolean firstFood = held.has(DataComponents.FOOD) && !fedToday(p.server, r) && askCount(p, ask) < wanted;
         if (isAsk(ask, held) && !firstFood) {
-            // The chief's own load counts at once: the route is as quick as gathering six loads.
-            int load = RivalRules.handLoad(ask), have = askCount(p, ask);
+            if (r.pactReady()) {
+                payPact(p, r.id(), held);
+                return true;
+            }
+            // The chief fills the open deal: it counts at once, and the next deal is posted.
+            int load = deal.items(), have = askCount(p, ask);
             if (have < load) {
-                p.displayClientMessage(Notify.text("tribe.rivals.bring_a_load", r.name(), load, ask.name().toLowerCase(), have), true);
+                p.displayClientMessage(Notify.text("tribe.rivals.bring_a_load", r.name(), load, ask.name().toLowerCase(), dealWhen(deal, today), have), true);
                 return true;
             }
             takeAsk(p, ask, held, load);
             deliver(p.server, r.id(), true);
+            ChiefMemory.saw(p.server, r.id(), dev.primordia.core.tribe.RivalChiefTalk.Deed.LOAD);
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
             RivalTribe now = RivalSavedData.get(p.server).get(r.id()).orElse(r);
-            if (!now.won()) p.displayClientMessage(Notify.text("tribe.rivals.takes_a_load", r.name(), now.trade().deliveries(), RivalRules.ALLY_DELIVERIES, load), true);
+            if (!now.won() && !now.pactReady()) {
+                var next = now.dealOn(today);
+                p.displayClientMessage(Notify.text("tribe.rivals.takes_a_load", r.name(), now.trade().deliveries(), RivalRules.TRADE_GOAL,
+                        next.items(), next.ask().name().toLowerCase(java.util.Locale.ROOT), dealWhen(next, today)), true);
+            }
             return true;
         }
         if (held.getItem() instanceof dev.primordia.neoforge.goods.GiftBundleItem) {
@@ -992,20 +1202,7 @@ public final class Rivals {
             dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
             return true;
         }
-        FoodProperties food = held.get(DataComponents.FOOD);
-        if (food != null) {
-            RivalRules.GiftTaken taken = giveGift(p.server, r, RivalRules.METER_GIFT);
-            if (taken == RivalRules.GiftTaken.TOO_MANY) {
-                p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
-                return true;
-            }
-            held.shrink(1);
-            level.playSound(null, pos, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
-            p.displayClientMessage(Notify.text(taken == RivalRules.GiftTaken.CAPPED ? "tribe.rivals.gift_warms_not_wins"
-                    : "tribe.rivals.accepts_gift", r.name()), true);
-            dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
-            return true;
-        }
+        if (feed(p, r, held, pos).isPresent()) return true;
         if (held.isEmpty() && p.isShiftKeyDown()) {
             int kept = steal(p.server, r);
             if (kept < 0) {
@@ -1019,8 +1216,27 @@ public final class Rivals {
         // What they want to hear, or how long until they will listen again.
         String music = dev.primordia.core.tribe.MusicRules.words(r.wantedInstruments());
         var pers = r.personality();
-        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), r.askToday(day).name().toLowerCase(), (r.trialOpen(p.server.overworld().getGameTime()) ? music : music + " (in " + minutesToNextTrial(p.server, r) + " min)")), true);
+        p.displayClientMessage(Notify.text("tribe.rivals.today_they_ask_for", r.name(), pers.fixed().label, (r.hiddenKnown() ? ", " + pers.hidden().label : ""), RivalRules.mood(meter(p.server, r)).name().toLowerCase(), tradeWords(p.server, r, day), (r.trialOpen(p.server.overworld().getGameTime()) ? music : music + " (in " + minutesToNextTrial(p.server, r) + " min)")), true);
         return true;
+    }
+
+    /**
+     * One held food item given to a rival as a gift, at its Totem or on its chief's talk screen. Returns how it was
+     * taken, or empty if {@code held} isn't food; the item is kept when the day's gifts are used up.
+     */
+    static Optional<RivalRules.GiftTaken> feed(ServerPlayer p, RivalTribe r, ItemStack held, BlockPos soundAt) {
+        if (held.get(DataComponents.FOOD) == null) return Optional.empty();
+        RivalRules.GiftTaken taken = giveGift(p.server, r, RivalRules.METER_GIFT);
+        if (taken == RivalRules.GiftTaken.TOO_MANY) {
+            p.displayClientMessage(Notify.text("tribe.rivals.enough_gifts_today", r.name()), true);
+            return Optional.of(taken);
+        }
+        held.shrink(1);
+        p.serverLevel().playSound(null, soundAt, PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 0.8f, 1.2f);
+        p.displayClientMessage(Notify.text(taken == RivalRules.GiftTaken.CAPPED ? "tribe.rivals.gift_warms_not_wins"
+                : "tribe.rivals.accepts_gift", r.name()), true);
+        dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.RIVAL_GIFT);
+        return Optional.of(taken);
     }
 
     /** Saves an outcome, moves the ledger meter, and pays and announces a win. */

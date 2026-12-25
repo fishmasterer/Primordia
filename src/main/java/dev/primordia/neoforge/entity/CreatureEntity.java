@@ -515,6 +515,11 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Befriended through the social path: joins the pack if there's room, otherwise stays wild but friendly. */
     public void befriendBy(ServerPlayer player) {
+        if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) { // a find's guard is settled, not led away
+            setTarget(null);
+            level().broadcastEntityEvent(this, (byte) 7);
+            return;
+        }
         if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(this)) { // won with its tribe, never one by one
             dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(player, this);
             return;
@@ -3042,6 +3047,7 @@ public class CreatureEntity extends TamableAnimal {
                 if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.civ.CityFolk.refuseBefriend(sp, this);
                 return InteractionResult.sidedSuccess(client);
             }
+            if (!client && player instanceof ServerPlayer sp && dev.primordia.neoforge.home.HomeFindWork.fed(sp, this, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) dev.primordia.neoforge.social.Memories.note(this, sp, dev.primordia.core.social.Memory.FED);
             if (!client && player instanceof ServerPlayer sp && impress.giveFood(this, sp, stack)) return InteractionResult.SUCCESS;
             if (!client && player instanceof ServerPlayer sp) befriend(sp, stack, d, meat);
@@ -3071,6 +3077,7 @@ public class CreatureEntity extends TamableAnimal {
 
     /** Feeding a wild creature may befriend it. A befriended creature teaches you every part it has. */
     private void befriend(ServerPlayer player, ItemStack stack, Diet d, boolean meat) {
+        if (dev.primordia.neoforge.home.HomeFindWork.guard(this)) return; // a find's guard is won over at its find, never fed away
         if (isGiant() || isApex()) { // a giant or the apex never joins a pack (see progress.Giants), not even for food
             player.displayClientMessage(Notify.text("entity.creature_entity.giant_wont_befriend", getName().getString()), true);
             return;

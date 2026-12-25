@@ -548,7 +548,7 @@ public final class TribeRoles {
      * The creature job behind a role: builders build plans, guards hold a post ({@code totem}: the Totem, or the foot
      * of a Watch Post, see {@link HutLife#guardPost}), the rest use TribeGoals.
      */
-    static void applyJob(CreatureEntity c, String role, BlockPos totem) {
+    public static void applyJob(CreatureEntity c, String role, BlockPos totem) {
         Job want = Job.forRole(role);
         if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
         // A guard on one of its town's guard posts stays there (civilization guards).

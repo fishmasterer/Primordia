@@ -384,6 +384,15 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Shaper's Stake | The item that marks a site's two corners and gives the Shaper's Hall its order | wand |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
+| Home find, Find | A place on the home world with something for each player once: a bone field, an empty nest, a crashed ship, a giant's bone heap, an old camp (docs/home-finds.md) | landmark, point of interest, dungeon |
+| Bone field | A home find: a herd guards old bones; dig four ribs, then the skull holds a fossil part | fossil site, excavation |
+| Empty nest | A home find: use your call there, keep the newcomer safe for a minute, and it joins you | spawner, den |
+| Crashed ship | A home find: a wreck with a den of meat-eaters; find its three plates to open the hatch | UFO, crash site |
+| Giant's bone heap | A home find: a sleeping giant by its heap; take three bones without waking it, or fell it | boss lair, hoard |
+| Guards | The creatures that keep a bone field or crashed ship; won over or beaten, never both | mobs, defenders |
+| Old camp | A home find for the Tribe stage: two near each tribe, with a band of outcasts and a cache that is the tribe's once (an armoury or a larder) | ruins, abandoned village |
+| Outcast | One of the three creatures at an old camp; won over with food or a call, or driven off | bandit, exile |
+| Spice wellspring | The wellspring that gives wealth (it was the Gold wellspring): a vent mound whose dawn plume stands higher the fuller its store. Not a Spice vent, which is Space's | geyser, gold wellspring |
 
 ## Messages
 

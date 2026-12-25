@@ -141,6 +141,41 @@ public final class ChampionGameTests {
     }
 
     /** A hostile camp that was just fed lets the chief stand among it, until someone on the chief's side strikes. */
+    /**
+     * Playtest, 25 Dec 2026: a rival camp's members keep a day with roles from their land, not standing about, and its
+     * chief stands out: taller, a headdress, the staff and its name shown.
+     */
+    @GameTest(template = "floor", batch = "rival_routines", timeoutTicks = 400)
+    public static void aRivalCampKeepsADayAndItsChiefStandsOut(GameTestHelper helper) {
+        Camp c = Camp.of(helper);
+        c.p.moveTo(helper.absoluteVec(new Vec3(3.5, 1, 28.5))); // in sight of the camp, but nobody stops to look at them
+        c.whenShown(chief -> {
+            helper.assertTrue(chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).is(dev.primordia.neoforge.tribe.Outfits.HEADDRESS.get()), "The chief wears a headdress");
+            helper.assertTrue(chief.tribeTool().equals(dev.primordia.neoforge.tribe.RivalLife.CHIEF_STAFF), "The chief carries the staff: " + chief.tribeTool());
+            helper.assertTrue(chief.isCustomNameVisible(), "The chief's name shows from afar");
+            var scale = net.minecraft.world.entity.ai.attributes.Attributes.SCALE;
+            helper.assertTrue(chief.getAttributeValue(scale) > chief.getAttributeBaseValue(scale) * 1.2, "The chief stands taller than its members");
+            List<CreatureEntity> members = c.guards();
+            int guards = 0;
+            for (CreatureEntity m : members) {
+                var role = dev.primordia.neoforge.tribe.RivalLife.roleOf(m);
+                helper.assertTrue(role.isPresent() && m.tribeTool().equals(role.get().tool), "Each member has a role and its tool: " + m.tribeTool());
+                if (role.get() == dev.primordia.core.tribe.RivalRoutineRules.Role.GUARD) guards++;
+            }
+            helper.assertTrue(guards >= 1, "The camp keeps a guard");
+            List<Vec3> before = members.stream().map(CreatureEntity::position).toList();
+            later(200, () -> {
+                int busy = 0;
+                for (int i = 0; i < members.size(); i++) {
+                    CreatureEntity m = members.get(i);
+                    if (m.position().distanceTo(before.get(i)) > 1.0 || m.activity() != dev.primordia.core.anim.Activity.NONE) busy++;
+                }
+                helper.assertTrue(busy >= members.size() / 2, "Members are about their day, not standing still: " + busy + " of " + members.size());
+                c.done();
+            });
+        });
+    }
+
     @GameTest(template = "floor", batch = "champion_truce", timeoutTicks = 300)
     public static void aFedCampHoldsOffUntilStruck(GameTestHelper helper) {
         Camp c = Camp.of(helper);
@@ -210,10 +245,11 @@ public final class ChampionGameTests {
     public static void tradeWinsARivalWithNoFight(GameTestHelper helper) {
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
-            for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) {
-                helper.assertTrue(Rivals.deliver(c.p.server, c.rival, true), "Load " + i + " is taken");
-                peaceful(helper, chief, "a load");
+            for (int i = 0; !c.record().pactReady(); i++) {
+                helper.assertTrue(i < RivalRules.TRADE_GOAL && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
+                peaceful(helper, chief, "a deal");
             }
+            helper.assertTrue(Rivals.sealPact(c.p.server, c.rival), "The pact is sealed");
             won(c, chief);
             c.done(chief);
         });

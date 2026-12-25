@@ -7,6 +7,7 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.ChiefPower;
+import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
@@ -18,6 +19,7 @@ import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.network.WhistleOrderPayload;
 import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.tribe.CampStores;
 import dev.primordia.neoforge.tribe.ChiefPowers;
 import dev.primordia.neoforge.tribe.RivalCamps;
 import dev.primordia.neoforge.tribe.RivalSavedData;
@@ -205,6 +207,72 @@ public final class ChiefPowersGameTests {
         helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()), "Food buys it back");
         Rivals.forTestsSteal(p.server, now(p, r));
         helper.assertFalse(RivalCamps.holdsOff(p.server, r.id()), "and robbing them ends it");
+        done(helper, t);
+    }
+
+    /**
+     * A rival camp is closed to players it doesn't face (25 Dec 2026): they can't break its blocks or Totem, open its
+     * stores or hurt its people, unless one has turned on them, and each is told why in its own words.
+     */
+    @GameTest(template = "floor", batch = "chief_camp_peace")
+    public static void aRivalCampIsClosedToOutsiders(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper), outsider = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.KINDRED);
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5));
+        helper.assertTrue(Rivals.keptOut(outsider, r) && !Rivals.keptOut(p, r), "Closed to the outsider, open to its own chief");
+        BlockPos barrel = new BlockPos(6, 1, 4), abs = helper.absolutePos(barrel), totem = helper.absolutePos(new BlockPos(5, 1, 5));
+        helper.setBlock(barrel, Blocks.BARREL);
+        var level = helper.getLevel();
+        helper.assertTrue(dev.primordia.neoforge.tribe.CampPeace.closedCamp(outsider, level, abs).isPresent()
+                && dev.primordia.neoforge.tribe.CampPeace.closedCamp(p, level, abs).isEmpty(), "The camp's ground is closed to the outsider only");
+        helper.assertTrue(!outsider.gameMode.destroyBlock(abs) && level.getBlockState(abs).is(Blocks.BARREL), "An outsider can't break its barrel");
+        helper.assertTrue(!outsider.gameMode.destroyBlock(totem) && level.getBlockState(totem).is(dev.primordia.neoforge.Primordia.RIVAL_TOTEM.get()), "nor its Totem");
+        CreatureEntity guard = guard(helper, r.id(), new BlockPos(4, 1, 5));
+        float health = guard.getHealth();
+        guard.hurt(level.damageSources().playerAttack(outsider), 2);
+        helper.assertTrue(guard.getHealth() == health, "An outsider's blow does nothing");
+        guard.setTarget(outsider);
+        guard.hurt(level.damageSources().playerAttack(outsider), 2);
+        helper.assertTrue(guard.getHealth() < health, "but they may strike back at one that has turned on them");
+        guard.setTarget(null);
+        guard.invulnerableTime = 0;
+        health = guard.getHealth();
+        guard.hurt(level.damageSources().playerAttack(p), 2);
+        helper.assertTrue(guard.getHealth() < health, "The chief's own blow lands as ever");
+        helper.assertTrue(key(Rivals.whyNoDeal(outsider, r)).startsWith("primordia.msg.tribe.rivals.not_your_rival"), "The outsider is told whose rival it is: " + key(Rivals.whyNoDeal(outsider, r)));
+        helper.assertTrue(key(Rivals.whyNoTopple(outsider, totem)).startsWith("primordia.msg.tribe.rivals.not_your_totem"), "and so at the Totem: " + key(Rivals.whyNoTopple(outsider, totem)));
+        helper.assertTrue(p.gameMode.destroyBlock(abs), "The chief may break the barrel");
+        // Once the tribe it faced is gone, the camp is nobody's story and is closed to no one.
+        TribeSavedData.get(p.server).remove(t.id());
+        helper.assertFalse(Rivals.keptOut(outsider, r), "Open once its tribe is gone");
+        done(helper, t);
+    }
+
+    private static String key(net.minecraft.network.chat.Component c) {
+        return c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents tc ? tc.getKey() : "";
+    }
+
+    /** Raiding a rival camp's barrel by hand is theft: the chief's tribe pays in standing and the peace ends; an outsider is only chased. */
+    @GameTest(template = "floor", batch = "chief_stores")
+    public static void campStoresAreTheft(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe t = led(helper, p, Diet.OMNIVORE, Style.KINDRED);
+        RivalTribe r = rival(helper, t, new BlockPos(5, 1, 5));
+        Rivals.giveGift(p.server, now(p, r), 1);
+        helper.assertTrue(RivalCamps.holdsOff(p.server, r.id()), "Fed, they keep the peace");
+        int before = Rivals.meter(p.server, r);
+        CampStores.forTestsRobbed(p, now(p, r), RivalRules.STORE_FULL_THEFT);
+        int want = before + now(p, r).personality().attack(RivalRules.METER_THEFT);
+        helper.assertTrue(Rivals.meter(p.server, r) == want, "A full haul costs a theft: " + before + " to " + Rivals.meter(p.server, r) + ", wanted " + want);
+        helper.assertFalse(RivalCamps.holdsOff(p.server, r.id()), "and robbing their barrel ends the peace");
+        ServerPlayer outsider = TestPlayers.mock(helper);
+        int mid = Rivals.meter(p.server, r);
+        CampStores.forTestsRobbed(outsider, now(p, r), 3);
+        helper.assertTrue(Rivals.meter(p.server, r) == mid, "An outsider's theft is not held against the chief's tribe");
+        BlockPos barrel = new BlockPos(6, 1, 4);
+        helper.setBlock(barrel, Blocks.BARREL);
+        if (helper.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity b) b.setItem(0, new ItemStack(Items.BREAD, 5));
+        helper.assertTrue(helper.getBlockEntity(barrel) instanceof net.minecraft.world.level.block.entity.BarrelBlockEntity b && CampStores.forTestsCount(b) == 5, "Five loaves in the store");
         done(helper, t);
     }
 

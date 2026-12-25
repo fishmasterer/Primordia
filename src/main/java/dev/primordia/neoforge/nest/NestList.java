@@ -38,6 +38,10 @@ public final class NestList {
         NestLedger.owned(p).forEach((at, e) -> out.add(card(p, at, e, home, new OpenNestsPayload.Travel("", refusal(p, who, from, at),
                 !team ? OpenNestsPayload.Travel.ALONE : NestTravels.isOpen(p, at) ? OpenNestsPayload.Travel.OPEN : OpenNestsPayload.Travel.CLOSED))));
         NestTravels.teamNests(p).forEach((at, e) -> out.add(card(p, at, e, List.of(), new OpenNestsPayload.Travel(ownerName(p, e.owner()), refusal(p, who, from, at), OpenNestsPayload.Travel.ALONE))));
+        // The empty nests the player has held: places to arrive, nothing more (docs/home-finds.md).
+        for (GlobalPos at : dev.primordia.neoforge.home.HomeNests.travelSpots(p))
+            out.add(new OpenNestsPayload.Card(at, false, "", 1, 0, 0, 0, false, List.of(),
+                    new OpenNestsPayload.Travel("~", refusal(p, who, from, at), OpenNestsPayload.Travel.FIND)));
         return out;
     }
 

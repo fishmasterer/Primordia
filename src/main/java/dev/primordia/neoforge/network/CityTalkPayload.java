@@ -21,6 +21,8 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
                               List<Action> actions) implements CustomPacketPayload {
     /** As many buttons as the screen has room for. */
     public static final int MAX_ACTIONS = 10;
+    /** An action id ending in this closes the screen once pressed (starting a song you then play in the world, a goodbye). */
+    public static final String CLOSES = "!";
 
     public static final Type<CityTalkPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "city_talk"));
 

@@ -35,6 +35,7 @@ public class FossilMarkerFeature extends Feature<NoneFeatureConfiguration> {
         int top = level.getHeight(Heightmap.Types.OCEAN_FLOOR_WG, origin.getX(), origin.getZ());
         BlockPos vein = shallowVein(level, origin.getX(), top, origin.getZ());
         if (vein == null) return false;
+        if (dev.primordia.neoforge.home.HomeFindsWorld.inFootprint(level.getLevel(), vein.getX(), vein.getZ(), 2)) return false; // a find's ground is its own
         return mark(level, ctx.random(), vein.getX(), vein.getZ());
     }
 

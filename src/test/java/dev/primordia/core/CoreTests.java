@@ -2193,7 +2193,8 @@ public final class CoreTests {
         check("first hour earns 400-700 DNA (" + first + ")", first >= 400 && first <= 700);
         check("later hours still earn 300+ DNA (" + now.get(7).total() + ")", now.get(7).total() >= 300);
         int fossilHours = DnaPerHourSim.hoursToUnlock(DnaPerHourSim.NOW, DnaPerHourSim.FOSSIL_PARTS, 30);
-        check("fossil parts take about 7-11 hours to collect (" + fossilHours + ")", fossilHours >= 7 && fossilHours <= 11);
+        // Home finds hold about 10 of the 82 parts and bring the whole set about an hour sooner (docs/home-finds.md).
+        check("fossil parts take about 6-11 hours to collect (" + fossilHours + ")", fossilHours >= 6 && fossilHours <= 11);
         int farm = DnaPerHourSim.farmPerHour(DnaPerHourSim.NOW);
         check("a mob farm earns less than an hour of normal play (" + farm + ")", farm < first / 2);
         // Part prices track complexity: all parts about 2,000 DNA, a full 100-complexity body 500 to 700 (0.8.1).

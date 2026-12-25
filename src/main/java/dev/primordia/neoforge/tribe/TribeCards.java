@@ -80,7 +80,7 @@ public final class TribeCards extends SavedData {
         if (h.awarded(t.id())) return Optional.empty();
         RivalView.Board board = Rivals.board(server, t.id());
         if (!board.readyForTown()) return Optional.empty();
-        Optional<TribeCard> card = TribeCard.decide(RivalView.routesRecord(Rivals.of(server, t.id())));
+        Optional<TribeCard> card = TribeCard.decide(RivalView.routesRecord(Rivals.of(server, t.id())), dev.primordia.neoforge.home.HomeCamps.lean(server, t.id()));
         card.ifPresent(c -> {
             get(server).put(t.chief(), h.award(c, t.id()));
             ServerLevel level = Tribes.levelOf(server, t);

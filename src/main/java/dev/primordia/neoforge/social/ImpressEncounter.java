@@ -182,6 +182,8 @@ public final class ImpressEncounter {
             if (greeting) Notify.bar(p, Notify.Tone.NOTE, "entity.stuns.claimed", c.getName().getString());
             return Opening.REFUSED;
         }
+        // A find's guard that anyone has struck since it woke can't be won over: the first act decides.
+        if (dev.primordia.neoforge.home.HomeFindWork.refusesImpress(p, c)) return Opening.REFUSED;
         // Fists up in social stance (a held-back fight): it isn't charmed by whoever is hitting it.
         if (!out && dev.primordia.neoforge.entity.Stuns.holdsBack(p) && c.getLastHurtByMob() == p && c.tickCount - c.getLastHurtByMobTimestamp() < 200) return Opening.REFUSED;
         if (!out && snubbedUntil.getOrDefault(p.getUUID(), 0L) > now) {

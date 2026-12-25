@@ -633,7 +633,8 @@ public final class WildEventDirector {
             if (t.totem() != null && t.totem().dim().equals(dim)) best = Math.min(best, pos.distSqr(new BlockPos(t.totem().x(), t.totem().y(), t.totem().z())));
         for (var t : dev.primordia.neoforge.civ.TownSavedData.get(server).all())
             if (t.hall() != null && t.hall().dim().equals(dim)) best = Math.min(best, pos.distSqr(new BlockPos(t.hall().x(), t.hall().y(), t.hall().z())));
-        return best == Double.MAX_VALUE ? Integer.MAX_VALUE : (int) Math.floor(Math.sqrt(best));
+        int find = dev.primordia.neoforge.home.HomeFindsWorld.distance(level, pos, 64); // a find on the home world is a site too
+        return best == Double.MAX_VALUE ? find : Math.min(find, (int) Math.floor(Math.sqrt(best)));
     }
 
     // ---- hits and rewards -----------------------------------------------------------------------------------------

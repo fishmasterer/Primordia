@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "kind=rib,open=true": {
+      "model": "primordia:block/home_find_rib"
+    },
+    "kind=rib,open=false": {
+      "model": "primordia:block/home_find_rib_spent"
+    },
+    "kind=skull,open=true": {
+      "model": "primordia:block/home_find_skull"
+    },
+    "kind=skull,open=false": {
+      "model": "primordia:block/home_find_skull_spent"
+    },
+    "kind=nest,open=true": {
+      "model": "primordia:block/home_find_nest"
+    },
+    "kind=nest,open=false": {
+      "model": "primordia:block/home_find_nest_spent"
+    },
+    "kind=hatch,open=true": {
+      "model": "primordia:block/home_find_hatch"
+    },
+    "kind=hatch,open=false": {
+      "model": "primordia:block/home_find_hatch_spent"
+    },
+    "kind=console,open=true": {
+      "model": "primordia:block/home_find_console"
+    },
+    "kind=console,open=false": {
+      "model": "primordia:block/home_find_console_spent"
+    },
+    "kind=plate,open=true": {
+      "model": "primordia:block/home_find_plate"
+    },
+    "kind=plate,open=false": {
+      "model": "primordia:block/home_find_plate_spent"
+    },
+    "kind=bone,open=true": {
+      "model": "primordia:block/home_find_bone"
+    },
+    "kind=bone,open=false": {
+      "model": "primordia:block/home_find_bone_spent"
+    },
+    "kind=cache,open=true": {
+      "model": "primordia:block/home_find_cache"
+    },
+    "kind=cache,open=false": {
+      "model": "primordia:block/home_find_cache_spent"
+    }
+  }
+}

@@ -37,8 +37,9 @@ public final class TraderWalk {
     static final double HAND_OVER = 5;
 
     /** {@code hand}: the load is one the chief handed the trader (the rival's ask), which always counts. */
-    record Trip(UUID tribe, UUID rival, BlockPos camp, long started, boolean back, boolean hand) {
-        Trip home() { return new Trip(tribe, rival, camp, started, true, hand); }
+    /** {@code deal}: the number of the rival's deal a handed load was for, so it counts only if that deal is still open. */
+    record Trip(UUID tribe, UUID rival, BlockPos camp, long started, boolean back, boolean hand, int deal) {
+        Trip home() { return new Trip(tribe, rival, camp, started, true, hand, deal); }
     }
 
     /** trader → its trip. */
@@ -73,14 +74,14 @@ public final class TraderWalk {
         if (!(level.getEntity(trader) instanceof CreatureEntity c) || !c.isAlive() || c.isDowned()) return false;
         BlockPos camp = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
         if (!level.isLoaded(camp) || !c.blockPosition().closerThan(camp, WALK_RANGE)) return false;
-        TRIPS.get().put(trader, new Trip(t.id(), r.id(), camp, level.getGameTime(), false, hand));
+        TRIPS.get().put(trader, new Trip(t.id(), r.id(), camp, level.getGameTime(), false, hand, r.trade().deal()));
         return true;
     }
 
     /** Hands a trip's load over where it stands: at the camp, or in the background. */
     static void handOver(MinecraftServer server, Trip trip) {
         TribeSavedData.get(server).get(trip.tribe()).ifPresent(t -> {
-            if (trip.hand()) Rivals.deliveredByHand(server, t, trip.rival());
+            if (trip.hand()) Rivals.deliveredByHand(server, t, trip.rival(), trip.deal());
             else Rivals.delivered(server, t, trip.rival());
         });
     }

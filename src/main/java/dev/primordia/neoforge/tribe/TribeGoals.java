@@ -83,6 +83,7 @@ public final class TribeGoals {
         goals.addGoal(ROLE_PRIORITY, new Healers.HealGoal(c));
         goals.addGoal(ROLE_PRIORITY, new Fishers.FishGoal(c)); // brief T3
         goals.addGoal(ROLE_PRIORITY, new TraderWalk.WalkGoal(c));
+        RivalLife.add(c, goals); // a rival camp's members keep a day of their own
         goals.addGoal(ROLE_PRIORITY, new TownJobs.MineGoal(c)); // the town's own jobs, from its job boards
         goals.addGoal(ROLE_PRIORITY, new TownJobs.CryGoal(c));
         goals.addGoal(TribeLife.GATHER_PRIORITY, new Fetch.FetchGoal(c)); // beats a builder's wait on wood or stone; gives way to the day

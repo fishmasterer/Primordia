@@ -150,6 +150,14 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /**
+     * World data {@code primordia_home_finds} (HomeFindsData): each player's and tribe's bits at each find on the home
+     * world, the day each heap's giant fell and each nest went quiet, and where the old camps were put.
+     */
+    public static final Migrations<CompoundTag> HOME_FINDS = Versioned.nbt("home_finds")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
             .step(0, Versioned.introduced())
@@ -1033,7 +1041,25 @@ public final class SaveFormats {
     /** World data {@code primordia_rivals} (RivalSavedData). */
     public static final Migrations<CompoundTag> RIVALS = Versioned.nbt("rivals")
             .step(0, Versioned.introduced())
+            .step(1, SaveFormats::rivalTradePoints)
             .build();
+
+    /**
+     * v2 (Dec 2026, trade deals and the pact, {@code docs/trade-deals.md}): a trade route's "Deliveries" counted
+     * deliveries, six to a win; it is route points now, twelve to the pact. Each delivery becomes two points, so a route
+     * keeps its share of the way, and the route has no deal posted yet.
+     */
+    public static CompoundTag rivalTradePoints(CompoundTag in) {
+        for (net.minecraft.nbt.Tag t : in.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+            if (!(t instanceof CompoundTag c) || !c.contains("Trade")) continue;
+            CompoundTag tr = c.getCompound("Trade");
+            if (tr.contains("Deal")) continue;
+            tr.putInt("Deliveries", Math.min(dev.primordia.core.tribe.RivalRules.TRADE_GOAL, tr.getInt("Deliveries") * 2));
+            tr.putInt("Deal", 0);
+            tr.putLong("DealDay", -1);
+        }
+        return in;
+    }
 
     /** World data {@code primordia_tribe_cards} (TribeCards). */
     public static final Migrations<CompoundTag> TRIBE_CARDS = Versioned.nbt("tribe_cards")

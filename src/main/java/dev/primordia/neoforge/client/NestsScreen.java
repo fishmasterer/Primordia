@@ -118,7 +118,7 @@ public class NestsScreen extends Screen {
             makeHome[i].visible = n != null && !n.home() && n.travel().own();
             travel[i].visible = n != null && !here(n);
             travel[i].active = n != null && n.travel().refusal().isEmpty();
-            team[i].visible = n != null && n.travel().team() != Travel.ALONE;
+            team[i].visible = n != null && n.travel().team() != Travel.ALONE && n.travel().team() != Travel.FIND;
             if (n != null) drawCard(g, card(i), n);
             for (TidepoolButton b : java.util.List.of(makeHome[i], travel[i], team[i])) NestFrame.shadow(g, b);
         }
@@ -161,7 +161,8 @@ public class NestsScreen extends Screen {
         String dimension = n.at().dimension().location().toString(), biome = NestFrame.biomeName(n.biome());
         g.blitSprite(Tidepool.sprite("nest_land_" + NestFrame.land(dimension, n.biome())), c.x() + 6, c.y() + 5, 52, 36);
         int x = c.x() + 65, y = c.y(), right = c.x() + 222;
-        String name = !n.travel().own() ? NestFrame.title(n.travel().owner()) : n.home() ? NestFrame.title(view.shell().owner() ? view.shell().ownerName() : Minecraft.getInstance().getUser().getName())
+        boolean find = n.travel().team() == Travel.FIND;
+        String name = find ? Tidepool.tr("nest.nests.empty_nest") : !n.travel().own() ? NestFrame.title(n.travel().owner()) : n.home() ? NestFrame.title(view.shell().owner() ? view.shell().ownerName() : Minecraft.getInstance().getUser().getName())
                 : biome.isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.nests.name", biome);
         Component title = Tidepool.title(Tidepool.fitTitle(font, name, right - x - NestFrame.EGGS_W - 12));
         g.drawString(font, title, x, y + 7, CARD_TITLE, false);
@@ -170,6 +171,10 @@ public class NestsScreen extends Screen {
         // A long biome name gives way: how far and which way is what you came to read.
         int spare = right - x - 6 - font.width(Tidepool.tr("nest.nests.where", "", where));
         g.drawString(font, Tidepool.fit(font, biome.isEmpty() ? where : Tidepool.tr("nest.nests.where", Tidepool.fit(font, biome, spare), where), right - x - 6), x, y + 19, T.cardMuted(), false);
+        if (find) {
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.nests.empty_nest_note"), right - x - 6), x, y + 31, T.cardMuted(), false);
+            return;
+        }
 
         int px = x, places = Math.min(PLACES, Math.max(n.capacity(), n.bodies().size()));
         for (int k = 0; k < places; k++, px += 17) {

@@ -90,15 +90,17 @@ public final class RivalRules {
 
     // ---- trade ---------------------------------------------------------------------------------------------
     /**
-     * Deliveries that make an ally. Traders take about 30 minutes per rival at one every {@link #DELIVERY_GAP_TICKS};
-     * the chief carrying loads in person takes as long as gathering them (core gameplay plan, step 2: "play the
-     * routes, don't wait for them").
+     * Route points that fill a trade route (Dec 2026: deals and the pact). A Trader's standing run is a point, at most
+     * one every {@link #DELIVERY_GAP_TICKS} and only up to {@link #TRADER_CAP}; the rest comes from the rival's deals
+     * ({@link TradeDeals}). A full route doesn't win the rival: it opens the pact with its chief ({@link PactRules}).
      */
-    public static final int ALLY_DELIVERIES = 6;
+    public static final int TRADE_GOAL = 12;
+    /** Points Traders' standing runs carry a route to on their own: half of it (playtest: "only a matter of time"). */
+    public static final int TRADER_CAP = 6;
     /** A Trader's delivery counts at most once every 5 minutes; extras are thanks, not progress. */
     public static final long DELIVERY_GAP_TICKS = 5 * 60 * 20;
     /**
-     * Items of today's ask the chief carries for one delivery by hand, which counts at once with no gap. A load is a
+     * Items in one load of a deal ({@link TradeDeals}): a big order is two. A load is a
      * real errand (six loads of meat are a hunt), so a hand-carried route is effort, not a spammed click.
      */
     public static final int HAND_LOAD = 16;
@@ -146,6 +148,19 @@ public final class RivalRules {
     public static final int METER_DELIVERY = 6, METER_TRIAL = 15, METER_GIFT = 4, METER_ATTACK = -25;
     /** Meter changes for one of their guards or raiders falling, and for food taken from their store. */
     public static final int METER_GUARD = -10, METER_THEFT = -15;
+    /** Items lifted from a rival camp's barrel in one go that count as a full {@link #METER_THEFT}; fewer cost less. */
+    public static final int STORE_FULL_THEFT = 8;
+    /** The least a grab from their barrels costs, however small: they saw a hand in their stores. */
+    public static final int STORE_THEFT_MIN = -3;
+
+    /**
+     * Meter change for {@code items} taken by hand from a rival camp's barrel or chest (or spilled by breaking it):
+     * like Spore's tribal stage, raiding a rival's food store is theft. Scales with the haul up to a full theft.
+     */
+    public static int storeTheftMeter(int items) {
+        if (items <= 0) return 0;
+        return Math.max(METER_THEFT, Math.min(STORE_THEFT_MIN, METER_THEFT * items / STORE_FULL_THEFT));
+    }
     /** A raider killed defending the camp: they came to you, so they take it less hard than a guard killed at home. */
     public static final int METER_RAIDER = -5;
     /** Friendly from here up, hostile from here down, wary between. A rival joins by music only once it is friendly. */

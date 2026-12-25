@@ -135,6 +135,7 @@ public final class TribeTools {
             if (h.kind() == dev.primordia.core.tribe.HutKind.WATCH_POST && post == null) post = at;
         }
         if (w.gear().freeSpear() && !out.containsKey(Weapon.SPEAR)) out.put(Weapon.SPEAR, post != null ? post : Tribes.totemPos(t));
+        for (Weapon free : dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id())) out.putIfAbsent(free, Tribes.totemPos(t)); // from an old armoury
         return out;
     }
 
@@ -169,7 +170,9 @@ public final class TribeTools {
     /** The tribe's Show (brief T6): racks and stands, members, its members' average outfit points, the staff. */
     public static double show(MinecraftServer server, Tribe t) {
         TribeWork w = TribeRoles.work(server, t);
-        int tools = w.weapons().size() + stands(w);
+        var weapons = w.weapons();
+        weapons.addAll(dev.primordia.neoforge.home.HomeCamps.freeRacks(server, t.id())); // racks from an old armoury
+        int tools = weapons.size() + stands(w);
         ServerLevel level = Tribes.levelOf(server, t);
         double points = 0;
         int dressed = 0;
@@ -180,7 +183,8 @@ public final class TribeTools {
             points += p;
             dressed++;
         }
-        return TribeRules.standingShow(tools, t.population(), dressed == 0 ? 0 : points / dressed, w.gear().staff());
+        return TribeRules.standingShow(tools, t.population(), dressed == 0 ? 0 : points / dressed, w.gear().staff())
+                + (dev.primordia.neoforge.home.HomeGreatBone.has(server, t.id()) ? dev.primordia.core.home.HomeFinds.GREAT_BONE_SHOW : 0); // a Great Bone at the Totem
     }
 
     /** Instrument stands the tribe has built (brief T2). */

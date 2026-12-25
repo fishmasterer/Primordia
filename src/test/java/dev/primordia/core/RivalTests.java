@@ -8,6 +8,8 @@ import dev.primordia.core.tribe.RivalRules.Mood;
 import dev.primordia.core.tribe.MusicRules;
 import dev.primordia.core.tribe.MusicRules.Instrument;
 import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.TradeDeals;
+import dev.primordia.core.tribe.PactRules;
 import dev.primordia.core.tribe.CampPlan;
 import dev.primordia.core.tribe.NetherCampRules;
 import dev.primordia.core.tribe.RivalTribe.Route;
@@ -47,6 +49,7 @@ public final class RivalTests {
         feudsAndAlliances();
         netherCamps();
         playtestDec22();
+        routines();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -124,12 +127,13 @@ public final class RivalTests {
         RivalTribe nether = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "Cinder Tribe", 7, UUID.randomUUID(), Diet.HERBIVORE,
                 0, new Tribe.Totem(NetherCampRules.NETHER, 10, RivalTribe.UNPLACED, 10), 6);
         boolean wants = true, water = false, overWater = false;
-        for (long day = 0; day < 20; day++) {
-            var ask = nether.askToday(day);
+        for (int n = 0; n < 20; n++) {
+            var ask = TradeDeals.deal(nether.diet(), true, nether.seed(), n, 0).ask();
             wants &= ask != RivalRules.Ask.STONE && ask != RivalRules.Ask.BONES;
             water |= ask == RivalRules.Ask.WATER;
-            for (Diet d : Diet.values()) overWater |= rival(d).askToday(day) == RivalRules.Ask.WATER;
+            for (Diet d : Diet.values()) overWater |= TradeDeals.deal(d, false, rival(d).seed(), n, 0).ask() == RivalRules.Ask.WATER;
         }
+        check("a Nether rival's open deal is in Nether goods", nether.askToday(3) == nether.dealOn(3).ask());
         check("a Nether rival is in the Nether", nether.nether() && !rival(Diet.HERBIVORE).nether());
         check("Nether rivals ask for Overworld goods", wants && water);
         check("Overworld rivals never ask for water", !overWater);
@@ -312,6 +316,10 @@ public final class RivalTests {
         check("chief first, then Totem, also wins", order.won());
         var steal = rival(Diet.HERBIVORE).stealFood();
         check("stealing takes from their store", steal.taken() == RivalRules.STEAL_FOOD && steal.rival().food() == RivalRules.REGROW_FOOD - RivalRules.STEAL_FOOD);
+        check("a grab from their barrels is theft, scaled to the haul", RivalRules.storeTheftMeter(0) == 0
+                && RivalRules.storeTheftMeter(1) == RivalRules.STORE_THEFT_MIN && RivalRules.storeTheftMeter(4) == -7
+                && RivalRules.storeTheftMeter(RivalRules.STORE_FULL_THEFT) == RivalRules.METER_THEFT
+                && RivalRules.storeTheftMeter(64) == RivalRules.METER_THEFT);
     }
 
     static void tradeRoute() {
@@ -322,28 +330,87 @@ public final class RivalTests {
         check("a second delivery within 5 minutes doesn't count", d.rival().deliver(1, 1000 + RivalRules.DELIVERY_GAP_TICKS - 1).rival() == d.rival());
         check("one 5 minutes later does", d.rival().deliver(1, 1000 + RivalRules.DELIVERY_GAP_TICKS).rival().trade().deliveries() == 2);
         check("the gap shows how long is left", d.rival().trade().waitTicks(1000 + 100) == RivalRules.DELIVERY_GAP_TICKS - 100);
-        check("a delivered day isn't missed", d.rival().tradeDayEnd(1).rival() == d.rival());
-        var m1 = d.rival().tradeDayEnd(2);
-        check("a full missed day lowers the relation but keeps deliveries", m1.rival().trade().deliveries() == 1 && m1.meterDelta() < 0);
-        check("an unstarted route never misses", r.tradeDayEnd(5).rival() == r);
+        check("an unstarted route never loses a point", r.tradeDayEnd(5).rival().trade().deliveries() == 0);
         RivalTribe x = r;
-        RivalTribe.Outcome last = null;
-        for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) { last = x.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS); x = last.rival(); }
-        check("allied at 6 deliveries", RivalRules.ALLY_DELIVERIES == 6 && last.won() && x.wonBy().orElseThrow() == Route.TRADE);
-        check("six Trader deliveries take about 30 minutes", (RivalRules.ALLY_DELIVERIES - 1) * RivalRules.DELIVERY_GAP_TICKS <= 30 * 60 * 20);
-        RivalTribe hand = r;
-        RivalTribe.Outcome handLast = null;
-        for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) { handLast = hand.deliver(0, 1000, true); hand = handLast.rival(); }
-        check("the chief's loads count back to back, no gap", handLast.won() && hand.trade().deliveries() == RivalRules.ALLY_DELIVERIES);
+        for (int i = 0; i < RivalRules.TRADE_GOAL; i++) x = x.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS).rival();
+        check("Traders alone take a route only halfway", x.trade().deliveries() == RivalRules.TRADER_CAP
+                && RivalRules.TRADER_CAP * 2 == RivalRules.TRADE_GOAL && !x.won() && !x.pactReady() && !x.trade().tradersHelp());
+        RivalTribe hand = x;
+        for (int i = 0; i < RivalRules.TRADE_GOAL && !hand.pactReady(); i++) hand = hand.deliver(0, 1000, true).rival();
+        check("deals carry it the rest of the way, to the pact, not a win", hand.pactReady() && !hand.won()
+                && hand.trade().deliveries() == RivalRules.TRADE_GOAL);
+        check("nothing counts while the pact waits", hand.deliver(0, 1000, true).rival() == hand
+                && hand.tradeDayEnd(9).rival() == hand);
+        var sealed = hand.sealPact();
+        check("the pact wins it by trade", sealed.won() && sealed.rival().wonBy().orElseThrow() == Route.TRADE);
+        check("no pact before the route is full", x.sealPact().rival() == x && !x.sealPact().won());
+        x = sealed.rival();
         check("a Trader still waits after a hand load", !d.rival().deliver(1, 1000, true).rival().trade().ready(1001));
         check("a hand load is a real errand", RivalRules.handLoad(RivalRules.Ask.WOOD) == 16 && RivalRules.handLoad(RivalRules.Ask.WATER) >= 1);
         check("a won route adds 15 food a day", x.routeFoodPerDay() == 15 && r.routeFoodPerDay() == 0);
+        tradeDeals();
+        pact();
+    }
+
+    static void tradeDeals() {
         Set<RivalRules.Ask> seen = new HashSet<>();
-        for (int day = 0; day < 6; day++) seen.add(r.askToday(day));
-        check("asks rotate daily", seen.size() > 2);
-        boolean herbOk = true;
-        for (int day = 0; day < 20; day++) herbOk &= rival(Diet.HERBIVORE).askToday(day) != RivalRules.Ask.MEAT;
+        boolean herbOk = true, neverTwice = true, sized = true;
+        Set<TradeDeals.Kind> kinds = new HashSet<>();
+        for (long seed = 0; seed < 8; seed++) {
+            TradeDeals.Deal prev = null;
+            for (int n = 0; n < 12; n++) {
+                TradeDeals.Deal d = TradeDeals.deal(Diet.HERBIVORE, false, seed, n, 10);
+                seen.add(d.ask());
+                kinds.add(d.kind());
+                herbOk &= d.ask() != RivalRules.Ask.MEAT;
+                if (prev != null) neverTwice &= prev.ask() != d.ask();
+                sized &= d.items() == RivalRules.handLoad(d.ask()) * d.kind().loads && d.lastDay() == 10 + d.kind().days;
+                prev = d;
+            }
+            check("the first deal is a plain load", TradeDeals.deal(Diet.OMNIVORE, false, seed, 0, 0).kind() == TradeDeals.Kind.LOAD);
+        }
+        check("deals ask for many goods", seen.size() > 3);
         check("herbivores never ask for meat", herbOk);
+        check("a deal never wants what the last one did", neverTwice);
+        check("a deal's size and deadline follow its kind", sized && kinds.size() == 3);
+        check("a big order pays more per load, a rush more for one", TradeDeals.Kind.BIG.worth > 2 * TradeDeals.Kind.LOAD.worth
+                && TradeDeals.Kind.RUSH.worth > TradeDeals.Kind.LOAD.worth && TradeDeals.Kind.RUSH.days == 1);
+        check("Nether rivals deal in Nether asks", TradeDeals.deal(Diet.HERBIVORE, true, 3, 0, 0).ask() != RivalRules.Ask.STONE);
+
+        RivalTribe r = rival(Diet.OMNIVORE);
+        TradeDeals.Deal first = r.dealOn(4);
+        check("an unposted deal opens on the day it is looked at", first.lastDay() == 4 + first.kind().days && r.askToday(4) == first.ask());
+        RivalTribe posted = r.tradeDayEnd(4).rival();
+        check("dusk posts it", posted.trade().dealDay() == 4 && posted.dealOn(9).lastDay() == first.lastDay());
+        var filled = posted.deliver(5, 0, true);
+        check("filling it moves the route by its worth and posts the next", filled.rival().trade().deliveries() == first.worth()
+                && filled.rival().trade().deal() == 1 && filled.rival().trade().dealDay() == 5 && filled.meterDelta() > 0);
+        RivalTribe started = filled.rival();
+        long last = started.dealOn(5).lastDay();
+        check("an open deal doesn't lapse", started.tradeDayEnd(last - 1).rival().trade().deal() == 1 || started.dealOn(5).kind().days == 1);
+        var lapse = started.tradeDayEnd(last);
+        check("a lapsed deal costs a point and posts the next for tomorrow", lapse.rival().trade().deliveries() == first.worth() - 1
+                && lapse.rival().trade().deal() == 2 && lapse.rival().trade().dealDay() == last + 1 && lapse.meterDelta() == 0
+                && lapse.rival().trade().missedInARow() == 1);
+        RivalTribe unstarted = posted.tradeDayEnd(first.lastDay()).rival();
+        check("an unstarted route's deal lapses for free", unstarted.trade().deliveries() == 0 && unstarted.trade().deal() == 1);
+    }
+
+    static void pact() {
+        RivalPersonality plain = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.FORGIVING);
+        RivalPersonality greedy = new RivalPersonality(RivalPersonality.Trait.CAUTIOUS, RivalPersonality.Trait.GREEDY);
+        check("the chief asks 3 loads, 2 when warm, 4 when wary", PactRules.asking(20, plain) == 3 && PactRules.asking(PactRules.WARM_METER, plain) == 2
+                && PactRules.asking(0, plain) == 4);
+        check("a greedy chief asks a load more", PactRules.asking(20, greedy) == 4);
+        check("its lowest is a load under, two when warm, never under 1", PactRules.lowest(20, plain) == 2
+                && PactRules.lowest(PactRules.WARM_METER, plain) == 1 && PactRules.lowest(80, plain) >= 1);
+        var agreed = PactRules.reply(2, 3, 2, 3);
+        check("an offer at its lowest is agreed", agreed.answer() == PactRules.Answer.AGREED && agreed.counter() == 2 && agreed.triesLeft() == 3);
+        check("an offer over the asking price pays only the asking price", PactRules.reply(9, 3, 2, 3).counter() == 3);
+        var low = PactRules.reply(1, 4, 3, 3);
+        check("a low offer costs a try and meets it halfway", low.answer() == PactRules.Answer.COUNTER && low.counter() == 3 && low.triesLeft() == 2);
+        check("the last try ends the talk", PactRules.reply(0, 4, 3, 1).answer() == PactRules.Answer.ENDS_TALK
+                && PactRules.reply(9, 4, 3, 0).answer() == PactRules.Answer.ENDS_TALK);
     }
 
     static void trialsRoute() {
@@ -412,19 +479,28 @@ public final class RivalTests {
         check("goodwill helps a raid once", two.rival().members() == 4 && two.rival().goodwill() == 0);
         var retry = g.rival().trialFailed(0);
         check("goodwill buys a trial retry", retry.rival().trialOpen(0) && retry.rival().goodwill() == 0);
-        var slip = g.rival().deliver(1, 0).rival().tradeDayEnd(2);
-        check("goodwill forgives a slipped trade", slip.rival().trade().deliveries() == 1 && slip.meterDelta() == 0 && slip.rival().goodwill() == 0);
+        RivalTribe posted = g.rival().deliver(1, 0).rival().tradeDayEnd(1).rival();
+        var slip = posted.tradeDayEnd(posted.dealOn(1).lastDay());
+        check("goodwill forgives a lapsed deal", slip.rival().trade().deliveries() == 1 && slip.meterDelta() == 0 && slip.rival().goodwill() == 0
+                && slip.rival().trade().deal() == 1);
         RivalTribe hurt = r.guardDefeated().rival().guardDefeated().rival();
         check("regrows one member from food at dusk", hurt.dusk().members() == 5 && hurt.dusk().food() == 0);
         check("no regrowth without food", hurt.stealFood().rival().dusk().members() == 4);
         check("never above starting size", r.gather(500).dusk().members() == 6);
     }
 
+    /** A rival won by trade: its deals filled until the pact opens, and the pact sealed. */
+    static RivalTribe tradeWon(RivalTribe r) {
+        for (int d = 0; d < RivalRules.TRADE_GOAL && !r.pactReady(); d++) r = r.deliver(d, 0, true).rival();
+        return r.sealPact().rival();
+    }
+
     static void sameDnaEveryRoute() {
         int raid = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).dna();
         RivalTribe t = rival(Diet.OMNIVORE);
         int trade = 0;
-        for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) { var o = t.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS); t = o.rival(); trade = o.dna(); }
+        for (int d = 0; d < RivalRules.TRADE_GOAL && !t.pactReady(); d++) t = t.deliver(d, 0, true).rival();
+        trade = t.sealPact().dna();
         RivalTribe c = rival(Diet.OMNIVORE);
         int trials = 0;
         for (int d = 0; d < 3; d++) { var o = c.trialPassed(0, 45); c = o.rival(); trials = o.dna(); }
@@ -436,13 +512,13 @@ public final class RivalTests {
         rivals.add(rival(Diet.OMNIVORE).deliver(1, 0).rival().deliver(2, RivalRules.DELIVERY_GAP_TICKS).rival());
         var b = RivalView.board(rivals, List.of(-20), C, 14);
         RivalView v = b.rivals().get(0);
-        check("view shows the trade route at 2 of 6", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 6 && v.mood() == Mood.WARY);
+        check("view shows the trade route at 2 of 12", v.route().orElseThrow() == Route.TRADE && v.progress() == 2 && v.target() == 12 && v.mood() == Mood.WARY);
         check("not ready with one rival out", !b.readyForTown() && b.won() == 0 && b.total() == 5 && b.needed() == 5);
         RivalTribe a = rival(Diet.OMNIVORE).chiefDefeated(1).rival().totemBroken(2).rival();
         RivalTribe tr = rival(Diet.OMNIVORE);
         for (int d = 0; d < 3; d++) tr = tr.trialPassed(0, 45).rival();
         RivalTribe td = rival(Diet.OMNIVORE);
-        for (int d = 0; d < RivalRules.ALLY_DELIVERIES; d++) td = td.deliver(d, d * RivalRules.DELIVERY_GAP_TICKS).rival();
+        td = tradeWon(td);
         RivalsConfig three = new RivalsConfig(5, List.of(6, 8, 8, 10, 12), 1, 150, 400, 3);
         var small = RivalView.board(List.of(a, tr, td), List.of(-80, 40, 60), three, 13);
         check("three won (a pack asking for three of five) but never 14 members: not ready", small.rivalsWon() && !small.readyForTown());
@@ -592,7 +668,7 @@ public final class RivalTests {
 
         // Who is an ally.
         RivalTribe traded = rival(Diet.HERBIVORE);
-        for (int i = 0; i < RivalRules.ALLY_DELIVERIES; i++) traded = traded.deliver(i, (long) i * RivalRules.DELIVERY_GAP_TICKS).rival();
+        traded = tradeWon(traded);
         RivalTribe raided = rival(Diet.CARNIVORE).totemBroken(0).rival().chiefDefeated(0).rival();
         check("A trade win makes an ally", RivalBonds.allyRoute(traded) && RivalBonds.isAlly(traded, dev.primordia.core.faction.Stance.ALLIED));
         check("A raid win never does", raided.won() && !RivalBonds.allyRoute(raided) && !RivalBonds.isAlly(raided, dev.primordia.core.faction.Stance.ALLIED));
@@ -701,6 +777,73 @@ public final class RivalTests {
         }
         check("a hostile chief only warns", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.HOSTILE, false, List.of("Hide Drum"), "fish", 1).size() == 1);
         check("a won chief follows", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.FRIENDLY, true, List.of(), "", 0).get(0).contains("Nimor walk with you"));
+        // Each fixed trait has its own voice, every mood and variant fills in cleanly.
+        var T = dev.primordia.core.tribe.RivalPersonality.Trait.class;
+        java.util.Set<String> wary = new java.util.HashSet<>();
+        for (var trait : T.getEnumConstants())
+            for (var mood : RivalRules.Mood.values())
+                for (long salt = 0; salt < 3; salt++) {
+                    String g = dev.primordia.core.tribe.RivalChiefTalk.greet("Nimor Tribe", trait, mood, false, salt);
+                    check("greeting fills in: " + trait + " " + mood + " " + salt, !g.isBlank() && !g.contains("%"));
+                    if (mood == RivalRules.Mood.WARY && salt == 0) wary.add(g);
+                }
+        check("fixed traits greet differently " + wary, wary.size() >= 4);
+        var proud = new dev.primordia.core.tribe.RivalPersonality(dev.primordia.core.tribe.RivalPersonality.Trait.PROUD, dev.primordia.core.tribe.RivalPersonality.Trait.FORGIVING);
+        var greedy = new dev.primordia.core.tribe.RivalPersonality(dev.primordia.core.tribe.RivalPersonality.Trait.CURIOUS, dev.primordia.core.tribe.RivalPersonality.Trait.GREEDY);
+        for (var deed : dev.primordia.core.tribe.RivalChiefTalk.Deed.values())
+            for (long salt = 0; salt < 2; salt++) {
+                String m = dev.primordia.core.tribe.RivalChiefTalk.remember("Nimor Tribe", greedy, deed, salt);
+                check("memory fills in: " + deed + " " + salt, !m.isBlank() && !m.contains("%"));
+            }
+        check("a forgiving chief lets a theft go", dev.primordia.core.tribe.RivalChiefTalk.remember("Nimor Tribe", proud, dev.primordia.core.tribe.RivalChiefTalk.Deed.THEFT, 0).contains("fire still warm"));
+        check("a greedy chief wants more", dev.primordia.core.tribe.RivalChiefTalk.remember("Nimor Tribe", greedy, dev.primordia.core.tribe.RivalChiefTalk.Deed.GIFT, 0).contains("More food"));
+        var hidden = dev.primordia.core.tribe.RivalChiefTalk.who("Nimor Tribe", proud, false, 5, 0);
+        check("who: its people, its size, a hidden trait kept back " + hidden, hidden.size() == 3 && hidden.get(1).contains("5") && hidden.get(2).contains("not know"));
+        check("who: a learnt hidden trait shows", dev.primordia.core.tribe.RivalChiefTalk.who("Nimor Tribe", proud, true, 5, 0).get(2).contains("grudge"));
+        for (var reply : dev.primordia.core.tribe.RivalChiefTalk.Reply.values())
+            for (var trait : T.getEnumConstants()) {
+                String r = dev.primordia.core.tribe.RivalChiefTalk.reply("Nimor Tribe", trait, reply, RivalRules.Mood.WARY);
+                check("reply fills in: " + reply + " " + trait, !r.isBlank() && !r.contains("%"));
+            }
+        check("a hostile chief's goodbye", dev.primordia.core.tribe.RivalChiefTalk.reply("Nimor Tribe", dev.primordia.core.tribe.RivalPersonality.Trait.CURIOUS, dev.primordia.core.tribe.RivalChiefTalk.Reply.BYE, RivalRules.Mood.HOSTILE).contains("Not come back"));
+        for (var mood : RivalRules.Mood.values()) check("a member speaks: " + mood, !dev.primordia.core.tribe.RivalChiefTalk.member(mood, false, 1).isBlank());
+        check("a won member follows", dev.primordia.core.tribe.RivalChiefTalk.member(RivalRules.Mood.WARY, true, 0).contains("follow"));
+    }
+
+    /** Playtest, 25 Dec 2026: a rival camp's members keep a day with roles from their land. */
+    static void routines() {
+        for (String kit : List.of("plains", "taiga", "desert", "savanna", "snow", "swamp", "jungle", "crimson_forest", "nowhere")) {
+            var pool = dev.primordia.core.tribe.RivalRoutineRules.pool(kit);
+            check("six roles for " + kit, pool.size() == 6);
+            check("slot 1 guards in " + kit, dev.primordia.core.tribe.RivalRoutineRules.roleOf(kit, 1) == dev.primordia.core.tribe.RivalRoutineRules.Role.GUARD);
+            for (var role : pool) check(role + " stays in the camp's leash", role.range <= 16 && !role.tool.isEmpty());
+        }
+        check("snow camps fish", dev.primordia.core.tribe.RivalRoutineRules.roleOf("snow", 0) == dev.primordia.core.tribe.RivalRoutineRules.Role.FISHER);
+        check("savanna camps hunt", dev.primordia.core.tribe.RivalRoutineRules.roleOf("savanna", 0) == dev.primordia.core.tribe.RivalRoutineRules.Role.HUNTER);
+        check("jungle camps gather", dev.primordia.core.tribe.RivalRoutineRules.roleOf("jungle", 0) == dev.primordia.core.tribe.RivalRoutineRules.Role.GATHERER);
+        check("unknown land fills like the plains", dev.primordia.core.tribe.RivalRoutineRules.pool("nowhere").equals(dev.primordia.core.tribe.RivalRoutineRules.pool("plains")));
+        check("a fallen member's slot is filled first", dev.primordia.core.tribe.RivalRoutineRules.freeSlot(List.of(0, 2, 3)) == 1
+                && dev.primordia.core.tribe.RivalRoutineRules.freeSlot(List.of()) == 0);
+        check("morning works", dev.primordia.core.tribe.RivalRoutineRules.phase(6000, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.WORK);
+        check("dusk at the fire", dev.primordia.core.tribe.RivalRoutineRules.phase(12000, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.GATHER);
+        check("night sleeps", dev.primordia.core.tribe.RivalRoutineRules.phase(18000, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.SLEEP);
+        check("dawn wakes", dev.primordia.core.tribe.RivalRoutineRules.phase(24500, 0) == dev.primordia.core.tribe.RivalRoutineRules.Phase.WAKE);
+        check("a late member still works at dusk's edge", dev.primordia.core.tribe.RivalRoutineRules.phase(11600, -300) == dev.primordia.core.tribe.RivalRoutineRules.Phase.WORK);
+        boolean inBounds = true;
+        for (long seed = -50; seed < 50; seed++) { int sh = dev.primordia.core.tribe.RivalRoutineRules.shift(seed * 7919); inBounds &= Math.abs(sh) <= dev.primordia.core.tribe.RivalRoutineRules.SHIFT; }
+        check("shifts stay within bounds", inBounds);
+        check("guards stay up at night", !dev.primordia.core.tribe.RivalRoutineRules.sleeps(dev.primordia.core.tribe.RivalRoutineRules.Role.GUARD)
+                && dev.primordia.core.tribe.RivalRoutineRules.sleeps(dev.primordia.core.tribe.RivalRoutineRules.Role.HUNTER));
+        java.util.Set<String> posts = new HashSet<>();
+        for (int slot = 0; slot < 6; slot++) {
+            int[] o = dev.primordia.core.tribe.RivalRoutineRules.post(slot, 0);
+            check("a post is six out, slot " + slot, Math.abs(Math.hypot(o[0], o[1]) - 6) < 1.5);
+            posts.add(o[0] + "," + o[1]);
+            int[] f = dev.primordia.core.tribe.RivalRoutineRules.place(slot, dev.primordia.core.tribe.RivalRoutineRules.Phase.GATHER);
+            check("a place at the fire is near it, slot " + slot, Math.hypot(f[0], f[1]) <= 4 && Math.hypot(f[0], f[1]) >= 2);
+        }
+        check("guards spread round the camp", posts.size() >= 5);
+        check("work lasts 6 to 12 seconds", dev.primordia.core.tribe.RivalRoutineRules.workTicks(0) == 120 && dev.primordia.core.tribe.RivalRoutineRules.workTicks(-1) <= 240);
     }
 
     static void check(String name, boolean ok) {

@@ -141,6 +141,7 @@ public final class Social {
         if (d == Display.CALL) {
             packAnswers(p);
             callForHelp(p);
+            dev.primordia.neoforge.home.HomeFindWork.called(p);
         }
         dev.primordia.neoforge.civ.influence.Visitors.greet(p, d);
         dev.primordia.neoforge.civ.influence.Festivals.answer(p, d, power);
@@ -295,6 +296,7 @@ public final class Social {
     public static void impressed(ServerPlayer p, CreatureEntity c) {
         // Once per creature and player (0.18): a creature left wild by a full pack can't be impressed again for DNA.
         if (!c.markImpressedBy(p.getUUID())) return;
+        dev.primordia.neoforge.home.HomeFindWork.impressed(p, c); // a find's guard settles it
         firstMeeting(p, c);
         long[] count = counter(p, species(c));
         Progression.giveDna(p, dev.primordia.core.progress.Instincts.atNight(SocialRules.impressDna(c.getMaxHealth(), (int) count[1]),

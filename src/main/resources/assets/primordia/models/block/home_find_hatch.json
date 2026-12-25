@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "minecraft:block/vault_side_off",
+    "north": "minecraft:block/vault_front_on",
+    "south": "minecraft:block/vault_side_on",
+    "east": "minecraft:block/vault_side_on",
+    "west": "minecraft:block/vault_side_on",
+    "up": "minecraft:block/vault_top",
+    "down": "minecraft:block/vault_bottom"
+  }
+}

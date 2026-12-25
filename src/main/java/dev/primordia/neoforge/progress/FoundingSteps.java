@@ -158,7 +158,7 @@ public final class FoundingSteps {
         var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, led.get().id());
         if (board.readyForTown()) return Optional.empty();
         String leaning = dev.primordia.core.tribe.TribeCard.decide(dev.primordia.core.tribe.RivalView.routesRecord(
-                dev.primordia.neoforge.tribe.Rivals.of(p.server, led.get().id()))).map(c -> c.displayName).orElse("");
+                dev.primordia.neoforge.tribe.Rivals.of(p.server, led.get().id())), dev.primordia.neoforge.home.HomeCamps.lean(p.server, led.get().id())).map(c -> c.displayName).orElse("");
         return Optional.of(FoundingGoals.stageGoal(board.won(), board.needed(), led.get().peak(), leaning));
     }
 

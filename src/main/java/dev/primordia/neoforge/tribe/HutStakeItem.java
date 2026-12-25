@@ -77,11 +77,11 @@ public class HutStakeItem extends Item {
         int from = now == null ? -1 : now.kind().map(Enum::ordinal).orElse(-1);
         for (int i = 1; i <= all.length; i++) {
             HutKind k = all[Math.floorMod(from + i, all.length)];
-            if (dev.primordia.core.tribe.HutRules.planRefusal(huts, k, t.get().food()).isPresent()
+            if (dev.primordia.core.tribe.HutRules.planRefusal(huts, k, t.get().food() + TribeHuts.discount(sp.server, t.get().id(), k)).isPresent()
                     || dev.primordia.neoforge.work.Blueprints.get(k.style(0).blueprint()).isEmpty()) continue;
             stack.set(TribeHuts.STAKE.get(), new TribeHuts.Stake(k.id(), t.get().id(), now == null ? 0 : now.turns(), 0));
             sp.playNotifySound(PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
-            Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.picked", k.title(), k.food());
+            Notify.bar(sp, Notify.Tone.NEWS, "tribe.hut_stake_item.picked", k.title(), TribeHuts.food(sp.server, t.get().id(), k));
             return true;
         }
         Notify.bar(sp, Notify.Tone.NOTE, "tribe.hut_stake_item.none_to_pick");
