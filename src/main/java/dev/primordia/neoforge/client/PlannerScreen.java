@@ -128,11 +128,11 @@ public class PlannerScreen extends Screen {
             return;
         }
         List<TownBuilding> kinds = kinds();
-        int step = town() ? 15 : 21, ky = f.y() + 24;
+        int step = town() ? 13 : 21, ky = f.y() + 24;
         for (int i = 0; i < kinds.size(); i++) {
             TownBuilding k = kinds.get(i);
             var b = TidepoolButton.tide(Component.literal(k.displayName), x -> { pick = pick == k ? null : k; rebuildWidgets(); })
-                    .bounds(rx + i % 2 * (half + GAP), ky + i / 2 * step, half, town() ? 14 : Tidepool.BUTTON_H).theme(T);
+                    .bounds(rx + i % 2 * (half + GAP), ky + i / 2 * step, half, town() ? 12 : Tidepool.BUTTON_H).theme(T);
             var made = pick == k ? b.primary().build() : b.build();
             made.active = may;
             addRenderableWidget(made);
@@ -335,7 +335,7 @@ public class PlannerScreen extends Screen {
     private void facts(GuiGraphics g, Tidepool.Rect f) {
         int x = rightX(), w = f.right() - 12 - x, bottom = f.bottom() - 34;
         CompoundTag c = place();
-        int y = town() ? f.y() + 24 + 7 * 15 + 3 : f.y() + 24 + 3 * 21 + 6;
+        int y = town() ? f.y() + 24 + 8 * 13 + 4 : f.y() + 24 + 3 * 21 + 6;
         if (!town() && c.getBoolean("Village")) y = f.y() + 26;
         T.card(g, x, y, w, bottom - y);
         x += 5;
@@ -399,6 +399,7 @@ public class PlannerScreen extends Screen {
             case FOUNTAIN -> Items.WATER_BUCKET;
             case STATUE -> Items.ARMOR_STAND;
             case GARDEN -> Items.POPPY;
+            case BONE_ARCH -> Items.BONE_BLOCK;
             case SHAPER -> Items.IRON_SHOVEL;
             case SPIRE -> Items.WHITE_BANNER;
         };

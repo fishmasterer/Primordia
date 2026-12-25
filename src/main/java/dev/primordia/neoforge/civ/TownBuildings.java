@@ -361,6 +361,7 @@ public final class TownBuildings {
             case TAKEN -> "That plot already has a building.";
             case ONE_ONLY -> "Your town already has a " + kind.displayName + ".";
             case SMALL -> "A " + kind.displayName + " needs a town of Town size or larger.";
+            case NO_BONE -> "A Bone Arch needs a Great Bone. Lift one from the skull of a bone field you settled, and use it on your Town Hall.";
             case SHORT -> kind.displayName + " needs " + kind.materials + " materials" + (kind.money() > 0 ? " from the stockpile and " + Money.text(kind.money()).getString() + "." : " from the stockpile.");
             case BLOCKED -> "Something built is in the way. Clear the plot first.";
         };
@@ -407,7 +408,8 @@ public final class TownBuildings {
         Optional<CityPlan.Plot> plot = site.map(Site::plot);
         boolean ward = site.map(Site::ward).orElse(false);
         Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, plot, ward, rings, built,
-                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : Money.reach(p, town.id()));
+                packed ? Long.MAX_VALUE : ledger.amount(Resource.MATERIALS), packed ? Long.MAX_VALUE : Money.reach(p, town.id()))
+                .or(() -> noBone(p.server, town, kind));
         Optional<Blueprint> bp = site.flatMap(st -> Blueprints.get(st.blueprint()));
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos origin = site.map(Site::origin).orElse(ground);
@@ -569,7 +571,14 @@ public final class TownBuildings {
         Optional<Site> site = plotAt(hall, ground, CitySize.CITY.rings).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
                 q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0, OwnPlans.of(p.server, town.id())));
         return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), Money.reach(p, town.id()))
+                .or(() -> noBone(p.server, town, kind))
                 .map(r -> Component.literal(describe(r, kind)));
+    }
+
+    /** A Bone Arch waits for the Great Bone its town's leader carries to the Hall. */
+    private static Optional<TownBuilding.Refusal> noBone(MinecraftServer server, Town town, TownBuilding kind) {
+        return kind == TownBuilding.BONE_ARCH && !dev.primordia.neoforge.home.HomeGreatBone.atHall(server, town.id())
+                ? Optional.of(TownBuilding.Refusal.NO_BONE) : Optional.empty();
     }
 
     private static Optional<WorkOrder> refuse(ServerPlayer p, TownBuilding.Refusal r, TownBuilding kind) {

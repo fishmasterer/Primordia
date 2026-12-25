@@ -18,7 +18,7 @@ on, the mood moves a fifth of the way to it.
 | Homes | -3 for each citizen without a bed, +2 for each spare one, -20 to +20. Six sleep at the camp without minding |
 | Work | -2 for each idle citizen (a finished Works takes on 5 of them), -3 while something is planned and nobody builds, -10 at most |
 | Entertainment | One needed for every 10 citizens. Playhouses, Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
-| Lamps and decorations | Each finished Fountain, Statue or Garden, and block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
+| Lamps and decorations | Each finished Fountain, Statue, Garden or Bone Arch, and block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
 | Safety | A town wall +3, a raid beaten +5 for 2 days, a raid lost -10 for 3 days |
 | Festivals | +2 a star for 3 days |
 | Street party | +5 for 2 days |
@@ -37,6 +37,7 @@ plots. The building ghost shows both before you place it.
 | Playhouse | 16 | Entertains 10 citizens |
 | Works | 24 | Jobs for 5 citizens, and money for each House beside it and for the Hall |
 | Fountain, Statue, Garden (civic objects) | 1 each | Keeps 5 citizens content |
+| Bone Arch (civic object) | 0 | Keeps 5 citizens content. One a town, and only with a Great Bone at the Hall (`docs/home-finds.md`) |
 
 Playhouse, Works, House (30) and Watchtower (40) keep Spore's order of 2, 3, 4 and 5. A civic object's real price is its
 plot. It names no district, adds no Renown and drops no Cheer, so decorations alone never make a city, and the lamps and
