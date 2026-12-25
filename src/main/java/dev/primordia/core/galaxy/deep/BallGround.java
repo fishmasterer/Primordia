@@ -114,7 +114,7 @@ public final class BallGround implements Globe {
         int rgb = look.grounds().get(Math.min(kinds - 1, kind));
         if (kinds > 3 && rise > 0.55) rgb = look.grounds().get(3);
         // Its own ground, and higher land lighter, as on any map.
-        if (map != null && pole(y) <= fine) rgb = Grain.scale(map.colour(round(x, y, z), down(x, y, z)), 0.62 + 0.55 * rise);
+        if (map != null && pole(y) <= fine) rgb = Grain.scale(map.colour(round(x, y, z), down(x, y, z)), 0.86 + 0.22 * rise);
         double tone = 0.93 + 0.14 * fine;
         for (double[] p : pits) {
             double cos = p[0] * x + p[1] * y + p[2] * z;

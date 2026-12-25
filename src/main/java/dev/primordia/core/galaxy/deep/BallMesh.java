@@ -80,7 +80,7 @@ public final class BallMesh {
                 if (light != null) lit += lean(spots, n, i, j, corner, light, mid, lit);
                 // Broken up a little where day turns to night, so that its edge is not a drawn circle.
                 double k = shade(lit + (Grain.unit(f * 7L + i * 8191L + j * 131071L) - 0.5) * 0.07);
-                k = Math.max(k, level * 0.4); // no slope is as dark as night by day
+                k = Math.max(k, level * 0.6); // no slope is as dark as night by day
                 int glow = air >= 0 && lit > -0.05 && lit < 0.3 ? Grain.mix(sun, 0xFF9A5A, 0.45 * (1 - Math.abs(lit - 0.1) / 0.2)) : sun;
                 // As on the game's maps: a cell above the next one catches the light, one below it is in shade.
                 int below = j > 0 ? spots[(j - 1) * n + i].height() : s.height(), beside = i > 0 ? spots[j * n + i - 1].height() : s.height();
@@ -121,7 +121,7 @@ public final class BallMesh {
     }
 
     /** How high the highest land counts as, in radii, when it is lit. */
-    private static final double LEAN = 0.13;
+    private static final double LEAN = 0.05;
 
     private static void wall(Out out, double[] a, double ra, double[] b, double rb, double r, int next, int here, int colour) {
         if (next >= here) return;

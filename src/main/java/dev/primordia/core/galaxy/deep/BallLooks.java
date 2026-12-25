@@ -36,12 +36,11 @@ public final class BallLooks {
         boolean lava = r.fluid().equals("minecraft:lava"), dry = dry(r);
         int sea = lava ? 0xFF7A22 : r.sea() ? Grain.scale(PlanetSky.of(r).water(), 0.72) : dry ? 0 : colour.applyAsInt(r.fluid());
         PlanetCharacter.Weather w = r.character().weather();
-        // Thin enough that the land shows between, or every planet with weather would look the same.
         double cloud = airless ? 0 : switch (w.kind()) {
-            case CLEAR -> 0.06;
-            case RAIN, SNOW, THUNDER -> 0.1 + 0.2 * w.share();
-            case FOG -> 0.16 + 0.22 * w.share();
-            case DUST, ASH -> 0.08 + 0.2 * w.share();
+            case CLEAR -> 0.1;
+            case RAIN, SNOW, THUNDER -> 0.2 + 0.4 * w.share();
+            case FOG -> 0.35 + 0.4 * w.share();
+            case DUST, ASH -> 0.14 + 0.35 * w.share();
         };
         int clouds = switch (w.kind()) {
             case DUST -> Grain.mix(r.fogColor(), 0xE8D8B8, 0.5);

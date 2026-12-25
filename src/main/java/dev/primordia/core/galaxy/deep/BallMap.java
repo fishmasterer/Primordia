@@ -35,6 +35,9 @@ public final class BallMap {
     /** Which of {@link #colours} each spot is. */
     private final byte[] kinds;
     private final int[] colours;
+    /** The two as they are drawn: broad shapes, with the specks and small bumps smoothed out of them. */
+    private final double[] smooth;
+    private final byte[] broad;
     /** The sea's height as {@link #heights} count it; under 0 for no sea. */
     private final double sea;
     /** The heights few spots are below and above, and the mean one. */
@@ -45,6 +48,8 @@ public final class BallMap {
         this.kinds = kinds;
         this.colours = colours;
         this.sea = sea;
+        smooth = smoothed(heights);
+        broad = broadened(broadened(kinds, colours.length), colours.length);
         // Rows near a pole are shorter, so their spots count for less.
         double[] many = spread();
         low = at(many, 0.02);
@@ -54,6 +59,36 @@ public final class BallMap {
         mean = sum;
     }
 
+    private static int row(int j) { return Math.max(0, Math.min(TALL - 1, j)); }
+
+    private static double[] smoothed(byte[] heights) {
+        double[] now = new double[heights.length];
+        for (int i = 0; i < now.length; i++) now[i] = heights[i] & 255;
+        for (int pass = 0; pass < 2; pass++) {
+            double[] next = new double[now.length];
+            for (int j = 0; j < TALL; j++) for (int i = 0; i < WIDE; i++) {
+                double sum = 0;
+                for (int b = -1; b <= 1; b++) for (int a = -1; a <= 1; a++) sum += now[row(j + b) * WIDE + Math.floorMod(i + a, WIDE)];
+                next[j * WIDE + i] = sum / 9;
+            }
+            now = next;
+        }
+        return now;
+    }
+
+    /** Each spot made of what most of the ground round it is made of. */
+    private static byte[] broadened(byte[] kinds, int most) {
+        byte[] out = new byte[kinds.length];
+        for (int j = 0; j < TALL; j++) for (int i = 0; i < WIDE; i++) {
+            int[] many = new int[most];
+            for (int b = -2; b <= 2; b++) for (int a = -2; a <= 2; a++) many[kinds[row(j + b) * WIDE + Math.floorMod(i + a, WIDE)]]++;
+            int best = kinds[j * WIDE + i];
+            for (int k = 0; k < most; k++) if (many[k] > many[best]) best = k;
+            out[j * WIDE + i] = (byte) best;
+        }
+        return out;
+    }
+
     /** The share of the ball at each height. */
     private double[] spread() {
         double[] many = new double[256];
@@ -61,7 +96,7 @@ public final class BallMap {
         for (int j = 0; j < TALL; j++) {
             double w = Math.cos(((j + 0.5) / TALL - 0.5) * Math.PI);
             all += w * WIDE;
-            for (int i = 0; i < WIDE; i++) many[heights[j * WIDE + i] & 255] += w;
+            for (int i = 0; i < WIDE; i++) many[(int) smooth[j * WIDE + i]] += w;
         }
         for (int i = 0; i < 256; i++) many[i] /= all;
         return many;
@@ -175,13 +210,13 @@ public final class BallMap {
         return (spot(i, j) * (1 - fx) + spot(i + 1, j) * fx) * (1 - fy) + (spot(i, j + 1) * (1 - fx) + spot(i + 1, j + 1) * fx) * fy;
     }
 
-    private int spot(int i, int j) {
-        return heights[Math.min(TALL - 1, j) * WIDE + Math.floorMod(i, WIDE)] & 255;
+    private double spot(int i, int j) {
+        return smooth[Math.min(TALL - 1, j) * WIDE + Math.floorMod(i, WIDE)];
     }
 
     /** What the ground there is made of, as its colour. */
     int colour(double u, double v) {
-        return colours[kinds[Math.max(0, Math.min(TALL - 1, (int) (v * TALL))) * WIDE + Math.floorMod((int) Math.floor(u * WIDE), WIDE)]];
+        return colours[broad[Math.max(0, Math.min(TALL - 1, (int) (v * TALL))) * WIDE + Math.floorMod((int) Math.floor(u * WIDE), WIDE)]];
     }
 
     // ---- as the server sends it -------------------------------------------------------------------------------
