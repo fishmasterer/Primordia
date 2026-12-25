@@ -2200,6 +2200,9 @@ public final class DevShots {
         }
     }
 
+    /** How long each view of the Deep is up: its planets and its backdrop are made on other threads first. */
+    private static final int DEEP_TICKS = 70;
+
     static void deep(Minecraft mc) {
         if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
             mc.setScreen(new TitleScreen());
@@ -2209,13 +2212,13 @@ public final class DevShots {
         ++tick;
         if (tick == 40) dev.primordia.neoforge.voyage.Galaxies.devContent();
         if (tick < 60) return;
-        int n = (tick - 60) / 30;
+        int n = (tick - 60) / DEEP_TICKS;
         if (n < DeepShot.NAMES.size()) {
-            if (tick % 30 == 0) mc.setScreen(new DeepShot(n));
-            if (tick % 30 == 20) shot(mc, "deep-" + (n + 1) + "-" + DeepShot.NAMES.get(n));
+            if ((tick - 60) % DEEP_TICKS == 0) mc.setScreen(new DeepShot(n));
+            if ((tick - 60) % DEEP_TICKS == DEEP_TICKS - 8) shot(mc, "deep-" + (n + 1) + "-" + DeepShot.NAMES.get(n));
             return;
         }
-        switch (tick - 60 - 30 * n + 1000 * (n - DeepShot.NAMES.size())) {
+        switch (tick - 60 - DEEP_TICKS * n + 1000 * (n - DeepShot.NAMES.size())) {
             case 0 -> mc.setScreen(new GalaxyMapScreen(dev.primordia.neoforge.voyage.Galaxies.devChart(false)));
             case 1020 -> shot(mc, "deep-" + (n) + "-map");
             case 1025 -> mc.setScreen(new TitleScreen());

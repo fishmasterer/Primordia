@@ -3,10 +3,10 @@
 Phase 4 of the Galaxy. Ships fly in one shared space dimension, `primordia:deep`: up out of a planet's sky, across to
 another planet of the same star, or by warp to another star.
 
-No real game client has flown in it yet. The rules are tested by core and game tests, and the sky, the strip and the
-warp were seen in screenshots drawn from the title screen (`-Pshots=deep`).
+The rules are tested by core and game tests, and the sky, the strip and the warp were seen in screenshots drawn from the
+title screen (`-Pshots=deep`). The pictures here are from `./gradlew deepPreview`.
 
-![A ship beside its home planet](deep-1-orbit.png)
+![The home planet and its sun](deep-1-orbit.png)
 ![A black hole](deep-5-black-hole.png)
 
 ## How it plays
@@ -34,6 +34,26 @@ is. The pad calls it back with its cargo, a moment later than usual if nobody wa
 **The switch.** `spaceFlight` in the server config, on by default. Off, everything is as in 0.27.0: the map opens above
 the clouds and ships jump. Turning it off brings home whoever is out there.
 
+## How it looks
+
+Everything is drawn in the game's own squares, as the planets' skies are ([planet-sky.md](planet-sky.md)).
+
+- **Planets** are balls of blocks: land in up to four of the planet's own ground colours, stepped mountains, seas paler at
+  the shore, ice at the poles, turning cloud, and craters where there is no air. A made planet's look comes from its recipe
+  (`BallLooks`), so what you see is what you land on; home's and the story planets' are written in `BallLook`. Lava seas
+  shine on the night side. A ball is cut finer as you come nearer, and keeps its coasts.
+- **Light** comes from the system's own sun in its own colour. Planets have a night side, a glow of air on their day side
+  and a shadow that falls across their rings and moons.
+- **Suns** boil, with dark spots, three flat steps of glow as on a planet's sky, and short rays that come and go.
+- **A black hole** has a whirling disc, white hot inside and violet outside, brighter where it comes toward you.
+- **Belts** can be seen from anywhere in the system. The far rocks are the very lumps a ship finds there, with rubble between.
+- **Behind it all** is the galaxy from inside: a band of light with dark lanes, and clouds of gas in one of eight pairs of
+  colours, by the star. It is painted once for each star and comes up out of the dark on arrival.
+- **Dust** close to the ship streams past as it flies, and is not there when it stands still.
+
+`./gradlew deepPreview` draws all of it to `build/deep-preview` with no game running, by the same code
+(`DeepScene` draws with a `Pen`; the client's is in `DeepSky`). Planets and backdrops are made on other threads.
+
 ## How it is built
 
 | Piece | Where | What it does |
@@ -42,6 +62,7 @@ the clouds and ships jump. Turning it off brings home whoever is out there.
 | `StarDrift` | `core/galaxy` | Faint stars in three layers that drift by as a ship flies, the near ones faster |
 | `DeepRules` | `core/galaxy` | Speeds, heat, and the steering that keeps ships out of balls and inside a system |
 | `Asteroids` | `core/galaxy` | One lump of rock or none for each chunk of a belt |
+| `DeepScene`, `BallMesh`, `BallLook`, `Backdrop` | `core/galaxy/deep` | What the sky looks like (above). Pure |
 | `Deep` | `neoforge/voyage/space` | The dimension, going up and coming down, who is at which star, bringing people back |
 | `Warps` | `neoforge/voyage/space` | What picking something on the map does; warps and black holes |
 | `Grounds` | `neoforge/voyage/space` | Where a generated planet's level comes from. `Landings` sets it at start-up ([runtime-planets.md](runtime-planets.md)) |

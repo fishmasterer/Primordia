@@ -28,16 +28,18 @@ import java.util.List;
  * drawn by the code the game uses; the ship is its own model, placed where the third-person camera would show it.
  */
 final class DeepShot extends Screen {
-    static final List<String> NAMES = List.of("orbit", "approach", "system", "warp", "black-hole", "giant");
+    static final List<String> NAMES = List.of("orbit", "approach", "system", "warp", "black-hole", "giant", "belt", "made");
 
     private final int shot;
     private double x, y, z, yaw, pitch;
+    private int frames;
 
     DeepShot(int shot) {
         super(Component.empty());
         this.shot = shot;
         DeepClient.system(Deep.devSystem(s -> switch (shot) {
             case 2 -> s.role() == Star.Role.NONE && s.planets().size() >= 3;
+            case 6, 7 -> s.role() == Star.Role.NONE && s.planets().size() >= 3 && SystemLayout.of(s, List.of()).belt().isPresent();
             case 4 -> s.kind() == Star.Kind.BLACK_HOLE;
             case 5 -> dev.primordia.core.galaxy.StarSystem.of(s).worlds().stream().filter(dev.primordia.core.galaxy.StarSystem.World::moon).count() >= 2;
             default -> s.role() == Star.Role.HOME;
@@ -78,6 +80,17 @@ final class DeepShot extends Screen {
                 stand(giant.x() + Math.cos(a) * 760, giant.y() + 90, giant.z() + Math.sin(a) * 760);
                 look(giant.x(), giant.y(), giant.z());
             }
+            case 6 -> { // along a belt, toward its sun
+                double ring = l.belt().orElseThrow().radius();
+                stand(sun.x() + ring + 150, 70, sun.z());
+                look(sun.x() + ring * 0.5, 0, sun.z() + ring * 0.8);
+            }
+            case 7 -> { // a made planet, by its own ground's colours
+                SystemLayout.Body made = l.bodies().stream().filter(b -> b.kind() == SystemLayout.Kind.GENERATED).findFirst().orElseThrow();
+                double a = Math.atan2(sun.z() - made.z(), sun.x() - made.x()) + 1.1;
+                stand(made.x() + Math.cos(a) * 340, made.y() + 50, made.z() + Math.sin(a) * 340);
+                look(made.x(), made.y(), made.z());
+            }
             default -> {
                 stand(sun.x() + 420, 110, sun.z() + 90);
                 look(sun.x(), 0, sun.z());
@@ -114,11 +127,14 @@ final class DeepShot extends Screen {
         RenderSystem.applyModelViewMatrix();
         // As the game's camera turns the world.
         Matrix4f view = new Matrix4f().rotation(new Quaternionf().rotationYXZ((float) (Math.PI - Math.toRadians(yaw)), (float) -Math.toRadians(pitch), 0).conjugate());
-        DeepSky.draw(view, x, y, z, 12);
+        long from = System.nanoTime();
+        DeepSky.draw(view, x, y, z, 12, 0);
+        if (++frames % 60 == 0) com.mojang.logging.LogUtils.getLogger().info("Deep shot {}: the sky took {} ms to send", NAMES.get(shot), (System.nanoTime() - from) / 1000 / 1000.0);
 
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         PoseStack pose = new PoseStack();
         pose.translate(0.4, -1.9, -7.5); // ahead of the camera and a little under it
+        pose.scale(0.3f, 0.3f, 0.3f); // ships are built of whole blocks: this near, one at its true size fills the view
         pose.mulPose(Axis.XP.rotationDegrees(8));
         pose.mulPose(Axis.YP.rotationDegrees(180 + (shot == 3 ? 0 : 12)));
         Lighting.setupLevel();

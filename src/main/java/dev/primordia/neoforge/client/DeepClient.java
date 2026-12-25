@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.primordia.core.galaxy.DeepRules;
 import dev.primordia.core.galaxy.Star;
 import dev.primordia.core.galaxy.SystemLayout;
+import dev.primordia.core.galaxy.deep.BallLook;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.voyage.ShipEntity;
@@ -64,6 +65,8 @@ public final class DeepClient {
     private static int[] sky = {}, ships = {};
     private static final Map<String, Integer> airs = new HashMap<>();
     private static final Map<String, dev.primordia.core.galaxy.PlanetCharacter.Sky> heavens = new HashMap<>();
+    /** How each planet looks from space, worked out when first asked for. */
+    private static final Map<String, BallLook> looks = new HashMap<>();
     /** Planets whose water has moved, as {now, then}. */
     private static final Map<String, int[]> waters = new HashMap<>();
     private static long shipsAt, warpFrom, warpEnds, flash = -10000;
@@ -76,6 +79,7 @@ public final class DeepClient {
         airs.clear();
         heavens.clear();
         waters.clear();
+        looks.clear();
         ships = new int[0];
         if (t.isEmpty()) {
             layout = null;
@@ -90,6 +94,7 @@ public final class DeepClient {
         for (Tag b : t.getList("Bodies", Tag.TAG_COMPOUND)) {
             if (b instanceof CompoundTag c && c.contains("Air")) airs.put(c.getString("Id"), c.getInt("Air") & 0xFFFFFF);
             if (b instanceof CompoundTag c && c.getIntArray("Water").length == 2) waters.put(c.getString("Id"), c.getIntArray("Water"));
+            if (b instanceof CompoundTag c && c.contains("Look")) BallLook.unpack(c.getIntArray("Look")).ifPresent(l -> looks.put(c.getString("Id"), watered(c.getString("Id"), l)));
             if (b instanceof CompoundTag c && c.contains("Heavens")) heavens.put(c.getString("Id"), dev.primordia.core.galaxy.PlanetHeavens.unpack(c.getIntArray("Heavens")));
         }
     }
@@ -126,6 +131,20 @@ public final class DeepClient {
 
     /** A planet's water now and where it began, or null where it hasn't moved. */
     static int[] water(String id) { return waters.get(id); }
+
+    /** What a planet looks like from space: made ones as the server says, home and the story's their own. */
+    static BallLook look(SystemLayout.Body b) {
+        return looks.computeIfAbsent(b.id(), id -> {
+            var own = b.kind() == SystemLayout.Kind.HOME ? java.util.Optional.of(BallLook.HOME) : BallLook.story(id);
+            DeepSky.Paint p = DeepSky.own(b);
+            return watered(id, own.orElseGet(() -> BallLook.plain(p.land(), p.sea(), p.air())));
+        });
+    }
+
+    private static BallLook watered(String id, BallLook l) {
+        int[] w = waters.get(id);
+        return w == null ? l : l.watered(w[0], w[1]);
+    }
 
     /** A made planet's moons and ring, or null. */
     static dev.primordia.core.galaxy.PlanetCharacter.Sky heavens(String id) { return heavens.get(id); }
