@@ -158,6 +158,11 @@ public final class RuntimePlanets {
         return filing.get().containsKey(id);
     }
 
+    /** Whether file work on some closed planet is still going on another thread: the game tests' ticks wait for it. */
+    public static boolean forTestsFiling() {
+        return filing.get().values().stream().anyMatch(f -> !f.isDone());
+    }
+
     // ---- opening ----------------------------------------------------------------------------------------------
 
     /** Any level by its key, opening it first if it is a planet that is closed. Null if there is no such level. */

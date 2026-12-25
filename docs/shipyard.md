@@ -320,7 +320,7 @@ rank among the town's members in the same world when the ship comes (`RankScale`
 than 1,024. A wild boss three players fight does: it now has its full 1,300 (`BossCoop`). Its pool takes hits first by P4's weapon kinds and refills after 6 quiet seconds while its Shield has a
 pip. Knocked-out Engines slow it, and with them all out it drifts. Every 2 seconds `ShipMind` picks a stance from its
 hull, shield and systems: **Press**, **Pass** (a fighter's strafing run), **Guard**, **Mend** (shield under a third, or
-Weapons out: break off to 40 blocks), **Run** (at the kind's `runAt`, spooling 8 seconds to jump away; a hit sets the
+Weapons out: break off to 30 blocks, inside a plain cannon's range), **Run** (at the kind's `runAt`, spooling 8 seconds to jump away; a hit sets the
 spool back by half; no Drive, no run) and **Strike** (beaten, shield down and alone: it stops firing, for terms in
 step 4). Its pips go to what the stance wants. Its hits are ballistic pulses, and one that gets past a player's shield
 takes a pip from their Weapons or Shield one time in three, never their Engines or Drive, so a player can always run.
@@ -351,9 +351,25 @@ a pip from that system and does half the hull damage, and the ship's weapons fir
 engines. An AI ship mends knocked pips only once it has gone 6 seconds without a hit. A player's ship can be marked
 but never aimed at in its systems: it takes hits exactly as P4 says.
 
+A hit marks the ship by itself (`Marks.follow`), so one press of the key aims at its engines. The pilot's hits move the
+mark to another ship and keep its aim; a gunner's only mark a ship when there is no mark.
+
+### What the crew sees of a fight
+
+A shield takes hits without the ship flinching, so every hit by a ship's weapon goes through `voyage/Strikes`, which shows
+it where it lands (seen from 96 blocks, as the shots now are) and tells the whole crew (`VoyagePayloads.Foe`), as the mark
+does once a second. `FoeClient` draws it: a cross and a sound for each hit, brackets round the ship or a dot on the side it is
+off, and a panel over the power panel with its distance (red past the weapon's range), shield, hull, the pips of the four
+systems that can be aimed at, and one line on what to do next (`core/voyage/fight/FoeState`). A Corsair or an empire's ship
+smokes under 40% hull.
+
+A shot that only just goes by an enemy ship still hits it: 0.8 blocks and 0.04 more for each block of distance
+(`AimRules.miss`), because both ships move and a pilot sees the other a moment late. Never a ship with no quarrel with the
+pilot, a beaten one or a player's.
+
 ### Adrift and terms (B1 step 4)
 
-An AI ship whose engines are out limps while its shield holds. Once its shield pool is empty too, it is adrift
+An AI ship whose engines are out (every pip they want, or every pip they have) limps while its shield holds. Once its shield pool is empty too, it is adrift
 (`core/voyage/fight/AdriftRules`): it stops, stops firing, throws sparks, and settles to the ground over a planet (in
 the Deep it hangs where it is). Its knocked pips don't mend while it is adrift. After 3 minutes it mends and jumps
 away. Hull hits still count, so it can still be shot down for its loot and the money drop. Ships that can't be

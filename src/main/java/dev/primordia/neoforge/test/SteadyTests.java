@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.worldgen.RuntimePlanets;
 import dev.primordia.neoforge.worldgen.PlanetLevel;
 import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.server.level.ServerLevel;
@@ -27,7 +28,8 @@ import java.util.concurrent.TimeUnit;
  * <p>The test server ticks as fast as it can while chunks load on other threads, so on a busy machine a test could use
  * up its ticks before the ground it had asked for was there: whatever stood on it never moved, or couldn't be found.
  * Here no tick starts until every forced chunk is loaded and ticking. In the overworld, where the arenas are, the
- * chunks round the forced ones come too, as an arena that lands by a chunk border reaches into the next chunk.
+ * chunks round the forced ones come too, as an arena that lands by a chunk border reaches into the next chunk. A tick
+ * waits for the file work on closed planets as well.
  *
  * <p>Where the arenas land, and every entity's random numbers, come from a fixed seed. {@code -PgameTestSeed=<n>} tries another.
  * To repeat what CI did, delete {@code run/world} first: a new world is what it starts from.
@@ -92,6 +94,15 @@ public final class SteadyTests {
             for (ServerLevel level : server.getAllLevels()) level.random.setSeed(seed);
         }
         for (ServerLevel level : server.getAllLevels()) awaitForced(server, level);
+        awaitFiling(server);
+    }
+
+    /** A closed planet's files are pruned or deleted on another thread: a test waiting for that could use up its ticks in a blink. */
+    private static void awaitFiling(GameTestServer server) {
+        if (!RuntimePlanets.forTestsFiling()) return;
+        long start = System.nanoTime();
+        server.managedBlock(() -> !RuntimePlanets.forTestsFiling() || System.nanoTime() - start > TimeUnit.SECONDS.toNanos(GIVE_UP_SECONDS));
+        if (RuntimePlanets.forTestsFiling()) LOG.warn("Game tests: a closed planet's files are still being worked on after {} seconds", GIVE_UP_SECONDS);
     }
 
     @SubscribeEvent

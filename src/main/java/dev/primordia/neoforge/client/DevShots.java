@@ -1952,8 +1952,18 @@ public final class DevShots {
         if (t == 69) shot(mc, "fly-" + (part * 6 + 1) + "-cockpit-" + to);
         if (t == 95) shot(mc, "fly-" + (part * 6 + 2) + "-cockpit-turn-" + to);
         if (t == 102) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        // A Corsair ahead, hit twice, for the panel that says how it is doing: its shield up on the first ship, down on the second.
+        if (t == 138 || t == 147) server.execute(() -> {
+            var p = server.getPlayerList().getPlayer(me);
+            if (!(p.getVehicle() instanceof dev.primordia.neoforge.voyage.ShipEntity s)) return;
+            var near = p.serverLevel().getEntitiesOfClass(dev.primordia.neoforge.voyage.Voids.CorsairEntity.class, s.getBoundingBox().inflate(90));
+            var foe = near.isEmpty() ? dev.primordia.neoforge.voyage.Voids.forTestsCorsair(p.serverLevel(), net.minecraft.core.BlockPos.containing(s.position().add(p.getLookAngle().scale(34)))) : near.get(0);
+            foe.invulnerableTime = 0;
+            dev.primordia.neoforge.voyage.Strikes.forTestsHit(p, s, foe, part == 0 ? 8 : 60);
+        });
         if (t == 149) shot(mc, "fly-" + (part * 6 + 3) + "-behind-" + to);
         if (t == 175) shot(mc, "fly-" + (part * 6 + 4) + "-behind-turn-" + to);
+        if (t == 178) server.execute(() -> server.overworld().getEntitiesOfClass(dev.primordia.neoforge.voyage.Voids.CorsairEntity.class, server.getPlayerList().getPlayer(me).getBoundingBox().inflate(200)).forEach(net.minecraft.world.entity.Entity::discard));
         if (t == 182) mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
         if (t == 200) shot(mc, "fly-" + (part * 6 + 5) + "-front-" + to);
         if (t == 202) mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON);

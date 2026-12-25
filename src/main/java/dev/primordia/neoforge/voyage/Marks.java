@@ -40,10 +40,12 @@ public final class Marks {
         Entity marked = had == null ? null : p.serverLevel().getEntity(had.target());
         if (line.target() instanceof ShipEntity t && (had == null || !t.getUUID().equals(had.target()))) {
             set(ship, t, Aim.HULL);
+            Strikes.tell(ship, t, VoyagePayloads.Foe.NOTHING);
             Notify.bar(p, Notify.Tone.NOTE, "voyage.mark.on", t.getDisplayName());
         } else if (marked instanceof ShipEntity t && t.isAlive()) {
             Aim next = AimRules.step(had.aim(), !aimable(t));
             set(ship, t, next);
+            Strikes.tell(ship, t, VoyagePayloads.Foe.NOTHING);
             Notify.bar(p, Notify.Tone.NOTE, aimable(t) ? "voyage.mark.aim." + next.id() : "voyage.mark.player", t.getDisplayName());
         } else if (had != null) {
             marks.get().remove(ship.getUUID());
@@ -58,6 +60,16 @@ public final class Marks {
 
     static void set(ShipEntity ship, ShipEntity target, Aim aim) {
         marks.get().put(ship.getUUID(), new Mark(target.getUUID(), aimable(target) ? aim : Aim.HULL));
+    }
+
+    /**
+     * A crew member's shot hit this ship: it is marked, so the crew sees how it is doing and one press of the mark key aims at
+     * its engines. The pilot's hits move the mark, with its aim; a gunner's never take it off what the pilot marked.
+     */
+    static void follow(ServerPlayer by, ShipEntity ship, ShipEntity target) {
+        Mark had = marks.get().get(ship.getUUID());
+        if (had == null) set(ship, target, Aim.HULL);
+        else if (!had.target().equals(target.getUUID()) && ship.getControllingPassenger() == by) set(ship, target, had.aim());
     }
 
     /** A ship's mark, if it has one. */
@@ -87,6 +99,7 @@ public final class Marks {
             marks.get().remove(ship.getUUID());
             return;
         }
+        Strikes.tell(ship, target, VoyagePayloads.Foe.NOTHING);
         if (!(ship.getControllingPassenger() instanceof ServerPlayer pilot)) return;
         Vec3 at = m.aim().system().flatMap(target::systemAt).orElse(target.position().add(0, target.getBbHeight() / 2, 0));
         for (int i = 0; i < 12; i++) {

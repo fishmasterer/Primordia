@@ -485,6 +485,26 @@ public final class VoyagePayloads {
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /**
+     * Server → client: the ship your crew has marked, on each hit and once a second while it is marked ({@link Strikes}).
+     * Its name, hull and systems are the client's own to read off the ship; its shield's size isn't.
+     *
+     * @param aim   {@code AimRules.Aim} by number
+     * @param state {@code FoeState} by number
+     * @param event what your hit just did, or {@link #NOTHING}
+     */
+    public record Foe(int ship, int aim, int state, float shield, float shieldMax, boolean canDisable, int event) implements CustomPacketPayload {
+        public static final int NOTHING = 0, SHIELD = 1, SHIELD_BROKE = 2, HULL = 3, SYSTEM = 4, DOWN = 5;
+        public static final Type<Foe> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_foe"));
+        public static final StreamCodec<ByteBuf, Foe> STREAM_CODEC = StreamCodec.of((b, f) -> {
+            ByteBufCodecs.VAR_INT.encode(b, f.ship);
+            b.writeByte(f.aim).writeByte(f.state).writeFloat(f.shield).writeFloat(f.shieldMax).writeBoolean(f.canDisable).writeByte(f.event);
+        }, b -> new Foe(ByteBufCodecs.VAR_INT.decode(b), b.readByte(), b.readByte(), b.readFloat(), b.readFloat(), b.readBoolean(), b.readByte()));
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Server → client: open (or refresh) the Specimens screen of a parked ship ({@link Specimens#open}). */
     public record SpecimenList(CompoundTag list) implements CustomPacketPayload {
         public static final Type<SpecimenList> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "ship_specimens"));

@@ -291,9 +291,30 @@ public final class HelmClient {
         if (at != null) reticle(g, (int) Math.round(at[0]), (int) Math.round(at[1]), onTarget ? 0xFFFF8A5C : 0xFFE8F4F0);
     }
 
+    /** Where on the screen this player's shots go: the marks behind a ship, else the middle. */
+    static double[] aimedAt(net.minecraft.client.gui.GuiGraphics g) {
+        Minecraft mc = Minecraft.getInstance();
+        double[] at = null;
+        if (mc.player != null && mc.options.getCameraType() == net.minecraft.client.CameraType.THIRD_PERSON_BACK)
+            at = onScreen(g, mc.player.getEyePosition().add(mc.player.getViewVector(1).scale(reach)).subtract(mc.gameRenderer.getMainCamera().getPosition()));
+        return at != null ? at : new double[]{g.guiWidth() / 2.0, g.guiHeight() / 2.0};
+    }
+
+    /** Which way over the edge of the screen something this far from the camera is: across and down, 1 long. */
+    static double[] wayTo(Vec3 off) {
+        Camera c = Minecraft.getInstance().gameRenderer.getMainCamera();
+        double x = -off.dot(new Vec3(c.getLeftVector())), y = -off.dot(new Vec3(c.getUpVector())), l = Math.hypot(x, y);
+        return l < 1e-6 ? new double[]{0, 1} : new double[]{x / l, y / l};
+    }
+
+    /** How many of the screen's pixels a block is at something this far from the camera and in front of it. */
+    static double scale(net.minecraft.client.gui.GuiGraphics g, Vec3 off) {
+        return g.guiHeight() / 2.0 / Math.tan(Math.toRadians(fov / 2)) / Math.max(0.1, off.dot(new Vec3(Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector())));
+    }
+
     /** Where something this far from the camera is on the screen, or null behind it or off the edge. */
     @org.jetbrains.annotations.Nullable
-    private static double[] onScreen(net.minecraft.client.gui.GuiGraphics g, Vec3 off) {
+    static double[] onScreen(net.minecraft.client.gui.GuiGraphics g, Vec3 off) {
         Camera c = Minecraft.getInstance().gameRenderer.getMainCamera();
         double z = off.dot(new Vec3(c.getLookVector()));
         if (z < 0.1) return null;

@@ -1472,7 +1472,8 @@ public class ShipEntity extends LivingEntity implements Decked {
             moveGear();
             tip();
             animate();
-            if (crippled()) smoke();
+            // A beaten ship smokes, a player's or not: it can be told from a whole one across a fight.
+            if (crippled() || this instanceof Voids.CorsairEntity && getHealth() < 0.4f * getMaxHealth()) smoke();
             return;
         }
         if (unsettled) settle();
