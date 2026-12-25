@@ -26,10 +26,11 @@ import java.util.Map;
  * @param dancingFrom   and dances from this up
  * @param driveOff      the chance on a day that an angry crowd drives preachers off
  * @param driveOffSeconds how long it listens first
+ * @param mendSeconds   how long a vehicle with next to no hull left takes to mend at home; ours, as Spore's rate isn't known
  */
 public record FleetTuning(int perCity, int perHall, int perHouse, int most, int harvesters, double cheaper, double strength, double together, double tier, int tickSeconds,
-                          double turnBack, double turnBackEach, int reach, double angryBelow, double dancingFrom, double driveOff, int driveOffSeconds) {
-    public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 24, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.02, 0.02, 24, 35, 60, 0.5, 60);
+                          double turnBack, double turnBackEach, int reach, double angryBelow, double dancingFrom, double driveOff, int driveOffSeconds, int mendSeconds) {
+    public static final FleetTuning USUAL = new FleetTuning(1, 5, 1, 24, 2, 0.25, 0.15, 0.15, 0.5, 10, 0.02, 0.02, 24, 35, 60, 0.5, 60, 300);
     private static volatile FleetTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -42,7 +43,7 @@ public record FleetTuning(int perCity, int perHall, int perHouse, int most, int 
                 of(left, "preach_tier", u.tier, 0, 10), (int) of(left, "preach_tick_seconds", u.tickSeconds, 1, 600),
                 of(left, "turn_back", u.turnBack, 0, 100), of(left, "turn_back_each", u.turnBackEach, 0, 100), (int) of(left, "preach_reach", u.reach, 0, 128),
                 of(left, "angry_below", u.angryBelow, 0, 100), of(left, "dancing_from", u.dancingFrom, 0, 100),
-                of(left, "drive_off_chance", u.driveOff, 0, 1), (int) of(left, "drive_off_seconds", u.driveOffSeconds, 0, 24000));
+                of(left, "drive_off_chance", u.driveOff, 0, 1), (int) of(left, "drive_off_seconds", u.driveOffSeconds, 0, 24000), (int) of(left, "mend_seconds", u.mendSeconds, 1, 72000));
         for (String id : left.keySet()) problems.add("unknown vehicles number " + id);
         return t;
     }

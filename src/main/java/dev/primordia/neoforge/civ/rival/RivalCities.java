@@ -458,13 +458,15 @@ public final class RivalCities {
         boolean near = false;
         for (var post : TownSavedData.get(server).posts(t.id()))
             if (post.dim().equals(c.dim()) && Math.hypot(post.x() - c.x(), post.z() - c.z()) <= RivalCityRules.CLAIM_NEAR) near = true;
-        List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near, false);
+        List<RivalCityRules.Modifier> out = RivalCityRules.standing(c.trait(), near);
         int cities = RivalMinds.enabled() ? RivalMinds.held(server, t) : 0, resent = RivalMinds.resentment(server, t);
         if (resent != 0 && !RivalCityData.get(server).existing(c.id(), t.id()).map(CityStanding::holds).orElse(false))
             {
             int springs = RivalMinds.springs(server, t);
             out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
         }
+        int without = RivalCityRules.relation(Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter(), out);
+        Offers.sharedEnemy(server, c, t, without).ifPresent(o -> out.add(RivalCityRules.sharedEnemy(o.name())));
         return out;
     }
 

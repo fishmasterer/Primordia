@@ -243,6 +243,24 @@ public final class SiegeGameTests {
             v.finishRefit();
             helper.assertTrue(!v.knockedOut() && v.getHealth() == v.getMaxHealth(), "Whole again");
 
+            // Only damaged, it mends by itself by its Workshop, once it hasn't been struck for a while.
+            v.invulnerableTime = 0;
+            v.hurt(f.level.damageSources().generic(), v.getMaxHealth() / 2);
+            float hurt = v.getHealth();
+            KnockOuts.forTestsMend(f.level, v);
+            helper.assertTrue(hurt < v.getMaxHealth() && v.getHealth() == hurt, "Just struck, it doesn't mend");
+            v.forTestsRested();
+            KnockOuts.forTestsMend(f.level, v);
+            helper.assertTrue(v.getHealth() > hurt && v.getHealth() < v.getMaxHealth(), "At home it mends a little each second: " + hurt + " to " + v.getHealth());
+            float some = v.getHealth();
+            var home = v.position();
+            v.moveTo(home.add(60, 0, 0));
+            KnockOuts.forTestsMend(f.level, v);
+            helper.assertTrue(v.getHealth() == some, "And not on the open road");
+            v.moveTo(home);
+            for (int i = 0; i < 300; i++) KnockOuts.forTestsMend(f.level, v);
+            helper.assertTrue(v.getHealth() == v.getMaxHealth(), "Until it is whole");
+
             // Away from any siege or raid a beaten vehicle is a wreck, as before.
             v.invulnerableTime = 0;
             v.hurt(f.level.damageSources().generic(), 1000);
