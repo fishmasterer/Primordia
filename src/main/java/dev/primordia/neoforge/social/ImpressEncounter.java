@@ -188,6 +188,7 @@ public final class ImpressEncounter {
             if (greeting) say(p, c.getName().getString() + " is bored of you today. Try another creature.");
             return Opening.REFUSED;
         }
+        if (c.isApex() && c.guards(p)) return Opening.REFUSED; // already calmed: nothing left to win, and no repeat toast
         if (c.wasImpressedBy(p.getUUID())) {
             // Already won over (its pack was full then): it joins once there is room, and pays nothing again.
             if (CreatureEntity.hasRoomFor(p)) {

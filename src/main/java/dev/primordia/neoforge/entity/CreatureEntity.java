@@ -525,7 +525,8 @@ public class CreatureEntity extends TamableAnimal {
         }
         if (isKnockedOut()) comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
         if (isApex()) {
-            // An apex can't be led, but a calmed one accepts you and its species with it.
+            // An apex can't be led, but a calmed one accepts you and its species with it. Once only per player.
+            if (guarding.contains(player.getUUID())) return;
             setTarget(null);
             level().broadcastEntityEvent(this, (byte) 7);
             playSound(PrimordiaSounds.MILESTONE.get(), 1.0f, 0.7f);

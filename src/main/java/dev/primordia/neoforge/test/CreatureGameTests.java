@@ -2524,6 +2524,9 @@ public final class CreatureGameTests {
         helper.assertTrue(Evolution.get(p).socialActs() == acts + dev.primordia.core.progress.StageGoals.APEX_CALM_ACTS, "Calming leans Kindred");
         helper.assertTrue(apex.guards(p) && !apex.isTame(), "The apex guards you but stays wild");
         helper.assertFalse(apex.attacksOnSight(p), "A calmed apex never turns on you");
+        // Calmed once is calmed: greeting it again opens nothing, so the calmed toast never repeats.
+        apex.markImpressedBy(p.getUUID());
+        helper.assertTrue(apex.impress().greet(apex, p) == dev.primordia.neoforge.social.ImpressEncounter.Opening.REFUSED, "A calmed apex isn't won over again");
         // A second calm (another apex) gives no more standing.
         int after = dev.primordia.neoforge.faction.Relations.standing(p, species);
         dev.primordia.neoforge.progress.Goals.apexCalmed(p, apex);
