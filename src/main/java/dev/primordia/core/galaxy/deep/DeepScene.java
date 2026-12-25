@@ -413,11 +413,10 @@ public final class DeepScene {
             // In the planet's shadow it is dark, but for what little light bends round.
             double along = Math.cos(a) * light[0] + Math.sin(a) * Math.sin(tilt) * light[1] + Math.sin(a) * Math.cos(tilt) * light[2];
             boolean dark = along < 0 && out * Math.sqrt(1 - along * along) < 0.95;
-            BallLook look = new BallLook(List.of(m.colour(), Grain.scale(m.colour(), 0.82), Grain.mix(m.colour(), 0xFFFFFF, 0.2)), 0, 0, false, 0, 0, 0, true, -1);
             int shine = dark ? 0x3A2420 : sun;
             double r = at.r * 0.16 * m.size(), angle = r / Math.max(1, Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]));
-            long own = seed + i;
-            pen.ball(this.<BallMesh>cut(look, own, java.util.Arrays.hashCode(light) * 31 + shine, angle, 24, n -> BallMesh.planet(new BallGround(look, own), n, light, shine, -1)), v[0], v[1], v[2], r);
+            int own = i;
+            pen.ball(this.<BallMesh>cut(m, own, java.util.Arrays.hashCode(light) * 31 + shine, angle, 40, n -> BallMesh.planet(MoonGround.of(m, own), n, light, shine, -1)), v[0], v[1], v[2], r);
         }
         PlanetCharacter.Ring ring = heavens.ring();
         if (ring.kind() == PlanetCharacter.RingKind.NONE) return;

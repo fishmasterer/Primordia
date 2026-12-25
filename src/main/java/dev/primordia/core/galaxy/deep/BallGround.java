@@ -6,7 +6,7 @@ import java.util.Arrays;
  * A planet's land and sea as seen from space: how high each spot stands, in steps, and its colour. The same spot is the
  * same however finely the ball is cut, so a planet keeps its coasts as a ship comes nearer. Pure.
  */
-public final class BallGround {
+public final class BallGround implements Globe {
     /** One step of height, as a share of the ball's radius. */
     public static final double STEP = 0.0085;
     private static final int SAMPLES = 1500, PITS = 46;
@@ -78,31 +78,18 @@ public final class BallGround {
         return 0.5 - Math.asin(Math.max(-1, Math.min(1, y))) / Math.PI + (Grain.value(seed + 22, x * 45 + 60, y * 45 + 60, z * 45 + 60) - 0.5) * 0.9 / BallMap.TALL;
     }
 
-    /**
-     * One spot.
-     *
-     * @param height in steps
-     * @param rise   the same unrounded, 0 at the shore or the lowest land to 1 on the peaks
-     * @param shines whether it shines by itself, as lava does
-     * @param lamps  the colour of the lit windows there at night, or -1 for none
-     */
-    public record Spot(int height, double rise, int rgb, boolean shines, int lamps) {
-        Spot(int height, double rise, int rgb, boolean shines) {
-            this(height, rise, rgb, shines, -1);
-        }
-    }
-
     /** The spot, with whatever city stands on it. */
+    @Override
     public Spot at(double[] n) {
         Spot s = bare(n);
         for (int i = 0; i < near.length; i++) {
             CityLight c = look.cities().get(i);
             double cos = n[0] * c.way()[0] + n[1] * c.way()[1] + n[2] * c.way()[2];
-            if (cos < near[i] || s.height == 0) continue;
+            if (cos < near[i] || s.height() == 0) continue;
             // Thick in the middle, thinning out to single houses.
             double out = Math.acos(Math.min(1, cos)) / c.size(), odd = Grain.unit((long) Math.floor(n[0] * 90) * 73856093L ^ (long) Math.floor(n[1] * 90) * 19349663L ^ (long) Math.floor(n[2] * 90) * 83492791L);
             if (odd > 1.15 - 0.95 * out) continue;
-            return new Spot(s.height + (out < 0.35 ? 1 : 0), s.rise, Grain.mix(s.rgb, odd > 0.4 ? 0xB9B2A8 : 0x8C8078, 0.75), false, Grain.mix(Grain.scale(c.who().rgb, 0.55 + 0.45 * Grain.clamp(1.2 - out)), 0xFFFFFF, out < 0.3 ? 0.35 : 0));
+            return new Spot(s.height() + (out < 0.35 ? 1 : 0), s.rise(), Grain.mix(s.rgb(), odd > 0.4 ? 0xB9B2A8 : 0x8C8078, 0.75), false, Grain.mix(Grain.scale(c.who().rgb, 0.55 + 0.45 * Grain.clamp(1.2 - out)), 0xFFFFFF, out < 0.3 ? 0.35 : 0));
         }
         return s;
     }

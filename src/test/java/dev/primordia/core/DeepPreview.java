@@ -223,6 +223,35 @@ public final class DeepPreview {
         ImageIO.write(p.picture(), "png", new File(dir, name + ".png"));
     }
 
+    /** Each kind of moon three times: from space, and under it as it hangs full in a planet's night sky. */
+    private static void moons() throws IOException {
+        if (!only.isEmpty() && !only.contains("moons")) return;
+        int cell = 220, kinds = PlanetCharacter.MoonKind.values().length;
+        BufferedImage sheet = new BufferedImage(kinds * 3 * cell / 2, cell * 2, BufferedImage.TYPE_INT_RGB);
+        java.util.Random r = new java.util.Random(4);
+        int[] have = new int[kinds], colours = {0xD8D4CC, 0xB8B0A4, 0xC9A27A, 0x9FB4C8, 0xE0C890, 0xA89CB8, 0x8C8C8C};
+        for (int left = kinds * 3; left > 0; ) {
+            PlanetCharacter.Moon m = new PlanetCharacter.Moon(Math.round((0.4 + r.nextDouble() * 1.2) * 100) / 100.0, colours[r.nextInt(colours.length)], 4 + r.nextInt(27));
+            int k = m.kind().ordinal();
+            if (have[k] == 3) continue;
+            int x = (k * 3 + have[k]++) * cell / 2;
+            left--;
+            Paper p = new Paper(0, 0);
+            double l = Math.sqrt(0.6 * 0.6 + 0.4 * 0.4 + 0.7 * 0.7);
+            p.ball(BallMesh.planet(dev.primordia.core.galaxy.deep.MoonGround.of(m, 0), 40, new double[]{0.6 / l, 0.4 / l, -0.7 / l}, 0xFFFFFF, -1), 0, 0, 10, 5);
+            BufferedImage big = p.picture();
+            var g = sheet.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            int s = (int) (cell / 2 * Math.min(1, 0.4 + 0.45 * m.size())), side = H * 5 / 6;
+            g.drawImage(big, x + (cell / 2 - s) / 2, (cell - s) / 2, x + (cell / 2 + s) / 2, (cell + s) / 2, W / 2 - side / 2, H / 2 - side / 2, W / 2 + side / 2, H / 2 + side / 2, null);
+            var ball = dev.primordia.core.galaxy.SkyPixels.moon(0, m, 0.5, 0);
+            int[] cells = dev.primordia.core.galaxy.SkyPixels.ballCells(ball, new double[]{0.35, 0.94, 0}, 0, 0, List.of());
+            int n = (int) Math.round(Math.sqrt(cells.length)), px = 5;
+            for (int j = 0; j < n * px; j++) for (int i = 0; i < n * px; i++) sheet.setRGB(x + cell / 4 - n * px / 2 + i, cell + cell / 2 - n * px / 2 + j, cells[j / px * n + i / px] & 0xFFFFFF);
+        }
+        ImageIO.write(sheet, "png", new File(dir, "moons.png"));
+    }
+
     /** The first planet found bent into a land form, seen from over where the form is best seen. */
     private static void form(dev.primordia.core.terrain.LandForm.Kind kind, double[] still) throws IOException {
         String name = "form-" + kind.id();
@@ -287,6 +316,7 @@ public final class DeepPreview {
         }
         // Each land form, half in daylight, and the night side of a planet with cities.
         for (var kind : dev.primordia.core.terrain.LandForm.Kind.values()) form(kind, still);
+        moons();
         Spot busy = Spot.of(s -> StarPlanets.roll(s).stream().anyMatch(r -> look(r).cities().size() >= 3));
         SystemLayout.Body lit = busy.body(b -> busy.made.containsKey(b.id()) && look(busy.made.get(b.id())).cities().size() >= 3);
         shot("cities", busy, off(busy, lit, 330, 40, 2.5), mid(lit), 0, still);

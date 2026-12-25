@@ -59,17 +59,21 @@ public final class BallMesh {
      * @param sun   the colour of that light
      * @param air   the colour its light turns at dusk, or -1 for no air
      */
-    public static BallMesh planet(BallGround ground, int n, double[] light, int sun, int air) {
+    public static BallMesh planet(Globe ground, int n, double[] light, int sun, int air) {
         Out out = new Out();
         int row = n + 1;
         boolean tall = n >= 40; // steps are too small to see on a ball that far off
         double[][] corner = new double[row * row][];
-        BallGround.Spot[] spots = new BallGround.Spot[n * n];
+        double[] reach = new double[row * row];
+        Globe.Spot[] spots = new Globe.Spot[n * n];
         for (int f = 0; f < 6; f++) {
-            for (int j = 0; j <= n; j++) for (int i = 0; i <= n; i++) corner[j * row + i] = CubeBall.way(f, i, j, n);
+            for (int j = 0; j <= n; j++) for (int i = 0; i <= n; i++) {
+                corner[j * row + i] = CubeBall.way(f, i, j, n);
+                reach[j * row + i] = ground.shape(corner[j * row + i]);
+            }
             for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) spots[j * n + i] = ground.at(CubeBall.way(f, i + 0.5, j + 0.5, n));
             for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
-                BallGround.Spot s = spots[j * n + i];
+                Globe.Spot s = spots[j * n + i];
                 double[] mid = CubeBall.way(f, i + 0.5, j + 0.5, n);
                 double lit = light == null ? -1 : mid[0] * light[0] + mid[1] * light[1] + mid[2] * light[2];
                 double level = shade(lit);
@@ -85,20 +89,21 @@ public final class BallMesh {
                 if (s.lamps() >= 0) top = Grain.mix(top, s.lamps(), Grain.clamp(1.3 - 2.6 * k)); // windows come on at dusk
                 double r = tall ? 1 + s.height() * BallGround.STEP : 1;
                 double[] a = corner[j * row + i], b = corner[(j + 1) * row + i], c = corner[(j + 1) * row + i + 1], d = corner[j * row + i + 1];
-                out.add(a, r, b, r, c, r, d, r, top);
+                double ra = reach[j * row + i], rb = reach[(j + 1) * row + i], rc = reach[(j + 1) * row + i + 1], rd = reach[j * row + i + 1];
+                out.add(a, r * ra, b, r * rb, c, r * rc, d, r * rd, top);
                 if (!tall || s.height() == 0) continue;
                 int side = Grain.scale(top, 0.72), end = Grain.scale(top, 0.84);
-                wall(out, a, d, r, j == 0 ? 0 : below, s.height(), side);
-                wall(out, b, c, r, j == n - 1 ? 0 : spots[(j + 1) * n + i].height(), s.height(), side);
-                wall(out, a, b, r, i == 0 ? 0 : beside, s.height(), end);
-                wall(out, d, c, r, i == n - 1 ? 0 : spots[j * n + i + 1].height(), s.height(), end);
+                wall(out, a, ra, d, rd, r, j == 0 ? 0 : below, s.height(), side);
+                wall(out, b, rb, c, rc, r, j == n - 1 ? 0 : spots[(j + 1) * n + i].height(), s.height(), side);
+                wall(out, a, ra, b, rb, r, i == 0 ? 0 : beside, s.height(), end);
+                wall(out, d, rd, c, rc, r, i == n - 1 ? 0 : spots[j * n + i + 1].height(), s.height(), end);
             }
         }
         return new BallMesh(java.util.Arrays.copyOf(out.at, out.n * 12), java.util.Arrays.copyOf(out.rgb, out.n));
     }
 
     /** How much more light a cell gets than level ground there, by how its land leans toward the sun or away from it. */
-    private static double lean(BallGround.Spot[] spots, int n, int i, int j, double[][] corner, double[] light, double[] mid, double lit) {
+    private static double lean(Globe.Spot[] spots, int n, int i, int j, double[][] corner, double[] light, double[] mid, double lit) {
         int i0 = Math.max(0, i - 1), i1 = Math.min(n - 1, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(n - 1, j + 1), at = j * (n + 1) + i;
         double along = (spots[j * n + i1].rise() - spots[j * n + i0].rise()) / (i1 - i0), down = (spots[j1 * n + i].rise() - spots[j0 * n + i].rise()) / (j1 - j0);
         if (along == 0 && down == 0) return 0;
@@ -118,10 +123,10 @@ public final class BallMesh {
     /** How high the highest land counts as, in radii, when it is lit. */
     private static final double LEAN = 0.13;
 
-    private static void wall(Out out, double[] a, double[] b, double r, int next, int here, int colour) {
+    private static void wall(Out out, double[] a, double ra, double[] b, double rb, double r, int next, int here, int colour) {
         if (next >= here) return;
         double low = 1 + next * BallGround.STEP;
-        out.add(a, low, a, r, b, r, b, low, colour);
+        out.add(a, low * ra, a, r * ra, b, r * rb, b, low * rb, colour);
     }
 
     /**
