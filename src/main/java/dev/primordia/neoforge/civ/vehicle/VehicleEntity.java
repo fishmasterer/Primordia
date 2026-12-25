@@ -95,8 +95,11 @@ public class VehicleEntity extends LivingEntity implements Decked {
     public int sinceRam = 100;
     /** Client: what its moving parts do, for one built from parts. */
     public final dev.primordia.core.voyage.ship.ShipAnim.Running rig = new dev.primordia.core.voyage.ship.ShipAnim.Running();
-    /** Whether it has rail wheels. */
-    private boolean railCar;
+    /** Whether it has rail wheels, and a bore head. */
+    private boolean railCar, bores;
+    /** Server: the last slice of tunnel it dug, how many ticks it is into the next, and how many slices the coal it burns is still good for. */
+    @Nullable dev.primordia.core.civ.vehicle.BoreRules.Slice slice;
+    int bored, coal;
     /** Server: the ride of the load aboard, from its wellspring so far, and how far it went in the last second. */
     @Nullable WellspringHaul.Ride ride;
     private Vec3 secondAgo = Vec3.ZERO;
@@ -264,6 +267,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         railCar = design.frame() != null && design.frame().stats().rail();
+        bores = design.frame() != null && design.frame().stats().bore();
         length = design.frame() == null ? new double[]{-dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
                 : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
         reach = top = 0;
@@ -316,6 +320,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Design", design.encode());
+        if (coal > 0) tag.putInt("Coal", coal);
+        if (slice != null) tag.putIntArray("Slice", new int[]{slice.x(), slice.z(), slice.way().ordinal(), slice.half(), slice.grade()});
         if (town != null) tag.putUUID("Town", town);
         NonNullList<ItemStack> items = NonNullList.withSize(hold.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < items.size(); i++) items.set(i, hold.getItem(i));
@@ -358,6 +364,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
         aggressive = tag.getBoolean("Aggressive");
         entityData.set(DATA_KNOCKED, tag.getBoolean("KnockedOut"));
         knockedAt = tag.getLong("KnockedAt");
+        coal = tag.getInt("Coal");
+        int[] cut = tag.getIntArray("Slice");
+        slice = cut.length != 5 ? null : new dev.primordia.core.civ.vehicle.BoreRules.Slice(cut[0], cut[1], dev.primordia.core.civ.vehicle.BoreRules.Way.values()[Math.floorMod(cut[2], 4)], cut[3], cut[4]);
         sortie = tag.hasUUID("Sortie") ? tag.getUUID("Sortie") : null;
         home = tag.contains("Home") ? net.minecraft.core.GlobalPos.CODEC.parse(net.minecraft.nbt.NbtOps.INSTANCE, tag.get("Home")).result().orElse(null) : null;
     }
@@ -607,6 +616,14 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return;
         }
         float before = getYRot();
+        if (digs(p) && !rolls) { // it squares up to the way it digs
+            helm = 0;
+            float square = before + Mth.clamp(Mth.wrapDegrees(dev.primordia.core.civ.vehicle.BoreRules.Way.of(before).yaw() - before), -3, 3);
+            setYRot(square);
+            yBodyRot = yHeadRot = square;
+            p.setYBodyRot(square);
+            return;
+        }
         double sin = Mth.sin(before * Mth.DEG_TO_RAD), cos = Mth.cos(before * Mth.DEG_TO_RAD);
         double along = (getDeltaMovement().z * cos - getDeltaMovement().x * sin) * 20;
         helm = Handling.helm(helm, in.x, design.chassis().heavy());
@@ -665,8 +682,20 @@ public class VehicleEntity extends LivingEntity implements Decked {
         }
         setDeltaMovement(fwd.x * next + fwd.z * side, vy, fwd.z * next - fwd.x * side);
         if (rail != null) offRails();
+        else if (getControllingPassenger() instanceof Player p && digs(p)) {
+            // Along the middle of its tunnel, which is hardly wider than it is.
+            var to = dev.primordia.core.civ.vehicle.BoreRules.Way.of(getYRot());
+            Vec3 d = getDeltaMovement();
+            if (to.dx != 0) setDeltaMovement(d.x, d.y, Mth.clamp(Mth.floor(getZ()) + 0.5 - getZ(), -0.05, 0.05));
+            else setDeltaMovement(Mth.clamp(Mth.floor(getX()) + 0.5 - getX(), -0.05, 0.05), d.y, d.z);
+        }
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
+    }
+
+    /** Whether this driver holds the key that digs. */
+    private boolean digs(Player p) {
+        return bores && p.jumping && onGround();
     }
 
     // ---- on rails ---------------------------------------------------------------------------------------------
@@ -953,6 +982,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             return;
         }
         if (reload > 0) reload--;
+        if (bores && getControllingPassenger() instanceof ServerPlayer p) Boring.tick((ServerLevel) level(), this, p);
         if (crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getPassengers().isEmpty()) setCrew(dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE, null);
         if (stats.ram() && dev.primordia.neoforge.util.Ticks.every(this, 5)) Vehicles.ramChampion((ServerLevel) level(), this);
         if (dev.primordia.neoforge.util.Ticks.every(this, 20)) {
@@ -1100,8 +1130,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     // ---- damage and the wreck ---------------------------------------------------------------------------------
 
+    /** The boring wagon a rival city has standing at the end of the tunnel it digs ({@code home.SpiceRoots}): nobody's to drive or to break. */
+    public static final String DIGGERS = "primordia_diggers_wagon";
+
+    public boolean diggers() {
+        return getTags().contains(DIGGERS);
+    }
+
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (diggers() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_DROWNING)
                 || source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         if (source.getEntity() != null && hasPassenger(source.getEntity())) return false;

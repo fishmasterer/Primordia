@@ -164,6 +164,123 @@ public final class WellspringGameTests {
         for (int i = 0; i < seconds; i++) dev.primordia.neoforge.civ.vehicle.WellspringHaul.forTestsStep(level, v, went);
     }
 
+    /** A block of stone well outside the test's own walls, and air round it: from a corner, so long, high and wide. */
+    private static BlockPos rock(GameTestHelper helper, boolean stone) {
+        BlockPos low = helper.absolutePos(new BlockPos(40, 0, 0));
+        for (BlockPos b : BlockPos.betweenClosed(low.offset(-6, 0, 0), low.offset(40, 24, 24))) {
+            boolean in = stone && (b.getX() >= low.getX() || b.getY() < low.getY() + 10);
+            helper.getLevel().setBlock(b, (in ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2 | 16);
+        }
+        return low.above(10);
+    }
+
+    @GameTest(template = "floor", batch = "boring_wagon", timeoutTicks = 200)
+    public static void aBoringWagonDigsOnlyWhereItMay(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper), other = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p, "Wheelby", 400);
+        BlockPos low = rock(helper, true);
+        var s = WellspringWorld.forTestsAdd(server, level.dimension().location().toString(), low.getX() + 80, low.getZ() + 12, Wellsprings.Kind.STONE);
+        WellspringWorld.forTestsPut(server, now(helper, s).heldByTown(t.id(), UUID.randomUUID(), 0));
+        var held = now(helper, s);
+        VehicleEntity v = Vehicles.spawn(level, low.offset(-2, 0, 12), VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.BORING_WAGON.layout(VehicleLooks.DEFAULT)), t.id(), -90);
+        v.setPos(low.getX() - 0.9, low.getY(), low.getZ() + 12.5);
+        java.util.function.Supplier<dev.primordia.neoforge.civ.vehicle.Boring.No> dig = () -> dev.primordia.neoforge.civ.vehicle.Boring.forTestsDig(level, v, p).orElse(null);
+        java.util.function.BiConsumer<dev.primordia.neoforge.civ.vehicle.Boring.No, String> says = (no, why) -> {
+            var got = dig.get();
+            helper.assertTrue(got == no, why + ": " + got);
+        };
+        var Stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        BlockPos first = low.offset(0, 1, 12);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.FUEL, "It wants coal");
+        v.hold().setItem(0, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 3));
+
+        // Everything that stops it leaves the ground as it was.
+        dev.primordia.neoforge.PrimordiaConfig.TUNNEL_BORING.set(false);
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.OFF, "The server's setting");
+        dev.primordia.neoforge.PrimordiaConfig.TUNNEL_BORING.set(true);
+        helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Boring.forTestsDig(level, v, other).orElse(null) == dev.primordia.neoforge.civ.vehicle.Boring.No.STRANGER, "Somebody from elsewhere");
+        WellspringWorld.forTestsPut(server, held.free());
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.FAR, "A wellspring nobody holds is none of theirs");
+        WellspringWorld.forTestsPut(server, held);
+        var far = WellspringWorld.forTestsAdd(server, level.dimension().location().toString(), low.getX() + 100, low.getZ() + 12, Wellsprings.Kind.STONE);
+        WellspringWorld.forTestsPut(server, held.free());
+        WellspringWorld.forTestsPut(server, far.heldByTown(t.id(), UUID.randomUUID(), 0));
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.FAR, "One 100 blocks off is too far");
+        WellspringWorld.forTestsForget(server, far.id());
+        WellspringWorld.forTestsPut(server, held);
+
+        var owner = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, other.getUUID());
+        BlockPos near = first.offset(8, 0, 0);
+        dev.primordia.neoforge.claim.Claims.claim(server, dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), near), owner, 0, null);
+        dev.primordia.neoforge.PrimordiaConfig.LAND_CLAIMS.set(false);
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.LAND, "Somebody's land 8 blocks on, even where claims aren't guarded");
+        dev.primordia.neoforge.PrimordiaConfig.LAND_CLAIMS.set(true);
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.LAND, "And where they are");
+        dev.primordia.neoforge.claim.Claims.releaseAll(server, owner);
+
+        for (BlockPos at : List.of(first.offset(3, 0, 0), first.offset(0, 0, 4), first.offset(0, 4, 0), first.offset(0, -4, 0))) {
+            level.setBlock(at, net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 2);
+            says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.BUILT, "Planks at " + at.subtract(first));
+            helper.assertTrue(level.getBlockState(at).is(net.minecraft.world.level.block.Blocks.OAK_PLANKS), "They stand");
+            level.setBlock(at, Stone, 2);
+        }
+        for (var wet : List.of(net.minecraft.world.level.block.Blocks.WATER, net.minecraft.world.level.block.Blocks.LAVA))
+            for (BlockPos at : List.of(first, first.offset(1, 0, 0), first.offset(0, 2, 0))) {
+                level.setBlock(at, wet.defaultBlockState(), 2 | 16);
+                says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.FLUID, wet.getName().getString() + " at " + at.subtract(first));
+                level.setBlock(at, Stone, 2 | 16);
+            }
+        for (int d = 2; d <= 4; d++) level.setBlock(first.below(d), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2);
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.DROP, "A hole under it");
+        for (int d = 2; d <= 4; d++) level.setBlock(first.below(d), Stone, 2);
+        boolean[] shut = {true};
+        java.util.function.Consumer<net.neoforged.neoforge.event.level.BlockEvent.BreakEvent> guard = e -> {
+            if (shut[0] && e.getPos().equals(first)) e.setCanceled(true);
+        };
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.event.level.BlockEvent.BreakEvent.class, guard);
+        says.accept(dev.primordia.neoforge.civ.vehicle.Boring.No.REFUSED, "Another mod says no");
+        shut[0] = false;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(guard);
+        for (BlockPos b : BlockPos.betweenClosed(low, low.offset(4, 5, 24))) helper.assertTrue(level.getBlockState(b).is(net.minecraft.world.level.block.Blocks.STONE), "Nothing was dug at " + b.subtract(low));
+        helper.assertTrue(v.hold().getItem(0).getCount() == 3, "And no coal was burnt");
+
+        // Then it digs: level with rails, up, and ore goes in the hold.
+        level.setBlock(first.offset(1, 0, 1), net.minecraft.world.level.block.Blocks.IRON_ORE.defaultBlockState(), 2);
+        v.hold().setItem(1, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.RAIL, 9));
+        for (int i = 0; i < 12; i++) {
+            if (i == 8) v.load(v.saveWithoutId(new net.minecraft.nbt.CompoundTag())); // halfway up, the world is closed and opened
+            p.setXRot(i < 6 ? 0 : -45);
+            v.setPos(low.getX() - 0.9 + i, low.getY() + Math.max(0, i - 7) / 2.0, low.getZ() + 12.5);
+            says.accept(null, "It digs, " + i);
+        }
+        int ore = 0;
+        for (int i = 0; i < v.holdSlots(); i++) if (v.hold().getItem(i).is(net.minecraft.world.item.Items.RAW_IRON)) ore += v.hold().getItem(i).getCount();
+        helper.assertTrue(ore == 1 && v.hold().getItem(0).getCount() == 1, "One ore aboard, two coal burnt: " + ore + ", " + v.hold().getItem(0));
+        int half = 0;
+        for (int x = 0; x < 12; x++) {
+            if (x >= 6) half++;
+            int up = half / 2;
+            for (int w = -1; w <= 1; w++) for (int y = 0; y < 3; y++) {
+                BlockPos at = low.offset(x, up + y, 12 + w);
+                var b = level.getBlockState(at);
+                boolean slab = half % 2 != 0 && y == 0, rail = w == 0 && y == 0 && x < 9;
+                helper.assertTrue(rail ? b.is(net.minecraft.world.level.block.Blocks.RAIL) : slab ? b.is(net.minecraft.world.level.block.Blocks.SPRUCE_SLAB) : b.isAir(), "Slice " + x + " at " + w + ", " + y + ": " + b);
+                if (rail) {
+                    String shape = b.getValue(net.minecraft.world.level.block.RailBlock.SHAPE).name();
+                    helper.assertTrue(shape.equals(slab ? "ASCENDING_EAST" : "EAST_WEST"), "The rail in slice " + x + " is " + shape);
+                }
+            }
+            for (int w : new int[]{-2, 2}) helper.assertTrue(level.getBlockState(low.offset(x, up + 1, 12 + w)).is(net.minecraft.world.level.block.Blocks.STONE), "Its walls stand");
+        }
+        v.discard();
+        rock(helper, false);
+        cleanUp(helper, s, t);
+        helper.succeed();
+    }
+
     /** Lays a rail with this shape on a stone, at a place from the test's corner. */
     private static void rail(GameTestHelper helper, int x, int y, int z, net.minecraft.world.level.block.state.properties.RailShape shape) {
         BlockPos at = helper.absolutePos(new BlockPos(x, y, z));
@@ -269,10 +386,12 @@ public final class WellspringGameTests {
         r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow();
         helper.assertTrue(r.cut() == 0 && !r.reached(), "No day dug, no ramp: " + r);
         for (int day = 1; day <= 3; day++) {
+            if (day > 1) helper.assertTrue(dev.primordia.neoforge.home.SpiceRoots.forTestsWagon(level, s.id()) == 1, "The city's boring wagon stands in the tunnel it digs");
             WellspringWorld.forTestsPut(p.server, now(helper, s).withRoot(r.dugOn()));
             for (int i = 0; i < 10; i++) r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, s.id()).orElseThrow();
             helper.assertTrue(r.steps() > 60 && r.cut() == r.due() && r.reached() == (day == 3), "Day " + day + ": " + r);
         }
+        helper.assertTrue(dev.primordia.neoforge.home.SpiceRoots.forTestsWagon(level, s.id()) == 0, "And is gone once it is through");
         for (var step : dev.primordia.core.civ.SpiceRoot.ramp(r.spin(), r.steps()))
             for (var col : step.columns()) {
                 BlockPos at = new BlockPos(s.x() + col.dx(), r.y() + step.floor(), s.z() + col.dz());
@@ -303,8 +422,23 @@ public final class WellspringGameTests {
         r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, again.id()).orElseThrow();
         helper.assertTrue(r.equals(dev.primordia.core.civ.SpiceRoot.NONE) && level.getBlockState(first).is(chest.getBlock()) && level.getBlockState(second).is(chest.getBlock()),
                 "With no room anywhere there is none: " + r);
-        // A ramp stops short of what was built in its way, and never starts on somebody else's land.
         WellspringWorld.forTestsForget(server, again.id());
+        // The town that holds it can't keep its cave from being made to go on getting its spice above.
+        ServerPlayer p = TestPlayers.mock(helper);
+        Town t = town(helper, p, "Wheelby", 400);
+        var held = spring(helper);
+        hill(helper, held, true);
+        WellspringWorld.forTestsPut(server, now(helper, held).heldByTown(t.id(), UUID.randomUUID(), 0));
+        var own = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, p.getUUID());
+        dev.primordia.neoforge.claim.Claims.claim(server, dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), new BlockPos(held.x(), 0, held.z())), own, 0, null);
+        var stand = new net.minecraft.world.entity.decoration.ArmorStand(level, held.x() + 0.5, top - 38, held.z() + 0.5);
+        level.addFreshEntity(stand);
+        r = dev.primordia.neoforge.home.SpiceRoots.forTestsStep(level, held.id()).orElseThrow();
+        helper.assertTrue(r.open() && now(helper, held).fromCave(), "Neither their own claim nor a thing left there stops it: " + r);
+        stand.discard();
+        dev.primordia.neoforge.claim.Claims.releaseAll(server, own);
+        cleanUp(helper, held, t);
+        // A ramp stops short of what was built in its way, and never starts on somebody else's land.
         var third = spring(helper);
         hill(helper, third, true);
         var other = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, UUID.randomUUID());
@@ -415,7 +549,7 @@ public final class WellspringGameTests {
         VehicleEntity v = vehicle(helper, t, new BlockPos(6, 1, 6), VehiclePart.CARGO_CRATE, null);
         var guard = crew(level, p, v);
         try {
-            int buy = WellspringRules.price(WellspringRules.Deal.BUY, RivalTrait.MERCHANT, now(helper, s).store(), 1, 0, false), bribe = WellspringRules.price(WellspringRules.Deal.BRIBE, RivalTrait.MERCHANT, now(helper, s).store(), 1, 0, false);
+            int buy = WellspringRules.price(WellspringRules.Deal.BUY, RivalTrait.MERCHANT, now(helper, s).asStore(), 1, 0, false), bribe = WellspringRules.price(WellspringRules.Deal.BRIBE, RivalTrait.MERCHANT, now(helper, s).asStore(), 1, 0, false);
             RivalCities.addRelation(server, c.id(), t.id(), -5 - RivalCities.relation(server, c, t), "test");
             Money.earn(p, 100000, "test");
             helper.assertTrue(Errands.sendToWell(p, v, Errand.BUY_WELL, s.id()).isPresent(), "A city that dislikes the town doesn't sell");

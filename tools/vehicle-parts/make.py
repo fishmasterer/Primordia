@@ -228,6 +228,15 @@ part('tap_rig', 'Tap rig', 'harvest', 8, 'Park it within 12 blocks of your town\
     b(4.5, 2, 5, 11.5, 5, 11, 'engine')], {'iron_ingot': 6, 'copper_ingot': 4, 'bucket': 1}, join=['down'], size=[1, 2, 1], limit=1, power=5, on=['land', 'sea'], skin=COPPER,
     **{'is': 'tap_rig'})
 
+face = [24, 24, 8]
+part('bore_head', 'Bore head', 'harvest', 16, 'Hold the jump key to dig a tunnel 3 wide ahead, near a wellspring your town holds. Look up or down to slope it. Burns 1 coal for 8 blocks from the hold.', [
+    b(20, 20, 0, 28, 28, 6, 'engine'), b(4, 22, 1, 44, 26, 4, 'hull'), b(22, 4, 1, 26, 44, 4, 'hull')] + [
+    q for a in (0, 45, 90, 135) for q in (b(1.5, 22, 6, 46.5, 26, 10, 'engine', set_at('z', face, a), spin('speed', 'z', face, 40)),
+                                          b(3, 22.6, 10, 9, 25.4, 13.4, 'trim', set_at('z', face, a), spin('speed', 'z', face, 40)), b(39, 22.6, 10, 45, 25.4, 13.4, 'trim', set_at('z', face, a), spin('speed', 'z', face, 40)),
+                                          b(13, 22.6, 10, 18, 25.4, 13.4, 'trim', set_at('z', face, a), spin('speed', 'z', face, 40)), b(30, 22.6, 10, 35, 25.4, 13.4, 'trim', set_at('z', face, a), spin('speed', 'z', face, 40)))] + [
+    b(20, 20, 9, 28, 28, 14, 'hull', spin('speed', 'z', face, 40)), b(22, 22, 14, 26, 26, 16, 'trim', spin('speed', 'z', face, 40))],
+    {'iron_block': 3, 'diamond': 1, 'redstone': 6}, join=['back'], size=[3, 3, 1], limit=1, open='front', kin='bore_head', driven=True, bore=True, power=5, hull=6, ways='ahead', soft=True, on=['land'], skin=IRON)
+
 # ---- armour -----------------------------------------------------------------------------------------------------
 for id, name, hull, pay, skin, says in (('iron_plate', 'Iron plate', 10, {'iron_ingot': 5}, STEEL, 40), ('diamond_plate', 'Diamond plate', 20, {'diamond': 2}, DIAMOND, 60)):
     part(id, name, 'armour', 5, f'Adds {hull} hull. Two facing front, or one on each side, take {says}% off hits from there.', [

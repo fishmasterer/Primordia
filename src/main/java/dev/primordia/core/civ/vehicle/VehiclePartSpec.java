@@ -23,6 +23,7 @@ import java.util.Set;
  * @param top    for what moves a vehicle, the most speed it gives, in blocks a second
  * @param rough  for wheels, the share of their speed they keep on rough ground
  * @param rail   whether it runs on rails, and only crawls anywhere else
+ * @param bore   whether it digs a tunnel ahead of the vehicle
  * @param step   whether it steps up a block and goes the same on any ground
  * @param wing   weight it lifts as a wing
  * @param bag    weight it lifts as a gas bag, once a burner heats it
@@ -42,9 +43,9 @@ import java.util.Set;
  * @param on     the vehicles that take it
  */
 public record VehiclePartSpec(Group group, String is, String kin, int hull, int seats, int cargo, boolean deck, int floats, int carry, int top, double rough,
-                              boolean rail, boolean step, int wing, int bag, boolean burner, int turn, int pull, boolean driven, boolean row, int sail, int power,
+                              boolean rail, boolean bore, boolean step, int wing, int bag, boolean burner, int turn, int pull, boolean driven, boolean row, int sail, int power,
                               int voice, int armour, boolean bed, boolean onBed, Ways ways, boolean soft, Set<VehiclePart.Domain> on) {
-    private static final Set<String> KEYS = Set.of("group", "is", "kin", "hull", "seats", "cargo", "deck", "float", "carry", "top", "rough", "rail", "step", "wing", "bag", "burner",
+    private static final Set<String> KEYS = Set.of("group", "is", "kin", "hull", "seats", "cargo", "deck", "float", "carry", "top", "rough", "rail", "bore", "step", "wing", "bag", "burner",
             "turn", "pull", "driven", "row", "sail", "power", "voice", "armour", "bed", "on_bed", "ways", "soft", "on");
 
     /** The editor's lists of parts, in order. */
@@ -90,7 +91,7 @@ public record VehiclePartSpec(Group group, String is, String kin, int hull, int 
         if (armour >= 100) throw new IllegalArgumentException("armour is hundredths of a hit, under 100");
         return new VehiclePartSpec(named(Group.values(), o.has("group") ? o.get("group").getAsString() : "", "a group"), o.has("is") ? o.get("is").getAsString() : "", o.has("kin") ? o.get("kin").getAsString() : "",
                 number(o, "hull"), number(o, "seats"), number(o, "cargo"), flag(o, "deck"), number(o, "float"), number(o, "carry"), number(o, "top"),
-                o.has("rough") ? o.get("rough").getAsDouble() : 1, flag(o, "rail"), flag(o, "step"), number(o, "wing"), number(o, "bag"), flag(o, "burner"), number(o, "turn"), number(o, "pull"),
+                o.has("rough") ? o.get("rough").getAsDouble() : 1, flag(o, "rail"), flag(o, "bore"), flag(o, "step"), number(o, "wing"), number(o, "bag"), flag(o, "burner"), number(o, "turn"), number(o, "pull"),
                 flag(o, "driven"), flag(o, "row"), number(o, "sail"), number(o, "power"), number(o, "voice"), armour, flag(o, "bed"), flag(o, "on_bed"),
                 o.has("ways") ? named(Ways.values(), o.get("ways").getAsString(), "a way") : Ways.ANY, flag(o, "soft"), Set.copyOf(on));
     }

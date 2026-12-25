@@ -165,7 +165,7 @@ public final class Vehicles {
 
     /** Whether a player may board, drive and open this vehicle: a member of its town, or anyone for a townless one. */
     public static boolean mayUse(ServerPlayer p, VehicleEntity v) {
-        if (v.sortie() != null) return false;
+        if (v.sortie() != null || v.diggers()) return false;
         if (v.town() == null) return true;
         return RivalCities.townOf(p.server, p.getUUID()).map(t -> t.id().equals(v.town())).orElse(false);
     }
@@ -504,6 +504,10 @@ public final class Vehicles {
         }
         if (v.knockedOut()) {
             KnockOuts.lying(level, v);
+            return;
+        }
+        if (v.diggers()) {
+            if (!dev.primordia.neoforge.home.SpiceRoots.owns(level, v)) v.discard();
             return;
         }
         if (v.sortie() != null) return;

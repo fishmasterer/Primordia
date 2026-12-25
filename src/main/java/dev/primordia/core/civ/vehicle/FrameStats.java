@@ -34,6 +34,7 @@ import static dev.primordia.core.civ.vehicle.VehicleTuning.*;
  * @param turn      degrees a second it turns, in the air for one that flies
  * @param steps     whether it steps up a whole block
  * @param rail      whether it runs on rails: its speed is what it does there
+ * @param bore      whether it digs tunnels
  * @param heavy     whether it is over {@link VehicleTuning#HEAVY}
  * @param engine    whether it has an engine
  * @param decks     parts to stand on
@@ -43,7 +44,7 @@ import static dev.primordia.core.civ.vehicle.VehicleTuning.*;
  * @param buildTicks how long the Workshop takes
  */
 public record FrameStats(Domain domain, int weight, int pull, double speed, double openSea, double airSpeed, double rough, int carry, int floats, int lift,
-                         int hull, int cargo, int seats, int turn, boolean steps, boolean rail, boolean heavy, boolean engine, int decks, int power, int voice, Purpose purpose,
+                         int hull, int cargo, int seats, int turn, boolean steps, boolean rail, boolean bore, boolean heavy, boolean engine, int decks, int power, int voice, Purpose purpose,
                          int buildTicks) {
 
     /** What a vehicle is for. Its parts say: a weapon before all, then what sways, then what harvests, then what carries. */
@@ -61,7 +62,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         List<VehiclePartSpec> all = specs(l);
         Domain domain = domain(l);
         int weight = 0, pull = CREW_PULL, carry = 0, floats = 0, wing = 0, bag = 0, hull = 0, cargo = 0, seats = 0, decks = 0, power = 0, voice = 0, turn = 0, sail = 0;
-        boolean burner = false, row = false, engine = false, crate = false, steps = false, rail = false;
+        boolean burner = false, row = false, engine = false, crate = false, steps = false, rail = false, bore = false;
         double rough = 1;
         for (Placed p : l.modules()) weight += p.variant().map(ModuleVariant::mass).orElse(0);
         for (VehiclePartSpec s : all) {
@@ -84,6 +85,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
             crate |= s.onBed();
             steps |= s.step();
             rail |= s.rail();
+            bore |= s.bore();
             if (s.group() == Group.WHEELS) rough = Math.min(rough, s.rough());
         }
         boolean armed = any(all, Group.FIGHT), flies = domain == Domain.AIR, heavy = weight > HEAVY;
@@ -100,7 +102,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return new FrameStats(domain, weight, pull, ground, domain == Domain.SEA && ground > 0 ? speed(top(all, Group.BOAT) + sail, over, crate, 1) : ground,
                 flies ? speed(air, over, crate, 1) : 0, steps ? 1 : rough, carry, floats, wing > 0 ? wing : burner ? bag : 0,
                 Math.min(MOST_HULL, (int) Math.round(hull * (domain == Domain.SEA ? SEA_HULL : domain == Domain.AIR ? AIR_HULL : 1))), cargo, Math.max(1, crew), !flies ? heavy ? TURN_HEAVY : TURN_LIGHT : wing > 0 ? TURN_PLANE + turn : TURN_BALLOON,
-                steps, rail, heavy, engine, decks, power, armed ? 0 : voice, purpose,
+                steps, rail, bore, heavy, engine, decks, power, armed ? 0 : voice, purpose,
                 flies ? AIR_BUILD_TICKS : heavy ? VehicleRules.HEAVY_BUILD_TICKS : VehicleRules.LIGHT_BUILD_TICKS);
     }
 
@@ -228,7 +230,7 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
 
     /** Whether it has a tap rig, which works a Claim Post it is parked by. */
     public static boolean taps(ShipLayout l) {
-        return any(specs(l), Group.HARVEST);
+        return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore());
     }
 
     /** Where its riders sit, the driver first and then from the front back: across, up and along from its foot in blocks, and the quarter turns to the right each faces. */

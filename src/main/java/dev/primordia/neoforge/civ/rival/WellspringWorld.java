@@ -139,6 +139,7 @@ public final class WellspringWorld {
                 e.putInt("Store", s.store());
                 e.put("Root", save(s.root()));
                 if (s.ridden() > 0) e.putInt("Ridden", s.ridden());
+                if (s.surface()) e.putBoolean("Surface", true);
                 ListTag by = new ListTag();
                 claims.getOrDefault(s.id(), Map.of()).forEach((t, c) -> {
                     CompoundTag k = new CompoundTag();
@@ -206,7 +207,7 @@ public final class WellspringWorld {
                 CompoundTag e = (CompoundTag) t;
                 Site s = new Site(e.getUUID("Id"), e.getString("Dim"), e.getInt("X"), e.getInt("Z"), Wellsprings.Kind.byId(e.getString("Kind")),
                         State.byId(e.getString("State")), e.hasUUID("Who") ? e.getUUID("Who") : null, e.getLong("Day"),
-                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"), root(e.getCompound("Root")), e.getInt("Ridden"));
+                        e.hasUUID("Post") ? e.getUUID("Post") : null, e.getInt("Store"), root(e.getCompound("Root")), e.getInt("Ridden"), e.getBoolean("Surface"));
                 d.sites.put(s.id(), s);
                 for (Tag k : e.getList("Claims", Tag.TAG_COMPOUND)) {
                     CompoundTag c = (CompoundTag) k;
@@ -339,8 +340,8 @@ public final class WellspringWorld {
         fleetGone(server, d);
         for (Site was : d.all()) {
             // The city that holds one digs a day further down to its cave.
-            SpiceRoot root = was.state() == State.CITY ? was.root().refilled().dugOn() : was.root().refilled();
-            Site s = was.withStore(WellspringRules.refilled(was.store())).withRoot(root);
+            Site fuller = was.refilled();
+            Site s = was.state() == State.CITY ? fuller.withRoot(fuller.root().dugOn()) : fuller;
             if (!s.equals(was)) d.put(s);
             switch (s.state()) {
                 case TOWN -> {
@@ -354,22 +355,22 @@ public final class WellspringWorld {
                     }
                     if (!stores) {
                         int own = ClaimNodes.dailyYield(post.get().kind(), post.get().distanceTo(t.get().hall().x(), t.get().hall().z()));
-                        pay(server, t.get(), s.kind().good, Wellsprings.bonus(own) + (s.root().reached() ? Wellsprings.CAVE_YIELD : 0));
+                        pay(server, t.get(), s.kind().good, s.fromCave() && !s.root().reached() ? 0 : Wellsprings.bonus(own) + (s.root().reached() ? Wellsprings.CAVE_YIELD : 0));
                         continue;
                     }
                     if (online - post.get().lastVisit() == ClaimNodes.FADE_DAYS - 1)
                         buyer(server, d, s, today).ifPresent(c -> Notify.eventAll(server, RivalCities.members(server, t.get()), "town",
                                 "civ.wellsprings.keeper_tempted", c.name(), s.kind().displayName, s.x(), s.z()));
-                    if (s.store() > was.store() && s.store() >= WellspringTuning.now().store())
+                    if (s.holds() > was.holds() && s.holds() >= s.most() && !(s.fromCave() && !s.root().reached()))
                         Notify.newsAll(server, RivalCities.members(server, t.get()), Notify.Tone.NEWS, "civ.wellsprings.full", s.kind().displayName, s.x(), s.z());
                 }
                 case CITY -> {
                     Optional<RivalCity> c = cities.get(s.who());
                     if (c.isEmpty()) { d.put(s.free()); continue; }
-                    int n = Wellsprings.CITY_YIELD;
+                    int n = s.cityThrough() ? Wellsprings.CITY_YIELD : 0;
                     if (stores) {
-                        int take = WellspringRules.cityTakes(s.store());
-                        d.put(s.withStore(s.store() - take));
+                        int take = s.cityTakes();
+                        if (take > 0) d.put(s.taken(take));
                         n = WellspringRules.delivered(take);
                     }
                     Optional<Town> holder = RivalActs.holder(server, s.who());
@@ -493,7 +494,9 @@ public final class WellspringWorld {
             case CITY -> who + " holds it";
             case TOWN -> viewer.id().equals(s.who()) ? "Yours" : who + " holds it";
         };
-        return how + ". " + s.store() + " " + s.kind().good.name().toLowerCase() + " in it" + (!s.root().open() ? "." : s.root().reached() ? ", " + s.root().store() + " in its cave." : ". More lies deep below.");
+        String good = " " + s.kind().good.name().toLowerCase();
+        if (!s.fromCave()) return how + ". " + s.store() + good + " in it" + (s.surface() && s.root().open() ? ", and more deep below." : ".");
+        return how + (s.root().reached() ? ". " + s.root().store() + good + " in its cave." : ". Its" + good + " lies in a cave deep below.");
     }
 
     /** The three bars a town has at a city's wellspring. */

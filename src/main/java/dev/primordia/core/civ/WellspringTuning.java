@@ -36,7 +36,7 @@ import java.util.Map;
 public record WellspringTuning(int store, int refill, int loadLeast, int loadMost, int cartLoad, double loss, int loadSeconds, int cityDraws,
                                double buy, double buyACity, double bribe, double merchant, double inPerson, int dealSeconds, int buyFrom, int bribeSteps,
                                int swayRelation, int people, int caveStore, int caveRefill, int digDays, double railLoss, int railDays) {
-    public static final WellspringTuning USUAL = new WellspringTuning(60, 12, 2, 20, 6, 0.3, 3, 6, 1400, 600, 0.5, 1.25, 1.25, 30, 0, -2, -6, 6, 40, 6, 3, 0.15, 10);
+    public static final WellspringTuning USUAL = new WellspringTuning(60, 12, 2, 20, 6, 0.3, 3, 6, 1400, 600, 0.5, 1.25, 1.25, 30, 0, -2, -6, 6, 100, 18, 3, 0.15, 10);
     private static volatile WellspringTuning now = USUAL;
 
     public WellspringTuning {

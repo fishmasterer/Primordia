@@ -54,7 +54,9 @@ public final class SpiceRoots {
         for (Wellsprings.Site s : WellspringWorld.Data.get(server).all()) {
             if (s.root().state() == SpiceRoot.State.NONE) continue;
             ServerLevel level = SpiceVents.levelOf(server, s.dim());
-            if (level != null && loaded(level, s)) step(level, s);
+            if (level == null || !loaded(level, s)) continue;
+            step(level, s);
+            WellspringWorld.Data.get(server).get(s.id()).ifPresent(now -> wagon(level, now));
         }
     }
 
@@ -96,9 +98,15 @@ public final class SpiceRoots {
         for (int dx = -r; dx <= r; dx += r)
             for (int dz = -r; dz <= r; dz += r) {
                 var owner = Claims.ownerAt(level.getServer(), level.dimension(), new BlockPos(s.x() + dx, 0, s.z() + dz));
-                if (owner.isPresent() && !owner.get().id().equals(s.who())) return false;
+                if (owner.isPresent() && !owner.get().id().equals(s.who()) && !ours(level.getServer(), s, owner.get())) return false;
             }
         return true;
+    }
+
+    /** Whether a claim is a member's own, of the town that holds the wellspring. */
+    private static boolean ours(MinecraftServer server, Wellsprings.Site s, dev.primordia.core.claim.Claimant owner) {
+        return s.state() == Wellsprings.State.TOWN && owner.kind().equals(dev.primordia.core.claim.Claimant.PLAYER)
+                && dev.primordia.neoforge.civ.TownSavedData.get(server).get(s.who()).filter(t -> RivalCities.members(server, t).contains(owner.id())).isPresent();
     }
 
     // ---- the cave -----------------------------------------------------------------------------------------------
@@ -112,13 +120,15 @@ public final class SpiceRoots {
             int y = ground - deep;
             if (y < Math.max(SpiceRoot.LOWEST, level.getMinBuildHeight() + 6)) break;
             AABB all = new AABB(s.x() - SpiceRoot.SHELL, y - 1, s.z() - SpiceRoot.SHELL, s.x() + SpiceRoot.SHELL + 1, y + SpiceRoot.TALL + 1, s.z() + SpiceRoot.SHELL + 1);
-            if (!level.getEntities((net.minecraft.world.entity.Entity) null, all, e -> !e.isSpectator() && (e instanceof net.minecraft.world.entity.LivingEntity || e instanceof VehicleEntity)).isEmpty()) return; // once they have moved on
+            if (!level.getEntities((net.minecraft.world.entity.Entity) null, all, e -> !e.isSpectator() && e instanceof net.minecraft.world.entity.player.Player).isEmpty()) return; // once they have moved on
             if (!fits(level, s, y)) continue;
             carve(level, s, y);
-            d.put(s.withRoot(s.root().opened(y)));
+            Wellsprings.Site made = s.withRoot(s.root().opened(y));
+            d.put(made.fromCave() ? made.withStore(0) : made); // what gathered above while it had none is the cave's
             return;
         }
-        d.put(s.withRoot(SpiceRoot.NONE));
+        // No room: its spice stays above.
+        d.put(s.withRoot(SpiceRoot.NONE).withStore(s.store() > 0 ? s.store() : dev.primordia.core.civ.WellspringTuning.now().store()));
     }
 
     private static boolean fits(ServerLevel level, Wellsprings.Site s, int y) {
@@ -225,9 +235,55 @@ public final class SpiceRoots {
     }
 
     /** Whether a block gives way: natural ground, air, water and lava, and wild plants. Nothing that somebody built. */
-    static boolean gives(BlockState b) {
+    public static boolean gives(BlockState b) {
+        if (b.getBlock() instanceof net.minecraft.world.level.block.BrushableBlock) return false; // somebody may want to brush it
         return b.isAir() || b.is(DIGS) || b.getBlock() instanceof LiquidBlock || b.canBeReplaced() || b.is(BlockTags.FLOWERS) || b.is(BlockTags.SAPLINGS)
                 || b.is(BlockTags.LEAVES) && b.hasProperty(LeavesBlock.PERSISTENT) && !b.getValue(LeavesBlock.PERSISTENT);
+    }
+
+    // ---- the city's boring wagon ----------------------------------------------------------------------------------
+
+    /** While a city digs, its boring wagon stands a little way up from the end of its ramp. It is there to look at. */
+    private static void wagon(ServerLevel level, Wellsprings.Site s) {
+        SpiceRoot r = s.root();
+        int back = 3;
+        boolean digs = s.state() == Wellsprings.State.CITY && r.open() && !r.reached() && r.spin() != NO_WAY && r.cut() > back + 2 && r.cut() < r.steps();
+        AABB all = new AABB(s.x() - 16, level.getMinBuildHeight(), s.z() - 16, s.x() + 17, level.getMaxBuildHeight(), s.z() + 17);
+        List<VehicleEntity> there = level.getEntitiesOfClass(VehicleEntity.class, all, VehicleEntity::diggers);
+        if (!digs) {
+            there.forEach(VehicleEntity::discard);
+            return;
+        }
+        List<SpiceRoot.Step> ramp = SpiceRoot.ramp(r.spin(), r.steps());
+        double[] at = middle(ramp.get(r.steps() - r.cut() + back)), to = middle(ramp.get(r.steps() - r.cut() + back - 1));
+        double x = s.x() + 0.5 + at[0], z = s.z() + 0.5 + at[1], y = r.y() + ramp.get(r.steps() - r.cut() + back).half() / 2.0;
+        for (int i = 1; i < there.size(); i++) there.get(i).discard();
+        VehicleEntity v = there.isEmpty() ? null : there.get(0);
+        if (v != null && Math.hypot(v.getX() - x, v.getZ() - z) < 2.5 && Math.abs(v.getY() - y) < 2) return;
+        if (v != null) v.discard();
+        float yaw = dev.primordia.core.civ.vehicle.CrewOrders.yawTowards(to[0] - at[0], to[1] - at[1]);
+        v = dev.primordia.neoforge.civ.vehicle.Vehicles.spawn(level, BlockPos.containing(x, y, z), dev.primordia.core.civ.vehicle.VehicleDesign.framed(
+                dev.primordia.core.civ.vehicle.VehicleStarter.BORING_WAGON.layout(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT)), null, yaw);
+        v.addTag(VehicleEntity.DIGGERS);
+        v.moveTo(x, y, z, yaw, 0);
+    }
+
+    /** Whether a city still digs where this wagon stands. */
+    public static boolean owns(ServerLevel level, VehicleEntity v) {
+        String dim = level.dimension().location().toString();
+        return RivalCities.enabled() && WellspringWorld.Data.get(level.getServer()).all().stream().anyMatch(s -> s.state() == Wellsprings.State.CITY && !s.root().reached() && s.dim().equals(dim)
+                && s.distanceTo(v.getBlockX(), v.getBlockZ()) <= 16);
+    }
+
+    private static double[] middle(SpiceRoot.Step step) {
+        return new double[]{step.columns().stream().mapToInt(SpiceRoot.Column::dx).average().orElse(0), step.columns().stream().mapToInt(SpiceRoot.Column::dz).average().orElse(0)};
+    }
+
+    /** Puts the city's wagon where it belongs now, and returns how many there are. */
+    public static int forTestsWagon(ServerLevel level, java.util.UUID site) {
+        WellspringWorld.Data.get(level.getServer()).get(site).ifPresent(s -> wagon(level, s));
+        Wellsprings.Site s = WellspringWorld.Data.get(level.getServer()).get(site).orElseThrow();
+        return level.getEntitiesOfClass(VehicleEntity.class, new AABB(new BlockPos(s.x(), 0, s.z())).inflate(20, 400, 20), VehicleEntity::diggers).size();
     }
 
     // ---- tests --------------------------------------------------------------------------------------------------

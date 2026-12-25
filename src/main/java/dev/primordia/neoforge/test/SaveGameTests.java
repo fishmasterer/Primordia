@@ -609,6 +609,12 @@ public final class SaveGameTests {
         helper.assertTrue(city.getString("State").equals("waiting") && city.getInt("Dug") == 3 && city.getInt("Store") == 40, "A city's: " + city);
         helper.assertTrue(town.getString("State").equals("waiting") && town.getInt("Dug") == 0, "A town's: " + town);
         helper.assertTrue(stone.getString("State").equals("none"), "No cave under stone: " + stone);
+        up = Versioned.upgrade(tag("{DataVersion:3,Sites:[{Kind:\"gold\",State:\"city\",Store:50,Root:{State:\"open\"}},{Kind:\"gold\",State:\"town\",Store:50,Root:{State:\"waiting\"}},"
+                + "{Kind:\"gold\",State:\"town\",Store:50,Root:{State:\"open\",Reached:1b}},{Kind:\"gold\",State:\"free\",Store:50,Root:{State:\"none\"}},{Kind:\"stone\",State:\"free\",Store:50,Root:{State:\"none\"}}]}"),
+                SaveFormats.WELLSPRINGS);
+        sites = up.getList("Sites", net.minecraft.nbt.Tag.TAG_COMPOUND);
+        int[] above = {0, 50, 50, 50, 50};
+        for (int i = 0; i < above.length; i++) helper.assertTrue(sites.getCompound(i).getInt("Store") == above[i] && sites.getCompound(i).getBoolean("Surface") == (i == 1), "Spice above and below, " + i + ": " + sites.getCompound(i));
         helper.succeed();
     }
 

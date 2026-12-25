@@ -123,7 +123,7 @@ public final class WellspringDeals {
 
     /** What is left to pay for it. */
     public static int price(MinecraftServer server, Site s, Town t, Deal deal, boolean inPerson) {
-        return WellspringRules.price(deal, RivalCityData.get(server).get(s.who()).orElseThrow().trait(), s.store(), cities(server, t), WellspringWorld.Data.get(server).claim(s.id(), t.id()).paid(), inPerson);
+        return WellspringRules.price(deal, RivalCityData.get(server).get(s.who()).orElseThrow().trait(), s.asStore(), cities(server, t), WellspringWorld.Data.get(server).claim(s.id(), t.id()).paid(), inPerson);
     }
 
     /** The cities a buyer has, its own counted. */
@@ -172,7 +172,7 @@ public final class WellspringDeals {
         if (c == null) return;
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
-        notes.add(Notify.text("civ.wellsprings.holds", s.store(), WellspringTuning.now().store(), s.kind().good.name().toLowerCase()));
+        notes.add(Notify.text("civ.wellsprings.holds", s.holds(), s.most(), s.kind().good.name().toLowerCase()));
         if (t != null) {
             boolean trader = traderNear(p, t);
             notes.add(Component.literal(AtlasView.bars(WellspringWorld.bars(p.server, s, t.id())) + ". Relation " + RivalCities.relation(p.server, c, t) + "."));
@@ -223,12 +223,12 @@ public final class WellspringDeals {
         Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
         if (s == null || s.state() != State.TOWN || t == null) return false;
         if (t.id().equals(s.who())) {
-            Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.post", s.store(), WellspringTuning.now().store(), s.kind().good.name().toLowerCase());
+            Notify.bar(p, Notify.Tone.NEWS, "civ.wellsprings.post", s.holds(), s.most(), s.kind().good.name().toLowerCase());
             return true;
         }
         Town holder = TownSavedData.get(p.server).get(s.who()).orElse(null);
         if (holder == null) return false;
-        int price = WellspringRules.price(s.store(), cities(p.server, t));
+        int price = WellspringRules.price(s.asStore(), cities(p.server, t));
         p.sendSystemMessage(Notify.text(Notify.Tone.NEWS, "civ.wellsprings.theirs", holder.name(), s.kind().displayName));
         if (may(p, t)) p.sendSystemMessage(button("civ.wellsprings.offer", "/town wellspring offer", Notify.text("civ.wellsprings.offer_hover", Money.text(price), holder.name())));
         return true;
@@ -257,7 +257,7 @@ public final class WellspringDeals {
         if (!WellspringWorld.stores() || t == null || holder == null || holder.id().equals(t.id())) return Optional.of(Notify.text("civ.wellsprings.none_here"));
         if (!may(p, t)) return Optional.of(Notify.text("civ.dealings.rank", t.name()));
         if (ClaimPosts.atCap(server, t)) return Optional.of(Notify.text("civ.wellsprings.at_cap", t.name()));
-        int price = WellspringRules.price(s.store(), cities(server, t));
+        int price = WellspringRules.price(s.asStore(), cities(server, t));
         if (Money.payer(p, t.id(), price).isEmpty()) return Optional.of(Notify.text("civ.dealings.no_money", Money.text(price)));
         long now = server.overworld().getGameTime();
         Offer was = offers.get().get(holder.id());

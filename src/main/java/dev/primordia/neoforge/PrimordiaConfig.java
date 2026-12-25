@@ -34,7 +34,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue LAND_CLAIMS;
     public static final ModConfigSpec.BooleanValue TOWN_WAR;
     public static final ModConfigSpec.BooleanValue TOWN_MOODS;
-    public static final ModConfigSpec.BooleanValue PREACHING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
+    public static final ModConfigSpec.BooleanValue PREACHING, TUNNEL_BORING, VEHICLE_LIMITS, VEHICLE_ORDERS, VEHICLE_MENDING;
     public static final ModConfigSpec.BooleanValue WELLSPRING_STORES, RIVAL_AIMS, RIVAL_ROADS;
     public static final ModConfigSpec.BooleanValue TOWN_LOOKS;
     public static final ModConfigSpec.BooleanValue BUILDING_LEVELS;
@@ -162,6 +162,8 @@ public final class PrimordiaConfig {
                 "WORLD goes by the world's own difficulty, where peaceful counts as easy.").defineEnum("civDifficulty", dev.primordia.core.civ.CivDifficulty.Setting.WORLD);
         PREACHING = b.comment("Crewed vehicles with a horn, drum, harp or stage win over the citizens of rival cities they are parked by. Player towns are never preached at.",
                 "Off: nobody listens, and nobody drifts back either.").define("preaching", true);
+        TUNNEL_BORING = b.comment("A vehicle with a bore head digs tunnels near the wellsprings its driver's town holds: only natural ground, never near anybody else's land or anything built.",
+                "Off: bore heads dig nothing. Tunnels already dug stay.").define("tunnelBoring", true);
         VEHICLE_LIMITS = b.comment("A town may have only so many vehicles for each city and house it has (and 2 a city that harvest, unless a data pack says otherwise).",
                 "Off: as many as it can pay for.").define("vehicleLimits", true);
         VEHICLE_MENDING = b.comment("A town's damaged vehicles mend by themselves on its own land and in cities it holds, for nothing, while nobody fights there.",

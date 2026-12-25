@@ -754,10 +754,12 @@ public final class Errands {
         List<ClaimNodes.Post> posts = TownSavedData.get(p.server).posts(v.town());
         var tapped = Vehicles.tapped(p.server, v.town(), posts);
         java.util.function.Function<ClaimNodes.Post, Site> well = x -> WellspringWorld.stores() ? WellspringWorld.at(p.server, x.dim(), x.x(), x.z()).filter(s -> x.id().equals(s.post())).orElse(null) : null;
+        // A crew can't work a cave that no member of the town has parked in yet.
+        java.util.function.Predicate<ClaimNodes.Post> shut = x -> well.apply(x) != null && well.apply(x).fromCave() && !well.apply(x).root().parked();
         // A wellspring gives nothing until someone fetches it, so those come first.
-        Optional<ClaimNodes.Post> post = posts.stream().filter(x -> x.dim().equals(dim(level)) && (well.apply(x) == null ? !tapped.test(x) : !sea(v) && !taken(level, v, well.apply(x).id())))
+        Optional<ClaimNodes.Post> post = posts.stream().filter(x -> x.dim().equals(dim(level)) && !shut.test(x) && (well.apply(x) == null ? !tapped.test(x) : !sea(v) && !taken(level, v, well.apply(x).id())))
                 .min(Comparator.<ClaimNodes.Post>comparingInt(x -> well.apply(x) == null ? 1 : 0).thenComparingDouble(x -> v.distanceToSqr(x.x(), x.y(), x.z())));
-        if (post.isEmpty()) return Optional.of(Notify.text("civ.errands.no_well"));
+        if (post.isEmpty()) return Optional.of(Notify.text(posts.stream().anyMatch(shut) ? "civ.errands.no_cave_way" : "civ.errands.no_well"));
         toPost(level, v, post.get(), well.apply(post.get()), false);
         return Optional.empty();
     }
