@@ -36,6 +36,9 @@ public final class HutRules {
         return Optional.empty();
     }
 
+    /** How far from the Totem a hut's doorway is looked for when a hut is staked under cover. */
+    public static final int FAR_DOOR = 48;
+
     /**
      * May the tribe plan this hut now? One hut is built at a time, each kind up to its limit, and the food is paid
      * when the stake goes down.

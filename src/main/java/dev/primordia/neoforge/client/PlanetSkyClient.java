@@ -11,6 +11,7 @@ import dev.primordia.neoforge.worldgen.PlanetSkyMsg;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -100,11 +101,11 @@ public final class PlanetSkyClient {
         return null;
     }
 
-    /** Where the camera stands north to south, for how the ring lies: in a ship's rooms, where the ship is. */
-    static double standingZ(ClientLevel level, double cameraZ) {
-        if (told.containsKey(level.dimension().location())) return cameraZ;
+    /** Where the camera stands on the planet, for how the ring lies and where the giant is: in a ship's rooms, where the ship is. */
+    static Vec3 standing(ClientLevel level, Vec3 camera) {
+        if (told.containsKey(level.dimension().location())) return camera;
         VoyagePayloads.Ride r = RideClient.now();
-        return r == null ? cameraZ : r.z();
+        return r == null ? camera : new Vec3(r.x(), r.y(), r.z());
     }
 
     private static void keepTime() {

@@ -283,10 +283,16 @@ public final class DeepPreview {
             g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             int s = (int) (cell / 2 * Math.min(1, 0.4 + 0.45 * m.size())), side = H * 5 / 6;
             g.drawImage(big, x + (cell / 2 - s) / 2, (cell - s) / 2, x + (cell / 2 + s) / 2, (cell + s) / 2, W / 2 - side / 2, H / 2 - side / 2, W / 2 + side / 2, H / 2 + side / 2, null);
-            var ball = dev.primordia.core.galaxy.SkyPixels.moon(0, m, 0.5, 0);
-            int[] cells = dev.primordia.core.galaxy.SkyPixels.ballCells(ball, new double[]{0.35, 0.94, 0}, 0, 0, List.of());
-            int n = (int) Math.round(Math.sqrt(cells.length)), px = 5;
-            for (int j = 0; j < n * px; j++) for (int i = 0; i < n * px; i++) sheet.setRGB(x + cell / 4 - n * px / 2 + i, cell + cell / 2 - n * px / 2 + j, cells[j / px * n + i / px] & 0xFFFFFF);
+            var ball = dev.primordia.core.galaxy.SkyBall.moon(0, m, 0.5, 0);
+            double[] at = ball.at(), toSun = {0.35, 0.94, 0};
+            for (int j = 0; j < cell / 2; j++) for (int i = 0; i < cell / 2; i++) { // four times as large as it hangs there
+                double a = (i + 0.5 - cell / 4.0) / 480, b = (cell / 4.0 - j - 0.5) / 480;
+                double[] d = new double[3];
+                for (int q = 0; q < 3; q++) d[q] = at[q] + ball.axes()[0][q] * a + ball.axes()[1][q] * b;
+                double len = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+                for (int q = 0; q < 3; q++) d[q] /= len;
+                sheet.setRGB(x + i, cell + cell / 4 + j, ball.seen(d, toSun, 0, 0, List.of()) & 0xFFFFFF);
+            }
         }
         ImageIO.write(sheet, "png", new File(dir, "moons.png"));
     }

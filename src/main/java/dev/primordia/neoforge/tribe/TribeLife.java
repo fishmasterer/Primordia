@@ -66,6 +66,7 @@ public final class TribeLife {
         goals.addGoal(GATHER_PRIORITY, new MendGoal(c));
         goals.addGoal(FREE_PRIORITY, new ChatGoal(c));
         goals.addGoal(FREE_PRIORITY, new PlayGoal(c));
+        goals.addGoal(GATHER_PRIORITY, new DoorGoal(c)); // takes no body part, so it runs beside whatever they are doing
     }
 
     // ---- shared -----------------------------------------------------------------------------------------------
@@ -125,6 +126,14 @@ public final class TribeLife {
         return Math.sqrt(dx * dx + dz * dz);
     }
 
+    /** A place this far above or below counts as another floor. */
+    static final double FLOOR = 2.5;
+
+    /** Not there yet: too far off, or on another floor above or below the place. */
+    static boolean off(CreatureEntity c, Vec3 at, double range) {
+        return flat(c, at) > range || Math.abs(c.getY() - at.y) > FLOOR;
+    }
+
     /** canUse runs every other tick; a goal waits this many calls between its checks (about half a second). */
     abstract static class Slow extends Goal {
         final CreatureEntity c;
@@ -148,6 +157,81 @@ public final class TribeLife {
         public void stop() {
             c.getNavigation().stop();
             c.setActivity(Activity.NONE);
+        }
+    }
+
+    // ---- doors ------------------------------------------------------------------------------------------------
+
+    /**
+     * A tribe's people open the wooden doors in their way, as villagers do, and shut them behind them. Minecraft's own
+     * goal measures to the door's corner, too far for most of our bodies, and an open door leaves less room than most
+     * are wide: those squeeze through rather than stand at it for good.
+     */
+    static final class DoorGoal extends Goal {
+        /** How near its middle a door is reached from, past half the body's width. */
+        private static final double REACH = 1.2;
+        /** The room an open door leaves in its block. */
+        private static final float GAP = 0.8f;
+        private static final int SQUEEZE_TICKS = 8, FORGET_TICKS = 30;
+        private final CreatureEntity c;
+        private BlockPos door;
+        private net.minecraft.core.Direction way;
+        private int at;
+
+        DoorGoal(CreatureEntity c) { this.c = c; }
+
+        @Override
+        public boolean canUse() {
+            // A body that swims has another navigation, which knows no doors.
+            if (!(c.getNavigation() instanceof net.minecraft.world.entity.ai.navigation.GroundPathNavigation nav)) return false;
+            boolean kin = TribeGoals.tribe(c).isPresent();
+            nav.setCanOpenDoors(kin); // its getter tells of passing open doors, not of opening shut ones
+            var path = nav.getPath();
+            if (!kin || !c.horizontalCollision || path == null || path.isDone()) return false;
+            for (int i = Math.max(0, path.getNextNodeIndex() - 1); i < Math.min(path.getNextNodeIndex() + 2, path.getNodeCount()); i++) {
+                BlockPos p = path.getNodePos(i);
+                if (!net.minecraft.world.level.block.DoorBlock.isWoodenDoor(c.level(), p)) continue;
+                Vec3 to = Vec3.atBottomCenterOf(p).subtract(c.position());
+                if (Math.abs(to.y) > 1 || to.horizontalDistance() > REACH + c.getBbWidth() / 2) continue;
+                door = p.immutable();
+                way = net.minecraft.core.Direction.getNearest(to.x, 0, to.z);
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean canContinueToUse() { return at < FORGET_TICKS && !past(); }
+
+        /** On the far side of the door, clear of it. */
+        private boolean past() {
+            Vec3 on = c.position().subtract(Vec3.atBottomCenterOf(door));
+            return on.x * way.getStepX() + on.z * way.getStepZ() > 0.5 + c.getBbWidth() / 2;
+        }
+
+        @Override
+        public void start() {
+            at = 0;
+            set(true);
+        }
+
+        @Override
+        public void stop() { set(false); }
+
+        private void set(boolean open) {
+            BlockState s = c.level().getBlockState(door);
+            if (s.getBlock() instanceof net.minecraft.world.level.block.DoorBlock d) d.setOpen(c, c.level(), s, door, open);
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() { return true; }
+
+        @Override
+        public void tick() {
+            if (++at < SQUEEZE_TICKS || c.getBbWidth() <= GAP || past()) return;
+            BlockPos far = door.relative(way);
+            Vec3 beyond = Vec3.atBottomCenterOf(far).add(way.getStepX() * 0.1, 0, way.getStepZ() * 0.1);
+            if (CampGround.standable(c.level(), far) && c.level().noCollision(c, c.getBoundingBox().move(beyond.subtract(c.position())))) c.setPos(beyond);
         }
     }
 
@@ -183,9 +267,9 @@ public final class TribeLife {
             Optional<BlockPos> drums = HutLife.drumCircle(level, t);
             BlockPos hearth = drums.orElseGet(() -> hearth(level, t));
             int n = t.members().size(), i = indexOf(t, c.getUUID());
-            Vec3 slot = around(hearth, i, n, drums.isPresent() ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
+            Vec3 slot = CampGround.place(level, hearth, i, n, drums.isPresent() ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
             Vec3 fire = Vec3.atBottomCenterOf(hearth);
-            if (flat(c, slot) > 1.5) {
+            if (off(c, slot, 1.5)) {
                 moveTo(c, slot, 1.0);
                 c.setActivity(Activity.NONE);
                 return;
@@ -283,8 +367,8 @@ public final class TribeLife {
                 c.setStatus(dev.primordia.core.companion.StatusBoard.Reason.MOOD, dev.primordia.neoforge.civ.Moods.cause(level.getServer(), t.id()).id());
             }
             int n = t.members().size(), i = indexOf(t, c.getUUID());
-            Vec3 slot = around(hall.get(), i, n, Math.max(3.5, TribeLifeRules.ringRadius(n)));
-            if (flat(c, slot) > 1.5) {
+            Vec3 slot = CampGround.place(level, hall.get(), i, n, Math.max(3.5, TribeLifeRules.ringRadius(n)));
+            if (off(c, slot, 1.5)) {
                 moveTo(c, slot, 1.0);
                 c.setActivity(Activity.NONE);
                 return;
@@ -348,8 +432,8 @@ public final class TribeLife {
             Optional<Vec3> own = TribeDay.bed(level, t, i);
             // No bed in a Den or House: a nest woven in a ring round the Totem (tribe playtest, Dec 2026).
             BlockPos totem = Tribes.totemPos(t);
-            Vec3 bed = own.orElseGet(() -> around(totem, i, n, TribeLifeRules.sleepRadius(n) + CampSleep.RING));
-            if (flat(c, bed) > (own.isPresent() ? 0.8 : 1.5) && c.activity() != Activity.REST) {
+            Vec3 bed = own.orElseGet(() -> CampGround.place(level, totem, i, n, TribeLifeRules.sleepRadius(n) + CampSleep.RING));
+            if (off(c, bed, own.isPresent() ? 0.8 : 1.5) && c.activity() != Activity.REST) {
                 moveTo(c, bed, 0.9);
                 return;
             }
@@ -394,7 +478,7 @@ public final class TribeLife {
             Optional<Tribe> t = free(c);
             if (at.isEmpty() || t.isEmpty()) return;
             dev.primordia.neoforge.job.Activities.working(c, TribeRoles.roleOf(t.get(), c.getUUID()), dev.primordia.core.job.Ladder.Rung.ROUTINE, "mend");
-            if (flat(c, at.get()) > 1.0 && c.activity() != Activity.REST) {
+            if (off(c, at.get(), 1.0) && c.activity() != Activity.REST) {
                 moveTo(c, at.get(), 1.0);
                 return;
             }
@@ -442,8 +526,8 @@ public final class TribeLife {
                 Optional<BlockPos> store = HutLife.mealSpot((ServerLevel) c.level(), t);
                 served = store.isPresent();
                 int n = t.members().size(), i = indexOf(t, c.getUUID());
-                Vec3 at = around(store.orElseGet(() -> Tribes.totemPos(t)), i, n, served ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
-                if (flat(c, at) > 1.5) {
+                Vec3 at = CampGround.place((ServerLevel) c.level(), store.orElseGet(() -> Tribes.totemPos(t)), i, n, served ? Math.max(3.5, TribeLifeRules.ringRadius(n)) : TribeLifeRules.ringRadius(n));
+                if (off(c, at, 1.5)) {
                     moveTo(c, at, 1.0);
                     return;
                 }

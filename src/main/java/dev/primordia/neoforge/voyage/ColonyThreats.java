@@ -404,7 +404,7 @@ public final class ColonyThreats {
                         c.goal = home.add(away.normalize().scale(RaidRules.ESCAPE * 1.5)).add(0, 40, 0);
                     } else if (!s.stolen) {
                         c.goal = home.add(0, 4, 0);
-                        if (c.position().distanceTo(c.goal) <= 6 && ++s.held >= c.spec().holdSeconds()) steal(server, s, o, c, members);
+                        if (c.position().distanceTo(c.goal) <= 6 + Spacing.crowded(c) && ++s.held >= c.spec().holdSeconds()) steal(server, s, o, c, members);
                     } else c.goal = home.add(0, 60, 0); // another raider took it: this one leaves with nothing
                 }
                 case BOMBER -> {
@@ -413,7 +413,7 @@ public final class ColonyThreats {
                     if (t >= 0 && (i < 0 || c.spec().goesFor(NpcShip.Target.TURRETS))) i = t; // a standing watchtower first: it shoots back
                     c.goal = (i < 0 ? home : at(o, o.buildings().get(i))).add(0, 10, 0);
                     if (i >= 0 && c.spec().chargeSeconds() > 0 && s.seconds % c.spec().chargeSeconds() == 0
-                            && c.position().multiply(1, 0, 1).distanceTo(c.goal.multiply(1, 0, 1)) <= 6) charge(server, level, s, o, i, c, members);
+                            && c.position().multiply(1, 0, 1).distanceTo(c.goal.multiply(1, 0, 1)) <= 6 + Spacing.crowded(c)) charge(server, level, s, o, i, c, members);
                 }
                 default -> {
                     ServerPlayer foe = null;

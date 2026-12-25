@@ -343,6 +343,7 @@ public final class RhythmClient {
         for (Component c : chips) cw += font.width(c) + 11;
         int cx = sw / 2 - (cw - 3) / 2;
         for (Component c : chips) cx = chip(g, font, cx, top + 15, c, HIDE);
+        Hud.takeTop(top + 27); // the goal lines and a waiting hail go under the chips
 
         // ---- the song log, just above the hearts and hotbar
         int x0 = sw / 2 - W / 2, bottom = sh - 52, lanesTop = bottom - 3 * LANE_H, ribbon = lanesTop - 9, header = ribbon - 12;
