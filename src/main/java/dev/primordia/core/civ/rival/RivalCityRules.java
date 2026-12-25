@@ -242,12 +242,16 @@ public final class RivalCityRules {
     public static final int HOSTILE_LOYALTY_CAP = 50;
 
     /** The standing modifiers that apply now; they hold while their cause holds and never drift. */
-    public static List<Modifier> standing(RivalTrait trait, boolean claimNear, boolean sharedEnemy) {
+    public static List<Modifier> standing(RivalTrait trait, boolean claimNear) {
         List<Modifier> out = new ArrayList<>();
         if (trait.relation != 0) out.add(new Modifier(trait.displayName, trait.relation));
         if (claimNear) out.add(new Modifier("Your claim within " + CLAIM_NEAR + " blocks", CLAIM_NEAR_PENALTY));
-        if (sharedEnemy) out.add(new Modifier("A shared enemy", SHARED_ENEMY));
         return out;
+    }
+
+    /** While the town has lately fought a city this one is set against. */
+    public static Modifier sharedEnemy(String enemy) {
+        return new Modifier("You fight its enemy " + enemy, SHARED_ENEMY);
     }
 
     /** The relation shown: the ledger meter plus the standing modifiers, clamped. */

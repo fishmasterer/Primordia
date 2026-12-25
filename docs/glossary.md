@@ -270,6 +270,8 @@ state with a rival is an "alliance". "Friendly" is a band and nothing else.
 | Yield | What a city's chief does at a quarter of its health: it stops fighting, and nobody dies | surrender, die |
 | Pact (with a city) | A rival city and your town standing together against a third city: it pays your fund and goes to war | alliance (that is between towns, tribes and empires) |
 | Treaty | What a pact leaves between your town and a rival city: neither raids the other and it sends no relief against you, until one is broken | truce |
+| Offer (from a city) | What a rival city asks of your town by itself: a pact against its enemy, or that you stop trading with it. You accept, refuse or bargain | proposal, embargo, quest |
+| Enemy (of a city) | The city another is set against, by its nemesis or a pact. Fighting it pleases the other | rival (that is any city no town holds) |
 | Paid raid | A raid your town pays a rival city to make on a weaker one at dawn | mercenaries, hire |
 | Grand act | One of twelve things a town can call, four for each route: three given by how its people played earlier stages, and a last act | super weapon, power (that is a ship's) |
 | Last act | The fourth grand act of each route: it takes every city on the Atlas that no town holds, once ever, by a vote | finisher, ultimate |

@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownFounding;
@@ -15,6 +16,7 @@ import dev.primordia.core.tribe.ChiefCopy;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeRules;
 import dev.primordia.neoforge.civ.rival.Dealings;
+import dev.primordia.neoforge.civ.rival.Offers;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.civ.TownHallBlock;
@@ -1936,6 +1938,80 @@ public final class TownGameTests {
         boolean asked = dev.primordia.neoforge.civ.rival.Favours.ask(p, heldNow, town);
         int now = dev.primordia.neoforge.money.Money.fund(server, town.id());
         helper.assertTrue(asked && now == fund + large, "A held " + heldNow.trait() + " pays the large sum " + large + ": " + why + ", " + fund + " to " + now);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Cities come with offers of their own, and are pleased when the town fights their enemy. */
+    @GameTest(template = "floor", batch = "town_dealings", timeoutTicks = 200)
+    public static void citiesComeToATownWithOffers(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        dev.primordia.neoforge.money.Money.forget(p.server, p.getUUID(), town.id()); // from an empty fund
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var acts = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server);
+        var towns = TownSavedData.get(server);
+        List<UUID> atlas = dealers(helper, town);
+        var friend = data.get(atlas.get(0)).orElseThrow();
+        var foe = data.get(atlas.get(1)).orElseThrow();
+        for (UUID id : atlas) acts.putNemesis(id, null, 100, 1);
+        java.util.function.ToIntFunction<dev.primordia.core.civ.rival.RivalCity> relation = c -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, c, town);
+
+        // A pact against a city both dislike: only once the town has a second city.
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, foe.id(), town.id(), -40, "test");
+        acts.putNemesis(friend.id(), foe.id(), 100, 1);
+        Offers.forTestsAsk(server, town);
+        helper.assertTrue(Offers.open(server, town).isEmpty(), "Nobody offers a town with one city a pact");
+        UUID held = atlas.stream().skip(2).filter(id -> !dev.primordia.neoforge.civ.rival.FreeCities.is(server, id)).findFirst().orElseThrow();
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.join(server, held, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 100), "A second city");
+        Offers.forTestsAsk(server, town);
+        var offer = Offers.open(server, town).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It offers a pact"));
+        helper.assertTrue(offer.kind() == CityOffers.Kind.PACT && offer.by().id().equals(friend.id()) && offer.about().id().equals(foe.id()), "Against its enemy: " + offer);
+        Dealings.dawn(server, town, true);
+        helper.assertTrue(Offers.open(server, town).orElseThrow().left() == CityOffers.days() - 1 && Dealings.demand(server, town.id()).isEmpty(), "It waits, and nobody else asks for anything");
+        int before = relation.applyAsInt(friend);
+        helper.assertTrue(Offers.answer(p, offer, town, Offers.Answer.ACCEPT).isEmpty(), "An old copy of it is no longer good");
+        helper.assertTrue(Offers.answer(p, Offers.open(server, town).orElseThrow(), town, Offers.Answer.ACCEPT).filter(r -> r == dev.primordia.core.civ.rival.ChiefTalk.Reply.PACT).isPresent(), "Accepted");
+        helper.assertTrue(Dealings.pact(server, friend.id(), town.id()).filter(o -> o.id().equals(foe.id())).isPresent() && Offers.open(server, town).isEmpty()
+                && dev.primordia.neoforge.money.Money.fund(server, town.id()) == Dealings.pactPays(server), "The pact stands and is paid for");
+        // The town has declared war on its enemy by it.
+        helper.assertTrue(relation.applyAsInt(friend) == before + 15, "Which pleases it: " + before + " to " + relation.applyAsInt(friend));
+        for (int i = 0; i < 5; i++) towns.tickOnlineDay(town.id());
+        helper.assertTrue(relation.applyAsInt(friend) == before, "For five days");
+        for (int i = 0; i < 5; i++) towns.tickOnlineDay(town.id());
+
+        // The foe dislikes the town, and wants it to stop trading with its enemy.
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 2500, "debug");
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, friend.id(), town.id(), 60, "test");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, friend.id()), "A trade route");
+        Offers.forTestsAsk(server, town);
+        offer = Offers.open(server, town).orElseThrow(() -> new net.minecraft.gametest.framework.GameTestAssertException("It wants the trade stopped"));
+        helper.assertTrue(offer.kind() == CityOffers.Kind.STOP && offer.by().id().equals(foe.id()) && offer.about().id().equals(friend.id()), "With its enemy: " + offer);
+        int at = relation.applyAsInt(foe);
+        helper.assertTrue(Offers.answer(p, offer, town, Offers.Answer.REFUSE).isPresent() && relation.applyAsInt(foe) == at - 10, "Refused: -10");
+        Offers.forTestsAsk(server, town);
+        helper.assertTrue(Offers.open(server, town).isEmpty(), "It doesn't ask again at once");
+        for (int i = 0; i < 6; i++) towns.tickOnlineDay(town.id());
+        Offers.forTestsAsk(server, town);
+        at = relation.applyAsInt(foe);
+        // By letter, as a demand for tribute is answered.
+        int letter = dev.primordia.neoforge.civ.rival.CityTalk.LETTER;
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.to(foe.x(), foe.z()));
+        dev.primordia.neoforge.civ.rival.CityTalk.act(p, letter, dev.primordia.neoforge.civ.rival.CityTalk.YES);
+        helper.assertTrue(Dealings.paused(server, friend.id(), town.id()) && relation.applyAsInt(foe) == at + 10, "Trade stops: +10, now " + relation.applyAsInt(foe) + " from " + at);
+        helper.assertTrue(Dealings.trade(p, friend, town, false).isPresent() && relation.applyAsInt(foe) == at + 10 - 30, "Trading again so soon breaks a promise: " + relation.applyAsInt(foe));
+
+        // Left unanswered, it counts as a no.
+        for (int i = 0; i < 6; i++) towns.tickOnlineDay(town.id());
+        dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, foe.id(), town.id(), -30 - relation.applyAsInt(foe), "test");
+        Offers.forTestsAsk(server, town);
+        helper.assertTrue(Offers.open(server, town).isPresent(), "It asks once more");
+        at = relation.applyAsInt(foe);
+        for (int i = 0; i < CityOffers.days(); i++) Dealings.dawn(server, town, false);
+        helper.assertTrue(Offers.open(server, town).isEmpty() && relation.applyAsInt(foe) == at - 10, "No answer is a no: " + at + " to " + relation.applyAsInt(foe));
         cleanUp(helper, tribe);
         helper.succeed();
     }

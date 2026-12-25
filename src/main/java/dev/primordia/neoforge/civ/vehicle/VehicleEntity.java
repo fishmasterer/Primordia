@@ -129,6 +129,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** Server: the Workshop it was built at, where it is towed when knocked out, and when it was knocked out. */
     @Nullable private net.minecraft.core.GlobalPos home;
     private long knockedAt;
+    private long struckAt = Long.MIN_VALUE / 2; // not saved: a vehicle loaded again hasn't been struck lately
     /** Server: the besieged city whose war wagon this is, for its one sortie, and the point it drives at. */
     @Nullable private UUID sortie;
     @Nullable private Vec3 way;
@@ -179,6 +180,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
     void setKnockedOut(boolean out) {
         entityData.set(DATA_KNOCKED, out);
         if (out) knockedAt = level().getGameTime();
+    }
+
+    /** As if nobody had struck it for a while (tests). */
+    public void forTestsRested() {
+        struckAt = Long.MIN_VALUE / 2;
+    }
+
+    /** When it was last struck. */
+    long struckAt() {
+        return struckAt;
     }
 
     long knockedAt() {
@@ -958,7 +969,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (knockedOut() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         if (level() instanceof net.minecraft.server.level.ServerLevel l && town() != null && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
                 && dev.primordia.neoforge.civ.act.GrandActs.hardHulls(l.getServer(), town())) return false;
-        return super.hurt(source, (float) (amount * armour(source)));
+        boolean hit = super.hurt(source, (float) (amount * armour(source)));
+        if (hit) struckAt = level().getGameTime();
+        return hit;
     }
 
     /**

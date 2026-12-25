@@ -513,6 +513,7 @@ public final class Vehicles {
             NeoForge.EVENT_BUS.post(new VehicleEvent.Arrived(v, v.town(), city, driver));
         }
         v.setOnCity(city);
+        KnockOuts.mend(level, v, owner);
         noteJob(level, v);
         WellspringHaul.step(level, v);
         Errands.step(level, v);
