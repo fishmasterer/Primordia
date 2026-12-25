@@ -40,6 +40,19 @@ public enum TribeCard {
     }
 
     /** The card for these wins (route → rivals won by it): the route won most, a tie is Industrious, none is empty. */
+    /**
+     * As {@link #decide(Map)}, but a tie between raiding and the trials goes the way the tribe's old camps lean
+     * ({@code lean} above 0 Welcoming, below 0 Aggressive; docs/home-finds.md). Old camps count for nothing else.
+     */
+    public static Optional<TribeCard> decide(Map<Route, Integer> wins, int lean) {
+        Optional<TribeCard> card = decide(wins);
+        if (lean == 0 || card.isEmpty() || card.get() != INDUSTRIOUS) return card;
+        int top = 0;
+        for (Route r : Route.values()) top = Math.max(top, wins.getOrDefault(r, 0));
+        Route leaned = lean > 0 ? Route.TRIALS : Route.RAID;
+        return wins.getOrDefault(leaned, 0) == top ? Optional.of(of(leaned)) : card;
+    }
+
     public static Optional<TribeCard> decide(Map<Route, Integer> wins) {
         Route best = null;
         int top = 0;

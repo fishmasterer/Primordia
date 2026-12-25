@@ -43,8 +43,26 @@ the first time pays 10 DNA and shows a toast.
 
 Parts are unlocked straight away, never given as items.
 
+## Old camps
+
+The Tribe stage's find (`HomeCamps`). Old camps are not on the grid: a tribe's land is made before it is founded.
+
+- Each tribe has two within 450 blocks of its Totem; a camp already that near counts, as tribes share them. They are
+  chosen 200 to 450 blocks out (`HomeFinds.campSpot`), 120 blocks from every rival camp, Totem, claim, find and other
+  camp, and kept in the save. A camp is built when its land is loaded, on dry ground nobody has built on, or at the next
+  fitting spot round the same ring, as rival camps are. The first is the armoury, the second the larder.
+- Fallen huts, a cold firepit and a cache. Once a day, a tribe that hasn't settled a camp finds three outcasts there,
+  of the weakest unwon rival's species at 0.8 of its strength (none of a rival's gain for each win).
+- **Win them over** with 20 of the tribe's food (use the cache while they are there), or by answering their one call
+  with the instrument they name. One outcast joins if the tribe has room, else 15 food.
+- **Drive them off** by beating all three: each runs at a quarter of its health, and nobody dies. 15 food.
+- Either way each member within 64 blocks has 40 DNA, once. A blow means no winning over.
+- The cache is the tribe's once: the larder gives 40 food; the armoury gives a weapon rack the tribe lacks, standing at
+  its Totem with no building (`HomeCamps.freeRacks`, kept as the camp's tribe bits), or 30 food when it has all three.
+- Won-over camps lean the tribe's mark Welcoming and driven-off ones Aggressive; that only breaks a tie between the
+  raid and the trials (`TribeCard.decide`).
+
 ## Still to build
 
-Old camps (2 per tribe, 200 to 450 blocks from the Totem; armoury or larder), the spice wellspring's new look, and the
-later uses in the brief (Great Bone, Bone Arch, the wreck's star, nest travel, rest stops). The save already holds old
-camps, so they add no format change.
+The spice wellspring's new look, and the later uses in the brief (Great Bone, Bone Arch, the wreck's star, nest travel,
+rest stops).

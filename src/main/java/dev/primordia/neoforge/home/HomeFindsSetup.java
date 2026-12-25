@@ -34,6 +34,7 @@ public final class HomeFindsSetup {
         FEATURES.register(modBus);
         HomeFindsWorld.register();
         HomeFindWork.register();
+        HomeCamps.register();
         HomeFindCommands.register();
     }
 }

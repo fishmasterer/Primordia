@@ -241,6 +241,8 @@ public final class HomeFinds {
     public static final int CONSOLE_BIT = 1 << 3;
     /** The ship's plates brought in. */
     public static final int TASK_BIT = 1 << 4;
+    /** A tribe settled an old camp by winning its outcasts over (else it drove them off). */
+    public static final int WON_BIT = 1 << 5;
     /** A spot dug or taken: ribs 0 to 3, heap bones 0 to 2, plates 0 to 2. */
     private static final int SPOT_SHIFT = 8;
 
@@ -426,6 +428,33 @@ public final class HomeFinds {
     /** Its outcasts are this much of the weakest unwon rival's strength, and flee at this share of their health. */
     public static final double OUTCASTS = 0.8, FLEES_AT = 0.25;
     public static final int OUTCAST_COUNT = 3;
+    /** Tries round the ring for a camp's spot, and the step between them (radians). */
+    public static final int CAMP_TRIES = 24;
+    public static final double CAMP_STEP = Math.PI / 9;
+
+    /**
+     * Where a tribe's old camp goes first: 200 to 450 blocks from its Totem, the same for the same tribe and try.
+     * {@code tryIndex} steps round the ring at the same distance when a spot is taken.
+     */
+    public static int[] campSpot(long seed, long tribeBits, int index, int tryIndex, int totemX, int totemZ) {
+        SplittableRandom r = new SplittableRandom(seed ^ tribeBits * 0x2545F4914F6CDD1DL ^ index * 0x9E3779B97F4A7C15L);
+        double a = r.nextDouble() * Math.PI * 2 + tryIndex * CAMP_STEP * (tryIndex % 2 == 0 ? 1 : -1) * ((tryIndex + 1) / 2);
+        double d = CAMP_MIN + r.nextDouble() * (CAMP_MAX - CAMP_MIN);
+        return new int[]{totemX + (int) Math.round(StrictMath.cos(a) * d), totemZ + (int) Math.round(StrictMath.sin(a) * d)};
+    }
+
+    /** Whether a camp is near enough a Totem to count as one of its tribe's two. */
+    public static boolean campNear(int x, int z, int totemX, int totemZ) {
+        long dx = x - totemX, dz = z - totemZ;
+        return dx * dx + dz * dz <= (long) CAMP_MAX * CAMP_MAX;
+    }
+
+    /** Which way a tribe's settled camps lean its mark: above 0 Welcoming, below 0 Aggressive. */
+    public static int lean(Collection<Integer> tribeBits) {
+        int sum = 0;
+        for (int b : tribeBits) if (has(b, SETTLED_BIT)) sum += markLean(has(b, WON_BIT));
+        return sum;
+    }
 
     /** What an old camp's cache holds. */
     public enum Camp {

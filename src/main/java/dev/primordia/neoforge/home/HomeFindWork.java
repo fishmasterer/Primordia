@@ -127,6 +127,12 @@ public final class HomeFindWork {
         boolean awake;
         long calmSince = -1;
         @Nullable BlockPos bed;
+        // the old camp
+        @Nullable UUID tribe;
+        @Nullable dev.primordia.core.tribe.MusicRules.Instrument call;
+        boolean callTried;
+        final Set<UUID> fled = new HashSet<>();
+        final Map<UUID, Long> fledAt = new HashMap<>();
 
         Encounter(String key, Kind kind, ServerLevel level, BlockPos centre) {
             this.key = key;
@@ -175,6 +181,10 @@ public final class HomeFindWork {
         ended.get().put(e.key, e.level.getGameTime());
     }
 
+    static void poof(CreatureEntity c) {
+        gone(c);
+    }
+
     private static void gone(CreatureEntity c) {
         if (!c.isAlive() || c.isRemoved() || c.isTame()) return;
         if (c.level() instanceof ServerLevel l) l.sendParticles(ParticleTypes.POOF, c.getX(), c.getY() + 0.5, c.getZ(), 12, 0.4, 0.4, 0.4, 0.02);
@@ -192,8 +202,12 @@ public final class HomeFindWork {
         if (p.isSpectator() || !Forms.isEvolved(p)) return;
         ServerLevel level = p.serverLevel();
         for (HomeFindsWorld.Placed f : HomeFindsWorld.near(level, p.getBlockX(), p.getBlockZ(), HomeFinds.GIANT_IN)) {
-            if (!f.kind().creature()) continue;
             double d = f.distance(p.getX(), p.getZ());
+            if (f.kind() == Kind.OLD_CAMP) {
+                HomeCamps.near(p, level, f, d);
+                continue;
+            }
+            if (!f.kind().creature()) continue;
             int bits = bits(p, f.key());
             if (!HomeFinds.has(bits, HomeFinds.FOUND_BIT) && d <= f.kind().radius + 2) {
                 found(p, f);
@@ -304,7 +318,7 @@ public final class HomeFindWork {
     }
 
     static void toughen(CreatureEntity c, double k) {
-        if (k <= 1) return;
+        if (k == 1) return;
         for (var attr : List.of(Attributes.MAX_HEALTH, Attributes.ATTACK_DAMAGE)) {
             var inst = c.getAttribute(attr);
             if (inst != null) inst.addOrReplacePermanentModifier(new AttributeModifier(TOUGHER, k - 1, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
@@ -355,7 +369,7 @@ public final class HomeFindWork {
     public static boolean refusesImpress(ServerPlayer p, CreatureEntity c) {
         Encounter e = encounterOf(c);
         if (e == null) return false;
-        if (e.kind == Kind.BONE_HEAP) return true;
+        if (e.kind == Kind.BONE_HEAP || e.kind == Kind.OLD_CAMP) return true; // a camp's band is won with food or a call
         if (!HomeFinds.mayImpress(e.struck)) {
             Notify.bar(p, Notify.Tone.NOTE, "home_finds.struck");
             return true;
@@ -384,6 +398,10 @@ public final class HomeFindWork {
         if (p == null) return;
         if (c == enc.straggler) return;
         enc.takers.add(p.getUUID());
+        if (enc.kind == Kind.OLD_CAMP) {
+            HomeCamps.struck(enc, c, p, e);
+            return;
+        }
         if (enc.kind == Kind.BONE_HEAP) {
             HomeHeaps.struck(enc, p);
             return;
@@ -414,7 +432,7 @@ public final class HomeFindWork {
                 case BONE_FIELD, CRASHED_SHIP -> guardTick(e);
                 case EMPTY_NEST -> HomeNests.tick(e);
                 case BONE_HEAP -> HomeHeaps.tick(e);
-                default -> {}
+                case OLD_CAMP -> HomeCamps.tick(e);
             }
         }
     }
@@ -499,7 +517,7 @@ public final class HomeFindWork {
             case NEST -> Notify.bar(p, Notify.Tone.HINT, HomeFindsWorld.open(p, a.get()) ? "home_finds.nest.call" : "home_finds.nest.held");
             case HATCH, CONSOLE, PLATE -> HomeShips.use(p, a.get());
             case BONE -> HomeHeaps.take(p, a.get());
-            case CACHE -> Notify.bar(p, Notify.Tone.NOTE, "home_finds.not_yet");
+            case CACHE -> HomeCamps.cache(p, a.get());
         }
         HomeFindsWorld.showSoon(p, a.get());
     }

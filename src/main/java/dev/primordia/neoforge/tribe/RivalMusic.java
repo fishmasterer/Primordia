@@ -192,7 +192,7 @@ public final class RivalMusic {
      */
     public static boolean played(ServerPlayer p, Instrument inst) {
         Optional<Running> found = of(p);
-        if (found.isEmpty()) return false;
+        if (found.isEmpty()) return dev.primordia.neoforge.home.HomeCamps.played(p, inst);
         Running run = found.get();
         phrase(p.serverLevel(), p.position(), inst, 1.0f);
         if (run.current == null) return true; // between calls: just music

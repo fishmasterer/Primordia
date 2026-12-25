@@ -81,6 +81,16 @@ public record HomeFindBook(Map<String, Find> finds, List<OldCamp> camps) {
      */
     public record OldCamp(String key, String dim, int x, int y, int z, HomeFinds.Camp kind, int turn) {
         public static final String PREFIX = "camp:";
+        /** The y of a camp chosen but not yet built: its land is not loaded, or no spot round its ring fits yet. */
+        public static final int UNPLACED = Integer.MIN_VALUE;
+
+        public boolean placed() {
+            return y != UNPLACED;
+        }
+
+        public OldCamp at(int nx, int ny, int nz) {
+            return new OldCamp(key, dim, nx, ny, nz, kind, turn);
+        }
     }
 
     public Find find(String key) {
@@ -112,6 +122,13 @@ public record HomeFindBook(Map<String, Find> finds, List<OldCamp> camps) {
     public HomeFindBook withCamp(OldCamp c) {
         List<OldCamp> l = new ArrayList<>(camps);
         l.add(c);
+        return new HomeFindBook(finds, l);
+    }
+
+    /** The book with a camp put back changed (moved, or built). */
+    public HomeFindBook replacing(OldCamp c) {
+        List<OldCamp> l = new ArrayList<>(camps);
+        l.replaceAll(o -> o.key().equals(c.key()) ? c : o);
         return new HomeFindBook(finds, l);
     }
 
