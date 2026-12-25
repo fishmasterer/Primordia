@@ -526,6 +526,7 @@ public final class CityTalk {
         Entity e = p.serverLevel().getEntity(entityId);
         if (e == null || e.distanceTo(p) > REACH) return;
         if (dev.primordia.neoforge.civ.vehicle.Errands.act(p, e, action)) return;
+        if (dev.primordia.neoforge.tribe.RivalChiefScreen.act(p, e, action)) return;
         if (WellspringDeals.act(p, e, action)) return;
         if (dev.primordia.neoforge.voyage.people.CityVisits.act(p, e, action)) return;
         Optional<RivalCity> found = RivalCityWorld.cityOf(e).flatMap(id -> RivalCityData.get(p.server).get(id));

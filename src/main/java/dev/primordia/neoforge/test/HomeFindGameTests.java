@@ -196,4 +196,19 @@ public final class HomeFindGameTests {
         helper.assertTrue(ring, "Terracotta rings the mouth");
         helper.succeed();
     }
+
+    /** A held empty nest is a place its holder may arrive at by Nest travel; one not held is not. */
+    @GameTest(template = "floor", batch = "home_finds_nest_travel")
+    public static void heldNestIsATravelSpot(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        HomeFindWork.forTestsReset(server);
+        ServerPlayer holder = evolved(helper, 2.5, 4.5), other = evolved(helper, 3.5, 4.5);
+        var f = HomeFindsWorld.placeForTest(helper.getLevel(), HomeFinds.Kind.EMPTY_NEST, helper.absolutePos(new BlockPos(2, 1, 2)), 0);
+        dev.primordia.neoforge.home.HomeFindsData.get(server).update(b -> b.mark(f.key(), holder.getUUID(), HomeFinds.SETTLED_BIT));
+        var spot = net.minecraft.core.GlobalPos.of(helper.getLevel().dimension(), f.centre());
+        helper.assertTrue(dev.primordia.neoforge.home.HomeNests.travelSpots(holder).contains(spot), "The holder may travel to the nest");
+        helper.assertTrue(!dev.primordia.neoforge.home.HomeNests.travelSpots(other).contains(spot), "Someone who never held it may not");
+        HomeFindWork.forTestsReset(server);
+        helper.succeed();
+    }
 }

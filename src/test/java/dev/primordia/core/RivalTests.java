@@ -776,6 +776,37 @@ public final class RivalTests {
         }
         check("a hostile chief only warns", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.HOSTILE, false, List.of("Hide Drum"), "fish", 1).size() == 1);
         check("a won chief follows", dev.primordia.core.tribe.RivalChiefTalk.lines("Nimor Tribe", RivalRules.Mood.FRIENDLY, true, List.of(), "", 0).get(0).contains("Nimor walk with you"));
+        // Each fixed trait has its own voice, every mood and variant fills in cleanly.
+        var T = dev.primordia.core.tribe.RivalPersonality.Trait.class;
+        java.util.Set<String> wary = new java.util.HashSet<>();
+        for (var trait : T.getEnumConstants())
+            for (var mood : RivalRules.Mood.values())
+                for (long salt = 0; salt < 3; salt++) {
+                    String g = dev.primordia.core.tribe.RivalChiefTalk.greet("Nimor Tribe", trait, mood, false, salt);
+                    check("greeting fills in: " + trait + " " + mood + " " + salt, !g.isBlank() && !g.contains("%"));
+                    if (mood == RivalRules.Mood.WARY && salt == 0) wary.add(g);
+                }
+        check("fixed traits greet differently " + wary, wary.size() >= 4);
+        var proud = new dev.primordia.core.tribe.RivalPersonality(dev.primordia.core.tribe.RivalPersonality.Trait.PROUD, dev.primordia.core.tribe.RivalPersonality.Trait.FORGIVING);
+        var greedy = new dev.primordia.core.tribe.RivalPersonality(dev.primordia.core.tribe.RivalPersonality.Trait.CURIOUS, dev.primordia.core.tribe.RivalPersonality.Trait.GREEDY);
+        for (var deed : dev.primordia.core.tribe.RivalChiefTalk.Deed.values())
+            for (long salt = 0; salt < 2; salt++) {
+                String m = dev.primordia.core.tribe.RivalChiefTalk.remember("Nimor Tribe", greedy, deed, salt);
+                check("memory fills in: " + deed + " " + salt, !m.isBlank() && !m.contains("%"));
+            }
+        check("a forgiving chief lets a theft go", dev.primordia.core.tribe.RivalChiefTalk.remember("Nimor Tribe", proud, dev.primordia.core.tribe.RivalChiefTalk.Deed.THEFT, 0).contains("fire still warm"));
+        check("a greedy chief wants more", dev.primordia.core.tribe.RivalChiefTalk.remember("Nimor Tribe", greedy, dev.primordia.core.tribe.RivalChiefTalk.Deed.GIFT, 0).contains("More food"));
+        var hidden = dev.primordia.core.tribe.RivalChiefTalk.who("Nimor Tribe", proud, false, 5, 0);
+        check("who: its people, its size, a hidden trait kept back " + hidden, hidden.size() == 3 && hidden.get(1).contains("5") && hidden.get(2).contains("not know"));
+        check("who: a learnt hidden trait shows", dev.primordia.core.tribe.RivalChiefTalk.who("Nimor Tribe", proud, true, 5, 0).get(2).contains("grudge"));
+        for (var reply : dev.primordia.core.tribe.RivalChiefTalk.Reply.values())
+            for (var trait : T.getEnumConstants()) {
+                String r = dev.primordia.core.tribe.RivalChiefTalk.reply("Nimor Tribe", trait, reply, RivalRules.Mood.WARY);
+                check("reply fills in: " + reply + " " + trait, !r.isBlank() && !r.contains("%"));
+            }
+        check("a hostile chief's goodbye", dev.primordia.core.tribe.RivalChiefTalk.reply("Nimor Tribe", dev.primordia.core.tribe.RivalPersonality.Trait.CURIOUS, dev.primordia.core.tribe.RivalChiefTalk.Reply.BYE, RivalRules.Mood.HOSTILE).contains("Not come back"));
+        for (var mood : RivalRules.Mood.values()) check("a member speaks: " + mood, !dev.primordia.core.tribe.RivalChiefTalk.member(mood, false, 1).isBlank());
+        check("a won member follows", dev.primordia.core.tribe.RivalChiefTalk.member(RivalRules.Mood.WARY, true, 0).contains("follow"));
     }
 
     static void check(String name, boolean ok) {

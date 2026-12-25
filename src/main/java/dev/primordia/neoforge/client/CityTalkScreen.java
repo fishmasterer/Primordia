@@ -94,6 +94,7 @@ public class CityTalkScreen extends Screen {
 
     private void send(String action) {
         PacketDistributor.sendToServer(new CityTalkActionPayload(talk.entity(), action));
+        if (action.endsWith(CityTalkPayload.CLOSES)) onClose();
     }
 
     private int bodyTop(Tidepool.Rect f) { return f.y() + TOP + 8 + said.size() * LINE + 8; }

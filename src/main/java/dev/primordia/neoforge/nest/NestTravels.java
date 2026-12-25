@@ -133,6 +133,8 @@ public final class NestTravels {
     @Nullable
     static Refusal refusal(ServerPlayer p, NestTravel.Traveller who, GlobalPos from, GlobalPos to) {
         NestLedger.Entry e = NestLedger.get(p.server).nests().get(to);
+        if (e == null && dev.primordia.neoforge.home.HomeNests.travelSpots(p).contains(to)) // a held empty nest: the player's own to arrive at
+            return NestTravel.refusal(who, new NestTravel.Target(false, to.dimension().equals(p.level().dimension()), true, true, true, true, false));
         if (e == null) return Refusal.NO_NEST;
         return NestTravel.refusal(who, new NestTravel.Target(to.equals(from), to.dimension().equals(p.level().dimension()), e.owner().equals(p.getUUID()),
                 Teams.allied(p.server, e.owner(), p.getUUID()), open(p, to), visited(p, to), Raids.at(to)));
@@ -200,7 +202,7 @@ public final class NestTravels {
         ServerLevel level = p.serverLevel();
         BlockPos nest = t.to().pos();
         level.getChunk(nest); // as any teleport loads where it goes
-        if (!(level.getBlockEntity(nest) instanceof NestBlockEntity)) {
+        if (!(level.getBlockEntity(nest) instanceof NestBlockEntity) && !dev.primordia.neoforge.home.HomeNests.travelSpots(p).contains(t.to())) {
             NestLedger.forget(level, nest);
             stop(p, "nest.travel.gone");
             return;

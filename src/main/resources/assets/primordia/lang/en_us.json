@@ -8458,5 +8458,9 @@
   "primordia.msg.home_finds.camp.armoury_food": "An old armoury. Your tribe has every rack, so it takes %s food.",
   "primordia.msg.home_finds.camp.weapon.club": "club",
   "primordia.msg.home_finds.camp.weapon.axe": "axe",
-  "primordia.msg.home_finds.camp.weapon.spear": "spear"
+  "primordia.msg.home_finds.camp.weapon.spear": "spear",
+  "primordia.msg.home_finds.console.star": "The console wakes for your ship and charts a star: %s.",
+  "primordia.msg.home_finds.console.no_star": "The console wakes, but every star it knows is on your map already.",
+  "primordia.ui.nest.nests.empty_nest": "Empty nest",
+  "primordia.ui.nest.nests.empty_nest_note": "A nest you held. You can travel here."
 }

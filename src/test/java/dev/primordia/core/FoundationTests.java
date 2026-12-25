@@ -519,6 +519,7 @@ public final class FoundationTests {
      * or caches keyed only by things that can't differ between worlds; each says why.
      */
     static final Map<String, String> STATIC_ALLOWED = Map.ofEntries(
+            Map.entry("RivalChiefScreen.CHOICES", "registry: chief talk choices added at start-up"),
             Map.entry("ActiveAbilities.EFFECTS", "registry: ability effects registered at start-up"),
             Map.entry("Claims.extraRelations", "registry: relation hooks registered at start-up"),
             Map.entry("Claims.kindRelations", "registry: relation hooks registered at start-up"),
