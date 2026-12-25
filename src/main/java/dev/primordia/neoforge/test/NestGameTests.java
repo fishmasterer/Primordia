@@ -168,7 +168,9 @@ public final class NestGameTests {
         level.updateSkyBrightness();
         helper.assertTrue(p.isSleeping() && bed != null && !bed.equals(at), "Sleeps beside the Totem, not in the pole: " + bed);
         helper.assertTrue(level.getBlockState(bed).is(Primordia.SLEEPING_NEST.get()), "On a woven nest");
-        helper.assertTrue(p.getRespawnPosition() != null && p.getRespawnPosition().equals(respawn), "Respawn stays beside the pole");
+        BlockPos after = p.getRespawnPosition();
+        helper.assertTrue(after != null && !after.equals(bed) && Nests.standable(level, after),
+                "Respawn stays beside the pole, off the woven nest: " + (after == null ? null : after.subtract(at)));
         p.stopSleeping();
 
         level.setDayTime(1000);
@@ -182,6 +184,50 @@ public final class NestGameTests {
         level.removeBlock(at.above(), false);
         helper.assertFalse(level.getBlockState(at).getValue(NestBlock.CAMP), "A lone Nest again once the Totem is gone");
         helper.succeed();
+    }
+
+    /**
+     * Sky's tribe playtest (Dec 2026): with a Totem on the Nest, a respawn spot the game can't use (inside the pole, or
+     * under a sleeping nest woven at night) brings you back beside the pole, not to world spawn, and stays your respawn.
+     */
+    @GameTest(template = "floor", batch = "campsleep")
+    public static void aBlockedCampRespawnStillBringsYouHome(GameTestHelper helper) {
+        ServerPlayer p = creature(helper, 0);
+        NestBlockEntity nest = nest(helper, p);
+        var level = helper.getLevel();
+        BlockPos at = nest.getBlockPos();
+        level.setBlock(at.above(), Primordia.TOTEM.get().defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.setBlock(at.above(2), Primordia.TOTEM.get().defaultBlockState().setValue(dev.primordia.neoforge.tribe.TotemBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        // 1: the respawn was left inside the pole.
+        p.setRespawnPosition(level.dimension(), at.above(), 0, true, false);
+        BlockPos first = respawnLands(helper, p, at);
+        helper.assertTrue(first.equals(p.getRespawnPosition()), "The new spot is kept as the respawn: " + p.getRespawnPosition());
+        // 2: a sleeping nest was woven on the respawn spot.
+        level.setBlock(first, Primordia.SLEEPING_NEST.get().defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        BlockPos second = respawnLands(helper, p, at);
+        helper.assertTrue(!second.equals(first), "Gets up beside the woven nest, not in it");
+        // Someone else's Nest is not a way home.
+        level.setBlock(second, Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        level.setBlock(second.above(), Blocks.STONE.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        nest.claim(TestPlayers.mock(helper));
+        var t = p.findRespawnPositionAndUseSpawnBlock(false, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
+        var e = net.neoforged.neoforge.event.EventHooks.firePlayerRespawnPositionEvent(p, t, false);
+        helper.assertTrue(e.getDimensionTransition().missingRespawnBlock(), "A stranger's Nest doesn't catch you");
+        helper.succeed();
+    }
+
+    /** Where the respawn sends the player now, checked to be beside the Nest at {@code at}. */
+    private static BlockPos respawnLands(GameTestHelper helper, ServerPlayer p, BlockPos at) {
+        var t = p.findRespawnPositionAndUseSpawnBlock(false, net.minecraft.world.level.portal.DimensionTransition.DO_NOTHING);
+        helper.assertTrue(t.missingRespawnBlock(), "The game can't use the saved spot");
+        var e = net.neoforged.neoforge.event.EventHooks.firePlayerRespawnPositionEvent(p, t, false);
+        var d = e.getDimensionTransition();
+        BlockPos lands = BlockPos.containing(d.pos());
+        helper.assertTrue(!d.missingRespawnBlock() && d.newLevel() == helper.getLevel() && lands.distManhattan(at) <= 4 && !lands.equals(at.above()),
+                "Comes back beside the pole: " + lands.subtract(at));
+        helper.assertTrue(e.copyOriginalSpawnPosition(), "Keeps the respawn for next time");
+        return lands;
     }
 
     /** Nest levels (step 2): buying a level, the outpost cap, "Make this my home" and an old Nest's free level. */

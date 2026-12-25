@@ -637,7 +637,7 @@ public final class Towns {
         return server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(t.hall().dim())));
     }
 
-    static BlockPos hallOf(Town t) {
+    public static BlockPos hallOf(Town t) {
         return new BlockPos(t.hall().x(), t.hall().y(), t.hall().z());
     }
 

@@ -36,21 +36,32 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * Trade route progress: deliveries made, the last day one arrived, days missed in a row since, and the game tick
-     * of the last counted delivery ({@link Long#MIN_VALUE} for none), for the 5-minute gap.
+     * Trade route progress. {@code deliveries} is route points (saved as "Deliveries": before the Dec 2026 deals it
+     * counted deliveries, six to a win), out of {@link RivalRules#TRADE_GOAL}. Then the last day a point came, deals
+     * lapsed in a row, whether the route has started, and the game tick of the last counted Trader run
+     * ({@link Long#MIN_VALUE} for none), for the 5-minute gap. {@code deal} is the number of the rival's current deal
+     * and {@code dealDay} the day it was posted, -1 while none is posted yet ({@link TradeDeals}).
      */
-    public record Trade(int deliveries, long lastDay, int missedInARow, boolean started, long lastTick) {
-        public static final Trade NONE = new Trade(0, -1, 0, false, Long.MIN_VALUE);
+    public record Trade(int deliveries, long lastDay, int missedInARow, boolean started, long lastTick, int deal, long dealDay) {
+        public static final Trade NONE = new Trade(0, -1, 0, false, Long.MIN_VALUE, 0, -1);
 
-        /** Whether a delivery at game tick {@code now} would count: none yet, or the gap has passed. */
+        /** A route as saved before deals: its first deal is posted when next asked for. */
+        public Trade(int deliveries, long lastDay, int missedInARow, boolean started, long lastTick) {
+            this(deliveries, lastDay, missedInARow, started, lastTick, 0, -1);
+        }
+
+        /** Whether a Trader run at game tick {@code now} would count: none yet, or the gap has passed. */
         public boolean ready(long now) {
             return lastTick == Long.MIN_VALUE || now - lastTick >= RivalRules.DELIVERY_GAP_TICKS || now < lastTick;
         }
 
-        /** Game ticks until the next delivery can count (0 when it can now). */
+        /** Game ticks until the next Trader run can count (0 when it can now). */
         public long waitTicks(long now) {
             return ready(now) ? 0 : lastTick + RivalRules.DELIVERY_GAP_TICKS - now;
         }
+
+        /** Whether Traders' standing runs still move it: under {@link RivalRules#TRADER_CAP}. */
+        public boolean tradersHelp() { return deliveries < RivalRules.TRADER_CAP; }
     }
 
     /**
@@ -192,44 +203,75 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     }
 
     /**
-     * A Trader brought what the rival asked for. At most one Trader delivery counts every
-     * {@link RivalRules#DELIVERY_GAP_TICKS}; extras are thanks, not progress. {@code day} is the world day, for the
-     * missed-day check; {@code now} the game tick.
+     * A Trader's standing run arrived (food from the store): a point, at most one every
+     * {@link RivalRules#DELIVERY_GAP_TICKS} and only while {@link Trade#tradersHelp}; extras are thanks, not progress.
+     * {@code day} is the world day; {@code now} the game tick.
      */
     public Outcome deliver(long day, long now) {
         return deliver(day, now, false);
     }
 
     /**
-     * As {@link #deliver(long, long)}; {@code byHand} is the chief's own load ({@link RivalRules#HAND_LOAD} items),
-     * which counts at once with no gap, so playing the route is quicker than waiting on Traders.
+     * As {@link #deliver(long, long)}; {@code byHand} is the current deal filled (by the chief at the Totem, or by a
+     * Trader the chief handed the goods): its worth counts at once with no gap and the next deal is posted. Neither
+     * wins the rival: a full route opens the pact ({@link #pactReady}).
      */
     public Outcome deliver(long day, long now, boolean byHand) {
-        if (won() || (!byHand && !trade.ready(now))) return new Outcome(this, 0, 0);
-        Trade t = new Trade(trade.deliveries() + 1, day, 0, true, now);
-        RivalTribe r = with(members, food, totemStanding, chiefDownUntil, goodwill, raid, t, trials, wonBy);
-        if (t.deliveries() >= RivalRules.ALLY_DELIVERIES) return r.win(Route.TRADE, personality().deliveryMeter());
-        return new Outcome(r, personality().deliveryMeter(), 0);
+        if (won() || pactReady()) return new Outcome(this, 0, 0);
+        if (!byHand) {
+            if (!trade.ready(now) || !trade.tradersHelp()) return new Outcome(this, 0, 0);
+            Trade t = new Trade(trade.deliveries() + 1, day, trade.missedInARow(), true, now, trade.deal(), trade.dealDay());
+            return new Outcome(withTrade(t), personality().deliveryMeter(), 0);
+        }
+        TradeDeals.Deal d = dealOn(day);
+        int points = Math.min(RivalRules.TRADE_GOAL, trade.deliveries() + d.worth());
+        Trade t = new Trade(points, day, 0, true, trade.lastTick(), trade.deal() + 1, day);
+        return new Outcome(withTrade(t), personality().deliveryMeter(), 0);
+    }
+
+    /** The deal open on {@code day}: the one posted, or the next one posted today if none is yet. */
+    public TradeDeals.Deal dealOn(long day) {
+        long posted = trade.dealDay() < 0 ? day : trade.dealDay();
+        return TradeDeals.deal(diet, nether(), seed, trade.deal(), posted);
     }
 
     /**
-     * Day end for the trade route: a started route with no delivery all day lowers the relation (spec: "a full day
-     * with no delivery lowers it"). Deliveries already made are kept. Banked goodwill forgives the slip.
+     * Dusk for the trade route: a deal not yet posted is posted, and one on its last day lapses. A lapsed deal on a
+     * started route costs a point (banked goodwill forgives it) and the next one is posted for tomorrow. Points already
+     * made are otherwise kept, and nothing lapses while the pact waits.
      */
     public Outcome tradeDayEnd(long day) {
-        if (won() || !trade.started() || trade.lastDay() == day) return new Outcome(this, 0, 0);
-        Trade missed = new Trade(trade.deliveries(), trade.lastDay(), trade.missedInARow() + 1, true, trade.lastTick());
-        if (goodwill >= RivalRules.GOODWILL_HELP)
-            return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill - RivalRules.GOODWILL_HELP, raid,
-                    missed, trials, wonBy), 0, 0);
-        return new Outcome(with(members, food, totemStanding, chiefDownUntil, goodwill, raid, missed, trials, wonBy),
-                -RivalRules.METER_DELIVERY, 0);
+        if (won() || pactReady()) return new Outcome(this, 0, 0);
+        if (trade.dealDay() < 0)
+            return new Outcome(withTrade(new Trade(trade.deliveries(), trade.lastDay(), trade.missedInARow(), trade.started(),
+                    trade.lastTick(), trade.deal(), day)), 0, 0);
+        if (dealOn(day).open(day + 1)) return new Outcome(this, 0, 0);
+        boolean forgiven = !trade.started() || goodwill >= RivalRules.GOODWILL_HELP;
+        int points = forgiven ? trade.deliveries() : Math.max(0, trade.deliveries() - 1);
+        Trade next = new Trade(points, trade.lastDay(), trade.started() ? trade.missedInARow() + 1 : 0, trade.started(),
+                trade.lastTick(), trade.deal() + 1, day + 1);
+        int gw = trade.started() && forgiven ? goodwill - RivalRules.GOODWILL_HELP : goodwill;
+        return new Outcome(with(members, food, totemStanding, chiefDownUntil, gw, raid, next, trials, wonBy), 0, 0);
     }
 
+    /** What the rival trades for on {@code day}: its open deal's goods. */
     public RivalRules.Ask askToday(long day) {
-        if (!nether()) return RivalRules.askOn(diet, seed, day);
-        List<RivalRules.Ask> asks = NetherCampRules.asksFor(diet);
-        return asks.get((int) Math.floorMod(day + seed, (long) asks.size()));
+        return dealOn(day).ask();
+    }
+
+    /** The trade route is full and the rival waits on the pact with its chief. */
+    public boolean pactReady() {
+        return !won() && trade.deliveries() >= RivalRules.TRADE_GOAL;
+    }
+
+    /** The pact paid: the rival joins by trade. */
+    public Outcome sealPact() {
+        if (!pactReady()) return new Outcome(this, 0, 0);
+        return win(Route.TRADE, personality().deliveryMeter());
+    }
+
+    private RivalTribe withTrade(Trade t) {
+        return with(members, food, totemStanding, chiefDownUntil, goodwill, raid, t, trials, wonBy);
     }
 
     /** Whether this camp is in the Nether (step 3 of the Nether design): it never raids, and barters Nether goods. */
@@ -381,7 +423,7 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     public static int target(Route r) {
         return switch (r) {
             case RAID -> 2;
-            case TRADE -> RivalRules.ALLY_DELIVERIES;
+            case TRADE -> RivalRules.TRADE_GOAL;
             case TRIALS -> RivalRules.TRIALS_TO_WIN;
         };
     }

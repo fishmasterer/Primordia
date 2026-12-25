@@ -86,6 +86,26 @@ is looks. Riders sit on the seat parts, and the front bench drives (`FrameStats.
 (`ShipAnim`): SPEED for what rolls, DRIFT for a stroke or a step, SPOOL for a catapult's arm, a ram and a tower's ramp, TURN
 for rudders, AIM for a bolt thrower.
 
+## How it handles
+
+`Handling` (pure) holds the numbers. Boats are modelled on the mod Small Ships and what flies on Immersive Aircraft; there is
+no block physics. The box a vehicle moves as always stays level: how its body lies is looks only.
+
+- **The helm** (`helm`, `bite`) goes over a little at a time, slower on a heavy vehicle, and a vehicle turns best at speed.
+  Standing still it has a quarter to a third of its turn, a balloon more, and one on legs all of it. The pilot's own game
+  turns it; the server hears its heading from there.
+- **Sails** (`Handling.Sails`) have 4 settings that stay put. Forward and back set one more or one less, and one again every 8
+  ticks held; jump furls or raises them all. Furled, forward rows: 75% of its speed with oars or an engine, 35% without. The
+  server sets them from the driver's keys (`VehicleEntity.trim`) and tells everyone. A crew sails under full, and with nobody at the
+  helm they are furled. Full sail is the speed the editor shows. A furled sail gathers on its yard by the channel GEAR.
+- **A boat** runs on when its sails come in and slides a little through a turn, but only with a player at the helm: crews steer as before.
+- **A plane** makes 88% of its speed in a climb and 115% in a dive, and a dive carries it with the engine idle.
+- **The body** (`Handling.air`, `Handling.sea`, `VehicleEntity.lieDown`): a plane banks up to 32 degrees and tips its nose up
+  to 24, a balloon sways, and a boat rocks on waves, more on open sea and in storms, lifts its bow with speed and leans out of
+  its turns. Each player's game works it out from how the vehicle goes, so nothing is sent. Under anyone who walks its decks it
+  hardly tips.
+- **Riders, the view and wakes** are `client/VehicleFeel`. The client setting `shipLeans` off keeps the vehicle you sit in level.
+
 ## In the air
 
 A town that holds 4 cities, its own counted (`VehicleTuning.AIR_CITIES`), may build what flies, unless the server has the
@@ -98,11 +118,12 @@ option `civ.air` off; then the parts aren't shown, and what was built stays and 
 | | Balloon | Plane |
 | --- | --- | --- |
 | Takes off | from anywhere | at 5 blocks a second, so from a road, or from water on floats |
-| Goes | 4, or 6 with a propeller; stands still in the air | 12; under 5 it sinks 2 a second |
+| Goes | 4, or 6 with a propeller; stands still in the air | 12, or 10.6 climbing and 13.8 diving; under 5 it sinks 2 a second |
 | Climbs, sinks | 1.5, 1.5 | 2, 3 |
 | Ceiling over the ground | 40 | 64 |
 | Nobody at the helm | sinks 1 a second | glides down at 2 |
 
+- **Never to space.** Only a ship leaves a world by climbing (`Jumps.piloting`). A plane over y 320 is still in its world.
 - **Landing** on a road or water costs nothing. Elsewhere, faster than 4.5 a second, it costs a tenth of the hull, and never
   the last tenth.
 - **Shut skies** (`Skies`): nobody flies inside the wall of a city or town that isn't theirs, at any height, nor within 20

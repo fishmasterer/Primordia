@@ -70,7 +70,22 @@ when its store gains its 12, it throws a plume for ten seconds; the plume stands
 to 20, up to 40, or more, and a thin wisp of the same size shows between dawns, so its fullness reads from afar. Its
 rules, numbers, ways of taking, Claim Post and Atlas mark don't change; Stone and Green wellsprings don't change.
 
-## Still to build
+## Later uses
 
-The later uses in the brief (Great Bone, Bone Arch, the wreck's star, nest travel,
-rest stops).
+- **The wreck's star.** Once the team flies (Voyage), using a wreck's console charts the nearest star the team hasn't,
+  once a team for each wreck, with no first-charter credit and no credits (`HomeShips.star`, `Galaxies.revealNearest`,
+  kept as the wreck's team bits).
+- **Nest travel.** An empty nest a player has held is listed on their Nests tab as a place to arrive (it is never a
+  place to leave from, and has no store): `HomeNests.travelSpots`, `NestList`, `NestTravels`.
+- **The heap in Civilization.** No new rule: a giant sleeps there again ten dawns after one falls, and `GiantCharm`
+  already works on any wild giant.
+- **The Great Bone.** A tribe's chief uses a skull of a bone field they settled to lift its Great Bone, and carries it
+  slowed, with the way to the Totem on the bar. A blow, leaving, or no longer leading drops it back to its skull. Using
+  the tribe's own Totem sets it there: +1 Show and weapon racks cost 20 food, not 30. One a tribe, kept as the field's
+  tribe bits (`HomeGreatBone`, `TribeHuts.food`).
+- **The Bone Arch.** The leader of a town lifts another Great Bone the same way, from a field whose bone their people
+  haven't taken, and uses it on their Hall. The town may then raise a Bone Arch with the Town Blueprint or the planner:
+  a civic object that costs nothing but its plot, one a town (`TownBuilding.BONE_ARCH`, kept as the field's tribe bits,
+  `HomeGreatBone.atHall`). It can be moved, or called off and placed again, but not built by hand.
+- **The rest stop.** A waystation raised inside an old camp any member of the town settled starts as a rest stop
+  (`Waystations.placed`, `HomeCamps.settledCampAt`).

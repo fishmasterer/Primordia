@@ -26,7 +26,8 @@ public record OpenNestsPayload(BlockPos pos, OpenCreaturesPayload.Shell shell, i
      * now, as a key under {@code primordia.msg.}, or "". {@code team}: whether teammates may travel to it, for your own.
      */
     public record Travel(String owner, String refusal, int team) {
-        public static final int ALONE = 0, OPEN = 1, CLOSED = 2;
+        /** {@code FIND}: a held empty nest (docs/home-finds.md), a place to arrive and nothing more. */
+        public static final int ALONE = 0, OPEN = 1, CLOSED = 2, FIND = 3;
         static final StreamCodec<ByteBuf, Travel> CODEC = StreamCodec.composite(ByteBufCodecs.STRING_UTF8, Travel::owner, ByteBufCodecs.STRING_UTF8, Travel::refusal,
                 ByteBufCodecs.VAR_INT, Travel::team, Travel::new);
 

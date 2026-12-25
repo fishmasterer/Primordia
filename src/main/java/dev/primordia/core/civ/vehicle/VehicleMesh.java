@@ -80,10 +80,11 @@ public final class VehicleMesh {
     private static final class Build {
         final List<Piece> out = new ArrayList<>();
         final VehicleDesign d;
-        final double t, arm, hw, hl, deck;
+        final double t, arm, set, hw, hl, deck;
         final boolean moving, sea;
 
-        Build(VehicleDesign d, double t, boolean moving, double arm) {
+        Build(VehicleDesign d, double t, boolean moving, double arm, double set) {
+            this.set = set;
             this.d = d;
             this.t = t;
             this.moving = moving;
@@ -320,18 +321,18 @@ public final class VehicleMesh {
             double mz = hl * 0.3, base = bottom(0.3), head = deck + mastH;
             box(0, (base + head) / 2, mz, 0.07, (head - base) / 2, 0.07, Role.DARK_WOOD);
             box(0, head + 0.05, mz, 0.09, 0.06, 0.09, Role.COPPER);
-            double yard = deck + mastH * 0.9, boom = deck + 0.85, span = hw * (d.chassis().heavy() ? 0.85 : 1.05);
+            double yard = deck + mastH * 0.9, boom = yard - (yard - deck - 0.85) * (0.12 + 0.88 * set), span = hw * (d.chassis().heavy() ? 0.85 : 1.05);
             barX(0, yard, mz + 0.1, span, 0.045, Role.DARK_WOOD, 0);
             barX(0, boom, mz + 0.1, span * 0.95, 0.04, Role.DARK_WOOD, 0);
             // The sail, filled with wind: three panels bellying forward.
             double h = (yard - boom) / 3;
             // The wind works the cloth: each panel breathes in and out a little, a ripple running down the sail.
             double[] belly = {0.12, 0.22, 0.14};
-            for (int k = 0; k < 3; k++) belly[k] += Math.sin(t * 0.16 - k * 0.9) * (moving ? 0.05 : 0.025);
+            for (int k = 0; k < 3; k++) belly[k] = (belly[k] + Math.sin(t * 0.16 - k * 0.9) * (moving ? 0.05 : 0.025)) * (0.3 + 0.7 * set);
             for (int k = 0; k < 3; k++)
                 box(0, boom + h * (k + 0.5), mz + 0.1 + belly[k], span * (0.97 - 0.02 * k), h / 2 + 0.01, 0.015, Role.CLOTH,
                         Math.sin(t * 0.16 - k * 0.9 + 0.8) * 0.04, 0);
-            if (d.looks().crest()) {
+            if (d.looks().crest() && h * 3 > 0.8) {
                 double cy = boom + h * 1.5;
                 box(0, cy, mz + 0.1 + belly[1] + 0.02, 0.34, 0.38, 0.004, Role.CREST);
                 box(0, cy, mz + 0.1 + belly[1] - 0.02, 0.34, 0.38, 0.004, Role.CREST);
@@ -823,6 +824,11 @@ public final class VehicleMesh {
      * through drawn back to driven home at 1.
      */
     public static List<Piece> pieces(VehicleDesign d, double t, boolean moving, double arm) {
-        return new Build(d, t, moving, arm).build();
+        return pieces(d, t, moving, arm, 1);
+    }
+
+    /** The same with the sail set this far: 1 full, 0 furled to its yard. */
+    public static List<Piece> pieces(VehicleDesign d, double t, boolean moving, double arm, double set) {
+        return new Build(d, t, moving, arm, set).build();
     }
 }

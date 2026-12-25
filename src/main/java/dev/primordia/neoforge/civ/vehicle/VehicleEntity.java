@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.vehicle;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.vehicle.AirRules;
+import dev.primordia.core.civ.vehicle.Handling;
 import dev.primordia.core.civ.vehicle.VehicleDesign;
 import dev.primordia.core.civ.vehicle.VehicleLooks;
 import dev.primordia.core.civ.vehicle.VehiclePart;
@@ -66,6 +67,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
     /** The skies shut to one that flies ({@link AirRules#encode}), for its pilot's game. */
     private static final EntityDataAccessor<String> DATA_SHUT = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.STRING);
     private static final EntityDataAccessor<Boolean> DATA_KNOCKED = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.BOOLEAN);
+    /** How far a boat's sails are set, 0 to {@link Handling#FULL_SAIL}. */
+    private static final EntityDataAccessor<Integer> DATA_SAIL = SynchedEntityData.defineId(VehicleEntity.class, EntityDataSerializers.INT);
     /** Entity event: the catapult threw. */
     static final byte EVENT_THROW = 61;
     /** Entity event: the ram struck a gate. */
@@ -99,6 +102,16 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private int airborne;
     /** Client: what its pilot's keys tell it, 1 to climb and -1 to sink. */
     public int lift;
+    /** Server: the sails as its helm sets them. */
+    private final Handling.Sails sails = new Handling.Sails();
+    /** Where the helm is, -1 to 1, on the side that moves it. */
+    private double helm;
+    /** Client: how its body lies and how much of its sail is taken in, and whether it is kept level for a viewer who asked for that. */
+    private final Handling.Body body = new Handling.Body();
+    private double furled = 1, furledWas = 1;
+    public boolean steady;
+    /** How far its hull reaches behind and ahead of its middle, in blocks. */
+    private double[] length = {-1, 1};
     /** The skies shut to it near here, and how far its pilot's messages may take it (server). */
     private List<AirRules.Shut> shut = List.of();
     private final AirRules.Purse purse = new AirRules.Purse();
@@ -232,6 +245,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
         hull = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.solid(design.frame().layout());
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
+        length = design.frame() == null ? new double[]{-dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl(), dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis()).hl()}
+                : dev.primordia.core.civ.vehicle.FrameStats.length(design.frame().layout());
         reach = top = 0;
         for (double[] b : hull) {
             reach = Math.max(reach, Math.max(Math.hypot(b[0], b[2]), Math.max(Math.hypot(b[3], b[5]), Math.max(Math.hypot(b[0], b[5]), Math.hypot(b[3], b[2])))));
@@ -251,6 +266,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         b.define(DATA_DESIGN, "");
         b.define(DATA_KNOCKED, false);
         b.define(DATA_SHUT, "");
+        b.define(DATA_SAIL, 0);
     }
 
     @Override
@@ -427,6 +443,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (getFirstPassenger() == player) dev.primordia.neoforge.civ.Anthems.horn(this);
         if (getFirstPassenger() == player && !VehicleRules.canDrive(design, player.getBbHeight()))
             Notify.bar(sp, Notify.Tone.NEWS, "civ.vehicle_entity.too_heavy_for_pull");
+        else if (getFirstPassenger() == player && sails())
+            Notify.bar(sp, Notify.Tone.NOTE, "civ.vehicles.sails_how", net.minecraft.network.chat.Component.keybind("key.jump"));
         return InteractionResult.CONSUME;
     }
 
@@ -487,14 +505,20 @@ public class VehicleEntity extends LivingEntity implements Decked {
         int i = Math.max(0, getPassengers().indexOf(passenger));
         if (!seats.isEmpty()) {
             double[] at = seats.get(Math.min(i, seats.size() - 1));
-            return new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * Mth.DEG_TO_RAD);
+            return seat(at[0], at[1], at[2]);
         }
         var f = dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis());
         // Driver at the front, then pairs behind.
         double z = i == 0 ? f.hl() - 0.35 : f.hl() - 0.35 - ((i + 1) / 2) * 0.9;
         double x = i == 0 ? 0 : (i % 2 == 1 ? -0.35 : 0.35);
         double y = design.chassis().domain == VehiclePart.Domain.SEA ? f.deck() * 0.5 : f.deck() + 0.1;
-        return new Vec3(x, y, z).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        return seat(x, y, z);
+    }
+
+    /** A seat, turned the way it faces and, in a player's own game, tipped as its body lies. */
+    private Vec3 seat(double x, double y, double z) {
+        double[] at = level().isClientSide && !knockedOut() ? Handling.tipped(body.at(1), middle(), x, y, z) : new double[]{x, y, z};
+        return new Vec3(at[0], at[1], at[2]).yRot(-getYRot() * Mth.DEG_TO_RAD);
     }
 
     // ---- walking on it ----------------------------------------------------------------------------------------
@@ -557,9 +581,18 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Override
     protected void tickRidden(Player p, Vec3 in) {
         if (knockedOut() || !VehicleRules.canDrive(design, p.getBbHeight())) return;
-        float rate = aloft ? design.frame().stats().turn() / 20f : design.chassis().heavy() ? 2.5f : 4f;
-        if (in.z < 0 && flies != AirRules.Kind.PLANE) rate = -rate; // reversing steers the other way, like a cart
-        float yaw = getYRot() - (float) in.x * rate;
+        if (!isControlledByLocalInstance()) { // the server hears from its pilot's game where it heads
+            yBodyRot = yHeadRot = getYRot();
+            p.setYBodyRot(getYRot());
+            return;
+        }
+        float before = getYRot();
+        double sin = Mth.sin(before * Mth.DEG_TO_RAD), cos = Mth.cos(before * Mth.DEG_TO_RAD);
+        double along = (getDeltaMovement().z * cos - getDeltaMovement().x * sin) * 20;
+        helm = Handling.helm(helm, in.x, design.chassis().heavy());
+        double rate = turnRate() * Handling.bite(way(), along);
+        if (along < -0.2 && !aloft) rate = -rate; // going astern steers the other way, like a cart
+        float yaw = before - (float) (helm * rate);
         setYRot(yaw);
         yBodyRot = yaw;
         yHeadRot = yaw;
@@ -580,8 +613,9 @@ public class VehicleEntity extends LivingEntity implements Decked {
         if (knockedOut()) target = 0;
         else if (getControllingPassenger() instanceof Player p && VehicleRules.canDrive(design, p.getBbHeight())) {
             double perTick = VehicleRules.speedOn(design, ground) / 20.0;
-            if (input.z > 0) target = perTick;
-            else if (input.z < 0) target = -perTick * 0.35;
+            if (sails()) target = perTick * Handling.underSail(entityData.get(DATA_SAIL), input.z, rowed());
+            else if (input.z > 0) target = perTick;
+            else if (input.z < 0) target = -perTick * Handling.BACK;
         } else if (!level().isClientSide && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE
                 && driver() instanceof LivingEntity d && !(d instanceof Player) && VehicleRules.canDrive(design, d.getBbHeight())) {
             target = VehicleRules.speedOn(design, ground) / 20.0 * crewThrottle();
@@ -592,7 +626,10 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double along = v.x * fwd.x + v.z * fwd.z;
         double accel = design.chassis().heavy() ? 0.012 : 0.02;
         double next = along + Mth.clamp(target - along, -accel * 2, accel);
-        if (target == 0) next *= 0.85;
+        // A boat with someone at the helm runs on, and slides a little through its turns.
+        boolean glides = sea && flies == null && isInWater() && getControllingPassenger() != null;
+        if (target == 0) next = glides ? Math.abs(along) < 0.004 ? 0 : along * Handling.COAST : next * 0.85;
+        double side = glides ? (v.x * fwd.z - v.z * fwd.x) * Handling.DRIFT : 0;
         double vy = v.y;
         if (isInWater()) {
             double depth = getFluidHeight(FluidTags.WATER);
@@ -601,7 +638,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
         } else {
             vy = (vy - 0.08) * 0.98;
         }
-        setDeltaMovement(fwd.x * next, vy, fwd.z * next);
+        setDeltaMovement(fwd.x * next + fwd.z * side, vy, fwd.z * next - fwd.x * side);
         move(MoverType.SELF, getDeltaMovement());
         if (horizontalCollision) setDeltaMovement(getDeltaMovement().multiply(0.2, 1, 0.2));
     }
@@ -651,6 +688,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
             aloft = true;
         }
         double want = AirRules.ahead(flies, design.frame().stats().airSpeed(), input.z, helm, along * 20) / 20;
+        if (flies == AirRules.Kind.PLANE && helm) want = Handling.pitched(want * 20, design.frame().stats().airSpeed(), lift > 0 && high() >= flies.ceiling ? 0 : lift) / 20;
         double next = along + Mth.clamp(want - along, -0.02, 0.02);
         double climb = knockedOut() ? -AirRules.DROP : AirRules.climb(flies, next * 20, high(), lift, helm, storm, closed);
         double vy = v.y + Mth.clamp(climb / 20 - v.y, -0.03, 0.03);
@@ -754,14 +792,17 @@ public class VehicleEntity extends LivingEntity implements Decked {
         lastYaw = getYRot();
         super.tick();
         if (flies != null) settle();
+        if (getControllingPassenger() == null) helm = 0;
         if (dev.primordia.neoforge.util.Ticks.every(this, 5)) ground = sampleGround();
         if (level().isClientSide) {
             sinceThrow++;
             sinceRam++;
+            lieDown();
             if (design.frame() != null) moveParts();
             return;
         }
         holdWalkers();
+        if (sails()) trim();
         if (refitTo != null) {
             if (level().getGameTime() >= refitDone) finishRefit();
             else if (dev.primordia.neoforge.util.Ticks.every(this, 40)) {
@@ -798,7 +839,90 @@ public class VehicleEntity extends LivingEntity implements Decked {
         double arm = stats.ram() ? sinceRam < 20 ? Math.sin(Math.PI * sinceRam / 20.0) : 0 : sinceThrow > 20 ? Math.max(0, 1 - (sinceThrow - 20) / 40.0) : Math.min(1, sinceThrow / 4.0);
         rig.tell(On.SPOOL, arm);
         rig.tell(On.ENERGY, 1);
+        rig.tell(On.GEAR, sails() ? furled : 0); // sails gather on it
         rig.tick();
+    }
+
+    // ---- how it handles ---------------------------------------------------------------------------------------
+
+    /** Whether it is a boat whose sails its helm sets. */
+    public boolean sails() {
+        return flies == null && design.chassis().domain == VehiclePart.Domain.SEA && design.has(VehiclePart.SAIL);
+    }
+
+    /** How far its sails are set, 0 to {@link Handling#FULL_SAIL}. */
+    public int sail() {
+        return entityData.get(DATA_SAIL);
+    }
+
+    /** Whether something other than its sails drives it well. */
+    private boolean rowed() {
+        return design.has(VehiclePart.OARS) || design.frame() != null && design.frame().stats().engine();
+    }
+
+    private Handling.Way way() {
+        if (aloft) return flies == AirRules.Kind.PLANE ? Handling.Way.PLANE : Handling.Way.BALLOON;
+        if (stats.stepHeight() >= 1) return Handling.Way.LEGS;
+        return flies == null && design.chassis().domain == VehiclePart.Domain.SEA ? Handling.Way.BOAT : Handling.Way.WHEELS;
+    }
+
+    /** Degrees a tick it turns, all the way over and at speed. */
+    private double turnRate() {
+        return aloft ? design.frame().stats().turn() / 20.0 : design.chassis().heavy() ? 2.5 : 4;
+    }
+
+    /** Server: whoever has the helm sets the sails, a crew sails under full, and a boat nobody has the helm of is furled. */
+    private void trim() {
+        if (getControllingPassenger() instanceof ServerPlayer p && !knockedOut() && VehicleRules.canDrive(design, p.getBbHeight())) {
+            int now = sails.tick(p.zza, p.jumping);
+            if (now == sail()) return;
+            entityData.set(DATA_SAIL, now);
+            if (now == 0) Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.sails_furled");
+            else Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.sails", now, Handling.FULL_SAIL);
+            return;
+        }
+        boolean crewed = !knockedOut() && crewMode != dev.primordia.core.civ.vehicle.CrewOrders.Mode.NONE && getDeltaMovement().horizontalDistanceSqr() > 1e-4;
+        sails.put(crewed ? Handling.FULL_SAIL : 0);
+        entityData.set(DATA_SAIL, sails.set());
+    }
+
+    /** How its body lies this far into the tick (client). */
+    public Handling.Lie lie(float partial) {
+        return body.at(partial);
+    }
+
+    /** How high over its foot it tips about. */
+    public double middle() {
+        return getBbHeight() / 2;
+    }
+
+    /** How much of its sail is taken in, 0 to 1 (client). */
+    public double furled(float partial) {
+        return Mth.lerp(partial, furledWas, furled);
+    }
+
+    /** How far its hull reaches behind and ahead of its middle, in blocks. */
+    public double[] length() {
+        return length;
+    }
+
+    /** Client: a tick of how its body lies, from how it goes, so that everyone sees it the same. */
+    private void lieDown() {
+        furledWas = furled;
+        furled += (1 - sail() / (double) Handling.FULL_SAIL - furled) * 0.15;
+        double yaw = getYRot() * Mth.DEG_TO_RAD, along = ((getX() - xo) * -Math.sin(yaw) + (getZ() - zo) * Math.cos(yaw)) * 20;
+        double turned = Mth.wrapDegrees(getYRot() - lastYaw) / turnRate();
+        Handling.Lie to = Handling.Lie.LEVEL;
+        if (knockedOut() || steady) to = Handling.Lie.LEVEL;
+        else if (aloft) to = Handling.air(flies, turned, along, (getY() - yo) * 20, tickCount);
+        else if (isInWater() && (flies != null || design.chassis().domain == VehiclePart.Domain.SEA)) {
+            boolean open = ground == VehicleRules.Ground.OPEN_SEA;
+            to = Handling.sea(getX(), getZ(), level().getGameTime() % 72000, Handling.waves(open, level().isRaining(), level().isThundering()),
+                    design.chassis().heavy(), along / Math.max(1, VehicleRules.speedOn(design, ground)), turned);
+        }
+        // Whoever walks its decks stands on them as they lie level, so it hardly tips under them.
+        if (to != Handling.Lie.LEVEL && !hull.isEmpty() && level().players().stream().anyMatch(p -> p.getVehicle() == null && onDecks(p.position()))) to = to.times(0.12);
+        body.tick(to);
     }
 
     private double stroke;

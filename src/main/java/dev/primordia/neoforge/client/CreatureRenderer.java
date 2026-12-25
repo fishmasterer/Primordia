@@ -58,9 +58,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         long key = entity.genomeKey();
         CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig) : null;
+        poseStack.pushPose();
+        VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
                 entity.isDowned(), entity.getScale() * entity.getAgeScale(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, entity.paleness(partialTick)));
+        poseStack.popPose();
         if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
     }
 
@@ -381,7 +384,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (item == net.minecraft.world.item.Items.AIR) return;
         var stack = new net.minecraft.world.item.ItemStack(item);
         String tool = entity.tribeTool();
-        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign");
+        boolean held = tool.equals("tribe_mallet") || tool.equals("tribe_spear") || tool.equals("protest_sign") || tool.equals("tribe_chief_staff");
         if (held && !entity.getMainHandItem().isEmpty()) return;
         double r = genome.maxRadius();
         poseStack.pushPose();

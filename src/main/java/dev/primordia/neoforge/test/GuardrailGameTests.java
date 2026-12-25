@@ -143,12 +143,35 @@ public final class GuardrailGameTests {
     }
 
     @GameTest(template = "floor", batch = "guardrails")
-    public static void sixDeliveriesWinTheTradeRoute(GameTestHelper helper) {
+    public static void oldTradeDeliveriesLoadAsPoints(GameTestHelper helper) {
+        net.minecraft.nbt.CompoundTag trade = new net.minecraft.nbt.CompoundTag();
+        trade.putInt("Deliveries", 3);
+        trade.putBoolean("Started", true);
+        net.minecraft.nbt.CompoundTag rival = new net.minecraft.nbt.CompoundTag();
+        rival.put("Trade", trade);
+        net.minecraft.nbt.ListTag list = new net.minecraft.nbt.ListTag();
+        list.add(rival);
+        net.minecraft.nbt.CompoundTag file = new net.minecraft.nbt.CompoundTag();
+        file.put("Rivals", list);
+        net.minecraft.nbt.CompoundTag once = dev.primordia.neoforge.save.SaveFormats.rivalTradePoints(file.copy());
+        RivalTribe.Trade t = dev.primordia.neoforge.tribe.RivalSavedData.readTrade(
+                once.getList("Rivals", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getCompound("Trade"));
+        helper.assertTrue(t.deliveries() == 6 && t.deal() == 0 && t.dealDay() == -1 && t.started(), "three deliveries are six points: " + t);
+        net.minecraft.nbt.CompoundTag twice = dev.primordia.neoforge.save.SaveFormats.rivalTradePoints(once.copy());
+        helper.assertTrue(twice.equals(once), "the step leaves an upgraded file alone");
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "guardrails")
+    public static void aFullTradeRouteWaitsOnThePact(GameTestHelper helper) {
         RivalTribe r = RivalTribe.appear(UUID.randomUUID(), UUID.randomUUID(), 0, "R", 1, UUID.randomUUID(), Diet.OMNIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 0, 0, 0), 6);
-        RivalTribe.Outcome o = null;
-        for (int i = 1; i <= RivalRules.ALLY_DELIVERIES; i++) { o = r.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS); r = o.rival(); }
-        helper.assertTrue(r.wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "trade route won");
+        for (int i = 1; i <= RivalRules.TRADE_GOAL; i++) r = r.deliver(0, i * RivalRules.DELIVERY_GAP_TICKS).rival();
+        helper.assertTrue(r.trade().deliveries() == RivalRules.TRADER_CAP && !r.won(), "Traders alone stop at the cap: " + r.trade());
+        for (int i = 0; !r.pactReady() && i < RivalRules.TRADE_GOAL; i++) r = r.deliver(0, 0, true).rival();
+        helper.assertTrue(r.pactReady() && !r.won(), "Deals fill the route, and it waits on the pact");
+        RivalTribe.Outcome o = r.sealPact();
+        helper.assertTrue(o.rival().wonBy().orElse(null) == RivalTribe.Route.TRADE && o.dna() == RivalRules.WIN_DNA, "the pact wins it");
         helper.succeed();
     }
 

@@ -375,6 +375,8 @@ public class NestBlock extends BaseEntityBlock {
             return;
         }
         if (bed != pos) dev.primordia.neoforge.tribe.CampSleep.weave(level, bed, pos);
+        // The woven nest fills the spot you'd get up on (the game can't respawn you inside it): get up beside it instead.
+        if (bed.equals(sp.getRespawnPosition())) Nests.respawnAt(sp, pos);
         sp.startSleeping(bed);
         level.updateSleepingPlayerList();
     }

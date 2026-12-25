@@ -707,6 +707,57 @@ public final class VehicleGameTests {
         });
     }
 
+    /** Space is for ships: a plane over the height a ship leaves at stays in its world, pilot and all. */
+    @GameTest(template = "floor", batch = "vehicle_air_space")
+    public static void aPlaneNeverGoesToSpace(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        helper.assertTrue(dev.primordia.neoforge.voyage.space.Deep.leaves(level), "A ship would leave this world");
+        helper.assertTrue(level.getServer().getPlayerList().getPlayers().contains(p), "The pilot is one the server looks at");
+        VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(4, 1, 4)),
+                VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.PLANE.layout(VehicleLooks.DEFAULT)), null, 0);
+        double y = dev.primordia.core.galaxy.DeepRules.LEAVE + 20;
+        v.setPos(v.getX(), y, v.getZ());
+        p.startRiding(v, true);
+        helper.runAfterDelay(40, () -> {
+            helper.assertTrue(v.getControllingPassenger() == p && v.getY() > dev.primordia.core.galaxy.DeepRules.LEAVE, "It is still flown up there: " + v.getY());
+            helper.assertTrue(p.level() == level && v.level() == level && !v.isRemoved(), "And in the same world");
+            helper.assertTrue(!v.mayFly(v.getX(), v.getY() + 0.1, v.getZ()), "And may go no higher");
+            p.stopRiding();
+            v.discard();
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "vehicle_sails")
+    public static void aHelmSetsTheSails(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        VehicleEntity v = Vehicles.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(4, 1, 4)),
+                VehicleDesign.framed(dev.primordia.core.civ.vehicle.VehicleStarter.SKIFF_STARTER.layout(VehicleLooks.DEFAULT)), null, 0);
+        helper.assertTrue(v.sails() && v.sail() == 0, "A boat with nobody aboard is furled");
+        p.startRiding(v, true);
+        p.zza = 1;
+        v.tick();
+        helper.assertTrue(v.sail() == 1, "Forward sets one: " + v.sail());
+        p.zza = 0;
+        for (int i = 0; i < 20; i++) v.tick();
+        helper.assertTrue(v.sail() == 1, "It stays set");
+        p.jumping = true;
+        v.tick();
+        helper.assertTrue(v.sail() == 0, "Jump furls them");
+        p.jumping = false;
+        v.tick();
+        p.jumping = true;
+        v.tick();
+        helper.assertTrue(v.sail() == dev.primordia.core.civ.vehicle.Handling.FULL_SAIL, "And raises them all");
+        p.jumping = false;
+        p.stopRiding();
+        v.tick();
+        helper.assertTrue(v.sail() == 0, "Nobody at the helm: furled");
+        v.discard();
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "vehicle_air_sky")
     public static void aWalledCityKeepsItsSky(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();

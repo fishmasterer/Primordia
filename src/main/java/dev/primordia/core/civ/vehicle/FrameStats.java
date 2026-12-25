@@ -204,6 +204,16 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return new Box(Math.clamp(x1 - x0 + 1 - 0.8, LEAST_WIDE, MOST_WIDE), domain(l) == Domain.SEA ? tall - 0.3 : tall);
     }
 
+    /** How far its hull reaches behind and ahead of its middle, in blocks: for what it stirs up as it goes. */
+    public static double[] length(ShipLayout l) {
+        double z0 = 99, z1 = -99, o = dev.primordia.core.voyage.ShipMesh.model(l).origin()[2] / (double) ShipLayout.WIDE;
+        for (Placed p : l.modules()) if (!VehicleParts.spec(p).map(VehiclePartSpec::soft).orElse(true)) for (ShipLayout.Cell c : p.cells()) {
+            z0 = Math.min(z0, c.z() + o);
+            z1 = Math.max(z1, c.z() + 1 + o);
+        }
+        return z0 > z1 ? new double[]{-1, 1} : new double[]{z0, z1};
+    }
+
     /**
      * What someone on foot walks on and into, in blocks from the middle of its floor: nothing on one with fewer than
      * {@link VehicleTuning#WALK_DECKS} Deck parts, and never sails, bags, banners and the like.
