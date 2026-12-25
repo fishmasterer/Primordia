@@ -243,6 +243,8 @@ public final class HomeFinds {
     public static final int TASK_BIT = 1 << 4;
     /** A tribe settled an old camp by winning its outcasts over (else it drove them off). */
     public static final int WON_BIT = 1 << 5;
+    /** A team (in a wreck's team bits) has had the star its console charts once the team flies. */
+    public static final int STAR_BIT = 1 << 6;
     /** A spot dug or taken: ribs 0 to 3, heap bones 0 to 2, plates 0 to 2. */
     private static final int SPOT_SHIFT = 8;
 

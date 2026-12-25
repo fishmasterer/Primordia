@@ -82,5 +82,21 @@ final class HomeShips {
             Notify.news(p, Notify.Tone.NEWS, "home_finds.console." + line);
             p.serverLevel().playSound(null, a.pos(), PrimordiaSounds.REWARD_CHIME.get(), SoundSource.BLOCKS, 0.5f, 0.6f);
         } else Notify.bar(p, Notify.Tone.NOTE, "home_finds.console." + line);
+        star(p, key);
+    }
+
+    /**
+     * Once the team flies, the console charts the nearest star the team hasn't, once a team for each wreck, with no
+     * first-charter credit and no credits (Galaxies.revealNearest, as the Ender Dragon's star).
+     */
+    static void star(ServerPlayer p, String key) {
+        if (!dev.primordia.core.stage.Stage.VOYAGE.equals(dev.primordia.neoforge.stage.Stages.current(p))) return;
+        java.util.UUID team = dev.primordia.neoforge.voyage.Voyage.town(p).map(dev.primordia.core.civ.Town::id).orElse(p.getUUID());
+        var data = HomeFindWork.data(p.server);
+        if (HomeFinds.has(data.get().find(key).tribe(team), HomeFinds.STAR_BIT)) return;
+        data.update(b -> b.markTribe(key, team, HomeFinds.STAR_BIT));
+        dev.primordia.neoforge.voyage.Galaxies.revealNearest(p).ifPresentOrElse(
+                s -> Notify.news(p, Notify.Tone.NEWS, "home_finds.console.star", s.name()),
+                () -> Notify.bar(p, Notify.Tone.NOTE, "home_finds.console.no_star"));
     }
 }

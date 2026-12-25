@@ -70,7 +70,18 @@ when its store gains its 12, it throws a plume for ten seconds; the plume stands
 to 20, up to 40, or more, and a thin wisp of the same size shows between dawns, so its fullness reads from afar. Its
 rules, numbers, ways of taking, Claim Post and Atlas mark don't change; Stone and Green wellsprings don't change.
 
+## Later uses
+
+- **The wreck's star.** Once the team flies (Voyage), using a wreck's console charts the nearest star the team hasn't,
+  once a team for each wreck, with no first-charter credit and no credits (`HomeShips.star`, `Galaxies.revealNearest`,
+  kept as the wreck's team bits).
+- **Nest travel.** An empty nest a player has held is listed on their Nests tab as a place to arrive (it is never a
+  place to leave from, and has no store): `HomeNests.travelSpots`, `NestList`, `NestTravels`.
+- **The heap in Civilization.** No new rule: a giant sleeps there again ten dawns after one falls, and `GiantCharm`
+  already works on any wild giant.
+
 ## Still to build
 
-The later uses in the brief (Great Bone, Bone Arch, the wreck's star, nest travel,
-rest stops).
+The Great Bone (carried from a skull to the Totem: +1 Show and racks at 20 food; to the Hall: a Bone Arch) and the rest
+stop on a settled old camp. Both reach into other systems (tribe huts' costs, town civic objects, roads) and come in a
+later PR.
