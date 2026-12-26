@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.CreatureDeeds;
 import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalPersonality;
