@@ -33,6 +33,43 @@ public final class PartyRules {
         return go <= 0 ? p : p.at(p.x() + (tx - p.x()) * go / far, p.z() + (tz - p.z()) * go / far);
     }
 
+    /** Blocks a second a rival's army makes on its own march: a troop's walk, so that whoever runs gets away from it. */
+    public static double march(List<Squad> squads) {
+        return WALK * pace(squads);
+    }
+
+    /** The ways it tries, in turns off the straight one: always round the same side first, so that it never walks to and fro. */
+    private static final double[] ROUND = {0, Math.PI / 4, Math.PI / 2, Math.PI * 3 / 4, -Math.PI / 4, -Math.PI / 2, -Math.PI * 3 / 4};
+
+    /**
+     * Where a march of {@code go} blocks from one place towards another ends, going round what {@code shut} says: straight on
+     * where every way is shut.
+     */
+    public static double[] round(double x, double z, double tx, double tz, double go, java.util.function.BiPredicate<Double, Double> shut) {
+        double far = Math.hypot(tx - x, tz - z);
+        if (far <= go) return new double[]{tx, tz};
+        double way = Math.atan2(tz - z, tx - x);
+        for (double turn : ROUND) {
+            double nx = x + Math.cos(way + turn) * go, nz = z + Math.sin(way + turn) * go;
+            if (!shut.test(nx, nz)) return new double[]{nx, nz};
+        }
+        return new double[]{x + Math.cos(way) * go, z + Math.sin(way) * go};
+    }
+
+    /** Which squads a city sends to bring this many: its strongest, never more than {@link #MOST}, and one stays at home if it has two. */
+    public static List<Squad> sent(List<Squad> garrison, int want, long day) {
+        List<Squad> fit = garrison.stream().filter(s -> s.fit(day) > 0)
+                .sorted(java.util.Comparator.comparing(Squad::rank).reversed().thenComparing(s -> -s.fit(day))).toList();
+        List<Squad> out = new java.util.ArrayList<>();
+        int have = 0;
+        for (Squad s : fit) {
+            if (have >= want || out.size() >= Math.min(MOST, Math.max(1, garrison.size() - 1))) break;
+            out.add(s);
+            have += s.fit(day);
+        }
+        return out;
+    }
+
     /** Whether it is close enough to its leader to fight with them. */
     public static boolean with(Party p, double x, double z) {
         return p.state() != Party.State.HOME && p.from(x, z) <= WITH;

@@ -11,6 +11,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.MeetingRules;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.war.Armies;
@@ -275,6 +276,7 @@ public final class Meetings {
             Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
             return;
         }
+        m.formed = true; // they fight once
         here(p, party, a, own, foes);
     }
 
@@ -342,7 +344,7 @@ public final class Meetings {
             units.add(new FieldForce.Unit(troop, u.fit(), u.fit() >= FieldForce.CAPTAINED, u.squad().id(), List.of()));
         }
         double bold = c.trait() == RivalTrait.MARTIAL ? 0.8 : 0.45;
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, c.colour(), Plan.Nature.city(Math.min(5, c.level()), bold), units, new Rival(a.id(), body, c.colour(), squads)));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, Civilizations.colour(server, c), Plan.Nature.city(Math.min(5, c.level()), bold), units, new Rival(a.id(), body, Civilizations.colour(server, c), squads)));
     }
 
     /** Where a rival city's army is written down. */

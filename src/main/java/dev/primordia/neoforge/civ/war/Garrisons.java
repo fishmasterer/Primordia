@@ -331,13 +331,18 @@ public final class Garrisons {
         if (known != null) return known;
         ServerLevel level = Tribes.level(server, t.id()).orElse(null);
         if (level == null) return "";
-        // As the world was made, so that no chunk has to be loaded for it.
-        var biome = level.getUncachedNoiseBiome(t.hall().x() >> 2, t.hall().y() >> 2, t.hall().z() >> 2);
-        String land = biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT) ? "desert" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP) ? "swamp"
-                : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SNOWY) ? "snow" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_PLAINS) ? "plains"
-                : biome.is(net.minecraft.tags.BiomeTags.IS_FOREST) ? "forest" : biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) ? "badlands" : "";
+        String land = land(level, t.hall().x(), t.hall().y(), t.hall().z());
         LANDS.get().put(t.id(), land);
         return land;
+    }
+
+    /** The same for any place in a world. */
+    static String land(ServerLevel level, int x, int y, int z) {
+        // As the world was made, so that no chunk has to be loaded for it.
+        var biome = level.getUncachedNoiseBiome(x >> 2, y >> 2, z >> 2);
+        return biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT) ? "desert" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP) ? "swamp"
+                : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SNOWY) ? "snow" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_PLAINS) ? "plains"
+                : biome.is(net.minecraft.tags.BiomeTags.IS_FOREST) ? "forest" : biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) ? "badlands" : "";
     }
 
     private static String land(MinecraftServer server, UUID town) {

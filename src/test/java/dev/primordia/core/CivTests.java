@@ -219,6 +219,7 @@ public final class CivTests {
         campWork();
         squads();
         marches();
+        rivalArmies();
         wounds();
         townRaidRules();
         rivalActRules();
@@ -2364,6 +2365,44 @@ public final class CivTests {
     }
 
     /** A party on the march goes as fast as its slowest, and stops short of its leader. */
+    /** A rival city's squads out in the field, and those it loses there. */
+    private static void rivalArmies() {
+        RivalCity c = city(4, RivalTrait.DEVOUT);
+        var squads = c.roster().garrison();
+        int all = c.guardsAtMost();
+        var first = squads.get(0);
+        var army = new dev.primordia.core.civ.rival.CityArmy(new java.util.UUID(0, 9), new java.util.UUID(0, 1), List.of(first.id()), false, 3, 4);
+        RivalCity out = c.withArmy(army);
+        check("who is out doesn't guard the city: " + out.guards(5), out.guards(5) == all - first.size() && out.roster().away(5) == first.size() && c.guards(5) == all);
+        var sheet = CitySheet.of(out, 5);
+        check("and is neither hurt nor counted at home", sheet.hurt() == 0 && sheet.away() == first.size() && sheet.squads() == squads.size() - 1 && sheet.lines().stream().anyMatch(l -> l.endsWith(first.size() + " out with an army")));
+        RivalCity bled = out.withWound(first.id(), 7, 5).withWound(first.id(), 11, 5);
+        check("whoever falls out there is missing from the army, not from those at home", bled.roster().away(5) == first.size() - 2 && bled.guards(5) == out.guards(5) && bled.roster().away(7) == first.size() - 1);
+        RivalCity back = bled.withArmy(null);
+        check("and from the city once it is back, until each place is filled", back.guards(5) == all - 2 && back.guards(7) == all - 1 && back.guards(11) == all);
+        check("its squads always say the same", dev.primordia.core.civ.war.SquadRules.fit(back.roster().garrison(), 5) == back.guards(5) && dev.primordia.core.civ.war.SquadRules.fit(back.roster().garrison(), 7) == back.guards(7)
+                && back.mustered().equals(back));
+        RivalCity beaten = bled.withGuards(0, 6, 3, 5);
+        check("those beaten at home lie at home, not in the army", beaten.roster().away(5) == first.size() - 2 && beaten.guards(5) == Math.max(0, all - first.size() - 3));
+        check("what is healed is forgotten", back.withLastDay(11).roster().wounds().isEmpty() && back.withLastDay(7).roster().wounds().get(first.id()).equals(List.of(11L)));
+        java.util.function.BiFunction<Integer, Integer, Squad> of = (id, n) -> Squad.levies(new java.util.UUID(1, id), n, c.species(), first.home());
+        var many = List.of(of.apply(1, 8), of.apply(2, 8), of.apply(3, 8), of.apply(4, 8), of.apply(5, 3));
+        check("a city sends as few squads as will do, three at most, and keeps one if it has two", dev.primordia.core.civ.war.PartyRules.sent(many, 9, 0).size() == 2 && dev.primordia.core.civ.war.PartyRules.sent(many, 99, 0).size() == 3
+                && dev.primordia.core.civ.war.PartyRules.sent(many.subList(0, 2), 16, 0).size() == 1 && dev.primordia.core.civ.war.PartyRules.sent(many.subList(0, 1), 4, 0).size() == 1);
+        // A town's land lies across its way, 60 blocks wide.
+        java.util.function.BiPredicate<Double, Double> shut = (x, z) -> x > 50 && x < 110 && Math.abs(z) < 30;
+        double x = 0, z = 0;
+        boolean on = false;
+        int steps = 0;
+        for (; steps < 200 && Math.hypot(200 - x, z) > 1; steps++) {
+            double[] to = dev.primordia.core.civ.war.PartyRules.round(x, z, 200, 0, 8.6, shut);
+            x = to[0];
+            z = to[1];
+            on |= shut.test(x, z);
+        }
+        check("it goes round the land of a town it has no quarrel with, and gets there: " + steps, !on && steps < 60);
+    }
+
     private static void marches() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(0, 1));
         java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)

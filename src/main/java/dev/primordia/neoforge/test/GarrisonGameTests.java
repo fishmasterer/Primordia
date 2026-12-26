@@ -348,10 +348,14 @@ public final class GarrisonGameTests {
         dev.primordia.neoforge.civ.rival.RivalCityData.get(server).put(city);
         // They meet out in the open: a test's own ground has walls and a lid.
         var level = helper.getLevel();
-        for (int x = -2; x <= 3; x++) for (int z = -1; z <= 5; z++) level.setChunkForced((hall.x() >> 4) + x, (hall.z() >> 4) + z, true);
+        openGround(level, hall, true);
         double y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, hall.x(), hall.z() + 40);
         at.p.moveTo(hall.x() + 0.5, y, hall.z() + 40.5);
         return dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, city.id(), at.town.id(), at.p.getX() + far, at.p.getZ());
+    }
+
+    private static void openGround(net.minecraft.server.level.ServerLevel level, dev.primordia.core.civ.Town.Hall hall, boolean loaded) {
+        for (int x = -2; x <= 3; x++) for (int z = -1; z <= 5; z++) level.setChunkForced((hall.x() >> 4) + x, (hall.z() >> 4) + z, loaded);
     }
 
     /** Two small armies meet: their leader is asked first, and up to eight a side fight where they stand. Who falls has fallen on both sides. */
@@ -372,6 +376,10 @@ public final class GarrisonGameTests {
                     helper.assertTrue(now < before || left < there, "Somebody fell: " + now + " of " + before + ", " + left + " of " + there);
                     helper.assertTrue(at.p.level() == helper.getLevel(), "Nobody went anywhere");
                     helper.assertTrue(helper.getLevel().getEntitiesOfClass(CreatureEntity.class, at.p.getBoundingBox().inflate(60), CreatureEntity::isBattling).isEmpty(), "All are put away again");
+                }).thenExecuteAfter(60, () -> {
+                    helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "They fight only once");
+                    helper.assertTrue(!dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "and the others may go on");
+                    openGround(helper.getLevel(), at.town.hall(), false);
                 }).thenSucceed();
     }
 
@@ -394,6 +402,8 @@ public final class GarrisonGameTests {
                     int now = Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0), left = foesLeft(server, foes);
                     helper.assertTrue(left < there, "They lost some: " + now + " of " + before + ", " + left + " of " + there);
                     helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isEmpty(), "and nobody asks again at once");
+                    helper.assertTrue(!dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "and the others may go on");
+                    openGround(helper.getLevel(), at.town.hall(), false);
                 }).thenSucceed();
     }
 

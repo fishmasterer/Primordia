@@ -727,6 +727,9 @@ public final class SaveFormats {
             })
             // v5 (experience): what a squad has learnt is one number, {@code Xp}, and no longer fights won and days drilled; what kind it is, its troop says.
             .step(4, SaveFormats::squadsLearn)
+            // v6 (rival armies): a city may have an {@code Army} out, and {@code Wounds} its squads took in the field. An older
+            // one has neither, so the step changes nothing: it warns an older release before it drops them.
+            .step(5, tag -> tag)
             .build();
 
     /** v5: each squad of a city's has learnt as much of what its rank takes as it had won or drilled towards the next one. */
