@@ -314,7 +314,7 @@ public final class Garrisons {
 
     /** How many citizens would arm: never more than there are who don't guard already. A town's Order is its mood. */
     private static int militia(MinecraftServer server, Town t, Tribe tribe) {
-        int free = (int) tribe.members().stream().filter(m -> m.kin() && !m.role().equals(Roles.GUARD)).count();
+        int free = (int) tribe.members().stream().filter(m -> m.kin() && !m.role().equals(Roles.GUARD) && squadOf(server, t.id(), m.id()).isEmpty()).count();
         return Math.min(free, SquadRules.militia(tribe.population(), (int) Math.round(Moods.of(server, t.id()).mood())));
     }
 

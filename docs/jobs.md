@@ -64,7 +64,7 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
   more skill by how good the leader is (`TribeRoles.skill`, and guards' fighting), past the cap on a body's own skill.
   A leader that is away or down gives nothing. A creature leads one group at a time.
 - `civ/Crews` keeps both in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
-  aren't jobs, such as a Barracks' squad, can have a leader as well.
+  aren't jobs can have a leader as well: a Barracks' squad is `squad/<id>` ([squads](squads.md)).
 - `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD and PUT_TO_WORK.
 - **Orders:** in a town the order wheel has two rings (`client/TownWheelScreen`). The inner one picks who and the outer
   one the order. The groups are `OrderWheel.CREWS`, an open list: each names its people and its own orders. Guards keep

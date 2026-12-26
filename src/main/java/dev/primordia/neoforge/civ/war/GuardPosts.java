@@ -624,7 +624,12 @@ public final class GuardPosts {
     }
 
     public static void forTestsMan(ServerLevel level, Town t) {
+        TribeSavedData.get(level.getServer()).get(t.id()).ifPresent(tr -> Garrisons.tick(level, t, tr));
         TribeSavedData.get(level.getServer()).get(t.id()).ifPresent(tr -> man(level, t, tr, Data.get(level.getServer()).of(t.id())));
+    }
+
+    public static void forTestsQuiet(UUID town) {
+        alarm.get().remove(town);
     }
 
     public static void forTestsTick(MinecraftServer server) {

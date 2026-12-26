@@ -1,0 +1,228 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.civ.CityPlan;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.TownSquad;
+import dev.primordia.core.sim.Roles;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.GuardPosts;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.neoforge.money.Money;
+import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/** A town's squads in the world ({@link Garrisons}): who serves, what they cost, and what a fight does to them. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class GarrisonGameTests {
+    private GarrisonGameTests() {}
+
+    /** A town with this many citizens, guards first, none of them loaded unless a test spawns them. */
+    private record Place(ServerPlayer p, Tribe tribe, Town town, List<UUID> citizens) {
+        Garrisons.Garrison garrison() {
+            return Garrisons.of(p.server, town.id());
+        }
+
+        TownSquad squad(int i) {
+            return garrison().squads().get(i);
+        }
+
+        void barracks(int column) {
+            TownSavedData.get(p.server).addBuilding(town.id(), new TownBuilding.Placed(TownBuilding.BARRACKS,
+                    new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, column, 0), UUID.randomUUID(), true));
+        }
+
+        void fund(int n) {
+            Money.forget(p.server, p.getUUID(), town.id());
+            if (n > 0) Money.earnFund(p.server, town.id(), n, dev.primordia.core.money.MoneyRules.WAGES);
+        }
+
+        String role(UUID id) {
+            return TribeSavedData.get(p.server).get(town.id()).orElseThrow().members().stream().filter(m -> m.id().equals(id)).map(TribeMember::role).findFirst().orElse("gone");
+        }
+    }
+
+    private static Place place(GameTestHelper helper, String name, int guards, int others) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, TownGameTests.hall(helper, p), name).orElseThrow();
+        List<UUID> ids = new ArrayList<>();
+        for (int i = 0; i < guards + others; i++) ids.add(UUID.randomUUID());
+        Place at = new Place(p, tribe, town, ids);
+        enlist(at, ids, guards);
+        Garrisons.forget(p.server, town.id()); // as in a world from before there were squads
+        return at;
+    }
+
+    private static void enlist(Place at, List<UUID> ids, int guards) {
+        Tribe now = TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow();
+        List<TribeMember> members = new ArrayList<>(now.members());
+        for (UUID id : ids) members.add(new TribeMember(id, TribeMember.Kind.KIN, members.size() - now.members().size() < guards ? Roles.GUARD : Roles.IDLE, members.size() + 1));
+        TribeSavedData.get(at.p.server).put(new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+                now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter()));
+    }
+
+    /** In a world from before there were squads, a town's guards become squads of Guards, and whoever finds no Barracks waits for one. */
+    @GameTest(template = "floor", batch = "garrison_old", timeoutTicks = 100)
+    public static void oldGuardsBecomeSquads(GameTestHelper helper) {
+        Place at = place(helper, "Oldwall", 12, 40);
+        at.barracks(1);
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        helper.assertTrue(at.garrison().squads().size() == 1 && at.squad(0).squad().rank() == Squad.Rank.GUARD && at.squad(0).members().size() == 8, "Eight guards fill the Barracks as Guards");
+        helper.assertTrue(at.garrison().veteran().size() == 4 && at.role(at.citizens.get(11)).equals(Roles.GUARD), "Four go on guarding without a squad");
+        helper.assertTrue(at.squad(0).squad().wantsKind(), "Their kind is still to be picked");
+
+        at.barracks(2);
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        helper.assertTrue(at.garrison().squads().size() == 2 && at.squad(1).members().size() == 4 && at.squad(1).squad().rank() == Squad.Rank.GUARD && at.garrison().veteran().isEmpty(),
+                "The next Barracks takes them in as Guards: " + at.garrison());
+
+        helper.assertTrue(Garrisons.read(Garrisons.write(at.town.id(), at.garrison())).equals(at.garrison()), "All of it is read as it was written");
+        SaveCorpusWriter.snapshot(at.p.server);
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** A new Barracks starts with Levies. One citizen joins a day, up to a quarter of the town, and three days of drill make them Guards. */
+    @GameTest(template = "floor", batch = "garrison_new", timeoutTicks = 100)
+    public static void aBarracksFillsAndDrills(GameTestHelper helper) {
+        Place at = place(helper, "Newwall", 0, 12);
+        GuardPosts.forTestsMan(helper.getLevel(), at.town); // seen before it has a Barracks
+        at.barracks(1);
+        at.fund(10_000);
+        int most = dev.primordia.core.civ.war.SquadRules.most(TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow().population());
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY && at.squad(0).members().size() == 1, "One Levy on the first day");
+        for (int i = 0; i < 2; i++) Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY, "Two days of drill are not enough");
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.GUARD, "Three are");
+        for (int i = 0; i < 4; i++) Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.squad(0).members().size() == most, "A quarter of the town serves, no more: " + at.squad(0).members().size() + " of " + most);
+
+        String id = at.squad(0).id().toString();
+        helper.assertFalse(Garrisons.act(TestPlayers.mock(helper), at.town.id(), "kind|" + id + "|WARDEN"), "A stranger gives no orders here");
+        helper.assertFalse(Garrisons.act(at.p, at.town.id(), "kind|" + id + "|KNIGHT") || Garrisons.act(at.p, at.town.id(), "nonsense"), "Nonsense is refused");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "kind|" + id + "|WARDEN"), "The leader picks a kind");
+        helper.assertFalse(Garrisons.act(at.p, at.town.id(), "kind|" + id + "|BRAWLER"), "Once");
+        var view = Garrisons.view(at.p.server, TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow());
+        helper.assertTrue(view.squads().size() == 1 && view.squads().get(0).kind().equals("WARDEN") && view.serving() == most && view.most() == most, "The Army page shows it");
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** Squads are paid from the town fund at dawn. Three days without, and they stand down until someone raises them again. */
+    @GameTest(template = "floor", batch = "garrison_pay", timeoutTicks = 100)
+    public static void unpaidSquadsStandDown(GameTestHelper helper) {
+        Place at = place(helper, "Paywall", 8, 40);
+        at.barracks(1);
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        int wage = dev.primordia.core.civ.CivTuning.money(80);
+        at.fund(wage + 1);
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(Money.fund(at.p.server, at.town.id()) == 1, "Eight Guards cost 80: " + Money.fund(at.p.server, at.town.id()) + " left");
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(Money.fund(at.p.server, at.town.id()) == 1 && Garrisons.unpaid(at.p.server, at.town.id()) == 1, "Nothing is taken when it isn't enough, and the Hall says so");
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.garrison().squads().size() == 1, "Two days without pay");
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.garrison().squads().isEmpty() && at.garrison().empty().size() == 1, "On the third they stand down");
+        helper.assertTrue(at.citizens.stream().noneMatch(c -> at.role(c).equals("gone")), "Nobody is lost");
+        Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.garrison().squads().isEmpty(), "The Barracks stays empty");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "raise||" + at.garrison().empty().iterator().next()) && at.squad(0).squad().rank() == Squad.Rank.LEVY, "until a new squad is raised, as Levies");
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** The beaten are out for two days. After a lost fight a quarter of them are gone, and squads learn from a win. */
+    @GameTest(template = "floor", batch = "garrison_fight", timeoutTicks = 100)
+    public static void fightsHurtAndTeachSquads(GameTestHelper helper) {
+        Place at = place(helper, "Fightwall", 8, 40);
+        at.barracks(1);
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        List<UUID> members = List.copyOf(at.squad(0).members().keySet());
+        long day = TownSavedData.get(at.p.server).onlineDays(at.town.id());
+        double before = Garrisons.defence(at.p.server, at.town).strength();
+
+        for (int i = 0; i < 4; i++) Garrisons.forTestsFell(at.town.id(), members.get(i));
+        Garrisons.forTestsFought(at.p.server, at.town, true);
+        helper.assertTrue(at.squad(0).members().size() == 8 && at.squad(0).squad().fit(day) == 4 && at.squad(0).squad().fit(day + 2) == 8, "A fight won hurts four for two days");
+        helper.assertTrue(at.squad(0).squad().wins() == 1 && Garrisons.hurt(at.p.server, at.town.id(), members.get(0)) && !Garrisons.hurt(at.p.server, at.town.id(), members.get(5)), "and counts");
+        helper.assertTrue(Garrisons.defence(at.p.server, at.town).strength() < before, "The town is weaker meanwhile");
+
+        for (int i = 4; i < 8; i++) Garrisons.forTestsFell(at.town.id(), members.get(i));
+        Garrisons.forTestsFought(at.p.server, at.town, false);
+        helper.assertTrue(at.squad(0).members().size() == 7 && members.stream().filter(m -> at.role(m).equals("gone")).count() == 1, "A fight lost costs one of four");
+        helper.assertTrue(at.squad(0).squad().wins() == 1, "and teaches nothing");
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** A squad's rank is in its body, its leader is a befriended creature, and citizens arm only while the alarm lasts. */
+    @GameTest(template = "floor", batch = "garrison_alarm", timeoutTicks = 100)
+    public static void rankKindAndMilitia(GameTestHelper helper) {
+        Place at = place(helper, "Bellwall", 0, 0);
+        List<CreatureEntity> bodies = new ArrayList<>();
+        for (int i = 0; i < 12; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 5, 1, 1 + i / 5));
+            c.setGenome(Presets.ALL.get("starter").apply(at.p.getUUID()));
+            c.setNoAi(true);
+            bodies.add(c);
+        }
+        List<UUID> ids = bodies.stream().map(CreatureEntity::getUUID).toList();
+        enlist(at, ids, 2);
+        // As many again who are far away, so that a tenth of the town is someone.
+        List<UUID> far = new ArrayList<>();
+        for (int i = 0; i < 28; i++) far.add(UUID.randomUUID());
+        enlist(at, far, 0);
+        at.barracks(1);
+        var server = at.p.server;
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        TownSquad s = at.squad(0);
+        helper.assertTrue(s.members().keySet().equals(java.util.Set.copyOf(ids.subList(0, 2))), "The two guards serve");
+        CreatureEntity guard = bodies.get(0);
+        double plain = guard.getAttributeValue(Attributes.MAX_HEALTH);
+
+        Garrisons.forTestsPut(server, at.town.id(), new Garrisons.Garrison(List.of(s.with(s.squad().withKind(GuardRules.Kit.WARDEN))), java.util.Set.of(), java.util.Set.of(), java.util.Set.of()));
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        double warden = guard.getAttributeValue(Attributes.MAX_HEALTH);
+        helper.assertTrue(warden > plain, "A Warden is tougher: " + plain + " to " + warden);
+        helper.assertTrue(bodies.get(0).squadMarks() != 0 && bodies.get(1).squadMarks() != 0 && bodies.get(0).squadMarks() != bodies.get(1).squadMarks() && bodies.get(5).squadMarks() == 0, "One of the squad carries its banner, and citizens wear nothing");
+
+        helper.assertFalse(dev.primordia.neoforge.tribe.TribeRoles.setLeader(at.p, at.town.id(), CrewShares.squad(s.id()), ids.get(5)), "A family member can't lead a squad");
+
+        GuardPosts.soundAlarm(server, at.town.id());
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        List<CreatureEntity> armed = bodies.stream().filter(c -> Garrisons.militia(at.town.id(), c.getUUID())).toList();
+        helper.assertTrue(!armed.isEmpty() && armed.stream().allMatch(c -> c.work.job() == dev.primordia.core.work.Job.GUARD && GuardPosts.kitOf(c).isPresent()), "Citizens take up arms at the bell: " + armed.size());
+        GuardPosts.forTestsQuiet(at.town.id());
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || c.work.job() == dev.primordia.core.work.Job.GUARD || GuardPosts.kitOf(c).isPresent()), "and lay them down after it");
+        bodies.forEach(net.minecraft.world.entity.Entity::discard);
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+}
