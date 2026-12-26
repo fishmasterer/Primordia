@@ -25,7 +25,7 @@ public final class Seated {
     /** The least a body is shrunk to fit, whatever its seat. */
     static final double LEAST = 0.35;
     /** How far before the middle of its seat a body may reach, in blocks: into the back of the one ahead no further than this. */
-    private static final double AHEAD = 1.25;
+    private static final double AHEAD = 1.05;
 
     /**
      * A seat, in blocks.
@@ -49,21 +49,24 @@ public final class Seated {
     public static Sitting sit(CreatureRig rig, CreatureRig.Motion motion, Seat seat, double scale) {
         CreatureRig.Pose stands = rig.pose(new CreatureRig.Motion(0, motion.timeSeconds(), 0, 0), CreatureRig.FLAT);
         List<Vec3> spine = raised(rig, stands);
-        double top = 0, wide = 0, far = 0.1;
+        double top = 0, wide = 0, far = 0.1, reach = rig.plan().legs().stream().mapToDouble(l -> l.leg().reach()).max().orElse(0);
         for (int i = 0; i < spine.size(); i++) {
             double r = rig.radiusAt(i / (double) (spine.size() - 1));
             top = Math.max(top, spine.get(i).y() + 1.2 * r);
-            wide = Math.max(wide, 2.3 * r); // its legs stand out a little on both sides
+            wide = Math.max(wide, 1.8 * r + 0.7 * reach); // its legs stand out on both sides, the more the longer they are
             far = Math.max(far, spine.get(i).z() + r);
         }
         double size = Math.max(LEAST, Math.min(1, Math.min(AHEAD / (far * scale), Math.min(seat.room() / (top * scale), seat.wide() / (wide * scale)))));
         double k = 1 / (scale * size); // from blocks to the body's own
+        // A slim one sits back in the seat, against what is behind it.
+        double back = Math.max(0, seat.edge() * k - rig.radiusAt(rump(rig, spine.size() - 1) / (double) (spine.size() - 1)));
+        spine = spine.stream().map(p -> p.add(new Vec3(0, 0, -back))).toList();
         return new Sitting(new CreatureRig.Pose(spine, legs(rig, stands, spine, seat.edge() * k, seat.floor() * k), spine.get(rump(rig, spine.size() - 1)).y()), size);
     }
 
     /**
      * How far over the seat a body as it is drawn begins, in its own space: some are slimmer behind than their spine says, and a coat
-     * may hang lower. What is drawn goes down by this.
+     * hangs down beside them. What is drawn goes down by this. Only what goes across its middle counts, so a fringe doesn't hold it up.
      *
      * @param body how many of the boxes, from the first, are the torso's, or less than 1 where that isn't known
      */
@@ -71,7 +74,14 @@ public final class Seated {
         double low = Double.MAX_VALUE;
         for (int i = 0; i < Math.min(body, boxes.size()); i++) {
             OrientedBox b = boxes.get(i);
-            for (int c = 0; c < 8; c++) if (Math.abs(b.corner(c).z()) < edge) low = Math.min(low, b.corner(c).y());
+            double left = 0, right = 0, under = Double.MAX_VALUE;
+            for (int c = 0; c < 8; c++) {
+                Vec3 at = b.corner(c);
+                left = Math.min(left, at.x());
+                right = Math.max(right, at.x());
+                if (Math.abs(at.z()) < edge) under = Math.min(under, at.y());
+            }
+            if (left < -1e-3 && right > 1e-3) low = Math.min(low, under);
         }
         return low == Double.MAX_VALUE ? 0 : Math.max(-0.15, Math.min(0.4, low));
     }
