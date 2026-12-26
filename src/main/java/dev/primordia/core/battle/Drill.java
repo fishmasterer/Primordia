@@ -157,7 +157,31 @@ final class Drill {
         }
         march(now, pace, fx, fz);
         if (now % 10 == g.id % 10) place(now, false);
+        if (now % 10 == g.id % 10 && !g.army.timed) relieve(now);
         spots(now);
+    }
+
+    /** Whoever is badly hurt changes places with someone fresh from a rank behind. */
+    private void relieve(int now) {
+        if (g.places == null || g.places.length != g.count() || g.shape == Shape.RING) return;
+        for (int i = 0; i < g.count(); i++) {
+            Fighter f = g.standing.get(i);
+            if (!f.hurt() || now < f.restUntil) continue;
+            int best = -1;
+            double least = 5.5;
+            for (int j = i + 1; j < g.count(); j++) {
+                Fighter o = g.standing.get(j);
+                double d = f.off(o);
+                if (g.places[i][1] - g.places[j][1] > 0.5 && o.health > o.whole * 0.65 && now >= o.restUntil && d < least) {
+                    least = d;
+                    best = j;
+                }
+            }
+            if (best < 0) continue;
+            g.standing.set(i, g.standing.get(best));
+            g.standing.set(best, f);
+            f.restUntil = now + 200;
+        }
     }
 
     /** Whether they are near enough to break shape and run at their foe. Riders of tier III and up ride clear after a charge, and come again. */

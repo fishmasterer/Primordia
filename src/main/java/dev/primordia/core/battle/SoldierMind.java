@@ -4,7 +4,7 @@ import dev.primordia.core.civ.war.Troop;
 
 /**
  * One fighter in the ranks: keeps its place, strikes what its group's stance lets it, goes to a neighbour's help, and runs when they do.
- * How a blow is wound up, dodged or braced for is the creature's own, as anywhere. Better tiers see an opening sooner.
+ * When it winds up a blow, guards or waits for an opening is {@link Melee}'s, and whether it dares to stay is {@link Fear}'s.
  */
 final class SoldierMind {
     /** The most who go for one foe at once. */
@@ -28,11 +28,28 @@ final class SoldierMind {
         f.run = straight ? f.run + moved : Math.max(0, f.run - 1.5);
         f.lastX = f.x;
         f.lastZ = f.z;
+        if (now - f.lookedAt >= 60) {
+            // It walked for three seconds and is where it was: out of the corner it is in, and round the other way each time.
+            if (f.pace > 0.5 && f.off(f.wasX, f.wasZ) < 1.5 && now - f.lookedAt < 80 && (f.foe == null || !f.reaches(f.foe)) && now >= f.downUntil) {
+                f.hand = -f.hand;
+                f.asideUntil = now + 50;
+                f.asideX = (f.goZ * f.hand - f.goX * 0.5) * 8;
+                f.asideZ = (-f.goX * f.hand - f.goZ * 0.5) * 8;
+            }
+            f.lookedAt = now;
+            f.wasX = f.x;
+            f.wasZ = f.z;
+        }
         f.shoots = false;
         f.pace = 0;
         if (now < f.downUntil) {
             f.foe = null;
             f.run = 0;
+            return;
+        }
+        if (f.foe != null && !f.foe.up()) f.foe = null;
+        if (now < f.asideUntil && (f.foe == null || f.off(f.foe) > gap(f, f.foe) + 0.5)) {
+            go(f, f.x + f.asideX, f.z + f.asideZ, 1.2);
             return;
         }
         if (f.army.mob) mob(f, now);
@@ -72,14 +89,9 @@ final class SoldierMind {
 
     private void rank(Fighter f, int now) {
         Group g = f.group;
-        if (g.stance == Group.Stance.RUN) {
+        if (f.runs || g.stance == Group.Stance.RUN || g.broken) {
             f.foe = null;
-            double[] to = g.way != null && g.wayAt < g.way.length ? g.way[g.wayAt] : new double[]{f.x + f.army.home.x * 20, f.z + f.army.home.z * 20};
-            while (g.way != null && g.wayAt < g.way.length - 1 && g.off(to[0], to[1]) < 8) to = g.way[++g.wayAt];
-            // Each by its own line, and by the way only where there is something in the way.
-            double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
-            if (battle.ground.wet(hx, hz)) go(f, to[0], to[1], 1.5);
-            else go(f, hx, hz, 1.5);
+            flee(f, g);
             return;
         }
         boolean think = now % (f.tier >= 4 ? 5 : f.tier >= 2 ? 10 : 20) == f.thinkAt % (f.tier >= 4 ? 5 : 10);
@@ -104,6 +116,17 @@ final class SoldierMind {
             else keep(f, g, off);
             return;
         }
+        if (!f.army.timed && gives(f, g, now)) {
+            // Back a step at a time, face to the foe. Whoever is at arm's length still gets a blow.
+            face(f, f.foe);
+            double away = Math.max(0.1, d);
+            go(f, f.x + (f.x - f.foe.x) / away * 3 - g.faceX, f.z + (f.z - f.foe.z) / away * 3 - g.faceZ, f.landsAt >= 0 ? 0.3 : 0.8);
+            return;
+        }
+        if (now < f.restUntil && d > gap(f, f.foe) + 1) { // changing places with one behind
+            keep(f, g, off);
+            return;
+        }
         switch (g.stance) {
             case CHARGE -> fight(f, 1.7);
             case WALK -> {
@@ -119,6 +142,23 @@ final class SoldierMind {
                 else keep(f, g, off);
             }
         }
+    }
+
+    /** Whether it steps back: badly hurt, or nearly surrounded, with friends to step back to. The greenest don't know when to. */
+    private static boolean gives(Fighter f, Group g, int now) {
+        if (f.stuck > 6 || g.standing.size() < 3 || f.off(f.foe) > 3.5 + f.strikes()) return false;
+        if (f.tier >= 2 && f.foes >= CROWD && g.stance != Group.Stance.CHARGE) return f.off(f.placeX, f.placeZ) < 2.5;
+        return f.hurt() && f.foes > 0 && (g.stance == Group.Stance.CHARGE ? f.off(g.x, g.z) < 12 : f.off(f.placeX, f.placeZ) < 3.5);
+    }
+
+    /** Home, each by its own line, and by a way round only where there is something in the way. */
+    private void flee(Fighter f, Group g) {
+        double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
+        if (battle.ground.wet(hx, hz) && g.way != null && !g.standing.isEmpty()) {
+            double[] to = g.way[Math.min(g.wayAt, g.way.length - 1)];
+            while (g.wayAt < g.way.length - 1 && g.off(to[0], to[1]) < 8) to = g.way[++g.wayAt];
+            go(f, to[0], to[1], 1.5);
+        } else go(f, hx, hz, 1.5);
     }
 
     private double reach(Fighter f, double range) {
