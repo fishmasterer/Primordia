@@ -106,6 +106,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
+| Squad | Up to eight guards who train, fight and are paid together, in your town or a rival city | platoon, unit, troop |
+| Rank (of a squad) | What a squad has learnt: Levy, Guard, then Veteran | tier, level |
+| Militia | Citizens who arm when the bell rings and go home after | reserves |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
 | Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
@@ -181,6 +184,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
+| City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats, security |
+| Voice (of a city) | One of the four people who speak for a rival city: chief, market keeper, captain, speaker | notable, faction |
 | Atlas | The item that maps rival cities, the land your town has explored and nations' borders | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |

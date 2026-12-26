@@ -419,7 +419,7 @@ public final class TownRaids {
         return out;
     }
 
-    static int guards(MinecraftServer server, Town t) {
+    public static int guards(MinecraftServer server, Town t) {
         return TribeSavedData.get(server).get(t.id()).map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(Roles.GUARD)).count()).orElse(0);
     }
 

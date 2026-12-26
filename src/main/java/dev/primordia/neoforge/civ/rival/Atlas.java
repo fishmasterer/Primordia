@@ -6,13 +6,17 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.faction.Side;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.ClaimPosts;
+import dev.primordia.neoforge.civ.Moods;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.war.TownRaids;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.ChatFormatting;
@@ -85,7 +89,7 @@ public final class Atlas {
         var server = p.server;
         RivalCityData data = RivalCityData.get(server);
         TownSavedData towns = TownSavedData.get(server);
-        long online = towns.onlineDays(t.id());
+        long online = towns.onlineDays(t.id()), today = WorldClock.day(server);
         String dim = t.hall().dim();
         int hx = t.hall().x(), hz = t.hall().z();
         Map<String, String> names = new HashMap<>();
@@ -109,10 +113,12 @@ public final class Atlas {
             routes.add(new OpenAtlasPayload.Route(c.name(), TradeRoutes.isOpen(server, id, t.id()), TradeRoutes.book(server, c, t)));
             int relation = RivalCities.relation(server, c, t);
             boolean blocked = RivalCities.heldByAnother(server, id, t.id());
+            CitySheet sheet = CitySheet.of(c, today);
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
-                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names))),
+                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names,
+                            CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough()))),
                     RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked)));
         }
 
@@ -156,7 +162,13 @@ public final class Atlas {
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
                 p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, realms(server, t, dim),
-                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads))));
+                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines()));
+    }
+
+    /** The town's own city sheet: its guards stand by themselves, and no citizens arm beside them. */
+    static CitySheet sheet(net.minecraft.server.MinecraftServer server, Town t) {
+        return new CitySheet(Moods.foodDays(server, t), Moods.enabled() ? (int) Math.round(Moods.of(server, t.id()).mood()) : CitySheet.NONE,
+                TownRaids.guards(server, t), 0, CitySheet.NONE, 0);
     }
 
     /** Places the town already knows, as {x, z, blocks round it}, for land its members crossed before the Atlas kept any. */

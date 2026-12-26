@@ -335,5 +335,24 @@
     "large_body": 1.5,
     "away_seconds": 30,
     "away_back": 0.5
+  },
+  "squads": {
+    "size": 8,
+    "levy_strength": 0.7,
+    "veteran_strength": 1.25,
+    "levy_wage": 5,
+    "guard_wage": 10,
+    "veteran_wage": 20,
+    "drill_days": 3,
+    "wins_to_guard": 1,
+    "wins_to_veteran": 3,
+    "hurt_days": 2,
+    "healed_days": 1,
+    "lost_share": 0.25,
+    "militia_share": 0.1,
+    "militia_strength": 0.5,
+    "most_share": 0.25,
+    "refill": 1,
+    "unpaid_days": 3
   }
 }
