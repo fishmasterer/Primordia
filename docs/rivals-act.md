@@ -24,7 +24,7 @@ It goes only with enough in stock: `(its strength + 1) / 2 x (600 x its cities +
 together. None of it is spent.
 
 - **Nemesis.** Each city has one, chosen anew every 6 dawns: a chance from 0 to 99 for each side in reach, and 100 more for one that has
-  already set itself against it. A city that raids thinks 4 steps less of that side, one that preaches 3 and one that trades 2, as in Spore. A town is told when it is chosen.
+  already set itself against it, a town that has named it its enemy included. One that refused a town tribute has two chances to choose that town. A city that raids thinks 4 steps less of that side, one that preaches 3 and one that trades 2, as in Spore. A town is told when it is chosen.
   It also decides who comes to a town with an offer, and who is pleased when the town fights whom (`docs/city-dealings.md`).
 - **Size.** Every other city thinks 0.4 steps (4 relation) less of a side for each city past its first and, once it has a second
   city, 0.2 steps (2 relation) less for each wellspring it holds. For a town this is a third as much on easy and half again as much

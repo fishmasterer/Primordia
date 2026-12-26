@@ -53,7 +53,10 @@ it first has something to act on:
 | `town_planner` (map and draft) | three buildings stand |
 | `crew_goals` | a crew has a leader, or town level 2 |
 | `family_favours` | a family asks for something |
+| `squads` | a Barracks stands |
+| `squad_upgrades` | a squad is ready for the next rank |
 | `wards` | the town is a Town |
+| `demands` | the town could demand tribute of a ruler it has met |
 | `offices` | three players live in the town |
 | `great_city` | the town is a City |
 
@@ -68,9 +71,8 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 | --- | --- |
 | A city's relation and voices | the first city met; the keeper and the speaker at relation 20 |
 | Trade rank | 2,000 credits of profit |
-| Squads and the captain | a Barracks stands |
 | Loyalty and order of a held city | the first city won |
-| Captives, hired tribes, tribute, embargo, enemies | the first time there is somebody to do it to |
+| Captives, hired tribes | the first time there is somebody to do it to |
 | War vehicles for the army | a Workshop and a Barracks stand |
 | Alliances and war pacts | a second player's town met |
 | The Wider World | the Known World is yours |
@@ -95,7 +97,7 @@ now goes first in the Space tracker (`VoyageGuide.sickStep`, `Sicknesses.forTown
 ## Last full pass
 
 26 Dec 2026, for the town: the Hall and building, mood and allies (#768), then crews, crew goals, families and their favours,
-the planner, wards, the Great City, the city sheet, rival civilizations, the war map, city prices, sieges, offices and land styles, with `CivTopics` to bring them in one at a time.
+the planner, wards, the Great City, the city sheet, rival civilizations, the war map, city prices, sieges, offices, land styles, the army, demands on rulers, free tribes and sleeping villages, with `CivTopics` to bring them in one at a time.
 
 Before that:
 

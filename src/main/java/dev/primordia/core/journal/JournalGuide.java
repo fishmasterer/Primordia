@@ -138,7 +138,7 @@ public final class JournalGuide {
                     "The room needs a roof, 9 blocks of floor (20 for a Drum Circle) and a way to it from the Totem. Sneak while you place the block to keep it as plain furniture.",
                     "Nobody burns, mends or takes down a room. Take its block away and it stops being the hut, but you get a stake that costs no food.")),
             new Page("rivals", "Rival tribes", List.of(
-                    "Other tribes live nearby, all settled the day you found your tribe. Pick one and a way to win it.",
+                    "Five other tribes live nearby from the day you found yours. A free tribe that was already here may be one of them. Pick one and a way to win it.",
                     "Win each rival one of three ways. Befriend it with music at its Totem, trade with it until its chief agrees a pact, or conquer it: break its Totem and beat its chief. The next two pages cover music and trade.",
                     "A chief fights nobody until you or your kin strike it. Then it fights as a champion: a stagger bar, heavy moves, and a call to its guards at half health. It won't leave its camp. Walk away and it is soon whole again.",
                     "Bring kin to a raid. Each guard goes for one of them, and up to three at a time fight the chief while the rest take on guards. Guards beside their chief are harder to hurt, and they run when it falls.",
@@ -223,7 +223,7 @@ public final class JournalGuide {
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. An empty House needs a family (see Families).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. In desert or snow the town takes the land's own style, unless you turn that off on the Look page.")),
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. In desert, snow or swamp it takes the land's style, unless you turn that off on the Look page.")),
             new Page("town_planner", "The town planner", List.of(
                     "Press Planner at the Hall for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
                     "Click a building that stands to change it. Raise costs what the Blueprint says. Move and Turn are free, but the builders put it up again first. Take down pays you back.",
@@ -301,6 +301,12 @@ public final class JournalGuide {
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
                     "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its chief or by letter. Leave it for three dawns and that is a no.")),
+            new Page("demands", "Demands on a ruler", List.of(
+                    "What rival cities do to your town, it can do back. Visit a chief: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
+                    "Demand tribute of a ruler whose cities are much weaker than yours. The wider the gap, the more likely they pay. If they pay, you must leave them be for 3 days. If they refuse, they may set themselves against you.",
+                    "Ask a city that doesn't dislike you to stop trading with your enemy. It does so for 5 days, for 2,000 [money], and now and then for nothing.",
+                    "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
+                    "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
             new Page("favours", "A chief's favours", List.of(
                     "A rival city's chief that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same chief grants one every three days.",
                     "A Martial chief lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout chief blesses everyone in your town who is on: they heal, and traders give them better prices.",
@@ -414,12 +420,26 @@ public final class JournalGuide {
                     "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet, chestplate or sword on a guard to equip it.",
                     "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+            new Page("squads", "Your army", List.of(
+                    "A finished Barracks raises a squad: up to eight citizens who train and fight together. At dawn one joins each squad with room, from your families. At most a quarter of the town serves.",
+                    "The Hall's Army page lists your squads and what each costs a day. Wages come from the town's fund. A squad that goes unpaid for 3 days stands down.",
+                    "On the Army page, Call up lets you pick whose families serve and in which squad. A creature you befriended can lead a squad: a good leader drills it faster, and is never lost.",
+                    "Squads stand at your Guard Posts first, and those left over patrol. They carry no weapons, as their parts are their weapons. While a raid lasts, some grown citizens arm and stand before the Hall too: your militia.",
+                    "Hold [key:orders] with your Bone Whistle: your first four squads each have a place on the wheel, with orders of their own like Close up and Spread out.",
+                    "Try this: build a Barracks, wait for dawn, then open the Army page and give the new squad a leader.")),
+            new Page("squad_upgrades", "Better troops", List.of(
+                    "A squad earns experience from every blow it lands, won or lost, and from drill at the Barracks. Drill teaches Levies the most, and nothing above the third rank. A stronger foe teaches more.",
+                    "There are six ranks: Levy, Guard, Veteran, Elite, Champion and Paragon. With enough experience, open Upgrade on the Army page, pay for better parts, and the whole squad goes up.",
+                    "Where the line forks you pick one way, and that is for good. The bodies in a squad decide which lines it can start on. A town in the desert raises troops of its own.",
+                    "Elite and above need a level 3 Barracks, and some steps need a body part you have found. Upgrade lists what is still missing. Wages rise with each rank.",
+                    "Those who fall are hurt for 2 days, or 1 with a Healer. If the fight is lost, a quarter of the fallen are gone for good. Try this: open Upgrade early and see what each fork leads to.")),
             new Page("siege", "Laying siege", List.of(
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square. If it fails, half is kept.",
                     "Its defenders fight as wild creatures do. Watch for the wind-up before each blow and step aside. Only two at a time strike at one of you while the others circle, so don't let them get behind you.",
                     "A defender can dodge or brace against a companion's signature move, at most once in 8 seconds. Guards on the wall stay at their posts.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
-                    "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.")),
+                    "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
+                    "While a War Banner stands, nobody breaks, places, burns or blows up blocks in the city or within 24 blocks of it. Nobody glides or flies over it either. The way in is a gate or your ladders, rams and towers.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Open the Hall's Towns button and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -683,6 +703,11 @@ public final class JournalGuide {
                     "Once you have a tribe, two old camps lie within 450 blocks of your Totem. Win over the three outcasts there with 20 food or a song, or drive them off. Then the cache is yours: food, or a weapon rack for your Totem.",
                     "A tribe's chief can carry the Great Bone home from the skull of a bone field they settled. A blow makes you drop it. At your Totem it adds Show and makes weapon racks cheaper. A town's leader can take one to the Hall for a Bone Arch.",
                     "Finds stay useful. An empty nest you held is a place to travel to from your Nest. A Waystation raised in an old camp starts as a rest stop. Once you fly, a crashed ship's console charts a star.")),
+            new Page("free_peoples", "Tribes and villages already here", List.of(
+                    "You are not the first here. A new world starts with three free tribes near where you began and two villages farther out. A camp is worth a visit, but it isn't your rival yet.",
+                    "A free tribe hunts nobody. Strike it and it defends itself, but it won't chase you far from its camp. When you found your own tribe close by, it may become one of your rivals.",
+                    "City folk don't want a wild creature in their streets. They walk up and shove you toward the edge. It never hurts. Once your team has a town, they leave you be.",
+                    "The villages stay small until a town finds them. Then they grow into cities like any other. You can't set up a Totem right beside one, and you are told if you nest there.")),
             new Page("handy", "Handy tools and blocks", List.of(
                     "Use a compass on a sign and it becomes a Way Sign: how far and which way your Nest, Totem and town lie, then rival camps and cities you have met. Use the compass again to bring it up to date.",
                     "Craft a Seam Pick from an iron ingot, a stick and any planet mineral. Tap stone with it to learn where the nearest mineral seam lies within 32 blocks. Hold a map in your other hand to mark it there.",
@@ -729,9 +754,9 @@ public final class JournalGuide {
     public static final List<Chapter> CHAPTERS = List.of(
             new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "creature_care", "team", "growing",
-                    "migration", "herd_nests", "home_finds", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
+                    "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "squad_upgrades", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

@@ -34,6 +34,8 @@ import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
+import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
 import dev.primordia.core.civ.rival.*;
@@ -208,6 +210,7 @@ public final class CivTests {
         cityPrice();
         cityDealings();
         cityOffers();
+        cityDemands();
         chiefFavours();
         tradeContracts();
         guardRules();
@@ -982,16 +985,16 @@ public final class CivTests {
     /** The larger systems come one at a time, each once it has something to act on. */
     static void systemsComeOneAtATime() {
         var none = java.util.Set.<String>of();
-        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, 1, CitySize.VILLAGE);
+        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, false, false, false, 1, CitySize.VILLAGE);
         check("nothing before a building stands", dev.primordia.core.civ.CivTopics.next(fresh, none::contains).isEmpty());
-        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, 1, CitySize.VILLAGE);
+        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, false, false, false, 1, CitySize.VILLAGE);
         check("the first building brings crews", dev.primordia.core.civ.CivTopics.next(house, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS);
         check("an empty House waits for a chief to ask", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).isEmpty());
-        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, 3, CitySize.CITY);
+        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, true, true, true, 3, CitySize.CITY);
         var met = new java.util.ArrayList<String>();
         for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
         check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
-        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
+        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
         check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))
@@ -1853,6 +1856,52 @@ public final class CivTests {
             o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
             problems.clear();
             check("the mod's own file says the usual numbers", OfferTuning.read(section, problems).equals(OfferTuning.USUAL) && problems.isEmpty() && section.size() == 12);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void cityDemands() {
+        int level = CityDealings.tribute(1);
+        check("tribute is 600 a level", CityDemands.tribute(2, 10000) == CityDealings.tribute(2) && CityDemands.goods(CityDealings.tribute(2), 10000) == 24);
+        check("and never more than a fifth of the stock", CityDemands.tribute(3, 100) == dev.primordia.core.civ.CivTuning.money(1000) && CityDemands.goods(CityDemands.tribute(3, 100), 100) == 20
+                && CityDemands.tribute(3, 4) == 0 && CityDemands.tribute(3, 0) == 0 && CityDemands.tribute(1, 1000) == level);
+        check("only of one under three quarters of your strength", CityDemands.weaker(14, 20) && !CityDemands.weaker(15, 20) && CityDemands.pays(RivalTrait.BUILDER, 15, 20) == 0);
+        check("the weaker, the likelier it pays", CityDemands.pays(RivalTrait.BUILDER, 14, 20) < CityDemands.pays(RivalTrait.BUILDER, 10, 20) && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 5, 20) - 0.9) < 1e-9
+                && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 1, 20) - 0.9) < 1e-9 && CityDemands.pays(RivalTrait.BUILDER, 14, 20) >= 0.3);
+        check("a Martial city refuses more, and a Hermit is never asked", CityDemands.pays(RivalTrait.MARTIAL, 5, 20) < 0.6 && CityDemands.pays(RivalTrait.HERMIT, 1, 20) == 0);
+        int paid = 0, free = 0;
+        boolean steady = true;
+        for (int day = 0; day < 2000; day++) {
+            var town = new java.util.UUID(day, 4);
+            var city = new java.util.UUID(9, day);
+            boolean a = CityDemands.answers(town, city, day, 0.6);
+            steady &= a == CityDemands.answers(town, city, day, 0.6) && CityDemands.embargo(town, city, day) == CityDemands.embargo(town, city, day);
+            if (a) paid++;
+            if (CityDemands.embargo(town, city, day) == 0) free++;
+            else steady &= CityDemands.embargo(town, city, day) == dev.primordia.core.civ.CivTuning.money(2000);
+        }
+        check("the answer is the day's and as likely as it says, and an embargo is free one day of two: " + paid + ", " + free, steady && Math.abs(paid - 1200) < 90 && Math.abs(free - 1000) < 100);
+        check("asked on day 0, again on day 6", !CityDemands.rested(1, 0) && !CityDemands.rested(1, 5) && CityDemands.rested(1, 6) && CityDemands.rested(0, 0));
+        check("a price once named holds for five days", CityDemands.quoteDay(0, 7) == 7 && CityDemands.quoteDay(8, 7) == 7 && CityDemands.quoteDay(8, 11) == 7 && CityDemands.quoteDay(8, 12) == 12);
+        check("one that thinks ill of you never stands with you, any other of its enemies may", CityDemands.stands(-1) == 0 && CityDemands.stands(0) == 0.4 && CityDemands.stands(80) == 0.95);
+        check("naming an enemy: 20 less, and 10 more with its enemies", CityDemands.named().amount() == -20 && CityDemands.against("X").amount() == 10);
+        var me = new java.util.UUID(5, 5);
+        int plain = 0, grudge = 0;
+        for (int round = 0; round < 3000; round++) {
+            var foes = new java.util.ArrayList<RivalAims.Foe>();
+            for (int i = 1; i <= 8; i++) foes.add(new RivalAims.Foe(new java.util.UUID(i, i), false));
+            if (RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(3).who())) plain++;
+            foes.set(3, new RivalAims.Foe(foes.get(3).who(), false, true));
+            if (RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(3).who())) grudge++;
+        }
+        check("one it bears a grudge is about twice as likely to be its nemesis: " + plain + ", " + grudge, grudge > plain * 1.5 && grudge < plain * 2.5);
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("demands");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers", DemandTuning.read(section, problems).equals(DemandTuning.USUAL) && problems.isEmpty() && section.size() == 16);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
@@ -2865,6 +2914,11 @@ public final class CivTests {
 
         // Every building at every level: an id that reads back, the same shape, and a look of its own.
         java.util.Map<String, dev.primordia.core.work.Blueprint> bases = new java.util.LinkedHashMap<>(TownForms.all());
+        for (String land : dev.primordia.core.civ.Land.SHIPPED) for (var look : CityKit.Look.values()) for (TownBuilding k : TownBuilding.values()) for (boolean ward : new boolean[] {false, true}) {
+            if (ward ? !TownForms.wardSized(k) : !TownForms.plotForm(k)) continue;
+            var form = new TownForms.Form(k, TownForms.paletteOn(land, look, null), ward, 0, TownForms.STOREYS);
+            bases.put(form.id(), form.blueprint());
+        }
         for (TownBuilding k : TownBuilding.values()) if (BuildingLevels.has(k)) bases.put(k.blueprint(), plain(k));
         java.util.List<String> wrong = new java.util.ArrayList<>();
         for (var e : bases.entrySet()) {
@@ -2872,7 +2926,7 @@ public final class CivTests {
             for (int l = 2; l <= BuildingLevels.MAX; l++) {
                 String id = BuildingLevels.id(e.getKey(), l);
                 if (BuildingLevels.levelOf(id) != l || !BuildingLevels.baseOf(id).equals(e.getKey()) || !BuildingLevels.id(id, 1).equals(e.getKey())) wrong.add(id + " doesn't read back");
-                var now = BuildingLevels.dress(was, l);
+                var now = BuildingLevels.dress(e.getKey(), was, l);
                 int other = 0;
                 boolean shape = now.cells().size() == was.cells().size();
                 for (int i = 0; shape && i < now.cells().size(); i++) {
@@ -2883,7 +2937,7 @@ public final class CivTests {
                 }
                 if (!shape) wrong.add(id + " has another shape");
                 if (other < 4) wrong.add(id + " looks the same: " + other);
-                if (l == 3 && now.cells().equals(BuildingLevels.dress(was, 2).cells())) wrong.add(id + " looks like level 2");
+                if (l == 3 && now.cells().equals(BuildingLevels.dress(e.getKey(), was, 2).cells())) wrong.add(id + " looks like level 2");
             }
         }
         check("every building keeps its shape at every level and looks different: " + wrong, wrong.isEmpty());
@@ -2966,6 +3020,22 @@ public final class CivTests {
                 sized &= bp.sizeX() == (ward ? TownForms.WARD : TownForms.LOT) && bp.sizeZ() == bp.sizeX();
             }
         check("Every form on every land reads back and keeps to its ground", back && sized);
+        boolean steps = true;
+        for (var look : CityKit.Look.values()) for (int variant = 0; variant < TownForms.VARIANTS; variant++) {
+            java.util.Map<String, String> at = new java.util.HashMap<>();
+            new TownForms.Form(dev.primordia.core.civ.TownBuilding.HOUSE, TownForms.paletteOn("swamp", look, null), false, variant, TownForms.STOREYS).blueprint().cells()
+                    .forEach(c -> at.put(c.x() + "," + c.y() + "," + c.z(), c.block().replace("minecraft:", "")));
+            boolean one = false;
+            int front = at.keySet().stream().mapToInt(c -> Integer.parseInt(c.split(",")[2])).min().orElseThrow();
+            for (var e : at.entrySet()) if (e.getValue().contains("_door[") && e.getValue().contains("half=lower")) {
+                String[] c = e.getKey().split(",");
+                int x = Integer.parseInt(c[0]), y = Integer.parseInt(c[1]), z = Integer.parseInt(c[2]);
+                one = z == front + 1 && at.getOrDefault(x + "," + (y - 1) + "," + front, "").contains("_stairs") && at.getOrDefault(x + "," + y + "," + front, "").equals("air")
+                        && at.getOrDefault(x + "," + (y + 1) + "," + front, "").equals("air") && !passable(at.get(x + "," + (y - 1) + "," + z)) && passable(at.get(x + "," + y + "," + (z + 1)));
+            }
+            steps &= one;
+        }
+        check("A House in the marsh has a stair up to a door that opens onto clear floor", steps);
         check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
         check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
         check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
@@ -2982,6 +3052,9 @@ public final class CivTests {
         check("A wall in the land's style may go up over the same look's without it", !dev.primordia.core.civ.TownWall.before(TownForms.kit("martial:birch@desert"), T,
                 java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
         check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
+        LAND_BUILT.forEach((land, digest) -> check("Every building in the style of the " + land + " is still built block for block the same: " + landBuilt(land), digest.equals(landBuilt(land))));
+        LAND_RAISED.forEach((land, digest) -> check("and so is every one of the " + land + " at levels 2 and 3: " + landRaised(land), digest.equals(landRaised(land))));
+        check("Every land in use has its digest", LAND_BUILT.keySet().equals(dev.primordia.core.civ.Land.SHIPPED) && LAND_RAISED.keySet().equals(dev.primordia.core.civ.Land.SHIPPED));
     }
 
     /** No land, and each in use: what holds for a building holds for it in every land's style. */
@@ -2994,24 +3067,48 @@ public final class CivTests {
     /** What {@link #landFree} was before there were land styles. An id names one blueprint for good, so this never changes. */
     private static final String LAND_FREE = "db04c6ac238eb51a9bc981a861a36270757f8da53c6a574b2cb50412ae66ed5a";
 
+    /** What {@link #landBuilt} was when each land came into use. Its ids name what they built then for good, so these never change. */
+    private static final java.util.Map<String, String> LAND_BUILT = java.util.Map.of("desert", "d1361be716c03383073d263cb777ce7970cfd2fa32f6a74db687bf554768137f",
+            "snow", "da93c78c2ddc9bcd6b0f6aef8519192424340b3b1147202a61c146e59f1f0a9a", "swamp", "a8172e66576756be38fd1dfe2b32da5f80b3f8adbb4d6c16652b8311ecdaafc2");
+
+    /** A digest of every form in a land's style. */
+    private static String landBuilt(String land) {
+        return built(java.util.Arrays.stream(CityKit.Look.values()).flatMap(l -> colours().map(c -> TownForms.paletteOn(land, l, c))).toList(), 1);
+    }
+
+    /** The same at levels 2 and 3. */
+    private static final java.util.Map<String, String> LAND_RAISED = java.util.Map.of("desert", "9113e067e605bf5fc0b7c6e6917de456e0ad695ba6b7c98deeba056a5ce5633e",
+            "snow", "4f46d6758117e43480f4ee898f6eff4d99fb7cfbe44b8a0cac0718dc48fe942b", "swamp", "41413d264254ba9414078e398b20db5a81059d4189dc5d2f8113c3e9f1b4ebf8");
+
+    private static String landRaised(String land) {
+        return built(java.util.Arrays.stream(CityKit.Look.values()).map(l -> TownForms.paletteOn(land, l, null)).toList(), 2, 3);
+    }
+
     /** A digest of every form without a land: each look, wood, colour, kind, sort and height, by id and block. */
     private static String landFree() {
+        return built(java.util.Arrays.stream(CityKit.Look.values()).flatMap(l -> TownForms.WOODS.stream().flatMap(w -> colours().map(c -> TownForms.palette(l, w, c)))).toList(), 1);
+    }
+
+    /** Every colour a look can have, and its own. */
+    private static java.util.stream.Stream<String> colours() {
+        java.util.List<String> out = new java.util.ArrayList<>(TownForms.COLOURS);
+        out.add(null);
+        return out.stream();
+    }
+
+    private static String built(java.util.List<String> palettes, int... levels) {
         try {
             var sum = java.security.MessageDigest.getInstance("SHA-256");
-            java.util.List<String> colours = new java.util.ArrayList<>(TownForms.COLOURS);
-            colours.add(null);
-            for (var look : CityKit.Look.values()) for (String wood : TownForms.WOODS) for (String colour : colours)
-                for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
-                    String palette = TownForms.palette(look, wood, colour);
-                    java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
-                    if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
-                    if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
-                        for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
-                    for (var form : forms) {
-                        var bp = TownForms.parse(form.id()).orElseThrow().blueprint();
-                        sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
+            for (String palette : palettes) for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
+                java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
+                if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
+                if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
+                    for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
+                for (var form : forms) for (int level : levels) {
+                    var bp = dev.primordia.core.civ.BuildingLevels.dress(form.id(), TownForms.parse(form.id()).orElseThrow().blueprint(), level);
+                    sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
+            }
             return java.util.HexFormat.of().formatHex(sum.digest());
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

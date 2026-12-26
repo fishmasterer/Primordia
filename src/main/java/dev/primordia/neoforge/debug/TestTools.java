@@ -201,6 +201,7 @@ public final class TestTools {
                 .then(Commands.literal("badge").then(badge))
                 .then(word("boss", s -> bosses().keySet(), TestTools::boss))
                 .then(word("raid", s -> RAIDS, TestTools::raid))
+                .then(word("dealing", s -> dev.primordia.neoforge.civ.rival.Demands.SITUATIONS, TestTools::dealing))
                 .then(word("war", s -> SpaceTests.empires(s.getServer()).keySet(), SpaceTests::war))
                 .then(Commands.literal("land").then(land))
                 .then(word("star", s -> s.getPlayer() == null ? List.of() : SpaceTests.near(s.getPlayer(), 20).stream().map(x -> x.name()).toList(),
@@ -278,6 +279,15 @@ public final class TestTools {
         }
         NestJobs.assign(nest);
         return "Nest at " + nest.getBlockPos().toShortString() + ": level " + level + ", full of food, " + beds + " beds added, " + living + " creatures added";
+    }
+
+    /** Two of the town's cities as they have to be for a dealing that is offered only now and then. */
+    private static String dealing(ServerPlayer p, String what) {
+        var town = dev.primordia.neoforge.civ.rival.RivalCities.townOf(p.server, p.getUUID());
+        if (town.isEmpty()) return SpaceTests.NO + "you have no town";
+        if (!dev.primordia.neoforge.civ.rival.Demands.SITUATIONS.contains(what)) return SpaceTests.NO + "no such dealing";
+        return dev.primordia.neoforge.civ.rival.Demands.arrange(p.server, town.get(), what).map(at -> "Talk to the chief of " + at)
+                .orElse(SpaceTests.NO + "your town needs to be stronger, or to have more cities near it");
     }
 
     /** A preset body with grasping arms, so it can do every Nest role. */
