@@ -50,7 +50,7 @@ public final class FieldChunks extends ChunkGenerator {
     static final int MIN_Y = 0, HEIGHT = 192;
 
     @Nullable private final BiFunction<Integer, Integer, FieldPlan> plans;
-    private static final Map<String, BlockState> blocks = new ConcurrentHashMap<>(); // the game's own blocks, by name
+    private final Map<String, BlockState> blocks = new ConcurrentHashMap<>(); // the game's own blocks, by name
 
     /** @param plans the battlefield of a square, by its place in squares from the middle; null leaves the square empty */
     public FieldChunks(BiomeSource biomes, @Nullable BiFunction<Integer, Integer, FieldPlan> plans) {
@@ -68,7 +68,7 @@ public final class FieldChunks extends ChunkGenerator {
         return Math.floorDiv(block + APART / 2, APART);
     }
 
-    private static BlockState block(String name) {
+    private BlockState block(String name) {
         return blocks.computeIfAbsent(name, n -> BuiltInRegistries.BLOCK.getOptional(ResourceLocation.withDefaultNamespace(n)).orElseThrow(() -> new IllegalArgumentException("No block " + n)).defaultBlockState());
     }
 
@@ -87,7 +87,7 @@ public final class FieldChunks extends ChunkGenerator {
         }, net.minecraft.Util.backgroundExecutor());
     }
 
-    private static void fill(FieldPlan plan, ChunkAccess chunk) {
+    private void fill(FieldPlan plan, ChunkAccess chunk) {
         int fromX = chunk.getPos().getMinBlockX(), fromZ = chunk.getPos().getMinBlockZ();
         int left = fromX - square(fromX) * APART, back = fromZ - square(fromZ) * APART;
         int[][] ground = new int[18][18];
