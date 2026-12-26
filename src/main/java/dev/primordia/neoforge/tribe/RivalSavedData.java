@@ -46,11 +46,17 @@ public final class RivalSavedData extends SavedData {
     /** A tribe's rivals in the order they appeared. */
     public List<RivalTribe> of(UUID tribe) {
         List<RivalTribe> out = new ArrayList<>();
-        for (RivalTribe r : rivals.values()) if (r.tribe().equals(tribe)) out.add(r);
+        for (RivalTribe r : rivals.values()) if (!r.isFree() && r.tribe().equals(tribe)) out.add(r);
         out.sort((a, b) -> Integer.compare(a.index(), b.index()));
         return out;
     }
 
+    /** Tribes that face nobody yet ({@link RivalTribe#isFree}). */
+    public List<RivalTribe> free() {
+        return rivals.values().stream().filter(RivalTribe::isFree).toList();
+    }
+
+    /** Every tribe on record, free ones too. */
     public List<RivalTribe> all() {
         return List.copyOf(rivals.values());
     }
@@ -69,9 +75,14 @@ public final class RivalSavedData extends SavedData {
         setDirty();
     }
 
+    /** A tribe is gone altogether (tests). */
+    public void remove(UUID rival) {
+        if (rivals.remove(rival) != null) setDirty();
+    }
+
     /** Drops every rival of a tribe that no longer exists. */
     public void forgetTribe(UUID tribe) {
-        boolean changed = rivals.values().removeIf(r -> r.tribe().equals(tribe));
+        boolean changed = rivals.values().removeIf(r -> !r.isFree() && r.tribe().equals(tribe));
         if (spoilsOwed.retainAll(rivals.keySet())) changed = true;
         if (lastThief.remove(tribe) != null) changed = true;
         if (lastRaid.remove(tribe) != null) changed = true;

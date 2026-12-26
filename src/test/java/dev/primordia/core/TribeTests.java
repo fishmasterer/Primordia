@@ -334,7 +334,7 @@ public final class TribeTests {
 
     static Founding.Site site(boolean done, boolean leads, boolean nest, Map<ChunkRef, Claimant> held, Set<Claimant> friends,
                               Set<ChunkRef> homes) {
-        return new Founding.Site(done, leads, nest, c -> Optional.ofNullable(held.get(c)), friends::contains, homes::contains);
+        return new Founding.Site(done, leads, nest, false, c -> Optional.ofNullable(held.get(c)), friends::contains, homes::contains);
     }
 
     static void founding() {
@@ -343,6 +343,8 @@ public final class TribeTests {
         check("needs the creature stage done", Founding.placeRefusal(site(false, false, true, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.GATE)));
         check("one tribe per player", Founding.placeRefusal(site(true, true, true, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.HAS_TRIBE)));
         check("needs a Nest near", Founding.placeRefusal(site(true, false, false, none, Set.of(), Set.of()), DIM, 8, 8).equals(Optional.of(Refusal.NO_NEST)));
+        check("not at an early village's gates", Founding.placeRefusal(new Founding.Site(true, false, true, true, c -> Optional.empty(), c -> false, c -> false), DIM, 8, 8)
+                .equals(Optional.of(Refusal.NEAR_CITY)));
         check("no Totem in the Nether", Founding.placeRefusal(site(true, false, true, none, Set.of(), Set.of()), "minecraft:the_nether", 8, 8)
                 .equals(Optional.of(Refusal.NETHER)));
         check("no Totem on another planet", Founding.placeRefusal(site(true, false, true, none, Set.of(), Set.of()), "primordia:planet_1", 8, 8)

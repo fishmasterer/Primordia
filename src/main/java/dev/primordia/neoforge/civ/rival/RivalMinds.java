@@ -133,7 +133,7 @@ public final class RivalMinds {
                 owned.put(t.id(), new ArrayList<>());
             }
         for (RivalCity o : data.all()) {
-            if (!o.placed() || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || Civilizations.together(server, c.id(), o.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
+            if (!o.placed() || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
             Optional<Town> holder = RivalActs.holder(server, o.id());
             UUID side = holder.map(Town::id).orElseGet(() -> acts.absorbedBy(o.id()).orElse(o.id()));
             if (side.equals(c.id()) || holder.isPresent() && !towns.containsKey(side)) continue;
