@@ -56,7 +56,8 @@ public final class TownWards {
         return TownDrafts.Data.get(server).get().wards().getOrDefault(town, WardPlan.NONE);
     }
 
-    static void set(MinecraftServer server, UUID town, WardPlan w) {
+    /** Public for tests. */
+    public static void set(MinecraftServer server, UUID town, WardPlan w) {
         if (w.equals(TownDrafts.Data.get(server).get().wards().get(town))) return;
         BLOCKED.get().remove(town);
         TownDrafts.Data.get(server).update(k -> new TownDrafts.Kept(k.towns(), w.equals(WardPlan.NONE) ? WorldCodecs.without(k.wards(), town) : WorldCodecs.with(k.wards(), town, w)));

@@ -1121,6 +1121,30 @@ public final class TownGameTests {
         helper.assertTrue(Households.of(server, id).coming().size() == 1 && dev.primordia.neoforge.money.Money.fund(server, id) == had - price, "One, from the fund");
         Families.dawn(server, town);
         helper.assertTrue(Households.of(server, id).coming().size() == 1, "No second one for the same House");
+
+        // A complete Trade ward has a market every third day: the city brings its own good, once.
+        var ward = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 2, 0);
+        dev.primordia.neoforge.civ.TownWards.set(server, id, dev.primordia.core.civ.WardPlan.NONE.with(ward, new dev.primordia.core.civ.WardPlan.Ward(dev.primordia.core.civ.WardPlan.Purpose.TRADE, false)));
+        var market = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, ward, UUID.randomUUID(), true, true);
+        TownSavedData.get(server).addBuilding(id, market);
+        var overworld = server.overworld();
+        long was = overworld.getDayTime(), day = (was / 72_000 + 1) * 72_000;
+        BlockPos square = Towns.hallOf(town);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var sold = cities.atlas(id).stream().map(c -> cities.get(c).orElseThrow().speciality()).toList(); // the cities take turns
+        java.util.function.Supplier<List<net.minecraft.world.entity.item.ItemEntity>> goods = () -> helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(square).inflate(4),
+                e -> sold.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).toString()));
+        overworld.setDayTime(day + 24_100);
+        Families.dawn(server, town);
+        helper.assertTrue(goods.get().isEmpty(), "No market the day after");
+        overworld.setDayTime(day + 100);
+        Families.dawn(server, town);
+        int brought = goods.get().stream().mapToInt(e -> e.getItem().getCount()).sum();
+        overworld.setDayTime(was);
+        helper.assertTrue(brought == 8 || brought == 16, "A lot of one city's good on market day: " + brought + " of " + sold);
+        goods.get().forEach(net.minecraft.world.entity.Entity::discard);
+        TownSavedData.get(server).removeBuilding(id, market.order());
+        dev.primordia.neoforge.civ.TownWards.set(server, id, dev.primordia.core.civ.WardPlan.NONE);
         TownSavedData.get(server).removeBuilding(id, TownSavedData.get(server).buildings(id).get(0).order());
         cleanUp(helper, tribe);
         helper.succeed();
