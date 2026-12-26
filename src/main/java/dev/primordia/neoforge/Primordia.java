@@ -297,6 +297,7 @@ public final class Primordia {
         dev.primordia.neoforge.test.SaveCorpusWriter.registerIfAsked(); // development only: -PwriteSaveCorpus
         dev.primordia.neoforge.test.PlanetSampler.registerIfAsked(); // development only: -PplanetSamples
         dev.primordia.neoforge.test.PlanetProbe.registerIfAsked(); // development only: -PplanetProbe
+        dev.primordia.neoforge.test.FieldBench.registerIfAsked(); // development only: -PfieldBench
         dev.primordia.neoforge.claim.Claims.register();
         Progression.register();
         dev.primordia.neoforge.progress.BodyGrowthEvents.register();
