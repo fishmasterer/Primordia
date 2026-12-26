@@ -1879,7 +1879,8 @@ public final class CivTests {
         }
         check("the answer is the day's and as likely as it says, and an embargo is free one day of two: " + paid + ", " + free, steady && Math.abs(paid - 1200) < 90 && Math.abs(free - 1000) < 100);
         check("asked on day 0, again on day 6", !CityDemands.rested(1, 0) && !CityDemands.rested(1, 5) && CityDemands.rested(1, 6) && CityDemands.rested(0, 0));
-        check("one that dislikes you never stands with you, any other of its enemies may", CityDemands.stands(-20) == 0 && CityDemands.stands(-19) == 0.4 && CityDemands.stands(80) == 0.95);
+        check("a price once named holds for five days", CityDemands.quoteDay(0, 7) == 7 && CityDemands.quoteDay(8, 7) == 7 && CityDemands.quoteDay(8, 11) == 7 && CityDemands.quoteDay(8, 12) == 12);
+        check("one that thinks ill of you never stands with you, any other of its enemies may", CityDemands.stands(-1) == 0 && CityDemands.stands(0) == 0.4 && CityDemands.stands(80) == 0.95);
         check("naming an enemy: 20 less, and 10 more with its enemies", CityDemands.named().amount() == -20 && CityDemands.against("X").amount() == 10);
         var me = new java.util.UUID(5, 5);
         int plain = 0, grudge = 0;

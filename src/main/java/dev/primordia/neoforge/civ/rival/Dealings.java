@@ -156,6 +156,10 @@ public final class Dealings {
     public static boolean payGift(ServerPlayer p, RivalCity c, Town t, int size) {
         List<Integer> gifts = CityDealings.gifts();
         if (size < 0 || size >= gifts.size() || !open(p.server, c, t)) return false;
+        if (Demands.noGifts(p.server, c, t)) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.no_gifts", c.name());
+            return false;
+        }
         if (gaveToday(p.server, c.id(), t.id())) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.gave_today", c.name());
             return false;
@@ -177,7 +181,7 @@ public final class Dealings {
 
     /** Whether the chief takes gifts from this town, and whether it had one today. */
     public static boolean takesGifts(MinecraftServer server, RivalCity c, Town t) {
-        return open(server, c, t);
+        return open(server, c, t) && !Demands.noGifts(server, c, t);
     }
 
     public static boolean hadGift(MinecraftServer server, RivalCity c, Town t) {

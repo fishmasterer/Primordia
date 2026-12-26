@@ -4007,6 +4007,7 @@
   "primordia.msg.civ.dealings.leader_only": "Only %s's leader can do that.",
   "primordia.msg.civ.dealings.tribute_yes": "%s demanded tribute of %s, and it paid your town's fund %s. Relation -%s. Leave it be for %s days.",
   "primordia.msg.civ.dealings.tribute_no": "%s demanded tribute of %s, and it refused. Relation -%s. It may set itself against you.",
+  "primordia.msg.civ.dealings.no_gifts": "%s has just paid you tribute. It takes no gifts from your town yet.",
   "primordia.msg.civ.dealings.paid_you": "%s paid you tribute to be left alone. You can't besiege it yet.",
   "primordia.msg.civ.dealings.embargo": "%s had %s stop trading with %s for %s days, for nothing.",
   "primordia.msg.civ.dealings.embargo_paid": "%s paid %s %s to stop trading with %s for %s days.",

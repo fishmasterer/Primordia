@@ -95,6 +95,11 @@ public final class Demands {
         return holds(server, Civilizations.seat(server, city), town, CityDemands.LEFT_BE);
     }
 
+    /** Whether a ruler takes no gifts from the town yet, because it paid it tribute: a gift can't buy back what that cost. */
+    static boolean noGifts(MinecraftServer server, RivalCity c, Town t) {
+        return Civilizations.isSeat(server, c.id()) && leftBe(server, c.id(), t.id());
+    }
+
     /** Whether any city stands with the town against this one's side. */
     private static boolean fought(MinecraftServer server, RivalCity c, Town t) {
         UUID seat = Civilizations.seat(server, c.id());
@@ -173,9 +178,11 @@ public final class Demands {
         return out;
     }
 
-    /** What the city asks today to stop trading with the town's enemy: nothing on one day of two. */
+    /** What the city asks to stop trading with the town's enemy: nothing one time in two. Once named it holds for some days. */
     static int price(MinecraftServer server, RivalCity c, Town t) {
-        return CityDemands.embargo(t.id(), c.id(), online(server, t));
+        long day = CityDemands.quoteDay(Dealings.get(server, c.id(), t.id(), CityDemands.QUOTED), online(server, t));
+        if (Dealings.get(server, c.id(), t.id(), CityDemands.QUOTED) != day + 1) Dealings.put(server, c.id(), t.id(), CityDemands.QUOTED, (int) day + 1);
+        return CityDemands.embargo(t.id(), c.id(), day);
     }
 
     /** The leader, a steward or the Envoy asks the city to stop its trade with an enemy of the town's. */

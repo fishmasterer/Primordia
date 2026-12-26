@@ -187,7 +187,7 @@ public final class CityTalk {
             acts.add(action(REFUSE, "Refuse to pay", "Relation " + CityDealings.refusal() + ".", rank));
         }
         acts.add(action(GIFT, "Give a gift", "From your own purse. One a day from " + t.name() + ".",
-                Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
+                Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
         acts.add(action(KIND, "Say a kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
@@ -421,7 +421,7 @@ public final class CityTalk {
         };
     }
 
-    /** The town's enemies that the city could stop trading with, at today's price. */
+    /** The town's enemies that the city could stop trading with, at its price. */
     private static List<CityTalkPayload.Action> embargoes(ServerPlayer p, RivalCity c, Town t, int price) {
         Optional<Component> no = price > 0 && Money.payer(p, t.id(), price).isEmpty() ? Optional.of(Notify.text("civ.dealings.no_money", Money.text(price))) : Optional.empty();
         return targeted(p, c, t, EMBARGO).stream().limit(CityTalkPayload.MAX_ACTIONS - 1).map(o -> action(EMBARGO + ":" + shortId(o), o.name(),
@@ -502,7 +502,7 @@ public final class CityTalk {
                 List<CityTalkPayload.Action> can = Dealings.may(p, t) ? embargoes(p, c, t, price) : List.of();
                 if (!can.isEmpty()) {
                     page(p, c, e, price > 0 ? "Stop trading with them? That will cost us, so it will cost you." : "Stop trading with them? For you, gladly.",
-                            price > 0 ? "It asks " + sum(price) + ", from your town's fund, or your own purse if the fund can't. It may do it for nothing another day." : "Today it asks for nothing.", can);
+                            price > 0 ? "It asks " + sum(price) + ", from your town's fund, or your own purse if the fund can't. Its price stands for " + CityDemands.embargoDays() + " days." : "It asks for nothing.", can);
                     return;
                 }
             }

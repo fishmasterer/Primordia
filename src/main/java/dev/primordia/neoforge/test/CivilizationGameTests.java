@@ -261,6 +261,8 @@ public final class CivilizationGameTests {
                     helper.assertTrue(sum > 0 && Money.fund(server, t.id()) == fund + sum && data.get(a.id()).orElseThrow().amount(Resource.FOOD) < food, "It pays " + sum + " from its stock");
                     helper.assertTrue(relation(helper, b, t) == ofB - 5, "Its other city thinks 5 less");
                     helper.assertTrue(Demands.leftBe(server, b.id(), t.id()) && !Demands.canName(server, a, t), "The town leaves all of its side be");
+                    Money.earn(p, CityDealings.gifts().get(0), "test");
+                    helper.assertTrue(Dealings.gift(p, a, t, 0).isEmpty() && !Dealings.takesGifts(server, a, t) && Dealings.takesGifts(server, b, t), "Its ruler takes no gift to make up for it");
                     BlockPos gate = new BlockPos(a.x(), a.y(), a.z());
                     p.moveTo(gate.getX(), gate.getY(), gate.getZ());
                     helper.assertFalse(Sieges.declare(p, gate, true) || Sieges.on(server, a.id()).isPresent(), "No siege on it");
