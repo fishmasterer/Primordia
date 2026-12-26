@@ -70,7 +70,7 @@ saved together with the place it leads away from. Logging out leaves the battle,
 known, or the world gone, they go home as a planet's visitors do.
 
 `FieldGuard` sees that a battlefield never costs anyone anything: nobody dies there (they wake behind their own line), what is thrown goes back in the pack,
-boats, buckets and eggs stay in the hand, and a trident left lying comes home. No command, pearl or teleport leads in; any that leads out
+boats, buckets, eggs and rockets stay in the hand, and a trident left lying comes home. No command, pearl or teleport leads in; any that leads out
 counts as leaving.
 
 ## Pictures
