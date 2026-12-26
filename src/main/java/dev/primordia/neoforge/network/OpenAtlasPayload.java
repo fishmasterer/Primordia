@@ -31,10 +31,12 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
      * @param size    "village", "town" or "city" ("" while rumoured)
      * @param loyalty its loyalty, if the town holds it, else its fullest bar; {@code loyaltyCap} is how far it can go now
      * @param bars    the three bars while the town doesn't hold it
+     * @param feeling  how it feels about the town and why; {@code progress} what its one bar stands for. Both are tooltips
      * @param held    how it answers to the town ("partner", "kindred", ...), or ""
      */
     public record City(String name, boolean met, int x, int z, int ring, String size, int relation, int loyalty, int loyaltyCap,
-                       dev.primordia.core.civ.rival.Bars bars, String held, int colour, List<String> card) {}
+                       dev.primordia.core.civ.rival.Bars bars, String held, int colour,
+                       List<String> card, List<String> feeling, List<String> progress) {}
 
     /** A Claim Post: its node kind's name, daily yield, and online days until it fades (0: faded). */
     public record Post(int x, int z, String kind, int yield, int daysLeft) {}
@@ -95,6 +97,8 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
             buf.writeUtf(c.held);
             buf.writeInt(c.colour);
             list(buf, c.card, (bb, s) -> bb.writeUtf(s, 512));
+            list(buf, c.feeling, (bb, s) -> bb.writeUtf(s, 512));
+            list(buf, c.progress, (bb, s) -> bb.writeUtf(s, 512));
         });
         list(b, m.posts, (buf, p) -> {
             buf.writeInt(p.x);
@@ -165,7 +169,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         float yaw = b.readFloat();
         List<City> cities = list(b, buf -> new City(buf.readUtf(), buf.readBoolean(), buf.readInt(), buf.readInt(), buf.readVarInt(),
                 buf.readUtf(), buf.readInt(), buf.readVarInt(), buf.readVarInt(),
-                new dev.primordia.core.civ.rival.Bars(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), buf.readUtf(), buf.readInt(), list(buf, bb -> bb.readUtf(512))));
+                new dev.primordia.core.civ.rival.Bars(buf.readVarInt(), buf.readVarInt(), buf.readVarInt()), buf.readUtf(), buf.readInt(), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512)), list(buf, bb -> bb.readUtf(512))));
         List<Post> posts = list(b, buf -> new Post(buf.readInt(), buf.readInt(), buf.readUtf(), buf.readVarInt(), buf.readVarInt()));
         List<Node> nodes = list(b, buf -> new Node(buf.readInt(), buf.readInt(), buf.readUtf()));
         List<OtherTown> towns = list(b, buf -> new OtherTown(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readUtf()));

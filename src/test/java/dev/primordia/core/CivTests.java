@@ -1395,13 +1395,24 @@ public final class CivTests {
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withBar(Bar.SWAY, 30).logged(1, 12, "a Feast", false)
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
-        var card = AtlasView.card(c, s, 0, 0, 7, standing, false, java.util.Map.of("minecraft:sand", "Sand"));
+        var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
-        check("relation with every modifier beside it", card.contains("Relation -13") && card.contains("  -10 Martial")
-                && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
-        check("the three bars with their cap and the log", card.stream().anyMatch(l -> l.startsWith("Trade 0, Influence 30, Force 0 of 100"))
-                && card.contains("  +12 a Feast"));
+        var feeling = AtlasView.feeling(-13, 7, standing);
+        check("the face's reasons: the band and its number, then every modifier: " + feeling, feeling.get(0).equals("Relation: Wary (-13)") && feeling.contains("-10 Martial")
+                && feeling.stream().anyMatch(l -> l.startsWith("-10 Your claim")) && feeling.stream().anyMatch(l -> l.startsWith("+7 gifts")));
+        check("a city with nothing between you says so", AtlasView.feeling(0, 0, List.of()).equals(List.of("Relation: Neutral (0)", "Nothing between you yet.")));
+        check("what a grand act adds has its own line", AtlasView.feeling(40, 0, List.of()).contains("+40 a grand act, while it lasts"));
+        check("the bar in a line of text", AtlasView.leading(new Bars(40, 10, 0)).equals("Trade 40 of 100") && AtlasView.leading(Bars.NONE).equals("Nothing won there yet"));
+        check("the card leaves feelings and bars to the face and the bar", card.stream().noneMatch(l -> l.startsWith("Relation") || l.startsWith("Trade 0,")) && card.contains("  +12 a Feast"));
+        var bar = AtlasView.progress(s, -13, false);
+        check("the one bar tells the three ways apart on hover: " + bar, bar.contains("Trade 0 of 100") && bar.contains("Influence 30 of 100") && bar.contains("Force 0 of 100")
+                && bar.stream().noneMatch(l -> l.startsWith("- ")));
+        check("and why it stops short", AtlasView.progress(s, -60, true).contains("- Stops at 50 while it is Hostile")
+                && AtlasView.progress(s, 0, true).contains("- Stops at 75 while another town holds it"));
+        check("the fullest fills the bar and the others with anything are marks on it", new Bars(10, 30, 0).lead() == Bar.SWAY && new Bars(10, 30, 0).behind().equals(List.of(Bar.TRADE))
+                && Bars.NONE.behind().isEmpty() && new Bars(20, 20, 20).behind().equals(List.of(Bar.SWAY, Bar.FORCE)));
+        check("each way has its path's colour", Bar.TRADE.colour() != Bar.SWAY.colour() && Bar.SWAY.colour() != Bar.FORCE.colour());
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
     }
 

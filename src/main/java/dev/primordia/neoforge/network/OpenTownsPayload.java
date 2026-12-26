@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.network;
 
+import dev.primordia.core.civ.rival.Bars;
 import dev.primordia.neoforge.Primordia;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
@@ -11,7 +12,7 @@ import java.util.List;
 
 /**
  * Server → client: the "Other towns" menu ({@code civ.TownsMenu}). Every rival city and player town yours has met, as
- * cards with a relation bar, and for the selected one what can be done about it as buttons. A button the player can't
+ * cards with a face for the relation and one bar, and for the selected one what can be done about it as buttons. A button the player can't
  * use now is sent disabled with the reason as its hint, since a refusal on the action bar would sit behind the screen.
  *
  * @param town    your town's name; {@code mode} Peaceful or Open, {@code pending} the mode it turns to soon or ""
@@ -30,10 +31,13 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
      * @param sub      "Village · Hermit" or "Level 3 · Peaceful"
      * @param state    a short chip: "Yours (vassal)", "Guest of honour", "Alliance", or ""
      * @param relation -100 to 100
-     * @param loyalty  a city's loyalty to your town, out of {@code loyaltyMax}; -1 for a town, or a city your town doesn't hold
+     * @param loyalty  a city's loyalty to your town, 0 to 100; -1 for a town, or a city your town doesn't hold
+     * @param held     how your town holds the city ("partner", "kindred", ...), or ""
+     * @param bars     what your town has won at a city it doesn't hold, drawn as one bar that stops at {@code cap}
+     * @param feeling  how it feels about your town and why; {@code progress} what its bar stands for. Both are tooltips
      */
-    public record Entry(String id, boolean city, String name, String sub, String state, int relation, int loyalty, int loyaltyMax,
-                        List<String> lines, List<Action> actions) {}
+    public record Entry(String id, boolean city, String name, String sub, String state, int relation, int loyalty, String held, Bars bars, int cap,
+                        List<String> feeling, List<String> progress, List<String> lines, List<Action> actions) {}
 
     /** One button: what it does ({@code id}, sent back), its face, its hover text and whether it can be pressed now. */
     public record Action(String id, String label, String hint, boolean enabled) {}
@@ -54,9 +58,14 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
             b.writeUtf(e.state);
             b.writeVarInt(e.relation + 1_000);
             b.writeVarInt(e.loyalty + 1);
-            b.writeVarInt(e.loyaltyMax);
-            b.writeVarInt(e.lines.size());
-            for (String l : e.lines) b.writeUtf(l);
+            b.writeUtf(e.held);
+            b.writeVarInt(e.bars.trade());
+            b.writeVarInt(e.bars.sway());
+            b.writeVarInt(e.bars.force());
+            b.writeVarInt(e.cap);
+            writeLines(b, e.feeling);
+            writeLines(b, e.progress);
+            writeLines(b, e.lines);
             writeActions(b, e.actions);
         }
         b.writeUtf(m.focus);
@@ -72,13 +81,25 @@ public record OpenTownsPayload(String town, String mode, String pending, List<Ac
             String id = b.readUtf();
             boolean city = b.readBoolean();
             String name = b.readUtf(), sub = b.readUtf(), state = b.readUtf();
-            int relation = b.readVarInt() - 1_000, loyalty = b.readVarInt() - 1, max = b.readVarInt();
-            int ln = b.readVarInt();
-            List<String> lines = new ArrayList<>(ln);
-            for (int j = 0; j < ln; j++) lines.add(b.readUtf());
-            entries.add(new Entry(id, city, name, sub, state, relation, loyalty, max, lines, readActions(b)));
+            int relation = b.readVarInt() - 1_000, loyalty = b.readVarInt() - 1;
+            String held = b.readUtf();
+            Bars bars = new Bars(b.readVarInt(), b.readVarInt(), b.readVarInt());
+            int cap = b.readVarInt();
+            entries.add(new Entry(id, city, name, sub, state, relation, loyalty, held, bars, cap, readLines(b), readLines(b), readLines(b), readActions(b)));
         }
         return new OpenTownsPayload(town, mode, pending, header, entries, b.readUtf(), b.readUtf());
+    }
+
+    private static void writeLines(FriendlyByteBuf b, List<String> lines) {
+        b.writeVarInt(lines.size());
+        for (String l : lines) b.writeUtf(l);
+    }
+
+    private static List<String> readLines(FriendlyByteBuf b) {
+        int n = b.readVarInt();
+        List<String> out = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) out.add(b.readUtf());
+        return out;
     }
 
     private static void writeActions(FriendlyByteBuf b, List<Action> list) {

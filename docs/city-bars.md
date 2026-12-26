@@ -22,6 +22,15 @@ code), 0 to 100. They never add up. Each source fills one (`LoyaltySource.bar`),
 - **Loyalty** is only for a city you hold: how firmly. A city that rebels or is let go leaves what is left in the bar it
   was won by.
 
+## What a player sees
+
+One bar for each city, on the Atlas card, the Towns menu and its list (`client/ui/CityBar`). The way the town is furthest
+along fills it in its path's colour (Trade blue, Influence green, Force red), and the other two are marks on it. They are
+not stacked, since they never add up. Where a cap holds, the rest of the bar is shaded. Hovering it gives the three
+numbers and why it stops. For a city the town holds the same bar is its loyalty. The relation is a face with its band
+beside it, and its number and reasons are on hover (`AtlasView.feeling`, `AtlasView.progress`). The rules and what is
+saved are still three bars.
+
 ## Buying a city
 
 With Trade full, the town's leader or a steward talks to the market keeper and names one of five prices: 0.5, 0.75, 1,

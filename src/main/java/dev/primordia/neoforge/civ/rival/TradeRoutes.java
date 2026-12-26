@@ -108,7 +108,7 @@ public final class TradeRoutes {
         if (!isOpen(server, c.id(), town.id())) {
             boolean free = town.style() == TownStyle.MERCANTILE;
             out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString())
-                    + ", once your relation is at least " + c.trait().routeOpensAt() + ".");
+                    + ", " + dev.primordia.core.civ.rival.AtlasView.opensWhen(c.trait().routeOpensAt()) + ".");
             out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
@@ -166,7 +166,7 @@ public final class TradeRoutes {
         return TradeRoute.openRefusal(isOpen(server, c.id(), town.id()), relation, c.trait(),
                 money, town.style() == TownStyle.MERCANTILE).map(no -> switch (no) {
                     case ALREADY_OPEN -> "Your route to " + c.name() + " is already open.";
-                    case RELATION -> c.name() + " won't trade with you: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + ".";
+                    case RELATION -> c.name() + " will open a route " + dev.primordia.core.civ.rival.AtlasView.opensWhen(c.trait().routeOpensAt()) + ".";
                     case MONEY -> "Opening a route costs " + Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString() + " from your town's fund.";
                 });
     }

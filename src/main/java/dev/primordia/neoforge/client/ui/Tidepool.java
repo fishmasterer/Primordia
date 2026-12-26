@@ -255,6 +255,13 @@ public final class Tidepool {
         return String.format(Locale.ROOT, "%,d", n);
     }
 
+    /** An amount short enough for a small space: "12,400", then "124k" and "1.2M". */
+    public static String brief(long n) {
+        if (n < 100_000) return String.format(Locale.ROOT, "%,d", n);
+        if (n < 1_000_000) return n / 1_000 + "k";
+        return String.format(Locale.ROOT, "%.1fM", Math.floor(n / 100_000.0) / 10);
+    }
+
     // ---- icons -------------------------------------------------------------------------------------------------
 
     /** The palette's button click (cohesion step 10), for buttons and links drawn by hand. */

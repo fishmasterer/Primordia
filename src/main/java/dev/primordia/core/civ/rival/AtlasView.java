@@ -1,6 +1,7 @@
 package dev.primordia.core.civ.rival;
 
 import dev.primordia.core.civ.vehicle.PreachRules;
+import dev.primordia.core.social.Reputation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -53,20 +54,60 @@ public final class AtlasView {
 
     public static Cap loyaltyCap(int relation, boolean heldByAnother) {
         if (relation <= RivalCityRules.HOSTILE)
-            return new Cap(RivalCityRules.HOSTILE_LOYALTY_CAP, "hostile: capped at " + RivalCityRules.HOSTILE_LOYALTY_CAP + " until relation is above " + RivalCityRules.HOSTILE);
+            return new Cap(RivalCityRules.HOSTILE_LOYALTY_CAP, "it is Hostile, so its bar stops at " + RivalCityRules.HOSTILE_LOYALTY_CAP + " until gifts and deliveries mend that");
         if (heldByAnother) return new Cap(ContestRules.CHALLENGE_CAP, "another town holds it: get one bar above their loyalty and stay ahead for "
                 + ContestRules.OVERTAKE_DAYS + " of their days and it comes over to you, unless it is one of their home cities");
-        return new Cap(RivalCityRules.JOIN, "fill any one to win it. With Trade full, its market keeper hears your offer to buy it");
+        return new Cap(RivalCityRules.JOIN, "fill its bar any one way to win it. With Trade full, its market keeper hears your offer to buy it");
     }
 
     /** The routes a card reports, with the progress keys each shows. */
     public static final List<String> ROUTES = List.of("trade", "influence", "force");
 
     /**
-     * The card for a met city, one line each: who it is, where, the relation and every modifier, the three bars
-     * (or its loyalty) and their cap, the board, and how far each route has come.
+     * How a city feels about the town, for the face's tooltip: the band and the number, then every reason. A line that
+     * starts with + or - is coloured for it.
      */
-    public static List<String> card(RivalCity c, CityStanding s, int hx, int hz, int meter, List<RivalCityRules.Modifier> standing,
+    public static List<String> feeling(int relation, int meter, List<RivalCityRules.Modifier> standing) {
+        List<String> out = new ArrayList<>();
+        int own = RivalCityRules.relation(meter, standing);
+        out.add("Relation: " + Reputation.band(relation).displayName + " (" + signed(relation) + ")");
+        for (RivalCityRules.Modifier m : standing) out.add(signed(m.amount()) + " " + m.text());
+        if (meter != 0) out.add(signed(meter) + " gifts, deliveries and deeds (fades 1 a day)");
+        if (relation != own) out.add(signed(relation - own) + " a grand act, while it lasts");
+        if (standing.isEmpty() && meter == 0) out.add("Nothing between you yet.");
+        if (relation <= RivalCityRules.HOSTILE) out.add("It may raid you, and no bar there passes " + RivalCityRules.HOSTILE_LOYALTY_CAP + ".");
+        else if (relation >= RivalCityRules.TREATY) out.add("It won't raid you.");
+        return out;
+    }
+
+    /** What the one bar at a city stands for, for its tooltip: its loyalty if the town holds it, else each way of winning it. */
+    public static List<String> progress(CityStanding s, int relation, boolean heldByAnother) {
+        if (s.holds()) return List.of("Loyalty " + s.loyalty() + " of " + RivalCityRules.JOIN, "How firmly your town holds it.");
+        List<String> out = new ArrayList<>();
+        out.add("Winning it");
+        for (Bar b : Bar.values()) out.add(b.displayName + " " + s.bars().get(b) + " of " + RivalCityRules.JOIN);
+        Cap cap = loyaltyCap(relation, heldByAnother);
+        out.add("They don't add up: fill any one to win it.");
+        if (cap.value() < RivalCityRules.JOIN) out.add("- Stops at " + cap.value() + (heldByAnother && relation > RivalCityRules.HOSTILE
+                ? " while another town holds it" : " while it is Hostile"));
+        return out;
+    }
+
+    /** The one bar in words, for a line of text: "Trade 40 of 100". */
+    public static String leading(Bars bars) {
+        return bars.most() == 0 ? "Nothing won there yet" : bars.lead().displayName + " " + bars.most() + " of " + RivalCityRules.JOIN;
+    }
+
+    /** When a city that opens routes from this relation will open one, in words. */
+    public static String opensWhen(int relation) {
+        return relation <= 0 ? "once it no longer thinks ill of you" : "once it is nearly Friendly";
+    }
+
+    /**
+     * The card for a met city, one line each: who it is, where, what holds its bar back, the board, and how far each
+     * route has come. Its feelings and its bar are drawn over it ({@link #feeling}, {@link #progress}).
+     */
+    public static List<String> card(RivalCity c, CityStanding s, int hx, int hz, int relation,
                                     boolean heldByAnother, Map<String, String> goodsNames) {
         List<String> out = new ArrayList<>();
         out.add(c.trait().displayName + ": " + c.trait().description);
@@ -74,13 +115,8 @@ public final class AtlasView {
                 + c.buildings().size() + " buildings");
         int dx = c.x() - hx, dz = c.z() - hz;
         out.add((int) Math.round(Math.hypot(dx, dz)) + " blocks " + direction(dx, dz) + " of your Hall");
-        int relation = RivalCityRules.relation(meter, standing);
-        out.add("Relation " + signed(relation) + (relation <= RivalCityRules.HOSTILE ? " (hostile)" : relation >= RivalCityRules.TREATY ? " (it won't raid you)" : ""));
-        for (RivalCityRules.Modifier m : standing) out.add("  " + signed(m.amount()) + " " + m.text());
-        if (meter != 0) out.add("  " + signed(meter) + " gifts, deliveries and deeds (fades 1 a day)");
         Cap cap = loyaltyCap(relation, heldByAnother);
-        if (s.holds()) out.add("Its loyalty to you " + s.loyalty() + "/" + RivalCityRules.JOIN);
-        else out.add(bars(s.bars()) + " of " + cap.value() + ": " + cap.why());
+        if (!s.holds()) out.add(cap(cap.why()));
         if (!s.holds() && s.progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0)
             out.add("  " + PreachRules.citizens(s.bar(Bar.SWAY), c.citizens()) + " of its " + c.citizens() + " citizens lean to you, " + s.progress(PreachRules.ROUTE, PreachRules.SWAYED) / 100
                     + " by your preachers. Those drift back while nobody preaches");
