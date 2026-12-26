@@ -246,4 +246,6 @@ public final class ClientPayloadHandlers {
             if (msg.slot() >= 0) PlayerFormClient.syncCooldown(msg.slot(), msg.cooldownLeft());
         });
     }
+
+    public static void fieldGroups(dev.primordia.neoforge.network.FieldGroupsPayload msg) { BattleOrdersClient.accept(msg); }
 }

@@ -1,0 +1,108 @@
+package dev.primordia.neoforge.civ.field;
+
+import dev.primordia.core.battle.Plan;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.civ.war.Armies;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * One side of a battle before it is on the field: whose bodies they are, the colour they wear, what their commander is like,
+ * and their groups. A player's own army ({@link Armies}) is written down there too: who falls, and what its squads learn.
+ *
+ * @param body  the body of everyone who has none of their own
+ * @param party the army they are, or null for one made up for this battle
+ */
+public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable Party party) {
+    /**
+     * So many of one troop, the first of them their captain if they have one.
+     *
+     * @param squad   the squad they are in their army, or null
+     * @param members who they are there, as many as {@code count}; empty for nobody in particular
+     */
+    public record Unit(Troop troop, int count, boolean captain, @Nullable UUID squad, List<UUID> members) {}
+
+    public FieldForce {
+        units = List.copyOf(units);
+    }
+
+    public int count() {
+        return units.stream().mapToInt(Unit::count).sum();
+    }
+
+    /** What they are worth together, a Guard being 1. */
+    public double strength() {
+        return units.stream().mapToDouble(u -> u.count() * Squad.Rank.at(u.troop().tier()).strength()).sum();
+    }
+
+    /** The army a player has with them, those of it who can fight. Empty without one. */
+    public static Optional<FieldForce> of(ServerPlayer p, Genome body, int colour) {
+        MinecraftServer server = p.server;
+        Party army = Armies.with(p).orElse(null);
+        if (army == null) return Optional.empty();
+        List<Unit> units = new ArrayList<>();
+        for (Armies.Unit u : Armies.units(server, army)) {
+            Troop troop = u.squad().troop().or(() -> best(Troop.Group.LINE, u.squad().rank().tier())).orElse(null);
+            if (troop != null && !u.fit().isEmpty()) units.add(new Unit(troop, u.fit().size(), u.fit().size() >= CAPTAINED, u.squad().id(), List.copyOf(u.fit())));
+        }
+        // Their captains know every plan, and take no wild risks with a player's people.
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.city(5, 0.5), units, army));
+    }
+
+    /** A group smaller than this has no captain. */
+    private static final int CAPTAINED = 4;
+
+    /**
+     * An army of about this many for trying a battle out: a line, some who shoot, some who break a line and some who run.
+     *
+     * @param tier 1 to 4, how good they are
+     */
+    public static FieldForce sample(Genome body, int colour, Plan.Nature nature, int count, int tier) {
+        List<Unit> units = new ArrayList<>();
+        int shots = count / 4, shock = count / 6, fast = count / 6, line = count - shots - shock - fast;
+        add(units, Troop.Group.LINE, tier, line);
+        add(units, Troop.Group.SHOTS, tier, shots);
+        add(units, Troop.Group.SHOCK, tier, shock);
+        add(units, Troop.Group.RIDERS, tier, fast);
+        return new FieldForce(body, colour, nature, units, null);
+    }
+
+    private static void add(List<Unit> units, Troop.Group group, int tier, int count) {
+        if (count > 0) best(group, tier).ifPresent(t -> units.add(new Unit(t, count, count >= CAPTAINED, null, List.of())));
+    }
+
+    private static Optional<Troop> best(Troop.Group group, int tier) {
+        return Troop.all().stream().filter(t -> t.role().group() == group && t.lands().isEmpty() && !t.elite() && t.tier() <= tier).max(Comparator.comparingInt(Troop::tier));
+    }
+
+    // ---- what is written down of an army ----------------------------------------------------------------------
+
+    /** Whether they have someone to tend the fallen, more of whom live then. */
+    boolean healer(MinecraftServer server) {
+        return party != null && Armies.healer(server, party);
+    }
+
+    /** One of them has fallen. Only an army remembers. */
+    void fell(MinecraftServer server, UUID member, boolean killed) {
+        if (party != null) Armies.fell(server, party, member, killed);
+    }
+
+    void learnt(MinecraftServer server, UUID squad, double xp, FieldForce foes) {
+        if (party != null && xp > 0) Armies.learnt(server, party, squad, xp * SquadRules.worth(strength(), foes.strength()));
+    }
+
+    void fought(MinecraftServer server, Armies.Outcome how) {
+        if (party != null) Armies.fought(server, party, how);
+    }
+}

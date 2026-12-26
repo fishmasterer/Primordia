@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlace;
 import dev.primordia.core.field.FieldPlan;
@@ -22,6 +23,7 @@ public final class FieldTests {
         fit();
         same();
         sides();
+        orders();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -47,6 +49,21 @@ public final class FieldTests {
             check(p.ground(511, 40) == p.ground(-512, 40) && p.ground(511, 40) == FieldPlan.WATER + 6, who + " ends level");
         });
         check(met.equals(EnumSet.allOf(FieldPlan.Form.class)), "every form is met: " + met);
+    }
+
+    /** Groups sent to one spot stand side by side on it, within the line that was drawn, those who shoot behind. */
+    private static void orders() {
+        var line = new FieldCommand.Part(8, 1, dev.primordia.core.battle.Shape.LINE, false);
+        var shots = new FieldCommand.Part(4, 1, dev.primordia.core.battle.Shape.LINE, true);
+        var one = FieldCommand.lay(List.of(line), 5, 7, 0, 1, 0);
+        check(one.size() == 1 && Math.abs(one.getFirst().x() - 5) < 1e-9 && Math.abs(one.getFirst().z() - 7) < 1e-9 && one.getFirst().width() == 0, "one group stands on the spot: " + one);
+        var three = FieldCommand.lay(List.of(line, line, shots), 0, 0, 0, 1, 20);
+        check(Math.abs(three.get(0).x() + three.get(1).x()) < 1e-9 && three.get(0).x() > three.get(1).x() && three.get(0).z() == 0, "two share the line, the first on the left: " + three);
+        check(three.get(0).x() + three.get(0).width() / 2 <= 10.01 && three.get(2).z() < -5 && Math.abs(three.get(2).x()) < 1e-9, "within it, and shooters behind: " + three);
+        check(FieldCommand.lay(List.of(shots), 0, 0, 0, 1, 0).getFirst().z() == 0, "alone, shooters stand on the spot too");
+        double[] left = FieldCommand.stand(one.getFirst(), new double[]{2, 1}, 0, 1);
+        check(Math.abs(left[0] - 7) < 1e-9 && Math.abs(left[1] - 8) < 1e-9, "facing south, left is east");
+        check(FieldCommand.turn(dev.primordia.core.battle.Shape.LINE, -1) == dev.primordia.core.battle.Shape.RING, "the wheel goes round");
     }
 
     private static boolean zone(FieldPlan p, int x, int z) {
