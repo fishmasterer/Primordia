@@ -2613,20 +2613,45 @@ public final class CivTests {
                 && r.range() > 0 == (r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER)));
 
         int served = 0, all = 0;
-        java.util.Map<Troop, Integer> n = new java.util.HashMap<>();
+        java.util.Map<Troop, Integer> n = new java.util.HashMap<>(), away = new java.util.HashMap<>();
         for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
-            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : "");
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : WildSheet.BIOMES[row][0].equals("Swamp") ? "swamp" : WildSheet.BIOMES[row][0].equals("Snowy taiga") ? "snow" : WildSheet.BIOMES[row][0].equals("Plains") ? "plains" : WildSheet.BIOMES[row][2].contains("minecraft:is_forest") ? "forest" : WildSheet.BIOMES[row][0].equals("Badlands") ? "badlands" : "");
             all++;
             if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
             f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
+            // A species far from home serves in a land with no troops of its own, as one of the common ones.
+            dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, "").first().ifPresent(t -> away.merge(t, 1, Integer::sum));
         }
         check("every wild species makes a troop: " + served + " of " + all, served == all);
-        for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
+        for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) + away.getOrDefault(t, 0) > 0);
 
         Troop levy = Troop.byId("sand_levy").orElseThrow(), sail = Troop.byId("yoke_youth").orElseThrow();
         long born = n.getOrDefault(sail, 0), plain = n.getOrDefault(levy, 0);
         check("few of a desert's species are born to its best line: " + born + " beside " + plain, born * 4 <= plain);
         check("all others of a desert are Sand Levies, and nobody elsewhere", born + plain == 48);
+        long fen = n.getOrDefault(Troop.byId("fen_youth").orElseThrow(), 0), marsh = n.getOrDefault(Troop.byId("marsh_levy").orElseThrow(), 0);
+        check("few of a swamp's species are born to its best line: " + fen + " beside " + marsh, fen > 0 && fen * 4 <= marsh);
+        check("all others of a swamp are Marsh Levies, and nobody elsewhere", fen + marsh == 48);
+        long page = n.getOrDefault(Troop.byId("tusk_page").orElseThrow(), 0), frost = n.getOrDefault(Troop.byId("frost_levy").orElseThrow(), 0);
+        check("few of the snow's species are born to its best line: " + page + " beside " + frost, page > 0 && page * 4 <= frost);
+        check("all others of the snow are Frost Levies, and nobody elsewhere", page + frost == 48);
+        // Parts must look grown: one piece with the body, and no eye hidden. One species in a hundred may be too odd to fit.
+        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands")) {
+            int[] seats = TroopSeats.check(land, 1);
+            check(land + ": every part of a troop's line reaches the body: " + seats[1] + " of " + seats[0] + " do not", seats[0] > 500 && seats[1] * 100 <= seats[0]);
+            check(land + ": no part of a troop's line hides an eye: " + seats[2] + " of " + seats[0] + " do", seats[2] * 100 <= seats[0]);
+        }
+        long cadet = n.getOrDefault(Troop.byId("dome_cadet").orElseThrow(), 0), meadow = n.getOrDefault(Troop.byId("meadow_levy").orElseThrow(), 0);
+        check("few of the plains' species are born to their best line: " + cadet + " beside " + meadow, cadet > 0 && cadet * 4 <= meadow);
+        check("all others of the plains are Meadow Levies, and nobody elsewhere", cadet + meadow == 48);
+        long bough = n.getOrDefault(Troop.byId("bough_youth").orElseThrow(), 0), wood = n.getOrDefault(Troop.byId("wood_levy").orElseThrow(), 0);
+        check("few of a forest's species are born to its best line: " + bough + " beside " + wood, bough > 0 && bough * 4 <= wood);
+        check("all others of a forest are Wood Levies, and nobody elsewhere", bough + wood == 4 * 48);
+        long slag = n.getOrDefault(Troop.byId("slag_youth").orElseThrow(), 0), mesa = n.getOrDefault(Troop.byId("mesa_levy").orElseThrow(), 0);
+        check("few of the badlands' species are born to their best line: " + slag + " beside " + mesa, slag > 0 && slag * 4 <= mesa);
+        check("all others of the badlands are Mesa Levies, and nobody elsewhere", slag + mesa == 48);
+        check("a swamp's shooters grow a sac or a trunk, the same for every species", dev.primordia.core.look.TroopParts.id("sac_5", "horned").equals("primordia:troop_sac_5")
+                && dev.primordia.core.look.TroopParts.id("tube_4", "spined").equals("primordia:troop_tube_4") && dev.primordia.core.look.TroopParts.id("shield_4", "spined").endsWith("_spined"));
         check("a Paragon is the best there is", Troop.byId("sun_sovereign").orElseThrow().tier() == 6 && Squad.Rank.at(6) == Squad.Rank.PARAGON && SquadRules.barracksFor(Squad.Rank.PARAGON) == 3);
         check("a line with its own parts needs one of a tier below its own", dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("dune_clubtail").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS)
                 && !dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("sand_mauler").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS));

@@ -2947,6 +2947,7 @@ public final class TownGameTests {
         var level = helper.getLevel();
         var towns = TownSavedData.get(server);
         var posts = dev.primordia.neoforge.civ.war.GuardPosts.Data.get(server);
+        dev.primordia.neoforge.civ.war.Garrisons.forTestsLand(town.id(), ""); // the floor is plains: this is about the common troops
         BlockPos at = helper.absolutePos(new BlockPos(5, 1, 1));
         helper.setBlock(new BlockPos(5, 1, 1), dev.primordia.neoforge.civ.war.GuardPosts.GUARD_POST.get().defaultBlockState());
 

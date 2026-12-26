@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * The parts only a troop grows (docs/squads.md): the shield, horn, jaws or club of its line. They are art and nothing else. No
+ * The parts only a troop grows (docs/squads.md): the shield, horn, jaws, club, throat sac or trunk of its line. They are art and nothing else. No
  * creature can be made with one, so they are in no list of parts: only what draws troops looks them up, through {@link #with}.
  * Their art is in {@code assets/primordia/parts/troop_<name>}, the best of it in each of the {@link #STYLES}.
  */
@@ -22,6 +22,9 @@ public final class TroopParts {
     /** The shapes a species' bone takes, the same for all its troops. */
     public static final List<String> STYLES = List.of("horned", "crested", "spined");
 
+    /** The parts that are the same for every species: hair and hide have no bone to take a style, and tusks have one shape so far. */
+    private static final List<String> SOFT = List.of("man", "sac", "tube", "gland", "stack", "crest", "tusk", "hump", "pincer", "hackle");
+
     public static boolean is(String partId) {
         return partId != null && partId.startsWith(PREFIX);
     }
@@ -29,7 +32,7 @@ public final class TroopParts {
     /** The part of a name in the list of troops, as a species of a style grows it: the plain ones, manes and mantles are the same for all. */
     public static String id(String name, String style) {
         int tier = name.charAt(name.length() - 1) - '0';
-        return PREFIX + name + (tier < 4 || name.startsWith("man") ? "" : "_" + style);
+        return PREFIX + name + (tier < 4 || SOFT.stream().anyMatch(name::startsWith) ? "" : "_" + style);
     }
 
     /** A species' style: the one its own parts are of, or else any, always the same. */
@@ -44,7 +47,7 @@ public final class TroopParts {
 
     /** Whether it is drawn as part of the mouth, so that blades on the jaw open with the bite. */
     static boolean onMouth(String partId) {
-        return is(partId) && (partId.startsWith("horn", PREFIX.length()) || partId.startsWith("jaws", PREFIX.length()));
+        return is(partId) && (List.of("horn", "jaws", "sac", "tube", "tusk", "pincer").stream().anyMatch(n -> partId.startsWith(n, PREFIX.length())));
     }
 
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */
@@ -65,6 +68,16 @@ public final class TroopParts {
     /** Whether a mantle's horn begins at this bone: {@code up1_0} or {@code up-1_0}, and the rest of it is numbered on from there. */
     static boolean hornRoot(String bone) {
         return bone.equals("up1_0") || bone.equals("up-1_0");
+    }
+
+    /** Whether a part is part of the jaw, and so keeps its place whatever it hides: it may only be drawn smaller. */
+    static boolean onJaw(String partId) {
+        return onMouth(partId) && !partId.startsWith("horn", PREFIX.length());
+    }
+
+    /** How big a part is at least, in sizes of the chest: tusks on a small head must still say what the troop is. */
+    static double least(String partId) {
+        return partId.startsWith("tusk", PREFIX.length()) ? 0.7 : 0;
     }
 
     /** How far over the back a part may rise, in heights of the shoulder: more for a better one, and so that the body still carries it. */
