@@ -13,7 +13,7 @@ import java.util.UUID;
  * creature is which keeps that beside it.
  *
  * @param rank    what it has learnt
- * @param kind    how it fights; empty until its Levies become Guards and someone picks
+ * @param kind    how its members fight, which their body decides and nobody picks; empty while it hasn't been worked out
  * @param size    its members, the hurt among them
  * @param hurt    for each hurt member, the day it is back
  * @param species the species its members are of
@@ -67,7 +67,6 @@ public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size,
     public Squad {
         size = Math.max(0, Math.min(SquadTuning.now().size(), size));
         hurt = List.copyOf(hurt.size() > size ? hurt.subList(0, size) : hurt);
-        if (rank == Rank.LEVY) kind = Optional.empty();
         wins = Math.max(0, wins);
         drill = Math.max(0, drill);
         unpaid = Math.max(0, unpaid);
@@ -79,8 +78,8 @@ public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size,
     }
 
     /** A squad that is trained already: a rival's at the start, or guards from before there were squads. */
-    public static Squad trained(UUID id, Rank rank, GuardRules.Kit kind, int size, UUID species, Claimant home) {
-        return new Squad(id, rank, Optional.of(kind), size, List.of(), species, home, 0, 0, 0);
+    public static Squad trained(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size, UUID species, Claimant home) {
+        return new Squad(id, rank, kind, size, List.of(), species, home, 0, 0, 0);
     }
 
     /** Members who can fight on {@code day}. */
@@ -92,19 +91,14 @@ public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size,
         return size >= SquadTuning.now().size();
     }
 
-    /** Whether its members have become Guards and nobody has said yet what kind. */
-    public boolean wantsKind() {
-        return rank != Rank.LEVY && kind.isEmpty();
-    }
-
-    /** How it fights now: as its kind, and before it has one as Brawlers, who need nothing. */
+    /** How it fights now: as its kind, and as Brawlers, who need nothing, while that hasn't been worked out. */
     public GuardRules.Kit kit() {
         return kind.orElse(GuardRules.Kit.BRAWLER);
     }
 
-    /** Picks its kind, once. Levies have none to pick, and a squad that has one keeps it. */
+    /** The same squad, its kind worked out from its members' body. */
     public Squad withKind(GuardRules.Kit k) {
-        return wantsKind() ? new Squad(id, rank, Optional.of(k), size, hurt, species, home, wins, drill, unpaid) : this;
+        return new Squad(id, rank, Optional.of(k), size, hurt, species, home, wins, drill, unpaid);
     }
 
     public Squad withSize(int n) {

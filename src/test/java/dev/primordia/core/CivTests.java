@@ -2147,12 +2147,11 @@ public final class CivTests {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
         Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
         check("eight Levies fight like five and a half Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 5.6) < 1e-9 && SquadRules.wage(s) == 40);
-        check("Levies have no kind to pick and fight as Brawlers", s.withKind(GuardRules.Kit.WARDEN).equals(s) && s.kit() == GuardRules.Kit.BRAWLER && !s.wantsKind());
+        check("Levies have the kind their body gives them, and fight as Brawlers until it is worked out", s.kind().isEmpty() && s.kit() == GuardRules.Kit.BRAWLER && s.withKind(GuardRules.Kit.WARDEN).kit() == GuardRules.Kit.WARDEN);
         check("two days of drill are not enough, three are", SquadRules.drilled(s, 2).rank() == Squad.Rank.LEVY && SquadRules.drilled(SquadRules.drilled(s, 2), 1).rank() == Squad.Rank.GUARD);
         Squad g = SquadRules.won(s);
-        check("one fight won makes Guards, who then want a kind", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.wantsKind());
+        check("one fight won makes Guards, whose kind is what it was", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.kind().isEmpty());
         g = g.withKind(GuardRules.Kit.WATCHER);
-        check("a kind is picked once", g.kit() == GuardRules.Kit.WATCHER && g.withKind(GuardRules.Kit.WARDEN).equals(g));
         check("drill makes no Veterans", SquadRules.drilled(g, 100).equals(g));
         Squad v = SquadRules.won(SquadRules.won(SquadRules.won(g)));
         check("three fights won do, and they keep their kind", SquadRules.won(SquadRules.won(g)).rank() == Squad.Rank.GUARD && v.rank() == Squad.Rank.VETERAN && v.kit() == GuardRules.Kit.WATCHER);
