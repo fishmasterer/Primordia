@@ -966,8 +966,52 @@ public class ShipEntity extends LivingEntity implements Decked {
     /** Off a ship that stands on the ground, you step out beside it; the ship may be five blocks high. */
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        Vec3 stand = onGround() ? beside(e, 3) : null;
+        // Also off one that hovers just over the ground: whoever may let go there (letsOff) steps down to it.
+        Vec3 stand = Deep.is(level()) ? null : beside(e, LET_GO);
+        if (stand == null) stand = onTop(e);
         return stand != null ? stand : super.getDismountLocationForPassenger(e);
+    }
+
+    /** On the ship's highest deck with room over it, or null. The game's own place, over the seat, is in the middle of a big ship. */
+    @Nullable
+    private Vec3 onTop(LivingEntity e) {
+        if (!firm()) return null;
+        return hull().stream().sorted(java.util.Comparator.comparingDouble(b -> -b[4]))
+                .map(b -> position().add(new Vec3((b[0] + b[3]) / 2, b[4] + 0.01, (b[2] + b[5]) / 2).yRot(-getYRot() * net.minecraft.util.Mth.DEG_TO_RAD)))
+                .filter(at -> !shut(e, at) && level().noBlockCollision(e, e.getDimensions(Pose.STANDING).makeBoundingBox(at))).findFirst().orElse(null);
+    }
+
+    /** Whether someone with their feet here is in the ship's solid parts, or walled in between them. */
+    private boolean shut(LivingEntity e, Vec3 feet) {
+        Vec3 at = feet.subtract(position()).yRot(getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return firm() && dev.primordia.core.voyage.ship.HullWalk.shut(hull(), new double[]{at.x, at.y, at.z}, e.getBbHeight());
+    }
+
+    /** Who was walled in by the hull when last looked. */
+    private final java.util.Set<UUID> walledIn = new java.util.HashSet<>();
+
+    /**
+     * Brings out whoever is walled in by the hull, as when they got off into the middle of it or it came down round them: on
+     * the second look, a second apart, so that nobody is moved for a step the server saw late.
+     */
+    private void freeWalledIn() {
+        java.util.Set<UUID> now = new java.util.HashSet<>();
+        if (firm() && getDeltaMovement().lengthSqr() < 0.25) for (Player p : List.copyOf(level().players())) {
+            if (!(p instanceof ServerPlayer sp) || !p.isAlive() || p.isPassenger() || p.isSpectator() || p.isSleeping() || Walks.walking(p) || !onHull(p) || !shut(p, p.position())) continue;
+            if (!walledIn.contains(p.getUUID())) {
+                now.add(p.getUUID());
+                continue;
+            }
+            Vec3 to = getDismountLocationForPassenger(p);
+            sp.teleportTo(to.x, to.y, to.z);
+            sp.resetFallDistance();
+        }
+        walledIn.clear();
+        walledIn.addAll(now);
+    }
+
+    public void forTestsFreeWalledIn() {
+        freeWalledIn();
     }
 
     /** Where someone can stand on one of the ship's sides, or null. */
@@ -977,6 +1021,15 @@ public class ShipEntity extends LivingEntity implements Decked {
             double out = (turn % 180 == 0 ? model.frame().hl() : model.frame().hw()) + 0.8;
             Vec3 stand = stand(e, position().add(new Vec3(0, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD)), down);
             if (stand != null) return stand;
+        }
+        // The middle of every side is blocked: anywhere along them, and a little farther out.
+        for (double more : new double[]{0.8, 3}) for (int turn : new int[]{90, -90, 180, 0}) {
+            boolean end = turn % 180 == 0;
+            double out = (end ? model.frame().hl() : model.frame().hw()) + more, side = end ? model.frame().hw() : model.frame().hl();
+            for (double along = 2; along <= side; along += 2) for (int way = -1; way <= 1; way += 2) {
+                Vec3 stand = stand(e, position().add(new Vec3(along * way, 0, out).yRot(-(getYRot() + turn) * net.minecraft.util.Mth.DEG_TO_RAD)), down);
+                if (stand != null) return stand;
+            }
         }
         return null;
     }
@@ -989,6 +1042,7 @@ public class ShipEntity extends LivingEntity implements Decked {
             double floor = level().getBlockFloorHeight(pos);
             if (!net.minecraft.world.entity.vehicle.DismountHelper.isBlockFloorValid(floor)) continue;
             Vec3 stand = new Vec3(at.x, pos.getY() + floor, at.z);
+            if (shut(e, stand)) continue;
             for (Pose pose : e.getDismountPoses())
                 if (net.minecraft.world.entity.vehicle.DismountHelper.canDismountTo(level(), stand, e, pose)) {
                     e.setPose(pose);
@@ -1479,6 +1533,7 @@ public class ShipEntity extends LivingEntity implements Decked {
         if (unsettled) settle();
         holdRiders();
         holdWalkers();
+        if (tickCount % 20 == 0) freeWalledIn();
         holdTurn();
         if (getControllingPassenger() != null) {
             held = true;
