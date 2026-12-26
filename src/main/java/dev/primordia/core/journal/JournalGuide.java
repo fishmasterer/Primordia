@@ -227,7 +227,7 @@ public final class JournalGuide {
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
             new Page("dealings", "Dealing with a chief", List.of(
                     "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
-                    "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop trade with the city and start it again. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
+                    "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
                     "Stand together: a city that likes you may go to war with another beside you, and pays your town's fund for it. The other city takes that as your war too. Breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
@@ -559,7 +559,7 @@ public final class JournalGuide {
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
-                    "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader, stewards and Treasurer spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
+                    "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader, stewards and Treasurer spend it on stars and embassies, and its leader can pay members from it. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",
