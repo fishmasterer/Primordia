@@ -70,7 +70,7 @@ public final class AtlasView {
                                     boolean heldByAnother, Map<String, String> goodsNames) {
         List<String> out = new ArrayList<>();
         out.add(c.trait().displayName + ": " + c.trait().description);
-        out.add("Level " + c.level() + " " + c.size().displayName.toLowerCase() + ", " + c.citizens() + " citizens, "
+        out.add("Level " + c.level() + " " + c.size().displayName.toLowerCase() + ", " + c.people() + " citizens, "
                 + c.buildings().size() + " buildings");
         int dx = c.x() - hx, dz = c.z() - hz;
         out.add((int) Math.round(Math.hypot(dx, dz)) + " blocks " + direction(dx, dz) + " of your Hall");
@@ -82,7 +82,7 @@ public final class AtlasView {
         if (s.holds()) out.add("Its loyalty to you " + s.loyalty() + "/" + RivalCityRules.JOIN);
         else out.add(bars(s.bars()) + " of " + cap.value() + ": " + cap.why());
         if (!s.holds() && s.progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0)
-            out.add("  " + PreachRules.citizens(s.bar(Bar.SWAY), c.citizens()) + " of its " + c.citizens() + " citizens lean to you, " + s.progress(PreachRules.ROUTE, PreachRules.SWAYED) / 100
+            out.add("  " + PreachRules.citizens(s.bar(Bar.SWAY), c.people()) + " of its " + c.people() + " citizens lean to you, " + CityRoutine.people(s.progress(PreachRules.ROUTE, PreachRules.SWAYED)) / 100
                     + " by your preachers. Those drift back while nobody preaches");
         s.held().ifPresent(h -> out.add("Answers to you as " + h.kind().name().toLowerCase() + (h.seat() ? ", you hold its seat" : "")));
         for (CityStanding.Event e : s.events()) out.add("  " + signed(e.amount()) + " " + e.what());

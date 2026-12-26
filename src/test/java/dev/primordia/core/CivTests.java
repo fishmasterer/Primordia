@@ -1173,8 +1173,8 @@ public final class CivTests {
                 }
         {
             var R = dev.primordia.core.civ.rival.CityRoutine.class;
-            check("townsfolk shown: half the citizens, 4 to 20", dev.primordia.core.civ.rival.CityRoutine.shown(3) == 4
-                    && dev.primordia.core.civ.rival.CityRoutine.shown(20) == 10 && dev.primordia.core.civ.rival.CityRoutine.shown(400) == 20);
+            check("townsfolk shown: everybody who lives there, 8 to 80", dev.primordia.core.civ.rival.CityRoutine.shown(3) == 8
+                    && dev.primordia.core.civ.rival.CityRoutine.shown(12) == 24 && dev.primordia.core.civ.rival.CityRoutine.shown(40) == 80 && dev.primordia.core.civ.rival.CityRoutine.shown(400) == 80);
             boolean day = true;
             for (int i = 0; i < 20; i++) {
                 day &= dev.primordia.core.civ.rival.CityRoutine.phase(6000, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT;
@@ -1186,6 +1186,7 @@ public final class CivTests {
             int staggered = 0;
             for (int i = 0; i < 20; i++) if (dev.primordia.core.civ.rival.CityRoutine.phase(400, i) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT) staggered++;
             check("townsfolk leave home a few at a time", staggered > 0 && staggered < 20);
+            cityLife();
             {
                 StringBuilder bad = new StringBuilder();
                 for (var look : dev.primordia.core.civ.CityKit.Look.values())
@@ -1208,7 +1209,7 @@ public final class CivTests {
                 boolean ok = dev.primordia.core.civ.rival.CityRoutine.phase(18000, 0, false) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
                         && dev.primordia.core.civ.rival.CityRoutine.phase(18000, 1, false) == dev.primordia.core.civ.rival.CityRoutine.Phase.HOME
                         && dev.primordia.core.civ.rival.CityRoutine.phase(6000, 1, true) == dev.primordia.core.civ.rival.CityRoutine.Phase.GOING_HOME
-                        && dev.primordia.core.civ.rival.CityRoutine.phase(6000, 3, true) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
+                        && dev.primordia.core.civ.rival.CityRoutine.phase(6000, 12, true) == dev.primordia.core.civ.rival.CityRoutine.Phase.OUT
                         && dev.primordia.core.civ.rival.CityRoutine.night(18000) && !dev.primordia.core.civ.rival.CityRoutine.night(6000);
                 check("the night watch stays out all night; rain sends everyone else home", ok);
             }
@@ -2894,5 +2895,113 @@ public final class CivTests {
                         && dev.primordia.core.civ.CharterRules.refusal(true, 100, 300, 0) != null
                         && dev.primordia.core.civ.CharterRules.refusal(true, 300, 100, 0) != null
                         && dev.primordia.core.civ.CharterRules.refusal(true, 300, 300, 2) != null);
+    }
+
+    /** A plan's streets as a crowd walks them: solid ground with two clear blocks over it. */
+    static dev.primordia.core.crowd.WalkGrid streets(dev.primordia.core.civ.CityBuilder.Plan plan) {
+        java.util.function.Predicate<String> clear = b -> b == null || b.equals("air") || b.contains("carpet") || b.contains("poppy") || b.contains("dandelion")
+                || b.contains("tulip") || b.contains("bluet") || b.contains("daisy") || b.contains("cornflower") || b.contains("allium") || b.contains("lily_of");
+        return new dev.primordia.core.crowd.WalkGrid(plan.half, (x, z) -> {
+            String under = plan.get(x, 0, z);
+            boolean ground = under != null && !under.equals("air") && !under.startsWith("water") && !under.startsWith("farmland");
+            return ground && clear.test(plan.get(x, 1, z)) && clear.test(plan.get(x, 2, z)) ? 0 : dev.primordia.core.crowd.WalkGrid.BLOCKED;
+        });
+    }
+
+    /** Playtest 26 Dec: a city's people live all over it, and don't stand about in the square. */
+    static void cityLife() {
+        StringBuilder bad = new StringBuilder(), worst = new StringBuilder();
+        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (var size : dev.primordia.core.civ.CitySize.values()) {
+                String name = " " + look + "/" + size;
+                var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                var grid = streets(plan);
+                java.util.List<dev.primordia.core.civ.CityLife.Place> places = new java.util.ArrayList<>();
+                for (var p : dev.primordia.core.civ.CityLife.places(size, w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w))) {
+                    int[] at = grid.walkable(p.x(), p.z()) ? new int[] {p.x(), p.z()} : grid.nearest(p.x(), p.z(), 3);
+                    if (at != null) places.add(new dev.primordia.core.civ.CityLife.Place(p.use(), at[0], at[1], p.lookX(), p.lookZ()));
+                }
+                if (System.getProperty("streets") != null && System.getProperty("streets").equals(look + "/" + size))
+                    for (int z = -plan.half; z <= plan.half; z++) { StringBuilder r = new StringBuilder(); for (int x = -plan.half; x <= plan.half; x++) r.append(grid.walkable(x, z) ? '.' : plan.get(x, 1, z) != null && !plan.get(x, 1, z).equals("air") ? '#' : ' '); System.out.println(r); }
+                var town = new dev.primordia.core.civ.CityLife.Town(places);
+                int n = size == dev.primordia.core.civ.CitySize.VILLAGE ? 24 : size == dev.primordia.core.civ.CitySize.TOWN ? 48 : 80;
+                var doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
+                double square = 0, most = 0;
+                double[] share = new double[4];
+                java.util.Set<Integer> used = new java.util.HashSet<>();
+                int moved = 0, all = 0;
+                for (int t = 1000; t < 11000; t += 500) {
+                    int in = 0;
+                    int[] quarter = new int[4], crowd = new int[places.size()];
+                    for (int i = 0; i < n; i++) {
+                        int at = town.at(i, t, doors.get(i % doors.size()));
+                        var p = places.get(at);
+                        used.add(at);
+                        crowd[at]++;
+                        if (Math.max(Math.abs(p.x()), Math.abs(p.z())) <= 10) in++;
+                        quarter[(p.x() > 0 ? 1 : 0) + (p.z() > 0 ? 2 : 0)]++;
+                        if (at != town.at(i, t - 500, doors.get(i % doors.size()))) moved++;
+                        all++;
+                        if (at != town.at(i, t, doors.get(i % doors.size()))) bad.append(name).append(" unsteady");
+                    }
+                    square += (double) in / n / 20;
+                    for (int q = 0; q < 4; q++) { share[q] += (double) quarter[q] / n / 20; if (quarter[q] == 0 && size != dev.primordia.core.civ.CitySize.VILLAGE) bad.append(name).append(" empty quarter at ").append(t).append(java.util.Arrays.toString(quarter)); }
+                    for (int c : crowd) most = Math.max(most, (double) c / n);
+                }
+                double limit = size == dev.primordia.core.civ.CitySize.VILLAGE ? 0.6 : 0.3;
+                for (double q : share) if (q < 0.14) bad.append(name).append(" quarters ").append(java.util.Arrays.toString(share));
+                if (square > limit) bad.append(name).append(" on the square ").append(square);
+                if (most > 0.25) bad.append(name).append(" at one place ").append(most);
+                if ((double) moved / all < 0.35 || (double) moved / all > 0.9) bad.append(name).append(" moving ").append((double) moved / all);
+                worst.append(String.format("%s: %d places, %.0f%% on the square, %.0f%% on to somewhere new each half minute%n", name, used.size(), square * 100, 100.0 * moved / all));
+                // Every place can be walked to from every door, and nobody walks through a wall on the way.
+                // Two of a Builder town's houses open onto a shut passage behind its inner wall: nobody lives there.
+                int lived = 0;
+                for (int[] d : doors) if (grid.nearest(d[0], d[1], 2) != null) lived++;
+                if (lived < doors.size() - 2) bad.append(name).append(" only ").append(lived).append(" of ").append(doors.size()).append(" houses can be lived in");
+                for (var p : places) {
+                    var way = dev.primordia.core.crowd.FlowField.to(grid, p.x(), p.z());
+                    for (int[] d : doors) {
+                        int[] from = grid.nearest(d[0], d[1], 2);
+                        if (from == null) continue;
+                        if (!way.reaches(from[0], from[1])) { bad.append(name).append(" no way from the door at ").append(d[0]).append(",").append(d[1]).append(" to ").append(p); continue; }
+                        for (int lane = 0; lane < 3; lane++) {
+                            int[] last = from;
+                            for (int[] c : way.path(from[0], from[1], lane)) {
+                                if (!grid.walkable(c[0], c[1]) || Math.hypot(c[0] - last[0], c[1] - last[1]) > 6) bad.append(name).append(" bad step ").append(c[0]).append(",").append(c[1]);
+                                last = c;
+                            }
+                            if (last != from && (last[0] != p.x() || last[1] != p.z())) bad.append(name).append(" stops short of ").append(p);
+                        }
+                    }
+                }
+            }
+        System.out.print(worst);
+        check("a city's people are all over it, and every place can be reached" + bad, bad.length() == 0);
+
+        var open = new dev.primordia.core.crowd.WalkGrid(20, (x, z) -> x == 0 && z != 10 ? dev.primordia.core.crowd.WalkGrid.BLOCKED : 0);
+        var way = dev.primordia.core.crowd.FlowField.to(open, 10, 0);
+        var path = way.path(-10, 0);
+        check("a way goes round a wall by its gap", path.stream().anyMatch(c -> c[0] == 0 && c[1] == 10) && path.get(path.size() - 1)[0] == 10);
+        var shut = new dev.primordia.core.crowd.WalkGrid(20, (x, z) -> x == 5 ? dev.primordia.core.crowd.WalkGrid.BLOCKED : 0);
+        check("ground shut off from the rest is nobody's", shut.walkable(-10, 0) && !shut.walkable(10, 0)
+                && dev.primordia.core.crowd.FlowField.to(shut, 10, 0).path(-10, 0).isEmpty());
+        var field = new dev.primordia.core.crowd.WalkGrid(20, (x, z) -> 0);
+        var east = dev.primordia.core.crowd.FlowField.to(field, 15, 0).path(-15, 0, 2).get(12);
+        var west = dev.primordia.core.crowd.FlowField.to(field, -15, 0).path(15, 0, 2).get(12);
+        check("two streams keep to their right", east[1] > 0 && west[1] < 0);
+
+        var budget = new dev.primordia.core.anim.DetailBudget();
+        int full = 0, posed = 0;
+        for (int frame = 0; frame < 2; frame++) {
+            full = posed = 0;
+            for (int i = 0; i < 80; i++) switch (budget.tier(4 + i * 5, 1)) { case FULL -> full++; case REDUCED -> posed++; default -> {} }
+            budget.frame();
+        }
+        check("a crowd close by: the nearest in full, some once a tick, the rest from shared poses: " + full + ", " + posed,
+                full == dev.primordia.core.anim.DetailBudget.FULL && full + posed == dev.primordia.core.anim.DetailBudget.REDUCED);
+        for (int i = 0; i < 10; i++) budget.tier(100, 1);
+        budget.frame();
+        check("a few creatures are drawn as ever", budget.tier(100, 1) == dev.primordia.core.anim.MeshLod.Tier.FULL);
     }
 }
