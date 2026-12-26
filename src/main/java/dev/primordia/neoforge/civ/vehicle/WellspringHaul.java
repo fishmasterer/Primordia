@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.vehicle;
 
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.neoforge.money.Money;
+import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.civ.ClaimNodes;
 import dev.primordia.core.civ.SpiceRoot;
 import dev.primordia.core.civ.Town;
@@ -12,6 +13,7 @@ import dev.primordia.core.civ.Wellsprings.State;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.vehicle.FrameStats;
+import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -206,7 +208,7 @@ public final class WellspringHaul {
                     && RivalCities.holder(level.getServer(), id).filter(t.id()::equals).isPresent()) return true;
         }
         if (!t.hall().dim().equals(dim)) return false;
-        if (Math.hypot(v.getX() - t.hall().x(), v.getZ() - t.hall().z()) <= HOME) return true;
+        if (Math.hypot(v.getX() - t.hall().x(), v.getZ() - t.hall().z()) <= HOME + TownWall.beyond(Towns.size(level.getServer(), t))) return true;
         return KnockOuts.home(level.getServer(), v).filter(h -> h.dimension().equals(level.dimension()) && Math.hypot(v.getX() - h.pos().getX(), v.getZ() - h.pos().getZ()) <= HOME).isPresent();
     }
 

@@ -151,10 +151,16 @@ public final class Moods {
         }
         boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings, TownWards.of(server, t.id()))),
-                tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population())).orElse(0.0),
+                foodDays(server, t),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
                 dev.primordia.neoforge.vanilla.TownTies.golems(server, t));
+    }
+
+    /** Days the town's food store lasts. */
+    public static double foodDays(MinecraftServer server, Town t) {
+        return TribeSavedData.get(server).get(t.id())
+                .map(tr -> AutoCounts.foodDays(tr.food(), tr.population())).orElse(0.0);
     }
 
     private static TownMood.Needs needs(MinecraftServer server, Town t) {
@@ -194,7 +200,7 @@ public final class Moods {
             var state = level.get().getBlockState(at);
             if (state.isAir()) continue;
             for (int i = 0; i < n.length; i++)
-                if (state.is(CIVIC.get(i)) && TownBuildings.plotAt(hall, at, CitySize.CITY.rings).filter(objects::contains).isEmpty() && !TownDressLayer.dressing(level.get(), t, hall, at, state)) n[i]++; // the citizens' own lamps and trees come free
+                if (state.is(CIVIC.get(i)) && TownBuildings.plotAt(hall, at, CitySize.GREAT_CITY.rings).filter(objects::contains).isEmpty() && !TownDressLayer.dressing(level.get(), t, hall, at, state)) n[i]++; // the citizens' own lamps and trees come free
         }
         return TownMood.civicCount(n);
     }

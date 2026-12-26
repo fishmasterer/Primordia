@@ -84,6 +84,12 @@ public final class CampChores {
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<RecipeManager, Map<Item, Integer>>> RAW_WORTH = dev.primordia.neoforge.util.ServerScoped.of(java.util.WeakHashMap::new); // memory-only: worked out again from the recipes after each reload
 
+    /** Whether a furnace, a smoker or a campfire makes this food. */
+    public static boolean cooked(ServerLevel level, ItemStack food) {
+        rawWorth(level, food);
+        return RAW_WORTH.get().get(level.getRecipeManager()).containsKey(food.getItem());
+    }
+
     /**
      * Food points a cooked item counts for: the least its raw food is worth, from the cooking recipes that make it.
      * Something no recipe cooks counts as itself.

@@ -100,6 +100,11 @@ public final class TownLookGameTests {
     }
 
     static Place place(GameTestHelper helper, int offset) {
+        return place(helper, offset, CityBuilder.WALLED_HALF + 2);
+    }
+
+    /** As above, on {@code half} blocks of flat grass each way. */
+    static Place place(GameTestHelper helper, int offset, int half) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = TownGameTests.chief(helper, p);
         Stages.completeCurrent(p);
@@ -109,7 +114,6 @@ public final class TownLookGameTests {
         // The Hall's record moves to clean ground: only its position matters to the citizens' work.
         BlockPos hall = helper.absolutePos(new BlockPos(3, 2, 3)).offset(offset, 0, 0);
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
-        int half = CityBuilder.WALLED_HALF + 2;
         for (int x = (hall.getX() - half) >> 4; x <= (hall.getX() + half) >> 4; x++)
             for (int z = (hall.getZ() - half) >> 4; z <= (hall.getZ() + half) >> 4; z++) {
                 level.getChunk(x, z);
@@ -253,6 +257,67 @@ public final class TownLookGameTests {
         helper.assertFalse(level.getBlockState(at.hall.offset(r, low, 10)).is(net.minecraft.tags.BlockTags.LOGS), "It is felled and the wall closed");
         // The next look goes up on the same line.
         helper.assertTrue(dev.primordia.neoforge.civ.TownDressLayer.dressing(level, at.hall.offset(r, low, 10), level.getBlockState(at.hall.offset(r, low, 10))), "Its blocks drop nothing");
+        done(helper, at);
+    }
+
+    /**
+     * A City with all a Great City asks for takes the land round it and grows: its new wall goes up while the old one
+     * still stands, then the old one comes down and its ground can be built on. It never shrinks back.
+     */
+    @GameTest(template = "floor", batch = "town_look_great", timeoutTicks = 400)
+    public static void aCityGrowsIntoAGreatCity(GameTestHelper helper) {
+        int half = dev.primordia.core.civ.TownWall.farthest(CitySize.GREAT_CITY) + 2;
+        Place at = place(helper, 18600, half);
+        TownSavedData data = TownSavedData.get(at.server());
+        List<TownBuilding> kinds = List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.TEMPLE, TownBuilding.TEMPLE, TownBuilding.WORKSHOP);
+        for (int i = 0; i < kinds.size(); i++)
+            data.addBuilding(at.town.id(), new TownBuilding.Placed(kinds.get(i), new CityPlan.Plot(CityPlan.Quarter.values()[i % 4], 2, 2 + i / 4), UUID.randomUUID(), true));
+        at.people(CitySize.GREAT_CITY.citizens);
+        Town city = at.at(4);
+        helper.assertTrue(Towns.size(at.server(), city) == CitySize.CITY, "A City first: " + Towns.sizeState(at.server(), city));
+        TownWallLayer.layFor(at.server(), city, 100_000);
+        CityKit kit = dev.primordia.core.civ.TownWall.kit(TownBuildings.palette(at.server(), city, at.level, at.hall));
+        BlockPos old = at.hall.offset(12, 0, 39), next = at.hall.offset(12, 0, 56);
+        helper.assertTrue(!at.level.getBlockState(old).isAir() && at.level.getBlockState(next).isAir(), "The City's wall stands");
+        helper.assertFalse(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), city), "It isn't level 5 yet");
+        city = at.at(5);
+        // The outermost land is nobody's until it grows.
+        ChunkRef edge = Claims.chunk(at.level.dimension(), at.hall.offset(58, 0, 0));
+        Claims.unclaim(at.server(), edge, new Claimant(Claimant.SETTLEMENT, city.id()));
+        helper.assertTrue(at.server().getPlayerList().getPlayer(at.leader.getUUID()) != null, "Its leader is online");
+        helper.assertTrue(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), city), "It grows");
+        Town great = data.get(city.id()).orElseThrow();
+        helper.assertTrue(Towns.size(at.server(), great) == CitySize.GREAT_CITY && Claims.map(at.server()).ownerAt(edge).filter(o -> o.id().equals(great.id())).isPresent(), "and takes the land");
+        helper.assertFalse(dev.primordia.neoforge.civ.GreatCities.grow(at.server(), great), "once");
+
+        TownWallLayer.layFor(at.server(), great, 6);
+        helper.assertTrue(!at.level.getBlockState(old).isAir(), "The old wall stands while the new one goes up");
+        for (int i = 0; i < 40 && TownWallLayer.layFor(at.server(), great, 100_000) > 0; i++);
+        helper.assertTrue(TownWallLayer.layFor(at.server(), great, 1000) == 0, "Then the work is done");
+        helper.assertTrue(!at.level.getBlockState(next).isAir(), "The new wall stands");
+        for (CityPlan.Plot p : CityPlan.plots(CitySize.GREAT_CITY.rings)) if (p.ring() >= 4)
+            for (int x = 0; x < CityPlan.PLOT; x++) for (int z = 0; z < CityPlan.PLOT; z++) {
+                BlockPos g = at.hall.offset(p.minX() + x, -1, p.minZ() + z);
+                helper.assertTrue(at.level.getBlockState(g).is(Blocks.GRASS_BLOCK) && at.level.getBlockState(g.above()).isAir() && at.level.getBlockState(g.above(3)).isAir(),
+                        "Plot " + p.key() + " is clear: " + at.level.getBlockState(g) + at.level.getBlockState(g.above()));
+            }
+        // What is built where the old wall stood is never taken for it.
+        var was = dev.primordia.core.civ.TownWall.plan(kit, CitySize.CITY, (x, z) -> 0);
+        BlockPos mine = at.hall.offset(12, 1, 39);
+        at.level.setBlock(mine, Building.stateOf(was.get(12, 2, 39)).orElseThrow(), 2);
+        TownWallLayer.layFor(at.server(), great, 1000);
+        helper.assertTrue(!at.level.getBlockState(mine).isAir(), "Your block stays");
+        at.level.setBlock(mine, Blocks.AIR.defaultBlockState(), 2);
+
+        data.putLedger(great.id(), data.ledger(great.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 60, 0));
+        CityPlan.Plot plot = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 4, 4);
+        var order = TownBuildings.place(at.leader, at.level, TownBuilding.HOUSE, at.hall.offset(plot.minX() + 3, -1, plot.minZ() + 3));
+        helper.assertTrue(order.isPresent(), "A House can be planned in an outer ward");
+        // It is one for good, and in the save too.
+        Town small = at.at(0);
+        helper.assertTrue(Towns.size(at.server(), small) == CitySize.GREAT_CITY, "It never shrinks");
+        helper.assertTrue(TownSavedData.TOWN.parse(net.minecraft.nbt.NbtOps.INSTANCE, TownSavedData.TOWN.encodeStart(net.minecraft.nbt.NbtOps.INSTANCE, small).getOrThrow()).getOrThrow().equals(small), "The save keeps it");
+        for (var b : data.buildings(great.id())) if (b.kind() != TownBuilding.HOUSE || b.done()) data.removeBuilding(great.id(), b.order());
         done(helper, at);
     }
 

@@ -104,17 +104,18 @@ public final class AtlasView {
     }
 
     /**
-     * The card for a met city, one line each: who it is, where, what holds its bar back, the board, and how far each
+     * The card for a met city, one line each: who it is, where, its {@code sheet} ({@link CitySheet}), what holds its bar back, the board, and how far each
      * route has come. Its feelings and its bar are drawn over it ({@link #feeling}, {@link #progress}).
      */
     public static List<String> card(RivalCity c, CityStanding s, int hx, int hz, int relation,
-                                    boolean heldByAnother, Map<String, String> goodsNames) {
+                                    boolean heldByAnother, Map<String, String> goodsNames, List<String> sheet) {
         List<String> out = new ArrayList<>();
         out.add(c.trait().displayName + ": " + c.trait().description);
         out.add("Level " + c.level() + " " + c.size().displayName.toLowerCase() + ", " + c.people() + " citizens, "
                 + c.buildings().size() + " buildings");
         int dx = c.x() - hx, dz = c.z() - hz;
         out.add((int) Math.round(Math.hypot(dx, dz)) + " blocks " + direction(dx, dz) + " of your Hall");
+        out.addAll(sheet);
         Cap cap = loyaltyCap(relation, heldByAnother);
         if (!s.holds()) out.add(cap(cap.why()));
         if (!s.holds() && s.progress(PreachRules.ROUTE, PreachRules.SWAYED) > 0)

@@ -12,6 +12,8 @@ public final class TownRules {
      * the tribe's land stays inside the town's (the Hall must stand on tribe land, at most 2 chunks off).
      */
     public static final int CLAIM_RADIUS = 3;
+    /** A Great City's land: 9x9 chunks round its Hall, so its wall (59 blocks out) stands on its own ground wherever in its chunk the Hall is. */
+    public static final int GREAT_CLAIM_RADIUS = 4;
     /** Longest town name, as tribe names. */
     public static final int MAX_NAME = 32;
     /** Players and their citizens must be within this many blocks of the Hall to use it, as with the Totem. */
