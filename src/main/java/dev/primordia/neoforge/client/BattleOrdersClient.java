@@ -366,7 +366,7 @@ public final class BattleOrdersClient {
         List<FieldCommand.Spot> spots = FieldCommand.lay(who.stream().map(r -> new FieldCommand.Part(r.count(), r.body(), r.shape(), FieldCommand.behind(r.sort()))).toList(), l.x, l.z, l.faceX, l.faceZ, l.width);
         double near = from == null ? spot(mc).y : from.y;
         List<Mark> out = new ArrayList<>();
-        for (int i = 0; i < who.size(); i++) for (double[] place : who.get(i).shape().places(who.get(i).count(), who.get(i).body(), spots.get(i).width())) {
+        for (int i = 0; i < who.size(); i++) for (double[] place : who.get(i).shape().places(who.get(i).count(), who.get(i).body(), who.get(i).deep(), spots.get(i).width())) {
             double[] at = FieldCommand.stand(spots.get(i), place, l.faceX, l.faceZ);
             out.add(mark(mc, at[0], at[1], near));
         }

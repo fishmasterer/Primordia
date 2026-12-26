@@ -7,11 +7,17 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
 import dev.primordia.neoforge.voyage.Planets;
 import dev.primordia.neoforge.worldgen.RuntimePlanets;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -44,9 +50,22 @@ public record FieldTrip(String dim, double x, double y, double z, float turn) {
         return p.getExistingData(TRIP);
     }
 
-    /** Keeps where a player is now as the place to go back to. */
-    static void start(ServerPlayer p) {
-        p.setData(TRIP, new FieldTrip(p.level().dimension().location().toString(), p.getX(), p.getY(), p.getZ(), p.getYRot()));
+    /** Keeps a spot in the world a player is in as the place to go back to. */
+    static void start(ServerPlayer p, Vec3 at) {
+        p.setData(TRIP, new FieldTrip(p.level().dimension().location().toString(), at.x, at.y, at.z, p.getYRot()));
+    }
+
+    /** The ground or water right below someone in mid-air. Empty over lava, fire or nothing at all. */
+    static Optional<Vec3> below(ServerPlayer p) {
+        ServerLevel level = p.serverLevel();
+        BlockPos.MutableBlockPos at = p.blockPosition().mutable();
+        for (; at.getY() > level.getMinBuildHeight(); at.move(0, -1, 0)) {
+            if (level.getFluidState(at).is(FluidTags.WATER)) return Optional.of(new Vec3(p.getX(), at.getY(), p.getZ()));
+            if (!level.getFluidState(at).isEmpty() || level.getBlockState(at).is(BlockTags.FIRE)) return Optional.empty();
+            var shape = level.getBlockState(at).getCollisionShape(level, at);
+            if (!shape.isEmpty()) return level.getBlockState(at).is(Blocks.MAGMA_BLOCK) ? Optional.empty() : Optional.of(new Vec3(p.getX(), at.getY() + shape.max(Direction.Axis.Y), p.getZ()));
+        }
+        return Optional.empty();
     }
 
     static void forget(ServerPlayer p) {

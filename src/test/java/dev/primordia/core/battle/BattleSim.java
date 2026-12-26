@@ -22,7 +22,6 @@ public final class BattleSim {
     public final java.util.List<Shot> shots = new java.util.ArrayList<>();
     private final SplittableRandom luck;
     private final int[] ready;
-    private final double[] pushX, pushZ;
     private final java.util.List<Fighter> all = new java.util.ArrayList<>();
     /** Nanoseconds spent in the battle's own minds. */
     public long minds, worst;
@@ -35,8 +34,6 @@ public final class BattleSim {
         luck = new SplittableRandom(seed ^ 0x5151);
         for (Army a : battle.armies) all.addAll(a.fighters);
         ready = new int[all.size()];
-        pushX = new double[all.size()];
-        pushZ = new double[all.size()];
     }
 
     public void tick() {
@@ -52,33 +49,11 @@ public final class BattleSim {
 
     private void move() {
         int now = battle.now();
-        java.util.Arrays.fill(pushX, 0);
-        java.util.Arrays.fill(pushZ, 0);
-        for (int i = 0; i < all.size(); i++) {
-            Fighter a = all.get(i);
-            if (!a.up()) continue;
-            for (int j = i + 1; j < all.size(); j++) {
-                Fighter b = all.get(j);
-                double dx = b.x - a.x, dz = b.z - a.z, room = (a.body + b.body) / 2;
-                if (!b.up() || Math.abs(dx) > room || Math.abs(dz) > room) continue;
-                double d = Math.hypot(dx, dz);
-                if (d >= room) continue;
-                if (d < 1e-3) {
-                    dx = 0.01;
-                    d = 0.01;
-                }
-                double by = (room - d) * 0.3;
-                pushX[i] -= dx / d * by;
-                pushZ[i] -= dz / d * by;
-                pushX[j] += dx / d * by;
-                pushZ[j] += dz / d * by;
-            }
-        }
         for (int i = 0; i < all.size(); i++) {
             Fighter f = all.get(i);
             if (!f.up()) continue;
             double pace = now < f.downUntil ? 0 : f.pace * f.speed * battle.ground.pace(f.x, f.z);
-            double nx = f.x + f.goX * pace + pushX[i], nz = f.z + f.goZ * pace + pushZ[i];
+            double nx = f.x + f.goX * pace + f.pushX, nz = f.z + f.goZ * pace + f.pushZ;
             if (!battle.ground.solid(nx, nz) || battle.ground.solid(f.x, f.z)) {
                 f.x = nx;
                 f.z = nz;

@@ -371,12 +371,13 @@ public final class TribeBaseGameTests {
     /** With no way in the raiders wait outside, break nothing, and the food is safe. */
     @GameTest(template = "floor", batch = "tribe_base_sealed", timeoutTicks = 1200)
     public static void aSealedCampKeepsItsFood(GameTestHelper helper) {
+        hour(helper, 6_000); // at dusk the tribe holds a feast from the same food
         BlockPos at = bends(helper);
         fill(helper.getLevel(), at.offset(12, 0, 9), at.offset(12, 2, 9), Blocks.STONE.defaultBlockState());
         CampGround.forget();
         long from = helper.getLevel().getGameTime();
         raid(helper, at, t -> {
-            helper.assertTrue(now(helper, t).food() == 200, "The food is untouched");
+            helper.assertTrue(now(helper, t).food() == 200, "The food is untouched: " + now(helper, t).food() + " after " + (helper.getLevel().getGameTime() - from) + " ticks, at " + helper.getLevel().getDayTime() % 24_000);
             helper.assertTrue(helper.getLevel().getGameTime() - from > 800, "Still waiting outside");
             helper.assertTrue(RivalRaids.raidOn(t.id()).isPresent(), "The raid is on");
         });

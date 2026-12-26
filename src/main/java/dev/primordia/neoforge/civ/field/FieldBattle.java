@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.field;
 
 import dev.primordia.core.anim.SquadMarks;
+import dev.primordia.core.anim.BodyFit;
 import dev.primordia.core.battle.Army;
 import dev.primordia.core.battle.Battle;
 import dev.primordia.core.battle.Blows;
@@ -65,6 +66,10 @@ final class FieldBattle {
     private static final int PLACED = 4;
     /** Ticks between blows and between shots, and how long a charge or the spikes that stop one keep somebody down. */
     private static final int BLOW = 30, SHOT = 60, KNOCKED = 30, STOPPED = 20;
+    /** The most room a body is given in the ranks, across and along. */
+    private static final double WIDEST = 2, LONGEST = 3.5;
+    /** The most the others press one aside in a tick. */
+    private static final double PRESSED = 0.08;
     /** What a tick's push has to be for a body on the ground to keep up a speed of 1: the ground takes the rest. */
     private static final double DRAG = 0.98 / (1 - 0.546);
     /** Blocks a tick the slowest and fastest species walk at in a battle. */
@@ -143,8 +148,9 @@ final class FieldBattle {
         CreatureEntity known = force.made(level, s.unit(), s.member()).orElse(null);
         if (known != null) return known;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
-        c.setGroupOwner(owners.get(army)); // before its body: whoever belongs to somebody has their parts' own numbers
+        c.setGroupOwner(owners.get(army));
         c.setGenome(force.body());
+        Armies.ownHealth(c);
         return c;
     }
 
@@ -154,9 +160,11 @@ final class FieldBattle {
      * @param has the troop whose numbers it already has, which a battle puts on by itself; null for none
      */
     private static Battle.Body body(CreatureEntity c, @Nullable Troop has) {
+        double[] stands = BodyFit.stands(c.genome().orElseThrow(), c.rig()); // as drawn: its hitbox is slim, to fit through doors
+        double wide = Mth.clamp(stands[0], c.getBbWidth(), WIDEST);
         double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED) / (has == null ? 1 : has.role().speed());
         return new Battle.Body(c.getMaxHealth() / (has == null ? 1 : has.health()), c.getAttributeValue(Attributes.ATTACK_DAMAGE) / (has == null ? 1 : has.damage()), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
-                Math.max(1.4, c.getBbWidth() / 2 + 0.9), c.getBbWidth());
+                Math.max(1.4, wide / 2 + 0.9), wide, Mth.clamp(stands[1], wide, LONGEST));
     }
 
     /** Makes the next few. True once everyone stands on the field. */
@@ -299,15 +307,16 @@ final class FieldBattle {
                 mob.yBodyRot = turn;
                 mob.yHeadRot = turn;
             }
-            double way = Math.hypot(f.goX, f.goZ), pace = goes && way > 1e-6 ? f.pace * f.speed : 0;
+            double go = Math.hypot(f.goX, f.goZ), walk = goes && go > 1e-6 ? f.pace * f.speed / go : 0, push = Math.hypot(f.pushX, f.pushZ), pressed = goes && push > 0.005 ? Math.min(1, PRESSED / push) : 0;
+            double wayX = f.goX * walk + f.pushX * pressed, wayZ = f.goZ * walk + f.pushZ * pressed, pace = Math.hypot(wayX, wayZ);
             mob.setSpeed((float) (pace / DRAG));
-            if (pace == 0) {
+            if (pace < 1e-6) {
                 mob.setZza(0);
                 mob.setXxa(0);
                 return;
             }
             float yaw = mob.getYRot() * Mth.DEG_TO_RAD;
-            double x = f.goX / way, z = f.goZ / way;
+            double x = wayX / pace, z = wayZ / pace;
             mob.setZza((float) (z * Mth.cos(yaw) - x * Mth.sin(yaw)));
             mob.setXxa((float) (x * Mth.cos(yaw) + z * Mth.sin(yaw)));
             if (mob.horizontalCollision && mob.onGround()) mob.getJumpControl().jump();
@@ -462,6 +471,10 @@ final class FieldBattle {
         return g.members().getFirst().body;
     }
 
+    private static double deep(Group g) {
+        return g.members().getFirst().deep;
+    }
+
     /** Tells whoever leads a side how their groups are. */
     void tell() {
         for (Army a : battle.armies()) if (a.leader() != null && bodies.get(a.leader()) instanceof ServerPlayer p && p.level() == level) {
@@ -472,7 +485,7 @@ final class FieldBattle {
 
     FieldGroupsPayload report(Army a) {
         return new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
-                    (float) width(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) g.z())).toList(),
+                    (float) width(g), (float) deep(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) g.z())).toList(),
                     battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1));
     }
 

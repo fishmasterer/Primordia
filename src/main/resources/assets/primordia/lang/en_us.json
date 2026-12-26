@@ -5851,6 +5851,7 @@
   "primordia.msg.civ.battlefield.forming_for": "Form up: %s s until the horn",
   "primordia.msg.civ.battlefield.form_up": "Form up on your side. The horn sounds in a minute.",
   "primordia.msg.civ.battlefield.form_up_lead": "Form up. Tap %s to call your army to you, or hold it to give orders.",
+  "primordia.msg.civ.battlefield.land": "Land on solid ground to join your army on the battlefield.",
   "primordia.msg.civ.battlefield.wait": "Stay with your side until the horn.",
   "primordia.msg.civ.battlefield.horn": "The horn sounds!",
   "primordia.msg.civ.battlefield.edge": "You're past the banners. Turn back within %s s, or you leave the battle.",

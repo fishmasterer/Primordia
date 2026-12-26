@@ -310,7 +310,7 @@ final class Drill {
         boolean again = g.places == null || g.places.length != n || g.placed < 0 || Math.abs(most - g.wide0) > 2 || g.placedShape != g.shape;
         if (!again) return;
         boolean deal = g.placed < 0 || g.placedShape != g.shape || Math.abs(most - g.wide0) > 2;
-        g.places = g.shape.places(n, g.body, most);
+        g.places = g.shape.places(n, g.body, g.deep, most);
         g.wide = most > 0 ? most : g.shape.width(n, g.body);
         g.wide0 = most;
         g.placed = now;

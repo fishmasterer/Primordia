@@ -10,6 +10,8 @@ public final class FieldRules {
     public static final int APART = 2048;
     /** How long armies have to form up before the horn. */
     public static final int DEPLOY = 1200;
+    /** How long someone in mid-air gets to land before they are brought all the same. */
+    public static final int LANDING = 60;
     /** How long someone may stay past the edge before they have left. */
     public static final int OUTSIDE = 600;
     /** How long an empty battle world stays open. */

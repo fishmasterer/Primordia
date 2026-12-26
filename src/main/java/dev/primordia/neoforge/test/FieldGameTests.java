@@ -247,6 +247,22 @@ public final class FieldGameTests {
         return FieldForce.sample(Presets.ALL.get(body).apply(java.util.UUID.randomUUID()), 0x3F6FD8, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), count, 2);
     }
 
+    /** Someone who glides or falls is brought all the same, and comes back to the ground below them. */
+    @GameTest(template = "floor", batch = "battlefields_air", timeoutTicks = PATIENCE)
+    public static void aGliderComesToTheBattleToo(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        Vec3 ground = p.position(); // a lid of barriers closes the room a little higher
+        p.setNoGravity(true);
+        p.moveTo(ground.x, ground.y + 2, ground.z);
+        p.setOnGround(false);
+        helper.assertTrue(Fields.fight(p, FieldLand.MEADOW, army("starter", 16), army("starter", 16)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(5, () -> {
+            double y = FieldTrip.of(p).orElseThrow().y();
+            helper.assertTrue(Math.abs(y - ground.y) < 1.1, "The way back leads to the ground at " + ground.y + ", not " + y);
+            Fields.leave(p);
+        }).thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel() && Math.abs(p.getY() - ground.y) < 1.1, "Back on the ground")).thenSucceed();
+    }
+
     /** A square's own land is read once and kept, a file left by a crash is cleared, and whoever logged out there logs in where they came from. */
     @GameTest(template = "floor", batch = "battlefields_login", timeoutTicks = PATIENCE)
     public static void loggingOutOnABattlefield(GameTestHelper helper) {

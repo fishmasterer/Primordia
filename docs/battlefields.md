@@ -112,6 +112,7 @@ Within 40 blocks it stops and its bearer talks (the chiefs' talk screen): both s
 - **Turn away:** if you are the faster, or they don't want the fight. They leave each other alone for 5 minutes. So does walking 72 blocks away.
 
 With no answer in 30 seconds they attack if they are as strong as you; a martial city's with three quarters of your strength. A player with no army with them is let be.
+Strength is heads times rank times the body's health and blow, so a few tough Veterans can outweigh many of a frail species. Soldiers made for a fight have the health their body gives (`Armies.ownHealth`), not a wild creature's.
 
 Six or more a side and sixteen in all go to the battlefield of that square, and the player comes back to where they met. Losses are written down at
 once on both sides (`FieldLedger`). Afterwards a beaten army goes home, and a rival's raid is off only then: after a draw it marches on. Leaving the
@@ -141,6 +142,17 @@ button opens it, with the orders that need a place added, given where you look.
 `FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
 carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are.
+
+## Coming and going
+
+Whoever glides, falls or jumps gets three seconds to land, and is then brought all the same: their way back leads to the ground or water below them (`FieldTrip.below`).
+Over lava or nothing they are told to land. Flying in Creative, swimming and riding need no wait. On the field tips stay quiet (`Prompts`), and toasts other than
+danger and the battle's own wait until the player is home (`BattleQuiet`).
+
+## Room for bodies
+
+`BodyFit.stands` gives how wide and long a body is as drawn, since its hitbox is slim enough for doors. The ranks stand further apart for long bodies, blows reach from edge
+to edge, and `Battle.apart` presses apart whoever stands in another, at most 0.08 blocks a tick. Only those who run or leave cross the field's edge.
 
 ## The map
 

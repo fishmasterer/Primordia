@@ -411,6 +411,23 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** A rival's soldier has the health its body gives, as a player's has, and every ready-made body gets fair room in the ranks. */
+    @GameTest(template = "floor", batch = "garrison_bodies")
+    public static void bodiesAreFairInABattle(GameTestHelper helper) {
+        var guard = Troop.all().stream().filter(t -> t.role().group() == Troop.Group.LINE && t.tier() == 1).findFirst().orElseThrow();
+        var squad = new dev.primordia.core.civ.war.Squad(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.at(1), java.util.Optional.of(guard), 8, java.util.List.of(), UUID.randomUUID(), null, 0, 0);
+        dev.primordia.neoforge.entity.Presets.ALL.forEach((name, make) -> {
+            var body = make.apply(UUID.randomUUID());
+            CreatureEntity c = Armies.fighter(helper.getLevel(), UUID.randomUUID(), squad, body, 0).orElseThrow();
+            double part = dev.primordia.core.part.StatCalculator.profile(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).stats().health();
+            helper.assertTrue(Math.abs(c.getMaxHealth() - part * guard.health()) < 0.1, name + " has " + c.getMaxHealth() + ", its body gives " + part * guard.health());
+            double[] stands = dev.primordia.core.anim.BodyFit.stands(body, c.rig());
+            helper.assertTrue(stands[0] > 0.2 && stands[0] < 5 && stands[1] > 0.4 && stands[1] < 8, name + " is " + stands[0] + " wide and " + stands[1] + " long");
+            Armies.forget(c);
+        });
+        helper.succeed();
+    }
+
     /** Two armies large enough go to a battlefield, and the leader comes back to where they met. */
     @GameTest(template = "floor", batch = "meeting_field", timeoutTicks = 24000)
     public static void armiesMeetAndGoToABattlefield(GameTestHelper helper) {
