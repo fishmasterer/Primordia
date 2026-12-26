@@ -1,0 +1,143 @@
+{
+    DataVersion: 1,
+    Plans: {
+        "primordia:town_plan/5116e201c89a72c668ecb9c9": {
+            Layers: [
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀāāāĀ ",
+                    " ĀāĂāă ",
+                    " ĀāāāĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀāāāĀ ",
+                    " ĀāāāĄ ",
+                    " ĀāāāĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀāāāĀ ",
+                    " ĀāāāĀ ",
+                    " ĀāāāĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ]
+            ],
+            Name: "Farhand House",
+            Palette: [
+                "minecraft:bricks",
+                "minecraft:air",
+                "minecraft:red_bed[facing=east,part=head]",
+                "minecraft:oak_door[facing=east,half=lower,hinge=left]",
+                "minecraft:oak_door[facing=east,half=upper,hinge=left]"
+            ],
+            Size: 7
+        },
+        "primordia:town_plan/616bcddb2a96bb4c9532894d": {
+            Layers: [
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " Ā   Ā ",
+                    " ĀāĂ Ā ",
+                    " Ā   Ā ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " Ā   Ā ",
+                    " Ā   Ā ",
+                    " Ā   Ā ",
+                    " ĀĀ ĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " Ā   Ā ",
+                    " Ā   Ā ",
+                    " Ā   Ā ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ]
+            ],
+            Name: "Copyby House",
+            Palette: [
+                "minecraft:bricks",
+                "minecraft:red_bed[facing=east,part=foot]",
+                "minecraft:red_bed[facing=east,part=head]"
+            ],
+            Size: 7
+        },
+        "primordia:town_plan/e69f3d953955fc413aed3c40": {
+            Layers: [
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀāāāĀ ",
+                    " ĀĂăāĄ ",
+                    " ĀāāāĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀāāāĀ ",
+                    " Āāāāą ",
+                    " ĀāāāĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀāāāĀ ",
+                    " ĀāāāĀ ",
+                    " ĀāāāĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ],
+                [
+                    "       ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    " ĀĀĀĀĀ ",
+                    "       "
+                ]
+            ],
+            Name: "Handby House",
+            Palette: [
+                "minecraft:bricks",
+                "minecraft:air",
+                "minecraft:red_bed[facing=east,part=foot]",
+                "minecraft:red_bed[facing=east,part=head]",
+                "minecraft:oak_door[facing=east,half=lower,hinge=left]",
+                "minecraft:oak_door[facing=east,half=upper,hinge=left]"
+            ],
+            Size: 7
+        }
+    },
+    Towns: {}
+}
