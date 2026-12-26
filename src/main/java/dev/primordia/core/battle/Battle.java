@@ -172,6 +172,7 @@ public final class Battle {
         if (g == null) return;
         g.lastStruck = now;
         if (shot) shotAt.put(g, now);
+        else g.lastHit = now;
         // A group breaks with about half of it still standing, and sooner when it is hit where it isn't looking.
         lose(g, 100 * HURT * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : BEHIND));
     }

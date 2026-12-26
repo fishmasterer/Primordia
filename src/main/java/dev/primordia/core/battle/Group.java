@@ -26,6 +26,8 @@ public final class Group {
     double nerve = 100;
     boolean broken, rallied;
     int brokeAt, lastBlow = -10_000, lastStruck = -10_000, lastLoosed = -10_000;
+    /** The last blow it took hand to hand. */
+    int lastHit = -10_000;
 
     /** What it does by itself, and since when. */
     Job job = Job.HOLD;
@@ -182,9 +184,9 @@ public final class Group {
         return Math.hypot(x - ox, z - oz);
     }
 
-    /** Whether it was in the fight in the last few seconds. */
+    /** Whether it fought hand to hand in the last few seconds. Being shot at isn't that: an army under fire walks on. */
     boolean engaged(int now) {
-        return now - Math.max(lastBlow, lastStruck) < 60;
+        return now - Math.max(lastBlow, lastHit) < 60;
     }
 
     /** Its walk, as fast as its slowest. */

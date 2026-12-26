@@ -68,7 +68,7 @@ the wants. `over`, `won` and `notes` tell how it went.
 ## Testing it
 
 - `./gradlew battleTests` fights about eighty battles in `BattleSim`, which stands in for the game. The same troops, led this way, must beat as many who
-  each run at the nearest. When this was written they won 24 of its 32 battles.
+  each run at the nearest. When this was written they won 23 of its 32 battles.
 - `./gradlew battleReplay -Pout=battle.mp4` films three of them from above (needs ffmpeg).
 - The minds cost about 0.05 ms a tick for 48 a side on a cloud build machine, against the 8 ms a battle may take ([field-bench.md](field-bench.md)).
   Moving the bodies is the game's cost and not in this number.
