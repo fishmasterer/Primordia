@@ -213,22 +213,25 @@ public final class VehicleTests {
         check("the standing keeps the day's sets and temper", PreachSets.played(s, 0) == 2 && PreachSets.temper(s, 0) == 4000);
         check("and the next day begins afresh", PreachSets.played(s, 1) == 0 && PreachSets.temper(s, 1) == 0);
 
-        boolean fits = true, notFew = true, own = true, whole = true, dull = false;
+        boolean fits = true, notFew = true, own = true, whole = true, dull = false, harder = true;
         java.util.Set<String> bars = new java.util.HashSet<>();
         for (RivalTrait trait : RivalTrait.values()) for (int seed = 0; seed < 200; seed++) {
             Anthem a = Anthem.ofCity(seed, trait);
             var set = PreachSets.calls(a, false);
             var duel = PreachSets.calls(a, true);
-            fits &= set.size() == PreachSets.CALLS && duel.size() == PreachSets.CALLS && set.stream().allMatch(p -> p.steps() == 8) && duel.stream().allMatch(p -> p.steps() == 16);
-            for (var p : set) notFew &= p.noteCount() >= PreachSets.LEAST_NOTES && p.noteCount() <= PreachSets.MOST_NOTES;
-            for (int i = 0; i < 16; i++) if (a.steps().get(i) == Anthem.REST) own &= set.get(i / 8).noteCount() == 3 || set.get(i / 8).at(i % 8) == null;
+            fits &= set.size() == PreachSets.CALLS && duel.size() == PreachSets.CALLS && set.get(0).steps() == 8 && set.get(1).steps() == 8 && set.get(2).steps() == 16 && set.get(3).steps() == 16 && duel.stream().allMatch(p -> p.steps() == 16);
+            for (var p : set.subList(0, 2)) notFew &= p.noteCount() >= PreachSets.LEAST_NOTES && p.noteCount() <= PreachSets.MOST_NOTES;
+            for (int i = 0; i < 2; i++) harder &= set.get(2 + i).noteCount() > set.get(i).noteCount() && duel.get(2 + i).noteCount() >= duel.get(i).noteCount();
+            for (int i = 0; i < 16; i++) if (a.steps().get(i) == Anthem.REST) own &= set.get(i / 8).noteCount() == 3 || set.get(i / 8).at(i % 8).isEmpty();
             whole &= duel.get(0).notes().equals(set.get(0).notes() + set.get(1).notes()) && duel.get(1).notes().equals(set.get(1).notes() + set.get(0).notes());
-            for (var p : duel) for (int i = 0; i < 16; i++) if (p.at(i) != null) whole &= p.pitch(i) > 0.5f && p.pitch(i) <= 2;
+            for (var p : duel) for (int i = 0; i < 16; i++) for (var k : p.at(i)) whole &= p.pitch(i, k) > 0.5f && p.pitch(i, k) <= 2;
             dull |= set.stream().allMatch(p -> p.uses().size() < 2);
             bars.add(set.get(0).notes());
-            fits &= PreachSets.step(a) >= dev.primordia.core.tribe.RhythmRules.STEP_TICKS;
+            fits &= PreachSets.step(a, set.get(0)) >= dev.primordia.core.tribe.RhythmRules.STEP_TICKS && PreachSets.step(a, set.get(3)) == 4
+                    && PreachSets.step(a, duel.get(0)) == 4 && PreachSets.step(a, duel.get(3)) == 3;
         }
-        check("every city's anthem makes four bars, or four of two in a duel", fits);
+        check("every city's anthem makes two bars and two of two, or four of two in a duel, each at its speed", fits);
+        check("the later calls of a set are the harder ones", harder);
         check("each bar has 3 to 6 notes", notFew);
         check("where the tune rests so does the first playing of it", own);
         check("a duel's calls are the whole tune, from either end", whole);
@@ -236,9 +239,9 @@ public final class VehicleTests {
         var low = Anthem.draft("a-m-y---a-------|slow|harp|walk|wind").orElseThrow();
         check("low notes are the drum's, middle ones the horn's and high ones the flute's", PreachSets.calls(low, false).get(0).notes().equals("D.H.F..."));
         check("a bar with too few is filled up with drums", PreachSets.calls(low, false).get(1).notes().equals("D.D.D..."));
-        check("and again with drums where it rested", PreachSets.calls(low, false).get(2).notes().equals("DDH.F.D."));
+        check("then the whole of it with drums where it rested, and under its beats", PreachSets.calls(low, false).get(2).notes().equals("DDH.f.D.D.D.D..."));
         var full = Anthem.draft("abcdefghijklmnop|quick|harp|walk|wind").orElseThrow();
-        check("one with too many loses its off beats", PreachSets.calls(full, false).stream().allMatch(p -> p.noteCount() == 6 && p.at(0) != null && p.at(4) != null));
+        check("one with too many loses its off beats", PreachSets.calls(full, false).subList(0, 2).stream().allMatch(p -> p.noteCount() == 6 && !p.at(0).isEmpty() && !p.at(4).isEmpty()));
         var half = Anthem.draft("--------abcdefgh|quick|harp|walk|wind").orElseThrow();
         check("an empty bar borrows one of the chiefs' patterns", dev.primordia.core.tribe.RhythmRules.group(3).stream().anyMatch(p -> p.notes().equals(PreachSets.calls(half, false).get(0).notes())));
     }

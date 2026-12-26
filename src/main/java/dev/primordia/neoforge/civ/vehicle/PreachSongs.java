@@ -189,7 +189,7 @@ public final class PreachSongs {
         boolean duel = PreachSets.duel(standing(server, c.id(), t.id()).bar(Bar.SWAY));
         Anthem tune = Anthems.ofCity(server, c);
         List<Songs.Call> calls = new ArrayList<>(RivalMusic.lessons(p));
-        for (var x : PreachSets.calls(tune, duel)) calls.add(new Songs.Call(x, PreachSets.step(tune), 0));
+        for (var x : PreachSets.calls(tune, duel)) calls.add(new Songs.Call(x, PreachSets.step(tune, x), 0));
         Set set = new Set(p, t.id(), c.id(), v, duel, calls);
         if (duel) set.performer = comeOut(p.serverLevel(), c, v);
         Songs.start(set);

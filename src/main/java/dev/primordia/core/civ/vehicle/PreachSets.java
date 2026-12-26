@@ -2,7 +2,9 @@ package dev.primordia.core.civ.vehicle;
 
 import dev.primordia.core.civ.Anthem;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.tribe.MusicRules.Instrument;
 import dev.primordia.core.tribe.RhythmRules;
+import dev.primordia.core.tribe.RhythmRules.Level;
 import dev.primordia.core.tribe.RhythmRules.Pattern;
 
 import java.util.ArrayList;
@@ -18,7 +20,7 @@ import java.util.List;
 public final class PreachSets {
     private PreachSets() {}
 
-    /** Calls in a set, and the notes a bar of one may have. */
+    /** Calls in a set, and the notes a bar of the tune may have before drums go under its beats. */
     public static final int CALLS = 4, LEAST_NOTES = 3, MOST_NOTES = 6;
     /** The standing's progress, under {@link PreachRules#ROUTE}: sets played and the crowd's temper (in hundredths), each with the online day it is of, plus one. */
     public static final String SETS = "sets", SETS_DAY = "setsDay", TEMPER = "temper", TEMPER_DAY = "temperDay";
@@ -125,21 +127,23 @@ public final class PreachSets {
 
     // ---- the music ----------------------------------------------------------------------------------------------
 
-    /** Ticks a step of the city's tune takes in a set: its own tempo, but no quicker than the dusk ritual. */
-    public static int step(Anthem a) {
-        return Math.max(RhythmRules.STEP_TICKS, a.tempo().ticks);
+    /** Ticks a step of a call takes: the tune's own tempo, no quicker than the dusk ritual, or a hard or fierce call's speed. */
+    public static int step(Anthem a, Pattern call) {
+        return call.level() == Level.EASY ? Math.max(RhythmRules.STEP_TICKS, a.tempo().ticks) : call.level().step;
     }
 
     /**
-     * The calls of a set: the two halves of the city's anthem, then both again with drums where the tune rests. In a duel
-     * each call is the whole tune, first one half in front and then the other.
+     * The calls of a set: the two halves of the city's anthem at its own tempo, then the whole tune twice at a hard song's
+     * speed, one half in front and then the other, with drums under its beats and where it rests. In a duel every call is
+     * the whole tune: twice hard, then twice fierce with the drums.
      */
     public static List<Pattern> calls(Anthem a, boolean duel) {
         List<Pattern> out = new ArrayList<>();
         for (int i = 0; i < CALLS; i++) {
             boolean drums = i >= CALLS / 2;
             Pattern one = bar(a, i % 2, drums);
-            out.add(duel ? join(one, bar(a, 1 - i % 2, drums)) : one);
+            if (!duel && !drums) out.add(one);
+            else out.add(join(one, bar(a, 1 - i % 2, drums), duel && drums ? Level.FIERCE : Level.HARD, drums));
         }
         return out;
     }
@@ -164,7 +168,7 @@ public final class PreachSets {
             count++;
         }
         if (count == 0) { // the tune rests all through it
-            List<Pattern> own = RhythmRules.group(3).stream().filter(p -> !p.longOne()).toList();
+            List<Pattern> own = RhythmRules.group(3).stream().filter(p -> p.level() == Level.EASY && !p.longOne()).toList();
             return own.get(Math.floorMod(a.steps().hashCode() + half, own.size()));
         }
         int want = Math.max(LEAST_NOTES, Math.min(MOST_NOTES, count + (drums ? 2 : 0)));
@@ -179,12 +183,19 @@ public final class PreachSets {
             }
         List<Integer> flute = new ArrayList<>();
         for (int i = 0; i < notes.length; i++) if (notes[i] == 'F') flute.add(degree[i]);
-        return new Pattern("", new String(notes), flute.stream().mapToInt(Integer::intValue).toArray(), 3);
+        return new Pattern("", new String(notes), flute.stream().mapToInt(Integer::intValue).toArray(), 3, Level.EASY);
     }
 
-    private static Pattern join(Pattern a, Pattern b) {
+    /** Two bars as one call; with {@code beats}, the drum also strikes under the tune on the first and middle step of each. */
+    private static Pattern join(Pattern a, Pattern b, Level level, boolean beats) {
         List<Integer> flute = new ArrayList<>();
-        for (Pattern p : List.of(a, b)) for (int i = 0, n = 0; i < p.steps(); i++) if (p.notes().charAt(i) == 'F') flute.add(p.fluteDegree(n++));
-        return new Pattern("", a.notes() + b.notes(), flute.stream().mapToInt(Integer::intValue).toArray(), 3);
+        for (Pattern p : List.of(a, b)) for (int i = 0, n = 0; i < p.steps(); i++) if (p.has(i, Instrument.FLUTE)) flute.add(p.fluteDegree(n++));
+        char[] notes = (a.notes() + b.notes()).toCharArray();
+        if (beats) for (int i = 0; i < notes.length; i += RhythmRules.BAR_STEPS / 2) notes[i] = switch (notes[i]) {
+            case 'F' -> 'f';
+            case 'H' -> 'h';
+            default -> notes[i];
+        };
+        return new Pattern("", new String(notes), flute.stream().mapToInt(Integer::intValue).toArray(), 3, level);
     }
 }

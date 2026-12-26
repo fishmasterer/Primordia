@@ -209,10 +209,9 @@ public final class Songs {
             // Others nearby hear the call where it is played; the player hears it on their own clock.
             if (rel >= chief && rel < answer && (rel - chief) % c.step() == 0) {
                 int k = (int) ((rel - chief) / c.step());
-                Instrument i = c.pattern().at(k);
-                if (i != null) {
+                for (Instrument i : c.pattern().at(k)) {
                     BlockPos at = s.at();
-                    s.level.playSound(p, at, soundOf(i), SoundSource.RECORDS, c.pattern().volume(k), c.pattern().pitch(k));
+                    s.level.playSound(p, at, soundOf(i), SoundSource.RECORDS, c.pattern().volume(k, i), c.pattern().pitch(k, i));
                     s.level.sendParticles(ParticleTypes.NOTE, at.getX() + 0.5, at.getY() + 2.6, at.getZ() + 0.5, 1, 0.3, 0.1, 0.3, 1);
                 }
             }
