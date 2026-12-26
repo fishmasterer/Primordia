@@ -122,6 +122,7 @@ public final class GarrisonGameTests {
     @GameTest(template = "floor", batch = "garrison_new", timeoutTicks = 100)
     public static void aBarracksFillsAndDrills(GameTestHelper helper) {
         Place at = place(helper, "Newwall", 0, 12);
+        Garrisons.forTestsLand(at.town.id(), ""); // the floor is plains: this is about the common troops
         GuardPosts.forTestsMan(helper.getLevel(), at.town); // seen before it has a Barracks
         at.barracks(1);
         at.fund(10_000);

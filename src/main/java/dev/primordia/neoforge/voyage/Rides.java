@@ -167,8 +167,11 @@ public final class Rides {
         Net.send(p, new VoyagePayloads.Airlock(true));
         WorldClock.later(p.server, RideRules.FADE, () -> {
             if (p.hasDisconnected()) return;
-            if (p.isAlive()) go.run();
-            Net.send(p, new VoyagePayloads.Airlock(false));
+            try {
+                if (p.isAlive()) go.run();
+            } finally {
+                Net.send(p, new VoyagePayloads.Airlock(false)); // the lights come back whatever went wrong
+            }
         });
     }
 }

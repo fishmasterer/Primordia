@@ -485,6 +485,11 @@ public class ShipEditorScreen extends Screen {
         return open == 2;
     }
 
+    /** The list stands open when the screen comes up. */
+    void listFirst() {
+        open = 1;
+    }
+
     private void toggle(int which) {
         open = open == which ? 0 : which;
         goals = false;

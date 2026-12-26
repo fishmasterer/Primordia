@@ -196,8 +196,15 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
         double distSq = entity.distanceToSqr(camera);
         MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
-        if (species == null && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        var seated = VehicleFeel.seated(entity, rig, motion, scale);
+        if (seated != null) { // whatever it was doing on its feet, it sits
+            motion = dev.primordia.core.anim.Seated.still(motion);
+            scale *= (float) seated.size();
+            stepOffset = pitch = 0;
+            bodyYaw = VehicleFeel.faces(entity, pt);
+        }
+        if ((species == null || seated != null) && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
         var look = species != null ? species.look() : dev.primordia.neoforge.client.look.CreatureLooks.get(genome, rig);
         MeshLod.Posed posed = null;
@@ -213,7 +220,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             // Feet follow the ground at any body size: the raycasts work in world blocks and convert to rig units.
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
-            CreatureRig.Pose p = rig.pose(motion, ground);
+            CreatureRig.Pose p = seated != null ? seated.pose() : rig.pose(motion, ground);
             List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
@@ -224,6 +231,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         poseStack.pushPose();
         poseStack.translate(0, stepOffset, 0);
+        if (seated != null) { // a rider's own place may be under the seat, by as much as its feet would be
+            var up = entity.getVehicleAttachmentPoint(entity.getVehicle());
+            double over = scale * dev.primordia.core.anim.Seated.over(boxes, posed.bodyBoxes(), VehicleFeel.edge(entity) / scale);
+            poseStack.translate(up.x, up.y - over, up.z);
+        }
         // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
         if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side

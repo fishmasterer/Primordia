@@ -28,8 +28,17 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
-- **Land troops.** A town in the Desert raises the Desert's own twenty troops and its five elites instead of the common ones. The
-  other nine lands still have the common ones.
+- **Grown, not stuck on.** A part of a troop's line is settled on the body it is drawn on (`CreatureLook.settle`): the middle of its
+  root is moved into the skin of that species, and if the part hides an eye from ahead, from the side or from between the two, it is
+  moved a little on the body and only then drawn smaller, until the eye shows. It is worked out once for a look and kept. `TroopSeats`
+  (tests) checks every land's troops on every wild species: no piece of a part may hang clear of the body, and no part may hide an
+  eye. `java dev.primordia.core.TroopSeats <land> <worlds>` prints the table by part with the worst cases.
+- **Land troops.** A town in the Desert, the Swamp, the Snow, the Plains, a forest or the Badlands raises that land's own twenty troops, five of them elites, instead
+  of the common ones. The Snow has guards, jaw chargers, runners with a white wind crest, tusk rammers with a grey shoulder hump, and
+  elites that are both. The Plains have guards, maulers, grapplers with red pincers and a row of hooked spines down the
+  back, braces, and elites that guard and brace. A forest has guards, maulers, the Swamp's two kinds of spitter, and elites that
+  spit from far off. The Badlands have guards, braces, jaw chargers, runners, and elites with jaws behind a shield. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
+  behind a shield. The other four lands still have the common ones.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
 - **Filling up.** One joins a day. At most a quarter of a town's citizens serve.
@@ -72,7 +81,7 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Your own species** is dressed like any other as troops. The player and their citizens keep the design.
 - **Looks.** A cloth in the town's colour and the banner on one member (`core/anim/SquadMarks`). Land troops also grow the parts of
   their line (`core/look/TroopParts`, art only, `parts/troop_<name>`): shield, horn, jaws or tail club, in one of three bone styles
-  by species, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
+  by species, or a spitter's throat sac or trunk and the glands or stack on its shoulders, and the Snow's crest, tusks and hump, which are the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
   with the tier, 0.8 to 1.35 of its species' size; the hitbox stays the same.
 
 ## On the march

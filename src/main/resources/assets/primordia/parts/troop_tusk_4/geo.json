@@ -1,0 +1,383 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.troop_tusk_4",
+    "texture_width": 64,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.5,
+        -2.5,
+        -3.5
+       ],
+       "size": [
+        4,
+        5,
+        5
+       ],
+       "uv": [
+        40,
+        0
+       ]
+      },
+      {
+       "origin": [
+        1.5,
+        -2.5,
+        -3.5
+       ],
+       "size": [
+        4,
+        5,
+        5
+       ],
+       "uv": [
+        16,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk-1_0",
+     "parent": "socket",
+     "pivot": [
+      -3.5,
+      -1.5,
+      -3
+     ],
+     "rotation": [
+      -92,
+      0,
+      -14
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -6.0,
+        -2.5,
+        -5.5
+       ],
+       "size": [
+        5,
+        7,
+        5
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk-1_1",
+     "parent": "tusk-1_0",
+     "pivot": [
+      -3.5,
+      4.0,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.5,
+        4.0,
+        -5.0
+       ],
+       "size": [
+        4,
+        6,
+        4
+       ],
+       "uv": [
+        0,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk-1_2",
+     "parent": "tusk-1_1",
+     "pivot": [
+      -3.5,
+      9.5,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.0,
+        9.5,
+        -4.5
+       ],
+       "size": [
+        3,
+        5,
+        3
+       ],
+       "uv": [
+        50,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk-1_3",
+     "parent": "tusk-1_2",
+     "pivot": [
+      -3.5,
+      14.0,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.5,
+        14.0,
+        -4.0
+       ],
+       "size": [
+        2,
+        4,
+        2
+       ],
+       "uv": [
+        12,
+        22
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk-1_4",
+     "parent": "tusk-1_3",
+     "pivot": [
+      -3.5,
+      17.5,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        17.5,
+        -3.5
+       ],
+       "size": [
+        1,
+        2,
+        1
+       ],
+       "uv": [
+        28,
+        22
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk1_0",
+     "parent": "socket",
+     "pivot": [
+      3.5,
+      -1.5,
+      -3
+     ],
+     "rotation": [
+      -92,
+      0,
+      14
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.0,
+        -2.5,
+        -5.5
+       ],
+       "size": [
+        5,
+        7,
+        5
+       ],
+       "uv": [
+        20,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk1_1",
+     "parent": "tusk1_0",
+     "pivot": [
+      3.5,
+      4.0,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.5,
+        4.0,
+        -5.0
+       ],
+       "size": [
+        4,
+        6,
+        4
+       ],
+       "uv": [
+        34,
+        12
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk1_2",
+     "parent": "tusk1_1",
+     "pivot": [
+      3.5,
+      9.5,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        2.0,
+        9.5,
+        -4.5
+       ],
+       "size": [
+        3,
+        5,
+        3
+       ],
+       "uv": [
+        0,
+        22
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk1_3",
+     "parent": "tusk1_2",
+     "pivot": [
+      3.5,
+      14.0,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        2.5,
+        14.0,
+        -4.0
+       ],
+       "size": [
+        2,
+        4,
+        2
+       ],
+       "uv": [
+        20,
+        22
+       ]
+      }
+     ]
+    },
+    {
+     "name": "tusk1_4",
+     "parent": "tusk1_3",
+     "pivot": [
+      3.5,
+      17.5,
+      -3
+     ],
+     "rotation": [
+      22,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        3.0,
+        17.5,
+        -3.5
+       ],
+       "size": [
+        1,
+        2,
+        1
+       ],
+       "uv": [
+        32,
+        22
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

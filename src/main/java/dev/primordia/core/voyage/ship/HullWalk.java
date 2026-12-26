@@ -72,6 +72,36 @@ public final class HullWalk {
         return least;
     }
 
+    /**
+     * Whether someone with their feet here can't get away from a ship by themselves: the middle of them is in one of its boxes,
+     * or there is a box over them and one every way they could walk.
+     */
+    public static boolean shut(List<double[]> hull, double[] feet, double high) {
+        double[] at = {feet[0], feet[1] + high / 2, feet[2]};
+        if (apart(hull, at) == 0) return true;
+        if (!meets(hull, at, 0, 1, 0)) return false;
+        for (int i = 0; i < 16; i++) if (!meets(hull, at, Math.cos(i * Math.PI / 8), 0, Math.sin(i * Math.PI / 8))) return false;
+        return true;
+    }
+
+    /** Whether a line from a place this way comes to a box. */
+    private static boolean meets(List<double[]> hull, double[] at, double... way) {
+        for (double[] b : hull) {
+            double from = 0, to = Double.MAX_VALUE;
+            for (int k = 0; k < 3 && from <= to; k++) {
+                if (Math.abs(way[k]) < 1e-9) {
+                    if (at[k] < b[k] || at[k] > b[k + 3]) to = -1;
+                    continue;
+                }
+                double one = (b[k] - at[k]) / way[k], two = (b[k + 3] - at[k]) / way[k];
+                from = Math.max(from, Math.min(one, two));
+                to = Math.min(to, Math.max(one, two));
+            }
+            if (from <= to) return true;
+        }
+        return false;
+    }
+
     /** Whether a place is on a ship, or in the air just over it. */
     public static boolean over(List<double[]> hull, double[] at) {
         for (double[] b : hull)
