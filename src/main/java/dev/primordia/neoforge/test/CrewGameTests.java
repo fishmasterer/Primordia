@@ -119,7 +119,8 @@ public final class CrewGameTests {
         UUID id = Towns.found(p, hall, "Crewford").orElseThrow().id();
         CreatureEntity cook = friends.get(0), guard = friends.get(1);
         var roles = java.util.Map.of(cook.getUUID(), Roles.GATHERER, guard.getUUID(), Roles.GUARD, friends.get(2).getUUID(), Roles.HUNTER);
-        roles.forEach((who, job) -> helper.assertTrue(TribeRoles.pin(p, id, who, job), job + " is pinned"));
+        var work = dev.primordia.neoforge.tribe.TribeWorkData.get(p.server); // put there straight: a new town has no Watch Post to open the guards
+        roles.forEach((who, job) -> work.put(work.of(now(p, id)).withPin(who, job)));
         TribeRoles.recheck(p.server, now(p, id));
         p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.BONE_WHISTLE.get()));
 

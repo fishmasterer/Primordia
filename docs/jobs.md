@@ -66,7 +66,14 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 - `civ/Crews` keeps both in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
   aren't jobs, such as a Barracks' squad, can have a leader as well.
 - `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD and PUT_TO_WORK.
-- Tests: `./gradlew crewTests`, `CrewGameTests`.
+- **Orders:** in a town the order wheel has two rings (`client/TownWheelScreen`). The inner one picks who and the outer
+  one the order. The groups are `OrderWheel.CREWS`, an open list: each names its people and its own orders. Guards keep
+  the whistle's orders. `tribe/CrewOrders` carries out the rest: work near a spot first (a day), follow me, gather round
+  (10 minutes), go home (a day, and guards stay out), work late (one night), back to work. They are not saved. The Jobs
+  page's Call crew is gather round.
+- **Name tags:** befriended creatures within 24 blocks wear a heart, their name and their job's medal, the nearest 12 at
+  most (`tribe/TownPeople`, `client/FriendTags`). Families wear none.
+- Tests: `./gradlew crewTests`, `coreTests` (wheel), `CrewGameTests`.
 
 ## No more idling (step 4)
 
