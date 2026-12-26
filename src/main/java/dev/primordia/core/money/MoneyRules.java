@@ -20,7 +20,7 @@ public final class MoneyRules {
             CITY_GIFT = "city_gift", CITY_FAVOUR = "city_favour", PACT = "pact", MISSION = "mission", HIRED_RAID = "hired_raid", GRAND_ACT = "grand_act", WELLSPRING = "wellspring",
             FOUNDING = "founding", WORKS = "works", HELD_CITIES = "held_cities", CRATES = "crates",
             BUILDING = "building", TOWN_LEVEL = "town_level", TOWN_LOOK = "town_look", CITY_WAYS = "city_ways", CHEST = "chest", TRADE = "trade", UPKEEP = "upkeep",
-            NODES = "nodes", FESTIVAL = "festival", GAMES = "games", LOOT = "loot", SOLD = "sold", TREASURY = "treasury";
+            NODES = "nodes", FESTIVAL = "festival", GAMES = "games", LOOT = "loot", SOLD = "sold", TREASURY = "treasury", WAGES = "wages";
 
     /** Emeralds a player may still change today. */
     public static int left(int limit, long lastDay, int changedThatDay, long today) {

@@ -25,6 +25,8 @@ public class TotemScreen extends Screen {
     private final boolean town;
     private static final int W = 400, H = 226, TAB_H = 16;
     private static final String[] TABS = {"tribe", "members", "roles", "huts", "rivals"};
+    /** A town's Army page, which a Totem has no tab for. */
+    private static final int ARMY = 5;
     private static final int ROW_H = 18;
     /** The tabs after the Totem's own: its stores, and those of the Nest it stands on, in the Nest's order. */
     private static final String[] DOORS = {"nest", "creatures", "stores", "nests"};
@@ -80,7 +82,7 @@ public class TotemScreen extends Screen {
         if (town) {
             TownTabs.named(totem.name());
             String asked = TownTabs.takeAsked();
-            tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
+            tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : asked.equals(dev.primordia.neoforge.civ.HallDoors.ARMY) ? ARMY : 2;
         }
         else if (tabs.jobsFirst()) tab = 2; // opened from a job board: straight to Jobs
     }
@@ -98,6 +100,9 @@ public class TotemScreen extends Screen {
 
     /** A town's Jobs page: its crews, in place of the tribe's Jobs tab. */
     private final TownCrewsPage crews = new TownCrewsPage(this);
+
+    /** A town's Army page. */
+    private final TownArmyPage army = new TownArmyPage(this);
 
     /** A town's Citizens page: its friends and families, in place of the tribe's Members tab. One citizen's own page is the tribe's. */
     private final TownPeoplePage people = new TownPeoplePage(this);
@@ -149,7 +154,7 @@ public class TotemScreen extends Screen {
 
     /** The town's page this tab is: People's Citizens or Tribe, or Jobs. */
     private String townPage() {
-        return tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : tab == 0 ? dev.primordia.neoforge.civ.HallDoors.TRIBE : dev.primordia.neoforge.civ.HallDoors.JOBS;
+        return tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : tab == 0 ? dev.primordia.neoforge.civ.HallDoors.TRIBE : tab == ARMY ? dev.primordia.neoforge.civ.HallDoors.ARMY : dev.primordia.neoforge.civ.HallDoors.JOBS;
     }
 
     void send(int action, String text) {
@@ -178,7 +183,7 @@ public class TotemScreen extends Screen {
         if (town) {
             // The town's rows: People (Citizens, Players) and Jobs are this screen's; the rest go through the Hall.
             for (var b : TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, townPage(), k -> {
-                int to = k.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : k.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : k.equals(dev.primordia.neoforge.civ.HallDoors.JOBS) ? 2 : -1;
+                int to = k.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : k.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : k.equals(dev.primordia.neoforge.civ.HallDoors.JOBS) ? 2 : k.equals(dev.primordia.neoforge.civ.HallDoors.ARMY) ? ARMY : -1;
                 if (to < 0) return false;
                 tab = to;
                 rebuildWidgets();
@@ -287,6 +292,7 @@ public class TotemScreen extends Screen {
                 addRenderableWidget(TidepoolButton.of(Tidepool.tr("tribe.hut_cancel"), b -> send(TotemActionPayload.CANCEL_HUT, ""),
                         f.right() - 12 - 70, f.bottom() - 30, 70).theme(T));
         }
+        if (tab == ARMY) army.init();
         if (tab == 1) membersWidgets(f);
         if (peopleShown()) people.init(font);
         if (tab == 1 && !peopleShown() && selectedMember == null && memberPages(f) > 1) {
@@ -317,6 +323,7 @@ public class TotemScreen extends Screen {
         else if (tab == 0) renderTribe(g, f);
         else if (peopleShown()) people.render(g, font, mouseX, mouseY);
         else if (tab == 1) renderMembers(g, f);
+        else if (tab == ARMY) army.render(g, font, mouseX, mouseY);
         else if (crewsShown()) crews.render(g, font, mouseX, mouseY);
         else if (tab == 2) renderJobs(g, f);
         else if (tab == 3) renderHuts(g, f);
@@ -556,6 +563,7 @@ public class TotemScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         Tidepool.Rect f = frame();
+        if (tab == ARMY && dy != 0 && army.scrolled(mx, my, dy)) return true;
         if (peopleShown() && dy != 0 && people.scrolled(mx, my, dy)) return true;
         if (crewsShown() && dy != 0 && crews.scrolled(mx, my, dy)) return true;
         if (tab == 2 && !crewsShown() && totem.founded() && mx < f.x() + 12 + LIST_W && tabs.roles().size() > visibleJobs(f)) {
@@ -760,7 +768,7 @@ public class TotemScreen extends Screen {
         return item == net.minecraft.world.item.Items.AIR ? id : Component.translatable(item.getDescriptionId()).getString();
     }
 
-    private static String jobName(String job) {
+    static String jobName(String job) {
         return Component.translatable("primordia.ui.journal.pack.job." + job).getString();
     }
 

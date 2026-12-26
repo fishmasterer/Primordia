@@ -18,7 +18,9 @@ public final class WhistleRules {
         FOLLOW("Follow me", 12, true),
         CHARGE("Charge", 16, true),
         HOLD("Hold", 4, false),
-        POSTS("Back to posts", 0, false);
+        POSTS("Back to posts", 0, false),
+        CLOSE_UP("Close up", 4, false),
+        SPREAD_OUT("Spread out", 8, false);
 
         public final String label;
         /** How far from the order's anchor a guard will fight. */
@@ -41,6 +43,14 @@ public final class WhistleRules {
     /** How many of the guards in range an order reaches. */
     public static int reaches(Order o, int inRange, boolean martial) {
         return o.takesParty ? Math.min(inRange, SiegeRules.warParty(martial)) : inRange;
+    }
+
+    /** Blocks between the guards of a squad told to spread out. */
+    public static final int APART = 5;
+
+    /** Where the {@code i}th of a squad stands from its middle when spread out: rows of three. */
+    public static int[] spread(int i) {
+        return new int[] {(i % 3 - 1) * APART, (i / 3 - 1) * APART};
     }
 
     /** Whether an order still stands. */

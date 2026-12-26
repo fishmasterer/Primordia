@@ -251,7 +251,7 @@ public final class PlayerSieges {
                     d.setDirty();
                     Optional<Town> t = TownSavedData.get(server).get(defender);
                     int attackers = t.flatMap(x -> TownRaids.level(server, x)).map(l -> present(server, l, p.attacker(), t.get()).size()).orElse(0);
-                    boolean held = attackers == 0 || PlayerSiegeRules.guardsHold(TownRaids.guards(server, t.get()), attackers);
+                    boolean held = attackers == 0 || PlayerSiegeRules.guardsHold(Garrisons.defence(server, t.get()).guards(), attackers);
                     finish(server, p.attacker(), defender, !held, true);
                 }
                 case WAIT -> {}

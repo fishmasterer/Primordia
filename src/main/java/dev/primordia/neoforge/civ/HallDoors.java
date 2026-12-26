@@ -29,7 +29,7 @@ public final class HallDoors {
      * The pages of the Hall's tabs (Town Hall design, Dec 2026), in the order the client shows them. The Hall screen draws
      * {@link #HALL_PAGES} itself; the rest open the Totem's, the Nest's or another screen, from beside the Hall.
      */
-    public static final String OVERVIEW = "overview", MOOD = "mood", LOOK = "look", CITIZENS = "citizens", TRIBE = "tribe", PLAYERS = "players",
+    public static final String OVERVIEW = "overview", MOOD = "mood", LOOK = "look", CITIZENS = "citizens", ARMY = "army", TRIBE = "tribe", PLAYERS = "players",
             JOBS = "jobs", PLANNER = "planner", GOODS = "goods", ITEMS = "items", NEST = "nest", CREATURES = "creatures",
             NESTS = "nests", CITIES = "cities", TOWNS = "towns", OFFERS = "offers", WAR_MAP = "war_map";
     public static final java.util.Set<String> HALL_PAGES = java.util.Set.of(OVERVIEW, MOOD, LOOK, GOODS, CITIES);
@@ -81,7 +81,7 @@ public final class HallDoors {
         }
         OPENED.get().put(p.getUUID(), new Opened(hall.getBlockPos().immutable(), totemPos.immutable(), tribe.get().totem().dim(), anchor.immutable()));
         switch (key) {
-            case CITIZENS, TRIBE, JOBS -> Tribes.openScreen(p, totem);
+            case CITIZENS, ARMY, TRIBE, JOBS -> Tribes.openScreen(p, totem);
             case ITEMS -> {
                 if (totem.canOpen(p)) p.openMenu(totem);
             }

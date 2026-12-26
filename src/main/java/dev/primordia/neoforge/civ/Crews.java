@@ -222,7 +222,7 @@ public final class Crews {
         Map<String, Double> out = new HashMap<>();
         leaders(server, t).forEach((group, who) -> {
             String job = CrewShares.jobOf(group);
-            if (!job.isEmpty() && skills.containsKey(who)) out.put(job, CrewShares.leaderBonus(skills.get(who).getOrDefault(job, 1.0)));
+            if (!job.isEmpty() && !group.startsWith(CrewShares.SQUAD) && skills.containsKey(who)) out.put(job, CrewShares.leaderBonus(skills.get(who).getOrDefault(job, 1.0)));
         });
         if (out.isEmpty()) bonus.get().remove(t.id());
         else bonus.get().put(t.id(), out);

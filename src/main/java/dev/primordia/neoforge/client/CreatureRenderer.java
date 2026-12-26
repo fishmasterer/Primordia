@@ -28,6 +28,9 @@ import java.util.List;
  * {@link MeshLod}). With hitboxes shown (F3+B) it also draws the rig as lines, for debugging gaits.
  */
 public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
+    /** What bodies are drawn with: every part, and those only troops grow. */
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE);
+
     /** A 16x16 near-white texture with light noise, tinted per box by the genome's paint. */
     public static final ResourceLocation SKIN = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "textures/entity/creature_skin.png");
     /** Beyond this many blocks (times body scale), feet stop raycasting and assume flat ground. */
@@ -52,9 +55,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (viewer != null && entity.isInvisibleTo(viewer)) return;
         packedLight = PoolMeetings.light(entity, packedLight);
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
-        Genome genome = entity.genome().orElse(null);
-        CreatureRig rig = entity.rig();
-        if (genome == null || rig == null) return;
+        TroopLooks.Look look = TroopLooks.of(entity);
+        if (look == null || look.rig() == null) return;
+        Genome genome = look.genome();
+        CreatureRig rig = look.rig();
 
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         double stepOffset = entity.stepOffset(partialTick);
@@ -62,12 +66,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double y = Mth.lerp(partialTick, entity.yo, entity.getY()) + stepOffset;
         double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
 
-        long key = entity.genomeKey();
-        CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig) : null;
+        long key = look.key();
+        CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig, look.body()) : null;
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
-                entity.isDowned(), entity.getScale() * entity.getAgeScale(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
+                entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, entity.paleness(partialTick)));
         poseStack.popPose();
         if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);
@@ -210,7 +214,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             boolean near = !flatGround && distSq < IK_DISTANCE * IK_DISTANCE * Math.max(1, scale) * Math.max(1, scale);
             CreatureRig.GroundHeight ground = near ? new LevelGround(entity, x, y, z, bodyYaw, scale) : CreatureRig.FLAT;
             CreatureRig.Pose p = rig.pose(motion, ground);
-            List<OrientedBox> built = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
+            List<OrientedBox> built = BodyMesher.build(genome, PARTS, rig, p, motion, attack, look.look(), face(entity, bodyYaw, downed));
             posed = MeshLod.posed(p, built, look != null && look.look() != null ? look.look().bodyBoxes() : -1, tier != MeshLod.Tier.FULL);
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
@@ -251,6 +255,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
             for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
                 drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
+        }
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.squadMarks() != 0) {
+            VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+            for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
+                drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
         }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
@@ -373,7 +382,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                CreatureRig.Motion motion, double attack, PoseStack poseStack, MultiBufferSource buffers, int light) {
         var stack = entity.getMainHandItem();
         if (stack.isEmpty()) return;
-        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack);
+        BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
         Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
         poseStack.pushPose();
         poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
@@ -404,7 +413,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double r = genome.maxRadius();
         poseStack.pushPose();
         if (held) {
-            BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PartDataLoader.INSTANCE, rig, pose, motion, attack);
+            BodyMesher.Hold hold = BodyMesher.holdPoint(genome, PARTS, rig, pose, motion, attack);
             Vec3 d = hold.inMouth() ? hold.forward().add(new Vec3(0, -0.6, 0)).normalize() : hold.forward();
             poseStack.translate(-hold.at().x(), hold.at().y(), hold.at().z());
             poseStack.mulPose(new org.joml.Quaternionf().rotationTo(0, -1, 0, (float) -d.x(), (float) d.y(), (float) d.z()));

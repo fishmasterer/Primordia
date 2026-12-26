@@ -1297,7 +1297,7 @@ public final class SiegeGameTests {
     public static void squadsAreSavedWhole(GameTestHelper helper) {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
         var squad = new dev.primordia.core.civ.war.Squad(java.util.UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.VETERAN,
-                java.util.Optional.of(dev.primordia.core.civ.war.GuardRules.Kit.WATCHER), 7, java.util.List.of(12L, 13L), java.util.UUID.randomUUID(), home, 4, 0, 2);
+                dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 3).findFirst(), 7, java.util.List.of(12L, 13L), java.util.UUID.randomUUID(), home, 1250, 2);
         var tag = new net.minecraft.nbt.CompoundTag();
         tag.put("Squads", dev.primordia.neoforge.civ.war.SquadNbt.writeAll(java.util.List.of(squad)));
         helper.assertTrue(dev.primordia.neoforge.civ.war.SquadNbt.readAll(tag, "Squads").equals(java.util.List.of(squad)), "A squad is read as it was written");

@@ -15,7 +15,6 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.ClaimPosts;
 import dev.primordia.neoforge.civ.Moods;
 import dev.primordia.neoforge.civ.TownSavedData;
-import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.faction.Relations;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
@@ -177,7 +176,7 @@ public final class Atlas {
     /** The town's own city sheet: its guards stand by themselves, and no citizens arm beside them. */
     static CitySheet sheet(net.minecraft.server.MinecraftServer server, Town t) {
         return new CitySheet(Moods.foodDays(server, t), Moods.enabled() ? (int) Math.round(Moods.of(server, t.id()).mood()) : CitySheet.NONE,
-                TownRaids.guards(server, t), 0, CitySheet.NONE, 0);
+                dev.primordia.neoforge.civ.war.Garrisons.defence(server, t).guards(), 0, CitySheet.NONE, 0);
     }
 
     /** Places the town already knows, as {x, z, blocks round it}, for land its members crossed before the Atlas kept any. */
