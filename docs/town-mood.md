@@ -2,7 +2,8 @@
 
 How the citizens of a player's town feel, 0 to 100, with 50 as neutral. The rules are in `core/civ/mood`
 (`TownMood`: what makes a mood and what it does; `MoodState`: what is kept from day to day). The world side is
-`neoforge/civ/Moods`. Players see it on the Town Hall's **Mood** page.
+`neoforge/civ/Moods`. Players see it as one of five
+faces on the Town Hall's first page and its **Mood** page; the number is on hover.
 
 Mood is not Cheer. Cheer is money the bell spends; mood is never spent. A festival raises both.
 
@@ -40,7 +41,7 @@ plots. The building ghost shows both before you place it.
 | Bone Arch (civic object) | 0 | Keeps 5 citizens content. One a town, and only with a Great Bone at the Hall (`docs/home-finds.md`) |
 
 Playhouse, Works, House (30) and Watchtower (40) keep Spore's order of 2, 3, 4 and 5. A civic object's real price is its
-plot. It names no district, adds no Renown and drops no Cheer, so decorations alone never make a city, and the lamps and
+plot. It names no district, adds no pull (Renown in code) and drops no Cheer, so decorations alone never make a city, and the lamps and
 flowers standing on its plot aren't counted a second time. The Works names a Market district: a Works district would make
 the Houses beside it unhappy. Rival cities and colonies don't build any of these; a colony's "Works" is still its Workshop.
 
@@ -56,7 +57,7 @@ the Houses beside it unhappy. Rival cities and colonies don't build any of these
 
 Daily money is what the Town Chests take in for treasure, the links' money and what held cities pay. On the day of a street
 party or festival it is **doubled** while the mood is over 50. During a riot it is **halved** while the mood is under
-50. A joyful town has 2 more Renown, a riot takes 5.
+50. A joyful town has 2 more pull on rival cities, a riot takes 5.
 
 ## Protests and riots
 

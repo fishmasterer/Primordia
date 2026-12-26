@@ -1413,13 +1413,24 @@ public final class CivTests {
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withBar(Bar.SWAY, 30).logged(1, 12, "a Feast", false)
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
-        var card = AtlasView.card(c, s, 0, 0, 7, standing, false, java.util.Map.of("minecraft:sand", "Sand"));
+        var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
-        check("relation with every modifier beside it", card.contains("Relation -13") && card.contains("  -10 Martial")
-                && card.stream().anyMatch(l -> l.startsWith("  -10 Your claim")) && card.stream().anyMatch(l -> l.startsWith("  +7 gifts")));
-        check("the three bars with their cap and the log", card.stream().anyMatch(l -> l.startsWith("Trade 0, Influence 30, Force 0 of 100"))
-                && card.contains("  +12 a Feast"));
+        var feeling = AtlasView.feeling(-13, 7, standing);
+        check("the face's reasons: the band and its number, then every modifier: " + feeling, feeling.get(0).equals("Relation: Wary (-13)") && feeling.contains("-10 Martial")
+                && feeling.stream().anyMatch(l -> l.startsWith("-10 Your claim")) && feeling.stream().anyMatch(l -> l.startsWith("+7 gifts")));
+        check("a city with nothing between you says so", AtlasView.feeling(0, 0, List.of()).equals(List.of("Relation: Neutral (0)", "Nothing between you yet.")));
+        check("what a grand act adds has its own line", AtlasView.feeling(40, 0, List.of()).contains("+40 a grand act, while it lasts"));
+        check("the bar in a line of text", AtlasView.leading(new Bars(40, 10, 0)).equals("Trade 40 of 100") && AtlasView.leading(Bars.NONE).equals("Nothing won there yet"));
+        check("the card leaves feelings and bars to the face and the bar", card.stream().noneMatch(l -> l.startsWith("Relation") || l.startsWith("Trade 0,")) && card.contains("  +12 a Feast"));
+        var bar = AtlasView.progress(s, -13, false);
+        check("the one bar tells the three ways apart on hover: " + bar, bar.contains("Trade 0 of 100") && bar.contains("Influence 30 of 100") && bar.contains("Force 0 of 100")
+                && bar.stream().noneMatch(l -> l.startsWith("- ")));
+        check("and why it stops short", AtlasView.progress(s, -60, true).contains("- Stops at 50 while it is Hostile")
+                && AtlasView.progress(s, 0, true).contains("- Stops at 75 while another town holds it"));
+        check("the fullest fills the bar and the others with anything are marks on it", new Bars(10, 30, 0).lead() == Bar.SWAY && new Bars(10, 30, 0).behind().equals(List.of(Bar.TRADE))
+                && Bars.NONE.behind().isEmpty() && new Bars(20, 20, 20).behind().equals(List.of(Bar.SWAY, Bar.FORCE)));
+        check("each way has its path's colour", Bar.TRADE.colour() != Bar.SWAY.colour() && Bar.SWAY.colour() != Bar.FORCE.colour());
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
     }
 
@@ -2397,14 +2408,17 @@ public final class CivTests {
         var timber = dev.primordia.core.civ.TownWall.kit("oak");
         var martial = dev.primordia.core.civ.TownWall.kit("martial:oak");
         var T = dev.primordia.core.civ.CitySize.TOWN;
-        var old = dev.primordia.core.civ.TownWall.plan(timber, T);
-        var before = dev.primordia.core.civ.TownWall.earlier(martial, T, java.util.List.of(timber));
+        dev.primordia.core.civ.TownRampart.Land level = (x, z) -> 0;
+        var lands = java.util.Map.of(T, level);
+        var old = dev.primordia.core.civ.TownWall.plan(timber, T, level);
+        var walls = dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(timber), lands);
+        var before = dev.primordia.core.civ.TownWall.earlier(walls);
         check("A new look's wall may go up over the old look's", before.containsKey(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39))
                 && before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)).contains(dev.primordia.core.civ.TownWall.id(old.get(10, 1, 39))));
-        var now = dev.primordia.core.civ.TownWall.plan(martial, T);
-        check("and the old look's leftovers come down", dev.primordia.core.civ.TownWall.outgrown(martial, T, java.util.List.of(timber)).stream()
+        var now = dev.primordia.core.civ.TownWall.plan(martial, T, level);
+        check("and the old look's leftovers come down", dev.primordia.core.civ.TownWall.outgrown(now, walls).stream()
                 .allMatch(sp -> now.get(sp.x(), sp.y(), sp.z()) == null)
-                && dev.primordia.core.civ.TownWall.outgrown(martial, T, java.util.List.of(timber)).size() > dev.primordia.core.civ.TownWall.outgrown(martial, T).size());
+                && !dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(dev.primordia.core.civ.TownWall.kit("hermit:oak")), lands)).isEmpty() && dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(), lands)).isEmpty());
     }
 
     /** A look and a colour make a palette, and every form in it has an id of its own that reads back. */
@@ -2672,15 +2686,17 @@ public final class CivTests {
         var V = dev.primordia.core.civ.CitySize.VILLAGE;
         var C = dev.primordia.core.civ.CitySize.CITY;
         var k = dev.primordia.core.civ.TownWall.kit("spruce");
-        var town = dev.primordia.core.civ.TownWall.plan(k, T);
-        var city = dev.primordia.core.civ.TownWall.plan(k, C);
-        check("A town's wall is a spruce palisade at ring 39", town.get(10, 1, 39) != null && town.get(10, 1, 39).startsWith("spruce_log"));
+        dev.primordia.core.civ.TownRampart.Land level = (x, z) -> 0;
+        var lands = java.util.Map.of(V, level, T, level, C, level);
+        var town = dev.primordia.core.civ.TownWall.plan(k, T, level);
+        var city = dev.primordia.core.civ.TownWall.plan(k, C, level);
+        check("A town's wall is a spruce palisade at ring 39, on a stone foot", town.get(9, 4, 39) != null && town.get(9, 4, 39).startsWith("spruce_log") && !town.get(9, 1, 39).contains("spruce"));
         check("A city's wall is stone", city.get(10, 1, 38) != null && !city.get(10, 1, 38).contains("spruce"));
         check("An unknown wood falls back to the timber look's own", dev.primordia.core.civ.TownWall.kit("crimson").wood().equals(dev.primordia.core.civ.TownWall.kit(null).wood()));
         boolean clear = true;
         for (var size : dev.primordia.core.civ.CitySize.values()) {
             int edge = dev.primordia.core.civ.CityPlan.edge(size.rings);
-            var p = dev.primordia.core.civ.TownWall.plan(k, size);
+            var p = dev.primordia.core.civ.TownWall.plan(k, size, level);
             boolean[] ok = {true};
             p.forEach((x, y, z, b) -> {
                 if (Math.max(Math.abs(x), Math.abs(z)) <= edge && !"air".equals(b)
@@ -2696,20 +2712,72 @@ public final class CivTests {
         boolean sorted = true;
         for (var c : cols) for (int i = 1; i < c.spots().size(); i++) sorted &= c.spots().get(i).y() >= c.spots().get(i - 1).y();
         check("Each column goes up bottom first", sorted);
-        var gone = dev.primordia.core.civ.TownWall.outgrown(k, T);
+        var gone = dev.primordia.core.civ.TownWall.outgrown(town, dev.primordia.core.civ.TownWall.before(k, T, java.util.List.of(), lands));
         check("A town takes down the village's fence", gone.stream().anyMatch(s -> Math.max(Math.abs(s.x()), Math.abs(s.z())) == 21 && s.y() == 1)
                 && gone.stream().noneMatch(s -> town.get(s.x(), s.y(), s.z()) != null));
-        check("A village has nothing to take down", dev.primordia.core.civ.TownWall.outgrown(k, V).isEmpty());
-        var before = dev.primordia.core.civ.TownWall.earlier(k, C);
+        check("A village has nothing to take down", dev.primordia.core.civ.TownWall.before(k, V, java.util.List.of(), lands).isEmpty());
+        var before = dev.primordia.core.civ.TownWall.earlier(dev.primordia.core.civ.TownWall.before(k, C, java.util.List.of(), lands));
         String palisade = dev.primordia.core.civ.TownWall.id(town.get(10, 1, 39));
         check("A city's stone may go up over the palisade, never over a player's block",
                 dev.primordia.core.civ.TownWall.mayReplace(palisade, false, before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)))
                         && !dev.primordia.core.civ.TownWall.mayReplace("minecraft:oak_planks", false, before.get(dev.primordia.core.civ.CityBuilder.Plan.keyOf(10, 1, 39)))
                         && dev.primordia.core.civ.TownWall.mayReplace("minecraft:grass_block", false, null)
                         && dev.primordia.core.civ.TownWall.mayReplace("minecraft:short_grass", true, null));
-        check("A low rise and a dip are built on; a hill and a pit are gone round",
-                dev.primordia.core.civ.TownWall.buildsOn(3) && dev.primordia.core.civ.TownWall.buildsOn(-8)
-                        && !dev.primordia.core.civ.TownWall.buildsOn(4) && !dev.primordia.core.civ.TownWall.buildsOn(-9));
+        townWallOnHills(k);
+        widerWall(k);
+    }
+
+    /** A wall on a further ring than a rival's is whole: a gate, towers no further apart than on the near one, and a corner. */
+    static void widerWall(dev.primordia.core.civ.CityKit k) {
+        int r = 55;
+        var p = dev.primordia.core.civ.CityBuilder.wallPlan(k, dev.primordia.core.civ.CitySize.CITY, r);
+        boolean closed = true;
+        for (int a = -r; a <= r; a++) if (Math.abs(a) > 4) closed &= p.get(a, k.wallHeight(), r) != null && p.get(r, k.wallHeight(), a) != null;
+        int[] winch = dev.primordia.core.civ.CityBuilder.winch(1, r);
+        check("A wall on a further ring is closed, with its gates and towers", closed && p.get(winch[0], 1, winch[1]).startsWith("grindstone")
+                && p.get(20, k.wallHeight() + 4, r - 2) != null && p.get(40, k.wallHeight() + 4, r - 2) != null && p.get(38, 1, 38) == null);
+    }
+
+    /** On hills, a cliff and a shelf the wall keeps to the ground: nothing hangs, nothing is buried, and its walk can be walked. */
+    static void townWallOnHills(dev.primordia.core.civ.CityKit timber) {
+        var lands = java.util.Map.<String, dev.primordia.core.civ.TownRampart.Land>of(
+                "hills", (x, z) -> (int) Math.round(6 * Math.sin(x / 9.0 + 1) + 5 * Math.cos(z / 8.0)),
+                "a slope", (x, z) -> Math.floorDiv(x, 4),
+                "a cliff", (x, z) -> x > 20 ? -20 : 0,
+                "a shelf", (x, z) -> z > 25 ? 6 : 0);
+        var kits = java.util.List.of(timber, dev.primordia.core.civ.TownWall.kit("martial:oak"), dev.primordia.core.civ.TownWall.kit("merchant:oak"),
+                dev.primordia.core.civ.TownWall.kit("hermit:oak"), dev.primordia.core.civ.TownWall.kit("builder:oak"), dev.primordia.core.civ.TownWall.kit("devout:oak"));
+        for (var e : lands.entrySet()) for (var k : kits) for (var size : dev.primordia.core.civ.CitySize.values()) {
+            var land = e.getValue();
+            // What the game keeps is the measured cells alone: the wall must need no others.
+            int ring = dev.primordia.core.civ.TownWall.ring(size);
+            var cells = dev.primordia.core.civ.TownWall.cells(ring);
+            var kept = new dev.primordia.core.civ.TownWall.Ground(ring, cells.stream().mapToInt(c -> land.at(c[0], c[1])).toArray());
+            var p = dev.primordia.core.civ.TownWall.plan(k, size, kept);
+            var same = dev.primordia.core.civ.TownWall.plan(k, size, land);
+            int[] n = {0, 0};
+            same.forEach((x, y, z, b) -> { if (!b.equals(p.get(x, y, z))) n[0]++; });
+            String what = " (" + k.look() + " " + size + " on " + e.getKey() + ")";
+            check("The measured land is all the wall asks about" + what, n[0] == 0 && p.size() == same.size());
+            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF : dev.primordia.core.civ.CityGrid.WALL + 1;
+            boolean closed = true, footed = true, walked = true;
+            for (int a = -r + 5; a <= r - 5; a++) {
+                if (Math.abs(a) <= 8) continue; // a gate
+                int g = land.at(a, r), top = Integer.MIN_VALUE;
+                for (int y = g + 1; y < g + 60; y++) if (p.get(a, y, r) != null && !dev.primordia.core.civ.TownWall.isAir(p.get(a, y, r))) top = y;
+                closed &= top >= g + 2;
+                for (int y = g + 1; y <= top && y <= g + 2; y++) footed &= p.get(a, y, r) != null;
+            }
+            check("The wall has no gap and stands on the ground" + what, closed && footed);
+            if (size == dev.primordia.core.civ.CitySize.VILLAGE) continue;
+            var line = dev.primordia.core.civ.TownRampart.outer(k, size, land);
+            for (int a = -r + 1; a <= r; a++) for (int side = 0; side < 2; side++) {
+                int x = side == 0 ? a : r, z = side == 0 ? r : a, px = side == 0 ? a - 1 : r, pz = side == 0 ? r : a - 1;
+                boolean road = Math.abs(a) <= 9, cliff = Math.abs(land.at(x, z) - land.at(px, pz)) > 2 || e.getKey().equals("a cliff");
+                walked &= road || cliff || Math.abs(line.at(x, z) - line.at(px, pz)) <= 1;
+            }
+            check("The walk never goes up by more than a block at a time" + what, walked);
+        }
     }
 
     /** Walls and gatehouses (city-design spec section 9): the siege's hooks stand where the siege looks for them. */

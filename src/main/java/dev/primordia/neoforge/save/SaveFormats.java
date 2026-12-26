@@ -989,6 +989,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_walls} (TownWallLayer): the land each town's wall was fitted to. */
+    public static final Migrations<CompoundTag> TOWN_WALLS = Versioned.nbt("town_walls")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_own_plans} (OwnPlans): the buildings towns have copied, and which kinds they raise to them. */
     public static final Migrations<CompoundTag> OWN_PLANS = Versioned.nbt("own_plans")
             .step(0, Versioned.introduced())

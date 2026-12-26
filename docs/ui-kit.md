@@ -134,7 +134,8 @@ in a window that scrolls and never cuts through a line. Use it only on screens t
 | `banner(x, y, w, h)` | Title plate with scroll ends (min 34x18) |
 | `divider(x, y, w)` | Gilded rule with a centre gem |
 | `heading`, `glowText`, `right`, `centred`, `fit`, `number` | Text helpers (`fit` adds an ellipsis, `number` adds thousands separators) |
-| `icon(name)` | 9x9 icons: `health speed attack armour senses jump dna complexity parts level diet_plant diet_meat diet_omni order_follow order_stay order_hunt lock downed miss miss_empty heart_social` |
+| `icon(name)` | 9x9 icons: `health speed attack armour senses jump dna complexity parts level diet_plant diet_meat diet_omni order_follow order_stay order_hunt lock downed miss miss_empty heart_social materials coin`, and the five faces `face_furious face_upset face_calm face_pleased face_delighted` (`core/social/Feeling`) |
+| `CityBar.free`, `held`, `relation` | A city's one bar, and the face and word for how it feels (`docs/city-bars.md`) |
 | `glyph(name)`, `glyphLarge(name)` | 16x16 icons at 16 or 32 px: `ability_lunge ability_roar ability_dash ability_style display_call display_dance display_flare display_glow stance_combat stance_social nest_evolve nest_call nest_food nest_home team pack rapport` |
 | `gem("dna" / "sand" / "coral")` | 7x7 cut gem bullet |
 | `bar(x, y, w, frac, colour[, delta])` | Compact 5 px bar for 9 px rows; `delta` shows a green or red sliver for a live change |
@@ -151,6 +152,8 @@ in a window that scrolls and never cuts through a line. Use it only on screens t
 
 - Top left: pack roster from `HudStatePayload` (portrait medallion, name, order icon, health gauge; coral medallion and
   a pulsing countdown when downed; free slots up to the pack limit).
+- Under it, near your tribe: its size and food. For a town, only the three stores (food, materials, credits), each an icon and an
+  amount; nothing else about a town goes on the HUD. A raid or an order adds a plate while it lasts.
 - Left of the hotbar: level badge and DNA (moves left when the offhand slot shows).
 - Right of the hotbar: stance medallion (V) then the ability or display slots (moves right for the offhand slot or
   the hotbar attack indicator).

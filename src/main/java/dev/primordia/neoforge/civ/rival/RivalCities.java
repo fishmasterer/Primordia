@@ -448,6 +448,12 @@ public final class RivalCities {
         return dev.primordia.neoforge.civ.act.GrandActs.relation(server, c.id(), t.id(), trueRelation(server, c, t));
     }
 
+    /** How it feels about the town and why, for the face's tooltip ({@link dev.primordia.core.civ.rival.AtlasView#feeling}). */
+    public static List<String> feeling(MinecraftServer server, RivalCity c, Town t) {
+        return dev.primordia.core.civ.rival.AtlasView.feeling(relation(server, c, t),
+                Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter(), standing(server, c, t));
+    }
+
     /** What it thinks of the town beneath a Good Word: a pact, which outlasts one, goes by this. */
     static int trueRelation(MinecraftServer server, RivalCity c, Town t) {
         int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();

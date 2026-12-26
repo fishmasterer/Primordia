@@ -565,7 +565,7 @@ public final class Towns {
 
     /**
      * What the town's buildings do, as the Hall's row of stats: districts, buildings, extra citizens, the Granary, mood,
-     * banked cheer, Renown, Claim Posts, the Spire, held cities, raids and robbers. One stat a line, as
+     * Influence, Claim Posts, the Spire, held cities, raids and robbers. One stat a line, as
      * {@code icon TAB label TAB tooltip}; the tooltip's lines are split by "|", and one starting with "@" names a
      * {@code primordia.ui.town.tip.*} lang key. It was one long line that ran off the Hall's page (playtest, Dec 2026).
      */
@@ -577,7 +577,7 @@ public final class Towns {
         var districts = dev.primordia.core.civ.TownEffects.districts(placed);
         if (!districts.isEmpty()) {
             String names = String.join(", ", districts.values().stream().map(d -> d.displayName).distinct().toList());
-            parts.add(stat("parts", names, "Districts|Your town's districts: " + names + ".|Each adds 4 Renown and counts toward the next town size."));
+            parts.add(stat("parts", names, "Districts|Your town's districts: " + names + ".|Each adds 4 to your pull on rival cities, and counts toward the next town size."));
         }
         var working = placed.stream().filter(b -> !b.kind().civic()).toList(); // decorations add no Renown
         if (working.isEmpty()) {
@@ -587,7 +587,7 @@ public final class Towns {
             long raised = working.stream().filter(b -> b.done() && b.level() > 1).count();
             parts.add(stat("role_builder", built + "/" + working.size() + " built",
                     "Buildings|" + built + " finished, " + rising + " still going up"
-                            + (raised > 0 ? ", " + raised + " raised to level 2 or 3" : "") + ".|Each finished building adds 1 Renown."));
+                            + (raised > 0 ? ", " + raised + " raised to level 2 or 3" : "") + ".|Each finished building adds 1 to your pull on rival cities."));
         }
         int extra = dev.primordia.core.civ.TownEffects.extraCitizens(placed);
         if (extra > 0) parts.add(stat("level", "+" + extra + " citizens", "Room|Your finished buildings make room for " + extra + " more citizens."));
@@ -603,12 +603,11 @@ public final class Towns {
                 "Works|What your Works earn the town's fund each day, before its mood.|+ Each House beside a Works, and the Hall, earns more|Each Works needs "
                         + dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.whole() + " citizens. Yours are " + staffed + "% staffed."));
         if (cheer != 0 || earns > 0) parts.add(stat("heart_social", (cheer > 0 ? "+" : "") + cheer + " links",
-                "Building links|How well your buildings sit with each other.|Each point adds 2 Renown and lifts the town's mood."
+                "Building links|How well your buildings sit with each other.|Each point adds 2 to your pull on rival cities and lifts the town's mood."
                         + (earns > 0 ? "|Your Markets and Workshops earn " + dev.primordia.neoforge.money.Money.text(earns).getString() + " a day." : "")));
-        parts.add(stat("role_crier", Cheer.banked(server, town.id()) + " cheer", "@cheer"));
-        parts.add(stat("senses", "Renown " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()),
-                "Renown|Your town's pull on rival cities.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of building links 2|+ A joyful town 2; a riot takes 5|+ The Renown of each Kindred city you hold"
-                        + "|A rival with more Renown near a city halves your pull there."));
+        parts.add(stat("path_peaceful", "Influence",
+                "Influence|Your town's pull on rival cities is " + dev.primordia.neoforge.civ.influence.Influence.of(server, town.id()) + ". It fills their Influence bars.|+ A Temple 10, a district 4, a town level 3|+ A finished building 1, a point of building links 2|+ A joyful town 2; a riot takes 5|+ The pull of each Befriended city you hold"
+                        + "|- A rival with more pull near a city halves yours there"));
         int postCap = dev.primordia.core.civ.ClaimNodes.cap(TownChests.citizens(server, town.id()));
         parts.add(stat("lock", "Posts " + dev.primordia.core.civ.ClaimNodes.active(posts, data.onlineDays(town.id())) + "/" + postCap,
                 "Claim Posts|Posts your town holds, of the " + postCap + " it may: 2, and 1 more for every 4 citizens."
