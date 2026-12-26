@@ -1095,6 +1095,75 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** Every module with a room can be gone into: a cargo hall whose file turned its bay kept its owner out of the whole ship (0.39.0). */
+    @GameTest(template = "floor", batch = "inside_modules", timeoutTicks = 400, skyAccess = true)
+    public static void everyModuleWithARoomLetsYouIn(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper);
+        ServerPlayer p = y.p;
+        try {
+            var d = Voyage.Data.get(p.server);
+            for (String id : dev.primordia.core.voyage.ship.Modules.BUNDLED) {
+                if (!dev.primordia.core.voyage.ship.Modules.get(id).orElseThrow().kind().room()) continue;
+                ShipLayout l = ShipLayout.empty(id).place(new ShipLayout.Placed("bay_door", 1, 1, 0, 2, false)).place(new ShipLayout.Placed(id, 1, 1, 1));
+                if (l.of(ModuleKind.BAY_DOOR).isEmpty()) continue;
+                d.putShip(record(p).withDesign(l));
+                boolean in;
+                try {
+                    in = Interiors.enter(p, y.ship) && inside(p, record(p).plot());
+                } catch (RuntimeException x) {
+                    throw new IllegalStateException("Going into a ship with " + id, x);
+                }
+                helper.assertTrue(in, "Into a ship with " + id);
+                Interiors.leave(p, true);
+            }
+        } finally {
+            Interiors.leave(p, true);
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    /** Off a big ship you land beside it or on top, never in the middle of it, and whoever is in there already is brought out. */
+    @GameTest(template = "floor", batch = "inside_hull", timeoutTicks = 200, skyAccess = true)
+    public static void nobodyGetsOffIntoTheHull(GameTestHelper helper) {
+        ShipyardGameTests.Yard y = new ShipyardGameTests.Yard(helper, ShipyardGameTests.HAVEN);
+        ServerPlayer p = y.p;
+        try {
+            ShipEntity s = y.ship;
+            for (double up : new double[]{0, 1.5, 30}) for (boolean ground : new boolean[]{true, false}) {
+                s.setPos(s.getX(), y.pad.getY() + 1 + up, s.getZ());
+                s.setOnGround(ground);
+                helper.assertTrue(p.startRiding(s, true), "Seated");
+                p.stopRiding();
+                helper.assertTrue(p.level() == y.level && !shut(s, p), "Off it clear of the hull, " + up + " up: " + p.position().subtract(s.position()));
+            }
+            s.setPos(s.getX(), y.pad.getY() + 1, s.getZ());
+            var cabin = s.design().of(ModuleKind.CABIN).get(1);
+            float[] o = ShipMesh.model(s.design()).origin();
+            Vec3 in = s.position().add(new Vec3(o[0] / 16 + (cabin.x() + 0.5) * ShipLayout.ACROSS, o[1] / 16 + cabin.y() * ShipLayout.UP + 0.3, o[2] / 16 + (cabin.z() + 0.5) * ShipLayout.ACROSS)
+                    .yRot(-s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD));
+            p.teleportTo(in.x, in.y, in.z);
+            helper.assertTrue(shut(s, p), "In the middle of a cabin");
+            s.setDeltaMovement(Vec3.ZERO);
+            s.forTestsFreeWalledIn();
+            helper.assertTrue(shut(s, p), "Not at the first look");
+            s.forTestsFreeWalledIn();
+            helper.assertTrue(!shut(s, p) && y.level.noBlockCollision(p, p.getBoundingBox()), "Brought out");
+            Vec3 stood = p.position();
+            s.forTestsFreeWalledIn();
+            s.forTestsFreeWalledIn();
+            helper.assertTrue(p.position().equals(stood), "And then left alone");
+        } finally {
+            y.cleanUp();
+        }
+        helper.succeed();
+    }
+
+    private static boolean shut(ShipEntity s, ServerPlayer p) {
+        Vec3 at = p.position().subtract(s.position()).yRot(s.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD);
+        return dev.primordia.core.voyage.ship.HullWalk.shut(s.hull(), new double[]{at.x, at.y, at.z}, p.getBbHeight());
+    }
+
     /** A class C ship grown to the ends of its build space keeps what stands in its rooms where it stands, and its new rooms are drawn before the plot's corner. */
     @GameTest(template = "floor", batch = "inside_flagship", timeoutTicks = 200, skyAccess = true)
     public static void aShipThatGrowsKeepsItsRoomsWhereTheyWere(GameTestHelper helper) {

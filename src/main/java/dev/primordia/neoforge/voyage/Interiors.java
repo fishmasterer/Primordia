@@ -545,7 +545,8 @@ public final class Interiors {
             as = as.trySetValue(WallBlock.DETAIL, look.detail()).trySetValue(PanelBlock.FACING, side(look.facing()));
             if (as.getBlock() instanceof DeckBlock && DeckBlock.DETAIL.getPossibleValues().contains(look.detail())) as = as.setValue(DeckBlock.DETAIL, look.detail());
         }
-        return now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side ? as.setValue(PanelBlock.FACING, side(side)) : as;
+        // A hold's bay looks the same from every side, whatever a module's file says of it: that must never keep anyone out.
+        return now.facing().get(s) instanceof dev.primordia.core.voyage.ship.Side side ? as.trySetValue(PanelBlock.FACING, side(side)) : as;
     }
 
     private static net.minecraft.core.Direction side(dev.primordia.core.voyage.ship.Side s) {

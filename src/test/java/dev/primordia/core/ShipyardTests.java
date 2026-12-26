@@ -953,6 +953,10 @@ public final class ShipyardTests {
         check("the glass has a painted frame for those inside", !ShipMesh.windows(dart, ShipMesh.oneRoom(dart, helm)).isEmpty());
         List<double[]> hull = List.of(new double[]{-2, 0, -4, 2, 2, 4}, new double[]{-2, 2, 2, 2, 4, 4}, new double[]{-2, 2, -4, 2, 2.4, -2});
         double half = 0.3, high = 1.8, up = 0.6;
+        List<double[]> closed = List.of(new double[]{-3, 0, -3, 3, 4, -2}, new double[]{-3, 0, 2, 3, 4, 3}, new double[]{-3, 0, -3, -2, 4, 3}, new double[]{2, 0, -3, 3, 4, 3}, new double[]{-3, 4, -3, 3, 5, 3});
+        check("walled in, or in a wall, is shut in", HullWalk.shut(closed, new double[]{0, 0, 0}, 1.8) && HullWalk.shut(closed, new double[]{2.5, 1, 0}, 1.8));
+        check("on the roof, beside it, in an open pit or with one side open is not", !HullWalk.shut(closed, new double[]{0, 5, 0}, 1.8) && !HullWalk.shut(closed, new double[]{4, 0, 0}, 1.8)
+                && !HullWalk.shut(closed.subList(0, 4), new double[]{0, 0, 0}, 1.8) && !HullWalk.shut(closed.subList(1, 5), new double[]{0, 0, 0}, 1.8));
         HullWalk.Step fall = HullWalk.walk(hull, new double[]{0, 2.5, 0}, new double[]{0, -1, 0}, half, high, up, false);
         check("you land on a deck", fall.ground() && fall.touch() && Math.abs(fall.at()[1] - 2) < 1e-9);
         HullWalk.Step stand = HullWalk.walk(hull, new double[]{0, 1.98, 0}, new double[]{0.1, -0.08, 0}, half, high, up, true);
