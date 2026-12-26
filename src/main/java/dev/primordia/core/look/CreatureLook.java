@@ -955,6 +955,8 @@ public final class CreatureLook {
     private static final double SHIELD_WIDE = 1.2, FIT_LEAST = 0.5, FIT_MOST = 2;
     /** The hips a club is drawn for at its own size, in blocks across. */
     private static final double HIPS = 1;
+    /** The width of the chest a mantle was drawn for, in blocks. */
+    private static final double CHEST = 17 * PX;
 
     /** Sizes the parts of a troop's line to the body that wears them ({@link TroopBody.Fit}), whatever size their tier is on a creature. */
     private void fitWorn() {
@@ -966,6 +968,7 @@ public final class CreatureLook {
             fits.put(id, clamp(switch (to) {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
                 case TAIL -> hips / HIPS;
+                case CHEST -> chest / CHEST;
                 case HEAD, NOSE -> kit == null ? 1 : kit.headSize();
             }, FIT_LEAST, FIT_MOST));
         });

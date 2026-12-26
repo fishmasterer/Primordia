@@ -26,10 +26,10 @@ public final class TroopParts {
         return partId != null && partId.startsWith(PREFIX);
     }
 
-    /** The part of a name in the list of troops, as a species of a style grows it: the plain ones are the same for all. */
+    /** The part of a name in the list of troops, as a species of a style grows it: the plain ones, manes and mantles are the same for all. */
     public static String id(String name, String style) {
         int tier = name.charAt(name.length() - 1) - '0';
-        return PREFIX + name + (tier < 4 || name.startsWith("mane") ? "" : "_" + style);
+        return PREFIX + name + (tier < 4 || name.startsWith("man") ? "" : "_" + style);
     }
 
     /** A species' style: the one its own parts are of, or else any, always the same. */

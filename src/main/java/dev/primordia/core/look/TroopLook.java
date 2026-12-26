@@ -75,7 +75,7 @@ public final class TroopLook {
     /** A body this thick wears what it gains at full size, and a smaller one a smaller one. */
     private static final double FULL_GROWN = 0.42;
     /** Where along the spine a line's own parts sit. */
-    private static final Map<TroopBody.Fit, Double> SEAT = Map.of(TroopBody.Fit.SHIELD, 0.84, TroopBody.Fit.HEAD, 0.86, TroopBody.Fit.TAIL, 0.0, TroopBody.Fit.NOSE, 1.0);
+    private static final Map<TroopBody.Fit, Double> SEAT = Map.of(TroopBody.Fit.SHIELD, 0.84, TroopBody.Fit.HEAD, 0.86, TroopBody.Fit.CHEST, 0.62, TroopBody.Fit.TAIL, 0.0, TroopBody.Fit.NOSE, 1.0);
 
     /**
      * @param species the species' whole body

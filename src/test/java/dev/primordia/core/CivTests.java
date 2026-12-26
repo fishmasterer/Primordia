@@ -2319,7 +2319,7 @@ public final class CivTests {
         check("every wild species makes a troop: " + served + " of " + all, served == all);
         for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
 
-        Troop levy = Troop.byId("sand_levy").orElseThrow(), sail = Troop.byId("sail_youth").orElseThrow();
+        Troop levy = Troop.byId("sand_levy").orElseThrow(), sail = Troop.byId("yoke_youth").orElseThrow();
         long born = n.getOrDefault(sail, 0), plain = n.getOrDefault(levy, 0);
         check("few of a desert's species are born to its best line: " + born + " beside " + plain, born * 4 <= plain);
         check("all others of a desert are Sand Levies, and nobody elsewhere", born + plain == 48);
