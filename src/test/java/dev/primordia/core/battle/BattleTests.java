@@ -22,6 +22,7 @@ public final class BattleTests {
         fallen();
         nerve();
         fog();
+        longBodies();
         herds();
         shots();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
@@ -139,6 +140,30 @@ public final class BattleTests {
         a.sight.of(e).now = false;
         s.battle.fell(e.standing.getFirst(), true);
         check("nobody hears who falls out of sight", e.count() == count - 1 && s.battle.lastSeen(a, e).orElseThrow().count() == count);
+    }
+
+    /** Long bodies keep out of one another, in the ranks and when the lines meet, and still fight it out. */
+    private static void longBodies() {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, 12);
+        for (FieldSide side : List.of(FieldSide.SOUTH, FieldSide.NORTH)) {
+            Army a = b.army(side, side == FieldSide.SOUTH, Plan.Nature.city(3, 0.6));
+            for (String t : Fights.MIXED.split(" ")) b.group(a, dev.primordia.core.civ.war.Troop.byId(t.split(":")[0]).orElseThrow(), Integer.parseInt(t.split(":")[1]),
+                    new Battle.Body(20, 2.4, 0.11, 1.5, 1.1, 2.8), true);
+        }
+        b.deploy();
+        BattleSim s = new BattleSim(b, 12);
+        long in = 0, all = 0;
+        while (!b.over() && b.now() < 12_000) {
+            s.tick();
+            if (b.now() % 20 != 0) continue;
+            List<Fighter> up = b.armies().stream().flatMap(a -> a.fighters().stream()).filter(Fighter::up).toList();
+            for (Fighter f : up) {
+                all++;
+                if (up.stream().anyMatch(o -> o != f && o.off(f) < 0.6 * (f.half(o.x, o.z) + o.half(f.x, f.z)))) in++;
+            }
+        }
+        check("long bodies fight it out", b.over() && s.blows > 30);
+        check("and hardly ever stand deep in one another: " + in + " of " + all, in < all * 0.03);
     }
 
     /** A herd too small for a ring stands close where it is, and doesn't walk off from a fight it is winning. */

@@ -107,7 +107,7 @@ final class SoldierMind {
         switch (g.stance) {
             case CHARGE -> fight(f, 1.7);
             case WALK -> {
-                if (f.foe.off(f.placeX, f.placeZ) < 5 + f.reach) fight(f, 1);
+                if (f.foe.off(f.placeX, f.placeZ) < 5 + f.strikes()) fight(f, 1);
                 else keep(f, g, off);
             }
             default -> {
@@ -115,7 +115,7 @@ final class SoldierMind {
                 if (d <= gap(f, f.foe)) {
                     face(f, f.foe);
                     if (off > 1.6) go(f, f.placeX, f.placeZ, 0.5);
-                } else if (f.foe.off(f.placeX, f.placeZ) < 2.6 + f.reach && !g.moving) fight(f, 0.9);
+                } else if (f.foe.off(f.placeX, f.placeZ) < 2.6 + f.strikes() && !g.moving) fight(f, 0.9);
                 else keep(f, g, off);
             }
         }
@@ -142,8 +142,8 @@ final class SoldierMind {
     private Fighter pick(Fighter f, Group g, double range) {
         double far = range > 0 ? range * 1.25 : switch (g.stance) {
             case CHARGE -> 16;
-            case WALK -> 7 + f.reach;
-            default -> 4 + f.reach;
+            case WALK -> 7 + f.strikes();
+            default -> 4 + f.strikes();
         };
         Group want = g.order.target();
         Fighter best = null;
@@ -179,7 +179,7 @@ final class SoldierMind {
 
     /** The middles of two bodies when one can just strike the other. */
     static double gap(Fighter f, Fighter to) {
-        return f.reach + to.body / 2;
+        return f.reach - f.body / 2 + f.half(to.x, to.z) + to.half(f.x, f.z);
     }
 
     private void fight(Fighter f, double pace) {
@@ -202,10 +202,11 @@ final class SoldierMind {
     }
 
     private void go(Fighter f, double x, double z, double pace) {
-        // Nobody leaves the field but over their own edge.
+        // Nobody leaves the field but over their own edge, and only to get away.
         double most = battle.size.half() - 1, hx = f.army.home.x * most, hz = f.army.home.z * most;
-        if (hx == 0 || x * hx < 0) x = Math.max(-most, Math.min(most, x));
-        if (hz == 0 || z * hz < 0) z = Math.max(-most, Math.min(most, z));
+        boolean leaves = Battle.leaves(f);
+        if (!leaves || hx == 0 || x * hx < 0) x = Math.max(-most, Math.min(most, x));
+        if (!leaves || hz == 0 || z * hz < 0) z = Math.max(-most, Math.min(most, z));
         double[] s = battle.ground.step(f.x, f.z, x, z, f.hand);
         f.goX = s[0];
         f.goZ = s[1];

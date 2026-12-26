@@ -1,5 +1,8 @@
 package dev.primordia.neoforge.civ.field;
 
+import dev.primordia.core.part.StatCalculator;
+import dev.primordia.core.part.Stats;
+import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.core.battle.Plan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -332,11 +335,19 @@ public final class Meetings {
     }
 
     private static double strength(MinecraftServer server, RivalArmies.Army a) {
-        return RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
+        double worth = worth(city(server, a).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body()).orElse(null));
+        return RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum() * worth;
     }
 
     private static double strength(MinecraftServer server, Party p) {
-        return Armies.units(server, p).stream().mapToDouble(u -> u.fit().size() * u.squad().rank().strength()).sum();
+        return Armies.units(server, p).stream().mapToDouble(u -> u.squad().rank().strength() * u.fit().stream().mapToDouble(id -> worth(Armies.body(server, id).orElse(null))).sum()).sum();
+    }
+
+    /** What a body brings to a fight before any training: its health times its blow, as a rank's strength is both together. */
+    private static double worth(@Nullable Genome body) {
+        if (body == null) return Stats.BASE.health() * Stats.BASE.attack();
+        Stats s = StatCalculator.profile(body, PartDataLoader.INSTANCE).stats();
+        return s.health() * s.attack();
     }
 
     private static boolean away(MinecraftServer server, Party own, RivalArmies.Army a) {

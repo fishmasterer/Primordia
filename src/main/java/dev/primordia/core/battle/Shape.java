@@ -49,11 +49,12 @@ public enum Shape {
     /**
      * Where everyone stands: for each place, how far to the left of the middle and how far to the front, the first rank first.
      *
+     * @param deep  how long a member is: the ranks stand that much further apart
      * @param width the widest it may be; 0 for as wide as it likes
      */
-    public double[][] places(int n, double body, double width) {
+    public double[][] places(int n, double body, double deep, double width) {
         double[][] out = new double[n][2];
-        double a = apart(body);
+        double a = apart(body), back = apart(Math.max(body, deep));
         if (this == RING) {
             double r = radius(n, body);
             for (int i = 0; i < n; i++) {
@@ -67,7 +68,7 @@ public enum Shape {
             int i = 0;
             for (int rank = 0; i < n; rank++) for (int f = 0; f <= rank && i < n; f++, i++) {
                 out[i][0] = middle(f) * a + (rank % 2 == 0 ? 0 : a / 2);
-                out[i][1] = -rank * a * 0.9;
+                out[i][1] = -rank * back * 0.9;
             }
             return out;
         }
@@ -76,7 +77,7 @@ public enum Shape {
         for (int i = 0; i < n; i++) {
             int rank = i / files, in = Math.min(files, n - rank * files), f = i % files;
             out[i][0] = (f - (in - 1) / 2.0) * a + (this == LINE && rank % 2 == 1 && in == files ? a * 0.3 : 0);
-            out[i][1] = -rank * a;
+            out[i][1] = -rank * back;
         }
         return out;
     }

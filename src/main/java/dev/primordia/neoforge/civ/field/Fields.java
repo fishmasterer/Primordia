@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.slf4j.Logger;
 
@@ -373,13 +374,24 @@ public final class Fields {
                 s.sides.remove(id);
                 continue;
             }
-            // Someone in mid-air would come back to it, and fall.
-            if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.getAbilities().flying) continue;
+            // Someone in mid-air would come back to it, and fall: they get a moment to land, and then come back to the ground below.
+            Vec3 from = p.position();
+            if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.getAbilities().flying) {
+                from = s.formed < FieldRules.LANDING ? null : FieldTrip.below(p).orElse(null);
+                if (from == null) {
+                    if (s.formed % 20 == 0) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.land");
+                    continue;
+                }
+            }
             FieldSide side = s.sides.get(id);
             int n = (int) s.arrived.stream().filter(a -> s.sides.get(a) == side).count();
             // Out of the saddle first, so the way back leads to where they stand and not to a seat.
-            p.stopRiding();
-            FieldTrip.start(p);
+            if (p.isPassenger()) {
+                p.stopRiding();
+                from = p.position();
+            }
+            p.stopFallFlying();
+            FieldTrip.start(p, from);
             moving.get().add(id);
             try {
                 place(s, p, FieldRules.arrival(side, s.size, n), FieldRules.facing(side));

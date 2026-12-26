@@ -73,17 +73,22 @@ public final class Battle {
         return a;
     }
 
-    /** What a troop's body is on the field: its species' health, blow and pace a tick, how far it strikes and how wide it is. */
-    public record Body(double health, double damage, double speed, double reach, double wide) {}
+    /** What a troop's body is on the field: its species' health, blow and pace a tick, how far it strikes, how wide it is and how long. */
+    public record Body(double health, double damage, double speed, double reach, double wide, double deep) {
+        public Body(double health, double damage, double speed, double reach, double wide) {
+            this(health, damage, speed, reach, wide, wide);
+        }
+    }
 
     /** A group of so many of a troop, the first of them its captain if it has one. */
     public Group group(Army a, Troop troop, int count, Body body, boolean captain) {
         Group g = new Group(nextGroup++, a, troop.role().group());
         g.body = body.wide;
+        g.deep = body.deep;
         for (int i = 0; i < count; i++) {
             boolean led = captain && i == 0;
             Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
-                    body.speed * troop.role().speed(), body.reach, body.wide);
+                    body.speed * troop.role().speed(), body.reach, body.wide, body.deep);
             f.group = g;
             f.captain = led;
             g.all.add(f);
@@ -101,7 +106,7 @@ public final class Battle {
 
     /** The one who leads a side: a rival leader, or a player. */
     public Fighter leader(Army a, Body body) {
-        Fighter f = new Fighter(nextFighter++, a, null, 5, body.health, body.damage, body.speed, body.reach, body.wide);
+        Fighter f = new Fighter(nextFighter++, a, null, 5, body.health, body.damage, body.speed, body.reach, body.wide, body.deep);
         a.leader = f;
         a.fighters.add(f);
         return f;
@@ -160,8 +165,34 @@ public final class Battle {
             for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && f.foe != null && !f.shoots) f.foe.foes++;
         }
         for (Army a : armies) for (Fighter f : a.fighters) if (f.up()) soldier.tick(f, now);
+        apart();
         if (now % 20 == 0) nerves();
         edges();
+    }
+
+    /** Presses apart those who stand in one another, friend or foe. */
+    private void apart() {
+        List<Fighter> up = new ArrayList<>();
+        for (Army a : armies) for (Fighter f : a.fighters) {
+            f.pushX = f.pushZ = 0;
+            if (f.up()) up.add(f);
+        }
+        for (int i = 0; i < up.size(); i++) {
+            Fighter a = up.get(i);
+            for (int j = i + 1; j < up.size(); j++) {
+                Fighter b = up.get(j);
+                double dx = b.x - a.x, dz = b.z - a.z, most = (a.deep + b.deep) / 2;
+                if (Math.abs(dx) > most || Math.abs(dz) > most) continue;
+                double d = Math.hypot(dx, dz), room = a.half(b.x, b.z) + b.half(a.x, a.z);
+                if (d >= room) continue;
+                if (d < 1e-3) dx = d = 0.01;
+                double by = (room - d) * 0.3 / d;
+                a.pushX -= dx * by;
+                a.pushZ -= dz * by;
+                b.pushX += dx * by;
+                b.pushZ += dz * by;
+            }
+        }
     }
 
     /** Someone was hit: for so much of its health, from the front or not. Its health is set by whoever moves the bodies. */
@@ -287,9 +318,14 @@ public final class Battle {
         return false;
     }
 
+    /** Whether one is on its way off the field, running or by its commander's plan. */
+    static boolean leaves(Fighter f) {
+        return f.army.commander.plan() == Plan.LEAVE_TOGETHER || (f.group == null ? f.army.broken : f.group.broken);
+    }
+
     /** Whoever runs, or leaves with its army, over its own edge has got away. */
     private void edges() {
-        for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && (a.commander.plan() == Plan.LEAVE_TOGETHER || (f.group == null ? a.broken : f.group.broken)) && f.x * a.home.x + f.z * a.home.z > size.half()) {
+        for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && leaves(f) && f.x * a.home.x + f.z * a.home.z > size.half()) {
             f.away = true;
             f.foe = null;
             if (f.group != null) f.group.standing.remove(f);

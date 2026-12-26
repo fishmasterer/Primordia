@@ -26,12 +26,13 @@ public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan) imp
      *
      * @param nerve 0 to 100
      * @param body  how wide its members are
+     * @param deep  how long they are
      * @param told  the player's order it follows; empty while its captain decides
      * @param x     where its middle is, in blocks from the field's middle, as {@code z}
      */
-    public record Row(Troop.Group sort, int count, int came, int nerve, float body, Shape shape, boolean broken, boolean holdsShots, Optional<Order.Kind> told, float x, float z) {
+    public record Row(Troop.Group sort, int count, int came, int nerve, float body, float deep, Shape shape, boolean broken, boolean holdsShots, Optional<Order.Kind> told, float x, float z) {
         public Row shaped(Shape to) {
-            return new Row(sort, count, came, nerve, body, to, broken, holdsShots, told, x, z);
+            return new Row(sort, count, came, nerve, body, deep, to, broken, holdsShots, told, x, z);
         }
     }
 
@@ -46,7 +47,7 @@ public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan) imp
     public static final StreamCodec<FriendlyByteBuf, FieldGroupsPayload> STREAM_CODEC = StreamCodec.of((b, p) -> {
         b.writeCollection(p.groups, (o, r) -> {
         o.writeEnum(r.sort);
-        o.writeVarInt(r.count).writeVarInt(r.came).writeVarInt(r.nerve).writeFloat(r.body);
+        o.writeVarInt(r.count).writeVarInt(r.came).writeVarInt(r.nerve).writeFloat(r.body).writeFloat(r.deep);
         o.writeEnum(r.shape);
         o.writeBoolean(r.broken).writeBoolean(r.holdsShots);
         o.writeOptional(r.told, FriendlyByteBuf::writeEnum);
@@ -58,7 +59,7 @@ public record FieldGroupsPayload(List<Row> groups, List<Foe> foes, int plan) imp
             o.writeVarInt(f.count).writeFloat(f.x).writeFloat(f.z).writeBoolean(f.broken).writeBoolean(f.now);
         });
         b.writeVarInt(p.plan + 1);
-    }, b -> new FieldGroupsPayload(b.readList(i -> new Row(i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readEnum(Shape.class),
+    }, b -> new FieldGroupsPayload(b.readList(i -> new Row(i.readEnum(Troop.Group.class), i.readVarInt(), i.readVarInt(), i.readVarInt(), i.readFloat(), i.readFloat(), i.readEnum(Shape.class),
             i.readBoolean(), i.readBoolean(), i.readOptional(o -> o.readEnum(Order.Kind.class)), i.readFloat(), i.readFloat())),
             b.readList(i -> new Foe(i.readVarInt(), i.readEnum(Troop.Group.class), i.readVarInt(), i.readFloat(), i.readFloat(), i.readBoolean(), i.readBoolean())), b.readVarInt() - 1));
 
