@@ -113,7 +113,6 @@ public final class TownDress {
             add(out, l[0], l[1], p);
         }
         List<int[]> verges = new ArrayList<>(size == CitySize.VILLAGE ? List.of() : CityBuilder.verges());
-        if (size == CitySize.GREAT_CITY) verges.addAll(CityBuilder.onAvenues(OUTER_VERGE));
         for (int[] v : verges) {
             CityBuilder.Plan p = new CityBuilder.Plan(CityPlan.edge(size.rings) + 3);
             CityBuilder.verge(p, k, v[0], v[1], 0);
@@ -124,8 +123,8 @@ public final class TownDress {
         return List.copyOf(list);
     }
 
-    /** Where a Great City's outer wards have their lamps along each avenue, and what a look puts between them. */
-    private static final int[] OUTER_AVENUE_LAMPS = {40, 50}, OUTER_VERGE = {45};
+    /** Where a Great City's outer wards have their lamps along each avenue: at both ends, clear of every door between them. */
+    private static final int[] OUTER_AVENUE_LAMPS = {39, 50};
 
     /**
      * A Great City's lamps beyond a city's: along the avenues between the outer wards, and in the middle of its two outer

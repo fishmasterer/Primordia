@@ -2864,7 +2864,7 @@ public final class CivTests {
             same.forEach((x, y, z, b) -> { if (!b.equals(p.get(x, y, z))) n[0]++; });
             String what = " (" + k.look() + " " + size + " on " + e.getKey() + ")";
             check("The measured land is all the wall asks about" + what, n[0] == 0 && p.size() == same.size());
-            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF : dev.primordia.core.civ.CityGrid.WALL + 1;
+            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? ring : ring + 1;
             boolean closed = true, footed = true, walked = true;
             for (int a = -r + 5; a <= r - 5; a++) {
                 if (Math.abs(a) <= 8) continue; // a gate
