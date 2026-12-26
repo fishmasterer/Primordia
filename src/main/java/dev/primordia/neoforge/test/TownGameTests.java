@@ -3409,13 +3409,20 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "Not by day");
         p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
         dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
+        var army = dev.primordia.neoforge.civ.war.RivalArmies.of(data.get(cityId).orElseThrow()).orElseThrow();
+        int sent = dev.primordia.neoforge.civ.war.RivalArmies.number(server, army.id());
+        helper.assertTrue(sent >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS && dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "Its army is on its way, and the raid waits for it: " + sent);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsMove(server, army.id(), h.getX() + 70, h.getZ());
+        dev.primordia.neoforge.civ.war.TownRaids.forTestsPlan(server, town, true);
         var raiders = dev.primordia.neoforge.civ.war.TownRaids.forTestsRaiders(town.id());
-        helper.assertTrue(raiders.size() >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS, "Raiders come: " + raiders.size());
+        helper.assertTrue(raiders.size() >= dev.primordia.core.civ.war.TownRaidRules.MIN_RAIDERS && raiders.size() <= sent, "Raiders come: " + raiders.size());
         helper.assertTrue(raiders.stream().allMatch(r -> r.distanceToSqr(h.getX(), r.getY(), h.getZ()) >= 15 * 15), "From well outside the town");
         // Beaten off: every raider killed.
         for (var r : raiders) r.kill();
         dev.primordia.neoforge.civ.war.TownRaids.forTestsStep(server, town.id(), true);
         helper.assertTrue(dev.primordia.neoforge.civ.war.TownRaids.raidOn(town.id()).isEmpty(), "The raid is beaten");
+        helper.assertTrue(data.get(cityId).orElseThrow().roster().army().filter(a -> a.home()).isPresent()
+                && dev.primordia.neoforge.civ.war.RivalArmies.number(server, army.id()) == sent - raiders.size(), "What is left of the army goes home without them");
         var plan = raids.of(town.id());
         long online = towns.onlineDays(town.id());
         helper.assertTrue(plan.announced().isEmpty() && plan.next >= online + 3 && plan.next <= online + 5, "The next raid is 3 to 5 days on: " + plan.next);
@@ -4942,6 +4949,61 @@ public final class TownGameTests {
             towns.remove(b.id());
             cleanUp(helper, tribe);
         }
+        helper.succeed();
+    }
+
+    /** A rival city's army walks to the town it is after, shows its number, bleeds, and goes home beaten: its city misses whoever fell. */
+    @GameTest(template = "floor", batch = "rival_armies", timeoutTicks = 200)
+    public static void aRivalArmyWalksAndGoesHomeBeaten(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID cityId = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        BlockPos h = helper.absolutePos(HALL);
+        data.put(withTrait(data.get(cityId).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).at(h.getX() + 900, h.getY(), h.getZ()).mustered());
+        long day = dev.primordia.neoforge.clock.WorldClock.day(server);
+        int guards = data.get(cityId).orElseThrow().guards(day);
+        UUID army = dev.primordia.neoforge.civ.war.RivalArmies.forTestsSend(server, cityId, town.id(), h.getX() + 500, h.getZ());
+        int sent = dev.primordia.neoforge.civ.war.RivalArmies.number(server, army);
+        var units = dev.primordia.neoforge.civ.war.RivalArmies.units(server, army);
+        helper.assertTrue(sent > 2 && data.get(cityId).orElseThrow().guards(day) == guards - sent, "The city has " + sent + " fewer to guard it");
+        helper.assertTrue(units.stream().allMatch(u -> u.squad().troop().filter(t -> t.tier() == u.squad().rank().tier()).isPresent()), "Each squad is a troop of its rank: " + units);
+
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        var at = dev.primordia.neoforge.civ.war.RivalArmies.get(server, army).orElseThrow();
+        helper.assertTrue(at.x() < h.getX() + 495 && at.x() > h.getX() + 480, "It walks towards the town: " + (at.x() - h.getX()));
+        dev.primordia.neoforge.civ.war.RivalArmies.hold(server, army, true);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.get(server, army).orElseThrow().equals(at), "Held, it stays");
+        dev.primordia.neoforge.civ.war.RivalArmies.hold(server, army, false);
+        dev.primordia.neoforge.civ.war.RivalArmies.hold(server, UUID.randomUUID(), true);
+
+        p.moveTo(h.getX() + 0.5, h.getY(), h.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsMove(server, army, h.getX() + 3, h.getZ() + 3);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        var bearer = dev.primordia.neoforge.civ.war.RivalArmies.bearer(army).orElse(null);
+        helper.assertTrue(bearer != null && bearer.armyFlag() == sent && !bearer.shouldBeSaved(), "One bearer with the number on its flag");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.near(level, h.getX(), h.getZ(), 30).stream().anyMatch(a -> a.id().equals(army) && a.city().equals(cityId) && a.town().equals(town.id())), "It is found by those near");
+
+        UUID squad = units.get(0).squad().id();
+        dev.primordia.neoforge.civ.war.RivalArmies.fell(server, army, squad, true);
+        dev.primordia.neoforge.civ.war.RivalArmies.fell(server, army, squad, false);
+        dev.primordia.neoforge.civ.war.RivalArmies.fell(server, army, UUID.randomUUID(), true);
+        helper.assertTrue(dev.primordia.neoforge.civ.war.RivalArmies.number(server, army) == sent - 2, "Two have fallen");
+        var loaded = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(loaded.get(cityId).equals(data.get(cityId)), "It is read as it was written");
+
+        dev.primordia.neoforge.civ.war.RivalArmies.fought(server, army, dev.primordia.neoforge.civ.war.Armies.Outcome.LOST);
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsMove(server, army, h.getX() + 890, h.getZ());
+        dev.primordia.neoforge.civ.war.RivalArmies.forTestsTick(server);
+        var home = data.get(cityId).orElseThrow();
+        helper.assertTrue(home.roster().army().isEmpty() && bearer.isRemoved(), "Beaten, it is home again");
+        helper.assertTrue(home.guards(day) == guards - 2 && home.guards(day + 2) == guards - 1 && home.guards(day + 6) == guards, "The hurt one is back in 2 days, the dead one's place filled in 6");
+        cleanUp(helper, tribe);
         helper.succeed();
     }
 
