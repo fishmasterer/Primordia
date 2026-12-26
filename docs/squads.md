@@ -75,4 +75,25 @@ strengths and what weak foes teach are ours. None is playtested.
   by species, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
   with the tier, 0.8 to 1.35 of its species' size; the hitbox stays the same.
 
-Tests: `GarrisonGameTests`.
+## On the march
+
+`neoforge/civ/war/Armies`, saved in `primordia_armies`; `core/civ/war/Party` and `PartyRules`.
+
+- **An army is a record.** Up to 3 squads set out with a player from within 96 blocks of their Hall (March on the Army page). Whoever
+  is well leaves the world: the whole creature is kept in the army's file. They stay citizens and squad members. `Garrisons` is
+  the one place a squad lives, a `Party` only names it, and being away is looked up (`Armies.away`).
+- **One banner bearer** walks behind the player, made anew from a member's body, never saved and never hurt. Its flag
+  (`core/anim/ArmyFlag`) shows how many march, and the cloth turns to whoever looks, so the number reads from every side.
+- **Pace.** As fast as the slowest troop, a third faster while its leader is ahead. With no player near, the record walks a straight
+  line. It never changes dimension: it waits for its leader. Within 64 blocks it is with them (`Armies.with`).
+- **Orders** on the order wheel off the town's land, for the whole army: Follow me, Hold (camp) and Back to posts (home).
+- **Leader gone.** It waits 5 minutes for a leader who left the game, then goes home.
+- **Meanwhile at home** those who march defend nothing, drill nothing and can't be changed. They are paid and heal. A squad whose
+  Barracks went stands down when it is back.
+- **Coming home.** They stand by the Hall as soon as somebody is there to load it, and stay in the file until their chunk has been
+  saved with them. An old copy of one who marches, from before a crash, is dropped when it loads. Setting out writes the file at once.
+- **For a battle:** `units` (each squad and who can fight), `fighter` (a new creature for the field, for a member or for a squad that
+  knows nobody by name), `fell` and `learnt` as they happen, so a battle that never ends loses nothing but its ending, and
+  `fought` at the end: a beaten army goes home.
+
+Tests: `GarrisonGameTests`, `CivTests`.

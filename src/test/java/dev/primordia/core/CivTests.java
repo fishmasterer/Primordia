@@ -218,6 +218,7 @@ public final class CivTests {
         assaultRules();
         campWork();
         squads();
+        marches();
         townRaidRules();
         rivalActRules();
         governorRules();
@@ -2297,6 +2298,24 @@ public final class CivTests {
                 dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL).equals(dev.primordia.core.sim.Roles.EARTHWORKS)
                 && dev.primordia.core.civ.JobBoardRules.targets(1, java.util.Collections.nCopies(6, dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL), 0)
                         .get().get(dev.primordia.core.sim.Roles.EARTHWORKS) == 4);
+    }
+
+    /** A party on the march goes as fast as its slowest, and stops short of its leader. */
+    private static void marches() {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(0, 1));
+        java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)
+                .withTroop(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.role().id().equals(role)).findFirst().orElseThrow());
+        double quick = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"))), slow = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"), of.apply("warden")));
+        check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4) < 1e-9 && Math.abs(slow - 0.85) < 1e-9);
+        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), List.of(new java.util.UUID(0, 5)), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0);
+        var one = dev.primordia.core.civ.war.PartyRules.step(p, 1, 30, 40, 5);
+        check("one step of two seconds goes 11 blocks towards a leader far ahead", Math.abs(one.from(0, 0) - 4.3 * 1.3 * 2) < 1e-9 && Math.abs(one.x() / one.z() - 0.75) < 1e-9);
+        var near = p;
+        for (int k = 0; k < 20; k++) near = dev.primordia.core.civ.war.PartyRules.step(near, 1, 30, 40, 5);
+        check("and it stops 5 short of them", Math.abs(near.from(30, 40) - 5) < 1e-6);
+        check("a party on its way home fights beside nobody", dev.primordia.core.civ.war.PartyRules.with(p, 64, 0) && !dev.primordia.core.civ.war.PartyRules.with(p, 65, 0)
+                && !dev.primordia.core.civ.war.PartyRules.with(p.with(dev.primordia.core.civ.war.Party.State.HOME), 0, 0));
+        check("one with its last squad gone is empty", p.without(new java.util.UUID(0, 5)).squads().isEmpty() && p.with(new java.util.UUID(0, 5)).equals(p));
     }
 
     static void check(String name, boolean ok) {
