@@ -3,12 +3,36 @@
 One screen at the Hall for the town and every city it decides for, as Spore has one for each city. The Hall's **Planner**
 button opens it. The Town Blueprint, the Vehicle Workshop, the Anthem Stand and the Hall's own pages do all they did.
 
-- The plots are drawn as they lie, north at the top, the square in the middle. `<` and `>` turn from place to place.
-- Pick a building on the right. Each plot you point at tells what the building would be linked to there, what it would earn and
-  how its neighbours would take it. Click to order it. A leader or a steward may; any member may look.
+- The map shows the town as it lies, north at the top: streets, square, wall, the Hall with its name on it, and a picture and
+  colour for each building. One still going up is pale; gold dots at its foot are its level. `core/civ/PlanMap` fits any size of
+  town into the same card, reading `CityPlan`. `<` and `>` turn from place to place.
+- Pick a building on the right. Free plots turn green where its neighbours would make it worth more, red where less. Each plot you
+  point at tells what it would do there, with a line to each neighbour that matters: gold for good, red for bad. Click to order it.
+  A leader or a steward may; any member may look. The box is see-through and never covers the Hall or the plot.
 - **In the town** it places the same buildings, at the same prices, as the Town Blueprint. The builders raise them.
+- What the people want stands under the list: homes, jobs, fun, decorations, days of food and guards, as the Mood page counts them.
+- Click a building of the town's to change it (`civ/TownChanges`). **Raise** costs what the blueprint costs. **Move** and **Turn**
+  are free, but the builders put it up again, and it counts for nothing until then; it keeps its level and its hand-built shape.
+  **Take down** asks once and pays back what the Hall gives for a packed building, or the whole price of one still going up.
+  Everything is checked first, so a building is never lost to a plot that won't take it. The Unity Spire stays where it is.
 - The bottom row leads to the Hall, the Vehicle Workshop nearest it, the anthem and the town's look, and hands out a Town
   Blueprint.
+
+## The Draft page
+
+A plan of the town to come (`core/civ/TownDraft`, `civ/TownDrafts`). Pencilling is free, and reaches onto plots of the size the
+town grows to next.
+
+- Pick a picture, then a plot. Each plot tells what the building would do there once all the draft stands. Click a pencilled
+  plot to rub it out. The numbers are the order things go up in; the arrows move a building, or a run of one kind, up or down.
+- **Start building** sets the builders to work through it. Each building is paid for when they start on it: materials from the
+  stockpile and money from the town's fund, never from a player's purse. A new one starts every 5 seconds at most, and none
+  while the builders have 4 plans open, so there is room for a building placed by hand and for repairs.
+- Nothing overtakes a building that is too dear yet, and the page says what it waits for: its price, a block in the way, the
+  builders, or somebody near enough for the land to be loaded. Only a building the town must grow for is passed over.
+- What something else has been built on is rubbed out by itself.
+
+Kept in `primordia_town_drafts`: each town's draft in its order, and whether it is being built.
 
 ## Cities you hold
 
@@ -42,3 +66,5 @@ The room for Works, the 3 loyalty and the governor's wards are ours.
 
 `primordia_city_plans`: for each planned city its orders (ward, building, the holder's day it is finished) and what of them
 the world shows. A city nobody has planned has no entry, and is as it was before this. Rules: `core/civ/rival/CityPlans`.
+
+`./gradlew runClient -Pshots=planner` takes pictures of the planner over a made-up town, from the title screen (`PlannerShots`).

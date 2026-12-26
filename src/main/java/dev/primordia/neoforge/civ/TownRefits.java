@@ -20,6 +20,7 @@ import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -217,6 +218,43 @@ public final class TownRefits {
         if (asked(p, b, "level " + cost.level())) improve(p, town, b, cost);
         else Notify.bar(p, Notify.Tone.NEWS, "civ.town_refits.level_ask", kind.displayName, cost.level(), price(cost), BuildingLevels.gives(kind, cost.level()));
         return true;
+    }
+
+    /**
+     * The next raise a building could have, for the planner: its price and what it gives, and why it can't be had yet
+     * (empty when it can). Empty for a building with nothing left to raise.
+     */
+    record Raise(String price, String gives, Optional<Component> no) {}
+
+    static Optional<Raise> nextRaise(MinecraftServer server, Town town, TownBuilding.Placed b) {
+        if (!b.done() || b.refitting()) return Optional.empty();
+        if (storey(server, town, b).isPresent())
+            return Optional.of(new Raise(LookTuning.now().raiseHouse() + " materials", "A third storey", Optional.empty()));
+        if (!PrimordiaConfig.get(PrimordiaConfig.BUILDING_LEVELS)) return Optional.empty();
+        return BuildingLevels.next(b.kind(), b.level()).map(c -> new Raise(price(c), BuildingLevels.gives(b.kind(), c.level()),
+                town.level() >= c.town() ? Optional.empty() : Optional.of(Notify.text("civ.town_refits.town_level", b.kind().displayName, c.level(), c.town()))));
+    }
+
+    /** The form of a House that can have its third storey now. */
+    private static Optional<TownForms.Form> storey(MinecraftServer server, Town town, TownBuilding.Placed b) {
+        if (!on() || b.kind() != TownBuilding.HOUSE || Towns.size(server, town).ordinal() < CitySize.CITY.ordinal()) return Optional.empty();
+        return formOf(server, b).filter(TownForms.Form::mayRise);
+    }
+
+    /** Raises a building without asking twice (the planner has shown the price); returns what to tell the player. */
+    static Component raiseNow(ServerPlayer p, Town town, TownBuilding.Placed b) {
+        Optional<TownForms.Form> form = storey(p.server, town, b);
+        if (form.isPresent()) {
+            int cost = LookTuning.now().raiseHouse();
+            if (TownSavedData.get(p.server).ledger(town.id()).amount(Resource.MATERIALS) < cost) return Notify.text("civ.town_refits.short", cost);
+            return raise(p, town, b, form.get()) ? Notify.text("civ.town_refits.raising") : Notify.text("civ.town_refits.not_now", b.kind().displayName);
+        }
+        Optional<BuildingLevels.Cost> next = PrimordiaConfig.get(PrimordiaConfig.BUILDING_LEVELS) ? BuildingLevels.next(b.kind(), b.level()) : Optional.empty();
+        if (next.isEmpty()) return Notify.text("civ.town_refits.highest", b.kind().displayName);
+        BuildingLevels.Cost c = next.get();
+        if (town.level() < c.town()) return Notify.text("civ.town_refits.town_level", b.kind().displayName, c.level(), c.town());
+        if (!TownStores.affords(p, town.id(), c.materials(), c.money()) || Towns.countItem(p, c.item()) < c.items()) return Notify.text("civ.town_refits.level_short", c.level(), price(c));
+        return improve(p, town, b, c) ? Notify.text("civ.town_refits.improving", b.kind().displayName, c.level()) : Notify.text("civ.town_refits.not_now", b.kind().displayName);
     }
 
     /** Whether the player was asked just this within the last few seconds; if not, they are now. */
