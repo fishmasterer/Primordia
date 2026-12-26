@@ -1094,7 +1094,9 @@ public final class Rivals {
         String owner = ownerName(server, r);
         String key = "tribe.rivals.not_your_" + switch (tried) { case DEAL -> "rival"; case TOPPLE -> "totem"; case CAMP -> "camp"; }
                 + (sidesWith(server, r) ? "_ally" : RivalRules.mood(meter(server, r)) == RivalRules.Mood.FRIENDLY ? "_friend" : "");
-        return owner.isEmpty() ? Notify.text(key + "_unnamed", r.name()) : Notify.text(key, r.name(), owner);
+        if (!owner.isEmpty()) return Notify.text(key, r.name(), owner);
+        String unnamed = key + "_unnamed";
+        return Notify.text(unnamed, r.name());
     }
 
     /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
