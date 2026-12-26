@@ -58,12 +58,12 @@ public final class Offers {
 
     // ---- enemies ------------------------------------------------------------------------------------------------
 
-    /** Whether two cities are set against each other: by a pact, or because one is the other's nemesis. */
+    /** Whether two cities are set against each other: by a pact, or because one side is the other's nemesis. */
     static boolean enemies(MinecraftServer server, RivalCity a, RivalCity b) {
-        if (a.id().equals(b.id())) return false;
-        RivalActs.Data acts = RivalActs.Data.get(server);
+        if (a.id().equals(b.id()) || Civilizations.together(server, a.id(), b.id())) return false;
         return Dealings.atWar(server, a, b) || RivalMinds.enabled()
-                && (acts.nemesis(a.id()).filter(b.id()::equals).isPresent() || acts.nemesis(b.id()).filter(a.id()::equals).isPresent());
+                && (RivalMinds.nemesis(server, a.id()).filter(Civilizations.seat(server, b.id())::equals).isPresent()
+                || RivalMinds.nemesis(server, b.id()).filter(Civilizations.seat(server, a.id())::equals).isPresent());
     }
 
     private static boolean foughtLately(MinecraftServer server, UUID city, UUID town) {
@@ -141,17 +141,22 @@ public final class Offers {
     /** Whether what it asks for can still be done, whatever it thinks by now. */
     private static boolean possible(MinecraftServer server, Offer o, Town t) {
         return may(server, o.by(), t) && (o.kind() == Kind.STOP ? trades(server, o.about(), t)
-                : Dealings.pact(server, o.by().id(), t.id()).isEmpty() && Dealings.targets(server, o.by(), t, false).stream().anyMatch(x -> x.id().equals(o.about().id())));
+                : Dealings.pact(server, o.by().id(), t.id()).isEmpty() && targets(server, o.by(), t).stream().anyMatch(x -> same(server, x, o.about())));
     }
 
     /** What a city would ask of the town about another now. */
     private static Optional<Kind> asks(MinecraftServer server, RivalCity c, RivalCity o, Town t, List<RivalCity> targets) {
         return CityOffers.asks(RivalCities.relation(server, c, t), RivalCities.relation(server, o, t), enemies(server, c, o), 1 + RivalMinds.held(server, t),
-                targets.stream().anyMatch(x -> x.id().equals(o.id())), trades(server, o, t));
+                targets.stream().anyMatch(x -> same(server, x, o)), trades(server, o, t));
     }
 
+    private static boolean same(MinecraftServer server, RivalCity a, RivalCity b) {
+        return Civilizations.seat(server, a.id()).equals(Civilizations.seat(server, b.id()));
+    }
+
+    /** Whom it could ask the town to go to war with: nobody, unless it speaks for its side. */
     private static List<RivalCity> targets(MinecraftServer server, RivalCity c, Town t) {
-        return Dealings.pact(server, c.id(), t.id()).isPresent() ? List.of() : Dealings.targets(server, c, t, false);
+        return !Civilizations.isSeat(server, c.id()) || Dealings.pact(server, c.id(), t.id()).isPresent() ? List.of() : Dealings.targets(server, c, t, false);
     }
 
     /** A dawn with someone on who may answer: an open offer loses a day. Returns whether the town has one, or had until now. */

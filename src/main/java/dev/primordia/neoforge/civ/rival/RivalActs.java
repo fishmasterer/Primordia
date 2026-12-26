@@ -110,6 +110,12 @@ public final class RivalActs {
             put(city, new Mind(mind(city).last(), nemesis, days, round));
         }
 
+        /** The seat of a civilization has moved: its nemesis goes with it. */
+        void inherit(UUID from, UUID to) {
+            Mind m = mind(from);
+            put(to, new Mind(mind(to).last(), m.nemesis(), m.left(), m.round()));
+        }
+
         public Optional<UUID> absorbedBy(UUID city) {
             return Optional.ofNullable(absorbedBy.get(city));
         }
@@ -329,7 +335,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
@@ -430,7 +436,7 @@ public final class RivalActs {
         Data data = Data.get(server);
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
             boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty()
                     && RivalActRules.canAbsorb(c.strength(), o.strength(), distance(c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, distance(c, o)));
@@ -459,6 +465,7 @@ public final class RivalActs {
         List<Town> courting = courting(server, targetId);
         data.absorbedBy.put(targetId, c.id());
         data.partner.values().removeIf(targetId::equals);
+        Civilizations.update(server);
         for (Town t : courting) {
             RivalCities.addRelation(server, c.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
             tell(server, t, Notify.text("civ.rival_acts.now_answers_win_comes", target.get().name(), c.name(), c.name(), target.get().name()).withStyle(ChatFormatting.RED));
