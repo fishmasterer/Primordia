@@ -41,6 +41,7 @@ All start with `/primordia test`.
 | `badge <badge or all> [tier]` | Earn a badge, tier 1 to 3 |
 | `boss <boss>` | `alpha`, `giant`, or an apex by where it lives |
 | `raid <nest, tribe, prowlers or town>` | That raid comes now |
+| `dealing <tribute, embargo or enemy>` | Sets rival cities near your town up so that you can demand tribute, ask for an embargo or name an enemy, and says which chief to visit |
 | `war <empire>` | War with an empire, and its war party now |
 | `land <planet> <star>` | Land on a generated planet: its number, then the star's name or number |
 | `star <star>` | Take the ship you pilot to a star |

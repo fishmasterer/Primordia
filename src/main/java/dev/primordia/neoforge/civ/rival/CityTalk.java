@@ -5,6 +5,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
@@ -42,6 +43,7 @@ public final class CityTalk {
 
     public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
             GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
+            DEMANDS = "demands", TRIBUTE = "tribute", EMBARGO = "embargo", ENEMY = "enemy", ENEMY_YES = "enemy:yes",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
@@ -66,7 +68,7 @@ public final class CityTalk {
             governor(p, c, t).ifPresent(notes::add);
             acts.addAll(own(p, c, t));
         });
-        if (deals) acts.addAll(dealings(p, c, town.get()));
+        if (deals) acts.addAll(dealings(p, c, town.get(), speaker));
         town.ifPresent(t -> families(p, c, acts));
         chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, acts);
     }
@@ -145,7 +147,7 @@ public final class CityTalk {
         if (deals) for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
         acts.addAll(own(p, c, t));
-        if (deals) acts.addAll(dealings(p, c, t));
+        if (deals) acts.addAll(dealings(p, c, t, speaker));
         families(p, c, acts);
         chief(p, c, speaker, said, notes, acts);
     }
@@ -175,7 +177,7 @@ public final class CityTalk {
     }
 
     /** What the town may do with this chief now ({@link Dealings}). A demand for tribute comes first; a hostile city hears of no pact or raid. */
-    private static List<CityTalkPayload.Action> dealings(ServerPlayer p, RivalCity c, Town t) {
+    private static List<CityTalkPayload.Action> dealings(ServerPlayer p, RivalCity c, Town t, Entity speaker) {
         var server = p.server;
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         Optional<Component> rank = Dealings.may(p, t) ? Optional.empty() : Optional.of(Notify.text("civ.dealings.rank", t.name()));
@@ -185,12 +187,14 @@ public final class CityTalk {
             acts.add(action(REFUSE, "Refuse to pay", "Relation " + CityDealings.refusal() + ".", rank));
         }
         acts.add(action(GIFT, "Give a gift", "From your own purse. One a day from " + t.name() + ".",
-                Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
+                Demands.noGifts(server, c, t) ? Optional.of(Notify.text("civ.dealings.no_gifts", c.name())) : Dealings.gaveToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty()));
         Optional<Component> word = rank.isPresent() ? rank
                 : Dealings.spokeToday(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty();
         acts.add(action(KIND, "Say a kind word", "Relation +" + CityDealings.word(true) + ". One word a day, kind or hard.", word));
-        acts.add(action(HARD, "Say a hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", word));
         Optional<Offers.Offer> offer = Offers.open(server, t).filter(o -> o.by().id().equals(c.id()));
+        // What a town can only do now and then shares a page with the hard word, so that the screen never holds more than it has room for.
+        boolean more = speaker != null && sum <= 0 && offer.isEmpty() && !demands(p, c, t).isEmpty();
+        acts.add(more ? action(DEMANDS, "Be hard on it", "A hard word, and what your town's weight allows.", Optional.empty()) : hardWord(word));
         offer.ifPresent(o -> acts.addAll(0, offered(server, o, t, rank)));
         if (sum <= 0 && offer.isEmpty()) {
             int relation = RivalCities.relation(server, c, t);
@@ -198,7 +202,8 @@ public final class CityTalk {
             if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + Civilizations.label(server, on.get()) + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".",
                     (Dealings.mayBreakWord(p, t) ? Optional.<Component>empty() : Optional.of(Dealings.wordRank(t)))
                             .or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
-            else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. " + CityDealings.pactWord(CityDealings.pactChance(relation)),
+            else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. "
+                    + CityDealings.pactWord(Dealings.pactTargets(server, c, t).stream().mapToDouble(o -> Dealings.pactChance(server, c, t, o)).max().orElse(CityDealings.pactChance(relation))),
                     Dealings.pactRefusal(p, c, t)));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
@@ -207,6 +212,25 @@ public final class CityTalk {
                             .orElse("Your caravans go back to " + c.name() + "."),
                             rank.isEmpty() && Offers.promised(server, c, t).isPresent() && !Dealings.mayBreakWord(p, t) ? Optional.of(Dealings.wordRank(t)) : rank)
                     : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
+        return acts;
+    }
+
+    private static CityTalkPayload.Action hardWord(Optional<Component> no) {
+        return action(HARD, "Say a hard word", "Relation " + CityDealings.word(false) + ". One word a day, kind or hard.", no);
+    }
+
+    /** What this member can have the town do to the city now, by its weight ({@link Demands}). Each is there only while it can be done. */
+    private static List<CityTalkPayload.Action> demands(ServerPlayer p, RivalCity c, Town t) {
+        var server = p.server;
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        if (Dealings.may(p, t) && Demands.canDemand(server, c, t))
+            acts.add(action(TRIBUTE, "Demand tribute", sum(Demands.tribute(server, c)) + " from its stock. " + CityDemands.word(Demands.chance(server, c, t)) + " Relation " + CityDemands.thinks()
+                    + " either way. If it pays, you leave it be for " + CityDemands.sparedDays() + " days. If not, it may set itself against you.", Optional.empty()));
+        List<RivalCity> partners = Dealings.may(p, t) ? Demands.partners(server, c, t) : List.of();
+        if (!partners.isEmpty()) acts.add(action(EMBARGO, "Ask for an embargo", "It stops trading with your enemy " + String.join(" or ", partners.stream().map(RivalCity::name).toList()) + " for "
+                + CityDemands.embargoDays() + " days.", Optional.empty()));
+        if (Demands.mayName(p, t) && Demands.canName(server, c, t))
+            acts.add(action(ENEMY, "Name it your enemy", "For " + CityDemands.enemyDays() + " days. Its enemies like that.", Optional.empty()));
         return acts;
     }
 
@@ -263,7 +287,7 @@ public final class CityTalk {
         for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
         if (speaker != null) acts.addAll(own(p, c, t));
-        acts.addAll(dealings(p, c, t));
+        acts.addAll(dealings(p, c, t, speaker));
         if (speaker != null) families(p, c, acts);
         chief(p, c, speaker, said, notes, acts);
     }
@@ -382,11 +406,26 @@ public final class CityTalk {
     /** The cities a pact or a raid may be against, the nearest few: as many as the screen has room for beside the way back. */
     private static List<CityTalkPayload.Action> targets(ServerPlayer p, RivalCity c, Town t, String act) {
         List<CityTalkPayload.Action> out = new ArrayList<>();
-        for (RivalCity o : Dealings.targets(p.server, c, t, act.equals(HIRE))) {
+        for (RivalCity o : targeted(p, c, t, act)) {
             if (out.size() == CityTalkPayload.MAX_ACTIONS - 1) break;
             out.add(new CityTalkPayload.Action(act + ":" + shortId(o), o.name(), o.trait().displayName + ", level " + o.level() + ". It will take this as your declaration of war.", true));
         }
         return out;
+    }
+
+    private static List<RivalCity> targeted(ServerPlayer p, RivalCity c, Town t, String act) {
+        return switch (act) {
+            case EMBARGO -> Demands.partners(p.server, c, t);
+            case PACT -> Dealings.pactTargets(p.server, c, t);
+            default -> Dealings.targets(p.server, c, t, true);
+        };
+    }
+
+    /** The town's enemies that the city could stop trading with, at its price. */
+    private static List<CityTalkPayload.Action> embargoes(ServerPlayer p, RivalCity c, Town t, int price) {
+        Optional<Component> no = price > 0 && Money.payer(p, t.id(), price).isEmpty() ? Optional.of(Notify.text("civ.dealings.no_money", Money.text(price))) : Optional.empty();
+        return targeted(p, c, t, EMBARGO).stream().limit(CityTalkPayload.MAX_ACTIONS - 1).map(o -> action(EMBARGO + ":" + shortId(o), o.name(),
+                "No trade between them for " + CityDemands.embargoDays() + " days" + (price > 0 ? ", for " + sum(price) : "") + ".", no)).toList();
     }
 
     /** Enough of a city's id to tell it from the others in the payload's short action id. */
@@ -397,7 +436,7 @@ public final class CityTalk {
     private static Optional<UUID> target(ServerPlayer p, RivalCity c, Town t, String action, String act) {
         if (!action.startsWith(act + ":")) return Optional.empty();
         String id = action.substring(act.length() + 1);
-        return Dealings.targets(p.server, c, t, act.equals(HIRE)).stream().filter(o -> shortId(o).equals(id)).map(RivalCity::id).findFirst();
+        return targeted(p, c, t, act).stream().filter(o -> shortId(o).equals(id)).map(RivalCity::id).findFirst();
     }
 
     /** A button on the chief's screen. */
@@ -448,6 +487,34 @@ public final class CityTalk {
                     return;
                 }
             }
+            case DEMANDS -> {
+                List<CityTalkPayload.Action> can = new ArrayList<>(demands(p, c, t));
+                if (!can.isEmpty()) {
+                    can.add(0, hardWord(!Dealings.may(p, t) ? Optional.of(Notify.text("civ.dealings.rank", t.name()))
+                            : Dealings.spokeToday(p.server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.spoke_today", c.name())) : Optional.empty()));
+                    page(p, c, e, "Say what you came to say, " + t.name() + ".", "None of this makes you friends here.", can);
+                    return;
+                }
+            }
+            case TRIBUTE -> r = Demands.demand(p, c, t);
+            case EMBARGO -> {
+                int price = Demands.price(p.server, c, t);
+                List<CityTalkPayload.Action> can = Dealings.may(p, t) ? embargoes(p, c, t, price) : List.of();
+                if (!can.isEmpty()) {
+                    page(p, c, e, price > 0 ? "Stop trading with them? That will cost us, so it will cost you." : "Stop trading with them? For you, gladly.",
+                            price > 0 ? "It asks " + sum(price) + ", from your town's fund, or your own purse if the fund can't. Its price stands for " + CityDemands.embargoDays() + " days." : "It asks for nothing.", can);
+                    return;
+                }
+            }
+            case ENEMY -> {
+                if (Demands.mayName(p, t) && Demands.canName(p.server, c, t)) {
+                    page(p, c, e, "You have something to say to me, " + t.name() + "?", Civilizations.label(p.server, c) + " thinks " + -CityDemands.named().amount() + " less of " + t.name() + " for " + CityDemands.enemyDays()
+                            + " days, and may set itself against you in turn. Its enemies think " + CityDemands.against("").amount() + " more of you, and are readier to stand with you against it.",
+                            List.of(new CityTalkPayload.Action(ENEMY_YES, "Name it your enemy", "You can't take it back, or name another, for " + CityDemands.enemyDays() + " days.", true)));
+                    return;
+                }
+            }
+            case ENEMY_YES -> r = Demands.name(p, c, t);
             case STOP -> r = Dealings.trade(p, c, t, true);
             case RESUME -> {
                 Optional<String> promised = Offers.promised(p.server, c, t);
@@ -469,10 +536,11 @@ public final class CityTalk {
                 }
             }
             default -> {
-                Optional<UUID> pact = target(p, c, t, action, PACT), raid = target(p, c, t, action, HIRE);
-                other = pact.or(() -> raid).flatMap(id -> RivalCityData.get(p.server).get(id)).map(RivalCity::name).orElse("");
+                Optional<UUID> pact = target(p, c, t, action, PACT), raid = target(p, c, t, action, HIRE), embargo = target(p, c, t, action, EMBARGO);
+                other = pact.or(() -> raid).or(() -> embargo).flatMap(id -> RivalCityData.get(p.server).get(id)).map(RivalCity::name).orElse("");
                 if (pact.isPresent()) r = Dealings.askPact(p, c, t, pact.get());
                 else if (raid.isPresent()) r = Dealings.hire(p, c, t, raid.get());
+                else if (embargo.isPresent()) r = Demands.embargo(p, c, t, embargo.get());
                 else if (action.startsWith(GIFT + ":") && action.length() == GIFT.length() + 2) r = Dealings.gift(p, c, t, action.charAt(GIFT.length() + 1) - '0');
             }
         }
