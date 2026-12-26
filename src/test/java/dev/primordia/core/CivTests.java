@@ -720,6 +720,7 @@ public final class CivTests {
         Family settled = f.dawn(2).dawn(0).dawn(2);
         check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
         Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
+        check("in a complete Homes ward each step takes a day less", f.dawn(2, 1).step() == Step.SETTLED && f.dawn(1, 1) == f && f.dawn(2, 1).thanked().dawn(3, 1).dawn(3, 1).step() == Step.ROOTED);
         check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
         Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
         var later = asks.ask().get().dawn();

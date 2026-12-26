@@ -69,9 +69,17 @@ public final class TownWards {
         switch (a[0]) {
             case "paint" -> {
                 Optional<WardPlan.Purpose> purpose = WardPlan.Purpose.byId(a[1]);
-                if (purpose.isPresent()) w = w.with(Planner.plot(a, 3), new WardPlan.Ward(purpose.get(), a[2].equals("fill")));
+                if (purpose.isEmpty()) break;
+                CityPlan.Plot plot = Planner.plot(a, 3);
+                boolean fill = a[2].equals("fill");
+                Optional<WardPlan.Ward> was = w.at(plot).filter(x -> x.purpose() == purpose.get());
+                if (was.isEmpty()) WardLife.unsign(p.server, t, w, plot);
+                w = w.with(plot, was.map(x -> x.fill(fill)).orElse(new WardPlan.Ward(purpose.get(), fill)));
             }
-            case "clear" -> w = w.with(Planner.plot(a, 1), null);
+            case "clear" -> {
+                WardLife.unsign(p.server, t, w, Planner.plot(a, 1));
+                w = w.with(Planner.plot(a, 1), null);
+            }
             case "reserve" -> w = w.reserve(Integer.parseInt(a[1]));
             default -> {}
         }
@@ -82,7 +90,7 @@ public final class TownWards {
     /** Somebody took a building away from a ward the citizens fill: they leave the ward alone, or they would put it straight back. */
     static void handsOff(MinecraftServer server, UUID town, CityPlan.Plot plot) {
         WardPlan w = of(server, town);
-        w.at(plot).filter(WardPlan.Ward::fill).ifPresent(x -> set(server, town, w.with(plot, new WardPlan.Ward(x.purpose(), false))));
+        w.at(plot).filter(WardPlan.Ward::fill).ifPresent(x -> set(server, town, w.with(plot, x.fill(false))));
     }
 
     static int citizens(MinecraftServer server, UUID town) {
@@ -95,7 +103,8 @@ public final class TownWards {
         for (UUID id : List.copyOf(TownDrafts.Data.get(server).get().wards().keySet())) {
             Optional<Town> t = towns.get(id);
             if (t.isEmpty()) set(server, id, WardPlan.NONE);
-            else if (of(server, id).wards().values().stream().anyMatch(WardPlan.Ward::fill)) fill(server, t.get());
+            else WardLife.tick(server, t.get());
+            if (t.isPresent() && of(server, id).wards().values().stream().anyMatch(WardPlan.Ward::fill)) fill(server, t.get());
         }
     }
 

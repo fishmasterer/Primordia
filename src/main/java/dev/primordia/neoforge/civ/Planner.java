@@ -279,7 +279,7 @@ public final class Planner {
         for (TownMood.Row r : Moods.rows(server, t)) switch (r.source()) {
             case HOMES -> out.add(need("homes", r.have(), r.need()));
             case WORK -> {
-                int jobs = TownEffects.jobs(TownSavedData.get(server).buildings(t.id()));
+                int jobs = TownEffects.jobs(TownSavedData.get(server).buildings(t.id()), TownWards.of(server, t.id()));
                 out.add(need("jobs", jobs, jobs + r.have()));
             }
             case LEISURE -> out.add(need("fun", r.have(), r.need()));

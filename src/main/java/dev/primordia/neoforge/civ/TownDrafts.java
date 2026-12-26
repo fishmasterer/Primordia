@@ -52,8 +52,9 @@ public final class TownDrafts {
                 WorldCodecs.byName(CityPlan.Quarter.class).fieldOf("Quarter").forGetter(e -> e.getKey().quarter()),
                 WorldCodecs.field(Codec.INT, "Ex", 0).forGetter(e -> e.getKey().ex()),
                 WorldCodecs.field(Codec.INT, "Ez", 0).forGetter(e -> e.getKey().ez()),
-                WorldCodecs.flag("Fill").forGetter(e -> e.getValue().fill())
-        ).apply(i, (purpose, q, ex, ez, fill) -> Map.entry(new CityPlan.Plot(q, ex, ez), new WardPlan.Ward(purpose, fill))));
+                WorldCodecs.flag("Fill").forGetter(e -> e.getValue().fill()),
+                WorldCodecs.flag("Named").forGetter(e -> e.getValue().named())
+        ).apply(i, (purpose, q, ex, ez, fill, named) -> Map.entry(new CityPlan.Plot(q, ex, ez), new WardPlan.Ward(purpose, fill, named))));
         private static final Codec<WardPlan> WARDS = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.list(WARD), "Wards", List.<Map.Entry<CityPlan.Plot, WardPlan.Ward>>of()).forGetter(w -> List.copyOf(w.wards().entrySet())),
                 WorldCodecs.field(Codec.INT, "Reserve", WardPlan.NONE.reserve()).forGetter(WardPlan::reserve)
