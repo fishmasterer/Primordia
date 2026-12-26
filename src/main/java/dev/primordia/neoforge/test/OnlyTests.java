@@ -39,7 +39,8 @@ public final class OnlyTests {
             tests.removeIf(t -> !mine.contains(t.batchName()));
         }
         String report = System.getProperty("primordia.gameTestReport", "");
-        TestReport.start(report.isEmpty() ? null : java.nio.file.Path.of(report), only, group, picked);
+        // These classes are in the mod's jar too. Only the test server's own run sets this, so nobody's game gets a reporter that can end it.
+        if (Boolean.getBoolean("primordia.gameTestServer")) TestReport.start(report.isEmpty() ? null : java.nio.file.Path.of(report), only, group, picked);
         // Each test first clears what earlier tests left beside its arena (ArenaIsolation).
         var wrapped = tests.stream().map(t -> new TestFunction(t.batchName(), t.testName(), t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(),
                 t.required(), t.manualOnly(), t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), ArenaIsolation.wrap(t.function(), t.batchName()))).toList();
