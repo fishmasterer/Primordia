@@ -64,7 +64,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
 
         long key = look.key();
-        CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig) : null;
+        CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig, look.body()) : null;
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,

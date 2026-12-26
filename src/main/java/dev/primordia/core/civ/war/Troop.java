@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.primordia.core.look.TroopBody;
+import dev.primordia.core.part.PartTiers;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,8 +34,11 @@ import java.util.Set;
  * @param body   the bodies it takes: any one of these, or anybody if there are none
  * @param lands  the biomes whose species it is for; every one if it names none
  * @param elite  whether it belongs to one of the rare lines
+ * @param parts  the parts its line grows, by the name of their first tier, and what each is sized to: it wears these and no other extras. Empty for a line that wears its species' own
+ * @param build  how its body differs from others of its tier, by the names {@link dev.primordia.core.look.TroopLook} has
  */
-public record Troop(int index, String id, Role role, int tier, double health, double damage, List<String> gains, List<String> into, List<Body> body, Set<String> lands, boolean elite) {
+public record Troop(int index, String id, Role role, int tier, double health, double damage, List<String> gains, List<String> into, List<Body> body, Set<String> lands, boolean elite,
+                    Map<String, TroopBody.Fit> parts, Map<String, Double> build) {
     /** Who is ordered about together, as formations are in Bannerlord. */
     public enum Group { LINE, SHOCK, SKIRMISHERS, SHOTS, RIDERS, HEAVY_RIDERS, RUNNING_SHOTS }
 
@@ -126,6 +131,11 @@ public record Troop(int index, String id, Role role, int tier, double health, do
         return from().isEmpty();
     }
 
+    /** The tier of the parts it wears. A line with parts of its own begins without them, so that its second troop has their first tier. */
+    public int partTier() {
+        return Math.max(1, Math.min(PartTiers.MAX, lands.isEmpty() ? tier : tier - 1));
+    }
+
     /** The troops that can be upgraded to this one. */
     public List<Troop> from() {
         return list().from.getOrDefault(id, List.of());
@@ -164,7 +174,8 @@ public record Troop(int index, String id, Role role, int tier, double health, do
             List<Body> body = new ArrayList<>();
             if (t.has("body")) for (JsonElement b : t.getAsJsonArray("body")) body.add(body(b.getAsJsonObject()));
             Troop troop = new Troop(all.size(), id, role, t.get("tier").getAsInt(), t.get("health").getAsDouble() / 100, t.get("damage").getAsDouble() / 100,
-                    strings(t, "gains"), strings(t, "into"), List.copyOf(body), Set.copyOf(strings(t, "lands")), is(t, "elite"));
+                    strings(t, "gains"), strings(t, "into"), List.copyOf(body), Set.copyOf(strings(t, "lands")), is(t, "elite"),
+                    fits(t), t.has("build") ? numbers(t.getAsJsonObject("build"), "") : Map.of());
             all.add(troop);
             if (byId.put(id, troop) != null) throw new IllegalStateException(id + " is listed twice");
         }
@@ -174,6 +185,13 @@ public record Troop(int index, String id, Role role, int tier, double health, do
             from.computeIfAbsent(to, k -> new ArrayList<>()).add(t);
         }
         return new Listed(List.copyOf(all), byId, from, roles);
+    }
+
+    /** The parts of its line, in the file's order. */
+    private static Map<String, TroopBody.Fit> fits(JsonObject t) {
+        Map<String, TroopBody.Fit> out = new LinkedHashMap<>();
+        if (t.has("parts")) t.getAsJsonObject("parts").entrySet().forEach(e -> out.put(e.getKey(), TroopBody.Fit.valueOf(e.getValue().getAsString().toUpperCase(Locale.ROOT))));
+        return java.util.Collections.unmodifiableMap(out);
     }
 
     private static Body body(JsonObject b) {

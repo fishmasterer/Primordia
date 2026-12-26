@@ -132,7 +132,7 @@ public final class GarrisonGameTests {
         java.util.function.Supplier<dev.primordia.neoforge.network.TownArmyPayload> view = () -> Garrisons.view(at.p, TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow());
         helper.assertTrue(view.get().squads().size() == 1 && view.get().squads().get(0).troop().equals(first.id()) && view.get().serving() == most && view.get().most() == most
                 && view.get().squads().get(0).next().get(0).stops().equals("part"), "The Army page shows it all");
-        String part = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().values().stream().filter(d -> dev.primordia.core.civ.war.TroopTypes.found(next.role(), 2, List.of(d.id()), dev.primordia.neoforge.data.PartDataLoader.INSTANCE))
+        String part = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().values().stream().filter(d -> dev.primordia.core.civ.war.TroopTypes.found(next, List.of(d.id()), dev.primordia.neoforge.data.PartDataLoader.INSTANCE))
                 .findFirst().orElseThrow().id();
         for (int i = 0; i < 2; i++) dev.primordia.neoforge.progress.Progression.unlockPart(at.p, part); // the second find is what refines it
         at.fund(1);

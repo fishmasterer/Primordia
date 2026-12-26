@@ -26,7 +26,7 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
                     int wins, int drill, int unpaid) {
     /** What a squad has learnt, worst first. */
     public enum Rank {
-        LEVY("Levy"), GUARD("Guard"), VETERAN("Veteran"), ELITE("Elite");
+        LEVY("Levy"), GUARD("Guard"), VETERAN("Veteran"), ELITE("Elite"), CHAMPION("Champion"), PARAGON("Paragon");
 
         public final String displayName;
 
@@ -41,6 +41,8 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
                 case GUARD -> 1;
                 case VETERAN -> SquadTuning.now().veteranStrength();
                 case ELITE -> SquadTuning.now().eliteStrength();
+                case CHAMPION -> SquadTuning.now().championStrength();
+                case PARAGON -> SquadTuning.now().paragonStrength();
             };
         }
 
@@ -56,10 +58,12 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
                 case GUARD -> SquadTuning.now().guardWage();
                 case VETERAN -> SquadTuning.now().veteranWage();
                 case ELITE -> SquadTuning.now().eliteWage();
+                case CHAMPION -> SquadTuning.now().championWage();
+                case PARAGON -> SquadTuning.now().paragonWage();
             };
         }
 
-        /** Its tier as it is shown, 1 to 4: the tier of the parts it wears. */
+        /** Its tier as it is shown, 1 to 6: its troop's. */
         public int tier() {
             return ordinal() + 1;
         }

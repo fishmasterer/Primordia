@@ -359,8 +359,9 @@ public final class GuardPosts {
         for (Post p : posts) if (p.dim().equals(dim) && level.isLoaded(p.pos()) && level.getBlockState(p.pos()).is(GUARD_POST.get())) here.add(p);
         BlockPos rest = alarmed(server, t.id()) ? TownRaids.hall(t) : new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
         List<GuardRules.Kit> asked = new ArrayList<>();
+        String land = Garrisons.land(server, t);
         for (Post p : here) asked.add(kitAt(level, p.pos(), t.id()));
-        List<Integer> where = GuardRules.places(asked, guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c)).map(x -> x.role().kit())).toList());
+        List<Integer> where = GuardRules.places(asked, guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c, land)).map(x -> x.role().kit())).toList());
         int colour = Garrisons.colour(server, t);
         for (int i = 0; i < guards.size(); i++) {
             CreatureEntity c = guards.get(i);
@@ -369,7 +370,7 @@ public final class GuardPosts {
             Optional<dev.primordia.core.civ.war.Squad> squad = Garrisons.squadOf(server, t.id(), c.getUUID()).map(dev.primordia.core.civ.war.TownSquad::squad);
             // At an engine it serves the engine; anywhere else it fights as what it is, wherever its post.
             boolean engine = at != null && level.getBlockState(at.pos()).getValue(GuardPostBlock.HUNG).engine().isPresent();
-            Optional<Troop> troop = squad.isPresent() ? squad.get().troop() : plain(c);
+            Optional<Troop> troop = squad.isPresent() ? squad.get().troop() : plain(c, land);
             if (engine || troop.isEmpty()) kit(c, at == null ? GuardRules.Kit.BRAWLER : asked.get(where.get(i)), squad.map(s -> s.rank().body()).orElse(1.0));
             else kit(c, troop.get(), squad.isPresent() ? 1 : 1 / dev.primordia.core.civ.war.Squad.Rank.LEVY.body());
             tend(server, t, c, squad.isPresent());
@@ -383,8 +384,8 @@ public final class GuardPosts {
     }
 
     /** What a guard in no squad fights as: a foot soldier of its body's line, as strong as a Guard. */
-    private static Optional<Troop> plain(CreatureEntity c) {
-        return c.genome().flatMap(g -> Garrisons.fit(g).first());
+    private static Optional<Troop> plain(CreatureEntity c, String land) {
+        return c.genome().flatMap(g -> Garrisons.fit(g, land).first());
     }
 
     private static void post(CreatureEntity c, BlockPos want) {

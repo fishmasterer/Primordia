@@ -96,7 +96,9 @@ public final class SquadRules {
             case LEVY -> n.winsToGuard();
             case GUARD -> n.winsToVeteran();
             case VETERAN -> n.winsToElite();
-            case ELITE -> 0;
+            case ELITE -> n.winsToChampion();
+            case CHAMPION -> n.winsToParagon();
+            case PARAGON -> 0;
         };
     }
 
@@ -119,6 +121,8 @@ public final class SquadRules {
             case GUARD -> n.guardCost();
             case VETERAN -> n.veteranCost();
             case ELITE -> n.eliteCost();
+            case CHAMPION -> n.championCost();
+            case PARAGON -> n.paragonCost();
         };
     }
 
@@ -131,7 +135,7 @@ public final class SquadRules {
 
     /** The Barracks level an upgrade to this rank takes. */
     public static int barracksFor(Rank r) {
-        return r == Rank.ELITE ? 3 : 1;
+        return r.compareTo(Rank.ELITE) >= 0 ? 3 : 1;
     }
 
     /** The rank a rival city's squads have by its level: only the greatest have Elites. */

@@ -303,10 +303,31 @@ public final class Garrisons {
     // ---- whose body suits what --------------------------------------------------------------------------------------
 
     /** What each body is good for, by its design. */
-    private static final ServerScoped<Map<dev.primordia.core.genome.Genome, TroopTypes.Fit>> FITS = ServerScoped.of(java.util.WeakHashMap::new); // memory-only: worked out from the design again
+    private static final ServerScoped<Map<dev.primordia.core.genome.Genome, Map<String, TroopTypes.Fit>>> FITS = ServerScoped.of(java.util.WeakHashMap::new); // memory-only: worked out from the design again
 
-    static TroopTypes.Fit fit(dev.primordia.core.genome.Genome body) {
-        return FITS.get().computeIfAbsent(body, g -> TroopTypes.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE, ""));
+    /** @param land {@link #land} of the town it serves */
+    static TroopTypes.Fit fit(dev.primordia.core.genome.Genome body, String land) {
+        return FITS.get().computeIfAbsent(body, g -> new HashMap<>()).computeIfAbsent(land, l -> TroopTypes.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE, l));
+    }
+
+    /** The land each town stands in. */
+    private static final ServerScoped<Map<UUID, String>> LANDS = ServerScoped.of(HashMap::new); // memory-only: read from the world again
+
+    /** What a town's land is called in the list of troops, whose people grow that land's parts; "" where the list has none for it. */
+    static String land(MinecraftServer server, Town t) {
+        String known = LANDS.get().get(t.id());
+        if (known != null) return known;
+        ServerLevel level = Tribes.level(server, t.id()).orElse(null);
+        if (level == null) return "";
+        // As the world was made, so that no chunk has to be loaded for it.
+        var biome = level.getUncachedNoiseBiome(t.hall().x() >> 2, t.hall().y() >> 2, t.hall().z() >> 2);
+        String land = biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT) ? "desert" : "";
+        LANDS.get().put(t.id(), land);
+        return land;
+    }
+
+    private static String land(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).get(town).map(t -> land(server, t)).orElse("");
     }
 
     /** A citizen's body: as it stands, or its people's own when it isn't there to see. Empty for a family's member who is away. */
@@ -324,10 +345,11 @@ public final class Garrisons {
         Set<UUID> pinned = TribeWorkData.get(server).of(tribe).pins().keySet();
         Optional<ServerLevel> level = Tribes.level(server, tribe.id());
         List<Willing> out = new ArrayList<>();
+        String land = land(server, tribe.id());
         for (TribeMember m : tribe.members()) {
             if (!m.kin() || pinned.contains(m.id()) || squadOf(server, tribe.id(), m.id()).isPresent()
                     || level.isPresent() && level.get().getEntity(m.id()) instanceof CreatureEntity c && c.isBaby()) continue;
-            body(server, tribe, m).ifPresent(b -> out.add(new Willing(m, b, fit(b))));
+            body(server, tribe, m).ifPresent(b -> out.add(new Willing(m, b, fit(b, land))));
         }
         out.sort(Comparator.comparingInt(w -> w.who().role().equals(Roles.GUARD) ? 0 : w.who().role().equals(Roles.IDLE) ? 1 : 2));
         return out;
@@ -432,7 +454,8 @@ public final class Garrisons {
         List<UUID> old = guards.stream().filter(veteran::contains).toList();
         List<UUID> who = old.isEmpty() ? guards : old;
         List<Willing> bodies = new ArrayList<>();
-        for (TribeMember m : tribe.members()) if (who.contains(m.id())) body(server, tribe, m).ifPresent(b -> bodies.add(new Willing(m, b, fit(b))));
+        String land = land(server, t);
+        for (TribeMember m : tribe.members()) if (who.contains(m.id())) body(server, tribe, m).ifPresent(b -> bodies.add(new Willing(m, b, fit(b, land))));
         Optional<Troop> first = commonest(bodies);
         if (first.isPresent()) who = best(bodies, first.get()).stream().map(w -> w.who().id()).toList();
         UUID id = UUID.randomUUID(), species = OwnershipData.get(server).settlement(t.id()).map(s -> s.species()).orElse(t.id());
@@ -444,6 +467,7 @@ public final class Garrisons {
 
     /** What those who already serve as Guards are, of a line that begins so: its next troop that suits the most of them. */
     private static Troop trained(Troop first, List<TroopTypes.Fit> bodies) {
+        if (first.tier() > 1) return first; // born to it
         return first.next().stream().max(Comparator.comparingLong(t -> bodies.stream().filter(f -> f.serves(t)).count())).orElse(first);
     }
 
@@ -543,7 +567,7 @@ public final class Garrisons {
 
     /** Whether one of the player's own species was made with parts as good as a troop's already. */
     private static boolean wears(Tribe tribe, Troop as, dev.primordia.core.genome.Genome body) {
-        return own(tribe, body) && body != null && TroopTypes.found(as.role(), as.tier(), body.parts().stream().map(p -> p.partId()).toList(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+        return own(tribe, body) && body != null && TroopTypes.found(as, body.parts().stream().map(p -> p.partId()).toList(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
     }
 
     private static boolean pay(MinecraftServer server, Town t, int n) {
@@ -777,8 +801,9 @@ public final class Garrisons {
      */
     private static String stops(ServerPlayer p, Tribe tribe, TownSquad s, Troop to) {
         if (!SquadRules.ready(s.squad())) return "learn";
-        if (bodies(p.server, tribe, s).anyMatch(b -> !fit(b).serves(to))) return "body";
-        if (!TroopTypes.found(to.role(), to.tier(), dev.primordia.neoforge.data.Evolution.get(p).unlockedParts(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE)) return "part";
+        String land = land(p.server, tribe.id());
+        if (bodies(p.server, tribe, s).anyMatch(b -> !fit(b, land).serves(to))) return "body";
+        if (!TroopTypes.found(to, dev.primordia.neoforge.data.Evolution.get(p).unlockedParts(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE)) return "part";
         return level(p.server, tribe.id(), s.barracks()) < SquadRules.barracksFor(Squad.Rank.at(to.tier())) ? "barracks" : "";
     }
 

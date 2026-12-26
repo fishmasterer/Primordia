@@ -63,6 +63,8 @@ public final class SquadMarks {
         int n = spine.size() - 1, tier = tier(marks);
         if (troop(marks).isEmpty() || n < 1) return out;
         int back = n / 2, branch = branch(marks);
+        // A line that grows its own parts is told by them, and wears no more than the town's colour.
+        if (!troop(marks).orElseThrow().lands().isEmpty()) tier = 1;
         // A foot soldier has a strip down the back; better ones a cloth that hangs over both sides.
         double wide = tier == 1 ? 0.5 : 0.8, drop = tier == 1 ? 0 : tier == 2 ? 0.35 : 0.5;
         out.add(on(spine, rig, back, n, (r, len) -> new double[]{0, 1.0 * r + 0.03, 0, wide * r, 0.025, len * 0.7}, OrientedBox.Paint.BASE));

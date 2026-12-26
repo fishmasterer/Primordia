@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.TroopBody;
 import dev.primordia.core.look.TroopLook;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -14,7 +15,7 @@ import java.util.Map;
 final class TroopLooks {
     private TroopLooks() {}
 
-    record Look(Genome of, Genome genome, CreatureRig rig, long key) {}
+    record Look(Genome of, Genome genome, TroopBody body, CreatureRig rig, long key) {}
 
     private static final int MOST = 256;
     private static final Map<Long, Look> SEEN = new LinkedHashMap<>(64, 0.75f, true) {
@@ -30,12 +31,12 @@ final class TroopLooks {
         if (g == null) return null;
         int body = SquadMarks.body(c.squadMarks());
         long key = c.genomeKey();
-        if (body == 0 || key == 0) return new Look(g, g, c.rig(), key);
+        if (body == 0 || key == 0) return new Look(g, g, TroopBody.NONE, c.rig(), key);
         long mixed = key ^ body * 0x9E3779B97F4A7C15L;
         Look was = SEEN.get(mixed);
         if (was != null && was.of == g) return was;
-        Genome looks = TroopLook.of(g, SquadMarks.troop(body).orElse(null), PartDataLoader.INSTANCE);
-        Look now = new Look(g, looks, new CreatureRig(looks, PartDataLoader.INSTANCE), mixed);
+        TroopLook.Look looks = TroopLook.of(g, SquadMarks.troop(body).orElse(null), PartDataLoader.INSTANCE);
+        Look now = new Look(g, looks.genome(), looks.body(), new CreatureRig(looks.genome(), PartDataLoader.INSTANCE), mixed);
         SEEN.put(mixed, now);
         return now;
     }

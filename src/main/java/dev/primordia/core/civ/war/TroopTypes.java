@@ -117,9 +117,9 @@ public final class TroopTypes {
         return false;
     }
 
-    /** Whether any of these parts is of a role's sort and of a tier at least this high. */
-    public static boolean found(Troop.Role role, int tier, Iterable<String> ids, PartLookup parts) {
-        for (String id : ids) if (PartTiers.tierOf(id) >= Math.min(PartTiers.MAX, tier) && parts.get(id).filter(d -> counts(role, d)).isPresent()) return true;
+    /** Whether any of these parts is of a troop's sort, or one its line grows, and of as high a tier as it wears. */
+    public static boolean found(Troop troop, Iterable<String> ids, PartLookup parts) {
+        for (String id : ids) if (PartTiers.tierOf(id) >= troop.partTier() && parts.get(id).filter(d -> troop.parts().containsKey(name(id)) || counts(troop.role(), d)).isPresent()) return true;
         return false;
     }
 

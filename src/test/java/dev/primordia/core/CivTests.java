@@ -2237,7 +2237,7 @@ public final class CivTests {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
         Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
         check("eight Levies fight like five Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 4.8) < 1e-9 && SquadRules.wage(s) == 40);
-        Troop shell = Troop.all().stream().filter(t -> t.first() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
+        Troop shell = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
         check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
         s = s.withTroop(shell);
         check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 2), 1)));
@@ -2287,7 +2287,9 @@ public final class CivTests {
         java.util.Set<Integer> marks = new java.util.HashSet<>();
         for (Troop t : Troop.all()) {
             check(t.id() + " is found by its id and its place", Troop.byId(t.id()).orElseThrow() == t && Troop.at(t.index()).orElseThrow() == t);
-            check(t.id() + ": only a line's first troop is of tier I", t.first() == (t.tier() == 1));
+            check(t.id() + ": only a line's first troop is of tier I, or II for those born to it", t.first() == (t.tier() == (t.elite() ? 2 : 1)));
+            check(t.id() + " grows parts there are", t.parts().keySet().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + ": what of its body differs has a name the look knows", java.util.Set.of("head", "eyes", "radii", "front", "rear", "spine", "legs", "thick", "colour", "droop", "level").containsAll(t.build().keySet()));
             check(t.id() + " wears parts there are", t.gains().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
             check(t.id() + " takes bodies by parts there are", t.body().stream().flatMap(b -> b.parts().stream()).allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
             check(t.id() + " has a name", LANG.contains("\"primordia.ui.troop." + t.id() + "\""));
@@ -2296,7 +2298,9 @@ public final class CivTests {
         }
         check("a plain citizen's marks are no troop's", dev.primordia.core.anim.SquadMarks.troop(dev.primordia.core.anim.SquadMarks.PLAIN).isEmpty() && dev.primordia.core.anim.SquadMarks.troop(0).isEmpty());
         for (Troop t : Troop.all()) for (int[] at : new int[][]{{7, 2, 1}, {21, 2, 2}, {82, 0, 1}}) {
-            var g = dev.primordia.core.look.TroopLook.of(RealParts.species(at[0], at[1], at[2]), t, RealParts.PARTS);
+            var look = dev.primordia.core.look.TroopLook.of(RealParts.species(at[0], at[1], at[2]), t, RealParts.PARTS);
+            var g = look.genome();
+            if (!look.body().worn().keySet().stream().allMatch(id -> g.parts().stream().anyMatch(x -> x.partId().equals(id))) || look.body().worn().size() != t.parts().size()) check(t.id() + " wears the parts of its line", false);
             if (g.parts().stream().filter(x -> RealParts.PARTS.get(x.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.MOUTH)).count() > 1) check(t.id() + " has one mouth", false);
         }
         for (Troop.Role r : Troop.roles()) check(r.id() + " is somebody's role, and has a range if it shoots", Troop.all().stream().anyMatch(t -> t.role() == r)
@@ -2305,13 +2309,21 @@ public final class CivTests {
         int served = 0, all = 0;
         java.util.Map<Troop, Integer> n = new java.util.HashMap<>();
         for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
-            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, "");
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : "");
             all++;
             if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
             f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
         }
         check("every wild species makes a troop: " + served + " of " + all, served == all);
-        for (Troop t : Troop.all()) if (t.first() && !t.elite()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
+        for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
+
+        Troop levy = Troop.byId("sand_levy").orElseThrow(), sail = Troop.byId("sail_youth").orElseThrow();
+        long born = n.getOrDefault(sail, 0), plain = n.getOrDefault(levy, 0);
+        check("few of a desert's species are born to its best line: " + born + " beside " + plain, born * 4 <= plain);
+        check("all others of a desert are Sand Levies, and nobody elsewhere", born + plain == 48);
+        check("a Paragon is the best there is", Troop.byId("sun_sovereign").orElseThrow().tier() == 6 && Squad.Rank.at(6) == Squad.Rank.PARAGON && SquadRules.barracksFor(Squad.Rank.PARAGON) == 3);
+        check("a line with its own parts needs one of a tier below its own", dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("dune_clubtail").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS)
+                && !dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("sand_mauler").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS));
 
         java.util.function.Function<Troop.Trait[], Troop.Role> with = t -> new Troop.Role("x", Troop.Group.LINE, java.util.Set.of(t), 1, 0, java.util.Map.of(), null);
         var shield = with.apply(new Troop.Trait[]{Troop.Trait.SHIELDED});
