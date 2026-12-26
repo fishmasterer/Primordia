@@ -51,6 +51,14 @@ public final class TribeRules {
     public static final int BASE_FOOD_CAP = 300, FOOD_PER_LARDER = 300, MAX_LARDERS = 1;
     /** Food points each member eats a day, at dusk. */
     public static final int UPKEEP_PER_MEMBER = 6;
+    /** Members who eat in full. Past them a town cooks for many at once, and each eats {@link #UPKEEP_IN_A_CROWD}. */
+    public static final int FULL_MEALS = 20, UPKEEP_IN_A_CROWD = 3;
+
+    /** Food points this many members eat a day, at dusk. */
+    public static int upkeep(int members) {
+        int m = Math.max(0, members);
+        return UPKEEP_PER_MEMBER * Math.min(m, FULL_MEALS) + UPKEEP_IN_A_CROWD * Math.max(0, m - FULL_MEALS);
+    }
     /** Days at 0 food before the newest kin leaves. Companions are never lost to hunger. */
     public static final int STARVING_DAYS_TO_LEAVE = 2;
 
@@ -64,7 +72,7 @@ public final class TribeRules {
      * work; extra food waits in the Totem's store for the next day.
      */
     public static int dailyIntakeCap(int population) {
-        return UPKEEP_PER_MEMBER * Math.max(INTAKE_FLOOR_MEMBERS, population);
+        return upkeep(Math.max(INTAKE_FLOOR_MEMBERS, population));
     }
 
     public static final int INTAKE_FLOOR_MEMBERS = 4;

@@ -148,7 +148,7 @@ public final class TribeGoals {
         if (doing(c, Roles.GATHERER)) return true;
         Optional<Tribe> t = tribe(c);
         if (t.isEmpty() || c.isBaby() || order(c, t.get()) != TribeOrder.WORK || away(c)) return false;
-        double days = dev.primordia.core.job.AutoCounts.foodDays(t.get().food(), t.get().population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        double days = dev.primordia.core.job.AutoCounts.foodDays(t.get().food(), t.get().population());
         return dev.primordia.core.job.Needs.onFood(TribeRoles.roleOf(t.get(), c.getUUID()), days);
     }
 
@@ -250,10 +250,14 @@ public final class TribeGoals {
     static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Map<Long, Long>>> USED = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: foraging spots used lately
 
     static boolean rested(Tribe t, BlockPos p, long now) {
+        return rested(t, p.asLong(), now);
+    }
+
+    static boolean rested(Tribe t, long p, long now) {
         Map<Long, Long> used = USED.get().get(t.id());
         if (used == null) return true;
         used.values().removeIf(at -> now - at > TribeWorkRules.SPOT_REST_TICKS);
-        return !used.containsKey(p.asLong());
+        return !used.containsKey(p);
     }
 
     /**
@@ -305,8 +309,8 @@ public final class TribeGoals {
         private final Map<Long, Long> avoid = new HashMap<>();
 
         /** A spot this member couldn't get to lately. */
-        private boolean avoided(BlockPos p, long now) {
-            Long until = avoid.get(p.asLong());
+        private boolean avoided(long p, long now) {
+            Long until = avoid.get(p);
             return until != null && now < until;
         }
 
@@ -350,32 +354,16 @@ public final class TribeGoals {
             foraging = false;
             walk.reset();
             ServerLevel level = (ServerLevel) c.level();
-            BlockPos totem = Tribes.totemPos(t.get());
             long now = level.getGameTime();
             avoid.values().removeIf(until -> now >= until);
-            // Near the member first (cheap), then anywhere within reach of the Totem. Never a spot it just gave up on.
-            Optional<BlockPos> near = BlockPos.findClosestMatch(CrewOrders.spot(c).orElse(c.blockPosition()), 12, 4,
-                    p -> p.closerThan(totem, TribeWorkRules.WORK_RANGE) && !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0);
-            if (near.isPresent()) return near.get().immutable();
-            Optional<BlockPos> ripe = BlockPos.findClosestMatch(totem, TribeWorkRules.WORK_RANGE, 6,
-                    p -> !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0).map(BlockPos::immutable);
-            if (ripe.isPresent()) return ripe.get();
-            // A farm on another floor of the camp, up a stair or down a tunnel.
-            Optional<BlockPos> floors = onFloors(level, totem, p -> !avoided(p, now) && harvestValue(level, p, level.getBlockState(p)) > 0);
-            if (floors.isPresent()) return floors.get();
+            // The nearest ripe spot within reach of the Totem, from the one look all the tribe's gatherers share. Never one it just gave up on.
+            BlockPos from = CrewOrders.spot(c).orElse(c.blockPosition());
+            FoodSpots spots = FoodSpots.of(level, t.get());
+            BlockPos ripe = spots.ripe(level, from, p -> !avoided(p, now));
+            if (ripe != null) return ripe;
             foraging = true;
             // Nothing ripe: fish or forage near the Totem rather than stand about.
-            return BlockPos.findClosestMatch(CrewOrders.spot(c).orElse(c.blockPosition()), TribeWorkRules.FORAGE_RANGE, 6,
-                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && !avoided(p, now) && forageValue(level, p) > 0 && rested(t.get(), p, now))
-                    .map(BlockPos::immutable)
-                    .or(() -> onFloors(level, totem, p -> !avoided(p, now) && forageValue(level, p) > 0 && rested(t.get(), p, now))).orElse(null);
-        }
-
-        /** The first spot, by the walk from the Totem, that {@code good} likes beside a floor of the camp, however high or deep. */
-        private Optional<BlockPos> onFloors(ServerLevel level, BlockPos totem, java.util.function.Predicate<BlockPos> good) {
-            for (BlockPos floor : CampGround.reach(level, totem, TribeWorkRules.WORK_RANGE).spots())
-                for (BlockPos p : CampGround.beside(level, floor)) if (good.test(p)) return Optional.of(p.immutable());
-            return Optional.empty();
+            return spots.wild(level, from, p -> !avoided(p, now) && rested(t.get(), p, now));
         }
 
         @Override

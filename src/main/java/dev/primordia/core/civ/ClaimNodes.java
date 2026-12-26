@@ -40,7 +40,7 @@ public final class ClaimNodes {
 
     /** Posts a town may hold: 2 + citizens / 4. */
     public static int cap(int citizens) {
-        return 2 + Math.max(0, citizens) / 4;
+        return 2 + TownScale.counted(citizens) / 4;
     }
 
     /** Money a day each post costs. */

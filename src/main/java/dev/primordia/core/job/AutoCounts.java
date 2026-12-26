@@ -22,6 +22,13 @@ public final class AutoCounts {
     /** Grown members before Auto spares one to haul, and one to scout. Food first, as for a trader. */
     public static final int HAULER_FROM = 7, SCOUT_FROM = 9;
 
+    /** In a town, one of each for every so many citizens; a tribe is never big enough for a second. */
+    public static final int GUARD_EACH = 12, HEALER_EACH = 20, HAULER_EACH = 20, TRADER_EACH = 25, SCOUT_EACH = 40;
+
+    private static int each(int members, int per) {
+        return Math.max(1, members / per);
+    }
+
     /**
      * What the tribe needs.
      *
@@ -50,21 +57,21 @@ public final class AutoCounts {
         // At least one pair of hands stays on food while anyone is free.
         int spare = Math.max(0, budget - 1);
         int guards = 0, builders = 0, traders = 0;
-        if (want(Roles.GUARD, u, locked)) guards = Math.min(spare, n.raidThreat() ? Math.max(1, n.members() / 4) : n.members() >= 4 ? 1 : 0);
+        if (want(Roles.GUARD, u, locked)) guards = Math.min(spare, n.raidThreat() ? Math.max(1, n.members() / 4) : n.members() >= 4 ? each(n.members(), GUARD_EACH) : 0);
         spare -= guards;
         if (want(Roles.BUILDER, u, locked)) builders = Math.min(spare, n.openPlans() > 0
                 ? Math.max(1, Math.min(1 + n.openPlans() / 2, n.members() / 3)) : n.members() >= 5 ? 1 : 0);
         spare -= builders;
-        if (want(Roles.TRADER, u, locked)) traders = Math.min(spare, n.members() >= 6 && n.foodDays() >= TRADE_FOOD_DAYS ? 1 : 0);
+        if (want(Roles.TRADER, u, locked)) traders = Math.min(spare, n.members() >= 6 && n.foodDays() >= TRADE_FOOD_DAYS ? each(n.members(), TRADER_EACH) : 0);
         spare -= traders;
         int healers = 0;
-        if (want(JobCatalogue.HEALER, u, locked)) healers = Math.min(spare, n.members() >= 4 ? 1 : 0);
+        if (want(JobCatalogue.HEALER, u, locked)) healers = Math.min(spare, n.members() >= 4 ? each(n.members(), HEALER_EACH) : 0);
         spare -= healers;
         boolean fed = n.foodDays() >= TRADE_FOOD_DAYS;
         int haulers = 0, scouts = 0;
-        if (want(JobCatalogue.HAULER, u, locked)) haulers = Math.min(spare, fed && n.members() >= HAULER_FROM ? 1 : 0);
+        if (want(JobCatalogue.HAULER, u, locked)) haulers = Math.min(spare, fed && n.members() >= HAULER_FROM ? each(n.members(), HAULER_EACH) : 0);
         spare -= haulers;
-        if (want(JobCatalogue.SCOUT, u, locked)) scouts = Math.min(spare, fed && n.members() >= SCOUT_FROM ? 1 : 0);
+        if (want(JobCatalogue.SCOUT, u, locked)) scouts = Math.min(spare, fed && n.members() >= SCOUT_FROM ? each(n.members(), SCOUT_EACH) : 0);
         int food = budget - guards - builders - traders - healers - haulers - scouts;
         // Fishers come out of the food hands: one per spot of water, as the water allows (brief T3 extra).
         int fishers = want(JobCatalogue.FISHER, u, locked)
@@ -96,6 +103,11 @@ public final class AutoCounts {
 
     private static void put(Map<String, Integer> out, String job, int n, Set<String> locked) {
         if (!locked.contains(job)) out.put(job, Math.max(0, n));
+    }
+
+    /** Days the stored food lasts a tribe or town of this many ({@link dev.primordia.core.tribe.TribeRules#upkeep}). */
+    public static double foodDays(int food, int members) {
+        return members <= 0 ? 99 : food / (double) dev.primordia.core.tribe.TribeRules.upkeep(members);
     }
 
     /** Days the stored food lasts at {@code upkeep} points per member a day. */
