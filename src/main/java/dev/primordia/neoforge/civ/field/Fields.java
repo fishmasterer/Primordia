@@ -325,7 +325,8 @@ public final class Fields {
             for (UUID id : s.arrived) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
                 if (p == null) continue;
-                String how = won.isEmpty() ? "drawn" : won.get() == s.sides.get(id) ? "won" : "lost";
+                String how = won.isEmpty() ? "drawn" : won.get() == s.sides.get(id) ? "won"
+                        : p.level() == s.spot.level() && p.isAlive() && !p.isSpectator() ? "lost_standing" : "lost"; // somebody still on their feet is told why it is over
                 Notify.toast(p, "civ.battlefield." + how);
             }
         }

@@ -5625,6 +5625,7 @@
   "primordia.msg.civ.battlefield.enemy_army": "The enemy",
   "primordia.msg.civ.battlefield.won": "Your side holds the field.",
   "primordia.msg.civ.battlefield.lost": "Your army is beaten.",
+  "primordia.msg.civ.battlefield.lost_standing": "The battle is lost. None of your troops are left to fight beside you.",
   "primordia.msg.civ.battlefield.drawn": "Neither side could win.",
   "primordia.msg.civ.battlefield.no_land": "There is no such kind of land.",
   "primordia.msg.voyage.beacon.home": "The beacon carries you home.",
