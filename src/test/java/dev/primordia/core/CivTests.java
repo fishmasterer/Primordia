@@ -796,6 +796,7 @@ public final class CivTests {
         Family settled = f.dawn(2).dawn(0).dawn(2);
         check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
         Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
+        check("in a complete Homes ward each step takes a day less", f.dawn(2, 1).step() == Step.SETTLED && f.dawn(1, 1) == f && f.dawn(2, 1).thanked().dawn(3, 1).dawn(3, 1).step() == Step.ROOTED);
         check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
         Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
         var later = asks.ask().get().dawn();
@@ -1644,6 +1645,21 @@ public final class CivTests {
         check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
                 .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
+                && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
+        check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
+                && dev.primordia.core.civ.rival.CrowdTalk.needy(new CitySheet(9, 20, 5, 0, 0, 0)) && !dev.primordia.core.civ.rival.CrowdTalk.needy(new CitySheet(9, 45, 5, 0, 0, 0)));
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            boolean words = true, differ = true;
+            for (RivalTrait trait : RivalTrait.values()) for (int food : new int[]{0, 1, 2, 9}) for (int order : new int[]{-1, 5, 25, 45, 65, 95}) for (int guards : new int[]{2, 8, 12}) for (int rel : new int[]{-90, 0, 60}) {
+                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), rel);
+                for (var l : lines) words &= lang.contains("\"primordia.msg.civ.crowd." + l.key() + "\"");
+                for (int i = 0; i < 6; i++) differ &= !dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i, 4).equals(dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i + 1, 4));
+            }
+            check("everything a citizen can say has its words", words);
+            check("and the next one says something else", differ);
+        } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
         check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
                 && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
                 && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
@@ -2752,6 +2768,70 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(dev.primordia.core.civ.TownWall.kit("hermit:oak")), lands)).isEmpty() && dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(), lands)).isEmpty());
     }
 
+    /** A land's style rides on the wood, has ids of its own, and leaves every form from before it as it was. */
+    static void landForms() {
+        var M = CityKit.Look.MARTIAL;
+        var H = CityKit.Look.HEARTH;
+        String cyan = TownForms.paletteOn("desert", M, "cyan");
+        check("A land rides on the wood", cyan.equals("martial:birch@desert:cyan") && TownForms.paletteOn("desert", H, null).equals("birch@desert")
+                && TownForms.paletteOn("desert", H, "cyan").equals("hearth:birch@desert:cyan") && TownForms.paletteOn("desert", M, "red").equals("martial:birch@desert"));
+        check("and reads back", TownForms.look(cyan) == M && TownForms.woodOf(cyan).equals("birch") && TownForms.landOf(cyan).equals("desert")
+                && "cyan".equals(TownForms.colourOf(cyan)) && TownForms.landOf("martial:birch:cyan").isEmpty() && TownForms.landOf("birch@nowhere").isEmpty()
+                && TownForms.landOf(TownForms.recoloured(cyan, "lime")).equals("desert") && TownForms.woodOf("birch@desert").equals("birch"));
+        check("A building in a land's style has one more word in its id",
+                new TownForms.Form(dev.primordia.core.civ.TownBuilding.HOUSE, cyan, false, 1, TownForms.STOREYS).id().equals("primordia:town_form/house_martial_birch/desert/cyan/v1"));
+        boolean back = true, sized = true;
+        for (var land : dev.primordia.core.civ.Land.ALL) for (var look : CityKit.Look.values()) for (String colour : new String[] {null, "cyan"})
+            for (var kind : dev.primordia.core.civ.TownBuilding.values()) for (boolean ward : new boolean[] {false, true}) {
+                if (ward ? !TownForms.wardSized(kind) : !TownForms.plotForm(kind)) continue;
+                var form = new TownForms.Form(kind, TownForms.paletteOn(land.name(), look, colour), ward, 0, TownForms.STOREYS);
+                back &= TownForms.parse(form.id()).filter(form::equals).isPresent();
+                var bp = form.blueprint();
+                sized &= bp.sizeX() == (ward ? TownForms.WARD : TownForms.LOT) && bp.sizeZ() == bp.sizeX();
+            }
+        check("Every form on every land reads back and keeps to its ground", back && sized);
+        check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
+        check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
+        check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
+        var choice = new dev.primordia.core.civ.TownDress.Choice(M, "cyan", true);
+        check("A choice carries the land's style, which costs nothing", dev.primordia.core.civ.TownDress.Choice.read(choice.write()).filter(choice::equals).isPresent()
+                && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan").filter(choice.withLand(false)::equals).isPresent()
+                && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan:sea").isEmpty() && choice.cost(choice.withLand(false)) == 0
+                && choice.cost(choice.withLook(M, "red")) > 0);
+        var level = (dev.primordia.core.civ.TownRampart.Land) (x, z) -> 0;
+        var T = dev.primordia.core.civ.CitySize.TOWN;
+        check("A wall in the land's style may go up over the same look's without it", !dev.primordia.core.civ.TownWall.before(TownForms.kit("martial:birch@desert"), T,
+                java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
+        check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
+    }
+
+    /** What {@link #landFree} was before there were land styles. An id names one blueprint for good, so this never changes. */
+    private static final String LAND_FREE = "db04c6ac238eb51a9bc981a861a36270757f8da53c6a574b2cb50412ae66ed5a";
+
+    /** A digest of every form without a land: each look, wood, colour, kind, sort and height, by id and block. */
+    private static String landFree() {
+        try {
+            var sum = java.security.MessageDigest.getInstance("SHA-256");
+            java.util.List<String> colours = new java.util.ArrayList<>(TownForms.COLOURS);
+            colours.add(null);
+            for (var look : CityKit.Look.values()) for (String wood : TownForms.WOODS) for (String colour : colours)
+                for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
+                    String palette = TownForms.palette(look, wood, colour);
+                    java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
+                    if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
+                    if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
+                        for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
+                    for (var form : forms) {
+                        var bp = TownForms.parse(form.id()).orElseThrow().blueprint();
+                        sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                }
+            return java.util.HexFormat.of().formatHex(sum.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** A look and a colour make a palette, and every form in it has an id of its own that reads back. */
     static void townPalettes() {
         var B = dev.primordia.core.civ.TownBuilding.HOUSE;
@@ -2776,6 +2856,7 @@ public final class CivTests {
         check("Every kind of House keeps to its plot", sized);
         for (String id : TownForms.all().keySet()) back &= TownForms.parse(id).filter(f -> f.id().equals(id)).isPresent();
         check("The forms towns already stand in read back too", back);
+        landForms();
         check("What isn't a form doesn't read", TownForms.parse("primordia:town_form/house_oak/v9").isEmpty() && TownForms.parse("primordia:town_form/house_cherry").isEmpty()
                 && TownForms.parse("primordia:town_form/house_oak/v0").isEmpty() && TownForms.parse("primordia:town_form/granary_ward_oak/s3").isEmpty()
                 && TownForms.parse("primordia:town_house").isEmpty() && TownForms.parse(null).isEmpty());

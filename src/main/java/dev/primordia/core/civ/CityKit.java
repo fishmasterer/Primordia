@@ -15,7 +15,15 @@ import java.util.Locale;
 public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney,
                       boolean jetty, boolean timber, RoofShape roofShape, Mix pave, String kerb, Pattern square, Mix stone,
                       String cap, String towerRoof, Mix wallStone, int wallHeight, String leaf, String log, Lamp lamp,
-                      List<String> flowers, String trim) {
+                      List<String> flowers, String trim, Land land) {
+
+    /** A kit on no land in particular: the look's own materials. */
+    CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney, boolean jetty, boolean timber,
+            RoofShape roofShape, Mix pave, String kerb, Pattern square, Mix stone, String cap, String towerRoof, Mix wallStone, int wallHeight,
+            String leaf, String log, Lamp lamp, List<String> flowers, String trim) {
+        this(look, hi, wood, ground, wall, roof, roofFull, chimney, jetty, timber, roofShape, pave, kerb, square, stone, cap, towerRoof, wallStone,
+                wallHeight, leaf, log, lamp, flowers, trim, null);
+    }
 
     /** The six looks: one per rival trait, and the player's own timber market town. */
     public enum Look {
@@ -74,15 +82,19 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         return (x, y, z) -> b;
     }
 
-    private static final Mix MARTIAL_DARK = mix("deepslate_bricks", 6, "cobbled_deepslate", 3, "cracked_deepslate_bricks", 1, "deepslate_tiles", 1);
+    static final Mix MARTIAL_DARK = mix("deepslate_bricks", 6, "cobbled_deepslate", 3, "cracked_deepslate_bricks", 1, "deepslate_tiles", 1);
     private static final Mix MARTIAL_GREY = mix("stone_bricks", 6, "andesite", 2, "cracked_stone_bricks", 1, "cobblestone", 1);
     /** Martial masonry: a deepslate footing 4 courses high, a polished band every fifth course, grey stone brick above. */
     static final Mix MARTIAL_STONE = (x, y, z) -> y <= 4 ? MARTIAL_DARK.at(x, y, z) : y % 5 == 0 ? "polished_deepslate" : MARTIAL_GREY.at(x, y, z);
 
     /** The wood a biome gives a city (spec section 3). Plains, and anything unknown, keeps the look's own wood. */
     public static String biomeWood(String biomeId, Look look) {
-        CampPlan.Biome b = CampPlan.biome(biomeId);
-        return switch (b.name()) {
+        return landWood(CampPlan.biome(biomeId).name(), look);
+    }
+
+    /** The wood of a land, by the name the camps' biome groups have ({@link CampPlan#biome}). */
+    static String landWood(String land, Look look) {
+        return switch (land) {
             case "taiga", "snow" -> "spruce";
             case "savanna" -> "acacia";
             case "jungle" -> "jungle";
@@ -155,6 +167,18 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         };
     }
 
+    /** This kit on a land: the land's walls, roofs, paving, masonry and plants, in the look's colour, with its lamps, jetties and wall height. */
+    public CityKit on(Land l) {
+        if (l == null) return this;
+        Mix masonry = look != Look.MARTIAL ? l.stone()
+                : (x, y, z) -> y <= 4 ? l.footing().at(x, y, z) : y % 5 == 0 ? l.band() : l.stone().at(x, y, z);
+        return new CityKit(look, hi, wood, l.foot(), l.body(), l.roof(), l.roofFull(), l.chimney() == null ? chimney : l.chimney(),
+                jetty, timber && l.timber(), l.shape(), l.pave(), l.kerb() == null ? kerb : l.kerb(),
+                l.square() ? (x, y, z) -> l.pave().at(x, y, z) : square, masonry, l.cap() == null ? cap : l.cap(),
+                towerRoof == null || !l.towers() ? null : l.roof(), masonry, wallHeight, l.leaf(), l.log(), lamp, l.flowers(),
+                l.trim() == null ? trim : l.trim(), l);
+    }
+
     // ---- derived blocks (parts.py's K.update) ---------------------------------------------------------------------
 
     /** Frame posts: the wood's log (birch is stripped, so its white bark doesn't read as stone). */
@@ -219,6 +243,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
 
     /** What your own town's square is paved with. Two looks leave a rival's square in grass; a town's is always paved. */
     public String townSquare(int x, int z) {
+        if (land != null && land.square()) return square.at(x, 0, z);
         return switch (look) {
             case HEARTH -> x % 5 == 0 || z % 5 == 0 ? "stone_bricks" : TOWN_COBBLE.at(x, 0, z);
             case HERMIT -> TOWN_MOSS.at(x, 0, z);
@@ -231,6 +256,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
 
     /** The kerb of your own town's avenues: never a block the street itself is laid over. */
     public String townKerb() {
+        if (land != null && land.kerb() != null) return land.kerb();
         return switch (look) {
             case HEARTH -> "cobblestone";
             case HERMIT -> "mossy_cobblestone";

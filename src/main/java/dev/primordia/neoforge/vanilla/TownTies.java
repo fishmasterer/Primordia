@@ -105,7 +105,7 @@ public final class TownTies {
             return true;
         }
         TownDress.Choice now = TownLooks.now(p.server, led.get());
-        TownLooks.choose(p, new TownDress.Choice(now.look(), colour));
+        TownLooks.choose(p, now.withLook(now.look(), colour));
         return true;
     }
 

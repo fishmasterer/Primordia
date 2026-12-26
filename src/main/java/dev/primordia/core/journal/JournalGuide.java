@@ -160,7 +160,8 @@ public final class JournalGuide {
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",
                     "Place it beside your Totem and use it (see the next page). Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the Hall's screen.",
-                    "The Hall has seven tabs. Town lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same screen, and every tab works anywhere inside.")),
+                    "The Hall has seven tabs. Town lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same screen, and every tab works anywhere inside.",
+                    "Paint wards on the Planner. Four plots that all hold what suits the ward, or a decoration, make it complete: it gets a name, a sign and a help of its own, such as a show at dusk or a market every 3 days. Two of each kind count.")),
             new Page("town_hall", "Building your Town Hall", List.of(
                     "Craft it from 4 iron ingots, a bell, any banner and 3 stone bricks. Your first Hall goes beside your Totem, within 2 blocks and on the same ground, so where your Totem stands decides where your city will.",
                     "Pick flat, dry land. A full city reaches 40 blocks out from the Hall on every side, on plots of 7 by 7 blocks. Hills, steep slopes and water cost you plots.",
@@ -219,7 +220,8 @@ public final class JournalGuide {
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
-                    "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.")),
+                    "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
+                    "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a family may ask to come home with you: sneak-use it to agree.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
