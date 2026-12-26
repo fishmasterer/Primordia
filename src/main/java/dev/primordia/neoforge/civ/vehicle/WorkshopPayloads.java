@@ -12,6 +12,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /** The Vehicle Workshop's two messages. Designs travel as {@code VehicleDesign.encode()} lines. */
 public final class WorkshopPayloads {
@@ -19,11 +21,11 @@ public final class WorkshopPayloads {
 
     /**
      * Server → client: open the Workshop screen at {@code pos}, starting from {@code design}, with the town's
-     * blueprint book, and what it is building now ({@code building} empty if idle) with ticks left. {@code refit} is
-     * the design of the town vehicle parked nearest the Workshop that could be refitted, or empty. {@code air} is whether
+     * blueprint book, and what it is building now ({@code building} empty if idle) with ticks left. {@code mine} is
+     * every vehicle the town has, those that can be changed now first. {@code air} is whether
      * the town builds what flies: {@link #AIR_OFF}, {@link #AIR_LATER} or {@link #AIR_OPEN}.
      */
-    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, String refit, Fleet fleet, int air)
+    public record Open(BlockPos pos, String design, List<String> book, String building, int ticksLeft, String status, List<Mine> mine, Fleet fleet, int air)
             implements CustomPacketPayload {
         public static final int AIR_OFF = 0, AIR_LATER = 1, AIR_OPEN = 2;
         public static final Type<Open> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_vehicle_workshop"));
@@ -36,14 +38,26 @@ public final class WorkshopPayloads {
             LINE.encode(buf, m.building());
             ByteBufCodecs.VAR_INT.encode(buf, m.ticksLeft());
             LINE.encode(buf, m.status());
-            LINE.encode(buf, m.refit());
+            Mine.LIST.encode(buf, m.mine());
             Fleet.STREAM_CODEC.encode(buf, m.fleet());
             ByteBufCodecs.VAR_INT.encode(buf, m.air());
         }, buf -> new Open(BlockPos.STREAM_CODEC.decode(buf), LINE.decode(buf), LINES.decode(buf), LINE.decode(buf),
-                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), LINE.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
+                ByteBufCodecs.VAR_INT.decode(buf), LINE.decode(buf), Mine.LIST.decode(buf), Fleet.STREAM_CODEC.decode(buf), ByteBufCodecs.VAR_INT.decode(buf)));
 
         @Override
         public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Whether a vehicle the town has can be changed at the Workshop now, or what keeps it from that. */
+    public enum Can { CHANGE, ABOARD, IN_WORK, KNOCKED_OUT, FLYING, AWAY }
+
+    /** One of the town's vehicles: its design as a line, or "" for one too far off to look at. */
+    public record Mine(UUID id, String name, String design, Can can) {
+        /** The most that are told of: more than any town may have by the rules. */
+        static final int MOST = 128;
+        private static final StreamCodec<ByteBuf, Mine> STREAM_CODEC = StreamCodec.composite(net.minecraft.core.UUIDUtil.STREAM_CODEC, Mine::id, ByteBufCodecs.STRING_UTF8, Mine::name,
+                ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE), Mine::design, ByteBufCodecs.idMapper(i -> Can.values()[Math.floorMod(i, Can.values().length)], Can::ordinal), Mine::can, Mine::new);
+        static final StreamCodec<ByteBuf, List<Mine>> LIST = STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
     }
 
     /**
@@ -76,16 +90,17 @@ public final class WorkshopPayloads {
     }
 
     /**
-     * Client → server: build this design, only save it to the book, or refit the vehicle parked by the Workshop to it.
+     * Client → server: build this design, only save it to the book, or refit the town's vehicle {@code which} to it, or sell that one.
      * The server checks everything again.
      */
-    public record Action(BlockPos pos, int action, String design) implements CustomPacketPayload {
+    public record Action(BlockPos pos, int action, String design, Optional<UUID> which) implements CustomPacketPayload {
         public static final int BUILD = 0, SAVE = 1, REFIT = 2, SELL = 3;
         public static final Type<Action> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "vehicle_workshop_action"));
         public static final StreamCodec<ByteBuf, Action> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Action::pos,
                 ByteBufCodecs.VAR_INT, Action::action,
                 ByteBufCodecs.stringUtf8(VehicleDesign.MAX_CODE), Action::design,
+                ByteBufCodecs.optional(net.minecraft.core.UUIDUtil.STREAM_CODEC), Action::which,
                 Action::new);
 
         @Override
@@ -93,7 +108,7 @@ public final class WorkshopPayloads {
 
         public static void handle(Action msg, IPayloadContext ctx) {
             ctx.enqueueWork(() -> {
-                if (ctx.player() instanceof ServerPlayer p) Vehicles.action(p, msg.pos(), msg.action(), msg.design());
+                if (ctx.player() instanceof ServerPlayer p) Vehicles.action(p, msg.pos(), msg.action(), msg.design(), msg.which().orElse(null));
             });
         }
     }
