@@ -97,3 +97,17 @@ and if they came from a player's army is written down there at once (`FieldForce
 
 A player's blows land on the other side only. Falling costs their army nerve once, and they may fight on from behind their line. The battle ends when
 nobody of one side is left standing on the field, and everyone goes home ten seconds later.
+
+## Orders
+
+A leader's groups are run by the battle AI until they are told something, and again once they are handed back. `client/BattleOrdersClient` holds the
+keys, all of them with the orders key (H) held: 1 to 7 pick a sort of troop (more than one press adds), 0 everyone; left click sends them where you
+look, up to 64 blocks, and a drag draws the line they stand in; right click sends them at an enemy group or turns them to face the ground there; the
+wheel changes shape; Q follow, E charge, R hold, F fall back (held a second: leave the field), C shots, G back to their captain. A tap calls everyone
+to you. Marks on the ground show each one's place before the button is let go, red where nobody can stand.
+
+`FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only within reach and on the field.
+`core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
+carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are.
+
+Not built yet: the wheel with the rarer orders and the plans, the field map, the rally call and war cry, tier moves by key, and orders on a controller.

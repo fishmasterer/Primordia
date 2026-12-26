@@ -7,8 +7,10 @@ import dev.primordia.core.battle.Blows;
 import dev.primordia.core.battle.Fighter;
 import dev.primordia.core.battle.Ground;
 import dev.primordia.core.battle.Group;
+import dev.primordia.core.battle.Order;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
@@ -18,6 +20,9 @@ import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.FieldGroupsPayload;
+import dev.primordia.neoforge.network.FieldOrderPayload;
+import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -37,14 +42,16 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * The bodies of a battle. {@link Battle} decides what everyone wants; this makes a creature for each fighter, tells the battle where
- * they really are, walks them where they want to go, and has them strike and shoot. Players fight for themselves: the first on a side is its leader.
+ * they really are, walks them where they want to go, and has them strike and shoot. Players fight for themselves: the first on a side is its leader, whose orders its groups follow.
  * Everything that hurts goes through the game's own damage, and the battle is told of what was really lost.
  */
 final class FieldBattle {
@@ -198,6 +205,10 @@ final class FieldBattle {
         battle.tick();
         for (Fighter f : troops) if (f.away() && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) c.discard(); // it got off the field
         if (battle.now() % WRITTEN == 0) writeDown();
+        if (battle.now() % 10 == 0) for (Group g : List.copyOf(charging)) {
+            if (g.count() == 0 || g.broken()) charging.remove(g);
+            else if (g.order().target() == null || g.order().target().count() == 0 || g.order().target().broken()) charge(g, null);
+        }
         if (battle.over()) return;
         int from = luck.nextInt(troops.size()); // nobody always strikes first
         for (int i = 0; i < troops.size(); i++) act(troops.get((from + i) % troops.size()));
@@ -292,6 +303,105 @@ final class FieldBattle {
             mob.setXxa((float) (x * Mth.cos(yaw) + z * Mth.sin(yaw)));
             if (mob.horizontalCollision && mob.onGround()) mob.getJumpControl().jump();
         }
+    }
+
+    // ---- a player's orders --------------------------------------------------------------------------------------
+
+    /** Those told to shoot no more, and those sent at the enemy, who go for the next when theirs is gone. */
+    private final Set<Group> quiet = new HashSet<>(), charging = new HashSet<>();
+
+    /** The groups a player leads: those of the army they came to the field with, whether or not they have fallen since. */
+    private List<Group> led(ServerPlayer p) {
+        Fighter f = fighters.get(p.getUUID());
+        return f == null || f.army.leader() != f ? List.of() : f.army.groups();
+    }
+
+    void order(ServerPlayer p, FieldOrderPayload o) {
+        List<Group> all = led(p);
+        List<Group> to = all.stream().filter(g -> (o.groups() & 1 << g.type.ordinal()) != 0 && g.count() > 0 && !g.broken()).toList();
+        if (to.isEmpty() || battle.over()) return;
+        double x = o.x() - middle, z = o.z();
+        boolean near = p.distanceToSqr(o.x(), p.getY(), o.z()) < Mth.square(FieldCommand.REACH + 8) && battle.size.holds(x, z);
+        switch (o.say()) {
+            case GO -> {
+                double d = Math.hypot(o.faceX(), o.faceZ());
+                if (!near || d < 0.5) return;
+                double fx = o.faceX() / d, fz = o.faceZ() / d;
+                double wide = o.width() <= 0 ? 0 : Mth.clamp(o.width(), FieldCommand.NARROW, FieldCommand.WIDEST);
+                List<FieldCommand.Spot> spots = FieldCommand.lay(to.stream().map(g -> new FieldCommand.Part(g.count(), width(g), g.shape(), FieldCommand.behind(g.type))).toList(), x, z, fx, fz, wide);
+                for (int i = 0; i < to.size(); i++) give(to.get(i), Order.goTo(spots.get(i).x(), spots.get(i).z(), fx, fz, null).withWidth(spots.get(i).width()));
+            }
+            case ATTACK -> {
+                Fighter foe = by(level.getEntity(o.target()));
+                Group g = foe == null || foe.army == to.getFirst().army ? null : foe.group();
+                if (g != null) for (Group t : to) charge(t, g);
+            }
+            case FACE -> {
+                if (near) for (Group g : to) {
+                    double dx = x - g.x(), dz = z - g.z(), d = Math.hypot(dx, dz);
+                    if (d < 1) continue;
+                    Order was = g.told() && g.order().kind() == Order.Kind.GO_TO ? g.order() : Order.of(Order.Kind.HOLD, null, null);
+                    give(g, new Order(was.kind(), was.x(), was.z(), dx / d, dz / d, was.width(), null, null, null, true));
+                }
+            }
+            case SHAPE -> {
+                for (Group g : to) give(g, (g.told() ? g.order() : Order.of(Order.Kind.HOLD, null, null)).withShape(o.shape()), charging.contains(g));
+            }
+            case FOLLOW -> to.forEach(g -> give(g, Order.follow(g.army.leader())));
+            case CHARGE -> to.forEach(g -> charge(g, null));
+            case HOLD -> to.forEach(g -> give(g, Order.of(Order.Kind.HOLD, null, null)));
+            case FALL_BACK -> to.forEach(g -> give(g, Order.of(Order.Kind.FALL_BACK, null, null)));
+            case RETREAT -> to.forEach(g -> give(g, Order.of(Order.Kind.RETREAT, null, null)));
+            case SHOTS -> {
+                boolean hold = to.stream().noneMatch(quiet::contains);
+                for (Group g : to) {
+                    if (hold) quiet.add(g);
+                    else quiet.remove(g);
+                    give(g, g.told() ? g.order() : Order.of(Order.Kind.HOLD, null, null), charging.contains(g));
+                }
+            }
+            case OWN_CALL -> to.forEach(g -> {
+                quiet.remove(g);
+                give(g, Order.of(Order.Kind.YOUR_CALL, null, null));
+            });
+        }
+        tell();
+    }
+
+    private void give(Group g, Order o) {
+        give(g, o, false);
+    }
+
+    private void give(Group g, Order o, boolean charges) {
+        if (charges) charging.add(g);
+        else charging.remove(g);
+        battle.give(g, o.shooting(!quiet.contains(g)));
+    }
+
+    /** Sends a group at another, or with none named at the nearest that still stands, or runs if none does. */
+    private void charge(Group g, @Nullable Group at) {
+        Group foe = at;
+        double least = Double.MAX_VALUE;
+        if (foe == null) for (Army a : battle.armies()) if (a != g.army) for (Group e : a.groups()) {
+            if (e.count() == 0) continue;
+            double d = Math.hypot(e.x() - g.x(), e.z() - g.z()) + (e.broken() ? 1000 : 0);
+            if (d < least) {
+                least = d;
+                foe = e;
+            }
+        }
+        if (foe != null) give(g, Order.of(Order.Kind.CHARGE, null, foe), true);
+    }
+
+    private static double width(Group g) {
+        return g.members().getFirst().body;
+    }
+
+    /** Tells whoever leads a side how their groups are. */
+    void tell() {
+        for (Army a : battle.armies()) if (a.leader() != null && bodies.get(a.leader()) instanceof ServerPlayer p && p.level() == level)
+            Net.send(p, new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
+                    (float) width(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty())).toList()));
     }
 
     // ---- being hurt -------------------------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
+import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.Util;
@@ -287,7 +288,10 @@ public final class Fields {
             case FORMING -> {
                 arrive(server, s);
                 form(server, s);
-                if (s.battle != null) s.battle.place();
+                if (s.battle != null) {
+                    s.battle.place();
+                    if (s.formed % 10 == 0) s.battle.tell();
+                }
                 if (++s.formed >= FieldRules.DEPLOY) horn(server, s);
             }
             case FOUGHT -> {
@@ -312,6 +316,7 @@ public final class Fields {
     private static boolean fought(MinecraftServer server, Stand s) {
         if (s.decided > 0) return ++s.decided < AFTER;
         s.battle.tick();
+        if (server.getTickCount() % 10 == 0) s.battle.tell();
         if (server.getTickCount() % 10 == 0) s.nerves.forEach((side, bar) -> bar.setProgress(s.battle.nerve(side)));
         if (s.battle.over()) {
             s.decided = 1;
@@ -387,7 +392,8 @@ public final class Fields {
             }
             s.arrived.add(id);
             s.bar.addPlayer(p);
-            Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up");
+            if (s.battle == null) Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up");
+            else Notify.bar(p, Notify.Tone.HINT, "civ.battlefield.form_up_lead", net.minecraft.network.chat.Component.keybind("key.primordia.orders"));
         }
     }
 
@@ -466,6 +472,11 @@ public final class Fields {
         if (s == null || s.phase != Phase.FORMING) return false;
         s.formed = FieldRules.DEPLOY;
         return true;
+    }
+
+    /** A player tells the groups they lead what to do. */
+    public static void order(ServerPlayer p, FieldOrderPayload order) {
+        if (order.sound() && p.level() instanceof FieldLevel) battle(p).ifPresent(b -> b.order(p, order));
     }
 
     // ---- the edges --------------------------------------------------------------------------------------------

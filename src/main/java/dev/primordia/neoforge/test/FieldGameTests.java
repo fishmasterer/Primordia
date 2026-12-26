@@ -1,7 +1,10 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.core.battle.Shape;
+import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldLand;
+import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
@@ -169,6 +172,30 @@ public final class FieldGameTests {
         .thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "The battle ends and everyone goes home"))
         .thenExecute(() -> helper.assertTrue(bodies.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The armies are gone"))
         .thenSucceed();
+    }
+
+    /** The one who leads tells their groups where to stand, and they stand there and not where their captain would have them. */
+    @GameTest(template = "floor", batch = "battlefields_orders", timeoutTicks = PATIENCE)
+    public static void groupsFollowOrders(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var line = new java.util.ArrayList<CreatureEntity>();
+        helper.assertTrue(Fields.fight(p, FieldLand.SAVANNA, army("starter", 12), army("starter", 12)) == Fields.Answer.COMING, "They may go");
+        double[] spot = new double[2];
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(20, () -> {
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && c.getZ() < 0
+                    && dev.primordia.core.anim.SquadMarks.troop(c.squadMarks()).orElseThrow().role().group() == dev.primordia.core.civ.war.Troop.Group.LINE) line.add(c);
+            helper.assertTrue(line.size() >= 4, "A line stands on this side: " + line.size());
+            spot[0] = Fields.forTestsMiddle(p) + 20;
+            spot[1] = p.getZ() + 6;
+            int who = 1 << dev.primordia.core.civ.war.Troop.Group.LINE.ordinal();
+            Fields.order(p, new FieldOrderPayload(FieldCommand.Say.GO, who, Double.NaN, 0, 0, 1, 0, Shape.LINE, -1)); // nonsense is no order
+            Fields.order(p, new FieldOrderPayload(FieldCommand.Say.GO, who, spot[0], spot[1], 0, 1, 0, Shape.LINE, -1));
+            helper.assertTrue(Fields.soundHorn(p), "Off they go");
+        }).thenExecuteAfter(360, () -> {
+            double x = line.stream().mapToDouble(CreatureEntity::getX).average().orElseThrow(), z = line.stream().mapToDouble(CreatureEntity::getZ).average().orElseThrow();
+            helper.assertTrue(Math.hypot(x - spot[0], z - spot[1]) < 4, "They stand where they were sent: " + (x - spot[0]) + " " + (z - spot[1]));
+            Fields.leave(p);
+        }).thenWaitUntil(() -> helper.assertTrue(line.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "All is gone when the last player leaves")).thenSucceed();
     }
 
     private static FieldForce army(String body, int count) {
