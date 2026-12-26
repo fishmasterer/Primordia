@@ -2251,6 +2251,19 @@ public final class CivTests {
         check("road plan: a bridge off a hill comes down to the ground a step at a time", down.reach() == 300 && gentle && down.cells().get(30).deck()
                 && !down.cells().get(80).deck() && down.cells().get(299).y() == 64);
         check("road plan: that bridge is priced by where it lands", dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of()).stop().get().length() < 45);
+        // 0.39.0 playtest: "too thin for the vehicle so it keeps getting stuck". Straight, on a slant and round a bend.
+        for (var to : java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(120, 0), new dev.primordia.core.civ.road.RouteLine.Point(90, 90), new dev.primordia.core.civ.road.RouteLine.Point(40, 100))) {
+            var way = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(40, 5), to)).columns();
+            var cells = dev.primordia.core.civ.road.RoadRules.plan(way.size(), i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 10 || i > 60 ? 64 : 40, false), java.util.Set.of(10)).cells();
+            java.util.Set<Long> posts = new java.util.HashSet<>();
+            for (int i = 0; i < cells.size(); i++) if (cells.get(i).deck()) for (var piece : dev.primordia.core.civ.road.BridgeShape.column(way, cells, i, 1))
+                if (piece.y() > cells.get(i).y()) posts.add(new dev.primordia.core.civ.road.RouteLine.Point(piece.x(), piece.z()).key());
+            double room = dev.primordia.core.civ.vehicle.VehicleTuning.MOST_WIDE / 2 + 0.5;
+            boolean clear = !posts.isEmpty();
+            for (var at : way) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                if (Math.abs(dx) < room + 0.5 && Math.abs(dz) < room + 0.5) clear &= !posts.contains(new dev.primordia.core.civ.road.RouteLine.Point(at.x() + dx, at.z() + dz).key());
+            check("bridge: the widest vehicle passes between the railings with room to spare, to " + to, clear);
+        }
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> hillByLake = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 74 : 62, i >= 20 && i < 120);
         var lake = dev.primordia.core.civ.road.RoadRules.plan(200, hillByLake, java.util.Set.of(20));
         boolean overWater = lake.reach() == 200;

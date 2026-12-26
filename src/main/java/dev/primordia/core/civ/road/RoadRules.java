@@ -178,7 +178,7 @@ public final class RoadRules {
                 if (g == null) return null;
                 int next = (j - i) % run == run - 1 ? y - 1 : y;
                 if (g.water()) next = Math.max(next, Math.min(y + 1, g.y() + 1)); // over water, never in it
-                else if (g.y() >= next - MAX_CUT && !down.isEmpty()) return down;
+                else if (g.y() >= next - 1 && !down.isEmpty()) return down; // down to a step above it
                 y = next;
                 down.add(y);
             }

@@ -25,6 +25,9 @@ Tests: `CivTests`, and in `TownGameTests` `earthworksPaveTheRouteLineAndDeckAStr
   its own end.
 - **Bridges** run level where the far side of a dip is within 64 blocks. Over wider low land they come down to the ground, a block
   every second column, with slabs for wheels, and never lower than just above water (0.39.1). The crew waits until it has seen the far
-  side or the landing. A bridge laid before that ended in the air is taken down where it is loaded and laid again, free.
+  side or the landing. The deck is 7 wide between its railings (the widest vehicle is 2.8 where it touches things), and the road widens to
+  it over 6 columns; cuttings and tunnels are 5 wide. Timber on braced legs for a village or town, stone arches for a city, with lanterns at
+  every pier (`BridgeShape`; `./gradlew bridgePreview` and `tools/town-preview/render.py` draw it). Bridges and tunnels laid before 0.39.1
+  are taken down where they are loaded and laid again this way, free, and one that ended in the air comes down to the ground.
 - **Waystations** count crates: a rest stop at 20, and at 60 a road outpost for 40 materials, with two guards who join
   an ambush within 64 blocks and a stall that sells the route city's goods (`KeeperMarket`).

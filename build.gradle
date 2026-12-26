@@ -661,6 +661,13 @@ tasks.register('townPreview', JavaExec) {
     mainClass = 'dev.primordia.core.TownPreviewExport'
 }
 
+// ./gradlew bridgePreview -q > /tmp/blocks.txt   (a road's bridge in each make)
+tasks.register('bridgePreview', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.BridgePreview'
+}
+
 // ./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms > /tmp/blocks.txt   (the same for the lands' styles)
 tasks.register('landPreview', JavaExec) {
     group = 'verification'

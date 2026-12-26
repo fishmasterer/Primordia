@@ -1647,7 +1647,7 @@ public final class TownGameTests {
             helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(5, 0, 2));
             helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(6, 0, 4));
             helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(3, 0, 3));
-            helper.assertBlockPresent(Blocks.OAK_FENCE, new BlockPos(3, 1, 1));
+            helper.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(3, 0, 1));
             helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, 1, 3));
             helper.assertTrue(road.finished() && dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town)
                     == dev.primordia.core.civ.rival.TradeRoute.Grade.ROAD, "Paved end to end: the route is a Road");
@@ -1672,9 +1672,9 @@ public final class TownGameTests {
         var server = p.server;
         var level = helper.getLevel();
         BlockPos o = new BlockPos(town.hall().x() + 400, 100, town.hall().z());
-        for (int cx = o.getX() - 4 >> 4; cx <= o.getX() + 64 >> 4; cx++) for (int cz = o.getZ() - 4 >> 4; cz <= o.getZ() + 4 >> 4; cz++) level.getChunk(cx, cz);
+        for (int cx = o.getX() - 8 >> 4; cx <= o.getX() + 68 >> 4; cx++) for (int cz = o.getZ() - 8 >> 4; cz <= o.getZ() + 8 >> 4; cz++) level.getChunk(cx, cz);
         java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> had = new java.util.HashMap<>();
-        for (BlockPos at : BlockPos.betweenClosed(o.offset(-4, -1, -4), o.offset(64, 20, 4))) {
+        for (BlockPos at : BlockPos.betweenClosed(o.offset(-6, -1, -7), o.offset(66, 20, 7))) {
             had.put(at.immutable(), level.getBlockState(at));
             int top = at.getX() - o.getX() < 10 ? 112 : 100;
             level.setBlock(at, (at.getY() > top ? Blocks.AIR : at.getY() == top ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState(), 2);
@@ -1683,11 +1683,13 @@ public final class TownGameTests {
             var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(o.getX(), o.getZ()),
                     new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 30, o.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 59, o.getZ())));
             var road = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), UUID.randomUUID(), line);
-            dev.primordia.neoforge.civ.road.RoadLayer.forTestsAsBuilt(road, road.length(), 10);
-            dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(road, road.length());
-            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
-            helper.assertTrue(!level.getBlockState(o.offset(58, 11, 0)).isAir() && road.laid() == road.length(), "As it was: level to its end, in the air");
-            dev.primordia.neoforge.civ.road.RoadLayer.forTestsFromBefore(road);
+            // As it was laid: three planks wide between fences, level to its end, in the air.
+            for (int x = 10; x < 60; x++) for (int z = -2; z <= 2; z++) {
+                level.setBlock(o.offset(x, 11, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+                if (Math.abs(z) == 2) level.setBlock(o.offset(x, 12, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+                if (z == 0 && x % 8 == 0) for (int y = 1; y < 11; y++) level.setBlock(o.offset(x, y, z), Blocks.SPRUCE_LOG.defaultBlockState(), 2);
+            }
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsFromBefore(road, 10);
             for (int i = 0; i < 4; i++) dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
             for (int x = 20; x < 60; x++) for (int z = -2; z <= 2; z++) for (int y = 11; y <= 12; y++)
                 helper.assertTrue(level.getBlockState(o.offset(x, y, z)).isAir(), "The old deck and rails are gone: " + x + " " + y + " " + z + " " + level.getBlockState(o.offset(x, y, z)));
@@ -1700,6 +1702,14 @@ public final class TownGameTests {
                 last = y;
             }
             helper.assertTrue(last == 100, "And it ends on the ground: " + last);
+            // Wide enough for any vehicle: nothing stands on its seven columns, and a railing does beside them.
+            for (int x = 12; x < 28; x++) {
+                int y = 0;
+                for (int yy = 112; yy >= 100 && y == 0; yy--) if (level.getBlockState(new BlockPos(o.getX() + x, yy, o.getZ())).isSolidRender(level, o)) y = yy;
+                for (int z = -3; z <= 3; z++) helper.assertTrue(!level.getBlockState(new BlockPos(o.getX() + x, y, o.getZ() + z)).isAir()
+                        && level.getBlockState(new BlockPos(o.getX() + x, y + 2, o.getZ() + z)).isAir(), "Clear across at " + x + " " + z);
+                for (int z : new int[]{-4, 4}) helper.assertTrue(!level.getBlockState(new BlockPos(o.getX() + x, y + 1, o.getZ() + z)).isAir(), "A railing at " + x + " " + z);
+            }
         } finally {
             had.forEach((at, s) -> level.setBlock(at, s, 2));
         }
@@ -1843,8 +1853,8 @@ public final class TownGameTests {
             helper.assertBlockPresent(Blocks.DIRT_PATH, new BlockPos(5, 1, 3));
             for (int y = 2; y <= 4; y++) helper.assertBlockPresent(Blocks.AIR, new BlockPos(5, y, 3));
             helper.assertBlockPresent(Blocks.GRASS_BLOCK, new BlockPos(5, 12, 3));
-            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 1));
-            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 5));
+            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 0));
+            helper.assertBlockPresent(Blocks.SPRUCE_LOG, new BlockPos(4, 2, 6));
             helper.assertBlockPresent(Blocks.SPRUCE_PLANKS, new BlockPos(4, 6, 3));
         } finally {
             for (int x = 0; x < 7; x++) for (int z = 0; z < 7; z++) for (int y = 0; y < 16; y++) helper.setBlock(new BlockPos(x, y, z), y == 0 ? Blocks.STONE : Blocks.AIR);
