@@ -244,31 +244,87 @@ public record FrameStats(Domain domain, int weight, int pull, double speed, doub
         return specs(l).stream().anyMatch(s -> s.group() == Group.HARVEST && !s.bore());
     }
 
-    /** Where its riders sit, the driver first and then from the front back: across, up and along from its foot in blocks, and the quarter turns to the right each faces. */
-    public static List<double[]> seats(ShipLayout l) {
+    /**
+     * A place to sit: across, up and along from the vehicle's foot in blocks, up being what is sat on.
+     *
+     * @param turn   the quarter turns to the right it faces
+     * @param room   how high whoever sits there may be, in blocks: a cabin has a roof
+     * @param wide   how wide they may be, beside the next one
+     * @param floor  how far under it the feet have room to hang
+     * @param stands whether it is a perch to stand on
+     */
+    public record Place(double x, double y, double z, int turn, double room, double wide, double floor, boolean stands) {}
+
+    /** Where its riders sit, the driver first and then from the front back. */
+    public static List<Place> seats(ShipLayout l) {
         Placed helm = VehicleParts.helm(l).orElse(null);
         List<Placed> benches = l.modules().stream().filter(p -> VehicleParts.spec(p).map(s -> s.seats() > 0).orElse(false))
                 .sorted(java.util.Comparator.comparing((Placed p) -> p != helm).thenComparingInt(p -> -p.z()).thenComparingInt(Placed::y)).toList();
-        List<double[]> out = new ArrayList<>();
+        List<Place> out = new ArrayList<>();
         float[] o = dev.primordia.core.voyage.ShipMesh.model(l).origin();
-        double size = size(l);
+        double size = size(l), px = size / 16;
         for (Placed p : benches) {
             int n = VehicleParts.spec(p).orElseThrow().seats();
             for (int i = 0; i < n; i++) {
                 List<ShipLayout.Cell> cells = p.cells();
                 ShipLayout.Cell c = cells.get(cells.size() > 1 ? i % cells.size() : 0);
                 // Two on a bench sit side by side, across the way it faces.
-                double side = n > 1 && cells.size() == 1 ? i == 0 ? -SIDE : SIDE : 0;
+                boolean pair = n > 1 && cells.size() == 1;
+                double side = pair ? i == 0 ? -SIDE : SIDE : 0;
                 boolean across = p.turn() % 2 == 0;
-                out.add(new double[]{size * (c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE), size * (c.y() + SEAT + o[1] / ShipLayout.HIGH),
-                        size * (c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE), p.turn()});
+                double[] high = high(p, side);
+                out.add(new Place(size * (c.x() + 0.5 + (across ? side : 0) + o[0] / ShipLayout.WIDE), size * (c.y() + o[1] / ShipLayout.HIGH) + px * high[0],
+                        size * (c.z() + 0.5 + (across ? 0 : side) + o[2] / ShipLayout.WIDE), p.turn(), high[1] < 0 ? ROOM : Math.min(ROOM, px * (high[1] - high[0])),
+                        size * (pair ? 2 * SIDE + 0.1 : 0.9), px * high[0], high[0] <= PERCH));
             }
         }
         return out;
     }
 
-    /** How far from the middle of a bench each of two sits, and how high a seat is, in blocks. */
-    private static final double SIDE = 0.24, SEAT = 0.5;
+    /**
+     * How high a part is sat on this far to the side of its middle, in its file's pixels (16 to a cell), and where its roof begins there, or -1
+     * for none. It is sat on at the highest thing there that isn't a wall or a roof.
+     */
+    private static double[] high(Placed p, double side) {
+        double x = 16 * (0.5 + side), z = 8, seat = -1, floor = -1, roof = -1;
+        for (var b : p.variant().map(dev.primordia.core.voyage.ship.ModuleVariant::boxes).orElse(List.of())) {
+            if (b.x0() > x || b.x1() < x || b.z0() > z || b.z1() < z) continue;
+            boolean glass = b.mat() == dev.primordia.core.voyage.ShipMesh.Mat.GLASS;
+            if (!glass && b.y1() <= SAT) seat = Math.max(seat, b.y1());
+            else if (!glass && b.y1() <= LOOKOUT) floor = Math.max(floor, b.y1());
+            else roof = Math.max(roof, glass ? b.y1() : b.y0()); // a pane is drawn as a block, but there is room inside it
+        }
+        // One up on a pole, such as a lookout's nest, has nothing lower to sit on.
+        return new double[]{seat >= 0 ? seat : floor >= 0 ? floor : 8, roof};
+    }
+
+    /** How far from the middle of a bench each of two sits, in cells, and the most room over a seat, in blocks. */
+    private static final double SIDE = 0.24, ROOM = 2.2;
+    /** The highest a part's seat is, the highest a lookout's floor is and the highest a perch to stand on is, in its file's pixels. */
+    private static final double SAT = 9, LOOKOUT = 14, PERCH = 2.5;
+
+    /** The same for a design from before parts: its driver on the bench of a cart, or on the seat at a boat's helm, and the rest on its floor. */
+    public static List<Place> seats(VehicleDesign d) {
+        if (d.frame() != null) return seats(d.frame().layout());
+        VehicleMesh.Frame f = VehicleMesh.frame(d.chassis());
+        boolean sea = d.chassis().domain == VehiclePart.Domain.SEA;
+        List<Place> out = new ArrayList<>();
+        for (int i = 0; i < VehicleRules.stats(d).seats(); i++) {
+            double x = i == 0 ? 0 : i % 2 == 1 ? -0.35 : 0.35, y, z, floor;
+            if (sea) {
+                boolean helm = i == 0, bow = d.chassis() == VehiclePart.BARGE && i <= 2;
+                y = helm || bow ? f.deck() * 0.72 + 0.035 : 0.13;
+                z = helm ? -f.hl() * 0.62 : bow ? f.hl() * 0.62 : 0.2;
+                floor = helm || bow ? y - 0.13 : 0;
+            } else {
+                y = i == 0 ? f.deck() + 0.495 : f.deck() + 0.04;
+                z = i == 0 ? f.hl() - 0.28 : f.hl() - 0.35 - (i + 1) / 2 * 0.9;
+                floor = i == 0 ? 0.455 : 0;
+            }
+            out.add(new Place(BIG * x, BIG * y, BIG * z, 0, ROOM, BIG * (i == 0 ? 0.9 : 0.7), BIG * floor, false));
+        }
+        return out;
+    }
 
     /** The first part that answers to one of the game's older rules' parts. */
     public static Optional<Placed> part(ShipLayout l, VehiclePart is) {
