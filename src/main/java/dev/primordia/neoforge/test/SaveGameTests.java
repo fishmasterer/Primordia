@@ -297,6 +297,23 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** City prices: a city saved before them has its usual share of every good, and what is sold there since comes back. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldCitiesStartWithEvenPrices(GameTestHelper helper) throws Exception {
+        var registries = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-prices/world/primordia_rival_cities.snbt"));
+        helper.assertTrue(old.getInt(Versioned.TAG) == 3 && !old.getCompound("WantFilled").isEmpty(), "Saved before city prices, with a want filled");
+        var data = loader.apply(old, registries);
+        var c = data.all().get(0);
+        helper.assertTrue(data.over(c, "minecraft:coal", 40) == 0, "Coal starts even");
+        data.move(c, "minecraft:coal", 3, 40);
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        helper.assertFalse(saved.contains("WantFilled"), "The old mark is gone");
+        helper.assertTrue(loader.apply(saved, registries).over(c, "minecraft:coal", 40) == 3, "What was sold there comes back");
+        helper.succeed();
+    }
+
     /** The city sheet: a city saved before it had a garrison and voices is given both, the same however often it is loaded, and keeps what is saved after. */
     @GameTest(template = "floor", batch = "save")
     public static void oldCitiesGetAGarrisonAndVoices(GameTestHelper helper) throws Exception {
@@ -323,7 +340,7 @@ public final class SaveGameTests {
         var changed = c.withRoster(new dev.primordia.core.civ.rival.CityRoster(java.util.List.of(squad), voices));
         data.put(changed);
         CompoundTag saved = data.save(new CompoundTag(), registries);
-        helper.assertTrue(saved.getInt(Versioned.TAG) == 3 && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
         // One this version can't make sense of loses nobody.
         CompoundTag odd = dev.primordia.neoforge.civ.rival.RivalCityData.write(changed);
         odd.getList("Voices", Tag.TAG_COMPOUND).getCompound(0).putString("Role", "jester");

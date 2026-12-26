@@ -268,7 +268,6 @@ public final class RivalCityData extends SavedData {
             at.put(town.toString(), l);
         });
         tag.put("Atlas", at);
-        // No version of its own: a file from before city prices has none, and every good there is at its usual share.
         CompoundTag sv = new CompoundTag();
         shelves.forEach((city, of) -> {
             CompoundTag x = new CompoundTag();
