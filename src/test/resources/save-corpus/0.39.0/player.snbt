@@ -1,4 +1,12 @@
 {
+    "primordia:battle_trip": {
+        data_version: 1,
+        dim: "minecraft:overworld",
+        turn: 90.0f,
+        x: 120.5d,
+        y: 71.0d,
+        z: -340.5d
+    },
     "primordia:captain_gear": {
         data_version: 1,
         given: {
