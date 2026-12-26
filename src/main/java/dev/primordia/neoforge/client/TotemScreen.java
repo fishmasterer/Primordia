@@ -99,6 +99,32 @@ public class TotemScreen extends Screen {
     /** A town's Jobs page: its crews, in place of the tribe's Jobs tab. */
     private final TownCrewsPage crews = new TownCrewsPage(this);
 
+    /** A town's Citizens page: its friends and families, in place of the tribe's Members tab. One citizen's own page is the tribe's. */
+    private final TownPeoplePage people = new TownPeoplePage(this);
+
+    private boolean peopleShown() {
+        return town && tab == 1 && selectedMember == null && TownCrewsPage.shown();
+    }
+
+    OpenTotemPayload totem() {
+        return totem;
+    }
+
+    /** Opens one citizen's page: its skills, and the jobs it can be given. */
+    void openMember(java.util.UUID id) {
+        selectedMember = id;
+        rebuildWidgets();
+    }
+
+    /** Hatches one more of your own kind, for its price. */
+    void hatchButton(int x, int y, int w) {
+        var hatch = add(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hatch")), b -> send(TotemActionPayload.HATCH, ""))
+                .bounds(x, y, w, Tidepool.BUTTON_H).theme(T).primary().build());
+        hatch.active = totem.refusal().isEmpty();
+        hatch.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(totem.refusal().isEmpty()
+                ? Tidepool.tr("tribe.hatch_cost", totem.hatchFood(), totem.hatchDna(), totem.population(), totem.cap()) : totem.refusal())));
+    }
+
     private boolean crewsShown() {
         return town && tab == 2 && TownCrewsPage.shown();
     }
@@ -262,16 +288,13 @@ public class TotemScreen extends Screen {
                         f.right() - 12 - 70, f.bottom() - 30, 70).theme(T));
         }
         if (tab == 1) membersWidgets(f);
-        if (tab == 1 && selectedMember == null && memberPages(f) > 1) {
+        if (peopleShown()) people.init(font);
+        if (tab == 1 && !peopleShown() && selectedMember == null && memberPages(f) > 1) {
             int py = f.bottom() - 28, px = f.right() - 12 - 100 - 6 - 74;
             addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { memberPage--; rebuildWidgets(); }, px, py, 14, 12).theme(T));
             addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> { memberPage++; rebuildWidgets(); }, px + 60, py, 14, 12).theme(T));
         }
-        if (tab == 1 && selectedMember == null) {
-            var hatch = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("tribe.hatch")), b -> send(TotemActionPayload.HATCH, ""))
-                    .bounds(f.right() - 12 - 100, f.bottom() - 28, 100, Tidepool.BUTTON_H).theme(T).primary().build());
-            hatch.active = totem.refusal().isEmpty();
-        }
+        if (tab == 1 && !peopleShown() && selectedMember == null) hatchButton(f.right() - 12 - 100, f.bottom() - 28, 100);
     }
 
     @Override
@@ -292,6 +315,7 @@ public class TotemScreen extends Screen {
         T.titlePlate(g, font, totem.founded() ? totem.name() : Tidepool.tr("tribe.found_title"), f.cx(), f.y() + 4);
         if (!totem.founded()) renderFounding(g, f);
         else if (tab == 0) renderTribe(g, f);
+        else if (peopleShown()) people.render(g, font, mouseX, mouseY);
         else if (tab == 1) renderMembers(g, f);
         else if (crewsShown()) crews.render(g, font, mouseX, mouseY);
         else if (tab == 2) renderJobs(g, f);
@@ -463,7 +487,11 @@ public class TotemScreen extends Screen {
     /** The member page's skill rows share the card: 12 apart, closer when a town's longer job list would spill out. */
     private int skillRowH(Tidepool.Rect f, int top) {
         int room = memberCardBottom(f) - 2 - (top + 44);
-        return Math.max(9, Math.min(12, room / Math.max(1, tabs.roles().size())));
+        return Math.max(9, Math.min(12, room / Math.max(1, (tabs.roles().size() + skillColumns() - 1) / skillColumns())));
+    }
+
+    private static int skillColumns() {
+        return tabs.roles().size() > 9 ? 2 : 1;
     }
 
     /** The member card ends above the two rows of job buttons. */
@@ -492,14 +520,15 @@ public class TotemScreen extends Screen {
         }
         int bestIdx = 0;
         for (int i = 1; i < m.skills().size(); i++) if (m.skills().get(i) > m.skills().get(bestIdx)) bestIdx = i;
-        int y = top + 44;
-        for (int i = 0; i < tabs.roles().size() && i < m.skills().size(); i++) {
+        // A town's longer list stands in two columns.
+        int n = Math.min(tabs.roles().size(), m.skills().size()), cols = skillColumns(), rows = (n + cols - 1) / cols, cw = (w - 12) / cols;
+        for (int i = 0; i < n; i++) {
             var r = tabs.roles().get(i);
             float sk = m.skills().get(i);
-            g.drawString(font, jobName(r.role()) + (i == bestIdx ? " \u2605" : ""), x + 6, y, r.unlocked() ? T.cardText() : T.cardMuted(), false);
-            T.bar(g, x + 90, y + 1, w - 140, (sk - 0.5) / 1.0, i == bestIdx ? Tidepool.SAND : Tidepool.GOOD);
-            g.drawString(font, String.format(java.util.Locale.ROOT, "%.1f", sk), x + w - 40, y, T.cardMuted(), false);
-            y += skillRowH(f, top);
+            int cx = x + 6 + i / rows * cw, y = top + 44 + i % rows * skillRowH(f, top);
+            g.drawString(font, jobName(r.role()) + (i == bestIdx ? " \u2605" : ""), cx, y, r.unlocked() ? T.cardText() : T.cardMuted(), false);
+            T.bar(g, cx + 84, y + 1, cw - 128, (sk - 0.5) / 1.0, i == bestIdx ? Tidepool.SAND : Tidepool.GOOD);
+            g.drawString(font, String.format(java.util.Locale.ROOT, "%.1f", sk), cx + cw - 34, y, T.cardMuted(), false);
         }
     }
 
@@ -527,6 +556,7 @@ public class TotemScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         Tidepool.Rect f = frame();
+        if (peopleShown() && dy != 0 && people.scrolled(mx, my, dy)) return true;
         if (crewsShown() && dy != 0 && crews.scrolled(mx, my, dy)) return true;
         if (tab == 2 && !crewsShown() && totem.founded() && mx < f.x() + 12 + LIST_W && tabs.roles().size() > visibleJobs(f)) {
             int was = jobScroll;
@@ -536,7 +566,7 @@ public class TotemScreen extends Screen {
             return true;
         }
         // The Members list turns its page with the wheel.
-        if (totem.founded() && tab == 1 && selectedMember == null && dy != 0 && memberPages(f) > 1) {
+        if (totem.founded() && tab == 1 && !peopleShown() && selectedMember == null && dy != 0 && memberPages(f) > 1) {
             memberPage += dy < 0 ? 1 : -1;
             rebuildWidgets();
             return true;
@@ -901,7 +931,7 @@ public class TotemScreen extends Screen {
                 }
             }
         }
-        if (tab == 1 && selectedMember == null) {
+        if (tab == 1 && !peopleShown() && selectedMember == null) {
             int top = top(f), w = f.w() - 24, colW = (w - 6) / 2, i = 0;
             for (var m : shownMembers(f)) {
                 int cx = x + (i % 2) * (colW + 6), cy = top + (i / 2) * 24;
