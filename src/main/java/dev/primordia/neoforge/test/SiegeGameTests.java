@@ -99,7 +99,7 @@ public final class SiegeGameTests {
         }
 
         VehicleEntity vehicle(BlockPos at, VehiclePart... parts) {
-            return Vehicles.spawn(level, at, VehicleDesign.of("Test", parts[0], List.of(parts).subList(1, parts.length), VehicleLooks.DEFAULT), town.id(), 0);
+            return Vehicles.spawn(level, onGround(level, at), VehicleDesign.of("Test", parts[0], List.of(parts).subList(1, parts.length), VehicleLooks.DEFAULT), town.id(), 0);
         }
 
         /** Sounds the assault if the town is still in camp, else fights a second of it. */
@@ -364,7 +364,17 @@ public final class SiegeGameTests {
     }
 
     private static void at(Field f, BlockPos b) {
+        b = onGround(f.level, b);
         f.p.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5);
+    }
+
+    /**
+     * A place, or the first clear one over it. A road or a city's bank laid by another test's city can raise the ground a
+     * block, and somebody put inside it is out of a ballista's sight: that failed onlyTwoEnginesAimAtOnePerson now and then.
+     */
+    private static BlockPos onGround(ServerLevel level, BlockPos b) {
+        for (int i = 0; i < 4 && !level.getBlockState(b).getCollisionShape(level, b).isEmpty(); i++) b = b.above();
+        return b;
     }
 
     private static CreatureEntity creature(Field f, BlockPos b) {
@@ -633,13 +643,13 @@ public final class SiegeGameTests {
             helper.assertTrue(CityEngines.forTestsShots() == 0, "Two are busy with you: the third holds");
             VehicleEntity v = f.vehicle(f.before(10), VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
             f.night();
-            helper.assertTrue(CityEngines.forTestsShots() == 1, "It still shoots at a vehicle");
+            helper.assertTrue(CityEngines.forTestsShots() == 1, "It still shoots at a vehicle: " + CityEngines.forTestsShots());
             CityEngines.forTestsTickShots(40);
             v.discard();
             CityEngines.forTestsLoad(f.city);
             CityEngines.forTestsAimed(f.city, first, f.p.getUUID(), 1);
             f.night();
-            helper.assertTrue(CityEngines.forTestsShots() == 1, "With one, a second may");
+            helper.assertTrue(CityEngines.forTestsShots() == 1, "With one, a second may: " + CityEngines.forTestsShots());
             CityEngines.forTestsTickShots(40);
             f.done();
             helper.succeed();
