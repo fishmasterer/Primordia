@@ -144,6 +144,13 @@ public final class GarrisonGameTests {
         helper.assertFalse(Garrisons.act(at.p, at.town.id(), upgrade), "Once");
         helper.assertTrue(Garrisons.act(at.p, at.town.id(), "remove|" + id + "|") && at.squad(0).members().size() == most - 1 && !at.squad(0).auto(), "One goes home, and the squad is the player's to fill");
         helper.assertTrue(Garrisons.act(at.p, at.town.id(), "fill|" + id + "|") && at.squad(0).members().size() == most, "which they do");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "auto||1") && at.squad(0).auto(), "Every squad fills by itself again with one press");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "remove|" + id + "|") && Garrisons.act(at.p, at.town.id(), "fill||") && at.squad(0).members().size() == most, "and one press fills them all");
+        var sent = view.get();
+        var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+        dev.primordia.neoforge.network.TownArmyPayload.STREAM_CODEC.encode(buf, sent);
+        var got = dev.primordia.neoforge.network.TownArmyPayload.STREAM_CODEC.decode(buf);
+        helper.assertTrue(got.squads().equals(sent.squads()) && got.able().equals(sent.able()) && got.colour() == sent.colour() && got.bodies().size() == sent.bodies().size() && !buf.isReadable(), "The page arrives as it was sent");
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
     }
@@ -238,8 +245,17 @@ public final class GarrisonGameTests {
         GuardPosts.forTestsMan(helper.getLevel(), at.town);
         List<CreatureEntity> armed = bodies.stream().filter(c -> Garrisons.militia(at.town.id(), c.getUUID())).toList();
         helper.assertTrue(!armed.isEmpty() && armed.stream().allMatch(c -> c.work.job() == dev.primordia.core.work.Job.GUARD && GuardPosts.kitOf(c).isPresent()), "Citizens take up arms at the bell: " + armed.size());
+        CreatureEntity foe = helper.spawn(Primordia.CREATURE.get(), new BlockPos(6, 1, 6));
+        foe.setGenome(Presets.ALL.get("starter").apply(UUID.randomUUID()));
+        foe.setNoAi(true);
+        foe.hurt(helper.getLevel().damageSources().mobAttack(guard), 1);
+        bodies.get(6).hurt(helper.getLevel().damageSources().mobAttack(guard), 1);
+        foe.discard();
+        helper.assertTrue(at.squad(0).squad().xp() == 0, "What a fight teaches is counted when it is over");
         GuardPosts.forTestsQuiet(at.town.id());
         GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        int xp = at.squad(0).squad().xp();
+        helper.assertTrue(xp > 0 && xp < 24, "One blow in a skirmish teaches the squad a little: " + xp);
         helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || c.work.job() == dev.primordia.core.work.Job.GUARD || GuardPosts.kitOf(c).isPresent()), "and lay them down after it");
         bodies.forEach(net.minecraft.world.entity.Entity::discard);
         TownGameTests.cleanUp(helper, at.tribe);
