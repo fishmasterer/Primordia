@@ -97,9 +97,4 @@ public final class RivalActRules {
         for (Partner<T> p : near) if (!p.held() && (best == null || p.distance() < best.distance())) best = p;
         return Optional.ofNullable(best).map(Partner::city);
     }
-
-    /** A want counts double only for the first crate of it that day (win-routes 2.1: you are racing). */
-    public static boolean wantPays(long filledDay, long today) {
-        return filledDay != today;
-    }
 }

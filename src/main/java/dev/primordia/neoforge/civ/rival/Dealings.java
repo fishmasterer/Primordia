@@ -396,6 +396,13 @@ public final class Dealings {
         return enabled() && (sworn(server, a, b) || sworn(server, b, a));
     }
 
+    /** Whether a pact has set a city against any other. */
+    static boolean atWar(MinecraftServer server, RivalCity c) {
+        if (!enabled()) return false;
+        for (RivalCity o : RivalCityData.get(server).all()) if (!o.id().equals(c.id()) && atWar(server, c, o)) return true;
+        return false;
+    }
+
     /** Whether a town's pact sets {@code a} against {@code b}. */
     private static boolean sworn(MinecraftServer server, RivalCity a, RivalCity b) {
         for (CityStanding s : RivalCityData.get(server).standingsOf(a.id())) if (s.progress(CityDealings.PACT, b.id().toString()) > 0) return true;

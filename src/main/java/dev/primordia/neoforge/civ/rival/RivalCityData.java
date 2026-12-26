@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CityRoster;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
@@ -38,8 +39,11 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
     private final Map<String, CityStanding> standings = new LinkedHashMap<>();
     private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
-    /** Server day a want was first filled, keyed "city|item". */
-    private final Map<String, Long> wantFilled = new HashMap<>();
+    /** Crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
+    private record Shelf(int over, long day) {}
+
+    /** By city, then by item. A good a city has its usual share of isn't here. */
+    private final Map<UUID, Map<String, Shelf>> shelves = new HashMap<>();
     /** The online day a town's mop-up countdown started, and the threshold fixed then. */
     private final Map<UUID, long[]> mopUp = new HashMap<>();
     /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
@@ -151,13 +155,27 @@ public final class RivalCityData extends SavedData {
         return out;
     }
 
-    public long wantFilled(UUID city, String item) {
-        return wantFilled.getOrDefault(city + "|" + item, -1L);
+    /** Crates more of a good than the city usually has today, or fewer below 0. */
+    public int over(RivalCity c, String item, long today) {
+        Shelf s = shelves.getOrDefault(c.id(), Map.of()).get(item);
+        return s == null ? 0 : CityPrices.after(s.over(), today - s.day(), item.equals(c.speciality()));
     }
 
-    public void markWant(UUID city, String item, long day) {
-        wantFilled.put(city + "|" + item, day);
+    /** Moves what a city has of a good by some crates. */
+    public void move(RivalCity c, String item, int crates, long today) {
+        int over = CityPrices.hold(over(c, item, today) + crates, c.level());
+        Map<String, Shelf> of = shelves.computeIfAbsent(c.id(), k -> new HashMap<>());
+        if (over == 0) of.remove(item);
+        else of.put(item, new Shelf(over, today));
         setDirty();
+    }
+
+    /** Forgets the goods a city has evened out by today. */
+    public void evenOut(RivalCity c, long today) {
+        Map<String, Shelf> of = shelves.get(c.id());
+        if (of == null) return;
+        if (of.keySet().removeIf(item -> over(c, item, today) == 0)) setDirty();
+        if (of.isEmpty()) shelves.remove(c.id());
     }
 
     public Optional<long[]> mopUp(UUID town) {
@@ -216,6 +234,7 @@ public final class RivalCityData extends SavedData {
         atlas.values().forEach(l -> l.remove(city));
         charters.values().forEach(l -> l.remove(city));
         shown.remove(city);
+        shelves.remove(city);
         setDirty();
     }
 
@@ -249,9 +268,14 @@ public final class RivalCityData extends SavedData {
             at.put(town.toString(), l);
         });
         tag.put("Atlas", at);
-        CompoundTag wf = new CompoundTag();
-        wantFilled.forEach(wf::putLong);
-        tag.put("WantFilled", wf);
+        // No version of its own: a file from before city prices has none, and every good there is at its usual share.
+        CompoundTag sv = new CompoundTag();
+        shelves.forEach((city, of) -> {
+            CompoundTag x = new CompoundTag();
+            of.forEach((item, s) -> x.putLongArray(item, new long[]{s.over(), s.day()}));
+            sv.put(city.toString(), x);
+        });
+        tag.put("Shelves", sv);
         CompoundTag mu = new CompoundTag();
         mopUp.forEach((town, v) -> mu.putLongArray(town.toString(), v));
         tag.put("MopUp", mu);
@@ -310,8 +334,15 @@ public final class RivalCityData extends SavedData {
             for (Tag t : at.getList(k, Tag.TAG_STRING)) l.add(UUID.fromString(t.getAsString()));
             d.atlas.put(UUID.fromString(k), l);
         }
-        CompoundTag wf = tag.getCompound("WantFilled");
-        for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
+        CompoundTag sv = tag.getCompound("Shelves");
+        for (String k : sv.getAllKeys()) {
+            Map<String, Shelf> of = new HashMap<>();
+            for (String item : sv.getCompound(k).getAllKeys()) {
+                long[] v = sv.getCompound(k).getLongArray(item);
+                if (v.length == 2) of.put(item, new Shelf((int) v[0], v[1]));
+            }
+            d.shelves.put(UUID.fromString(k), of);
+        }
         CompoundTag ch = tag.getCompound("Charters");
         for (String k : ch.getAllKeys()) {
             List<UUID> l = new ArrayList<>();

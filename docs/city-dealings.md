@@ -96,7 +96,8 @@ side: `neoforge/civ/rival/Favours`; the buttons are on the chief's screen (`City
   shows the governor and a button to move the governor to its next focus (as sneak-using the Hall does).
 - **News**: any chief that isn't hostile (and every held city's) says what it has heard, most urgent first and three
   at most: its own city has the town as its nemesis, a raid on the town is announced, another met city has the town
-  as its nemesis, which city another has its eye on, and the weakest met city nobody holds.
+  as its nemesis, which city another has its eye on, and the weakest met city nobody holds. After those comes a line of price news
+  (`docs/city-prices.md`).
 - Under siege a chief still won't talk: its answer is its last stand by the bell.
 - Kept in the town's standing with the city as `dealings` progress (`favourDay`, `soldiers`, `soldiersUntil`), so
   the save format is unchanged.

@@ -211,7 +211,7 @@ public final class Favours {
         if (weakest != null) heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.WEAKEST, weakest.name()));
         List<String> out = new ArrayList<>();
         out.add(ChiefFavours.newsOpening(c.trait()));
-        out.addAll(ChiefFavours.news(c.trait(), t.name(), heard, 3));
+        out.addAll(ChiefFavours.news(c.trait(), t.name(), heard, 3, CityMarket.news(server, t)));
         return out;
     }
 }

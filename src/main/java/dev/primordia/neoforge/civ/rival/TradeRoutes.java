@@ -109,7 +109,7 @@ public final class TradeRoutes {
             boolean free = town.style() == TownStyle.MERCANTILE;
             out.add("No route yet. Open one with its market keeper: " + (free ? "free for a Mercantile town" : Money.text(CivTuning.money(TradeRoute.OPEN_COST)).getString())
                     + ", " + dev.primordia.core.civ.rival.AtlasView.opensWhen(c.trait().routeOpensAt()) + ".");
-            out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
+            if (CityMarket.known(server, c, town)) out.add("  Its market keeper: " + KeeperMarket.offer(server, c, town));
             return out;
         }
         if (Dealings.paused(server, c.id(), town.id())) out.add("Stopped: your leader or a steward can start it again with its chief.");
@@ -121,11 +121,16 @@ public final class TradeRoutes {
         out.add(gap.isEmpty() ? "  Road: guarded by Waystations all the way."
                 : "  Road: unguarded near " + dev.primordia.neoforge.civ.travel.Waystations.where(
                         dev.primordia.neoforge.civ.travel.Waystations.point(server, town, c, gap.getAsDouble())) + ". Robbers can strike there; a Waystation guards it.");
-        out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The third crate in a row of the same item counts half.");
-        List<String> wants = new ArrayList<>();
-        for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
-        if (!wants.isEmpty()) out.add("  Wants (count double): " + String.join(", ", wants) + ".");
-        out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + ". " + KeeperMarket.offer(server, c, town));
+        out.add("Deliver: a crate of " + TradeRoute.CRATE + " of one item to its market keeper. The less it has of a good the more it pays, and the more Trade rises. Each crate you sell lowers that good's price for a while.");
+        if (CityMarket.known(server, c, town)) {
+            String board = CityMarket.of(server, c, town.id()).board();
+            if (!board.isEmpty()) out.add("  " + board);
+        } else {
+            List<String> wants = new ArrayList<>();
+            for (String w : c.wants()) wants.add(RivalCityWorld.itemName(w));
+            if (!wants.isEmpty()) out.add("  Wants " + String.join(", ", wants) + ". Go there, or become Friendly, to learn its prices.");
+        }
+        out.add("  Sells: " + RivalCityWorld.itemName(c.speciality()) + "." + (CityMarket.known(server, c, town) ? " " + KeeperMarket.offer(server, c, town) : ""));
         out.add("Deliveries made: " + get(server, c.id(), town.id(), TradeRoute.DELIVERIES) + ".");
         int kept = Integer.bitCount(get(server, c.id(), town.id(), dev.primordia.core.civ.rival.TradeContracts.DONE));
         out.add("Contracts kept: " + kept + "/3. A new one is offered with the Trade bar at " + dev.primordia.core.civ.rival.TradeContracts.AT[0] + ", "
@@ -204,27 +209,20 @@ public final class TradeRoutes {
         if (c.isEmpty() || !isOpen(server, cityId, town.id())) return Optional.empty();
         int done = doneToday(server, cityId, town.id());
         if (TradeRoute.left(grade(server, cityId, town), done - extra) <= 0) return Optional.empty();
-        int streakItem = get(server, cityId, town.id(), TradeRoute.STREAK_ITEM), streak = get(server, cityId, town.id(), TradeRoute.STREAK);
-        int code = item.hashCode() | 1; // never 0, so "no streak" is 0
-        // A want counts double only for the first crate of it today: a rival's caravan or another town may have got there first.
-        long today = WorldClock.day(server);
-        List<String> open = c.get().wants().stream()
-                .filter(want -> dev.primordia.core.civ.rival.RivalActRules.wantPays(RivalCityData.get(server).wantFilled(cityId, want), today)).toList();
-        TradeRoute.Worth w = TradeRoute.worth(item, open, streakItem == code ? item : "", streak);
+        CityMarket market = CityMarket.of(server, c.get(), town.id());
+        TradeRoute.Worth w = TradeRoute.worth(item, market.band(item));
+        int paid = market.pays(item);
         int gained = RivalCities.addLoyalty(server, cityId, town.id(), w.loyalty(), w.source(), false);
         RivalCities.addRelation(server, cityId, town.id(), RivalCityRules.DELIVERY, "a delivery");
         long online = online(server, town.id());
         put(server, cityId, town.id(), TradeRoute.DAY, (int) online);
         put(server, cityId, town.id(), TradeRoute.TODAY, done + 1);
-        put(server, cityId, town.id(), TradeRoute.STREAK_ITEM, code);
-        put(server, cityId, town.id(), TradeRoute.STREAK, streakItem == code ? streak + 1 : 1);
         put(server, cityId, town.id(), TradeRoute.DELIVERIES, get(server, cityId, town.id(), TradeRoute.DELIVERIES) + 1);
         put(server, cityId, town.id(), TradeRoute.LAST_DELIVERY, (int) online);
         Dealings.put(server, cityId, town.id(), dev.primordia.core.civ.rival.CityDealings.PAUSE_USED, 0);
-        if (c.get().wants().contains(item)) RivalCityData.get(server).markWant(cityId, item, today);
+        market.moved(item, 1);
         dev.primordia.neoforge.civ.travel.Waystations.cratePassed(server, town, c.get()); // posts on the way grow (roads design, step 6)
         TradeDeals.delivered(server, cityId, town, item);
-        int paid = dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(dev.primordia.core.civ.TownIncome.crate(w));
         Money.earnFund(server, town.id(), paid, MoneyRules.CRATES);
         return Optional.of(new Delivered(w, gained, paid));
     }
@@ -256,10 +254,8 @@ public final class TradeRoutes {
     }
 
     static void tell(ServerPlayer p, RivalCity c, Town t, Delivered d) {
-        String why = d.worth().wanted() ? "it wanted that" : "not a want";
-        if (d.worth().full()) why += ", but it has plenty now";
         var s = RivalCityData.get(p.server).standing(c.id(), t.id(), online(p.server, t.id()));
-        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), why, s.holds() ? "loyalty" : "Trade", d.loyaltyGained(),
+        Notify.news(p, Notify.Tone.HINT, "civ.trade_routes.took_crate_loyalty_now", c.name(), "\"" + d.worth().band().says + "\"", s.holds() ? "loyalty" : "Trade", d.loyaltyGained(),
                 s.holds() ? s.loyalty() : s.bar(dev.primordia.core.civ.rival.Bar.TRADE), TradeRoute.describe(grade(p.server, c.id(), t), doneToday(p.server, c.id(), t.id())), Money.text(d.paid()));
     }
 
@@ -267,7 +263,7 @@ public final class TradeRoutes {
 
     /**
      * At dawn your Market's crews take crates from chests and barrels on its plot, up to each route's deliveries for
-     * the day: a good the city wants first, then any full crate. Returns deliveries made.
+     * the day: what the city pays most for first. Returns deliveries made.
      */
     public static int crews(MinecraftServer server, Town town) {
         TradeDeals.dayPass(server, town);
@@ -290,7 +286,7 @@ public final class TradeRoutes {
                 from.addAll(stores);
             }
             while (TradeRoute.left(grade(server, cityId, town), doneToday(server, cityId, town.id()) - extra) > 0) {
-                Optional<String> item = pick(from, c.get().wants());
+                Optional<String> item = pick(server, from, cityId, town);
                 if (item.isEmpty() || deliver(server, cityId, town, item.get(), extra).isEmpty()) break;
                 take(from, item.get(), TradeRoute.CRATE);
                 made++;
@@ -319,7 +315,17 @@ public final class TradeRoutes {
         return out;
     }
 
-    public static Optional<String> pick(List<Container> stores, List<String> wants) {
+    /** The full crate in these stores that the city pays a town most for now: of two alike, what it wants, then the first by name. */
+    public static Optional<String> pick(MinecraftServer server, List<Container> stores, UUID city, Town town) {
+        Optional<RivalCity> c = RivalCityData.get(server).get(city);
+        if (c.isEmpty()) return Optional.empty();
+        CityMarket market = CityMarket.of(server, c.get(), town.id());
+        java.util.Comparator<String> best = java.util.Comparator.comparing(market::band);
+        return crates(stores).stream().max(best.thenComparing(i -> c.get().wants().contains(i)).thenComparing(java.util.Comparator.reverseOrder()));
+    }
+
+    /** Every item these stores hold a full crate of. */
+    private static List<String> crates(List<Container> stores) {
         Map<String, Integer> have = new HashMap<>();
         for (Container ct : stores)
             for (int i = 0; i < ct.getContainerSize(); i++) {
@@ -327,8 +333,7 @@ public final class TradeRoutes {
                 if (!s.isEmpty() && s.getMaxStackSize() >= TradeRoute.CRATE)
                     have.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).toString(), s.getCount(), Integer::sum);
             }
-        for (String w : wants) if (have.getOrDefault(w, 0) >= TradeRoute.CRATE) return Optional.of(w);
-        return have.entrySet().stream().filter(e -> e.getValue() >= TradeRoute.CRATE).map(Map.Entry::getKey).sorted().findFirst();
+        return have.entrySet().stream().filter(e -> e.getValue() >= TradeRoute.CRATE).map(Map.Entry::getKey).toList();
     }
 
     public static void take(List<Container> stores, String item, int n) {
