@@ -303,6 +303,8 @@ public final class SaveGameTests {
      */
     @GameTest(template = "floor", batch = "save")
     public static void goldenSavesCoverEveryFormat(GameTestHelper helper) throws Exception {
+        var before = dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY.deserializer().apply(SaveCorpus.read(SaveCorpus.root().resolve("0.38.0/world/primordia_galaxy.snbt")), helper.getLevel().registryAccess());
+        helper.assertTrue(before.size() > 0 && !before.empiresVary(), "A 0.38.0 world keeps the empire names and bodies it had");
         var root = SaveCorpus.root();
         var releases = SaveCorpus.releases(root);
         helper.assertTrue(!releases.isEmpty(), "No release folder in the save corpus");

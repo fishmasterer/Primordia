@@ -100,6 +100,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.Diplomacy.Data.NAME, SaveFormats.TOWN_DIPLOMACY, dev.primordia.neoforge.civ.Diplomacy.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.FreeCities.Data.NAME, SaveFormats.FREE_CITIES, dev.primordia.neoforge.civ.rival.FreeCities.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Crews.Data.NAME, SaveFormats.TOWN_CREWS, dev.primordia.neoforge.civ.Crews.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.Households.Data.NAME, SaveFormats.TOWN_FAMILIES, dev.primordia.neoforge.civ.Households.Data.FACTORY);
         world(dev.primordia.neoforge.civ.Anthems.Data.NAME, SaveFormats.ANTHEMS, dev.primordia.neoforge.civ.Anthems.Data.FACTORY);
         world(dev.primordia.neoforge.civ.SceneStands.Data.NAME, SaveFormats.SCENES, dev.primordia.neoforge.civ.SceneStands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityAsks.Data.NAME, SaveFormats.MISSIONS, dev.primordia.neoforge.civ.rival.CityAsks.Data.FACTORY);

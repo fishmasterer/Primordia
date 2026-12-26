@@ -37,6 +37,8 @@ final class TownPeoplePage {
     /** The line of citizens who live in no House. Its plot is the empty one. */
     private static final String CAMP = "";
 
+    private static final int FAMILY_W = 40;
+
     private enum Filter {
         ALL, NO_JOB, HURT, ROOM;
 
@@ -61,9 +63,12 @@ final class TownPeoplePage {
     private int friendScroll, listScroll;
 
     private final TotemScreen screen;
+    /** The families' own pages, over this one. */
+    private final TownFamilyPage families;
 
     TownPeoplePage(TotemScreen screen) {
         this.screen = screen;
+        families = new TownFamilyPage(screen);
     }
 
     // ---- what it shows -----------------------------------------------------------------------------------------------
@@ -92,7 +97,7 @@ final class TownPeoplePage {
             out.add(new Line(h, h.living().stream().map(by::remove).filter(java.util.Objects::nonNull).toList()));
         }
         List<Worker> camp = by.values().stream().filter(Worker::kin).toList();
-        if (!camp.isEmpty()) out.add(new Line(new Home(CAMP, "", 1, 0, List.of()), camp));
+        if (!camp.isEmpty()) out.add(new Line(new Home(CAMP, "", 1, 0, List.of(), Optional.empty()), camp));
         return out;
     }
 
@@ -123,6 +128,14 @@ final class TownPeoplePage {
     }
 
     /** A family's House goes by the family; one with nobody in it, or only friends, is just a House. */
+    static String title(Home h) {
+        return h.family().isPresent() ? family(h.word(), h.nth()) : house(h);
+    }
+
+    static String family(String word, int nth) {
+        return Tidepool.tr("people.family", Tidepool.tr("people.house." + word) + (nth > 1 ? " " + nth : ""));
+    }
+
     private static String title(Line l) {
         return !l.camp() && l.people().stream().anyMatch(Worker::kin) ? Tidepool.tr("people.family", word(l.home())) : house(l.home());
     }
@@ -167,6 +180,10 @@ final class TownPeoplePage {
     // ---- widgets -----------------------------------------------------------------------------------------------------
 
     void init(Font font) {
+        if (families.shown()) {
+            families.init();
+            return;
+        }
         friendScroll = Math.max(0, Math.min(friendScroll, friendRows() - CARD_ROWS));
         List<Worker> friends = friends();
         for (int i = 0; i < COLS * CARD_ROWS; i++) {
@@ -232,6 +249,8 @@ final class TownPeoplePage {
             screen.add(TidepoolButton.of(Component.translatable("primordia.ui.people.job"), b -> screen.openMember(one.get().id()), bx - 137, s.y() + 8, 32, 16).theme(T));
             return;
         }
+        if (line.orElseThrow().home().family().isPresent())
+            screen.add(TidepoolButton.of(Component.translatable("primordia.ui.family.open"), b -> families.openFamily(line.get().home().plot()), bx - 67 - FAMILY_W - 3, s.y() + 8, FAMILY_W, 16).theme(T).primary());
         // A House's people, each to be picked by its medal.
         List<Worker> people = line.orElseThrow().people();
         for (int i = 0; i < Math.min(people.size(), stripMedals()); i++) {
@@ -242,7 +261,7 @@ final class TownPeoplePage {
     }
 
     private int stripMedals() {
-        return (strip().w() - 28 - 80) / 17;
+        return (strip().w() - 28 - 80 - FAMILY_W) / 17;
     }
 
     private Tidepool.Rect medalAt(int i) {
@@ -273,6 +292,10 @@ final class TownPeoplePage {
     }
 
     boolean scrolled(double mx, double my, double dy) {
+        if (families.shown()) {
+            families.scrolled(dy);
+            return true;
+        }
         int by = (int) -Math.signum(dy);
         if (my > strip().y()) return false;
         if (mx < x() + LIST_X) friendScroll += by;
@@ -284,9 +307,12 @@ final class TownPeoplePage {
     // ---- drawing -----------------------------------------------------------------------------------------------------
 
     void render(GuiGraphics g, Font font, int mx, int my) {
+        if (families.shown()) {
+            families.render(g, font, mx, my);
+            return;
+        }
         int x = x(), y = y(), r = right();
-        var totem = screen.totem();
-        Tidepool.right(g, font, Tidepool.tr("people.room", totem.population(), totem.cap()), r, y - 14, T.muted(), false);
+        Tidepool.right(g, font, roomText(), r, y - 14, T.muted(), false);
 
         List<Worker> friends = friends();
         String here = Tidepool.tr("people.here", friends.size());
@@ -316,10 +342,15 @@ final class TownPeoplePage {
         strip(g, font);
     }
 
-    private static void scrollbar(GuiGraphics g, int x, int y, int h, int at, int shown, int total) {
+    static void scrollbar(GuiGraphics g, int x, int y, int h, int at, int shown, int total) {
         int th = h * shown / total, ty = y + (h - th) * at / (total - shown);
         g.fill(x, y, x + 3, y + h, 0xFFBFAE88);
         g.fill(x, ty, x + 3, ty + th, 0xFF7A5A22);
+    }
+
+    private String roomText() {
+        int coming = TownCrewsPage.view.coming();
+        return (coming == 0 ? "" : Tidepool.tr(coming == 1 ? "family.coming_one" : "family.coming", coming) + "   ") + Tidepool.tr("people.room", screen.totem().population(), screen.totem().cap());
     }
 
     private static void medal(GuiGraphics g, String job, int x, int y) {
@@ -358,8 +389,8 @@ final class TownPeoplePage {
                 .limit(MEDALS).map(Map.Entry::getKey).toList();
         for (int i = 0; i < top.size(); i++) NestFrame.medal(g, top.get(i), c.x() + 100 + i * 14, c.y(), false);
         String note = l.hurt() > 0 ? Tidepool.tr("people.hurt", l.hurt()) : l.idle() > 0 ? Tidepool.tr("people.no_job", l.idle())
-                : l.home().free() > 0 ? Tidepool.tr("people.open", l.home().free()) : "";
-        Tidepool.right(g, font, Tidepool.fit(font, note, c.w() - 104 - top.size() * 14), c.right() - 5, ty, l.hurt() + l.idle() > 0 ? BAD : GOOD, false);
+                : l.home().free() > 0 ? Tidepool.tr("people.open", l.home().free()) : l.home().family().map(TownFamilyPage::note).orElse("");
+        Tidepool.right(g, font, Tidepool.fit(font, note, c.w() - 104 - top.size() * 14), c.right() - 5, ty, l.hurt() + l.idle() > 0 ? BAD : l.home().free() > 0 || l.home().family().filter(TownFamilyPage::rooted).isPresent() ? GOOD : T.cardMuted(), false);
     }
 
     private void strip(GuiGraphics g, Font font) {
@@ -385,7 +416,7 @@ final class TownPeoplePage {
             Component name = Tidepool.title(title(l));
             g.drawString(font, name, s.x() + 27, s.y() + 5, T.cardHead(), false);
             g.drawString(font, Tidepool.fit(font, l.camp() ? Tidepool.tr("people.camp_why") : Tidepool.tr("people.lives", l.people().size(), l.home().places()),
-                    s.w() - 40 - 72 - font.width(name)), s.x() + 33 + font.width(name), s.y() + 6, T.cardMuted(), false);
+                    s.w() - 40 - 72 - FAMILY_W - font.width(name)), s.x() + 33 + font.width(name), s.y() + 6, T.cardMuted(), false);
             for (int i = 0; i < Math.min(l.people().size(), stripMedals()); i++) medal(g, l.people().get(i).job(), medalAt(i).x(), medalAt(i).y());
         } else {
             NestFrame.wrapped(g, font, Tidepool.tr("people.hint"), s.x() + 8, s.y() + 7, s.w() - 116, T.cardMuted());

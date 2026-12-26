@@ -124,7 +124,7 @@ public final class CrewOrders {
     }
 
     /** What {@link #picked} takes for a House, before its plot. */
-    private static final String HOUSE = "home:";
+    static final String HOUSE = "home:";
     /** How long those looked for glow. */
     private static final int FIND_TICKS = 20 * 20;
 
@@ -152,6 +152,12 @@ public final class CrewOrders {
     static void home(ServerPlayer p, UUID town, UUID member, String plot) {
         Optional<Picked> k = picked(p, town, member.toString());
         if (k.isPresent() && !Homes.move(p.server, town, member, plot)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_room", k.get().name());
+    }
+
+    /** Moves everyone of a House into another, and those there into theirs. */
+    static void swap(ServerPlayer p, UUID town, String from, String to) {
+        Optional<Picked> k = picked(p, town, HOUSE + from);
+        if (k.isPresent() && !dev.primordia.neoforge.civ.Households.swap(p.server, town, from, to)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_swap");
     }
 
     private static List<CreatureEntity> here(ServerPlayer p, Tribe t, Predicate<TribeMember> who) {

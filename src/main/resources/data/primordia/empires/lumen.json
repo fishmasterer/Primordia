@@ -1,5 +1,6 @@
 {
   "name": "the Lumen Choir",
+  "names": ["the Lumen Choir", "the Lumira Choir", "the Luminel Choir", "the Lumeth Choir", "the Lumora Choir", "the Luneth Choir", "the Lumiel Choir", "the Illumen Choir"],
   "trait": "devout",
   "colour": "7FE8FF",
   "body": "primordia:empire/lumen.json",

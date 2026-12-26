@@ -140,6 +140,9 @@ public final class CrewTests {
         var names = HouseNames.of(plots);
         check("no two Houses share a name, however many", names.size() == 70 && Set.copyOf(names).size() == 70 && names.get(69).nth() == 3);
         check("a new House renames none", HouseNames.of(plots.subList(0, 40)).equals(names.subList(0, 40)));
+        var mine = new HouseNames.Name(names.get(3).word(), 1);
+        var kept = HouseNames.of(plots, Map.of(plots.get(60), mine));
+        check("a family's own name goes before a House's", kept.get(60).equals(mine) && Set.copyOf(kept).size() == 70);
         boolean lines = false;
         try {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));

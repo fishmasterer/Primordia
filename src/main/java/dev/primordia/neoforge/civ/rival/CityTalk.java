@@ -11,6 +11,7 @@ import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.sim.Resource;
+import dev.primordia.neoforge.civ.FamilyMarket;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.money.Money;
 import dev.primordia.core.money.MoneyRules;
@@ -44,7 +45,8 @@ public final class CityTalk {
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
-            FAVOUR = "favour", NEWS = "news", FOCUS = "focus";
+            FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
+            FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -65,6 +67,7 @@ public final class CityTalk {
             acts.addAll(own(p, c, t));
         });
         if (deals) acts.addAll(dealings(p, c, town.get()));
+        town.ifPresent(t -> families(p, c, acts));
         chief(p, c, speaker, lines.isEmpty() ? "" : lines.get(0), notes, acts);
     }
 
@@ -143,6 +146,7 @@ public final class CityTalk {
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
         acts.addAll(own(p, c, t));
         if (deals) acts.addAll(dealings(p, c, t));
+        families(p, c, acts);
         chief(p, c, speaker, said, notes, acts);
     }
 
@@ -257,6 +261,7 @@ public final class CityTalk {
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
         if (speaker != null) acts.addAll(own(p, c, t));
         acts.addAll(dealings(p, c, t));
+        if (speaker != null) families(p, c, acts);
         chief(p, c, speaker, said, notes, acts);
     }
 
@@ -265,6 +270,68 @@ public final class CityTalk {
         List<CityTalkPayload.Action> acts = new ArrayList<>(choices);
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to what you were saying.", true));
         chief(p, c, speaker, said, List.of(Component.literal(note)), acts);
+    }
+
+    // ---- its families ({@link FamilyMarket}) ----------------------------------------------------------------------------
+
+    /** As many families as leave room for the words above the buttons. */
+    private static final int FAMILIES_SHOWN = 4;
+
+    /** The way to the families it can spare, where the screen has room for it: with an offer or a demand open, that comes first. */
+    private static void families(ServerPlayer p, RivalCity c, List<CityTalkPayload.Action> acts) {
+        if (acts.size() < CityTalkPayload.MAX_ACTIONS && Favours.open(p.server, c) && FamilyMarket.open(p.server, c))
+            acts.add(new CityTalkPayload.Action(FAMILIES, "Families", "Pay families of " + c.name() + " to come and live in your empty Houses.", true));
+    }
+
+    /** The families it offers, each a button, then a street of them and the standing order. */
+    private static void families(ServerPlayer p, RivalCity c, Town t, Entity e, String said) {
+        var server = p.server;
+        List<dev.primordia.core.civ.family.Family> offers = FamilyMarket.offers(server, c, t);
+        OptionalInt price = FamilyMarket.price(server, c, t);
+        Optional<Component> no = Dealings.may(p, t) ? FamilyMarket.refusal(server, c, t) : Optional.of(Notify.text("civ.dealings.rank", t.name()));
+        int money = Money.reach(p, t.id());
+        List<Component> notes = new ArrayList<>();
+        no.ifPresent(notes::add);
+        List<CityTalkPayload.Action> acts = new ArrayList<>();
+        for (var f : offers) {
+            if (price.isEmpty() || acts.size() == FAMILIES_SHOWN) break;
+            String name = FamilyMarket.name(f).getString();
+            notes.add(Component.literal(name + ": " + FamilyMarket.trade(f).getString()));
+            Component why = no.orElseGet(() -> Component.literal(money < price.getAsInt() ? "You have " + sum(money) + "." : "They reach " + t.name() + " in about two minutes."));
+            acts.add(new CityTalkPayload.Action(FAMILY + f.name().word() + "|" + f.name().nth(), name + ": " + sum(price.getAsInt()),
+                    FamilyMarket.wants(f).getString() + " " + why.getString(), no.isEmpty() && money >= price.getAsInt()));
+        }
+        if (offers.size() > FAMILIES_SHOWN) notes.add(Component.literal("And " + (offers.size() - FAMILIES_SHOWN) + " more."));
+        FamilyMarket.Street all = FamilyMarket.street(server, c, t, money);
+        if (all.families() > 1 && no.isEmpty()) acts.add(action(FILL, "Fill the Houses", all.families() + " families for " + sum(all.price()) + ". Each one after the first costs a quarter more.", Optional.empty()));
+        int order = FamilyMarket.order(server, c, t);
+        if (order > 0) notes.add(Component.literal("Your town buys a family here each day, for " + sum(order) + " at most."));
+        if (price.isPresent()) acts.add(action(ORDER, order > 0 ? "Stop buying daily" : "Buy one each day", order > 0 ? "Your fund stops paying for them." : "Your fund pays today's first price at most, while you have an empty House.",
+                Dealings.may(p, t) ? Optional.empty() : no));
+        acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to what you were saying.", true));
+        chief(p, c, e, said, notes, acts);
+    }
+
+    /** A button about its families. Returns whether it was one. */
+    private static boolean familyAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
+        boolean one = action.startsWith(FAMILY);
+        if (!one && !action.equals(FAMILIES) && !action.equals(FILL) && !action.equals(ORDER) || !Favours.open(p.server, c) || !FamilyMarket.open(p.server, c)) return false;
+        String said = "Some of my people would try their luck in " + t.name() + ".";
+        if (action.equals(FAMILIES) || !Dealings.may(p, t)) {
+            families(p, c, t, e, FamilyMarket.price(p.server, c, t).isEmpty() ? "My people stay with me." : said);
+            return true;
+        }
+        if (one) {
+            String[] name = action.substring(FAMILY.length()).split("\\|");
+            if (name.length == 2 && name[1].matches("\\d{1,6}") && FamilyMarket.buy(p, c, t, new dev.primordia.core.civ.crew.HouseNames.Name(name[0], Integer.parseInt(name[1])))) said = "Be good to them. They are on their way.";
+        } else if (action.equals(FILL)) {
+            if (FamilyMarket.fill(p, c, t) > 0) said = "So many at once? Be good to them. They are on their way.";
+        } else {
+            FamilyMarket.toggleOrder(p.server, c, t);
+            said = FamilyMarket.order(p.server, c, t) > 0 ? "I'll send you a family a day, then." : "As you wish. No more of them.";
+        }
+        families(p, c, t, e, said);
+        return true;
     }
 
     // ---- by letter ----------------------------------------------------------------------------------------------------
@@ -334,6 +401,7 @@ public final class CityTalk {
     private static void chiefAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
         if (e != null && askAct(p, c, t, e, action)) return;
         if (e != null && ownAct(p, c, t, e, action)) return;
+        if (e != null && familyAct(p, c, t, e, action)) return;
         if (!Dealings.open(p.server, c, t)) {
             if (action.equals(BACK)) RivalCityWorld.chiefUsed(p, c.id(), e);
             return;

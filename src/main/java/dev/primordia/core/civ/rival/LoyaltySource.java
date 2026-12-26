@@ -17,6 +17,8 @@ public enum LoyaltySource {
     UPKEEP("your care for the city", true, Bar.SWAY),
     REQUEST("a citizen's request filled", true, Bar.TRADE),
     BANNER_MAST("your banner mast", true, Bar.SWAY),
+    /** Families of its people who live in a town that holds it ({@code core.civ.family}). */
+    KIN("its people in your town", true, Bar.SWAY),
     /** Vehicles that preach ({@code vehicle.PreachRules}): the trait counts toward how fast, not in each change. */
     PREACHING("your preachers", true, Bar.SWAY),
     /** The Golden Week ({@code core.civ.act.GrandAct}). */

@@ -3,11 +3,12 @@ package dev.primordia.core.civ.crew;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * A name for each of a town's Houses and the family in it, so the People page can say "Fern family". It comes from the
- * House's plot, so nothing is saved and a House keeps its name while no House placed before it is taken down.
+ * House's plot; a family's own name is saved with it ({@code core.civ.family.Family}) and goes before that.
  */
 public final class HouseNames {
     private HouseNames() {}
@@ -22,14 +23,27 @@ public final class HouseNames {
 
     /** The names of the Houses on these plots, in the order the Houses were placed. No two are alike. */
     public static List<Name> of(List<String> plots) {
+        return of(plots, Map.of());
+    }
+
+    /** The same where the families on some of the plots have a name of their own ({@code kept}, by plot): their Houses go by it. */
+    public static List<Name> of(List<String> plots, Map<String, Name> kept) {
+        Set<Name> used = new HashSet<>(kept.values());
         List<Name> out = new ArrayList<>();
-        Set<Integer> used = new HashSet<>();
         for (String plot : plots) {
-            if (used.size() == WORDS.size()) used.clear();
-            int i = Math.floorMod(plot.hashCode() * 31 + 7, WORDS.size());
-            while (!used.add(i)) i = (i + 1) % WORDS.size();
-            out.add(new Name(WORDS.get(i), out.size() / WORDS.size() + 1));
+            Name n = kept.get(plot);
+            if (n == null) used.add(n = free(plot.hashCode() * 31 + 7, used));
+            out.add(n);
         }
         return out;
+    }
+
+    /** A name nobody has: the word {@code seed} falls on, or the next free one. */
+    public static Name free(int seed, Set<Name> used) {
+        for (int nth = 1; ; nth++)
+            for (int k = 0; k < WORDS.size(); k++) {
+                Name n = new Name(WORDS.get(Math.floorMod(seed + k, WORDS.size())), nth);
+                if (!used.contains(n)) return n;
+            }
     }
 }

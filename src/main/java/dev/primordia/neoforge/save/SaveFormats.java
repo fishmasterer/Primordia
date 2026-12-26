@@ -277,10 +277,16 @@ public final class SaveFormats {
         return in;
     }
 
+    /** v3: optional {@code EmpiresVary}, whether the written empires' names and bodies come from the seed. An older world has none and keeps the ones it had, so the step changes nothing. */
+    static CompoundTag galaxyEmpires(CompoundTag in) {
+        return in;
+    }
+
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::galaxyReach)
+            .step(2, SaveFormats::galaxyEmpires)
             .build();
 
     /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
@@ -1026,6 +1032,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_town_crews} (Crews): each town's crew shares and who leads each group. */
     public static final Migrations<CompoundTag> TOWN_CREWS = Versioned.nbt("town_crews")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_town_families} (Households): each House's family, those on their way, and what each city offers. */
+    public static final Migrations<CompoundTag> TOWN_FAMILIES = Versioned.nbt("town_families")
             .step(0, Versioned.introduced())
             .build();
 
