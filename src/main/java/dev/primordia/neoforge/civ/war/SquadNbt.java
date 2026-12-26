@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.claim.Claimant;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -26,8 +27,7 @@ public final class SquadNbt {
         t.putLongArray("Hurt", s.hurt());
         t.putUUID("Species", s.species());
         t.putString("Home", s.home().key());
-        t.putInt("Wins", s.wins());
-        t.putInt("Drill", s.drill());
+        t.putInt("Xp", s.xp());
         t.putInt("Unpaid", s.unpaid());
         return t;
     }
@@ -37,9 +37,16 @@ public final class SquadNbt {
         Optional<Claimant> home = Claimant.parse(t.getString("Home"));
         if (!t.hasUUID("Id") || !t.hasUUID("Species") || home.isEmpty()) return Optional.empty();
         Optional<Troop> troop = Troop.byId(t.getString("Troop"));
-        return Optional.of(new Squad(t.getUUID("Id"), Squad.Rank.byId(t.getString("Rank")), troop, t.getInt("Size"),
+        Squad.Rank rank = Squad.Rank.byId(t.getString("Rank"));
+        return Optional.of(new Squad(t.getUUID("Id"), rank, troop, t.getInt("Size"),
                 Arrays.stream(t.getLongArray("Hurt")).boxed().toList(), t.getUUID("Species"), home.get(),
-                t.getInt("Wins"), t.getInt("Drill"), t.getInt("Unpaid")));
+                t.contains("Xp") ? t.getInt("Xp") : learnt(rank, t.getInt("Wins"), t.getInt("Drill")), t.getInt("Unpaid")));
+    }
+
+    /** What a squad saved with the fights it had won and the days it had drilled has learnt: as far as it was on its way to the next rank. */
+    private static int learnt(Squad.Rank rank, int wins, int drill) {
+        double way = Math.max(wins / (1.0 + 2 * rank.ordinal()), rank == Squad.Rank.LEVY ? drill / 3.0 : 0);
+        return (int) Math.round(SquadRules.needs(rank) * Math.max(0, Math.min(1, way)));
     }
 
     public static ListTag writeAll(Collection<Squad> squads) {

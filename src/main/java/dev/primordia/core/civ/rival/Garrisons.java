@@ -28,7 +28,7 @@ public final class Garrisons {
     /**
      * {@code have} made to fit its city: {@code guards} members in all, {@code down} of them hurt until {@code until}, no
      * squad below the rank the city gives. New members fill the last squad before another is raised, and the last to come
-     * are the first to go, so a squad keeps its fights and its drill.
+     * are the first to go, so a squad keeps what it has learnt.
      */
     public static List<Squad> fit(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, int guards, int down, long until) {
         int most = SquadTuning.now().size(), left = Math.max(0, guards), hurt = Math.max(0, down);
@@ -43,10 +43,10 @@ public final class Garrisons {
                 Squad s = have.get(i);
                 boolean raised = s.rank().compareTo(least) < 0;
                 out.add(new Squad(s.id(), raised ? least : s.rank(), raised ? Optional.empty() : s.troop(), n, back, s.species(), s.home(),
-                        raised ? 0 : s.wins(), raised ? 0 : s.drill(), s.unpaid()));
+                        raised ? 0 : s.xp(), s.unpaid()));
             } else {
                 // What troop it is comes from its people's body, which isn't known here: it is left to be worked out.
-                out.add(new Squad(newId(city, out, have), least, Optional.empty(), n, back, species, new Claimant(Claimant.CITY, city), 0, 0, 0));
+                out.add(new Squad(newId(city, out, have), least, Optional.empty(), n, back, species, new Claimant(Claimant.CITY, city), 0, 0));
             }
             left -= n;
             hurt -= laidUp;

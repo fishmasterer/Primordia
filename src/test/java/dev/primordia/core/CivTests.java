@@ -1602,9 +1602,9 @@ public final class CivTests {
         check("one that shrinks loses the newest first", shrunk.roster().garrison().size() == 1 && shrunk.roster().garrison().get(0).id().equals(own(grown)));
         check("only a Martial city of level 5 has a squad of Elites", dev.primordia.core.civ.rival.Garrisons.rank(5, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 0) == dev.primordia.core.civ.war.Squad.Rank.ELITE
                 && dev.primordia.core.civ.rival.Garrisons.rank(4, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 0) == dev.primordia.core.civ.war.Squad.Rank.VETERAN);
-        var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.troop(), own.size(), List.of(), own.species(), own.home(), 5, 0, 0);
+        var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.troop(), own.size(), List.of(), own.species(), own.home(), 500, 0);
         RivalCity veteran = big.withRoster(big.roster().withGarrison(List.of(hardened, big.roster().garrison().get(1)))).withGuards(1, 9, 3, 4);
-        check("fights won are kept through a defeat", veteran.roster().garrison().get(0).wins() == 5 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
+        check("what it learnt is kept through a defeat", veteran.roster().garrison().get(0).xp() == 500 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
                 && veteran.roster().garrison().get(0).fit(9) == own.size());
         check("a city that turns Martial trains its guards, and fitting twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL)).equals(List.of(V))
                 && veteran.mustered().equals(veteran) && grown.mustered().equals(grown));
@@ -2240,18 +2240,20 @@ public final class CivTests {
         Troop shell = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
         check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
         s = s.withTroop(shell);
-        check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 2), 1)));
-        check("one fight won teaches as much, and nobody goes up by itself", SquadRules.ready(SquadRules.won(s)) && SquadRules.won(s).rank() == Squad.Rank.LEVY);
-        Squad g = SquadRules.upgraded(SquadRules.won(s), plate);
-        check("upgraded, they are the next troop of their line and learn anew", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.troop().orElseThrow() == plate && !SquadRules.ready(g));
-        check("drill teaches Guards nothing", SquadRules.drilled(g, 100).equals(g));
-        Squad three = SquadRules.won(SquadRules.won(SquadRules.won(g)));
-        check("three fights won do", !SquadRules.ready(SquadRules.won(SquadRules.won(g))) && SquadRules.ready(three));
+        check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 8, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 8, 2), 8, 1)));
+        check("what each rank takes", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::needs).toList().equals(List.of(1200, 2200, 3600, 5200, 6800, 0)));
+        check("a fresh Levy felled teaches 93, a Veteran 144, a Champion 208", Math.round(SquadRules.lesson(1, 1, true)) == 93 && Math.round(SquadRules.lesson(3, 1, true)) == 144
+                && Math.round(SquadRules.lesson(5, 1, true)) == 208 && Math.abs(SquadRules.lesson(1, 0.5, false) * 4 - SquadRules.lesson(1, 1, true)) < 1e-9);
+        check("nobody goes up by itself", SquadRules.learnt(s, 9999).rank() == Squad.Rank.LEVY);
+        Squad g = SquadRules.upgraded(SquadRules.learnt(s, 1300), plate);
+        check("upgraded, they are the next troop of their line and keep what they learnt beyond it", g.rank() == Squad.Rank.GUARD && g.xp() == 100 && g.troop().orElseThrow() == plate && !SquadRules.ready(g));
+        check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 220 && SquadRules.drilled(g, 0, 9).equals(g));
+        Squad three = SquadRules.learnt(g, 2100);
         Squad v = SquadRules.upgraded(three, plate.next().get(1));
-        check("Veterans are worth twelve Guards and cost 160 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 160);
+        check("Veterans are worth twelve Guards and cost 100 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 100 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
         check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
-        check("a newcomer costs what the others were given", SquadRules.newcomerCost(Squad.Rank.LEVY) == 0 && SquadRules.newcomerCost(Squad.Rank.VETERAN) == 40);
-        check("beating the weak teaches nothing", SquadRules.teaches(10, 5) && !SquadRules.teaches(10, 4));
+        check("a newcomer costs what the others were given", SquadRules.newcomerCost(Squad.Rank.LEVY) == 0 && SquadRules.newcomerCost(Squad.Rank.VETERAN) == 100 && SquadRules.cost(Squad.Rank.PARAGON) == 250);
+        check("beating the weak teaches a quarter", SquadRules.worth(10, 5) == 1 && SquadRules.worth(10, 4) == 0.25);
 
         check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
         Squad h = SquadRules.after(g, 5, 1, 10, false);

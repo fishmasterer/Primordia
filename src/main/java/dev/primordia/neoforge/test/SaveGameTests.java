@@ -316,7 +316,7 @@ public final class SaveGameTests {
         var c = data.all().get(0);
         var s = c.roster().garrison().get(0);
         var squad = new dev.primordia.core.civ.war.Squad(s.id(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.of(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 3).findFirst().orElseThrow()),
-                s.size(), java.util.List.of(), s.species(), s.home(), 2, 1, 0);
+                s.size(), java.util.List.of(), s.species(), s.home(), 1250, 0);
         var captain = new dev.primordia.core.civ.rival.Voice(dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, java.util.List.of(dev.primordia.core.civ.rival.Voice.Temper.SLY, dev.primordia.core.civ.rival.Voice.Temper.GENTLE), -30);
         var voices = new java.util.ArrayList<>(c.roster().voices());
         voices.set(captain.role().ordinal(), captain);

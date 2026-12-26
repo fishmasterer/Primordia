@@ -18,12 +18,11 @@ import java.util.UUID;
  * @param hurt    for each hurt member, the day it is back
  * @param species the species its members are of
  * @param home    the rival city or player town they come from, which stays when another takes them in
- * @param wins    fights won at this rank, against foes worth the name
- * @param drill   days drilled at this rank
+ * @param xp      what it has learnt since its last upgrade, one pool for all of it
  * @param unpaid  days since it was last paid
  */
 public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Long> hurt, UUID species, Claimant home,
-                    int wins, int drill, int unpaid) {
+                    int xp, int unpaid) {
     /** What a squad has learnt, worst first. */
     public enum Rank {
         LEVY("Levy"), GUARD("Guard"), VETERAN("Veteran"), ELITE("Elite"), CHAMPION("Champion"), PARAGON("Paragon");
@@ -51,15 +50,39 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
             return Math.sqrt(strength());
         }
 
-        /** A member's wage a day, before the money scale. */
-        public int wage() {
+        /** What hiring one costs, in the price of a Levy. */
+        public double hire() {
             return switch (this) {
-                case LEVY -> SquadTuning.now().levyWage();
-                case GUARD -> SquadTuning.now().guardWage();
-                case VETERAN -> SquadTuning.now().veteranWage();
-                case ELITE -> SquadTuning.now().eliteWage();
-                case CHAMPION -> SquadTuning.now().championWage();
-                case PARAGON -> SquadTuning.now().paragonWage();
+                case LEVY -> 1;
+                case GUARD -> 2.5;
+                case VETERAN -> 5;
+                case ELITE -> 10;
+                case CHAMPION -> 20;
+                case PARAGON -> 30;
+            };
+        }
+
+        /** A member's wage a day, in the wage of a Levy. */
+        public double wage() {
+            return switch (this) {
+                case LEVY -> 1;
+                case GUARD -> 1.5;
+                case VETERAN -> 2.5;
+                case ELITE -> 4;
+                case CHAMPION -> 6;
+                case PARAGON -> 8.5;
+            };
+        }
+
+        /** What one soldier has to learn at this rank for the next one, before {@link SquadTuning#learn}; 0 for the last. */
+        public int lesson() {
+            return switch (this) {
+                case LEVY -> 300;
+                case GUARD -> 550;
+                case VETERAN -> 900;
+                case ELITE -> 1300;
+                case CHAMPION -> 1700;
+                case PARAGON -> 0;
             };
         }
 
@@ -88,19 +111,18 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
     public Squad {
         size = Math.max(0, Math.min(SquadTuning.now().size(), size));
         hurt = List.copyOf(hurt.size() > size ? hurt.subList(0, size) : hurt);
-        wins = Math.max(0, wins);
-        drill = Math.max(0, drill);
+        xp = Math.max(0, xp);
         unpaid = Math.max(0, unpaid);
     }
 
     /** A new squad of Levies. */
     public static Squad levies(UUID id, int size, UUID species, Claimant home) {
-        return new Squad(id, Rank.LEVY, Optional.empty(), size, List.of(), species, home, 0, 0, 0);
+        return new Squad(id, Rank.LEVY, Optional.empty(), size, List.of(), species, home, 0, 0);
     }
 
     /** A squad that is trained already: a rival's at the start, or guards from before there were squads. */
     public static Squad trained(UUID id, Rank rank, Optional<Troop> troop, int size, UUID species, Claimant home) {
-        return new Squad(id, rank, troop, size, List.of(), species, home, 0, 0, 0);
+        return new Squad(id, rank, troop, size, List.of(), species, home, 0, 0);
     }
 
     /** Members who can fight on {@code day}. */
@@ -114,23 +136,23 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
 
     /** The same squad, its members these: a troop's tier is its squad's rank. */
     public Squad withTroop(Troop t) {
-        return new Squad(id, Rank.at(t.tier()), Optional.of(t), size, hurt, species, home, wins, drill, unpaid);
+        return new Squad(id, Rank.at(t.tier()), Optional.of(t), size, hurt, species, home, xp, unpaid);
     }
 
     public Squad withSize(int n) {
-        return new Squad(id, rank, troop, n, hurt, species, home, wins, drill, unpaid);
+        return new Squad(id, rank, troop, n, hurt, species, home, xp, unpaid);
     }
 
     Squad withHurt(List<Long> h) {
-        return new Squad(id, rank, troop, size, h, species, home, wins, drill, unpaid);
+        return new Squad(id, rank, troop, size, h, species, home, xp, unpaid);
     }
 
-    Squad withTraining(Rank r, int w, int d) {
-        return new Squad(id, r, troop, size, hurt, species, home, w, d, unpaid);
+    Squad withXp(int n) {
+        return new Squad(id, rank, troop, size, hurt, species, home, n, unpaid);
     }
 
     Squad withUnpaid(int days) {
-        return new Squad(id, rank, troop, size, hurt, species, home, wins, drill, days);
+        return new Squad(id, rank, troop, size, hurt, species, home, xp, days);
     }
 
     /** Those still hurt on {@code day}. */

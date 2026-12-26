@@ -46,8 +46,9 @@ public final class SquadRules {
     // ---- wages ------------------------------------------------------------------------------------------------------
 
     /** What a squad is paid a day, before the money scale. The hurt are paid too. */
-    public static int wage(Squad s) {
-        return s.size() * s.rank().wage();
+    public static double wage(Squad s) {
+        SquadTuning n = SquadTuning.now();
+        return s.size() * s.rank().wage() * n.wage() * n.hire();
     }
 
     public static Squad paid(Squad s) {
@@ -64,71 +65,76 @@ public final class SquadRules {
         return s.unpaid() >= SquadTuning.now().unpaidDays();
     }
 
-    // ---- training ---------------------------------------------------------------------------------------------------
+    // ---- learning ---------------------------------------------------------------------------------------------------
 
     /** Days of drill at once, by the level of the squad's Barracks and whether a leader who is good at guarding drills it. */
     public static int drillADay(int barracksLevel, boolean goodLeader) {
         return Math.max(1, barracksLevel) + (goodLeader ? 1 : 0);
     }
 
-    /** Drilled for {@code days}, which only teaches Levies: better troops learn from fights. */
-    public static Squad drilled(Squad s, int days) {
-        if (s.rank() != Rank.LEVY || s.size() == 0 || days <= 0) return s;
-        return s.withTraining(Rank.LEVY, s.wins(), Math.min(SquadTuning.now().drillDays(), s.drill() + days));
+    /** {@code fit} of its members drilled for {@code days}: that teaches Levies most, Guards and Veterans a little, and better troops nothing. */
+    public static Squad drilled(Squad s, int fit, int days) {
+        double each = s.rank() == Rank.LEVY ? SquadTuning.now().drill() : s.rank().compareTo(Rank.VETERAN) <= 0 ? SquadTuning.now().drillBetter() : 0;
+        return learnt(s, Math.max(0, fit) * Math.max(0, days) * each);
     }
 
-    /** It fought and its side won. */
-    public static Squad won(Squad s) {
-        return s.size() == 0 ? s : s.withTraining(s.rank(), s.wins() + 1, s.drill());
+    /** It learnt so much; one with nobody in it learns nothing. */
+    public static Squad learnt(Squad s, double xp) {
+        long n = Math.round(Math.max(0, xp));
+        return s.size() == 0 || n == 0 ? s : s.withXp((int) Math.min(Integer.MAX_VALUE, s.xp() + n));
     }
 
-    /** Whether a won fight teaches anybody anything: the losers were at least half as strong. */
-    public static boolean teaches(double winners, double losers) {
-        return losers >= winners * SquadTuning.now().worthyFoe();
+    /** What a foe's tier makes it worth to whoever hits it. */
+    private static double power(int tier) {
+        return (2 + tier) * (10 + tier) * 0.02;
+    }
+
+    /**
+     * What a hit teaches: for the {@code share} of a foe's whole health it took, and as much again as all of that health when
+     * it felled the foe. Health counts as a hundred, whatever ours is, so the figures are Bannerlord's.
+     */
+    public static double lesson(int tier, double share, boolean felled) {
+        return 0.4 * (power(Math.max(1, tier)) + 0.5) * 100 * (Math.max(0, Math.min(1, share)) + (felled ? 1 : 0));
+    }
+
+    /** What a fight nobody sees teaches, of what the same blows would. */
+    public static final double UNSEEN_LESSON = 0.9;
+
+    /** What a town of this strength learns in all from so many raiders nobody saw it meet: it fells as many as it can, half a Guard to each. */
+    public static double lessonUnseen(double strength, int raiders) {
+        return UNSEEN_LESSON * lesson(1, 1, true) * Math.min(Math.max(0, raiders), Math.max(0, strength) * 2);
+    }
+
+    /** How much of its lessons a fight is worth: little when the foes were less than half as strong. */
+    public static double worth(double own, double foes) {
+        return foes >= own * SquadTuning.now().worthyFoe() ? 1 : SquadTuning.now().weakFoe();
     }
 
     // ---- upgrades ---------------------------------------------------------------------------------------------------
 
-    /** Fights it must win at its rank before the next one; 0 for the best. */
-    public static int winsNeeded(Rank r) {
-        SquadTuning n = SquadTuning.now();
-        return switch (r) {
-            case LEVY -> n.winsToGuard();
-            case GUARD -> n.winsToVeteran();
-            case VETERAN -> n.winsToElite();
-            case ELITE -> n.winsToChampion();
-            case CHAMPION -> n.winsToParagon();
-            case PARAGON -> 0;
-        };
+    /** What a squad has to learn at this rank for the next one; 0 for the last. A small squad needs as much as a full one, so nobody is sent home to learn faster. */
+    public static int needs(Rank r) {
+        return (int) Math.round(SquadTuning.now().size() * r.lesson() * SquadTuning.now().learn());
     }
 
     /** Whether it has learnt enough to be upgraded, and there is something to become. Nothing happens until its town does it. */
     public static boolean ready(Squad s) {
-        return s.size() > 0 && s.troop().filter(t -> !t.into().isEmpty()).isPresent()
-                && (s.wins() >= winsNeeded(s.rank()) || s.rank() == Rank.LEVY && s.drill() >= SquadTuning.now().drillDays());
+        return s.size() > 0 && s.troop().filter(t -> !t.into().isEmpty()).isPresent() && s.xp() >= needs(s.rank());
     }
 
-    /** The squad as one of the troops its own can become, for good. */
+    /** The squad as one of the troops its own can become, for good. What it learnt beyond that it keeps. */
     public static Squad upgraded(Squad s, Troop to) {
-        return s.withTraining(s.rank(), 0, 0).withTroop(to);
+        return s.withXp(s.xp() - needs(s.rank())).withTroop(to);
     }
 
-    /** What one member's better parts cost to go up to {@code r}, before the money scale. */
-    public static int cost(Rank r) {
-        SquadTuning n = SquadTuning.now();
-        return switch (r) {
-            case LEVY -> 0;
-            case GUARD -> n.guardCost();
-            case VETERAN -> n.veteranCost();
-            case ELITE -> n.eliteCost();
-            case CHAMPION -> n.championCost();
-            case PARAGON -> n.paragonCost();
-        };
+    /** What one member's better parts cost to go up to {@code r}, before the money scale: half of what such a soldier's hire is more. */
+    public static double cost(Rank r) {
+        return r == Rank.LEVY ? 0 : (r.hire() - Rank.at(r.tier() - 1).hire()) / 2 * SquadTuning.now().hire();
     }
 
     /** What a newcomer to a squad of this rank costs, who catches up on everything the others were given. */
-    public static int newcomerCost(Rank r) {
-        int n = 0;
+    public static double newcomerCost(Rank r) {
+        double n = 0;
         for (Rank x : Rank.values()) if (x.compareTo(r) <= 0) n += cost(x);
         return n;
     }

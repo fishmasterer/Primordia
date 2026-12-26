@@ -105,7 +105,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** A new Barracks starts with Levies. One citizen joins a day, up to a quarter of the town, and three days of drill make them Guards. */
+    /** A new Barracks starts with Levies. One citizen joins a day, up to a quarter of the town, and they drill until they can be Guards. */
     @GameTest(template = "floor", batch = "garrison_new", timeoutTicks = 100)
     public static void aBarracksFillsAndDrills(GameTestHelper helper) {
         Place at = place(helper, "Newwall", 0, 12);
@@ -116,9 +116,9 @@ public final class GarrisonGameTests {
         Garrisons.dawn(at.p.server, at.town);
         helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY && at.squad(0).members().size() == 1, "One Levy on the first day");
         for (int i = 0; i < 2; i++) Garrisons.dawn(at.p.server, at.town);
-        helper.assertTrue(Garrisons.ready(at.p.server, at.town.id()) == 0, "Two days of drill are not enough");
-        Garrisons.dawn(at.p.server, at.town);
-        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY && Garrisons.ready(at.p.server, at.town.id()) == 1, "Three are, and it is the player who upgrades them");
+        helper.assertTrue(at.squad(0).squad().xp() == 150 && Garrisons.ready(at.p.server, at.town.id()) == 0, "One drilled for a day and then two: " + at.squad(0).squad().xp());
+        for (int i = 0; i < 40 && Garrisons.ready(at.p.server, at.town.id()) == 0; i++) Garrisons.dawn(at.p.server, at.town);
+        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY && at.squad(0).squad().xp() >= 1200 && Garrisons.ready(at.p.server, at.town.id()) == 1, "In the end they are ready, and it is the player who upgrades them");
         for (int i = 0; i < 4; i++) Garrisons.dawn(at.p.server, at.town);
         helper.assertTrue(at.squad(0).members().size() == most, "A quarter of the town serves, no more: " + at.squad(0).members().size() + " of " + most);
 
@@ -154,10 +154,10 @@ public final class GarrisonGameTests {
         Place at = place(helper, "Paywall", 8, 40);
         at.barracks(1);
         GuardPosts.forTestsMan(helper.getLevel(), at.town);
-        int wage = dev.primordia.core.civ.CivTuning.money(80);
+        int wage = dev.primordia.core.civ.CivTuning.money(60);
         at.fund(wage + 1);
         Garrisons.dawn(at.p.server, at.town);
-        helper.assertTrue(Money.fund(at.p.server, at.town.id()) == 1, "Eight Guards cost 80: " + Money.fund(at.p.server, at.town.id()) + " left");
+        helper.assertTrue(Money.fund(at.p.server, at.town.id()) == 1, "Eight Guards cost 60: " + Money.fund(at.p.server, at.town.id()) + " left");
         Garrisons.dawn(at.p.server, at.town);
         helper.assertTrue(Money.fund(at.p.server, at.town.id()) == 1 && Garrisons.unpaid(at.p.server, at.town.id()) == 1, "Nothing is taken when it isn't enough, and the Hall says so");
         Garrisons.dawn(at.p.server, at.town);
@@ -172,7 +172,7 @@ public final class GarrisonGameTests {
         helper.succeed();
     }
 
-    /** The beaten are out for two days. After a lost fight a quarter of them are gone, and squads learn from a win. */
+    /** The beaten are out for two days. After a lost fight a quarter of them are gone, and squads learn from every blow they struck, won or lost. */
     @GameTest(template = "floor", batch = "garrison_fight", timeoutTicks = 100)
     public static void fightsHurtAndTeachSquads(GameTestHelper helper) {
         Place at = place(helper, "Fightwall", 8, 40);
@@ -183,15 +183,17 @@ public final class GarrisonGameTests {
         double before = Garrisons.defence(at.p.server, at.town).strength();
 
         for (int i = 0; i < 4; i++) Garrisons.forTestsFell(at.town.id(), members.get(i));
+        Garrisons.forTestsStruck(at.p.server, at.town.id(), members.get(5), 1);
         Garrisons.forTestsFought(at.p.server, at.town, true);
         helper.assertTrue(at.squad(0).members().size() == 8 && at.squad(0).squad().fit(day) == 4 && at.squad(0).squad().fit(day + 2) == 8, "A fight won hurts four for two days");
-        helper.assertTrue(at.squad(0).squad().wins() == 1 && Garrisons.hurt(at.p.server, at.town.id(), members.get(0)) && !Garrisons.hurt(at.p.server, at.town.id(), members.get(5)), "and counts");
+        helper.assertTrue(at.squad(0).squad().xp() == 93 && Garrisons.hurt(at.p.server, at.town.id(), members.get(0)) && !Garrisons.hurt(at.p.server, at.town.id(), members.get(5)), "and it learnt from the one it felled");
         helper.assertTrue(Garrisons.defence(at.p.server, at.town).strength() < before, "The town is weaker meanwhile");
 
         for (int i = 4; i < 8; i++) Garrisons.forTestsFell(at.town.id(), members.get(i));
+        Garrisons.forTestsStruck(at.p.server, at.town.id(), members.get(5), 1);
         Garrisons.forTestsFought(at.p.server, at.town, false);
         helper.assertTrue(at.squad(0).members().size() == 7 && members.stream().filter(m -> at.role(m).equals("gone")).count() == 1, "A fight lost costs one of four");
-        helper.assertTrue(at.squad(0).squad().wins() == 1, "and teaches nothing");
+        helper.assertTrue(at.squad(0).squad().xp() == 186, "and teaches as much");
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
     }

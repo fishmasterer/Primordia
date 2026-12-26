@@ -114,10 +114,8 @@ final class ArmyUpgrade {
         }
         Troop to = Troop.byId(n.troop()).orElseThrow();
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("army.to_become", Tidepool.tr("troop." + n.troop())), w - 150), x + 7, y + 5, T.cardHead(), false);
-        int need = SquadRules.winsNeeded(dev.primordia.core.civ.war.Squad.Rank.at(s.rank() + 1)), days = SquadTuning.now().drillDays();
-        boolean drill = s.rank() == 0 && s.wins() < need;
         int col = (w - 150) / 2;
-        need(g, font, Tidepool.tr(drill ? "army.need.drill" : "army.need.wins", Math.min(drill ? s.drill() : s.wins(), drill ? days : need), drill ? days : need), !n.stops().contains("learn"), x + 7, y + 17, col);
+        need(g, font, Tidepool.tr("army.need.xp", Tidepool.number(s.xp()), Tidepool.number(s.need())), !n.stops().contains("learn"), x + 7, y + 17, col);
         need(g, font, Tidepool.tr("army.need.part", TownArmyPage.roman(to.partTier())), !n.stops().contains("part"), x + 7 + col, y + 17, col);
         need(g, font, Tidepool.tr("army.need.barracks", SquadRules.barracksFor(dev.primordia.core.civ.war.Squad.Rank.at(to.tier()))), !n.stops().contains("barracks"), x + 7, y + 27, col);
         need(g, font, Tidepool.tr("army.need.body"), !n.stops().contains("body"), x + 7 + col, y + 27, col);

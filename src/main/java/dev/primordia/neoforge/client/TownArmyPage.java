@@ -387,9 +387,7 @@ final class TownArmyPage {
     /** What the squad has to learn before it can be upgraded. */
     private static String next(Squad s) {
         if (s.next().isEmpty()) return Tidepool.tr("army.next.none");
-        SquadTuning n = SquadTuning.now();
-        int need = SquadRules.winsNeeded(dev.primordia.core.civ.war.Squad.Rank.at(s.rank() + 1));
-        return s.rank() == 0 ? Tidepool.tr("army.next.drill", Math.min(s.drill(), n.drillDays()), n.drillDays()) : Tidepool.tr("army.next.wins", Math.min(s.wins(), need), need);
+        return Tidepool.tr("army.next.xp", Tidepool.number(s.xp()), Tidepool.number(s.need()));
     }
 
     private void drawChoosing(GuiGraphics g, Font font, Squad s, int mx, int my) {

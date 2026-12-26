@@ -223,6 +223,8 @@ public final class Garrisons {
     private static final ServerScoped<Map<UUID, Map<UUID, TownSquad>>> INDEX = ServerScoped.of(HashMap::new); // memory-only: read from the squads again when they change
     /** Those who fell in the fight a town is in, and won't get up before it ends. */
     private static final ServerScoped<Map<UUID, Set<UUID>>> FALLEN = ServerScoped.of(HashMap::new); // memory-only: a town's raid is settled before the world closes
+    /** What each squad has learnt in the fight its town is in, by town. */
+    private static final ServerScoped<Map<UUID, Map<UUID, Double>>> LEARNT = ServerScoped.of(HashMap::new); // memory-only: a town's raid is settled before the world closes
     /** Each town's citizens under arms while its alarm lasts. */
     private static final ServerScoped<Map<UUID, Set<UUID>>> MILITIA = ServerScoped.of(HashMap::new); // memory-only: they lay down their arms at a restart
 
@@ -460,7 +462,7 @@ public final class Garrisons {
         if (first.isPresent()) who = best(bodies, first.get()).stream().map(w -> w.who().id()).toList();
         UUID id = UUID.randomUUID(), species = OwnershipData.get(server).settlement(t.id()).map(s -> s.species()).orElse(t.id());
         Squad levies = Squad.levies(id, 0, species, new Claimant(Claimant.SETTLEMENT, t.id()));
-        Squad s = old.isEmpty() ? levies : new Squad(id, Squad.Rank.GUARD, Optional.empty(), 0, List.of(), species, levies.home(), 0, 0, 0);
+        Squad s = old.isEmpty() ? levies : new Squad(id, Squad.Rank.GUARD, Optional.empty(), 0, List.of(), species, levies.home(), 0, 0);
         if (first.isPresent()) s = s.withTroop(old.isEmpty() ? first.get() : trained(first.get(), bodies.stream().map(Willing::fit).toList()));
         return TownSquad.of(s, plot, who.subList(0, Math.max(0, Math.min(who.size(), most))));
     }
@@ -503,7 +505,7 @@ public final class Garrisons {
                 continue;
             }
             // Only the members who can stand drill, so a squad with nobody fit learns nothing.
-            Squad drilled = s.healed(day).squad().fit(day) == 0 ? now : SquadRules.drilled(now, drillADay(server, t, tribe.get(), s));
+            Squad drilled = SquadRules.drilled(now, s.healed(day).squad().fit(day), drillADay(server, t, tribe.get(), s));
             tellReady(server, t, s.squad(), drilled);
             squads.add(s.with(drilled).healed(day));
         }
@@ -591,11 +593,20 @@ public final class Garrisons {
         FALLEN.get().computeIfAbsent(town, k -> new LinkedHashSet<>()).add(who);
     }
 
-    /** A town's fight is over, won or lost: the squads learn from it, and the fallen are hurt or, if it was lost, some are gone. */
+    /** One of a town's squads struck a foe of this tier in its fight, for this share of its whole health. */
+    static void struck(MinecraftServer server, UUID town, UUID who, int tier, double share, boolean felled) {
+        squadOf(server, town, who).ifPresent(s -> learnt(town, s.id(), SquadRules.lesson(tier, share, felled)));
+    }
+
+    private static void learnt(UUID town, UUID squad, double xp) {
+        LEARNT.get().computeIfAbsent(town, k -> new HashMap<>()).merge(squad, xp, Double::sum);
+    }
+
+    /** A town's fight is over, won or lost: the squads have learnt from every blow they struck, and the fallen are hurt or, if it was lost, some are gone. */
     static void fought(MinecraftServer server, Town t, boolean won, int raiders) {
         Set<UUID> fell = FALLEN.get().remove(t.id());
         // Raiders are worth half a Guard each, as in a raid nobody sees.
-        settle(server, t, fell == null ? Set.of() : fell, won, won && SquadRules.teaches(defence(server, t).strength(), raiders / 2.0));
+        settle(server, t, fell == null ? Set.of() : fell, won, SquadRules.worth(defence(server, t).strength(), raiders / 2.0));
     }
 
     /** The same for a raid nobody was home to see: who fell comes from how strong the town is. Returns whether it held. */
@@ -603,14 +614,21 @@ public final class Garrisons {
         Defence d = defence(server, t);
         boolean won = SquadRules.holdsUnseen(d.strength(), raiders);
         List<UUID> fit = new ArrayList<>();
-        for (TownSquad s : of(server, t.id()).squads()) fit.addAll(s.fit(day(server, t.id())));
+        long day = day(server, t.id());
+        double lesson = SquadRules.lessonUnseen(d.strength(), raiders);
+        for (TownSquad s : of(server, t.id()).squads()) {
+            fit.addAll(s.fit(day));
+            if (d.strength() > 0) learnt(t.id(), s.id(), lesson * SquadRules.strength(s.squad(), day) / d.strength());
+        }
         int n = SquadRules.fallenUnseen(d.strength(), raiders, fit.size());
         Collections.shuffle(fit, new Random(server.overworld().getRandom().nextLong()));
         for (UUID id : fit.subList(0, n)) fell(t.id(), id);
         return won;
     }
 
-    private static void settle(MinecraftServer server, Town t, Collection<UUID> fell, boolean won, boolean counts) {
+    private static void settle(MinecraftServer server, Town t, Collection<UUID> fell, boolean won, double worth) {
+        Map<UUID, Double> learnt = LEARNT.get().getOrDefault(t.id(), Map.of());
+        LEARNT.get().remove(t.id());
         Garrison g = of(server, t.id());
         long day = day(server, t.id());
         boolean healer = TribeSavedData.get(server).get(t.id()).map(tr -> !TribeCombatRules.healers(tr).isEmpty()).orElse(false);
@@ -619,7 +637,7 @@ public final class Garrisons {
         List<UUID> gone = members.subList(0, SquadRules.lost(members.size(), won));
         List<TownSquad> squads = new ArrayList<>();
         for (TownSquad s : g.squads()) {
-            Squad after = counts && s.squad().fit(day) > 0 ? SquadRules.won(s.squad()) : s.squad();
+            Squad after = SquadRules.learnt(s.squad(), learnt.getOrDefault(s.id(), 0.0) * worth);
             tellReady(server, t, s.squad(), after);
             squads.add(s.with(after).without(gone).hurt(fell, SquadRules.back(day, healer)));
         }
@@ -660,9 +678,9 @@ public final class Garrisons {
         int colour = colour(server, t);
         for (TribeMember m : tribe.members()) if (level.getEntity(m.id()) instanceof CreatureEntity c) c.setSquadMarks(marks(server, t, tribe, m, c, colour));
         boolean alarm = GuardPosts.alarmed(server, t.id());
-        if (!alarm && FALLEN.get().containsKey(t.id())) { // a skirmish or a rival tribe's raid: nobody is lost, nobody learns
+        if (!alarm && (FALLEN.get().containsKey(t.id()) || LEARNT.get().containsKey(t.id()))) { // a skirmish or a rival tribe's raid: nobody is lost, and they learn a little
             Set<UUID> fell = FALLEN.get().remove(t.id());
-            settle(server, t, fell, true, false);
+            settle(server, t, fell == null ? Set.of() : fell, true, SquadTuning.now().weakFoe());
         }
         Set<UUID> armed = MILITIA.get().get(t.id());
         if (alarm && armed == null) {
@@ -861,8 +879,8 @@ public final class Garrisons {
                 bodies.putIfAbsent(b.id(), b);
                 return b.id();
             }).orElse(s.id());
-            squads.add(new TownArmyPayload.Squad(s.id(), body, s.rank().ordinal(), s.troop().map(Troop::id).orElse(""), s.size(), hurt, (int) back, s.wins(),
-                    s.drill(), s.unpaid(), wage, ts.auto(), next, Optional.ofNullable(leaders.get(CrewShares.squad(s.id())))));
+            squads.add(new TownArmyPayload.Squad(s.id(), body, s.rank().ordinal(), s.troop().map(Troop::id).orElse(""), s.size(), hurt, (int) back, s.xp(),
+                    SquadRules.needs(s.rank()), s.unpaid(), wage, ts.auto(), next, Optional.ofNullable(leaders.get(CrewShares.squad(s.id())))));
         }
         Map<UUID, TownArmyPayload.Species> species = new LinkedHashMap<>();
         List<Willing> willing = willing(server, tribe);
@@ -891,6 +909,7 @@ public final class Garrisons {
         if (d.towns.remove(town) != null) d.setDirty();
         INDEX.get().remove(town);
         FALLEN.get().remove(town);
+        LEARNT.get().remove(town);
         MILITIA.get().remove(town);
     }
 
@@ -902,6 +921,10 @@ public final class Garrisons {
 
     public static void forTestsFell(UUID town, UUID who) {
         fell(town, who);
+    }
+
+    public static void forTestsStruck(MinecraftServer server, UUID town, UUID who, int tier) {
+        struck(server, town, who, tier, 1, true);
     }
 
     public static void forTestsFought(MinecraftServer server, Town t, boolean won) {

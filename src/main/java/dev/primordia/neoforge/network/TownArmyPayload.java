@@ -38,10 +38,11 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
      * @param rank   0 for Levies, 1 Guards, 2 Veterans, 3 Elites
      * @param troop  what its members are, "" while nobody has joined
      * @param back   days until the first of its {@code hurt} is back
+     * @param xp     what it has learnt, of the {@code need} the next rank takes, 0 for the last
      * @param auto   whether it fills by itself at dawn
      * @param next   what it can become
      */
-    public record Squad(UUID id, UUID body, int rank, String troop, int size, int hurt, int back, int wins, int drill, int unpaid, int wage, boolean auto, List<Next> next, Optional<UUID> leader) {}
+    public record Squad(UUID id, UUID body, int rank, String troop, int size, int hurt, int back, int xp, int need, int unpaid, int wage, boolean auto, List<Next> next, Optional<UUID> leader) {}
 
     /**
      * One troop a squad can become, what that costs the town, and all that is missing but money: {@code learn}, {@code body},
@@ -70,7 +71,7 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
         b.writeCollection(m.squads, (o, s) -> {
             o.writeUUID(s.id);
             o.writeUUID(s.body);
-            for (int n : new int[] {s.rank, s.size, s.hurt, s.back, s.wins, s.drill, s.unpaid, s.wage}) o.writeVarInt(n);
+            for (int n : new int[] {s.rank, s.size, s.hurt, s.back, s.xp, s.need, s.unpaid, s.wage}) o.writeVarInt(n);
             o.writeUtf(s.troop);
             o.writeBoolean(s.auto);
             o.writeCollection(s.next, (x, n) -> {

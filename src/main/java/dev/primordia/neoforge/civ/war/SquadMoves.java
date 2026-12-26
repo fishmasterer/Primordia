@@ -3,7 +3,9 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +34,7 @@ public final class SquadMoves {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(SquadMoves::edge);
         NeoForge.EVENT_BUS.addListener(SquadMoves::charge);
+        NeoForge.EVENT_BUS.addListener(SquadMoves::learn);
         dev.primordia.neoforge.clock.WorldClock.every(200, server -> {
             long now = server.overworld().getGameTime();
             STRUCK.get().values().removeIf(at -> now - at > SquadRules.CHARGE_REST);
@@ -59,6 +62,16 @@ public final class SquadMoves {
     private static boolean front(LivingEntity of, Vec3 from) {
         double dx = from.x - of.getX(), dz = from.z - of.getZ(), yaw = Math.toRadians(of.yBodyRot), far = Math.sqrt(dx * dx + dz * dz);
         return far < 0.1 || (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / far >= SquadRules.FRONT;
+    }
+
+    /** While a town's alarm lasts, its squads learn from each blow and shot that lands on another creature. */
+    private static void learn(LivingDamageEvent.Post e) {
+        if (!(e.getSource().getEntity() instanceof CreatureEntity c) || c.level().isClientSide || !(e.getEntity() instanceof CreatureEntity foe) || troop(c) == null) return;
+        MinecraftServer server = c.level().getServer();
+        GuardPosts.townOf(c).filter(town -> GuardPosts.alarmed(server, town) && TribeSavedData.get(server).get(town).filter(t -> t.has(foe.getUUID())).isEmpty()).ifPresent(town -> {
+            Troop to = troop(foe);
+            Garrisons.struck(server, town, c.getUUID(), to == null ? 1 : to.tier(), e.getNewDamage() / foe.getMaxHealth(), foe.isDeadOrDying());
+        });
     }
 
     private static void charge(LivingDamageEvent.Post e) {
