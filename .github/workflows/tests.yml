@@ -93,7 +93,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.run == 'true' && needs.plan.outputs.of != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 25 # about 5; a hung run shouldn't cost an hour
+    timeout-minutes: 15 # about 5; a hung run shouldn't cost an hour
     strategy:
       fail-fast: false # one run shows every failure
       matrix:
