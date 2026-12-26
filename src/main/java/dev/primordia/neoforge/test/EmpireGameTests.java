@@ -117,6 +117,17 @@ public final class EmpireGameTests {
             var body = EmpireRealms.body(helper.getLevel(), r.id());
             helper.assertTrue(!body.parts().isEmpty() && StatCalculator.profile(body, PartDataLoader.INSTANCE).canMove(), r.id() + "'s people are a body that walks");
         }
+        for (var e : Empires.all().entrySet()) {
+            var here = Empires.get(e.getKey()).orElseThrow();
+            if (e.getValue().core()) {
+                helper.assertTrue(here.equals(e.getValue()), "The Gloam are the same in every world");
+                continue;
+            }
+            helper.assertTrue(e.getValue().names().contains(here.name()) && here.body().isEmpty(), "A name from its list and no set design: " + here);
+            var body = EmpireRealms.body(helper.getLevel(), e.getKey());
+            helper.assertTrue(body.paint().base() == here.colour() && !body.id().equals(dev.primordia.neoforge.progress.ApexDesigns.idOf(net.minecraft.resources.ResourceLocation.parse(e.getValue().body()))),
+                    e.getKey() + "'s people are this world's own, in its colour");
+        }
         helper.succeed();
     }
 

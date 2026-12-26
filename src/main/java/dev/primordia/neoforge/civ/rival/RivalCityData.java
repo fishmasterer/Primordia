@@ -1,12 +1,15 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityRoster;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.neoforge.civ.war.SquadNbt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -367,7 +370,31 @@ public final class RivalCityData extends SavedData {
         t.putLong("WantsDay", c.wantsDay());
         t.putLong("LastDay", c.lastDay());
         t.putBoolean("Met", c.met());
+        t.put("Garrison", SquadNbt.writeAll(c.roster().garrison()));
+        ListTag voices = new ListTag();
+        for (Voice v : c.roster().voices()) {
+            CompoundTag x = new CompoundTag();
+            x.putString("Role", v.role().id());
+            ListTag tempers = new ListTag();
+            for (Voice.Temper k : v.tempers()) tempers.add(StringTag.valueOf(k.id()));
+            x.put("Tempers", tempers);
+            x.putInt("OfChief", v.ofChief());
+            voices.add(x);
+        }
+        t.put("Voices", voices);
         return t;
+    }
+
+    /** The voices saved with a city; one of a role this version doesn't know is left out. */
+    private static List<Voice> readVoices(CompoundTag t) {
+        List<Voice> out = new ArrayList<>();
+        for (Tag e : t.getList("Voices", Tag.TAG_COMPOUND)) {
+            CompoundTag x = (CompoundTag) e;
+            List<Voice.Temper> tempers = new ArrayList<>();
+            for (Tag k : x.getList("Tempers", Tag.TAG_STRING)) Voice.Temper.byId(k.getAsString()).ifPresent(tempers::add);
+            Voice.Role.byId(x.getString("Role")).ifPresent(r -> out.add(new Voice(r, tempers, x.getInt("OfChief"))));
+        }
+        return out;
     }
 
     public static RivalCity readCity(CompoundTag t) {
@@ -384,10 +411,14 @@ public final class RivalCityData extends SavedData {
         for (Resource r : Resource.values()) s.put(r, t.getLong("Stock" + r.name()));
         List<String> w = new ArrayList<>();
         for (Tag x : t.getList("Wants", Tag.TAG_STRING)) w.add(x.getAsString());
-        return new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
+        RivalCity c = new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
-                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded);
+                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null);
+        // A city saved before it had a garrison or voices keeps those it is given above, the same each time. A garrison
+        // that lost a squad to a bad tag, or whose squads were a different size, is brought back in line.
+        return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),
+                Voice.complete(readVoices(t), c.id().getMostSignificantBits()))).mustered();
     }
 
     static CompoundTag write(CityStanding s) {

@@ -277,10 +277,16 @@ public final class SaveFormats {
         return in;
     }
 
+    /** v3: optional {@code EmpiresVary}, whether the written empires' names and bodies come from the seed. An older world has none and keeps the ones it had, so the step changes nothing. */
+    static CompoundTag galaxyEmpires(CompoundTag in) {
+        return in;
+    }
+
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::galaxyReach)
+            .step(2, SaveFormats::galaxyEmpires)
             .build();
 
     /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
@@ -698,6 +704,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalCitiesBars)
+            // v3 (city sheet): each city has a Garrison (squads, SquadNbt) and its four Voices. An older city has neither
+            // and is given both from its id and size as it is read, the same every time, so the step changes nothing: the
+            // version is there so that a release from before them warns before it saves a v3 file and drops them.
+            .step(2, tag -> tag)
             .build();
 
     /**

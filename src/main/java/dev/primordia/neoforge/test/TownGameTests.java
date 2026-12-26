@@ -1218,6 +1218,9 @@ public final class TownGameTests {
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
         helper.assertTrue(met.loyaltyCap() == 100 && met.bars().equals(dev.primordia.core.civ.rival.Bars.NONE) && met.feeling().get(0).startsWith("Relation: ") && met.progress().size() > 3 && met.card().size() > 6, "And its card");
+        helper.assertTrue(met.card().stream().anyMatch(l -> l.startsWith("Food: ")) && met.card().stream().anyMatch(l -> l.startsWith("Garrison: ")),
+                "Someone was just there, so the card has its true numbers: " + met.card());
+        helper.assertTrue(view.sheet().stream().anyMatch(l -> l.startsWith("Order: ")) && view.sheet().stream().anyMatch(l -> l.startsWith("Garrison: ")), "The town has a sheet of its own: " + view.sheet());
         var routes = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().routes();
         helper.assertTrue(routes.size() == 1 && routes.get(0).city().equals(first.name()) && !routes.get(0).open()
                 && routes.get(0).lines().get(0).startsWith("No route yet"), "The Trade page lists the met city and how to open a route: " + routes);
@@ -1246,7 +1249,7 @@ public final class TownGameTests {
         var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
         dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.encode(buf, seen);
         var got = dev.primordia.neoforge.network.OpenAtlasPayload.STREAM_CODEC.decode(buf);
-        helper.assertTrue(java.util.Arrays.equals(got.land().cells(), seen.land().cells()) && got.realms().equals(seen.realms()) && buf.readableBytes() == 0, "The Atlas arrives whole");
+        helper.assertTrue(java.util.Arrays.equals(got.land().cells(), seen.land().cells()) && got.realms().equals(seen.realms()) && got.sheet().equals(seen.sheet()) && buf.readableBytes() == 0, "The Atlas arrives whole");
 
         cleanUp(helper, tribe);
         helper.succeed();
@@ -6030,6 +6033,7 @@ public final class TownGameTests {
             helper.assertTrue(back.reach() == now.reach() && dev.primordia.neoforge.voyage.Galaxies.Data.forTestsReach(server, 7) == 7, "So do the stars past the core, however few are asked for next time");
             var old = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsOldWorld(town.id());
             helper.assertTrue(old.charted(town.id()).equals(java.util.Set.of(1, 2, 3)) && old.charted(p.getUUID()).isEmpty(), "An old world's pilots know the Home Cluster");
+            helper.assertTrue(now.empiresVary() && back.empiresVary() && !old.empiresVary(), "A new world has its own empire names and an old one keeps those it had");
             SaveCorpusWriter.snapshot(server);
             helper.succeed();
         } finally {

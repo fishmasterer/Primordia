@@ -297,12 +297,54 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** The city sheet: a city saved before it had a garrison and voices is given both, the same however often it is loaded, and keeps what is saved after. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldCitiesGetAGarrisonAndVoices(GameTestHelper helper) throws Exception {
+        var registries = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-cities/world/primordia_rival_cities.snbt"));
+        helper.assertTrue(old.getInt(Versioned.TAG) == 2, "Saved before the city sheet");
+        var data = loader.apply(old.copy(), registries);
+        helper.assertTrue(data.all().size() == 4 && data.all().equals(loader.apply(old.copy(), registries).all()), "Loading twice gives the same people");
+        for (var c : data.all()) {
+            helper.assertTrue(dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 40) == c.guards(40)
+                    && dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 42) == c.guards(42), "Its guards are its squads, and those down get up on their day: " + c);
+            helper.assertTrue(c.roster().voices().size() == 4, "Four voices");
+        }
+        helper.assertTrue(data.all().get(1).guards(40) == data.all().get(1).guards(42) - 3, "The beaten city still has three down");
+        // What has happened to them since is what comes back.
+        var c = data.all().get(0);
+        var s = c.roster().garrison().get(0);
+        var squad = new dev.primordia.core.civ.war.Squad(s.id(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.of(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 3).findFirst().orElseThrow()),
+                s.size(), java.util.List.of(), s.species(), s.home(), 2, 1, 0);
+        var captain = new dev.primordia.core.civ.rival.Voice(dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, java.util.List.of(dev.primordia.core.civ.rival.Voice.Temper.SLY, dev.primordia.core.civ.rival.Voice.Temper.GENTLE), -30);
+        var voices = new java.util.ArrayList<>(c.roster().voices());
+        voices.set(captain.role().ordinal(), captain);
+        var changed = c.withRoster(new dev.primordia.core.civ.rival.CityRoster(java.util.List.of(squad), voices));
+        data.put(changed);
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == 3 && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        // One this version can't make sense of loses nobody.
+        CompoundTag odd = dev.primordia.neoforge.civ.rival.RivalCityData.write(changed);
+        odd.getList("Voices", Tag.TAG_COMPOUND).getCompound(0).putString("Role", "jester");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(odd).roster().voices().equals(changed.roster().voices()), "A missing voice is found again");
+        var big = data.all().get(2);
+        CompoundTag torn = dev.primordia.neoforge.civ.rival.RivalCityData.write(big);
+        torn.getList("Garrison", Tag.TAG_COMPOUND).getCompound(0).putString("Home", "?");
+        var mended = dev.primordia.neoforge.civ.rival.RivalCityData.readCity(torn).roster().garrison();
+        helper.assertTrue(big.roster().garrison().size() > 1 && dev.primordia.core.civ.war.SquadRules.fit(mended, 40) == big.guards(40)
+                && mended.stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == mended.size(), "A squad that can't be read is raised again: " + mended);
+        helper.succeed();
+    }
+
     /**
      * The newest release in the corpus has a file for every saved format, every format is listed in SaveFiles, and
      * every format that has been upgraded has a hand-built file at each older version.
      */
     @GameTest(template = "floor", batch = "save")
     public static void goldenSavesCoverEveryFormat(GameTestHelper helper) throws Exception {
+        var before = dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY.deserializer().apply(SaveCorpus.read(SaveCorpus.root().resolve("0.38.0/world/primordia_galaxy.snbt")), helper.getLevel().registryAccess());
+        helper.assertTrue(before.size() > 0 && !before.empiresVary(), "A 0.38.0 world keeps the empire names and bodies it had");
         var root = SaveCorpus.root();
         var releases = SaveCorpus.releases(root);
         helper.assertTrue(!releases.isEmpty(), "No release folder in the save corpus");
