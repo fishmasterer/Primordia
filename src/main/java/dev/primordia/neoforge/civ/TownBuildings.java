@@ -599,8 +599,8 @@ public final class TownBuildings {
         var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
         for (BlockPos c : TribeHuts.footprint(bp.get(), site.origin(), site.turns())) {
             if (!level.isLoaded(c)) return Optional.of(Notify.text("civ.draft.far"));
-            if (Claims.ownerAt(server, level.dimension(), c).filter(land::equals).isEmpty() || !TribeHuts.clearable(level.getBlockState(c)))
-                return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
+            if (Claims.ownerAt(server, level.dimension(), c).filter(land::equals).isEmpty()) return Optional.of(Notify.text("civ.draft.land", kind.displayName));
+            if (!TribeHuts.clearable(level.getBlockState(c))) return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
         }
         if (!go) return Optional.empty();
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), 1), town.hall().dim(),
@@ -608,6 +608,7 @@ public final class TownBuildings {
         if (WorkData.get(server).board().add(o, 3).isPresent()) return Optional.of(Notify.text("civ.draft.busy"));
         if (kind.money() > 0 && !Money.charge(server, town.id(), kind.money(), MoneyRules.BUILDING)) {
             o.retire();
+            WorkData.get(server).setDirty();
             return Optional.of(Notify.text("civ.draft.short", kind.displayName, kind.materials, andMoney(kind.money())));
         }
         WorkData.get(server).setDirty();

@@ -1839,6 +1839,7 @@
   "primordia.msg.civ.draft.grow": "Waiting for your town to grow.",
   "primordia.msg.civ.draft.busy": "Your builders have their hands full. The next one starts when one is done.",
   "primordia.msg.civ.draft.far": "Waiting: nobody is near that plot.",
+  "primordia.msg.civ.draft.land": "Waiting: your town doesn't hold the land where the %s goes.",
   "primordia.msg.civ.draft.blocked": "Waiting: something stands where the %s goes.",
   "primordia.msg.civ.planner.no_workshop": "Your town has no Vehicle Workshop near its Hall yet.",
   "primordia.msg.civ.planner.no.cost": "That costs %s materials from the stockpile and %s.",

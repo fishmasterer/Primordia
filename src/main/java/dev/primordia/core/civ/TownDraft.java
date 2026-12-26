@@ -37,6 +37,7 @@ public record TownDraft(List<Entry> entries, boolean building) {
 
     public TownDraft {
         entries = List.copyOf(entries);
+        building &= !entries.isEmpty();
     }
 
     public Optional<Entry> on(CityPlan.Plot p) {

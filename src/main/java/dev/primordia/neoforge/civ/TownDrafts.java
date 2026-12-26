@@ -73,7 +73,7 @@ public final class TownDrafts {
     }
 
     static void set(MinecraftServer server, UUID town, TownDraft d) {
-        if (!d.equals(of(server, town))) Data.get(server).update(k -> new Kept(d.entries().isEmpty() ? WorldCodecs.without(k.towns(), town) : WorldCodecs.with(k.towns(), town, d)));
+        if (!d.equals(of(server, town)) || d.entries().isEmpty() && Data.get(server).get().towns().containsKey(town)) Data.get(server).update(k -> new Kept(d.entries().isEmpty() ? WorldCodecs.without(k.towns(), town) : WorldCodecs.with(k.towns(), town, d)));
     }
 
     // ---- what the planner asks ------------------------------------------------------------------------------------------
@@ -98,7 +98,10 @@ public final class TownDrafts {
             case "up" -> d = d.moved(Planner.plot(a, 1), -1);
             case "down" -> d = d.moved(Planner.plot(a, 1), 1);
             case "clear" -> d = TownDraft.NONE;
-            case "start" -> d = d.building(true);
+            case "start" -> {
+                if (d.building()) return null; // asked again: the queue keeps its own pace
+                d = d.building(true);
+            }
             case "pause" -> d = d.building(false);
             default -> { return null; }
         }
@@ -124,16 +127,18 @@ public final class TownDrafts {
 
     /** Starts on the next building if it can go up now. One at a time: the next look is 5 seconds later. */
     private static void step(MinecraftServer server, Town t) {
+        if (tryNext(server, t, true).isPresent()) return;
         TownDraft d = of(server, t.id());
-        Optional<TownDraft.Entry> next = d.next(Towns.size(server, t).rings);
-        if (next.isEmpty() || waits(server, t).isPresent()) return;
-        ServerLevel level = level(server, t);
-        if (level == null || TownBuildings.raise(server, level, t, next.get(), true).isPresent()) return;
-        set(server, t.id(), d.without(next.get().plot()));
+        d.next(Towns.size(server, t).rings).ifPresent(e -> set(server, t.id(), d.without(e.plot())));
     }
 
     /** What the queue waits for, or empty when it can go on or has nothing to do. */
     static Optional<Component> waits(MinecraftServer server, Town t) {
+        return tryNext(server, t, false);
+    }
+
+    /** Why the next building can't go up now, or empty; with {@code go} it is then ordered. */
+    private static Optional<Component> tryNext(MinecraftServer server, Town t, boolean go) {
         TownDraft d = of(server, t.id());
         if (d.entries().isEmpty()) return Optional.empty();
         Optional<TownDraft.Entry> next = d.next(Towns.size(server, t).rings);
@@ -143,7 +148,7 @@ public final class TownDrafts {
         BlockPos hall = Towns.hallOf(t);
         CityPlan.Plot p = next.get().plot();
         if (level == null || !level.hasChunkAt(new BlockPos(hall.getX() + p.minX() + CityPlan.PLOT / 2, hall.getY(), hall.getZ() + p.minZ() + CityPlan.PLOT / 2))) return Optional.of(Notify.text("civ.draft.far"));
-        return TownBuildings.raise(server, level, t, next.get(), false);
+        return TownBuildings.raise(server, level, t, next.get(), go);
     }
 
     private static ServerLevel level(MinecraftServer server, Town t) {
