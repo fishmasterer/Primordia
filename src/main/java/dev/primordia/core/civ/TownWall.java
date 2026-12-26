@@ -156,7 +156,7 @@ public final class TownWall {
             TownRampart.Land land = lands.get(s);
             if (land == null || s.ordinal() > size.ordinal()) continue;
             if (s != size) out.add(plan(k, s, land));
-            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood())) out.add(plan(o, s, land));
+            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood()) || o.land() != k.land()) out.add(plan(o, s, land));
         }
         return out;
     }

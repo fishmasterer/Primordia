@@ -245,13 +245,23 @@ public final class TownBuildings {
 
     /** The same, flying {@code colour} (null for the look's own). */
     public static String palette(net.minecraft.world.level.Level level, BlockPos hall, dev.primordia.core.civ.CityKit.Look look, String colour) {
-        String biome = level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
-        return dev.primordia.core.civ.TownForms.paletteIn(biome, look, colour);
+        return dev.primordia.core.civ.TownForms.paletteIn(biome(level, hall), look, colour);
     }
 
-    /** A town's own palette: the look and colour its leader picked (the timber look until then) in its biome's wood. */
+    private static String biome(net.minecraft.world.level.Level level, BlockPos hall) {
+        return level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
+    }
+
+    /** The land whose style a town with its Hall here may build in, or "" where there is none. */
+    static String landAt(net.minecraft.world.level.Level level, BlockPos hall) {
+        return dev.primordia.core.civ.Land.at(biome(level, hall));
+    }
+
+    /** A town's own palette: the look and colour its leader picked (the timber look until then), in its land's style if it builds in one, else in its biome's wood. */
     public static String palette(MinecraftServer server, Town town, net.minecraft.world.level.Level level, BlockPos hall) {
         TownSavedData data = TownSavedData.get(server);
+        String land = data.dress(town.id()).land(); // as saved, never as the biome has it: a land that ships later changes no town by itself
+        if (!land.isEmpty()) return dev.primordia.core.civ.TownForms.paletteOn(land, data.look(town.id()), data.colour(town.id()));
         return palette(level, hall, data.look(town.id()), data.colour(town.id()));
     }
 
