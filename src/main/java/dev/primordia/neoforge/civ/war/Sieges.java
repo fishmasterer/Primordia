@@ -1210,6 +1210,7 @@ public final class Sieges {
         long online = towns.onlineDays(t.id());
         if (joined) {
             RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+            dev.primordia.neoforge.civ.rival.FamilyRaids.won(server, c.id(), t.id());
             dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
         }
         RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);

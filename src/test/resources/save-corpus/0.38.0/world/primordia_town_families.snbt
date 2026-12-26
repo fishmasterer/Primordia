@@ -7,7 +7,7 @@
                 "SOUTH_EAST:2:2": {Trade: "gatherer", Wants: ["garden", "quiet", "same_trade"], Step: "NEW", Days: 0, Name: "fern", Nth: 2, City: "0d1a7c52-3b1e-4c7a-8f60-2f5b9d3c4e11", Ask: {Kind: "watch", Days: 1, Progress: 400, Crew: "builder"}}
             },
             Coming: [
-                {At: 48000L, Family: {Trade: "trader", Wants: ["temple", "quiet", "friend"], Step: "NEW", Days: 0, Name: "moss", Nth: 1, City: "0d1a7c52-3b1e-4c7a-8f60-2f5b9d3c4e11"}}
+                {At: 48000L, Family: {Trade: "trader", Wants: ["temple", "quiet", "friend"], Step: "NEW", Days: 0, Name: "moss", Nth: 1, City: "0d1a7c52-3b1e-4c7a-8f60-2f5b9d3c4e11", Unwilling: 1b}}
             ],
             Cities: {
                 "0d1a7c52-3b1e-4c7a-8f60-2f5b9d3c4e11": {

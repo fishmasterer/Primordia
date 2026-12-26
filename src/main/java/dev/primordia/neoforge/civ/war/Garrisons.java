@@ -349,7 +349,7 @@ public final class Garrisons {
         return here.isPresent() || m.family() ? here : Optional.ofNullable(tribe.copy().body());
     }
 
-    /** One who could be called up: a citizen of a family, grown, in no squad and pinned to no job. */
+    /** One who could be called up: a citizen of a family that came of its own will or has settled, grown, in no squad and pinned to no job. */
     record Willing(TribeMember who, dev.primordia.core.genome.Genome body, TroopTypes.Fit fit) {}
 
     /** Everyone who could be called up: guards first, then whoever has nothing to do. */
@@ -359,7 +359,7 @@ public final class Garrisons {
         List<Willing> out = new ArrayList<>();
         String land = land(server, tribe.id());
         for (TribeMember m : tribe.members()) {
-            if (!m.kin() || pinned.contains(m.id()) || squadOf(server, tribe.id(), m.id()).isPresent()
+            if (!m.kin() || dev.primordia.neoforge.civ.Households.unwilling(server, tribe.id(), m) || pinned.contains(m.id()) || squadOf(server, tribe.id(), m.id()).isPresent()
                     || level.isPresent() && level.get().getEntity(m.id()) instanceof CreatureEntity c && c.isBaby()) continue;
             body(server, tribe, m).ifPresent(b -> out.add(new Willing(m, b, fit(b, land))));
         }
@@ -451,7 +451,7 @@ public final class Garrisons {
         Set<UUID> serving = new HashSet<>();
         for (TownSquad s : squads) serving.addAll(s.members().keySet());
         List<UUID> guards = new ArrayList<>();
-        for (TribeMember m : tribe.members()) if (m.kin() && m.role().equals(Roles.GUARD) && !serving.contains(m.id())) guards.add(m.id());
+        for (TribeMember m : tribe.members()) if (m.kin() && m.role().equals(Roles.GUARD) && !serving.contains(m.id()) && !dev.primordia.neoforge.civ.Households.unwilling(server, t.id(), m)) guards.add(m.id());
         Set<UUID> veteran = new HashSet<>(first ? guards : g.veteran());
         veteran.addAll(misfits);
         veteran.retainAll(here);
@@ -654,16 +654,42 @@ public final class Garrisons {
     static boolean unseen(MinecraftServer server, Town t, int raiders) {
         Defence d = defence(server, t);
         boolean won = SquadRules.holdsUnseen(d.strength(), raiders);
+        fallen(server, t, d.strength(), raiders).forEach(id -> fell(t.id(), id));
+        return won;
+    }
+
+    /** What the town could send out: the members of its squads who are fit, and what they are worth in Guards. */
+    public record Party(int fit, double strength) {}
+
+    public static Party party(MinecraftServer server, Town t) {
+        List<Squad> squads = of(server, t.id()).plain();
+        long day = day(server, t.id());
+        return new Party(SquadRules.fit(squads, day), SquadRules.strength(squads, day));
+    }
+
+    /** Its squads go out against foes of this strength, in Guards, where nobody sees them: they learn, and some are hurt or, if they are beaten, lost. */
+    public static void raid(MinecraftServer server, Town t, double foes) {
+        Party p = party(server, t);
+        List<UUID> fell = fallen(server, t, p.strength(), (int) Math.round(foes * 2)); // two raiders to a Guard, as in a raid on the town
+        settle(server, t, fell, p.strength() >= foes, SquadRules.worth(p.strength(), foes));
+    }
+
+    /** What the grown ones of a people start as in this town's squads. */
+    public static Optional<Component> startsAs(MinecraftServer server, Town t, dev.primordia.core.genome.Genome body) {
+        return fit(body, land(server, t)).first().map(x -> name(x.id()));
+    }
+
+    /** Has the squads learn from a fight nobody sees, by their share of {@code strength}, and picks who falls in it. */
+    private static List<UUID> fallen(MinecraftServer server, Town t, double strength, int raiders) {
         List<UUID> fit = new ArrayList<>();
         long day = day(server, t.id());
         for (TownSquad s : of(server, t.id()).squads()) {
             fit.addAll(s.fit(day));
-            if (d.strength() > 0) learnt(t.id(), s.id(), SquadRules.lessonUnseen(s.squad().rank().tier(), d.strength(), raiders) * SquadRules.strength(s.squad(), day) / d.strength());
+            if (strength > 0) learnt(t.id(), s.id(), SquadRules.lessonUnseen(s.squad().rank().tier(), strength, raiders) * SquadRules.strength(s.squad(), day) / strength);
         }
-        int n = SquadRules.fallenUnseen(d.strength(), raiders, fit.size());
+        int n = SquadRules.fallenUnseen(strength, raiders, fit.size());
         Collections.shuffle(fit, new Random(server.overworld().getRandom().nextLong()));
-        for (UUID id : fit.subList(0, n)) fell(t.id(), id);
-        return won;
+        return List.copyOf(fit.subList(0, n));
     }
 
     private static void settle(MinecraftServer server, Town t, Collection<UUID> fell, boolean won, double worth) {
