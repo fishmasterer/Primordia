@@ -130,8 +130,19 @@ look, up to 64 blocks, and a drag draws the line they stand in; right click send
 wheel changes shape; Q follow, E charge, R hold, F fall back (held a second: leave the field), C shots, G back to their captain. A tap calls everyone
 to you. Marks on the ground show each one's place before the button is let go, red where nobody can stand.
 
-`FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only within reach and on the field.
+Tab or the middle mouse button, with the orders key held, opens the wheel (`BattleWheelScreen`): the inner ring picks who, the outer one what. It has the
+orders without a key: advance, go round left or right, wait in reserve (22 blocks behind the front of their zone), and under Plans what all the captains
+are to do (`FieldCommand.PLANS`, the three simple ones first), which hands every group back to them. Let go to give the order. On a controller the orders
+button opens it, with the orders that need a place added, given where you look.
+
+`FieldOrderPayload` carries an order and `FieldBattle.order` checks it: only the leader's own groups, only on the field, and only at groups their side knows of.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
 carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are.
 
-Not built yet: the wheel with the rarer orders and the plans, the field map, the rally call and war cry, tier moves by key, and orders on a controller.
+## The map
+
+M opens it on a battlefield (`BattleMapScreen`), and a small one shows beside the orders while H is held. `core.field.FieldMap` is the ground from above, a byte for each two blocks, sent
+once (`FieldMapPayload`). It shows your groups, the enemy's that any of yours see, faded where they were last seen for 20 seconds, and you. Clicks, drags, numbers,
+letters and the scroll wheel do as they do with the orders key held, at any distance. The battle goes on meanwhile.
+
+Not built yet: the rally call and war cry, tier moves by key, and the calls that go with orders.

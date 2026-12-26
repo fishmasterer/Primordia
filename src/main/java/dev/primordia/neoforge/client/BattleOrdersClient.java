@@ -76,8 +76,40 @@ public final class BattleOrdersClient {
 
     private static List<Mark> marks = List.of();
 
+    private static List<FieldGroupsPayload.Foe> foes = List.of();
+    private static int plan = -1;
+    /** Whether the orders key has done something while a wheel or map was open, so that it isn't a tap once that closes. */
+    private static boolean opened;
+    /** Set while pictures are taken, which hold the key down without a hand on it. */
+    static boolean pictures;
+
     static void accept(FieldGroupsPayload msg) {
         groups = msg.groups();
+        foes = msg.foes();
+        plan = msg.plan();
+    }
+
+    static List<FieldGroupsPayload.Row> groups() {
+        return groups;
+    }
+
+    static List<FieldGroupsPayload.Foe> foes() {
+        return foes;
+    }
+
+    /** Which of {@link FieldCommand#PLANS} the captains were given, or -1. */
+    static int plan() {
+        return plan;
+    }
+
+    static int picked() {
+        return picked;
+    }
+
+    /** The next orders are for these sorts of troop alone. */
+    static void pickOnly(int bits) {
+        picked = bits;
+        picking = false;
     }
 
     /** Whether the player leads groups in a battle now, so that the orders key means them. */
@@ -99,7 +131,9 @@ public final class BattleOrdersClient {
         boolean now = on() && mc.screen == null && PlayerFormClient.ORDERS.isDown();
         if (now && !down) {
             heldFor = 0;
-            picking = used = false;
+            picking = false;
+            used = opened;
+            opened = false;
         }
         if (!now && down) {
             if (on() && mc.screen == null && heldFor < TAP && !used) say(FieldOrderPayload.of(FieldCommand.Say.FOLLOW, FieldCommand.ALL));
@@ -108,8 +142,14 @@ public final class BattleOrdersClient {
             marks = List.of();
         }
         down = now;
-        if (!down) return;
-        heldFor++;
+        if (on() && mc.screen == null) while (DeepClient.MAP.consumeClick()) open(mc, new BattleMapScreen());
+        if (!PlayerFormClient.ORDERS.isDown() && mc.screen == null) opened = false;
+        if (!down || mc.screen != null) return;
+        // A controller has no other keys to give orders with: there the button opens the wheel.
+        if (++heldFor > TAP && !used && !byKey(mc)) {
+            open(mc, new BattleWheelScreen(true));
+            return;
+        }
         if (backFor >= 0 && ++backFor >= RETREAT) {
             backFor = -1;
             give(FieldCommand.Say.RETREAT);
@@ -122,19 +162,48 @@ public final class BattleOrdersClient {
         marks = heldFor > TAP || from != null ? marks(mc) : List.of();
     }
 
+    private static void open(Minecraft mc, net.minecraft.client.gui.screens.Screen screen) {
+        used = opened = true;
+        from = null;
+        backFor = -1;
+        marks = List.of();
+        mc.setScreen(screen);
+    }
+
+    /** Whether it is a key or a mouse button that holds the orders key down, and not a controller. */
+    private static boolean byKey(Minecraft mc) {
+        if (pictures) return true;
+        var key = PlayerFormClient.ORDERS.getKey();
+        long window = mc.getWindow().getWindow();
+        return key.getType() == com.mojang.blaze3d.platform.InputConstants.Type.MOUSE ? GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS
+                : com.mojang.blaze3d.platform.InputConstants.isKeyDown(window, key.getValue());
+    }
+
     private static boolean taken(int key) {
-        return LETTERS.contains(key) || key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9;
+        return key == GLFW.GLFW_KEY_TAB || LETTERS.contains(key) || key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9;
     }
 
     @SubscribeEvent
     public static void key(InputEvent.Key e) {
         if (!held() || Minecraft.getInstance().screen != null) return;
         int k = e.getKey();
+        if (e.getAction() == GLFW.GLFW_PRESS && k == GLFW.GLFW_KEY_TAB) {
+            open(Minecraft.getInstance(), new BattleWheelScreen(false));
+            return;
+        }
         if (e.getAction() == GLFW.GLFW_RELEASE && k == GLFW.GLFW_KEY_F && backFor >= 0) {
             backFor = -1;
             give(FieldCommand.Say.FALL_BACK);
         }
         if (e.getAction() != GLFW.GLFW_PRESS) return;
+        if (k == GLFW.GLFW_KEY_F) {
+            backFor = 0;
+            used = true;
+        } else press(k);
+    }
+
+    /** What a number or letter orders, but for F, which can be held. False for any other key. */
+    static boolean press(int k) {
         if (k == GLFW.GLFW_KEY_0) pick(FieldCommand.ALL, true);
         else if (k > GLFW.GLFW_KEY_0 && k <= GLFW.GLFW_KEY_0 + FieldCommand.GROUPS) {
             int bit = 1 << k - GLFW.GLFW_KEY_1;
@@ -146,12 +215,11 @@ public final class BattleOrdersClient {
             case GLFW.GLFW_KEY_R -> give(FieldCommand.Say.HOLD);
             case GLFW.GLFW_KEY_C -> give(FieldCommand.Say.SHOTS);
             case GLFW.GLFW_KEY_G -> give(FieldCommand.Say.OWN_CALL);
-            case GLFW.GLFW_KEY_F -> {
-                backFor = 0;
-                used = true;
+            default -> {
+                return k >= GLFW.GLFW_KEY_0 && k <= GLFW.GLFW_KEY_9;
             }
-            default -> { }
         }
+        return true;
     }
 
     private static void pick(int bits, boolean all) {
@@ -166,6 +234,11 @@ public final class BattleOrdersClient {
     public static void mouse(InputEvent.MouseButton.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         boolean left = e.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT, right = e.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+        if (e.getButton() == GLFW.GLFW_MOUSE_BUTTON_MIDDLE && e.getAction() == GLFW.GLFW_PRESS && held() && mc.screen == null) {
+            e.setCanceled(true);
+            open(mc, new BattleWheelScreen(false));
+            return;
+        }
         if (!left && !right) return;
         if (e.getAction() == GLFW.GLFW_RELEASE) {
             if (left ? !leftDown : !rightDown) return;
@@ -192,17 +265,22 @@ public final class BattleOrdersClient {
     public static void scroll(InputEvent.MouseScrollingEvent e) {
         if (!held() || e.getScrollDeltaY() == 0) return;
         e.setCanceled(true);
+        turn(e.getScrollDeltaY());
+    }
+
+    /** The next shape for those picked, or the one before. */
+    static void turn(double scrolled) {
         FieldGroupsPayload.Row first = chosen().stream().findFirst().orElse(null);
         if (first == null) return;
-        Shape to = FieldCommand.turn(first.shape(), e.getScrollDeltaY() > 0 ? -1 : 1);
+        Shape to = FieldCommand.turn(first.shape(), scrolled > 0 ? -1 : 1);
         // Shown at once, so that a quick turn of the wheel goes on from there and not from what the server last said.
-        groups = groups.stream().map(r -> has(picked, r) ? new FieldGroupsPayload.Row(r.sort(), r.count(), r.came(), r.nerve(), r.body(), to, r.broken(), r.holdsShots(), r.told()) : r).toList();
+        groups = groups.stream().map(r -> has(picked, r) ? r.shaped(to) : r).toList();
         send(new FieldOrderPayload(FieldCommand.Say.SHAPE, picked, 0, 0, 0, 0, 0, to, -1));
     }
 
     // ---- orders -----------------------------------------------------------------------------------------------
 
-    private static boolean has(int bits, FieldGroupsPayload.Row r) {
+    static boolean has(int bits, FieldGroupsPayload.Row r) {
         return (bits & 1 << r.sort().ordinal()) != 0;
     }
 
@@ -213,15 +291,15 @@ public final class BattleOrdersClient {
     }
 
     /** The groups the next order is for. */
-    private static List<FieldGroupsPayload.Row> chosen() {
+    static List<FieldGroupsPayload.Row> chosen() {
         return groups.stream().filter(r -> has(picked, r) && !r.broken() && r.count() > 0).toList();
     }
 
-    private static void give(FieldCommand.Say say) {
+    static void give(FieldCommand.Say say) {
         send(FieldOrderPayload.of(say, picked));
     }
 
-    private static void send(FieldOrderPayload order) {
+    static void send(FieldOrderPayload order) {
         used = true;
         say(order);
     }
@@ -261,13 +339,13 @@ public final class BattleOrdersClient {
         return new Line(start.x + dx / 2, start.z + dz / 2, ax, az, Mth.clamp(d, FieldCommand.NARROW, FieldCommand.WIDEST));
     }
 
-    private static void go(Minecraft mc) {
+    static void go(Minecraft mc) {
         Line l = line(mc);
         if (l != null) send(new FieldOrderPayload(FieldCommand.Say.GO, picked, l.x, l.z, (float) l.faceX, (float) l.faceZ, (float) l.width, Shape.LINE, -1));
     }
 
     /** At whoever is looked at, or facing the ground there. Whether they are foes is for the server to say. */
-    private static void at(Minecraft mc) {
+    static void at(Minecraft mc) {
         Vec3 eye = mc.player.getEyePosition();
         BlockHitResult ground = look(mc);
         Vec3 end = ground.getLocation();
@@ -333,15 +411,38 @@ public final class BattleOrdersClient {
         if (mc.options.hideGui) return;
         e.setCanceled(true);
         GuiGraphics g = e.getGuiGraphics();
+        cards(g);
+        hints(g, Tidepool.font());
+        int size = Math.min(110, g.guiHeight() / 3);
+        FieldMapView.draw(g, Tidepool.font(), g.guiWidth() - size - 6, g.guiHeight() / 2 - size / 2, size, false);
+    }
+
+    /** The sorts of troop there are, in the order of their cards. */
+    private static List<Troop.Group> sorts() {
+        return groups.stream().map(FieldGroupsPayload.Row::sort).distinct().sorted().toList();
+    }
+
+    /** Picks the group whose card is there. False if none is. */
+    static boolean pickAt(GuiSize gui, double mouseX, double mouseY) {
+        List<Troop.Group> sorts = sorts();
+        int x = gui.width / 2 - sorts.size() * CARD_W / 2, y = gui.height - CARD_H - 2, at = (int) Math.floor((mouseX - x) / CARD_W);
+        if (mouseY < y || at < 0 || at >= sorts.size()) return false;
+        pick(1 << sorts.get(at).ordinal(), false);
+        return true;
+    }
+
+    record GuiSize(int width, int height) {}
+
+    /** The groups along the bottom, in place of the hotbar. */
+    static void cards(GuiGraphics g) {
         Font font = Tidepool.font();
-        List<Troop.Group> sorts = groups.stream().map(FieldGroupsPayload.Row::sort).distinct().sorted().toList();
+        List<Troop.Group> sorts = sorts();
         int x = g.guiWidth() / 2 - sorts.size() * CARD_W / 2, y = g.guiHeight() - CARD_H - 2;
         Tidepool.hudPanel(g, x - 3, y - 3, sorts.size() * CARD_W + 6, CARD_H + 5);
         for (Troop.Group s : sorts) {
             card(g, font, s, x, y);
             x += CARD_W;
         }
-        hints(g, font);
     }
 
     private static void card(GuiGraphics g, Font font, Troop.Group sort, int x, int y) {
@@ -370,11 +471,11 @@ public final class BattleOrdersClient {
     /** What each key does, down the left side. */
     private static void hints(GuiGraphics g, Font font) {
         FieldGroupsPayload.Row first = chosen().stream().findFirst().orElse(null);
-        String[] keys = {"left", "right", "scroll", "q", "e", "r", "f", "c", "g"};
+        String[] keys = {"left", "right", "scroll", "q", "e", "r", "f", "c", "g", "wheel", "map"};
         String[] caps = new String[keys.length], says = new String[keys.length];
         int cap = 0, w = 0;
         for (int i = 0; i < keys.length; i++) {
-            caps[i] = Tidepool.tr("battle.key." + keys[i]);
+            caps[i] = keys[i].equals("map") ? DeepClient.MAP.getTranslatedKeyMessage().getString() : Tidepool.tr("battle.key." + keys[i]);
             says[i] = keys[i].equals("scroll") && first != null ? Tidepool.tr("battle.say.shape_now", Tidepool.tr("battle.shape." + first.shape().name().toLowerCase(Locale.ROOT)))
                     : keys[i].equals("c") && first != null && chosen().stream().anyMatch(FieldGroupsPayload.Row::holdsShots) ? Tidepool.tr("battle.say.shoot") : Tidepool.tr("battle.say." + keys[i]);
             cap = Math.max(cap, font.width(caps[i]));

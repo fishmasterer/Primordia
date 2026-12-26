@@ -16,6 +16,8 @@ final class Sight {
         private double x, z, faceX, faceZ;
         /** How strong it was when last seen; at first, what is known to have come. */
         double strength;
+        /** How many stood when last seen. */
+        private int count;
         int at = -100_000;
         boolean now;
 
@@ -30,6 +32,11 @@ final class Sight {
             z = group.z;
             faceX = group.faceX;
             faceZ = group.faceZ;
+            count = group.count();
+        }
+
+        int count() {
+            return now ? group.count() : count;
         }
 
         double x() {

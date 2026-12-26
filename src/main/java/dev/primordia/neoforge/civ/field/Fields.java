@@ -480,6 +480,11 @@ public final class Fields {
         if (order.sound() && p.level() instanceof FieldLevel) battle(p).ifPresent(b -> b.order(p, order));
     }
 
+    /** What a player who leads a side sees of the battle on their map. */
+    public static Optional<dev.primordia.neoforge.network.FieldGroupsPayload> forTestsReport(ServerPlayer p) {
+        return battle(p).flatMap(b -> b.report(p));
+    }
+
     // ---- the edges --------------------------------------------------------------------------------------------
 
     /** Once a second: whoever has been past the banners too long has left. */

@@ -133,6 +133,12 @@ public final class BattleTests {
         }
         check("too far to see at the start", unseen);
         check("seen when near", seen);
+        Group e = a.enemy.groups().stream().filter(g -> s.battle.sees(a, g) && g.count() > 1).findFirst().orElseThrow();
+        a.sight.look(s.battle.now());
+        int count = e.count();
+        a.sight.of(e).now = false;
+        s.battle.fell(e.standing.getFirst(), true);
+        check("nobody hears who falls out of sight", e.count() == count - 1 && s.battle.lastSeen(a, e).orElseThrow().count() == count);
     }
 
     /** A herd too small for a ring stands close where it is, and doesn't walk off from a fight it is winning. */

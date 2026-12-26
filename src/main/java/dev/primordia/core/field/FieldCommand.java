@@ -1,5 +1,6 @@
 package dev.primordia.core.field;
 
+import dev.primordia.core.battle.Plan;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.Troop;
 
@@ -13,7 +14,12 @@ import java.util.List;
 public final class FieldCommand {
     private FieldCommand() {}
 
-    public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL }
+    /** {@code ATTACK} names one of the enemy by their body, {@code ATTACK_GROUP} a group on the map, and {@code PLAN} the plan for all the captains. */
+    public enum Say { GO, ATTACK, FACE, SHAPE, FOLLOW, CHARGE, HOLD, FALL_BACK, RETREAT, SHOTS, OWN_CALL, ATTACK_GROUP, ADVANCE, ROUND_LEFT, ROUND_RIGHT, RESERVE, PLAN }
+
+    /** The plans a player picks from, the three simple ones first. Leaving the field is an order, not a plan. */
+    public static final List<Plan> PLANS = List.of(Plan.WALL_AND_SHOOT, Plan.HAMMER_AND_ANVIL, Plan.ALL_FORWARD, Plan.PUSH_TOGETHER, Plan.TAKE_THE_HILL,
+            Plan.HOLD_THE_CROSSING, Plan.RIDERS_FIRST, Plan.WEAR_THEM_DOWN, Plan.RING);
 
     /** Groups there are to pick: the seven sorts of troop. The eighth is kept for engines. */
     public static final int GROUPS = 7, ALL = (1 << GROUPS) - 1;

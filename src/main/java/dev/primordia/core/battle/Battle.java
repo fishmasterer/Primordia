@@ -6,6 +6,7 @@ import dev.primordia.core.field.FieldSize;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.SplittableRandom;
 
 /**
@@ -301,6 +302,9 @@ public final class Battle {
     public void give(Group g, Order o) {
         if (g.broken) return;
         g.told = o.kind() == Order.Kind.YOUR_CALL ? null : o.target() != null && o.target().army == g.army ? new Order(o.kind(), o.x(), o.z(), o.faceX(), o.faceZ(), o.width(), o.shape(), null, o.leader(), o.shoot()) : o;
+        if (g.told == null) return;
+        if (!g.told.like(g.order)) g.orderSince = now;
+        g.order = g.told; // heard at once, not at the group's next look round
     }
 
     /** A player picks their army's plan, or leaves it to the captains with null. */
@@ -329,6 +333,15 @@ public final class Battle {
     /** Whether one side sees a group of the other's now, for a player's map. */
     public boolean sees(Army a, Group enemy) {
         return a.sight.of(enemy).now;
+    }
+
+    /** Where a group was last seen, from the field's middle, and how many stood then. */
+    public record LastSeen(double x, double z, int count) {}
+
+    /** What one side last saw of a group of the other's, for a player's map. Empty if it never saw it, or too long ago. */
+    public Optional<LastSeen> lastSeen(Army a, Group enemy) {
+        Sight.Seen s = a.sight.of(enemy);
+        return a.sight.knows(enemy, now) ? Optional.of(new LastSeen(s.x(), s.z(), s.count())) : Optional.empty();
     }
 
     public boolean over() {

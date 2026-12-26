@@ -12,6 +12,7 @@ import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldCommand;
+import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
@@ -23,6 +24,7 @@ import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
+import dev.primordia.neoforge.network.FieldMapPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
@@ -214,7 +216,7 @@ final class FieldBattle {
         if (battle.now() % WRITTEN == 0) writeDown();
         if (battle.now() % 10 == 0) for (Group g : List.copyOf(charging)) {
             if (g.count() == 0 || g.broken()) charging.remove(g);
-            else if (g.order().target() == null || g.order().target().count() == 0 || g.order().target().broken()) charge(g, null);
+            else if (g.order().target() == null || g.order().target().count() == 0 || g.order().target().broken()) send(g, g.order().kind(), null);
         }
         if (battle.over()) return;
         int from = luck.nextInt(troops.size()); // nobody always strikes first
@@ -314,6 +316,15 @@ final class FieldBattle {
 
     // ---- a player's orders --------------------------------------------------------------------------------------
 
+    /** How far off a leader can point out an enemy that none of their side has reported yet. */
+    private static final double POINTS = 64;
+    /** How far behind its front a side's reserve waits. */
+    private static final double RESERVE = 22;
+    /** The plan each player picked for their captains, of {@link FieldCommand#PLANS}. */
+    private final Map<Army, Integer> picked = new HashMap<>();
+    /** Who has been sent the map. */
+    private final Set<UUID> mapped = new HashSet<>();
+
     /** Those told to shoot no more, and those sent at the enemy, who go for the next when theirs is gone. */
     private final Set<Group> quiet = new HashSet<>(), charging = new HashSet<>();
 
@@ -328,23 +339,44 @@ final class FieldBattle {
         List<Group> to = all.stream().filter(g -> (o.groups() & 1 << g.type.ordinal()) != 0 && g.count() > 0 && !g.broken()).toList();
         if (to.isEmpty() || battle.over() || !hears(p)) return;
         double x = o.x() - middle, z = o.z();
-        boolean near = p.distanceToSqr(o.x(), p.getY(), o.z()) < Mth.square(FieldCommand.REACH + 8) && battle.size.holds(x, z);
+        boolean on = battle.size.holds(x, z); // as far off as they like: the map reaches everywhere
         switch (o.say()) {
             case GO -> {
                 double d = Math.hypot(o.faceX(), o.faceZ());
-                if (!near || d < 0.5) return;
+                if (!on || d < 0.5) return;
                 double fx = o.faceX() / d, fz = o.faceZ() / d;
                 double wide = o.width() <= 0 ? 0 : Mth.clamp(o.width(), FieldCommand.NARROW, FieldCommand.WIDEST);
-                List<FieldCommand.Spot> spots = FieldCommand.lay(to.stream().map(g -> new FieldCommand.Part(g.count(), width(g), g.shape(), FieldCommand.behind(g.type))).toList(), x, z, fx, fz, wide);
+                List<FieldCommand.Spot> spots = lay(to, x, z, fx, fz, wide);
                 for (int i = 0; i < to.size(); i++) give(to.get(i), Order.goTo(spots.get(i).x(), spots.get(i).z(), fx, fz, null).withWidth(spots.get(i).width()));
             }
             case ATTACK -> {
-                Fighter foe = by(level.getEntity(o.target()));
+                Entity at = level.getEntity(o.target());
+                Fighter foe = by(at);
                 Group g = foe == null || foe.army == to.getFirst().army ? null : foe.group();
-                if (g != null) for (Group t : to) charge(t, g);
+                // A group their side knows of, or one the leader points at with nothing between.
+                if (g != null && (battle.lastSeen(to.getFirst().army, g).isPresent() || p.distanceToSqr(at) < POINTS * POINTS && p.hasLineOfSight(at))) for (Group t : to) charge(t, g);
+            }
+            case ATTACK_GROUP -> {
+                Army own = to.getFirst().army;
+                for (Army a : battle.armies()) if (a != own) for (Group g : a.groups()) if (g.id == o.target() && battle.lastSeen(own, g).isPresent()) for (Group t : to) charge(t, g);
+            }
+            case ADVANCE -> to.forEach(g -> send(g, Order.Kind.ADVANCE, null));
+            case ROUND_LEFT -> to.forEach(g -> send(g, Order.Kind.GO_ROUND_LEFT, null));
+            case ROUND_RIGHT -> to.forEach(g -> send(g, Order.Kind.GO_ROUND_RIGHT, null));
+            case RESERVE -> {
+                FieldSide home = to.getFirst().army.home;
+                double out = battle.size.between / 2.0 + RESERVE;
+                List<FieldCommand.Spot> spots = lay(to, home.x * out, home.z * out, -home.x, -home.z, 0);
+                for (int i = 0; i < to.size(); i++) give(to.get(i), new Order(Order.Kind.RESERVE, spots.get(i).x(), spots.get(i).z(), -home.x, -home.z, 0, null, null, null, true));
+            }
+            case PLAN -> {
+                boolean known = o.target() >= 0 && o.target() < FieldCommand.PLANS.size();
+                picked.put(to.getFirst().army, known ? o.target() : -1);
+                battle.plan(to.getFirst().army, known ? FieldCommand.PLANS.get(o.target()) : null);
+                for (Group g : all) if (!g.broken() && g.count() > 0) give(g, Order.of(Order.Kind.YOUR_CALL, null, null)); // their captains carry it out
             }
             case FACE -> {
-                if (near) for (Group g : to) {
+                if (on) for (Group g : to) {
                     double dx = x - g.x(), dz = z - g.z(), d = Math.hypot(dx, dz);
                     if (d < 1) continue;
                     Order was = g.told() && g.order().kind() == Order.Kind.GO_TO ? g.order() : Order.of(Order.Kind.HOLD, null, null);
@@ -401,8 +433,16 @@ final class FieldBattle {
         battle.give(g, o.shooting(!quiet.contains(g)));
     }
 
-    /** Sends a group at another, or with none named at the nearest that still stands, or runs if none does. */
+    private static List<FieldCommand.Spot> lay(List<Group> groups, double x, double z, double fx, double fz, double wide) {
+        return FieldCommand.lay(groups.stream().map(g -> new FieldCommand.Part(g.count(), width(g), g.shape(), FieldCommand.behind(g.type))).toList(), x, z, fx, fz, wide);
+    }
+
     private void charge(Group g, @Nullable Group at) {
+        send(g, Order.Kind.CHARGE, at);
+    }
+
+    /** Sends a group at another, or with none named at the nearest that still stands, or runs if none does. */
+    private void send(Group g, Order.Kind how, @Nullable Group at) {
         Group foe = at;
         double least = Double.MAX_VALUE;
         if (foe == null) for (Army a : battle.armies()) if (a != g.army) for (Group e : a.groups()) {
@@ -414,7 +454,7 @@ final class FieldBattle {
             }
         }
         if (foe == null) return;
-        Order o = Order.of(Order.Kind.CHARGE, null, foe);
+        Order o = Order.of(how, null, foe);
         give(g, g.shape() == Shape.RING ? o.withShape(Shape.LINE) : o, true); // a ring opens to charge
     }
 
@@ -424,9 +464,29 @@ final class FieldBattle {
 
     /** Tells whoever leads a side how their groups are. */
     void tell() {
-        for (Army a : battle.armies()) if (a.leader() != null && bodies.get(a.leader()) instanceof ServerPlayer p && p.level() == level)
-            Net.send(p, new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
-                    (float) width(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty())).toList()));
+        for (Army a : battle.armies()) if (a.leader() != null && bodies.get(a.leader()) instanceof ServerPlayer p && p.level() == level) {
+            if (mapped.add(p.getUUID())) Net.send(p, new FieldMapPayload(middle, FieldMap.of(battle.ground, battle.size)));
+            Net.send(p, report(a));
+        }
+    }
+
+    FieldGroupsPayload report(Army a) {
+        return new FieldGroupsPayload(battle.over() ? List.of() : a.groups().stream().map(g -> new FieldGroupsPayload.Row(g.type, g.count(), g.came(), (int) Math.round(g.nerve()),
+                    (float) width(g), g.shape(), g.broken(), quiet.contains(g), g.told() ? Optional.of(g.order().kind()) : Optional.empty(), (float) g.x(), (float) g.z())).toList(),
+                    battle.over() ? List.of() : seen(a), picked.getOrDefault(a, -1));
+    }
+
+    /** What a player who leads is told of their groups. */
+    Optional<FieldGroupsPayload> report(ServerPlayer p) {
+        return Optional.ofNullable(fighters.get(p.getUUID())).map(f -> report(f.army));
+    }
+
+    /** The enemy's groups as far as an army knows of them. */
+    private List<FieldGroupsPayload.Foe> seen(Army a) {
+        List<FieldGroupsPayload.Foe> out = new ArrayList<>();
+        for (Army b : battle.armies()) if (b != a) for (Group g : b.groups()) if (g.count() > 0) battle.lastSeen(a, g).ifPresent(at ->
+                out.add(new FieldGroupsPayload.Foe(g.id, g.type, at.count(), (float) at.x(), (float) at.z(), g.broken(), battle.sees(a, g))));
+        return out;
     }
 
     // ---- being hurt -------------------------------------------------------------------------------------------

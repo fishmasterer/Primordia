@@ -15,7 +15,7 @@ import org.slf4j.Logger;
 
 import java.util.UUID;
 
-/** {@code -Pshots=battle}: two armies of 32 form up, the leader's order screen, and their battle from the side, close by and after. */
+/** {@code -Pshots=battle}: two armies of 32 form up, the leader's order screen, wheel and map, and their battle from the side, close by and after. */
 final class BattleShots {
     private BattleShots() {}
 
@@ -30,10 +30,15 @@ final class BattleShots {
             new View(HORN + 1000, 22, 8, 0, 0, 0, "battle-4-meeting"), new View(HORN + 1250, 12, 5, 4, 0, 0, "battle-5-close"), new View(HORN + 1450, 26, 12, 6, 0, 0, "battle-6-breaking"),
             new View(HORN + 2100, 10, 7, 8, 0, 0, "battle-7-after")};
 
+    private record Shot(int at, String name) {}
+
+    private static final Shot[] SCREENS = {new Shot(156, "battle-8-wheel"), new Shot(174, "battle-9-plans"), new Shot(190, "battle-10-map"), new Shot(HORN + 860, "battle-11-map-fighting")};
+
     static void tick(Minecraft mc, int tick) {
         var server = mc.getSingleplayerServer();
         if (server == null) return;
         UUID who = mc.player.getUUID();
+        BattleOrdersClient.pictures = true;
         if (tick == 20) mc.options.renderDistance().set(12);
         if (tick == 40) server.execute(() -> {
             ServerPlayer p = server.getPlayerList().getPlayer(who);
@@ -47,6 +52,13 @@ final class BattleShots {
         }
         there++;
         PlayerFormClient.ORDERS.setDown(there > 60 && there < 140);
+        // The order wheel and its plans, then the map before the horn and in the middle of the battle.
+        if (there == 142) mc.setScreen(new BattleWheelScreen(false));
+        if (there == 146 && mc.screen instanceof BattleWheelScreen w) w.padAim(0, -1);
+        if (there == 164 && mc.screen instanceof BattleWheelScreen w) w.padPlans();
+        if (there == 178 || there == HORN + 840) mc.setScreen(new BattleMapScreen());
+        if (there == 196 || there == HORN + 880) mc.setScreen(null);
+        for (Shot s : SCREENS) if (there == s.at) Screenshot.grab(mc.gameDirectory, s.name + ".png", mc.getMainRenderTarget(), m -> {});
         for (View v : VIEWS) {
             if (there == v.at) server.execute(() -> look(server.getPlayerList().getPlayer(who), v));
             if (there == v.at + 40) {
