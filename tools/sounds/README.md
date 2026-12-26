@@ -9,6 +9,8 @@ Primordia plays only its own sound events (`primordia:*`), defined in `src/main/
   recordings go in, so they are original and MIT like the code. `--wav DIR` also writes .wav copies for listening.
 - `sounds/music/*.ogg` are Sky's own tracks, streamed: `menu` on the menus, `journal` in the creature journal, `editor` in
   the creature editor, `space1` and `space2` in turn in space (`PrimordiaMusic`). They are not made by `synth.py`.
+- `pool.py` renders what a Spawnling hears and the Tide Pool's music: six 32-second loops that start together, one more
+  heard with each growth step (`PoolMusic`).
 - `build_sounds.py` turns `events.py` into `sounds.json`, the subtitles in `en_us.json` and `PrimordiaSounds.java`.
 
 To add a sound: add it to `events.py` (and to `synth.py` if it is a new file), run `python3 tools/sounds/synth.py`
