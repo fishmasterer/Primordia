@@ -103,18 +103,17 @@ public final class Atlas {
             if (!s.met()) {
                 int[] at = AtlasView.rumourCentre(id, c.x(), c.z());
                 cities.add(new OpenAtlasPayload.City(c.name(), false, at[0], at[1], AtlasView.RUMOUR_WIDTH, "", 0, 0, 0, dev.primordia.core.civ.rival.Bars.NONE, "", c.colour(),
-                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it.")));
+                        List.of("Rumoured: somewhere in this ring. Come within " + RivalCityRules.MEET_RANGE + " blocks to meet it."), List.of(), List.of()));
                 continue;
             }
             routes.add(new OpenAtlasPayload.Route(c.name(), TradeRoutes.isOpen(server, id, t.id()), TradeRoutes.book(server, c, t)));
-            int meter = Relations.get(server, Side.town(t.id()), Side.city(id)).meter();
-            var standing = RivalCities.standing(server, c, t);
-            int relation = RivalCityRules.relation(meter, standing);
+            int relation = RivalCities.relation(server, c, t);
             boolean blocked = RivalCities.heldByAnother(server, id, t.id());
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
                     s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
-                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, meter, standing, blocked, names)))));
+                    free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names))),
+                    RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked)));
         }
 
         List<OpenAtlasPayload.Post> posts = new ArrayList<>();

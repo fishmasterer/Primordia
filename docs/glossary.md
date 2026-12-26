@@ -46,14 +46,15 @@ The colours and icons live in one place in code (`core/lineage/Path.java`, step 
 | --- | --- | --- | --- |
 | Rapport | You and one wild creature you are impressing | 0 to 100 | "rapport" |
 | Standing | You and a wild species | -100 to +100 | Bands: Hostile, Wary, Neutral, Friendly, Allied |
-| Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war |
+| Relation | Your tribe or town and a rival | -100 to +100, the same bands as standing | Stance on top: Neutral, Alliance, At war. For a city or town it shows as a face and its band; the number is only on hover |
 | Bond | You and one companion | Its own tiers | Bond tiers, ending in Loyal |
-| Loyalty | A city you hold | 0 to 100 | "loyalty" |
-| Bars | Your town and a city it doesn't hold | 0 to 100 each | "Trade", "Influence", "Force"; never "loyalty" |
-| Renown | Your town and everyone | Its own scale | "renown" |
+| Loyalty | A city you hold | 0 to 100, its one bar | "loyalty" |
+| Bar (of a city) | Your town and a city it doesn't hold | One bar, 0 to 100, filled in the colour of the way you are furthest along, with the other two as marks on it | "Trade", "Influence", "Force"; never "loyalty" |
+| Pull | Your town and the cities round it | Its own scale, on the Influence line at the Hall | "pull on rival cities"; "renown" is only its name in code |
 
 Standing and relation use one bar and the same five band names everywhere. "Allied" is a band; the declared
-state with a rival is an "alliance". "Friendly" is a band and nothing else.
+state with a rival is an "alliance". In Civilization a feeling is one of five faces (`core/social/Feeling`), for a city's
+relation and a town's mood alike, with the number and its reasons on hover. "Friendly" is a band and nothing else.
 
 ## Things
 

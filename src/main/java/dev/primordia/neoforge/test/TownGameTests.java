@@ -902,7 +902,7 @@ public final class TownGameTests {
         p.moveTo(home);
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
-        helper.assertTrue(met.loyaltyCap() == 100 && met.bars().equals(dev.primordia.core.civ.rival.Bars.NONE) && met.card().stream().anyMatch(l -> l.startsWith("Relation ")) && met.card().size() > 6, "And its card");
+        helper.assertTrue(met.loyaltyCap() == 100 && met.bars().equals(dev.primordia.core.civ.rival.Bars.NONE) && met.feeling().get(0).startsWith("Relation: ") && met.progress().size() > 3 && met.card().size() > 6, "And its card");
         var routes = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().routes();
         helper.assertTrue(routes.size() == 1 && routes.get(0).city().equals(first.name()) && !routes.get(0).open()
                 && routes.get(0).lines().get(0).startsWith("No route yet"), "The Trade page lists the met city and how to open a route: " + routes);

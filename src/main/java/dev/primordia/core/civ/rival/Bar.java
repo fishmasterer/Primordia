@@ -22,6 +22,11 @@ public enum Bar {
         this.wins = wins;
     }
 
+    /** Its colour wherever it is drawn: its path's (docs/glossary.md). */
+    public int colour() {
+        return dev.primordia.core.lineage.Path.of(wins).colour;
+    }
+
     /** The bar that wins a city this way; none for one that joined with its neighbours or was founded by charter. */
     public static Optional<Bar> of(HeldKind kind) {
         for (Bar b : values()) if (b.wins == kind) return Optional.of(b);

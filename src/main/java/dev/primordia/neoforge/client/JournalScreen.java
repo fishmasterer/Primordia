@@ -2988,9 +2988,10 @@ public class JournalScreen extends Screen {
         g.drawString(font, Tidepool.fit(font, r.name(), pageW() - 60), pageX(), y, T.text(), false);
         Tidepool.right(g, font, r.won() ? homeState(r.state()) : Tidepool.bandName(r.relation()), pageX() + pageW(), y, r.won() ? T.dna() : band.colour, false);
         y += 11;
-        Tidepool.relationBar(g, pageX(), y, pageW(), r.relation());
-        y += 9;
-        if (!r.note().isEmpty()) drawWrapped(g, r.note(), pageX(), y, pageW(), T.muted());
+        if (home.kind().equals("town")) Tidepool.icon(g, dev.primordia.core.social.Feeling.of(r.relation()).icon, pageX() + pageW() - 9, y - 1); // a city's feelings are a face
+        else Tidepool.relationBar(g, pageX(), y, pageW(), r.relation());
+        y += home.kind().equals("town") ? 0 : 9;
+        if (!r.note().isEmpty()) drawWrapped(g, r.note(), pageX(), y, pageW() - (home.kind().equals("town") ? 12 : 0), T.muted());
     }
 
     // ---- the You page ------------------------------------------------------------------------------------------

@@ -538,7 +538,7 @@ public final class WellspringWorld {
         }
         if (!stores()) return Wellsprings.describeSimple(s, who, yours, WorldClock.day(server));
         String line = Wellsprings.describe(s, who, yours, WorldClock.day(server));
-        return s.state() == State.CITY && !yours ? line + " " + dev.primordia.core.civ.rival.AtlasView.bars(bars(server, s, viewer.id())) + "." : line;
+        return s.state() == State.CITY && !yours ? line + " " + dev.primordia.core.civ.rival.AtlasView.leading(bars(server, s, viewer.id())) + "." : line;
     }
 
     static void tick(MinecraftServer server) {

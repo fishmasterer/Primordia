@@ -6,11 +6,12 @@ import dev.primordia.core.civ.TownDiplomacy;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.influence.InfluenceRules;
+import dev.primordia.core.civ.rival.AtlasView;
+import dev.primordia.core.civ.rival.Bars;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.CityWays;
 import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.RivalCity;
-import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.faction.Relation;
 import dev.primordia.core.faction.Stance;
@@ -131,9 +132,13 @@ public final class TownsMenu {
     private static Entry city(ServerPlayer p, Town t, RivalCity c, CityStanding s, long online, boolean guest, boolean choosing) {
         MinecraftServer server = p.server;
         int relation = RivalCities.relation(server, c, t);
+        boolean blocked = RivalCities.heldByAnother(server, c.id(), t.id());
+        int cap = AtlasView.loyaltyCap(relation, blocked).value();
+        List<String> feeling = RivalCities.feeling(server, c, t), progress = AtlasView.progress(s, relation, blocked);
         boolean open = TradeRoutes.isOpen(server, c.id(), t.id());
         boolean free = t.style() == TownStyle.MERCANTILE;
         String held = s.held().map(h -> "Yours (" + h.kind().displayName.toLowerCase() + ")").orElse("");
+        String kind = s.held().map(h -> h.kind().name().toLowerCase()).orElse("");
         List<String> lines = new ArrayList<>();
         lines.add(c.trait().description);
         List<String> wants = new ArrayList<>();
@@ -149,9 +154,8 @@ public final class TownsMenu {
             int ruins = dev.primordia.neoforge.civ.rival.CityLooks.ruins(server, c.id()).size();
             if (ruins > 0) lines.add("In ruins: " + ruins + (ruins == 1 ? " building" : " buildings") + ". Its people rebuild one a day, and it pays less until they are done.");
         } else if (guest) lines.add("A guest of honour at your next festival.");
-        if (!s.holds()) lines.add(dev.primordia.core.civ.rival.AtlasView.bars(s.bars()) + " of " + RivalCityRules.JOIN + ". Fill one to win it.");
         if (!open && !s.holds()) lines.add("Its market keeper opens trade routes" + (relation < c.trait().routeOpensAt()
-                ? ", once your relation is at least " + c.trait().routeOpensAt() + "." : ": talk to it in " + c.name() + "."));
+                ? ", " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "." : ": talk to it in " + c.name() + "."));
         boolean besieged = dev.primordia.neoforge.civ.war.Sieges.on(server, c.id()).isPresent();
         if (besieged) lines.add("Under siege: no invitations or talks until it ends.");
         lines.add("Your Atlas shows its place, its routes and how to win it.");
@@ -181,7 +185,7 @@ public final class TownsMenu {
             }
             acts.add(new Action(WAYS_BACK, "Leave its ways", c.name() + " stays " + c.trait().displayName + ".", true));
             return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, held, relation,
-                    s.holds() ? s.loyalty() : -1, RivalCityRules.JOIN, lines, acts);
+                    s.holds() ? s.loyalty() : -1, kind, s.bars(), cap, feeling, progress, lines, acts);
         }
         if (!s.holds() && !besieged) {
             Optional<String> no = Influence.inviteRefusal(server, p.getUUID(), t, c);
@@ -201,7 +205,7 @@ public final class TownsMenu {
                     : keeps ? "Its citizens rebuild it in your town's look, a building a day." : c.name() + " stops changing to your town's look. It still flies your colour.", leader));
         }
         return new Entry(c.id().toString(), true, c.name(), c.size().displayName + " · " + c.trait().displayName, !held.isEmpty() ? held
-                : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.holds() ? s.loyalty() : -1, RivalCityRules.JOIN, lines, acts);
+                : guest ? "Guest of honour" : open ? "Trade route" : "", relation, s.holds() ? s.loyalty() : -1, kind, s.bars(), cap, feeling, progress, lines, acts);
     }
 
     /** What every war between towns risks, for the buttons that declare one. */
@@ -268,7 +272,8 @@ public final class TownsMenu {
             }
         }
         return new Entry(o.id().toString(), false, o.name(), "Level " + o.level() + " · " + Diplomacy.mode(server, o.id()).displayName,
-                r.stance() == Stance.NEUTRAL && !weDenounced && !theyDenounced ? (open ? "Trade route" : "") : label, r.meter(), -1, 0, lines, acts);
+                r.stance() == Stance.NEUTRAL && !weDenounced && !theyDenounced ? (open ? "Trade route" : "") : label, r.meter(), -1, "", Bars.NONE, 0,
+                List.of("Relation: " + dev.primordia.core.social.Reputation.band(r.meter()).displayName + " (" + (r.meter() > 0 ? "+" : "") + r.meter() + ")"), List.of(), lines, acts);
     }
 
     /** A button pressed: does it (every rule is checked again by the act itself) and sends the menu back. */
