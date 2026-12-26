@@ -357,13 +357,24 @@ public final class Dealings {
             if (!s.equals(was)) data.put(s);
             for (CityStanding h : had) {
                 if (h.city().equals(to)) continue;
-                CityStanding clear = h.withTreaty(false);
-                for (String key : List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED, CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
-                    if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
-                for (String k : h.progress().getOrDefault(CityDealings.PACT, Map.of()).keySet()) clear = clear.withProgress(CityDealings.PACT, k, 0);
-                if (!clear.equals(h)) data.put(clear);
+                lapse(data, h);
             }
         }
+    }
+
+    /** A city answers to another ruler now: whatever towns had agreed with it alone is over. */
+    static void lapse(MinecraftServer server, UUID city) {
+        if (Civilizations.isSeat(server, city)) return;
+        RivalCityData data = RivalCityData.get(server);
+        for (CityStanding s : List.copyOf(data.standingsOf(city))) lapse(data, s);
+    }
+
+    private static void lapse(RivalCityData data, CityStanding h) {
+        CityStanding clear = h.withTreaty(false);
+        for (String key : List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED, CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
+            if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
+        for (String k : h.progress().getOrDefault(CityDealings.PACT, Map.of()).keySet()) clear = clear.withProgress(CityDealings.PACT, k, 0);
+        if (!clear.equals(h)) data.put(clear);
     }
 
     // ---- a paid raid --------------------------------------------------------------------------------------------

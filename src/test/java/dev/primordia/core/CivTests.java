@@ -333,6 +333,17 @@ public final class CivTests {
         }
         check("civilizations: the same cities make the same ones in any order", same);
 
+        var two = new java.util.ArrayList<RivalCity>();
+        for (int i = 1; i <= 6; i++) two.add(cityAt(i, i * 300, (i % 2) * 300, 1, 5, 0));
+        two.add(cityAt(7, 9000, 0, 1, 5, 0));
+        check("civilizations: a city far from every other joins none, now or beside a far ring", names.apply(two).stream().mapToInt(java.util.Set::size).sum() == 6
+                && names.apply(two).stream().noneMatch(g -> g.contains("City 7")));
+        two.add(cityAt(8, 9000, 900, 1, 5, 0));
+        check("civilizations: until it has a neighbour", names.apply(two).contains(java.util.Set.of("City 7", "City 8")));
+        var hermit = cityAt(1, 0, 0, 4, 90, 0).withTrait(RivalTrait.HERMIT);
+        check("civilizations: a Hermit city rules only where there is no other", CivilizationRules.largest(java.util.List.of(hermit, cityAt(2, 0, 0, 1, 5, 0).withTrait(RivalTrait.MARTIAL))).orElseThrow() != hermit
+                && CivilizationRules.largest(java.util.List.of(hermit)).orElseThrow() == hermit);
+
         var made = new java.util.ArrayList<Civilization>();
         for (var g : CivilizationRules.group(ring)) made.add(CivilizationRules.found(g, made));
         check("civilizations: each has its own name, colour and id", made.stream().map(c -> c.name()).distinct().count() == 3 && made.stream().map(c -> c.id()).distinct().count() == 3
