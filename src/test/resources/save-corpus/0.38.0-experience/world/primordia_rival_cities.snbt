@@ -1,0 +1,384 @@
+{
+    DataVersion: 4,
+    Atlas: {},
+    Charters: {},
+    ChartersTaken: {},
+    Cities: [
+        {
+            Buildings: [
+                "house",
+                "house",
+                "market"
+            ],
+            Citizens: 12,
+            Colour: 13215015,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Drill: 1,
+                    Home: "city/6f1c2d3e-4a5b-4c6d-8e7f-000000000001",
+                    Hurt: [L;],
+                    Id: [I; -1616665704, -384025054, -1726818350, -359518634],
+                    Kind: "WATCHER",
+                    Rank: "VETERAN",
+                    Size: 5,
+                    Species: [I; -1582119980, -436843909, -1935867904, 1],
+                    Unpaid: 0,
+                    Wins: 2
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 1864117566, 1247497325, -1904279552, 1],
+            LastDay: 40L,
+            LastDefeat: -1L,
+            Level: 1,
+            Met: 0b,
+            Name: "Ashford",
+            Pos: [I; 400, -2147483648, -120],
+            RingLevel: 1,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1582119980, -436843909, -1935867904, 1],
+            StockFOOD: 216L,
+            StockFUEL: 0L,
+            StockMATERIALS: 40L,
+            StockWEALTH: 10L,
+            Trait: "DEVOUT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: -30,
+                    Role: "captain",
+                    Tempers: [
+                        "sly",
+                        "gentle"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand",
+                "minecraft:glass",
+                "minecraft:coal"
+            ],
+            WantsDay: 39L
+        },
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 24,
+            Colour: 13215015,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Drill: 0,
+                    Home: "city/6f1c2d3e-4a5b-4c6d-8e7f-000000000002",
+                    Hurt: [L; 42L, 42L, 42L],
+                    Id: [I; -1103752069, 1289567201, -1460446878, -1442416492],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -1582119980, -436843909, -1935867904, 2],
+                    Unpaid: 0,
+                    Wins: 0
+                },
+                {
+                    Drill: 0,
+                    Home: "city/6f1c2d3e-4a5b-4c6d-8e7f-000000000002",
+                    Hurt: [L;],
+                    Id: [I; -2059295941, -472957132, -1977064786, 665810429],
+                    Rank: "VETERAN",
+                    Size: 1,
+                    Species: [I; -1582119980, -436843909, -1935867904, 2],
+                    Unpaid: 0,
+                    Wins: 0
+                }
+            ],
+            GuardBonus: 2,
+            GuardsDown: 3,
+            GuardsDownUntil: 42L,
+            Id: [I; 1864117566, 1247497325, -1904279552, 2],
+            LastDay: 40L,
+            LastDefeat: 39L,
+            Level: 2,
+            Met: 1b,
+            Name: "Corwick",
+            Pos: [I; 800, 70, -120],
+            RingLevel: 2,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1582119980, -436843909, -1935867904, 2],
+            StockFOOD: 432L,
+            StockFUEL: 0L,
+            StockMATERIALS: 40L,
+            StockWEALTH: 10L,
+            Trait: "MARTIAL",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand",
+                "minecraft:glass",
+                "minecraft:coal"
+            ],
+            WantsDay: 39L
+        },
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks",
+                "watchtower",
+                "temple",
+                "workshop",
+                "house",
+                "house"
+            ],
+            Citizens: 60,
+            Colour: 13215015,
+            Dim: "minecraft:overworld",
+            Garrison: [
+                {
+                    Drill: 0,
+                    Home: "city/6f1c2d3e-4a5b-4c6d-8e7f-000000000003",
+                    Hurt: [L;],
+                    Id: [I; -1229850368, -256888761, -1248937038, -865254951],
+                    Rank: "VETERAN",
+                    Size: 8,
+                    Species: [I; -1582119980, -436843909, -1935867904, 3],
+                    Unpaid: 0,
+                    Wins: 0
+                },
+                {
+                    Drill: 0,
+                    Home: "city/6f1c2d3e-4a5b-4c6d-8e7f-000000000003",
+                    Hurt: [L;],
+                    Id: [I; 1669552427, -1454097990, -1439132455, -239369377],
+                    Rank: "GUARD",
+                    Size: 5,
+                    Species: [I; -1582119980, -436843909, -1935867904, 3],
+                    Unpaid: 0,
+                    Wins: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 1864117566, 1247497325, -1904279552, 3],
+            LastDay: 40L,
+            LastDefeat: -1L,
+            Level: 4,
+            Met: 1b,
+            Name: "Elhaven",
+            Pos: [I; 1200, 70, -120],
+            RingLevel: 4,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1582119980, -436843909, -1935867904, 3],
+            StockFOOD: 900L,
+            StockFUEL: 0L,
+            StockMATERIALS: 40L,
+            StockWEALTH: 10L,
+            Trait: "MERCHANT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand",
+                "minecraft:glass",
+                "minecraft:coal"
+            ],
+            WantsDay: 39L
+        },
+        {
+            Buildings: [
+                "house",
+                "house",
+                "house",
+                "house",
+                "market",
+                "granary",
+                "barracks"
+            ],
+            Citizens: 30,
+            Colour: 13215015,
+            Dim: "minecraft:overworld",
+            Founded: "BUILDER",
+            Garrison: [
+                {
+                    Drill: 0,
+                    Home: "city/6f1c2d3e-4a5b-4c6d-8e7f-000000000004",
+                    Hurt: [L;],
+                    Id: [I; 1257193807, -784450907, -2143882147, 1180973748],
+                    Rank: "GUARD",
+                    Size: 7,
+                    Species: [I; -1582119980, -436843909, -1935867904, 4],
+                    Unpaid: 0,
+                    Wins: 0
+                }
+            ],
+            GuardBonus: 0,
+            GuardsDown: 0,
+            GuardsDownUntil: 0L,
+            Id: [I; 1864117566, 1247497325, -1904279552, 4],
+            LastDay: 40L,
+            LastDefeat: -1L,
+            Level: 3,
+            Met: 1b,
+            Name: "Fenwold",
+            Pos: [I; 1600, 70, -120],
+            RingLevel: 3,
+            Speciality: "minecraft:wheat",
+            Species: [I; -1582119980, -436843909, -1935867904, 4],
+            StockFOOD: 540L,
+            StockFUEL: 0L,
+            StockMATERIALS: 40L,
+            StockWEALTH: 10L,
+            Trait: "HERMIT",
+            Voices: [
+                {
+                    OfChief: 0,
+                    Role: "chief",
+                    Tempers: [
+                        "generous",
+                        "sly"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "keeper",
+                    Tempers: [
+                        "fierce",
+                        "generous"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "captain",
+                    Tempers: [
+                        "fierce",
+                        "grasping"
+                    ]
+                },
+                {
+                    OfChief: 0,
+                    Role: "speaker",
+                    Tempers: [
+                        "loyal",
+                        "fierce"
+                    ]
+                }
+            ],
+            Wants: [
+                "minecraft:sand",
+                "minecraft:glass",
+                "minecraft:coal"
+            ],
+            WantsDay: 39L
+        }
+    ],
+    MetTowns: {},
+    MopUp: {},
+    Nodes: {},
+    Shown: {},
+    Standings: [],
+    Version: 1,
+    Shelves: {}
+}
