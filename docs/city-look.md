@@ -69,6 +69,22 @@ so builders clear only blocks of the old form.
 In code the two together are the *palette*, one word in a blueprint id: `primordia:town_form/house/merchant_oak/yellow`.
 A look's own colour is left out, so the ids of standing buildings didn't change.
 
+## The land's style
+
+A biome can give a town or city its materials (`core/civ/Land`, laid over a look by `CityKit.on`). The land gives walls, roofs,
+paving, masonry, trees and open ground; the look keeps its colour, lamps, wall height and special buildings. The lands are the
+camps' biome groups (`CampPlan.biome`). The plains have none: a town there has its look's own materials.
+
+- **A land counts only once it is in `Land.SHIPPED`.** None is yet: each waits for its own roofs and shapes. From then on
+  what it builds never changes, because blueprint ids name it.
+- **In a palette** it rides on the wood: `martial:birch@desert:cyan`, or `birch@desert` in the timber look. In a blueprint id it is one
+  more word after the style: `primordia:town_form/house_martial_birch/desert/cyan/v1`. A palette or id without one means what it
+  always meant (`CivTests.landForms` holds every such form to a digest).
+- **Your town**: a new one builds in its land's style. The box on the Look page, or `/town look land on` and `off`, changes it for nothing.
+  The land's name is saved with the town, so a land that ships later changes no town by itself.
+- **Rival cities**: a city is saved in its land's style when it is laid. One with nothing saved is from before that, in its look and
+  wood alone, and rebuilds itself in the land's style, one building a day.
+
 ## A city that joins
 
 It flies the holder's colour from that moment. Then its own citizens rebuild it in the holder's look, one building a day
@@ -80,14 +96,15 @@ something in them stay where they are.
 - A **Partner** keeps its market in its own look.
 - Where several towns have a share, the town with the seat decides.
 - A city nobody holds goes back to its own look, one building a day.
+- It keeps its own land's style, whatever the holder's town builds in.
 
 ## What is kept
 
-- `primordia_towns`: `Dress` (a town's colour and whether its buildings are being changed), and `From` on a building
+- `primordia_towns`: `Dress` (a town's colour, whether its buildings are being changed, and the `Land` whose style it builds in), and `From` on a building
   while it changes. Both are left out when there is nothing to say.
 - `primordia_town_walls`: the land each town's wall was fitted to, so the wall doesn't move when the ground does.
-- `primordia_city_looks`: each city's pieces, the day of the last change, and whether it keeps its look. A city with
-  nothing changed has no entry.
+- `primordia_city_looks`: each city's pieces, the day of the last change, and whether it keeps its look. A city in
+  its founders' look and wood alone has no entry; one in its land's style always has.
 
 ## Numbers
 

@@ -73,7 +73,7 @@ public final class CityDress {
 
     /** Every piece in its own look and wood, but in one colour: what a city flies the moment it changes hands. */
     public static List<String> recoloured(List<String> pieces, String colour) {
-        return pieces.stream().map(p -> TownForms.palette(TownForms.look(p), TownForms.woodOf(p), colour)).toList();
+        return pieces.stream().map(p -> TownForms.recoloured(p, colour)).toList();
     }
 
     /**
