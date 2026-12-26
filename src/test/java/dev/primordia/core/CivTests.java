@@ -218,6 +218,7 @@ public final class CivTests {
         assaultRules();
         campWork();
         squads();
+        wounds();
         townRaidRules();
         rivalActRules();
         governorRules();
@@ -2590,6 +2591,25 @@ public final class CivTests {
         check("posts take the kind they ask for, then whoever is next", GuardRules.places(java.util.List.of(A, W, B),
                 java.util.List.of(java.util.Optional.of(W), java.util.Optional.empty(), java.util.Optional.of(A), java.util.Optional.empty())).equals(java.util.List.of(1, 2, 0, -1)));
         check("no post stays empty while there are guards", GuardRules.places(java.util.List.of(A, A), java.util.List.of(java.util.Optional.of(W), java.util.Optional.of(W))).equals(java.util.List.of(0, 1)));
+    }
+
+    /** Bannerlord's chances for the fallen: about 11, 18, 24, 30, 34 and 38 in a hundred live, and 53 to 62 with a healer. */
+    static void wounds() {
+        var u = dev.primordia.core.civ.war.WoundTuning.USUAL;
+        int[] alone = {11, 18, 24, 30, 34, 38}, healed = {53, 55, 57, 59, 60, 62};
+        for (int rank = 1; rank <= 6; rank++) {
+            check("rank " + rank + " lives", Math.round(100 * (1 - u.dies(rank, false))) == alone[rank - 1]);
+            check("rank " + rank + " lives with a healer: " + (1 - u.dies(rank, true)), Math.abs(100 * (1 - u.dies(rank, true)) - healed[rank - 1]) < 1);
+        }
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var section = new java.util.HashMap<String, Double>();
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("wounds")
+                    .entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers for wounds", dev.primordia.core.civ.war.WoundTuning.read(section, problems).equals(u) && problems.isEmpty() && section.size() == 5);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     static void campWork() {

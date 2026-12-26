@@ -1,0 +1,53 @@
+package dev.primordia.core.civ.war;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Who of a battle's fallen troops is dead and who only knocked out: the {@code wounds} section of {@code civ_tuning.json}.
+ * The figures are Mount & Blade II: Bannerlord's: a better soldier, and one with a healer in the party, more often lives.
+ *
+ * @param firstLevel  a Levy's level, for this only
+ * @param levelStep   levels each rank above adds
+ * @param perLevel    what a level counts for
+ * @param perSkill    what a point of the healer's skill counts for
+ * @param healerSkill the skill of a healer in the party
+ */
+public record WoundTuning(double firstLevel, double levelStep, double perLevel, double perSkill, double healerSkill) {
+    public static final WoundTuning USUAL = new WoundTuning(6, 5, 0.02, 0.01, 100);
+    private static volatile WoundTuning now = USUAL;
+
+    /**
+     * The chance that a troop which would have died does.
+     *
+     * @param rank   its rank, 1 for the lowest
+     * @param healer whether its party has a healer
+     */
+    public double dies(int rank, boolean healer) {
+        double level = firstLevel + levelStep * (Math.max(1, rank) - 1);
+        return 1 / (1 + perLevel * level + (healer ? perSkill * healerSkill : 0));
+    }
+
+    /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
+    public static WoundTuning read(Map<String, Double> section, List<String> problems) {
+        Map<String, Double> left = new LinkedHashMap<>(section);
+        WoundTuning u = USUAL;
+        WoundTuning t = new WoundTuning(of(left, "first_level", u.firstLevel, 1000),
+                of(left, "level_step", u.levelStep, 1000),
+                of(left, "per_level", u.perLevel, 10),
+                of(left, "per_skill", u.perSkill, 10),
+                of(left, "healer_skill", u.healerSkill, 1000));
+        for (String id : left.keySet()) problems.add("unknown wounds number " + id);
+        return t;
+    }
+
+    private static double of(Map<String, Double> left, String id, double usual, double most) {
+        Double n = left.remove(id);
+        return n == null || !Double.isFinite(n) ? usual : Math.max(0, Math.min(most, n));
+    }
+
+    public static WoundTuning now() { return now; }
+
+    public static void use(WoundTuning t) { now = t; }
+}

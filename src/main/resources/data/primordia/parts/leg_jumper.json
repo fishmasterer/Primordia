@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/leg_jumper",
  "slot": "leg",
+ "blunt": true,
  "socket": "side",
  "complexity": 13,
  "cost": 90, "tiers": 3,
