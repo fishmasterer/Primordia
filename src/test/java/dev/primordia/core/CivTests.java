@@ -2243,6 +2243,28 @@ public final class CivTests {
                 && paid.cells().get(70).y() >= 63);
         check("road day: the crew never passes a stop", dev.primordia.core.civ.road.RoadRules.day(40, 4, 1000, r).progress() == 50);
 
+        // 0.39.0 playtest: a road off a hill over low ground ran on level and ended in the air.
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> offHill = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 84 : 64, false);
+        var down = dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of(20));
+        boolean gentle = true;
+        for (int i = 1; i < down.reach(); i++) gentle &= Math.abs(down.cells().get(i).y() - down.cells().get(i - 1).y()) <= 1;
+        check("road plan: a bridge off a hill comes down to the ground a step at a time", down.reach() == 300 && gentle && down.cells().get(30).deck()
+                && !down.cells().get(80).deck() && down.cells().get(299).y() == 64);
+        check("road plan: that bridge is priced by where it lands", dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of()).stop().get().length() < 45);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> hillByLake = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 74 : 62, i >= 20 && i < 120);
+        var lake = dev.primordia.core.civ.road.RoadRules.plan(200, hillByLake, java.util.Set.of(20));
+        boolean overWater = lake.reach() == 200;
+        for (int i = 20; i < 120; i++) overWater &= lake.cells().get(i).deck() && lake.cells().get(i).y() > 62;
+        check("road plan: over a lake it comes down no lower than just above the water, and to the far shore", overWater && lake.cells().get(199).y() == 62);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> gorge = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i >= 20 && i < 60 ? 40 : 64, false);
+        var across = dev.primordia.core.civ.road.RoadRules.plan(100, gorge, java.util.Set.of(20));
+        check("road plan: a gorge is bridged level to its far side", across.reach() == 100 && across.cells().get(20).y() == 63 && across.cells().get(59).y() == 63 && across.cells().get(40).deck());
+        var unseen = dev.primordia.core.civ.road.RoadRules.plan(300, i -> i < 40 ? offHill.apply(i) : null, java.util.Set.of(20));
+        check("road plan: the crew waits until it has seen where a bridge comes down", unseen.reach() == 20 && !unseen.stop().get().project());
+        check("old roads: a bridge that ended in the air is found where it starts", dev.primordia.core.civ.road.RoadRules.hanging(300, offHill, java.util.Set.of(20), 300) == 20);
+        check("old roads: a bridge that met its far side is left as it stands", dev.primordia.core.civ.road.RoadRules.hanging(100, gorge, java.util.Set.of(20), 100) == 100
+                && dev.primordia.core.civ.road.RoadRules.hanging(100, gorge, java.util.Set.of(20), 60) == 60);
+
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> rise = i ->
                 new dev.primordia.core.civ.road.RoadRules.Ground(i >= 30 && i < 40 ? 72 : 64, false);
         var c = dev.primordia.core.civ.road.RoadRules.plan(80, rise, java.util.Set.of());

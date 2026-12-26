@@ -87,6 +87,10 @@ public final class Roads {
         long camp = Long.MIN_VALUE, marker = Long.MIN_VALUE;
         boolean finished;
         long repairDay = -1;
+        /** Columns planned as they were before bridges came down to the ground (0.39.1), or -1 until that has been worked out. */
+        int asBuilt;
+        /** Laid columns of a bridge that ended in the air, still to be done again: how high their old deck is. */
+        final java.util.TreeMap<Integer, Integer> hanging = new java.util.TreeMap<>();
         transient List<RouteLine.Point> cols;
         transient RoadRules.Plan plan;
         private transient Map<Long, Integer> index;
@@ -140,8 +144,17 @@ public final class Roads {
         }
 
         public RoadRules.Plan plan() {
-            if (plan == null) plan = RoadRules.plan(length(), this::ground, paid);
+            if (asBuilt < 0) findHanging();
+            if (plan == null) plan = RoadRules.plan(length(), this::ground, paid, asBuilt);
             return plan;
+        }
+
+        /** A road from before 0.39.1 keeps what stands well, and has a bridge that never met the ground done again. */
+        private void findHanging() {
+            asBuilt = RoadRules.hanging(length(), this::ground, paid, laid);
+            if (asBuilt >= laid) return;
+            List<RoadRules.Cell> old = RoadRules.plan(length(), this::ground, paid, length()).cells();
+            for (int i = asBuilt; i < Math.min(laid, old.size()); i++) hanging.put(i, old.get(i).y());
         }
 
         void changed() {
@@ -220,6 +233,10 @@ public final class Roads {
                 e.putLong("Marker", r.marker);
                 e.putBoolean("Finished", r.finished);
                 e.putLong("RepairDay", r.repairDay);
+                r.plan(); // an old road's bridges are looked at before they are written
+                e.putInt("AsBuilt", r.asBuilt);
+                e.putIntArray("HangingAt", r.hanging.keySet().stream().mapToInt(Integer::intValue).toArray());
+                e.putIntArray("HangingY", r.hanging.values().stream().mapToInt(Integer::intValue).toArray());
                 list.add(e);
             }
             tag.put("Roads", list);
@@ -247,6 +264,9 @@ public final class Roads {
                 r.marker = e.getLong("Marker");
                 r.finished = e.getBoolean("Finished");
                 r.repairDay = e.getLong("RepairDay");
+                r.asBuilt = e.contains("AsBuilt") ? e.getInt("AsBuilt") : -1;
+                int[] hangs = e.getIntArray("HangingAt"), high = e.getIntArray("HangingY");
+                for (int i = 0; i < Math.min(hangs.length, high.length); i++) r.hanging.put(hangs[i], high[i]);
                 d.roads.put(r.key(), r);
             }
             return d;
@@ -458,12 +478,16 @@ public final class Roads {
     /** A road takes a new line from point {@code from} on: what was paved before that point stays paved. */
     static void reline(Road r, RouteLine l, Map<Long, Integer> survey, int from) {
         RouteLine.Point start = r.line.points().get(from);
+        r.plan(); // an old road's bridges are looked at before its books change
         r.survey.putAll(survey);
         r.relined(l);
         int idx = r.columns().indexOf(start);
         int keep = idx < 0 ? 0 : idx;
         r.progress = Math.min(r.progress, keep);
         r.laid = Math.min(r.laid, keep);
+        r.asBuilt = Math.min(r.asBuilt, keep);
+        r.hanging.keySet().removeIf(i -> i >= keep);
+        r.changed();
         r.paid.removeIf(i -> i >= keep);
         r.staked.removeIf(i -> i >= keep);
         r.named.removeIf(i -> i >= keep);

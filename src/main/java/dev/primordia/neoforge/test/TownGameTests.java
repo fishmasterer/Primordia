@@ -1662,6 +1662,51 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** 0.39.0 playtest: a road off a hill ended in the air. Its old bridge is taken down and laid again to the ground. */
+    @GameTest(template = "floor", batch = "town_road_bridge", timeoutTicks = 200)
+    public static void aBridgeThatEndedInTheAirIsBroughtDown(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Trestleby").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos o = new BlockPos(town.hall().x() + 400, 100, town.hall().z());
+        for (int cx = o.getX() - 4 >> 4; cx <= o.getX() + 64 >> 4; cx++) for (int cz = o.getZ() - 4 >> 4; cz <= o.getZ() + 4 >> 4; cz++) level.getChunk(cx, cz);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> had = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(o.offset(-4, -1, -4), o.offset(64, 20, 4))) {
+            had.put(at.immutable(), level.getBlockState(at));
+            int top = at.getX() - o.getX() < 10 ? 112 : 100;
+            level.setBlock(at, (at.getY() > top ? Blocks.AIR : at.getY() == top ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState(), 2);
+        }
+        try {
+            var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(o.getX(), o.getZ()),
+                    new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 30, o.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 59, o.getZ())));
+            var road = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), UUID.randomUUID(), line);
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsAsBuilt(road, road.length(), 10);
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsPaved(road, road.length());
+            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
+            helper.assertTrue(!level.getBlockState(o.offset(58, 11, 0)).isAir() && road.laid() == road.length(), "As it was: level to its end, in the air");
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsFromBefore(road);
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
+            for (int x = 20; x < 60; x++) for (int z = -2; z <= 2; z++) for (int y = 11; y <= 12; y++)
+                helper.assertTrue(level.getBlockState(o.offset(x, y, z)).isAir(), "The old deck and rails are gone: " + x + " " + y + " " + z + " " + level.getBlockState(o.offset(x, y, z)));
+            int last = 112;
+            for (int x = 1; x < 60; x++) {
+                int y = 0;
+                for (int yy = 114; yy >= 100 && y == 0; yy--) if (level.getBlockState(new BlockPos(o.getX() + x, yy, o.getZ())).isSolidRender(level, o)
+                        || level.getBlockState(new BlockPos(o.getX() + x, yy, o.getZ())).is(Blocks.DIRT_PATH)) y = yy;
+                helper.assertTrue(y > 0 && last - y <= 1 && last - y >= 0, "Down a step at a time: " + last + " to " + y + " at " + x);
+                last = y;
+            }
+            helper.assertTrue(last == 100, "And it ends on the ground: " + last);
+        } finally {
+            had.forEach((at, s) -> level.setBlock(at, s, 2));
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /**
      * A Shaper's Hall's order: paid once, one a day, worked by the crew at dawn, on the town's own bare ground alone. What
      * is built, a street and a neighbour's land stay. With the Hall, a road's tunnel can be paid for, and gets its frames.

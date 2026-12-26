@@ -99,7 +99,7 @@ public final class Errands {
         /** Back for another load, which is no news. */
         private boolean again;
         private boolean halted;
-        private int aside, side = 1, stuck;
+        private int aside, side = 1, stuck, held;
         private double wasX, wasZ;
 
         Trip(Errand what, @Nullable UUID city, double x, double z, double fromX, double fromZ) {
@@ -200,7 +200,7 @@ public final class Errands {
     }
 
     /** Whether something is in its way: a wall, water for wheels, or land for a boat. */
-    private static boolean blocked(VehicleEntity v) {
+    static boolean blocked(VehicleEntity v) {
         if (v.horizontalCollision) return true;
         Vec3 ahead = v.position().add(Vec3.directionFromRotation(0, v.getYRot()).scale(3));
         BlockPos at = BlockPos.containing(ahead.x, v.getY(), ahead.z);
@@ -267,11 +267,15 @@ public final class Errands {
         t.wasX = v.getX();
         t.wasZ = v.getZ();
         boolean rider = v.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer);
-        boolean seen = rider || level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ()) < ErrandRules.SEEN);
+        boolean seen = rider || level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ()) < ErrandRules.SEEN)
+                || RoadDriver.inSight(level, v.position());
         t.halted = !seen;
         if (seen && t.stuck < ErrandRules.STUCK) t.left = Math.min(t.left, seconds(level.getServer(), v, t, far));
         else t.left--;
         if (t.left > 0 || rider) return;
+        // Out of time where somebody is looking at it: it keeps trying the way it drives, and is moved on once they look away.
+        if (t.held++ < RoadDriver.SEEN_AFTER && RoadDriver.inSight(level, v.position())) return;
+        t.held = 0;
         t.halted = false;
         if (land(level, v, t)) arrive(level, v, t, town);
         else {

@@ -23,5 +23,8 @@ Tests: `CivTests`, and in `TownGameTests` `earthworksPaveTheRouteLineAndDeckAStr
   and dropped if they are ever saved with a chunk (`Roads.register`).
 - **Rival roads** (`RivalRoads`) run gate to gate between Merchant partners, and a partner city paves a town's line from
   its own end.
+- **Bridges** run level where the far side of a dip is within 64 blocks. Over wider low land they come down to the ground, a block
+  every second column, with slabs for wheels, and never lower than just above water (0.39.1). The crew waits until it has seen the far
+  side or the landing. A bridge laid before that ended in the air is taken down where it is loaded and laid again, free.
 - **Waystations** count crates: a rest stop at 20, and at 60 a road outpost for 40 materials, with two guards who join
   an ambush within 64 blocks and a stall that sells the route city's goods (`KeeperMarket`).

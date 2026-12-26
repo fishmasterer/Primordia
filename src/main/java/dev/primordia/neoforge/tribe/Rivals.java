@@ -1081,18 +1081,20 @@ public final class Rivals {
         }).orElse("");
     }
 
+    /** Whether a rival now stands with the tribe it faced: its ally, or beaten by it. Never one that has broken with it since. */
+    static boolean sidesWith(MinecraftServer server, RivalTribe r) {
+        return Alliances.isAlly(server, r) || r.won() && !dev.primordia.core.tribe.RivalBonds.allyRoute(r);
+    }
+
     /** What an outsider tried at a rival that faces another tribe. */
     public enum Tried { DEAL, TOPPLE, CAMP }
 
     /** The line for a player who tried something at a rival that faces another tribe: whose rival it is. */
     public static net.minecraft.network.chat.Component notYours(MinecraftServer server, RivalTribe r, Tried tried) {
         String owner = ownerName(server, r);
-        boolean named = !owner.isEmpty();
-        return switch (tried) {
-            case DEAL -> named ? Notify.text("tribe.rivals.not_your_rival", r.name(), owner) : Notify.text("tribe.rivals.not_your_rival_unnamed", r.name());
-            case TOPPLE -> named ? Notify.text("tribe.rivals.not_your_totem", r.name(), owner) : Notify.text("tribe.rivals.not_your_totem_unnamed", r.name());
-            case CAMP -> named ? Notify.text("tribe.rivals.not_your_camp", r.name(), owner) : Notify.text("tribe.rivals.not_your_camp_unnamed", r.name());
-        };
+        String key = "tribe.rivals.not_your_" + switch (tried) { case DEAL -> "rival"; case TOPPLE -> "totem"; case CAMP -> "camp"; }
+                + (sidesWith(server, r) ? "_ally" : RivalRules.mood(meter(server, r)) == RivalRules.Mood.FRIENDLY ? "_friend" : "");
+        return owner.isEmpty() ? Notify.text(key + "_unnamed", r.name()) : Notify.text(key, r.name(), owner);
     }
 
     /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
