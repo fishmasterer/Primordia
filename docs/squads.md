@@ -12,7 +12,7 @@ the `squads` section of `civ_tuning.json`, all ours and none playtested.
 | Guard | 1 | 10 | 3 days of drill, or a fight won |
 | Veteran | 1.25 | 20 | 3 fights won as Guards; never by drill |
 
-- **Kind.** Levies who become Guards pick one of `GuardRules.Kit` (Warden, Watcher, Brawler), once. Until then they fight as Brawlers.
+- **Kind.** How its members fight, one of `GuardRules.Kit`. Their body decides it at any rank; nobody picks. It may be empty: not worked out yet, and they fight as Brawlers.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
 - **Filling up.** One joins a day. At most a quarter of a town's citizens serve.
