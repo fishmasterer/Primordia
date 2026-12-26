@@ -124,7 +124,7 @@ public final class CrewOrders {
     }
 
     /** What {@link #picked} takes for a House, before its plot. */
-    private static final String HOUSE = "home:";
+    static final String HOUSE = "home:";
     /** How long those looked for glow. */
     private static final int FIND_TICKS = 20 * 20;
 
@@ -152,6 +152,19 @@ public final class CrewOrders {
     static void home(ServerPlayer p, UUID town, UUID member, String plot) {
         Optional<Picked> k = picked(p, town, member.toString());
         if (k.isPresent() && !Homes.move(p.server, town, member, plot)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_room", k.get().name());
+    }
+
+    /** Moves everyone of a House into another, and those there into theirs. */
+    static void swap(ServerPlayer p, UUID town, String from, String to) {
+        Optional<Picked> k = picked(p, town, HOUSE + from);
+        if (k.isPresent() && !dev.primordia.neoforge.civ.Households.swap(p.server, town, from, to)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_swap");
+    }
+
+    /** Lets one of the families at the gate in. */
+    static void welcome(ServerPlayer p, UUID town, String word, int nth) {
+        if (TribeSavedData.get(p.server).get(town).filter(x -> TribeRoles.mayCommand(p, x)).isEmpty()) return;
+        TownSavedData.get(p.server).get(town).flatMap(t -> dev.primordia.neoforge.civ.Families.welcome(p.server, t, new dev.primordia.core.civ.crew.HouseNames.Name(word, nth)))
+                .ifPresent(why -> Notify.bar(p, why.copy()));
     }
 
     private static List<CreatureEntity> here(ServerPlayer p, Tribe t, Predicate<TribeMember> who) {

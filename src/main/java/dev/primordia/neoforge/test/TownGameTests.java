@@ -1,5 +1,9 @@
 package dev.primordia.neoforge.test;
 
+import net.minecraft.network.chat.Component;
+import dev.primordia.neoforge.civ.Households;
+import dev.primordia.neoforge.civ.GateFamilies;
+import dev.primordia.neoforge.civ.Families;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityOffers;
@@ -849,6 +853,129 @@ public final class TownGameTests {
         helper.assertTrue(home.free() == 0 && home.living().stream().filter(dev.primordia.core.tribe.TribeMember::family).count() == 3, "Three of a family and a friend: " + home);
         for (var m : t.members()) if (m.family()) helper.getLevel().getEntity(m.id()).discard();
         TownSavedData.get(server).removeBuilding(tribe.id(), TownSavedData.get(server).buildings(tribe.id()).get(0).order());
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Two families wait at the gate for an empty House; the one the player welcomes comes at once, and its days there settle and root it. */
+    @GameTest(template = "floor", batch = "town_families", timeoutTicks = 200)
+    public static void theFamilyWelcomedAtTheGateMakesAHome(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Kinford").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        UUID id = tribe.id();
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        var towns = TownSavedData.get(server);
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, id, 100);
+        BlockPos ground = plotGround(helper);
+        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(helper.absolutePos(HALL), ground, dev.primordia.core.civ.CitySize.CITY.rings).orElseThrow();
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-9, -1, -9), ground.offset(9, 4, 9)))
+            level.setBlock(b, (b.getY() < ground.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+        long now = server.overworld().getGameTime();
+        towns.addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
+        helper.assertTrue(Families.tick(server, town, now) == 0, "They wait at the gate first");
+        var gate = Households.of(server, id).gate().orElseThrow();
+        helper.assertTrue(gate.plot().equals(plot.key()) && gate.families().size() == 2 && gate.families().get(0).trade() != gate.families().get(1).trade(), "Two families that differ: " + gate);
+        var saved = Households.Data.KIND.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        helper.assertTrue(saved.getCompound("Towns").getCompound(id.toString()).getCompound("Gate").getList("Families", 10).size() == 2, "A save keeps them: " + saved);
+
+        var chosen = gate.families().get(1);
+        int food = tribes.get(id).orElseThrow().food();
+        dev.primordia.neoforge.tribe.Tribes.takeFood(server, id, food);
+        helper.assertTrue(Families.welcome(server, town, chosen.name()).isPresent() && Households.of(server, id).gate().orElseThrow().picked() == 1, "Nobody moves to a town with no food, but the welcome holds");
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, id, food);
+        helper.assertTrue(Families.tick(server, town, now) == 4, "Then all four come, without the wait");
+        Tribe t = tribes.get(id).orElseThrow();
+        helper.assertTrue(t.living(plot.key()) == 4 && Households.of(server, id).homes().get(plot.key()).equals(chosen) && Households.of(server, id).gate().isEmpty(), "The family that was welcomed lives there");
+        UUID one = t.members().stream().filter(dev.primordia.core.tribe.TribeMember::family).findFirst().orElseThrow().id();
+        helper.assertTrue(Households.gift(server, t, one).isEmpty(), "A new family has no gift yet");
+
+        // What they want, whatever it is: the building nearby, the street, and company.
+        for (var want : chosen.wants()) if (want.building != null || want == dev.primordia.core.civ.family.Want.LIVELY) {
+            var kind = want.building != null ? want.building : dev.primordia.core.civ.TownBuilding.MARKET;
+            var beside = plot.neighbours(4).stream().filter(n -> towns.buildings(id).stream().noneMatch(b -> b.plot().equals(n))).findFirst().orElseThrow();
+            towns.addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(kind, beside, UUID.randomUUID(), true));
+        }
+        Families.dawn(server, town);
+        helper.assertTrue(Households.of(server, id).homes().get(plot.key()).days() == 1, "A first good day: " + Households.of(server, id));
+        Families.dawn(server, town);
+        t = tribes.get(id).orElseThrow();
+        helper.assertTrue(Households.gift(server, t, one).equals(chosen.trade().job), "Settled, they are gifted at their trade");
+        Families.tick(server, town, now);
+        helper.assertTrue(tribes.get(id).orElseThrow().living(plot.key()) == 4, "No place for a young one yet");
+        var house = towns.buildings(id).stream().filter(b -> b.plot().equals(plot)).findFirst().orElseThrow();
+        towns.putBuilding(id, house.atLevel(2));
+        helper.assertTrue(Families.tick(server, town, now) == 0, "The place is kept for the young one");
+        t = tribes.get(id).orElseThrow();
+        UUID last = t.members().get(t.members().size() - 1).id();
+        helper.assertTrue(t.living(plot.key()) == 5 && level.getEntity(last) instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.isBaby(), "A young one hatched in the raised House: " + t.members());
+
+        // The company they want: the last free place goes to a friend, or the neighbours share their trade.
+        tribes.put(tribes.get(id).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.COMPANION, dev.primordia.neoforge.tribe.Tribes.maxMembers(server, id)));
+        UUID friend = tribes.get(id).orElseThrow().members().stream().filter(m -> !m.kin()).findFirst().orElseThrow().id();
+        helper.assertTrue(dev.primordia.neoforge.civ.Homes.move(server, id, friend, plot.key()), "A friend moves in");
+        if (chosen.wants().contains(dev.primordia.core.civ.family.Want.FRIEND)) {
+            for (int i = 0; i < 3; i++) Families.dawn(server, town);
+            helper.assertTrue(Households.of(server, id).homes().get(plot.key()).step() == dev.primordia.core.civ.family.Step.ROOTED, "All three wants for three days: " + Households.of(server, id));
+            helper.assertTrue(Households.helps(server, tribes.get(id).orElseThrow(), one, chosen.trade().help), "It gives its help");
+        }
+
+        // An empty House somewhere else: the whole household moves there, name and all.
+        var other = dev.primordia.core.civ.CityPlan.plots(4).stream().filter(x -> towns.buildings(id).stream().noneMatch(b -> b.plot().equals(x))).reduce((a, b) -> b).orElseThrow();
+        towns.addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, other, UUID.randomUUID(), true));
+        helper.assertFalse(Households.swap(server, id, plot.key(), other.key()), "Six don't fit in four places");
+        towns.putBuilding(id, towns.buildings(id).stream().filter(b -> b.plot().equals(other)).findFirst().orElseThrow().atLevel(3));
+        helper.assertTrue(Households.swap(server, id, plot.key(), other.key()), "They fit in a raised one");
+        helper.assertTrue(tribes.get(id).orElseThrow().living(other.key()) == 6 && Households.of(server, id).homes().get(other.key()).name().equals(chosen.name())
+                && !Households.of(server, id).homes().containsKey(plot.key()), "All of them, with their name");
+        towns.removeBuilding(id, towns.buildings(id).stream().filter(b -> b.plot().equals(other)).findFirst().orElseThrow().order());
+        towns.putBuilding(id, house.atLevel(3));
+        Households.settle(server, town);
+        helper.assertTrue(tribes.get(id).orElseThrow().living(plot.key()) == 6 && Households.of(server, id).homes().containsKey(plot.key()), "Their House taken down, they take the empty one");
+        for (var m : tribes.get(id).orElseThrow().members()) if (m.family()) level.getEntity(m.id()).discard();
+        for (var b : java.util.List.copyOf(towns.buildings(id))) towns.removeBuilding(id, b.order());
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** The two families stand on the avenue: using one tells about it, using it again lets it in, and both leave the gate. */
+    @GameTest(template = "floor", batch = "town_families", timeoutTicks = 200)
+    public static void theFamiliesAtTheGateCanBeSpokenTo(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Kinford").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        UUID id = tribe.id();
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, id, 100);
+        BlockPos hall = helper.absolutePos(HALL), ground = plotGround(helper);
+        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(hall, ground, dev.primordia.core.civ.CitySize.CITY.rings).orElseThrow();
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-9, -1, -9), ground.offset(9, 4, 9)))
+            level.setBlock(b, (b.getY() < ground.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+        TownSavedData.get(server).addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
+        level.getChunk(hall.offset(0, 0, dev.primordia.core.civ.CityPlan.edge(4)));
+        p.teleportTo(level, hall.getX(), hall.getY(), hall.getZ(), 0, 0);
+        Families.tick(server, town, server.overworld().getGameTime());
+        GateFamilies.tick(server, town);
+        var standing = GateFamilies.standing(id);
+        helper.assertTrue(standing.size() == 2, "One of each family stands at the gate: " + standing);
+        GateFamilies.tick(server, town);
+        helper.assertTrue(GateFamilies.standing(id).equals(standing), "And keeps standing there");
+        var first = level.getEntity(standing.get(0));
+        String name = first.getCustomName().getString();
+        GateFamilies.use(p, first);
+        helper.assertTrue(Households.of(server, id).gate().isPresent() && tribes.get(id).orElseThrow().living(plot.key()) == 0, "It says who they are");
+        GateFamilies.use(p, first);
+        helper.assertTrue(tribes.get(id).orElseThrow().living(plot.key()) == 4, "Then they move in");
+        helper.assertTrue(Component.translatable("primordia.ui.people.family", Component.translatable("primordia.ui.people.house." + Households.of(server, id).homes().get(plot.key()).name().word())).getString().equals(name), "That family: " + name);
+        helper.assertTrue(GateFamilies.standing(id).isEmpty() && first.isRemoved(), "Nobody stands at the gate any more");
+        for (var m : tribes.get(id).orElseThrow().members()) if (m.family()) level.getEntity(m.id()).discard();
+        TownSavedData.get(server).removeBuilding(id, TownSavedData.get(server).buildings(id).get(0).order());
         cleanUp(helper, tribe);
         helper.succeed();
     }

@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    Towns: {
+        "5f1c2a9e-0b7d-4e55-9a31-6c8d2e4f7a10": {
+            Asked: 6L,
+            Homes: {
+                "SOUTH_EAST:1:0": {Trade: "miner", Wants: ["works", "lively", "friend"], Step: "SETTLED", Days: 2, Name: "clay", Nth: 1, Young: 1b},
+                "SOUTH_EAST:2:2": {Trade: "gatherer", Wants: ["garden", "quiet", "same_trade"], Step: "NEW", Days: 0, Name: "fern", Nth: 2, City: "0d1a7c52-3b1e-4c7a-8f60-2f5b9d3c4e11"}
+            },
+            Gate: {
+                Plot: "NORTH_WEST:1:1",
+                Picked: 1,
+                Families: [
+                    {Trade: "trader", Wants: ["temple", "quiet", "friend"], Step: "NEW", Days: 0, Name: "moss", Nth: 1},
+                    {Trade: "healer", Wants: ["fountain", "lively", "same_trade"], Step: "NEW", Days: 0, Name: "reed", Nth: 1}
+                ]
+            }
+        }
+    }
+}

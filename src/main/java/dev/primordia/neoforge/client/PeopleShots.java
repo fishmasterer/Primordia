@@ -97,9 +97,21 @@ final class PeopleShots {
                 p.teleportTo(p.serverLevel(), p.getX(), p.getY(), p.getZ(), 0, 0);
             });
             case 15 -> mc.setScreen(null);
+            case 16 -> server.execute(() -> {
+                ServerPlayer p = server.getPlayerList().getPlayer(me);
+                p.teleportTo(p.serverLevel(), hall.getX() + 0.5, hall.getY(), hall.getZ() + 2.5, 180, 8);
+                if (p.serverLevel().getBlockEntity(hall) instanceof TownHallBlockEntity be) Towns.openScreen(p, be);
+            });
+            case 17 -> TownTabs.go(dev.primordia.neoforge.civ.HallDoors.CITIZENS);
+            case 18 -> click(mc, 200, 90); // the first House
+            case 19 -> click(mc, 304, 208); // its family
+            case 20 -> click(mc, 270, 211); // move it
+            case 21, 22 -> click(mc, 221, 211); // back, and back to the page
+            case 23 -> click(mc, 258, 50); // the two at the gate
+            case 24 -> click(mc, 161, 211); // welcome the first
             default -> { }
         }
-        return n >= 16;
+        return n >= 26;
     }
 
     /** A click at a place on the panel, as if it stood at the design's 427 by 240. */
@@ -154,6 +166,8 @@ final class PeopleShots {
             TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
             for (int k = 0; k < (i == 4 ? 1 : 4); k++) Tribes.moveIn(server, t.id(), plot.key(), at.offset(-8 + 2 * i, 0, 6 + k));
         }
+        TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.HOUSE, plots.get(5), UUID.randomUUID(), true)); // for the two at the gate
+        TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.GARDEN, plots.get(6), UUID.randomUUID(), true));
         Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
         TribeRoles.setShare(p, t.id(), "builder", 3);
         var friends = now.members().stream().filter(m -> !m.kin()).toList();

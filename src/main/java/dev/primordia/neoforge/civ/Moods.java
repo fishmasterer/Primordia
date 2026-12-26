@@ -137,7 +137,7 @@ public final class Moods {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
         int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, builders = 0, criers = 0;
-        double leisure = TownEffects.leisure(placed);
+        double leisure = TownEffects.leisure(placed) + Families.leisure(server, t.id());
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
                 if (!h.done()) continue;

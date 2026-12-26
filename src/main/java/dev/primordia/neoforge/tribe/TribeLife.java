@@ -485,7 +485,7 @@ public final class TribeLife {
             }
             c.getNavigation().stop();
             c.setActivity(Activity.REST);
-            if (c.tickCount % 40 == 0) HutLife.mend(c, 1);
+            if (c.tickCount % 40 == 0) HutLife.mend(c, dev.primordia.neoforge.civ.Families.mending(c.getServer(), t.get().id()));
         }
     }
 

@@ -182,6 +182,7 @@ public final class TownChanges {
         was.retire();
         WorkData.get(p.server).setDirty();
         TownSavedData.get(p.server).replaceBuilding(t.id(), b.order(), new TownBuilding.Placed(b.kind(), site.plot(), o.id(), false, site.ward(), true).atLevel(b.level()));
+        if (b.kind() == TownBuilding.HOUSE) Households.moved(p.server, t.id(), b.plot().key(), site.plot().key()); // its people move along
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
         return Optional.empty();
     }

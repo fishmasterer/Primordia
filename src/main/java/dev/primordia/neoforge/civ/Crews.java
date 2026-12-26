@@ -191,12 +191,12 @@ public final class Crews {
                 friends.add(new TownCrewsPayload.Friend(m.id(), c.genome(),
                         RoleSkills.JOBS.stream().filter(j -> TribeRoles.canDo(server, t, c, j)).toList()));
         List<Homes.House> houses = Homes.of(server, t.id());
-        List<HouseNames.Name> names = HouseNames.of(houses.stream().map(Homes.House::plot).toList());
+        List<HouseNames.Name> names = Households.names(server, t.id(), houses);
         List<TownCrewsPayload.Home> homes = new ArrayList<>();
         for (int i = 0; i < houses.size(); i++) {
             Homes.House h = houses.get(i);
-            homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(), h.living().stream().map(TribeMember::id).toList()));
+            homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(), h.living().stream().map(TribeMember::id).toList(), FamilyViews.home(server, t.id(), h)));
         }
-        return new TownCrewsPayload(true, crews, friends, homes);
+        return new TownCrewsPayload(true, crews, friends, homes, FamilyViews.gate(server, t), FamilyViews.kinds(server, t));
     }
 }

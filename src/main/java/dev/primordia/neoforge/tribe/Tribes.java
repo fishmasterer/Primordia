@@ -521,6 +521,11 @@ public final class Tribes {
         return TribeSavedData.get(server).get(t.id()).orElse(t);
     }
 
+    /** The body a tribe's own kin hatch with, as its chief looks now; empty until the chief has one. */
+    public static Optional<Genome> body(MinecraftServer server, UUID tribe) {
+        return TribeSavedData.get(server).get(tribe).map(t -> refreshed(server, t).copy().body());
+    }
+
     static void hatchDue(MinecraftServer server) {
         TribeSavedData data = TribeSavedData.get(server);
         for (Tribe due : data.all()) {
@@ -560,6 +565,11 @@ public final class Tribes {
 
     /** One of a family moving into a town's House ({@code Families}): grown, at the door of the House on plot {@code home}. Returns whether there was room for it. */
     public static boolean moveIn(MinecraftServer server, UUID tribeId, String home, BlockPos door) {
+        return moveIn(server, tribeId, home, door, Optional.empty(), false);
+    }
+
+    /** The same with a {@code body} of its own kind, for a family from another city, or as a {@code young} one that grows up in a day. */
+    public static boolean moveIn(MinecraftServer server, UUID tribeId, String home, BlockPos door, Optional<dev.primordia.core.genome.Genome> body, boolean young) {
         TribeSavedData data = TribeSavedData.get(server);
         Optional<Tribe> t = data.get(tribeId).map(x -> refreshed(server, x));
         if (t.isEmpty() || t.get().copy().body() == null || t.get().population() >= t.get().cap(maxMembers(server, tribeId))) return false;
@@ -567,7 +577,8 @@ public final class Tribes {
         if (level == null || !level.isLoaded(door)) return false;
         CreatureEntity c = spawnKin(level, t.get(), door, 4);
         if (c == null) return false;
-        c.setAge(0);
+        body.ifPresent(c::setGenome);
+        if (!young) c.setAge(0);
         data.put(t.get().moveIn(c.getUUID(), home, maxMembers(server, tribeId)));
         return true;
     }
@@ -625,7 +636,7 @@ public final class Tribes {
             ServerLevel here = levelOf(server, t);
             if (server.getPlayerList().getPlayer(t.chief()) == null || here == null || !here.isLoaded(totemPos(t))) continue;
             TribeCards.check(server, t);
-            Tribe.Dusk d = SmokeRack.beforeMeal(server, t).dusk(); // the Smoke Rack tops up a short meal (brief T extra)
+            Tribe.Dusk d = SmokeRack.beforeMeal(server, t).dusk(dev.primordia.neoforge.civ.Households.fed(server, t)); // the Smoke Rack tops up a short meal (brief T extra)
             data.put(d.tribe());
             if (d.eaten() > 0 && !d.tribe().starving()) members(here, d.tribe(), CreatureEntity::playEat); // the dusk meal
             Firepit.dusk(server, here, d.tribe()); // the night's logs, or the fire goes out (brief T4)
@@ -672,6 +683,7 @@ public final class Tribes {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
         dev.primordia.neoforge.civ.Crews.forget(server, t.id());
+        dev.primordia.neoforge.civ.Households.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
@@ -1032,9 +1044,19 @@ public final class Tribes {
                 totem.tribe().ifPresent(id -> CrewOrders.find(p, id, text));
                 return;
             }
+            case dev.primordia.neoforge.network.TotemActionPayload.WELCOME -> totem.tribe().ifPresent(id -> {
+                int bar = text.indexOf('|');
+                if (bar <= 0) return;
+                try { CrewOrders.welcome(p, id, text.substring(0, bar), Integer.parseInt(text.substring(bar + 1))); }
+                catch (NumberFormatException ignored) {}
+            });
             case dev.primordia.neoforge.network.TotemActionPayload.HOME -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|');
                 if (bar <= 0) return;
+                if (text.startsWith(CrewOrders.HOUSE)) {
+                    CrewOrders.swap(p, id, text.substring(CrewOrders.HOUSE.length(), bar), text.substring(bar + 1));
+                    return;
+                }
                 try { CrewOrders.home(p, id, UUID.fromString(text.substring(0, bar)), text.substring(bar + 1)); }
                 catch (IllegalArgumentException ignored) {}
             });
