@@ -79,9 +79,9 @@ public final class CreatureMoves {
         var camp = campTribe(p, nest);
         if (owner && camp.isPresent()) {
             var t = camp.get();
-            // Kin first: they live at the camp too and take its places, though they can't be moved.
+            // Friends first: they are who you came to move. Kin live at the camp too and take its places, but stay.
             List<dev.primordia.core.tribe.TribeMember> members = new ArrayList<>(t.members());
-            members.sort(java.util.Comparator.comparing(m -> m.kin() ? 0 : 1));
+            members.sort(java.util.Comparator.comparing(m -> m.kin() ? 1 : 0));
             for (var m : members) {
                 if (level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) rows.add(row(OpenCreaturesPayload.NEST, c));
                 else rows.add(new Row(OpenCreaturesPayload.NEST, m.id(), "?", Optional.empty(), 1, false));

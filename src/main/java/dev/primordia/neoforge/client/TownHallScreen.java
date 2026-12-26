@@ -57,7 +57,10 @@ public class TownHallScreen extends Screen {
     public TownHallScreen(OpenTownHallPayload hall) {
         super(Component.literal("Town Hall"));
         this.hall = hall;
-        if (hall.founded()) TownTabs.at(hall.pos()); // the town's tabs open from here (HallDoors)
+        if (hall.founded()) {
+            TownTabs.at(hall.pos()); // the town's tabs open from here (HallDoors)
+            TownTabs.named(hall.name());
+        }
     }
 
     /** Set by the planner: the next Hall screen opens on its looks and colours. */

@@ -22,10 +22,10 @@ import java.util.function.Predicate;
 
 /**
  * The tabs of a town run from its Town Hall (Town Hall design, Dec 2026): seven tabs along the top (Town, People, Jobs,
- * Plan, Stores, Creatures, Realm) and, under a tab with more than one, a row of its pages. Each page is a key of
+ * Plan, Stores, Nest, Realm) and, under a tab with more than one, a row of its pages. Each page is a key of
  * {@link HallDoors}; the Hall shows some itself, and the rest are the town tribe's Totem pages, the camp Nest's pages
- * and the Hall's other screens, opened through the Hall. A Totem or Nest screen opened this way wears the town's row,
- * the way a camp's Nest screens wear the Totem's frame and a Tribe tab. The row lasts until no screen is open.
+ * and the Hall's other screens, opened through the Hall. A Totem or Nest screen opened this way wears the town's frame,
+ * name and rows. The rows last until no screen is open.
  */
 @EventBusSubscriber(modid = Primordia.MODID, value = Dist.CLIENT)
 public final class TownTabs {
@@ -56,6 +56,17 @@ public final class TownTabs {
     public static boolean on() {
         return hall != null;
     }
+
+    /** The town's name, for the title plate of its screens that aren't told it (the Nest's); "" when not known. */
+    static String name() {
+        return name;
+    }
+
+    static void named(String town) {
+        name = town;
+    }
+
+    private static String name = "";
 
     /** The page last asked for, once. */
     static String takeAsked() {
@@ -156,20 +167,6 @@ public final class TownTabs {
         return out;
     }
 
-    /**
-     * One row for a frame with no room for two (the Nest's): the tabs, with the selected tab's pages in its place.
-     * Each entry is a label and the page it opens.
-     */
-    static List<String[]> inline(String selected) {
-        List<String[]> out = new ArrayList<>();
-        Tab on = tabOf(selected);
-        for (Tab t : TABS) {
-            if (t == on && t.pages().size() > 1) for (String p : t.pages()) out.add(new String[]{pageLabel(p), p});
-            else out.add(new String[]{tabLabel(t.key()), t.pages().get(0)});
-        }
-        return out;
-    }
-
     /** No screen open: the town's row is put away until the Hall is used again. */
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
@@ -179,6 +176,7 @@ public final class TownTabs {
         if (idle > GRACE) {
             hall = null;
             asked = "";
+            name = "";
         }
     }
 

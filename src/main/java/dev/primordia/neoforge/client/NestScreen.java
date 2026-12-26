@@ -28,10 +28,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayList;
 import java.util.List;
 
-import static dev.primordia.neoforge.client.NestFrame.CARD_TITLE;
 import static dev.primordia.neoforge.client.NestFrame.GOOD;
 import static dev.primordia.neoforge.client.NestFrame.RUST;
-import static dev.primordia.neoforge.client.NestFrame.T;
+import static dev.primordia.neoforge.client.NestFrame.skin;
 
 /**
  * The Nest tab (Nest system design, mockups v4). Left: the Nest at dusk with you in the middle and each resident in its
@@ -44,6 +43,8 @@ public class NestScreen extends Screen {
     /** When New Generation was first clicked; a second click within {@link #CONFIRM_MS} starts it. */
     private long armedAt;
     private static final int CONFIRM_MS = 4000;
+    /** The scene is a picture of the night, whatever frame it hangs in. */
+    private static final Theme NIGHT = Theme.NEST;
     private static final int SCENE_W = 198, SCENE_H = 126, RIGHT_W = 176, GROW_H = 106;
 
     private FocusCard sea, scene;
@@ -64,8 +65,13 @@ public class NestScreen extends Screen {
         return NestFrame.frame(width, height);
     }
 
+    /** What a town's shorter frame takes off the sky of the scene, and off the goals a camp doesn't have. */
+    private static int cut() {
+        return NestFrame.town() ? NestFrame.TOWN_CUT : 0;
+    }
+
     private Tidepool.Rect scene(Tidepool.Rect f) {
-        return new Tidepool.Rect(f.x() + 10, f.y() + NestFrame.TOP, SCENE_W, SCENE_H);
+        return new Tidepool.Rect(f.x() + 10, f.y() + NestFrame.top(), SCENE_W, SCENE_H - cut());
     }
 
     private static int rightX(Tidepool.Rect f) {
@@ -79,16 +85,18 @@ public class NestScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        NestFrame.camp = nest.camp();
+        for (var b : NestFrame.townButtons(font, NestFrame.frame(width, height), NestFrame.TAB_NEST)) addRenderableWidget(b);
         Tidepool.Rect f = frame();
-        int top = f.y() + NestFrame.TOP, rx = rightX(f);
+        int top = f.y() + NestFrame.top() - cut(), rx = rightX(f);
         evolve = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.evolve")), b -> send(NestActionPayload.EVOLVE),
-                rx, top + 154, 100, 20).theme(Theme.NEST_EMBER).primary().icon("nest_evolve", 16));
+                rx, top + 154, 100, 20).theme(NestFrame.face(Theme.NEST_EMBER)).primary().icon("nest_evolve", 16));
         sleep = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.sleep")), b -> {
             send(NestActionPayload.SLEEP);
             onClose();
-        }, rx + 103, top + 154, RIGHT_W - 103, 20).theme(Theme.NEST_NIGHT).icon("icon_role_idle", 9));
+        }, rx + 103, top + 154, RIGHT_W - 103, 20).theme(NestFrame.face(Theme.NEST_NIGHT)).icon("icon_role_idle", 9));
         grow = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.level.grow")), b -> send(NestActionPayload.UPGRADE),
-                rx + RIGHT_W - 8 - 58, top + 81, 58, 18).theme(T));
+                rx + RIGHT_W - 8 - 58, top + 81, 58, 18).theme(skin()));
         // A new generation can't be undone until it grows up: the first press only arms it.
         sea = addRenderableWidget(new FocusCard(new Tidepool.Rect(rx, top + 176, RIGHT_W, 11), Component.literal(Tidepool.tr("nest.sea")), () -> {
             if (!armed()) {
@@ -102,7 +110,7 @@ public class NestScreen extends Screen {
         scene = addRenderableWidget(new FocusCard(scene(f), Component.literal(Tidepool.tr("nest.tab.creatures")), () -> send(NestActionPayload.CREATURES)));
         Tidepool.Rect mh = NestFrame.makeHome(f);
         makeHome = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.make_home")), b -> send(NestActionPayload.MAKE_HOME),
-                mh.x(), mh.y(), mh.w(), mh.h()).theme(Theme.NEST_NIGHT));
+                mh.x(), mh.y(), mh.w(), mh.h()).theme(NestFrame.face(Theme.NEST_NIGHT)));
     }
 
     private boolean armed() {
@@ -145,25 +153,25 @@ public class NestScreen extends Screen {
         grow.active = nest.upgradeRefusal().isEmpty();
         grow.primary(grow.active);
 
-        int top = f.y() + NestFrame.TOP, rx = rightX(f);
+        int top = f.y() + NestFrame.top(), rx = rightX(f);
         drawScene(g, scene(f), mouseX, mouseY);
-        drawNeeds(g, f.x() + 10, top + SCENE_H + 4);
+        drawNeeds(g, f.x() + 10, top + SCENE_H - cut() + 4);
         drawGrow(g, rx, top);
-        drawMorning(g, rx, top + GROW_H + 3);
+        drawMorning(g, rx, top + GROW_H - cut() + 3);
         for (TidepoolButton b : List.of(evolve, sleep, grow)) NestFrame.shadow(g, b);
-        drawSea(g, rx, top + 178, mouseX, mouseY);
+        drawSea(g, rx, top - cut() + 178, mouseX, mouseY);
         super.render(g, mouseX, mouseY, partialTick);
 
         if (sea.isMouseOver(mouseX, mouseY)) {
             List<String> tip = nest.seaBlocked().isEmpty()
                     ? List.of(Tidepool.tr("nest.sea"), Tidepool.tr("nest.sea.tip"), Tidepool.tr("nest.sea.tip2"), Tidepool.tr("nest.sea.tip3"))
                     : List.of(Tidepool.tr("nest.sea"), Tidepool.tr(nest.seaBlocked()), Tidepool.tr("nest.sea.tip"));
-            T.tooltip(g, font, tip, mouseX, mouseY, width, height);
-        } else if (grow.visible && new Tidepool.Rect(rx + 4, top + 79, RIGHT_W - 8, 24).contains(mouseX, mouseY)) {
-            T.tooltip(g, font, growTip(), mouseX, mouseY, width, height);
-        } else if (lead().isPresent() && new Tidepool.Rect(rx, top + GROW_H + 3, RIGHT_W, 42).contains(mouseX, mouseY)) {
+            skin().tooltip(g, font, tip, mouseX, mouseY, width, height);
+        } else if (grow.visible && new Tidepool.Rect(rx + 4, top + 79 - cut(), RIGHT_W - 8, 24).contains(mouseX, mouseY)) {
+            skin().tooltip(g, font, growTip(), mouseX, mouseY, width, height);
+        } else if (lead().isPresent() && new Tidepool.Rect(rx, top + GROW_H - cut() + 3, RIGHT_W, 42).contains(mouseX, mouseY)) {
             NestScouting.Sight s = lead().get();
-            T.tooltip(g, font, List.of(Tidepool.tr("nest.lead." + s.kind().name().toLowerCase(java.util.Locale.ROOT), s.what()),
+            skin().tooltip(g, font, List.of(Tidepool.tr("nest.lead." + s.kind().name().toLowerCase(java.util.Locale.ROOT), s.what()),
                     Where.describe(minecraft.player, minecraft.level.dimension().location().toString(), s.x(), s.y(), s.z())), mouseX, mouseY, width, height);
         } else if (makeHome.visible && makeHome.isMouseOver(mouseX, mouseY)) {
             NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
@@ -176,14 +184,15 @@ public class NestScreen extends Screen {
     private static final int[][] SPOTS = {{36, 90}, {SCENE_W - 36, 90}, {58, 103}, {SCENE_W - 58, 103}, {62, 80}, {SCENE_W - 62, 80}};
 
     private void drawScene(GuiGraphics g, Tidepool.Rect p, int mouseX, int mouseY) {
-        int x = p.x(), y = p.y(), cx = p.cx();
+        int x = p.x(), y = p.y() - cut(), cx = p.cx();
+        g.enableScissor(p.x(), p.y(), p.right(), p.bottom());
         g.blitSprite(Tidepool.sprite("nest_scene"), x, y, SCENE_W, SCENE_H);
         List<Row> living = nest.living();
         int shown = Math.min(SPOTS.length, living.size());
         for (int i = 4; i < shown; i++) resident(g, x, y, i, living.get(i));
         for (int i = 0; i < Math.min(2, shown); i++) resident(g, x, y, i, living.get(i));
         NestFrame.ellipse(g, cx - 34, y + 92, cx + 34, y + 102, 0xFF1E120A);
-        ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, cx - 42, y + 22, cx + 42, y + 102,
+        ClientForms.self().ifPresent(form -> CreaturePortrait.draw(g, form.genome, cx - 42, y + 22 + cut(), cx + 42, y + 102,
                 (float) (CreaturePortrait.FRONT + Math.sin(System.currentTimeMillis() / 2400.0) * 25), 12, false,
                 new FaceInput(0, 0, form.genome.name().hashCode(), false, true)));
         front(g, () -> g.blitSprite(Tidepool.sprite("nest_scene_front"), x, y, SCENE_W, SCENE_H));
@@ -193,7 +202,8 @@ public class NestScreen extends Screen {
             if (shown < SPOTS.length) nextPlace(g, x, y, shown);
             sceneText(g, p);
         });
-        if (scene.lit(mouseX, mouseY)) NestFrame.dashed(g, x, y, SCENE_W, SCENE_H, T.head());
+        g.disableScissor();
+        if (scene.lit(mouseX, mouseY)) NestFrame.dashed(g, p.x(), p.y(), p.w(), p.h(), NIGHT.head());
     }
 
     /** Portraits stand forward of the screen, so what overlaps them is drawn forward too. */
@@ -225,7 +235,7 @@ public class NestScreen extends Screen {
         int tx = Math.max(x + 3, Math.min(sx - w / 2, x + SCENE_W - 3 - w)), ty = i < 2 ? sy - 40 : sy + 4;
         plate(g, tx + (role.isEmpty() ? 0 : 6), ty + 1, w - (role.isEmpty() ? 0 : 6), 13);
         if (!role.isEmpty()) NestFrame.medal(g, role, tx, ty, !r.here());
-        g.drawString(font, name, tx + mark, ty + 4, r.here() ? T.text() : T.muted(), false);
+        g.drawString(font, name, tx + mark, ty + 4, r.here() ? NIGHT.text() : NIGHT.muted(), false);
     }
 
     private static void plate(GuiGraphics g, int x, int y, int w, int h) {
@@ -251,11 +261,11 @@ public class NestScreen extends Screen {
     private void sceneText(GuiGraphics g, Tidepool.Rect p) {
         int x = p.x(), y = p.y();
         g.drawString(font, Tidepool.tr("nest.living"), x + 6, y + 6, NestFrame.SOFT, false);
-        g.drawString(font, Tidepool.title(Tidepool.tr("of", living(), nest.residentCapacity())), x + 6, y + 17, T.head(), false);
+        g.drawString(font, Tidepool.title(Tidepool.tr("of", living(), nest.residentCapacity())), x + 6, y + 17, NIGHT.head(), false);
         int right = p.right() - 38; // clear of the moon
         ClientForms.self().ifPresent(form -> {
             Component c = Tidepool.title(Tidepool.fitTitle(font, form.genome.name(), 90));
-            g.drawString(font, c, right - font.width(c), y + 6, T.text(), false);
+            g.drawString(font, c, right - font.width(c), y + 6, NIGHT.text(), false);
         });
         Tidepool.right(g, font, Tidepool.tr("nest.you_level", nest.evolutionLevel()), right, y + 18, NestFrame.SOFT, false);
     }
@@ -282,8 +292,8 @@ public class NestScreen extends Screen {
                     case BEDS -> Tidepool.tr("nest.need.beds.short", nest.living().size() > look.beds() ? nest.living().get(look.beds()).name() : "");
                     case SAFETY -> Tidepool.tr("nest.need.safety.short", look.raiders());
                 };
-        g.drawString(font, Tidepool.fit(font, line, SCENE_W - 4), x + 2, y + 38, shortOf != null && look.residents() > 0 ? NestFrame.ALERT_TEXT
-                : told && nest.how().thriving() ? T.head() : T.muted(), false);
+        g.drawString(font, Tidepool.fit(font, line, SCENE_W - 4), x + 2, y + 38, shortOf != null && look.residents() > 0 ? NestFrame.alertText()
+                : told && nest.how().thriving() ? skin().head() : skin().muted(), false);
     }
 
     private static double part(NestNeeds.Look look, NestNeeds.Need n) {
@@ -294,9 +304,9 @@ public class NestScreen extends Screen {
         NestFrame.well(g, x, y, 64, 30, bad);
         int s = size == 9 ? 18 : size;
         g.blitSprite(Tidepool.sprite(icon), x + 11 - s / 2, y + 15 - s / 2, s, s);
-        g.drawString(font, Tidepool.tr(key), x + 22, y + 4, T.muted(), false);
-        g.drawString(font, Tidepool.fit(font, value, 39), x + 22, y + 14, bad ? NestFrame.ALERT_TEXT : T.text(), false);
-        NestFrame.thinBar(g, x + 22, y + 24, 37, frac, bad ? NestFrame.BERRY : NestFrame.MOSS, 0xFF24404B);
+        g.drawString(font, Tidepool.tr(key), x + 22, y + 4, skin().muted(), false);
+        g.drawString(font, Tidepool.fit(font, value, 39), x + 22, y + 14, bad ? NestFrame.alertText() : skin().text(), false);
+        NestFrame.thinBar(g, x + 22, y + 24, 37, frac, bad ? NestFrame.BERRY : NestFrame.MOSS, NestFrame.trough());
     }
 
     // ---- growing, this morning, New Generation -----------------------------------------------------------------------
@@ -317,15 +327,15 @@ public class NestScreen extends Screen {
 
     /** What the next level opens, the goals before it ticked or red, its cost, and Grow Nest. */
     private void drawGrow(GuiGraphics g, int x, int y) {
-        NestFrame.card(g, x, y, RIGHT_W, GROW_H, false);
+        NestFrame.card(g, x, y, RIGHT_W, GROW_H - cut(), false);
         int level = level(), tx = x + 8, right = x + RIGHT_W - 8;
         boolean max = level >= NestLevels.MAX;
-        g.drawString(font, Tidepool.title(max ? Tidepool.tr("nest.level.heading", level) : Tidepool.tr("nest.level.grow_to", level + 1)), tx, y + 7, CARD_TITLE, false);
+        g.drawString(font, Tidepool.title(max ? Tidepool.tr("nest.level.heading", level) : Tidepool.tr("nest.level.grow_to", level + 1)), tx, y + 7, NestFrame.cardTitle(), false);
         NestFrame.eggs(g, level, right - NestFrame.EGGS_W, y + 5);
         if (max) {
-            g.drawString(font, Tidepool.tr("nest.level.now", NestLevels.residents(level), NestLevels.radius(level)), tx, y + 19, T.cardText(), false);
+            g.drawString(font, Tidepool.tr("nest.level.now", NestLevels.residents(level), NestLevels.radius(level)), tx, y + 19, skin().cardText(), false);
             NestFrame.rule(g, tx, y + 38, right - tx, true);
-            g.drawString(font, Tidepool.tr("nest.level.max"), tx, y + 43, T.cardMuted(), false);
+            g.drawString(font, Tidepool.tr("nest.level.max"), tx, y + 43, skin().cardMuted(), false);
             return;
         }
         List<String> roles = NestWork.WORKING.stream().filter(r -> NestRoles.opensAt(r) == level + 1).toList();
@@ -337,17 +347,18 @@ public class NestScreen extends Screen {
         if (!roles.isEmpty()) ox += 1;
         String opens = !roles.isEmpty() ? String.join(", ", roles.stream().map(r -> Tidepool.tr("journal.pack.job." + r)).toList())
                 : Tidepool.tr(NestLevels.storeSlots(level + 1) > NestLevels.storeSlots(level) ? "nest.level.opens_store" : "nest.level.opens_room");
-        g.drawString(font, Tidepool.fit(font, roles.isEmpty() ? opens : Tidepool.tr("nest.level.opens", opens), right - ox), ox, y + 19, T.cardText(), false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), right - ox), ox, y + 29, T.cardMuted(), false);
+        g.drawString(font, Tidepool.fit(font, roles.isEmpty() ? opens : Tidepool.tr("nest.level.opens", opens), right - ox), ox, y + 19, skin().cardText(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.level.next", NestLevels.residents(level + 1), NestLevels.radius(level + 1)), right - ox), ox, y + 29, skin().cardMuted(), false);
         NestFrame.rule(g, tx, y + 40, right - tx, true);
         int gy = y + 44;
-        if (nest.how().goals().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr(nest.camp() ? "nest.goal.camp" : "nest.goal.none"), tx, gy, right - tx, T.cardMuted());
+        if (nest.how().goals().isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr(nest.camp() ? "nest.goal.camp" : "nest.goal.none"), tx, gy, right - tx, skin().cardMuted());
         for (String line : nest.how().goals()) {
             String[] p = line.split(" ");
             int have = Integer.parseInt(p[1]), need = Integer.parseInt(p[2]);
             goal(g, tx, gy, right, Tidepool.tr("nest.goal." + p[0], need), have, need);
             gy += 11;
         }
+        y -= cut();
         NestFrame.rule(g, tx, y + 77, right - tx, true);
         int cx = tx;
         Tidepool.icon(g, "dna", cx, y + 86);
@@ -382,8 +393,8 @@ public class NestScreen extends Screen {
         NestFrame.ellipse(g, x + 1, y + 1, x + 6, y + 6, ok ? 0xFF5E9A4A : 0xFFFBF5E6);
         if (ok) for (int[] d : TICK) g.fill(x + d[0], y + d[1], x + d[0] + 1, y + d[1] + 1, 0xFFFFFFFF);
         String n = Tidepool.tr("nest.goal.count", Math.min(have, need), need);
-        g.drawString(font, Tidepool.fit(font, name, right - x - 16 - font.width(n)), x + 12, y, ok ? T.cardText() : RUST, false);
-        Tidepool.right(g, font, n, right, y, ok ? T.cardMuted() : RUST, false);
+        g.drawString(font, Tidepool.fit(font, name, right - x - 16 - font.width(n)), x + 12, y, ok ? skin().cardText() : RUST, false);
+        Tidepool.right(g, font, n, right, y, ok ? skin().cardMuted() : RUST, false);
     }
 
     private static final int[][] TICK = {{2, 4}, {3, 5}, {4, 4}, {5, 3}, {5, 2}};
@@ -399,21 +410,21 @@ public class NestScreen extends Screen {
 
     private void drawMorning(GuiGraphics g, int x, int y) {
         NestFrame.card(g, x, y, RIGHT_W, 42, false);
-        g.drawString(font, Tidepool.title(Tidepool.tr("nest.morning")), x + 8, y + 7, CARD_TITLE, false);
+        g.drawString(font, Tidepool.title(Tidepool.tr("nest.morning")), x + 8, y + 7, NestFrame.cardTitle(), false);
         String raid = nest.how().raid();
         if (nest.mine() && !nest.camp()) Tidepool.right(g, font, Tidepool.fit(font, raid.isEmpty() ? Tidepool.tr("nest.raid.none")
                 : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? Tidepool.tr("nest.raid.held") : Tidepool.tr("nest.raid.took", raid), 84),
-                x + RIGHT_W - 8, y + 8, raid.isEmpty() ? T.cardMuted() : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? GOOD : RUST, false);
+                x + RIGHT_W - 8, y + 8, raid.isEmpty() ? skin().cardMuted() : raid.equals(dev.primordia.neoforge.nest.NestYard.HELD) ? GOOD : RUST, false);
         int end = x + RIGHT_W - 4;
         var lead = lead();
         if (lead.isPresent()) {
             String way = way(lead.get());
             end -= 24 + font.width(way);
             NestFrame.medal(g, dev.primordia.core.job.JobCatalogue.SCOUT, end + 3, y + 20, false);
-            g.drawString(font, way, end + 21, y + 24, T.cardText(), false);
+            g.drawString(font, way, end + 21, y + 24, skin().cardText(), false);
         }
         if (nest.morning().isEmpty()) {
-            if (lead.isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, T.cardMuted());
+            if (lead.isEmpty()) NestFrame.wrapped(g, font, Tidepool.tr("nest.morning.none"), x + 8, y + 19, RIGHT_W - 16, skin().cardMuted());
             return;
         }
         int gx = x + 8;
@@ -423,7 +434,7 @@ public class NestScreen extends Screen {
             if (gx + w > end) break;
             if (p[1].equals("food")) Tidepool.icon(g, "food", gx + 4, y + 23);
             else NestFrame.smallItem(g, new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(p[1]))), gx + 1, y + 20, 14);
-            g.drawString(font, p[0], gx + 18, y + 24, T.cardText(), false);
+            g.drawString(font, p[0], gx + 18, y + 24, skin().cardText(), false);
             gx += w;
         }
     }
@@ -432,7 +443,7 @@ public class NestScreen extends Screen {
         boolean blocked = !nest.seaBlocked().isEmpty(), lit = !blocked && (armed() || sea.lit(mouseX, mouseY));
         String s = Tidepool.fit(font, Tidepool.tr(armed() && !blocked ? "nest.sea.confirm" : "nest.sea.link"), RIGHT_W);
         int w = font.width(s), sx = x + (RIGHT_W - w) / 2;
-        g.drawString(font, s, sx, y, blocked ? NestFrame.FAINT : armed() ? NestFrame.ALERT_TEXT : lit ? T.head() : T.muted(), false);
-        if (lit) g.fill(sx, y + 9, sx + w, y + 10, armed() ? NestFrame.ALERT_TEXT : T.head());
+        g.drawString(font, s, sx, y, blocked ? NestFrame.faint() : armed() ? NestFrame.alertText() : lit ? skin().head() : skin().muted(), false);
+        if (lit) g.fill(sx, y + 9, sx + w, y + 10, armed() ? NestFrame.alertText() : skin().head());
     }
 }

@@ -25,9 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import static dev.primordia.neoforge.client.NestFrame.CARD_TITLE;
-import static dev.primordia.neoforge.client.NestFrame.FAINT;
-import static dev.primordia.neoforge.client.NestFrame.T;
+import static dev.primordia.neoforge.client.NestFrame.skin;
 import static dev.primordia.neoforge.network.OpenCreaturesPayload.NEST;
 import static dev.primordia.neoforge.network.OpenCreaturesPayload.PACK;
 import static dev.primordia.neoforge.network.OpenCreaturesPayload.STORAGE;
@@ -50,7 +48,8 @@ public class CreaturesScreen extends Screen {
     private double pressX, pressY;
     private boolean dragged;
     private TidepoolButton pagePrev, pageNext;
-    private static final int PAGE = 40;
+    /** Places to a page of storage; a town's shorter frame shows a row fewer. */
+    private static final int PAGE = 40, TOWN_PAGE = 30;
     private final TidepoolButton[] moveTo = new TidepoolButton[3];
     private TidepoolButton makeHome, release;
     /** When Release was first pressed, and for which creature: a second press within {@link #CONFIRM_MS} lets it go. */
@@ -59,7 +58,7 @@ public class CreaturesScreen extends Screen {
     private static final int CONFIRM_MS = 4000;
 
     private static final int SW = 48, SH = 44, P = 51, CELL = 21, CELL_H = 25, PITCH = 22, PITCH_H = 26, COLS = 10, NEST_PLACES = 6,
-            LEFT_W = 150, STORAGE_W = 219, GRID_H = PAGE / COLS * PITCH_H;
+            LEFT_W = 150, STORAGE_W = 219;
     /** The first mark of the "Best at" row: strongest first. */
     private static final String MIGHT = "might";
     private static final List<String> SORTS = java.util.stream.Stream.concat(java.util.stream.Stream.of(MIGHT), NestRoles.ALL.stream()).toList();
@@ -144,10 +143,41 @@ public class CreaturesScreen extends Screen {
         return null;
     }
 
+    // Where the parts of the tab stand below its top: closer together under the town's two rows.
+
+    private static int page() {
+        return NestFrame.town() ? TOWN_PAGE : PAGE;
+    }
+
+    private static int gridH() {
+        return page() / COLS * PITCH_H;
+    }
+
+    private static int gridY() {
+        return NestFrame.town() ? 30 : 32;
+    }
+
+    private static int stripY() {
+        return NestFrame.town() ? 109 : 140;
+    }
+
+    private static int nestY() {
+        return NestFrame.town() ? 58 : 62;
+    }
+
+    private static int nestSlotsY() {
+        return NestFrame.town() ? 69 : 74;
+    }
+
+    /** Under the places on the left, or in a town under the strip that names the picked creature. */
+    private Tidepool.Rect releaseAt() {
+        return NestFrame.town() ? new Tidepool.Rect(storageX(), top() + 155, STORAGE_W, 12) : new Tidepool.Rect(left(), top() + 170, LEFT_W, 14);
+    }
+
     // ---- layout --------------------------------------------------------------------------------------------------
 
     private int top() {
-        return frame().y() + NestFrame.TOP;
+        return frame().y() + NestFrame.top();
     }
 
     private int left() {
@@ -166,11 +196,11 @@ public class CreaturesScreen extends Screen {
     }
 
     private Tidepool.Rect nestSlot(int i) {
-        return new Tidepool.Rect(left() + (i % 3) * P, top() + 74 + (i / 3) * 47, SW, SH);
+        return new Tidepool.Rect(left() + (i % 3) * P, top() + nestSlotsY() + (i / 3) * 47, SW, SH);
     }
 
     private Tidepool.Rect storageCell(int i) {
-        return new Tidepool.Rect(storageX() + (i % COLS) * PITCH, top() + 32 + (i / COLS) * PITCH_H, CELL, CELL_H);
+        return new Tidepool.Rect(storageX() + (i % COLS) * PITCH, top() + gridY() + (i / COLS) * PITCH_H, CELL, CELL_H);
     }
 
     /** The mark for role {@code i} in the "Best at" row. */
@@ -179,7 +209,7 @@ public class CreaturesScreen extends Screen {
     }
 
     private Tidepool.Rect strip() {
-        return new Tidepool.Rect(storageX(), top() + 140, STORAGE_W, 44);
+        return new Tidepool.Rect(storageX(), top() + stripY(), STORAGE_W, 44);
     }
 
     private int maxNestScroll() {
@@ -189,7 +219,7 @@ public class CreaturesScreen extends Screen {
 
     private int maxStoragePage() {
         int places = Math.max(view.storageCapacity(), rows(STORAGE).size());
-        return Math.max(0, (places + PAGE - 1) / PAGE - 1);
+        return Math.max(0, (places + page() - 1) / page() - 1);
     }
 
     private boolean isKin(Row r) {
@@ -199,21 +229,24 @@ public class CreaturesScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        NestFrame.camp = view.shell().camp();
+        for (var b : NestFrame.townButtons(font, NestFrame.frame(width, height), NestFrame.TAB_CREATURES)) addRenderableWidget(b);
         Tidepool.Rect s = strip();
         for (int place = 0; place < 3; place++) {
             final int to = place;
             moveTo[place] = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr(MOVE_KEY[place])), b -> move(to),
-                    s.right() - 7 - 64, s.y() + 5, 64, 16).theme(T));
+                    s.right() - 7 - 64, s.y() + 5, 64, 16).theme(skin()));
         }
+        Tidepool.Rect rel = releaseAt();
         release = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("creatures.release")), b -> pressRelease(),
-                left(), top() + 170, LEFT_W, 14).theme(Theme.NEST_NIGHT));
+                rel.x(), rel.y(), rel.w(), rel.h()).theme(NestFrame.face(Theme.NEST_NIGHT)));
         pagePrev = addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> storagePage = Math.max(0, storagePage - 1),
-                storageX() + STORAGE_W - 27, top() + 13, 13, 12).theme(T));
+                storageX() + STORAGE_W - 27, top() + 13, 13, 12).theme(skin()));
         pageNext = addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> storagePage = Math.min(maxStoragePage(), storagePage + 1),
-                storageX() + STORAGE_W - 13, top() + 13, 13, 12).theme(T));
+                storageX() + STORAGE_W - 13, top() + 13, 13, 12).theme(skin()));
         Tidepool.Rect mh = NestFrame.makeHome(frame());
         makeHome = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.make_home")),
-                b -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME)), mh.x(), mh.y(), mh.w(), mh.h()).theme(Theme.NEST_NIGHT));
+                b -> PacketDistributor.sendToServer(new NestActionPayload(view.pos(), NestActionPayload.MAKE_HOME)), mh.x(), mh.y(), mh.w(), mh.h()).theme(NestFrame.face(Theme.NEST_NIGHT)));
     }
 
     private boolean releaseArmed() {
@@ -344,10 +377,10 @@ public class CreaturesScreen extends Screen {
     /** Which place (pack, this Nest or storage) the mouse is over, by its whole area; -1 if none. */
     private int placeAt(double mx, double my) {
         int top = top();
-        if (mx >= storageX() && mx < storageX() + STORAGE_W && my >= top + 30 && my < top + 32 + GRID_H) return STORAGE;
+        if (mx >= storageX() && mx < storageX() + STORAGE_W && my >= top + gridY() - 2 && my < top + gridY() + gridH()) return STORAGE;
         if (mx >= left() && mx < left() + LEFT_W) {
             if (my >= top + 10 && my < top + 58) return PACK;
-            if (my >= top + 72 && my < top + 167) return NEST;
+            if (my >= top + nestSlotsY() - 2 && my < top + nestSlotsY() + 93) return NEST;
         }
         return -1;
     }
@@ -356,7 +389,7 @@ public class CreaturesScreen extends Screen {
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         int step = (int) -Math.signum(dy);
         if (mx >= storageX()) storagePage = Math.max(0, Math.min(storagePage + step, maxStoragePage()));
-        else if (my >= top() + 60) nestScroll = Math.max(0, Math.min(nestScroll + step, maxNestScroll()));
+        else if (my >= top() + nestY() - 2) nestScroll = Math.max(0, Math.min(nestScroll + step, maxNestScroll()));
         else return super.mouseScrolled(mx, my, dx, dy);
         return true;
     }
@@ -365,14 +398,14 @@ public class CreaturesScreen extends Screen {
         return switch (place) {
             case PACK -> view.packLimit();
             case NEST -> NEST_PLACES;
-            default -> PAGE;
+            default -> page();
         };
     }
 
     private int offset(int place) {
         return switch (place) {
             case NEST -> nestScroll * 3;
-            case STORAGE -> storagePage * PAGE;
+            case STORAGE -> storagePage * page();
             default -> 0;
         };
     }
@@ -401,9 +434,9 @@ public class CreaturesScreen extends Screen {
         NestFrame.heading(g, font, Tidepool.tr("creatures.pack"), packNote(pack), lx, top, LEFT_W);
         for (int i = 0; i < view.packLimit(); i++) drawSlot(g, packSlot(i), i < pack.size() ? pack.get(i) : null, PACK, i == pack.size(), "", mouseX, mouseY);
 
-        NestFrame.heading(g, font, Tidepool.tr("creatures.nest"), view.owner() ? Tidepool.tr("of", nest.size(), view.nestCapacity()) : "", lx, top + 62, LEFT_W);
+        NestFrame.heading(g, font, Tidepool.tr("creatures.nest"), view.owner() ? Tidepool.tr("of", nest.size(), view.nestCapacity()) : "", lx, top + nestY(), LEFT_W);
         if (!view.owner()) {
-            NestFrame.wrapped(g, font, Tidepool.tr("creatures.not_owner"), lx + 2, top + 78, LEFT_W - 4, T.muted());
+            NestFrame.wrapped(g, font, Tidepool.tr("creatures.not_owner"), lx + 2, top + nestY() + 16, LEFT_W - 4, skin().muted());
         } else {
             for (int i = 0; i < NEST_PLACES; i++) {
                 int k = i + nestScroll * 3;
@@ -421,20 +454,20 @@ public class CreaturesScreen extends Screen {
         String note = pages ? Tidepool.tr("creatures.shared_page", stored.size(), view.storageCapacity(), storagePage + 1, maxStoragePage() + 1)
                 : Tidepool.tr("creatures.shared", stored.size(), view.storageCapacity());
         NestFrame.heading(g, font, Tidepool.tr("creatures.storage"), note, sx, top, STORAGE_W);
-        g.drawString(font, Tidepool.tr("creatures.best_at"), sx, top + 16, T.muted(), false);
+        g.drawString(font, Tidepool.tr("creatures.best_at"), sx, top + 16, skin().muted(), false);
         String roleHover = null;
         for (int i = 0; i < SORTS.size(); i++) {
             Tidepool.Rect m = bestMedal(i);
             String role = SORTS.get(i);
             boolean hot = m.contains(mouseX, mouseY);
-            if (role.equals(bestRole)) NestFrame.ellipse(g, m.x() - 2, m.y() - 2, m.right() + 1, m.bottom() + 1, T.head());
-            else if (hot) NestFrame.ellipse(g, m.x() - 1, m.y() - 1, m.right(), m.bottom(), NestFrame.SOFT);
+            if (role.equals(bestRole)) NestFrame.ellipse(g, m.x() - 2, m.y() - 2, m.right() + 1, m.bottom() + 1, skin().head());
+            else if (hot) NestFrame.ellipse(g, m.x() - 1, m.y() - 1, m.right(), m.bottom(), NestFrame.soft());
             NestFrame.medal(g, role, m.x(), m.y(), false);
             if (hot) roleHover = role;
         }
         Row hover = null;
-        for (int i = 0; i < PAGE; i++) {
-            int k = i + storagePage * PAGE;
+        for (int i = 0; i < page(); i++) {
+            int k = i + storagePage * page();
             Tidepool.Rect c = storageCell(i);
             if (k < stored.size()) {
                 Row r = stored.get(k);
@@ -442,13 +475,13 @@ public class CreaturesScreen extends Screen {
                 NestFrame.slate(g, c.x(), c.y(), c.w(), c.h(), sel || hot, false);
                 portrait(g, r, c.x() + 2, c.y() + 2, c.right() - 2, c.y() + 17);
                 int pips = cellPips(r);
-                if (r.recovers()) Tidepool.centred(g, font, clock(r), c.cx(), c.y() + 16, T.head(), false);
-                else if (MIGHT.equals(bestRole)) Tidepool.centred(g, font, r.might() > 0 ? Integer.toString(r.might()) : "", c.cx(), c.y() + 16, T.head(), false);
-                else if (pips > 0) WorkPips.draw(g, pips, c.x() + 2, c.y() + 18, T.head(), 0xFF2E4C58);
+                if (r.recovers()) Tidepool.centred(g, font, clock(r), c.cx(), c.y() + 16, skin().head(), false);
+                else if (MIGHT.equals(bestRole)) Tidepool.centred(g, font, r.might() > 0 ? Integer.toString(r.might()) : "", c.cx(), c.y() + 16, skin().head(), false);
+                else if (pips > 0) WorkPips.draw(g, pips, c.x() + 2, c.y() + 18, skin().head(), NestFrame.town() ? WorkPips.CARD_OFF : 0xFF2E4C58);
                 if (hot) hover = r;
             } else {
                 NestFrame.well(g, c.x(), c.y(), c.w(), c.h(), false);
-                if (k == stored.size() && canMove(STORAGE)) NestFrame.dashed(g, c.x(), c.y(), c.w(), c.h(), T.head());
+                if (k == stored.size() && canMove(STORAGE)) NestFrame.dashed(g, c.x(), c.y(), c.w(), c.h(), skin().head());
             }
         }
         drawStrip(g);
@@ -459,24 +492,24 @@ public class CreaturesScreen extends Screen {
             if (to >= 0 && to != dragging.place()) {
                 Tidepool.Rect area = switch (to) {
                     case PACK -> new Tidepool.Rect(left() - 2, top() + 10, LEFT_W + 4, 48);
-                    case NEST -> new Tidepool.Rect(left() - 2, top() + 72, LEFT_W + 4, 95);
-                    default -> new Tidepool.Rect(storageX() - 2, top() + 30, STORAGE_W + 4, GRID_H + 3);
+                    case NEST -> new Tidepool.Rect(left() - 2, top() + nestSlotsY() - 2, LEFT_W + 4, 95);
+                    default -> new Tidepool.Rect(storageX() - 2, top() + gridY() - 2, STORAGE_W + 4, gridH() + 3);
                 };
-                NestFrame.dashed(g, area.x(), area.y(), area.w(), area.h(), canMove(to) ? T.head() : NestFrame.RUST);
+                NestFrame.dashed(g, area.x(), area.y(), area.w(), area.h(), canMove(to) ? skin().head() : NestFrame.RUST);
             }
             g.pose().pushPose();
             g.pose().translate(0, 0, 300);
-            T.cardSelected(g, mouseX - 12, mouseY - 12, 24, 24);
+            skin().cardSelected(g, mouseX - 12, mouseY - 12, 24, 24);
             portrait(g, dragging, mouseX - 10, mouseY - 10, mouseX + 10, mouseY + 10);
             g.pose().popPose();
             return;
         }
         if (hover == null) hover = hovered(PACK, pack, mouseX, mouseY);
         if (hover == null && view.owner()) hover = hovered(NEST, nest, mouseX, mouseY);
-        if (roleHover != null) T.tooltip(g, font, List.of(roleHover.equals(MIGHT) ? Tidepool.tr("creatures.might_sort") : WorkPips.name(roleHover),
+        if (roleHover != null) skin().tooltip(g, font, List.of(roleHover.equals(MIGHT) ? Tidepool.tr("creatures.might_sort") : WorkPips.name(roleHover),
                         Tidepool.tr(roleHover.equals(bestRole) ? "creatures.best_off" : roleHover.equals(MIGHT) ? "creatures.might_tip" : "creatures.best_tip")),
                 mouseX, mouseY, width, height);
-        else if (hover != null) T.tooltip(g, font, tip(hover), mouseX, mouseY, width, height);
+        else if (hover != null) skin().tooltip(g, font, tip(hover), mouseX, mouseY, width, height);
     }
 
     @Nullable
@@ -543,12 +576,12 @@ public class CreaturesScreen extends Screen {
             NestFrame.well(g, s.x(), s.y(), s.w(), s.h(), false);
             if (!lock.isBlank()) {
                 Tidepool.icon(g, "lock", s.cx() - 4, s.y() + 11);
-                Tidepool.centred(g, font, Tidepool.fit(font, lock, s.w() - 4), s.cx(), s.y() + 25, FAINT, false);
+                Tidepool.centred(g, font, Tidepool.fit(font, lock, s.w() - 4), s.cx(), s.y() + 25, NestFrame.faint(), false);
             } else if (lock.isEmpty() && next && canMove(place)) {
-                NestFrame.dashed(g, s.x(), s.y(), s.w(), s.h(), T.head());
-                Tidepool.centred(g, font, Tidepool.tr("creatures.here"), s.cx(), s.y() + 17, T.head(), false);
+                NestFrame.dashed(g, s.x(), s.y(), s.w(), s.h(), skin().head());
+                Tidepool.centred(g, font, Tidepool.tr("creatures.here"), s.cx(), s.y() + 17, skin().head(), false);
             } else if (lock.isEmpty()) {
-                Tidepool.centred(g, font, Tidepool.tr("creatures.free"), s.cx(), s.y() + 17, FAINT, false);
+                Tidepool.centred(g, font, Tidepool.tr("creatures.free"), s.cx(), s.y() + 17, NestFrame.faint(), false);
             }
             return;
         }
@@ -557,10 +590,10 @@ public class CreaturesScreen extends Screen {
         if (!r.here()) g.setColor(0.6f, 0.6f, 0.6f, 0.7f);
         portrait(g, r, s.x() + 5, s.y() + 3, s.right() - 5, s.y() + 27);
         g.setColor(1, 1, 1, 1);
-        if (s.w() >= 30) Tidepool.centred(g, font, Tidepool.fit(font, r.name(), s.w() - 6), s.cx(), s.y() + 28, r.here() ? T.cardText() : T.cardMuted(), false);
-        if (!r.here()) Tidepool.centred(g, font, r.recovers() ? clock(r) : Tidepool.tr("creatures.away"), s.cx(), s.y() + 35, T.cardMuted(), false);
+        if (s.w() >= 30) Tidepool.centred(g, font, Tidepool.fit(font, r.name(), s.w() - 6), s.cx(), s.y() + 28, r.here() ? skin().cardText() : skin().cardMuted(), false);
+        if (!r.here()) Tidepool.centred(g, font, r.recovers() ? clock(r) : Tidepool.tr("creatures.away"), s.cx(), s.y() + 35, skin().cardMuted(), false);
         else if (r.health() >= 0) NestFrame.thinBar(g, s.x() + 6, s.y() + 38, s.w() - 12, r.health(), NestFrame.HEALTH, 0xFFD9CAA8);
-        if (r.might() > 0) g.drawString(font, Integer.toString(r.might()), s.x() + 4, s.y() + 3, r.here() ? NestFrame.RUST : T.cardMuted(), false);
+        if (r.might() > 0) g.drawString(font, Integer.toString(r.might()), s.x() + 4, s.y() + 3, r.here() ? NestFrame.RUST : skin().cardMuted(), false);
         if (!r.role().isEmpty()) NestFrame.medal(g, r.role(), s.right() - 13, s.y() - 3, !r.here());
     }
 
@@ -594,19 +627,19 @@ public class CreaturesScreen extends Screen {
         NestFrame.shadow(g, release);
         Row r = selectedRow();
         if (r == null) {
-            g.drawString(font, Tidepool.tr("creatures.pick"), s.x() + 8, s.y() + 12, T.cardMuted(), false);
-            g.drawString(font, Tidepool.tr("creatures.pick2"), s.x() + 8, s.y() + 23, T.cardMuted(), false);
+            g.drawString(font, Tidepool.tr("creatures.pick"), s.x() + 8, s.y() + 12, skin().cardMuted(), false);
+            g.drawString(font, Tidepool.tr("creatures.pick2"), s.x() + 8, s.y() + 23, skin().cardMuted(), false);
             return;
         }
         NestFrame.portraitWell(g, s.x() + 5, s.y() + 5, 40, 34);
         portrait(g, r, s.x() + 7, s.y() + 6, s.x() + 43, s.y() + 38);
         int tx = s.x() + 51, room = s.w() - 51 - 7 - 64 - 5;
         Component name = Tidepool.title(Tidepool.fitTitle(font, r.name(), room));
-        g.drawString(font, name, tx, s.y() + 6, CARD_TITLE, false);
+        g.drawString(font, name, tx, s.y() + 6, NestFrame.cardTitle(), false);
         String where = Tidepool.tr(isKin(r) ? "creatures.kin_short" : r.here() ? WHERE_KEY[selectedPlace] : r.recovers() ? "creatures.recovering" : "creatures.away");
         if (r.here() && r.might() > 0) where = mightLine(r); // which list it is lit in says where it is
         List<NestRoles.Rating> best = NestRoles.best(ratings(r), 2);
-        g.drawString(font, Tidepool.fit(font, where, room), tx, s.y() + 16, T.cardMuted(), false);
+        g.drawString(font, Tidepool.fit(font, where, room), tx, s.y() + 16, skin().cardMuted(), false);
         for (int i = 0; i < best.size(); i++) {
             NestFrame.medal(g, best.get(i).role(), tx - 1 + i * 42, s.y() + 25, false);
             WorkPips.draw(g, best.get(i).pips(), tx + 17 + i * 42, s.y() + 30, WorkPips.CARD_ON, WorkPips.CARD_OFF);
