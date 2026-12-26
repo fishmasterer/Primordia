@@ -1,0 +1,17 @@
+{
+    DataVersion: 1,
+    Fields: [
+        {
+            Dim: "minecraft:overworld",
+            Place: {
+                Hills: 0.4d,
+                Land: "FOREST",
+                Seed: 123456789L,
+                Water: 1b,
+                Woods: 0.75d
+            },
+            X: 3,
+            Z: -2
+        }
+    ]
+}
