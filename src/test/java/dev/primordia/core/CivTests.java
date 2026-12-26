@@ -961,7 +961,7 @@ public final class CivTests {
         check("a temple next to a home: +1 cheer", temple.size() == 1 && temple.get(0).cheer() == 1);
         var noisy = dev.primordia.core.civ.TownEffects.links(java.util.List.of(new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.WORKSHOP, a, java.util.UUID.randomUUID(), true)),
                 b, dev.primordia.core.civ.TownBuilding.HOUSE, 2);
-        check("a home next to the Workshop, in the Works district: -2", noisy.stream().mapToInt(dev.primordia.core.civ.TownEffects.Link::cheer).sum() == -2);
+        check("a home next to the Workshop: -1", noisy.stream().mapToInt(dev.primordia.core.civ.TownEffects.Link::cheer).sum() == -1);
         var withTemple = java.util.List.of(house, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.TEMPLE, b, java.util.UUID.randomUUID(), true));
         check("cheer sums the finished buildings' links", dev.primordia.core.civ.TownEffects.cheer(withTemple, 2) == 1);
         check("the tribe's cap is unchanged without houses", dev.primordia.core.tribe.TribeRules.populationCap(2, 14) == 14

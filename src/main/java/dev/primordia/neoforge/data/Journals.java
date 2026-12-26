@@ -170,7 +170,7 @@ public final class Journals {
             int citizens = tribe.map(dev.primordia.core.tribe.Tribe::population).orElse(0);
             int guards = tribe.map(tr -> (int) tr.members().stream().filter(m -> dev.primordia.core.sim.Roles.GUARD.equals(m.role())).count()).orElse(0);
             var ledger = dev.primordia.neoforge.civ.TownSavedData.get(p.server).ledger(t.id());
-            int districts = dev.primordia.core.civ.TownEffects.namedDistricts(dev.primordia.neoforge.civ.TownSavedData.get(p.server).buildings(t.id()));
+            int districts = dev.primordia.neoforge.civ.TownWards.of(p.server, t.id()).districts(dev.primordia.neoforge.civ.TownSavedData.get(p.server).buildings(t.id()));
             String raid = dev.primordia.neoforge.civ.war.TownRaids.line(p.server, t);
             boolean alarm = !raid.endsWith("none announced");
             var size = dev.primordia.neoforge.civ.Towns.size(p.server, t);
@@ -478,7 +478,7 @@ public final class Journals {
                     new dev.primordia.core.journal.HomePage.Fact("food", String.valueOf(tribe.map(dev.primordia.core.tribe.Tribe::food).orElse(0))),
                     new dev.primordia.core.journal.HomePage.Fact("materials", String.valueOf(ledger.amount(dev.primordia.core.sim.Resource.MATERIALS))),
                     new dev.primordia.core.journal.HomePage.Fact("money", dev.primordia.neoforge.money.Money.number(dev.primordia.neoforge.money.Money.fund(p.server, t.id()))),
-                    new dev.primordia.core.journal.HomePage.Fact("districts", String.valueOf(dev.primordia.core.civ.TownEffects.namedDistricts(towns.buildings(t.id())))),
+                    new dev.primordia.core.journal.HomePage.Fact("districts", String.valueOf(dev.primordia.neoforge.civ.TownWards.of(p.server, t.id()).districts(towns.buildings(t.id())))),
                     new dev.primordia.core.journal.HomePage.Fact("style", t.style().displayName),
                     new dev.primordia.core.journal.HomePage.Fact("cities", won + " / " + total),
                     new dev.primordia.core.journal.HomePage.Fact("raids", dev.primordia.neoforge.civ.war.TownRaids.line(p.server, t))), rivals);

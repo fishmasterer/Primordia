@@ -515,6 +515,7 @@ public final class TownBuildings {
         o.get().retire();
         WorkData.get(p.server).setDirty();
         TownSavedData.get(p.server).removeBuilding(town.id(), b.order());
+        TownWards.handsOff(p.server, town.id(), b.plot());
         carry(blueprint, b);
         level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.8f);
         Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
@@ -544,6 +545,7 @@ public final class TownBuildings {
         }
         TownSavedData data = TownSavedData.get(p.server);
         data.removeBuilding(town.id(), b.order());
+        TownWards.handsOff(p.server, town.id(), b.plot());
         if (b.repairing()) {
             carry(blueprint, b);
             Notify.news(p, Notify.Tone.NEWS, "civ.town_buildings.packed_up", b.kind().displayName);
@@ -662,7 +664,7 @@ public final class TownBuildings {
                     if (level != null) TownClearing.round(level, t, b, o.get().y(), data.buildings(t.id()));
                     if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
                     // Cheer for the members who are there to see it (cheer-design.md).
-                    int mood = dev.primordia.core.civ.TownEffects.cheer(data.buildings(t.id()), Towns.size(server, t).rings);
+                    int mood = dev.primordia.core.civ.TownEffects.cheer(data.buildings(t.id()), Towns.size(server, t).rings, TownWards.of(server, t.id()));
                     if (level != null) Cheer.dropForMembers(level, t, new BlockPos(o.get().x(), o.get().y(), o.get().z()),
                             dev.primordia.core.civ.CheerRules.building(mood), dev.primordia.core.civ.CheerRules.REACH);
                 }

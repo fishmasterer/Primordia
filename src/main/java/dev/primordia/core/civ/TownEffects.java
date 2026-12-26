@@ -130,7 +130,7 @@ public final class TownEffects {
     /**
      * What a building of {@code kind} on {@code plot} would add to the links of the finished buildings already there, its
      * neighbours' part included: a Temple by a House +1, a Barracks or Workshop by one -1 (noise), a Workshop by a Barracks +1,
-     * a Market by a House +1, and a House in a Works district -1. As in Spore a link carries money too: a Market by a
+     * a Market by a House +1, and a House in a ward for craft or arms -1 ({@link WardPlan}). As in Spore a link carries money too: a Market by a
      * House and a Workshop by a Market earn a little every day, and a Temple by a Workshop is unhappy with it.
      * Spore's own three: a Works by a House earns money, a Playhouse by a House +1, a Works by a Playhouse -1.
      * As there, a Works earns money for every House beside it and for the Hall, gives an unhappy point by itself and one for
@@ -157,7 +157,12 @@ public final class TownEffects {
 
     /** Every link of the town's finished buildings. */
     public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
-        Links town = new Links(placedInOrder, rings);
+        return links(placedInOrder, rings, WardPlan.NONE);
+    }
+
+    /** The same, with what the town's wards are for. */
+    public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, int rings, WardPlan wards) {
+        Links town = new Links(placedInOrder, rings, wards);
         java.util.List<Link> out = new java.util.ArrayList<>();
         for (TownBuilding.Placed b : placedInOrder) if (b.done()) out.addAll(town.of(b));
         return out;
@@ -169,12 +174,17 @@ public final class TownEffects {
      */
     public static final class Links {
         private final Map<CityPlan.Plot, TownBuilding.Placed> at = new java.util.HashMap<>();
-        private final Map<CityPlan.Quarter, TownBuilding.District> districts;
+        private final WardPlan wards;
         private final int rings;
 
-        public Links(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
+        public Links(java.util.List<TownBuilding.Placed> placed, int rings) {
+            this(placed, rings, WardPlan.NONE);
+        }
+
+        /** With what the town's wards are for: nobody likes to live in a loud one. */
+        public Links(java.util.List<TownBuilding.Placed> placedInOrder, int rings, WardPlan wards) {
             this.rings = rings;
-            districts = districts(placedInOrder);
+            this.wards = wards;
             for (TownBuilding.Placed b : placedInOrder) if (b.done()) for (CityPlan.Plot p : b.plots()) at.put(p, b);
         }
 
@@ -194,15 +204,12 @@ public final class TownEffects {
             Map<String, double[]> sum = new java.util.LinkedHashMap<>();
             java.util.Set<TownBuilding.Placed> beside = beside(plots);
             for (TownBuilding.Placed b : beside) for (Link l : of(b)) count(sum, l, -1);
-            TownBuilding.District named = kind.civic() ? null : districts.putIfAbsent(plots.get(0).quarter(), kind.district);
-            boolean names = !kind.civic() && named == null;
             for (CityPlan.Plot p : plots) at.put(p, made);
             try {
                 for (Link l : of(made)) count(sum, l, 1);
                 for (TownBuilding.Placed b : beside) for (Link l : of(b)) count(sum, l, 1);
             } finally {
                 for (CityPlan.Plot p : plots) at.remove(p);
-                if (names) districts.remove(plots.get(0).quarter());
             }
             java.util.List<Link> out = new java.util.ArrayList<>();
             sum.forEach((text, n) -> {
@@ -234,7 +241,7 @@ public final class TownEffects {
             double link = IncomeTuning.now().worksLink() * BuildingLevels.factor(b.level());
             boolean hall = b.plots().stream().anyMatch(CityPlan.Plot::besideHall);
             switch (b.kind()) {
-                case HOUSE -> { if (districts.get(b.plot().quarter()) == TownBuilding.District.WORKS) out.add(new Link("In the Works district", -1)); }
+                case HOUSE -> { if (wards.at(b.plot()).filter(w -> w.purpose().loud()).isPresent()) out.add(new Link("Homes in a loud ward", -1)); }
                 case MARKET -> {
                     if (houses > 0) out.add(new Link("Homes by the Market", 1, sales));
                     if (near.contains(TownBuilding.WORKSHOP)) out.add(new Link("The Market sells the Workshop's wares", 0, wares));
@@ -266,7 +273,11 @@ public final class TownEffects {
 
     /** The town's cheer: the sum of every finished building's links. */
     public static int cheer(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
-        return links(placedInOrder, rings).stream().mapToInt(Link::cheer).sum();
+        return cheer(placedInOrder, rings, WardPlan.NONE);
+    }
+
+    public static int cheer(java.util.List<TownBuilding.Placed> placedInOrder, int rings, WardPlan wards) {
+        return links(placedInOrder, rings, wards).stream().mapToInt(Link::cheer).sum();
     }
 
     /** The money a day the town's Markets and Workshops earn: by who they stand beside, and raised ones by themselves. {@link TownIncome#trade} is the sum. */

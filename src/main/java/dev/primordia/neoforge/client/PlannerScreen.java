@@ -7,6 +7,7 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.TownForms;
+import dev.primordia.core.civ.WardPlan;
 import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.neoforge.civ.Planner;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -60,6 +61,13 @@ public class PlannerScreen extends Screen {
     private boolean drafting;
     private TownDraft draft = TownDraft.NONE;
     private int scroll;
+    /** Whether the Wards page is open, what the wards are for, the purpose the next click paints and whether the citizens fill it, and the ward looked at. */
+    private boolean warding, fill = true;
+    private WardPlan wards = WardPlan.NONE;
+    private WardPlan.Purpose brush;
+    /** What keeps the citizens from filling a ward, as the server says. */
+    private final java.util.Map<CityPlan.Plot, String> stuck = new java.util.HashMap<>();
+    private CityPlan.Plot ward;
     /** Where the pointer is taken to be in a picture, for {@link DevShots}; null for where it is. */
     int[] pointer;
 
@@ -105,9 +113,18 @@ public class PlannerScreen extends Screen {
     /** Opens the Draft page, for {@link DevShots}. */
     void showDraft(TownBuilding kind) {
         show(0, null);
-        page(true);
+        page(true, false);
         pick = kind;
         weigh();
+        rebuildWidgets();
+    }
+
+    /** Opens the Wards page at a ward, for {@link DevShots}. */
+    void showWards(WardPlan.Purpose purpose, CityPlan.Plot at) {
+        show(0, null);
+        page(false, true);
+        brush = purpose;
+        ward = WardPlan.key(at).orElse(null);
         rebuildWidgets();
     }
 
@@ -184,11 +201,12 @@ public class PlannerScreen extends Screen {
         bottom(f, f.y() + 205);
         if (!town() && village()) return;
         if (town()) {
-            int tw = (rw - GAP) / 2;
-            var build = TidepoolButton.of(Component.literal(Tidepool.tr("planner.build")), b -> page(false), rx, f.y() + 35, tw, 14).theme(T);
-            var plan = TidepoolButton.of(Component.literal(Tidepool.tr("planner.draft")), b -> page(true), rx + tw + GAP, f.y() + 35, tw, 14).theme(T);
-            addRenderableWidget(drafting ? build : build.primary());
-            addRenderableWidget(drafting ? plan.primary() : plan);
+            int tw = (rw - 2 * GAP) / 3;
+            var build = TidepoolButton.of(Component.literal(Tidepool.tr("planner.build")), b -> page(false, false), rx, f.y() + 35, tw, 14).theme(T);
+            var plan = TidepoolButton.of(Component.literal(Tidepool.tr("planner.draft")), b -> page(true, false), rx + tw + GAP, f.y() + 35, tw, 14).theme(T);
+            var zones = TidepoolButton.of(Component.literal(Tidepool.tr("planner.wards")), b -> page(false, true), rx + rw - tw, f.y() + 35, tw, 14).theme(T);
+            (drafting ? plan : warding ? zones : build).primary();
+            for (var tab : List.of(build, plan, zones)) addRenderableWidget(tab);
         }
         Built open = chosen == null ? null : on(chosen);
         if (open != null) {
@@ -197,6 +215,10 @@ public class PlannerScreen extends Screen {
         }
         if (drafting) {
             drafted(rx, f.y(), rw);
+            return;
+        }
+        if (warding) {
+            zoning(rx, f.y(), rw);
             return;
         }
         List<TownBuilding> kinds = kinds();
@@ -257,11 +279,114 @@ public class PlannerScreen extends Screen {
         return p.quarter().name() + " " + p.ex() + " " + p.ez();
     }
 
-    /** Turns between the Build and Draft pages. */
-    private void page(boolean draft) {
+    /** Turns between the Build, Draft and Wards pages. */
+    private void page(boolean draft, boolean zones) {
         drafting = draft;
+        warding = zones;
+        pick = null;
+        ward = null;
         look();
         choose(null);
+    }
+
+    /** The Wards page's own widgets: the purposes, who fills the ward, and the reserve. */
+    private void zoning(int x, int y, int w) {
+        WardPlan.Purpose[] all = WardPlan.Purpose.values();
+        int cw = (w - 10) / 3;
+        for (int i = 0; i < all.length; i++) {
+            Brush b = new Brush(all[i], x + 5 + i % 3 * cw, y + 55 + i / 3 * 17, cw);
+            b.active = may();
+            addRenderableWidget(b);
+        }
+        WardPlan.Ward on = ward == null ? null : wards.at(ward).orElse(null);
+        boolean theirs = on == null ? fill : on.fill();
+        int half = (w - GAP) / 2;
+        var mine = small("planner.i_choose", x, y + 187, half, () -> fills(false));
+        var citizens = small("planner.they_fill", x + half + GAP, y + 187, half, () -> fills(true));
+        (theirs ? citizens : mine).primary();
+        mine.active = citizens.active = may();
+        addRenderableWidget(mine);
+        addRenderableWidget(citizens);
+        var more = new Arrow(x + w - 28, y + 170, true, () -> send("ward", "reserve " + (wards.reserve() + WardPlan.STEP)));
+        var less = new Arrow(x + w - 16, y + 170, false, () -> send("ward", "reserve " + (wards.reserve() - WardPlan.STEP)));
+        more.setMessage(Component.literal(Tidepool.tr("planner.reserve_more")));
+        less.setMessage(Component.literal(Tidepool.tr("planner.reserve_less")));
+        more.active = may() && wards.reserve() < WardPlan.MOST;
+        less.active = may() && wards.reserve() > 0;
+        addRenderableWidget(more);
+        addRenderableWidget(less);
+    }
+
+    /** Who fills the ward that is looked at, and those painted from now on. */
+    private void fills(boolean citizens) {
+        fill = citizens;
+        if (ward != null) wards.at(ward).ifPresent(w -> paint(w.purpose(), ward));
+        rebuildWidgets();
+    }
+
+    private void paint(WardPlan.Purpose purpose, CityPlan.Plot at) {
+        send("ward", "paint " + purpose.id + " " + (fill ? "fill" : "mine") + " " + plot(at));
+    }
+
+    /** One purpose a ward can have: its colour, a picture and its name, gold when it is the brush. */
+    private final class Brush extends AbstractButton {
+        private final WardPlan.Purpose purpose;
+
+        Brush(WardPlan.Purpose purpose, int x, int y, int w) {
+            super(x, y, w, 16, Component.literal(Tidepool.tr("planner.for." + purpose.id)));
+            this.purpose = purpose;
+        }
+
+        @Override
+        public void onPress() {
+            brush = brush == purpose ? null : purpose;
+        }
+
+        @Override
+        public void playDownSound(net.minecraft.client.sounds.SoundManager sounds) {
+            Tidepool.click();
+        }
+
+        @Override
+        protected void renderWidget(GuiGraphics g, int mx, int my, float partialTick) {
+            int x = getX(), y = getY();
+            if (brush == purpose) {
+                g.fill(x, y, x + width, y + height, 0xFFC9A227);
+                g.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0xFFF6D98A);
+            } else if (isHoveredOrFocused() && active) g.fill(x, y, x + width, y + height, 0x30C9A227);
+            g.fill(x + 2, y + 2, x + 14, y + 14, shade(colour(purpose), 0.45f));
+            g.fill(x + 3, y + 3, x + 13, y + 13, shade(colour(purpose), 1));
+            picture(g, sign(purpose), x + 8, y + 8, 10);
+            g.drawString(font, Tidepool.fit(font, getMessage().getString(), width - 18), x + 17, y + 4, active ? T.cardText() : T.cardMuted(), false);
+        }
+
+        @Override
+        protected void updateWidgetNarration(NarrationElementOutput out) {
+            defaultButtonNarrationText(out);
+        }
+    }
+
+    private static int colour(WardPlan.Purpose p) {
+        return switch (p) {
+            case HOMES -> 0xE6B65C;
+            case TRADE -> 0x6CC46A;
+            case CRAFT -> 0xE07C50;
+            case LEISURE -> 0xB08CF0;
+            case ARMS -> 0x7F98C4;
+            case GREEN -> 0x5FA868;
+        };
+    }
+
+    /** The building that stands for a purpose. */
+    private static TownBuilding sign(WardPlan.Purpose p) {
+        return switch (p) {
+            case HOMES -> TownBuilding.HOUSE;
+            case TRADE -> TownBuilding.MARKET;
+            case CRAFT -> TownBuilding.WORKS;
+            case LEISURE -> TownBuilding.TEMPLE;
+            case ARMS -> TownBuilding.BARRACKS;
+            case GREEN -> TownBuilding.GARDEN;
+        };
     }
 
     @Override
@@ -440,7 +565,16 @@ public class PlannerScreen extends Screen {
             TownBuilding.byId(b.getString("Kind")).ifPresent(k -> pencilled.add(new TownDraft.Entry(k, new CityPlan.Plot(CityPlan.Quarter.valueOf(b.getString("Q")), b.getInt("X"), b.getInt("Z")), b.getBoolean("Wide"))));
         }
         draft = new TownDraft(pencilled, place().getBoolean("Drafting"));
-        if (!town()) drafting = false;
+        WardPlan painted = WardPlan.NONE.reserve(place().getInt("Reserve"));
+        stuck.clear();
+        if (town()) for (Tag t : place().getList("Wards", Tag.TAG_COMPOUND)) {
+            CompoundTag b = (CompoundTag) t;
+            if (b.contains("Waits")) stuck.put(new CityPlan.Plot(CityPlan.Quarter.valueOf(b.getString("Q")), b.getInt("X"), b.getInt("Z")), b.getString("Waits"));
+            var purpose = WardPlan.Purpose.byId(b.getString("For"));
+            if (purpose.isPresent()) painted = painted.with(new CityPlan.Plot(CityPlan.Quarter.valueOf(b.getString("Q")), b.getInt("X"), b.getInt("Z")), new WardPlan.Ward(purpose.get(), b.getBoolean("Fill")));
+        }
+        wards = painted;
+        if (!town()) drafting = warding = false;
         map = new PlanMap(shown(), MAP);
     }
 
@@ -526,7 +660,7 @@ public class PlannerScreen extends Screen {
             if (worth.containsKey(p)) continue;
             List<CityPlan.Plot> takes = takes(kind, p);
             if (takes.isEmpty()) continue;
-            if (town == null || !town()) town = new TownEffects.Links(others(takes), shown()); // a held city's own building makes way for it
+            if (town == null || !town()) town = new TownEffects.Links(others(takes), shown(), wards); // a held city's own building makes way for it
             double v = value(town.adding(takes, kind, puttingLevel())) - alone;
             for (CityPlan.Plot q : takes) worth.put(q, v);
         }
@@ -543,7 +677,14 @@ public class PlannerScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         CityPlan.Plot p = under(mx, my);
         if (p == null) return super.mouseClicked(mx, my, button);
-        if (drafting) {
+        if (warding) {
+            var key = WardPlan.key(p);
+            if (key.isEmpty()) return true;
+            ward = key.get();
+            if (button != 0 && may() && wards.at(p).isPresent()) send("ward", "clear " + plot(ward));
+            else if (button == 0 && brush != null && may()) paint(brush, ward);
+            rebuildWidgets();
+        } else if (drafting) {
             if (!may()) return true;
             if (draft.on(p).isPresent()) send("draft", "rub " + plot(p));
             else if (button != 0) {
@@ -600,7 +741,7 @@ public class PlannerScreen extends Screen {
         T.titlePlate(g, font, Tidepool.tr("planner.title"), f.cx(), f.y() + 4);
         int rx = rightX(), rw = rightW();
         Tidepool.centred(g, font, Tidepool.fit(font, place().getString("Name"), rw - 40), rx + rw / 2, f.y() + 22, T.head(), false);
-        if (!drafting) Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("planner.stock", Tidepool.number((int) data.getLong("Materials")), Tidepool.number((int) data.getLong("Money"))), rw), rx + rw / 2, f.y() + (town() ? 52 : 37), T.cardText(), false);
+        if (!drafting && !warding) Tidepool.centred(g, font, Tidepool.fit(font, Tidepool.tr("planner.stock", Tidepool.number((int) data.getLong("Materials")), Tidepool.number((int) data.getLong("Money"))), rw), rx + rw / 2, f.y() + (town() ? 52 : 37), T.cardText(), false);
         CityPlan.Plot over = under(mx, my);
         drawMap(g, over);
         List<String> tip = right(g, f, mx, my);
@@ -643,6 +784,12 @@ public class PlannerScreen extends Screen {
                 tower(g, cx + out, cy - along);
             }
         }
+        if (town()) wards.wards().forEach((at, w) -> { // the ground of a painted ward shows round its plots
+            if (at.ward().get().stream().anyMatch(p -> p.ex() >= shown() || p.ez() >= shown())) return;
+            PlanMap.Box x = map.box(at.ward().get());
+            int out = 1;
+            g.fill(cx + x.x() - out, cy + x.y() - out, cx + x.x() + x.size() + out, cy + x.y() + x.size() + out, shade(colour(w.purpose()), 0.7f));
+        });
         for (CityPlan.Plot p : CityPlan.plots(shown())) {
             if (village() && p.ring() > 1) continue;
             if (on(p) == null) empty(g, cx, cy, p);
@@ -655,6 +802,12 @@ public class PlannerScreen extends Screen {
         java.util.Set<TownBuilding.Placed> near = open == null || moving ? java.util.Set.of() : new TownEffects.Links(built.stream().map(Built::at).toList(), rings()).beside(open.at().plots());
         for (Built b : built) {
             PlanMap.Box x = map.box(b.at().plots());
+            if (warding) {
+                var w = wards.at(b.at().plot());
+                g.fill(cx + x.x(), cy + x.y(), cx + x.x() + x.size(), cy + x.y() + x.size(), w.map(v -> shade(colour(v.purpose()), 1)).orElse(0xFFD8C9A0));
+                picture(g, b.at().kind(), cx + x.cx(), cy + x.cy(), x.size());
+                continue;
+            }
             boolean dim = open != null && b != open && !near.contains(b.at());
             tile(g, cx + x.x(), cy + x.y(), x.size(), b.at().kind(), ruined(b.ward()) || b.days() != 0);
             if (b.placed()) g.renderOutline(cx + x.x(), cy + x.y(), x.size(), x.size(), T.head());
@@ -662,7 +815,11 @@ public class PlannerScreen extends Screen {
             if (dim || drafting) g.fill(cx + x.x(), cy + x.y(), cx + x.x() + x.size(), cy + x.y() + x.size(), 0x90D8C69C);
             if (!town() && worth.getOrDefault(b.at().plot(), 0.0) != 0) mark(g, cx + x.x(), cy + x.y(), x.size(), worth.get(b.at().plot()) > 0 ? GOOD : BAD);
         }
-        if (town()) for (int i = 0; i < draft.entries().size(); i++) // those past the edge show on the Draft page alone
+        if (warding && ward != null && ward.ward().get().stream().allMatch(p -> p.ex() < shown() && p.ez() < shown())) {
+            PlanMap.Box x = map.box(ward.ward().get());
+            for (int i = 1; i <= 2; i++) g.renderOutline(cx + x.x() - i, cy + x.y() - i, x.size() + 2 * i, x.size() + 2 * i, 0xFFFFFFFF);
+        }
+        if (town() && !warding) for (int i = 0; i < draft.entries().size(); i++) // those past the edge show on the Draft page alone
             if (draft.entries().get(i).plots().stream().allMatch(p -> p.ex() < shown() && p.ez() < shown())) pencil(g, cx, cy, draft.entries().get(i), i + 1);
         int[] hall = map.hall();
         g.fill(cx + hall[0], cy + hall[1], cx + hall[0] + hall[2], cy + hall[1] + hall[3], INK);
@@ -717,6 +874,13 @@ public class PlannerScreen extends Screen {
     private void empty(GuiGraphics g, int cx, int cy, CityPlan.Plot p) {
         PlanMap.Box b = map.box(p);
         Double v = worth.get(p);
+        var zone = warding ? wards.at(p) : java.util.Optional.<WardPlan.Ward>empty();
+        if (zone.isPresent()) {
+            int c = colour(zone.get().purpose());
+            g.fill(cx + b.x(), cy + b.y(), cx + b.x() + b.size(), cy + b.y() + b.size(), shade(c, 1));
+            g.fill(cx + b.x() + 2, cy + b.y() + 2, cx + b.x() + b.size() - 2, cy + b.y() + b.size() - 2, shade(c, zone.get().fill() ? 1.25f : 1.08f));
+            return;
+        }
         int face = v == null ? 0xFFA9BF74 : v > 0 ? 0xFF7FD06A : v < 0 ? 0xFFE08A70 : 0xFFE9DDB4, edge = v == null ? 0xFF8CA25A : v > 0 ? GOOD : v < 0 ? BAD : 0xFFB9AC8C;
         g.fill(cx + b.x(), cy + b.y(), cx + b.x() + b.size(), cy + b.y() + b.size(), edge);
         g.fill(cx + b.x() + 1, cy + b.y() + 1, cx + b.x() + b.size() - 1, cy + b.y() + b.size() - 1, face);
@@ -735,7 +899,7 @@ public class PlannerScreen extends Screen {
     /** A line to a neighbour that makes a difference to what a building does: gold for the better, red for the worse. */
     private void line(GuiGraphics g, List<TownBuilding.Placed> others, List<CityPlan.Plot> from, TownBuilding.Placed to, TownBuilding kind, int level) {
         List<TownBuilding.Placed> without = others.stream().filter(b -> b != to).toList();
-        double v = value(new TownEffects.Links(others, shown()).adding(from, kind, level)) - value(new TownEffects.Links(without, shown()).adding(from, kind, level));
+        double v = value(new TownEffects.Links(others, shown(), wards).adding(from, kind, level)) - value(new TownEffects.Links(without, shown(), wards).adding(from, kind, level));
         if (Math.abs(v) < 1e-6) return;
         PlanMap.Box a = map.box(from), b = map.box(to.plots());
         int n = Math.max(1, Math.max(Math.abs(a.cx() - b.cx()), Math.abs(a.cy() - b.cy())));
@@ -779,13 +943,20 @@ public class PlannerScreen extends Screen {
     /** What the pointer is over on the map, in a box the plan shows through, clear of the Hall and of the plot itself. */
     private void plotTip(GuiGraphics g, CityPlan.Plot over, int mx, int my) {
         List<String> tip = new ArrayList<>();
-        Built here = on(over);
+        boolean zone = warding && WardPlan.key(over).isPresent();
+        Built here = zone ? null : on(over);
         TownBuilding kind = putting();
+        if (zone) {
+            var is = wards.at(over);
+            tip.add(is.map(w -> Tidepool.tr("planner.ward_for", Tidepool.tr("planner.for." + w.purpose().id))).orElse(Tidepool.tr("planner.ward_plain")));
+            if (is.isPresent()) tip.add(Tidepool.tr(is.get().fill() ? "planner.they_fill_it" : "planner.you_fill_it"));
+            if (may() && brush != null && is.filter(w -> w.purpose() == brush).isEmpty()) tip.add(Tidepool.tr("planner.paint", Tidepool.tr("planner.for." + brush.id)));
+            if (may() && is.isPresent()) tip.add(Tidepool.tr("planner.unpaint"));
+        }
         List<CityPlan.Plot> takes = kind == null ? List.of() : takes(kind, over);
         if (!takes.isEmpty()) {
             tip.add(Tidepool.tr("planner.here", kind.displayName));
             links(tip, others(takes), takes, kind, puttingLevel());
-            if (town() && kind.district == TownBuilding.District.WORKS && !TownEffects.districts(others(takes)).containsKey(over.quarter())) tip.add(Tidepool.tr("planner.names"));
             if (town() && takes.size() > 1) tip.add(Tidepool.tr("planner.whole_ward"));
             if (drafting && (over.ex() >= rings() || over.ez() >= rings())) tip.add(Tidepool.tr("planner.later_plot"));
             if (moving) tip.add(Tidepool.tr("planner.put_here"));
@@ -797,13 +968,14 @@ public class PlannerScreen extends Screen {
             tip.add(Tidepool.tr("planner.pencilled", e.kind().displayName, draft.entries().indexOf(e) + 1));
             links(tip, others(e.plots()), e.plots(), e.kind(), 1);
             tip.add(Tidepool.tr("planner.rub"));
+        } else if (!tip.isEmpty()) { // a ward, told of already
         } else if (here != null) {
             tip.add(here.at().level() > 1 ? Tidepool.tr("planner.level", here.at().kind().displayName, here.at().level()) : here.at().kind().displayName);
             if (ruined(here.ward())) tip.add(Tidepool.tr("planner.ruined"));
             else if (here.days() > 0) tip.add(Tidepool.tr("planner.days", here.days()));
             else if (here.days() < 0) tip.add(Tidepool.tr("planner.builders"));
             else links(tip, built.stream().filter(b -> b != here).map(Built::at).toList(), here.at().plots(), here.at().kind(), here.at().level());
-            if (drafting) {}
+            if (drafting || warding) {}
             else if (town()) tip.add(Tidepool.tr("planner.click_change"));
             else if (here.placed() && may()) tip.add(Tidepool.tr(here.days() > 0 ? "planner.call_off" : "planner.clear"));
         } else tip.add(Tidepool.tr("planner.empty"));
@@ -811,7 +983,7 @@ public class PlannerScreen extends Screen {
 
         List<Line> lines = wrap(tip, 0xFFE8D8B0);
         int w = wide(lines), h = lines.size() * 10 + 8;
-        PlanMap.Box b = map.box(!takes.isEmpty() ? takes : drafting && draft.on(over).isPresent() ? draft.on(over).get().plots() : here != null ? here.at().plots() : List.of(over));
+        PlanMap.Box b = map.box(!takes.isEmpty() ? takes : drafting && draft.on(over).isPresent() ? draft.on(over).get().plots() : here != null ? here.at().plots() : warding && over.ward().isPresent() ? over.ward().get() : List.of(over));
         int[] hall = map.hall();
         int bx = midX() + b.x(), by = midY() + b.y(), hx = midX() + hall[0], hy = midY() + hall[1], hh = hall[3] + 14;
         int left = midX() - CARD / 2 + 2, x = Math.max(left, Math.min(left + CARD - 4 - w, bx + b.size() / 2 - w / 2)), y = by + b.size() + 4;
@@ -860,7 +1032,7 @@ public class PlannerScreen extends Screen {
 
     /** What a building does here by what stands beside it: a line for each link. */
     private void links(List<String> tip, List<TownBuilding.Placed> others, List<CityPlan.Plot> plots, TownBuilding kind, int level) {
-        List<TownEffects.Link> links = TownEffects.links(others, plots, kind, level, shown());
+        List<TownEffects.Link> links = new TownEffects.Links(others, shown(), wards).adding(plots, kind, level);
         if (links.isEmpty() && !kind.civic()) tip.add(Tidepool.tr("planner.no_links"));
         for (TownEffects.Link l : links) {
             List<String> does = new ArrayList<>();
@@ -881,6 +1053,10 @@ public class PlannerScreen extends Screen {
         if (open != null) {
             T.card(g, x, y + 2, w, end - y - 2);
             card(g, open, x + 6, y + 8, w - 12);
+            return List.of();
+        }
+        if (warding) {
+            zones(g, x, f.y(), w);
             return List.of();
         }
         if (drafting) {
@@ -957,11 +1133,47 @@ public class PlannerScreen extends Screen {
         List<TownBuilding.Placed> now = built.stream().map(b -> standing(b.at())).toList(), then = new ArrayList<>(now);
         for (TownDraft.Entry e : draft.entries()) then.add(e.built());
         double mood = 0, money = 0;
-        for (TownEffects.Link l : TownEffects.links(then, shown())) { mood += l.cheer(); money += l.credits() + l.trade(); }
-        for (TownEffects.Link l : TownEffects.links(now, shown())) { mood -= l.cheer(); money -= l.credits() + l.trade(); }
+        for (TownEffects.Link l : TownEffects.links(then, shown(), wards)) { mood += l.cheer(); money += l.credits() + l.trade(); }
+        for (TownEffects.Link l : TownEffects.links(now, shown(), wards)) { mood -= l.cheer(); money -= l.credits() + l.trade(); }
         int people = (int) draft.entries().stream().filter(e -> e.kind() == TownBuilding.HOUSE).count() * TownEffects.CITIZENS_PER_HOUSE;
         if (people > 0) ty = line(g, Tidepool.tr("planner.room", people), x + 6, ty, w - 12, T.cardText(), ty + 10);
         line(g, Tidepool.tr("planner.then", signed((int) Math.round(mood)), signed(CivTuning.money(money)), Tidepool.tr("money.name")), x + 6, ty, w - 12, mood < 0 ? BAD : T.cardText(), ty + 10);
+    }
+
+    /** The Wards page's cards: the purposes, and what comes of the ward that is looked at. */
+    private void zones(GuiGraphics g, int x, int y, int w) {
+        T.card(g, x, y + 51, w, 42);
+        T.card(g, x, y + 95, w, 90);
+        int end = y + 168, ty = y + 100;
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("planner.reserve", wards.reserve(), Tidepool.number(wards.reserve() * WardPlan.MONEY)), w - 38), x + 6, y + 172, T.cardMuted(), false);
+        var on = ward == null ? java.util.Optional.<WardPlan.Ward>empty() : wards.at(ward);
+        if (on.isEmpty()) {
+            line(g, Tidepool.tr(brush == null ? "planner.help_wards" : "planner.what." + brush.id), x + 6, ty, w - 12, T.cardMuted(), end);
+            return;
+        }
+        String name = Tidepool.tr("planner.for." + on.get().purpose().id);
+        T.heading(g, font, Tidepool.tr("planner.ward_for", name), x + 6, ty, w - 12);
+        ty = line(g, Tidepool.tr("planner.what." + on.get().purpose().id), x + 6, ty + 13, w - 12, T.cardMuted(), end);
+        if (!on.get().fill()) {
+            line(g, Tidepool.tr("planner.you_fill_it"), x + 6, ty + 2, w - 12, T.cardText(), end);
+            return;
+        }
+        List<CityPlan.Plot> pencilled = draft.entries().stream().flatMap(e -> e.plots().stream()).toList();
+        var next = wards.next(ward, built.stream().map(Built::at).toList(), pencilled, rings(), place().getInt("Citizens"));
+        String say;
+        int colour = T.cardText();
+        if (ward.ward().get().stream().anyMatch(p -> p.ex() >= rings() || p.ez() >= rings())) say = Tidepool.tr("planner.later_plot");
+        else if (next.isEmpty()) say = Tidepool.tr("planner.ward_done");
+        else if (stuck.containsKey(ward)) {
+            say = stuck.get(ward);
+            colour = BAD;
+        } else {
+            TownBuilding kind = next.get().kind();
+            boolean pays = data.getLong("Materials") - kind.materials >= wards.reserve() && (kind.money() == 0 || place().getInt("Fund") - kind.money() >= wards.reserve() * WardPlan.MONEY);
+            say = Tidepool.tr(pays ? "planner.ward_next" : "planner.ward_saving", kind.displayName, price(kind));
+            colour = pays ? GOOD : BAD;
+        }
+        line(g, say, x + 6, ty + 2, w - 12, colour, end);
     }
 
     private static String signed(int n) {

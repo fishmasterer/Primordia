@@ -613,6 +613,82 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** Citizens fill a painted ward one building after the other, keep the reserve, and leave alone what a player placed or took away. */
+    @GameTest(template = "floor", batch = "town_wards", timeoutTicks = 200)
+    public static void citizensFillAPaintedWard(GameTestHelper helper) {
+        Place at = place(helper, 15000);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        at.at(2);
+        at.people(24);
+        for (CityPlan.Quarter q : List.of(CityPlan.Quarter.NORTH_EAST, CityPlan.Quarter.NORTH_WEST, CityPlan.Quarter.SOUTH_WEST))
+            data.addBuilding(id, new TownBuilding.Placed(TownBuilding.HOUSE, new CityPlan.Plot(q, 1, 1), UUID.randomUUID(), true));
+        helper.assertTrue(Towns.size(at.server(), data.get(id).orElseThrow()) == CitySize.TOWN, "A town");
+        int house = TownBuilding.HOUSE.materials, before = data.buildings(id).size();
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 1000));
+        java.util.function.LongConsumer stock = n -> data.putLedger(id, data.ledger(id).spend(java.util.Map.of(Resource.MATERIALS, data.ledger(id).amount(Resource.MATERIALS))).receive(Resource.MATERIALS, (int) n));
+        Runnable tick = () -> dev.primordia.neoforge.civ.TownWards.tick(at.server());
+
+        act(at, "ward", "paint homes mine SOUTH_EAST 3 1");
+        act(at, "ward", "paint homes fill SOUTH_EAST 1 1");
+        act(at, "ward", "paint homes");
+        act(at, "ward", "paint homes fill NOWHERE 2 0");
+        var wards = dev.primordia.neoforge.civ.TownWards.of(at.server(), id);
+        helper.assertTrue(wards.wards().size() == 1 && wards.wards().containsKey(new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 0)), "One ward painted: " + wards);
+        stock.accept(1000);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "Theirs to fill only when told");
+        act(at, "ward", "paint homes fill SOUTH_EAST 2 0");
+        act(at, "ward", "reserve 150");
+        stock.accept(150 + house - 1);
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before, "They keep the reserve");
+        stock.accept(150 + house);
+        tick.run();
+        var b = data.buildings(id);
+        helper.assertTrue(b.size() == before + 1 && b.get(before).kind() == TownBuilding.HOUSE && wards.at(b.get(before).plot()).isPresent()
+                && data.ledger(id).amount(Resource.MATERIALS) == 150, "The first House, for its price: " + b);
+        var own = Planner.screen(at.leader, data.get(id).orElseThrow(), at.hall, "", null).getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        helper.assertTrue(own.getList("Wards", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0).getBoolean("Fill") && own.getInt("Reserve") == 150 && own.getInt("Citizens") >= 24, "The planner is told");
+
+        stock.accept(1000);
+        tick.run();
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before + 2, "Two at once at most");
+        for (var x : data.buildings(id)) if (!x.done()) finish(at, x.order());
+        act(at, "draft", "add statue SOUTH_EAST 3 1");
+        tick.run();
+        tick.run();
+        helper.assertTrue(data.buildings(id).size() == before + 3, "A pencilled plot is left free: " + data.buildings(id));
+        act(at, "change", "down SOUTH_EAST 2 0");
+        tick.run();
+        wards = dev.primordia.neoforge.civ.TownWards.of(at.server(), id);
+        helper.assertTrue(data.buildings(id).size() == before + 2 && !wards.at(new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 0)).orElseThrow().fill(), "They don't put back what was taken down");
+
+        act(at, "ward", "paint homes fill SOUTH_EAST 0 2");
+        act(at, "ward", "paint homes fill SOUTH_WEST 2 2");
+        for (int x = 0; x < 2; x++) for (int z = 2; z < 4; z++) {
+            var p = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, x, z);
+            for (int dx = 0; dx < CityPlan.PLOT; dx++) at.level.setBlock(at.hall.offset(p.minX() + dx, 0, p.minZ() + CityPlan.PLOT / 2), Blocks.CHEST.defaultBlockState(), 2);
+        }
+        int now = data.buildings(id).size();
+        for (var x : data.buildings(id)) if (!x.done()) finish(at, x.order());
+        tick.run();
+        b = data.buildings(id);
+        helper.assertTrue(b.size() == now + 1 && b.get(now).plot().quarter() == CityPlan.Quarter.SOUTH_WEST, "A ward full of chests holds up no other: " + b);
+        own = Planner.screen(at.leader, data.get(id).orElseThrow(), at.hall, "", null).getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        helper.assertTrue(own.getList("Wards", net.minecraft.nbt.Tag.TAG_COMPOUND).stream().anyMatch(x -> !((net.minecraft.nbt.CompoundTag) x).getString("Waits").isEmpty()), "And the planner says what is wrong there");
+        act(at, "ward", "clear SOUTH_WEST 2 2");
+        act(at, "ward", "clear SOUTH_EAST 0 2");
+        act(at, "ward", "clear SOUTH_EAST 3 0");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).wards().isEmpty(), "Cleared");
+        at.level.removeBlock(at.hall, false);
+        done(helper, at);
+    }
+
     private static void act(Place at, String act, String arg) {
         Planner.act(at.leader, at.hall, "", act, arg);
     }

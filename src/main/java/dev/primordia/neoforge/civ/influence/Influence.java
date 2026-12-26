@@ -68,7 +68,7 @@ public final class Influence {
                 kindred += data.get(id).map(c -> InfluenceRules.city(c).total()).orElse(0);
         }
         int cheer = dev.primordia.core.civ.TownEffects.cheer(TownSavedData.get(server).buildings(t.id()),
-                dev.primordia.neoforge.civ.Towns.size(server, t).rings);
+                dev.primordia.neoforge.civ.Towns.size(server, t).rings, dev.primordia.neoforge.civ.TownWards.of(server, t.id()));
         return InfluenceRules.town(done, t.level(), cheer, kindred).withMood(dev.primordia.neoforge.civ.Moods.renown(server, t));
     }
 
