@@ -27,6 +27,9 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
@@ -187,6 +190,7 @@ public final class CivTests {
         siegeRules();
         assaultRules();
         campWork();
+        squads();
         townRaidRules();
         rivalActRules();
         governorRules();
@@ -2071,6 +2075,50 @@ public final class CivTests {
             problems.clear();
             check("the mod's own file says the usual siege numbers", SiegeTuning.read(section, problems).equals(SiegeTuning.USUAL) && problems.isEmpty()
                     && section.size() == SiegeTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void squads() {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
+        Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
+        check("eight Levies fight like five and a half Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 5.6) < 1e-9 && SquadRules.wage(s) == 40);
+        check("Levies have no kind to pick and fight as Brawlers", s.withKind(GuardRules.Kit.WARDEN).equals(s) && s.kit() == GuardRules.Kit.BRAWLER && !s.wantsKind());
+        check("two days of drill are not enough, three are", SquadRules.drilled(s, 2).rank() == Squad.Rank.LEVY && SquadRules.drilled(SquadRules.drilled(s, 2), 1).rank() == Squad.Rank.GUARD);
+        Squad g = SquadRules.won(s);
+        check("one fight won makes Guards, who then want a kind", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.wantsKind());
+        g = g.withKind(GuardRules.Kit.WATCHER);
+        check("a kind is picked once", g.kit() == GuardRules.Kit.WATCHER && g.withKind(GuardRules.Kit.WARDEN).equals(g));
+        check("drill makes no Veterans", SquadRules.drilled(g, 100).equals(g));
+        Squad v = SquadRules.won(SquadRules.won(SquadRules.won(g)));
+        check("three fights won do, and they keep their kind", SquadRules.won(SquadRules.won(g)).rank() == Squad.Rank.GUARD && v.rank() == Squad.Rank.VETERAN && v.kit() == GuardRules.Kit.WATCHER);
+        check("Veterans are worth ten Guards and cost 160 a day", SquadRules.strength(v, 0) == 10 && SquadRules.wage(v) == 160);
+        check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.25) < 1e-9 && Squad.Rank.GUARD.body() == 1);
+
+        check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
+        Squad h = SquadRules.after(g, 5, 1, 10, false);
+        check("one of five fallen is gone, four are hurt for 2 days", h.size() == 7 && h.fit(10) == 3 && h.fit(11) == 3 && h.fit(12) == 7);
+        check("a healer has them back in 1", SquadRules.after(g, 5, 1, 10, true).fit(11) == 7);
+        check("the hurt can't fall again", SquadRules.after(h, 99, 0, 10, false).fit(10) == 0 && SquadRules.after(h, 99, 0, 10, false).size() == 7);
+        check("a new day forgets who is well", SquadRules.healed(h, 12).hurt().isEmpty() && SquadRules.healed(h, 11).equals(h));
+        check("one joins a day, up to eight", SquadRules.refilled(h, 5, 1).size() == 8 && SquadRules.refilled(h.withSize(3), 9, 2).size() == 5
+                && SquadRules.refilled(h.withSize(3), 1, 9).size() == 4 && SquadRules.refilled(g, 5, 9).equals(g));
+        check("newcomers arrive well", SquadRules.refilled(h, 5, 1).fit(10) == 4);
+
+        Squad owed = SquadRules.unpaid(SquadRules.unpaid(g));
+        check("a squad stands down on the third day without pay, and pay makes it good", !SquadRules.standsDown(owed) && SquadRules.standsDown(SquadRules.unpaid(owed)) && SquadRules.paid(owed).unpaid() == 0);
+        check("a quarter of the citizens may serve", SquadRules.most(130) == 32 && SquadRules.most(3) == 0);
+        check("militia follow citizens and Order", SquadRules.militia(40, 50) == 4 && SquadRules.militia(130, 50) == 13 && SquadRules.militia(130, 100) == 26 && SquadRules.militia(130, 0) == 0);
+        check("no saved name is refused", Squad.Rank.byId("nonsense") == Squad.Rank.LEVY && Squad.Rank.byId("VETERAN") == Squad.Rank.VETERAN);
+
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("squads");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual squad numbers", SquadTuning.read(section, problems).equals(SquadTuning.USUAL) && problems.isEmpty()
+                    && section.size() == SquadTuning.class.getRecordComponents().length);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

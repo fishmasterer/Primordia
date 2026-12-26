@@ -1232,4 +1232,21 @@ public final class SiegeGameTests {
             return seen.computeIfAbsent((long) x << 32 | z & 0xFFFFFFFFL, k -> CoastRules.wet(land, x * 4 + 2, z * 4 + 2));
         }).isPresent();
     }
+
+    /** A squad is read as it was written, and one with a rank or a kind nobody knows is still a squad. */
+    @GameTest(template = "floor", batch = "squads")
+    public static void squadsAreSavedWhole(GameTestHelper helper) {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
+        var squad = new dev.primordia.core.civ.war.Squad(java.util.UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.VETERAN,
+                java.util.Optional.of(dev.primordia.core.civ.war.GuardRules.Kit.WATCHER), 7, java.util.List.of(12L, 13L), java.util.UUID.randomUUID(), home, 4, 0, 2);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("Squads", dev.primordia.neoforge.civ.war.SquadNbt.writeAll(java.util.List.of(squad)));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.SquadNbt.readAll(tag, "Squads").equals(java.util.List.of(squad)), "A squad is read as it was written");
+        var odd = dev.primordia.neoforge.civ.war.SquadNbt.write(squad);
+        odd.putString("Rank", "HERO");
+        odd.putString("Kind", "RIDER");
+        var read = dev.primordia.neoforge.civ.war.SquadNbt.read(odd);
+        helper.assertTrue(read.isPresent() && read.get().rank() == dev.primordia.core.civ.war.Squad.Rank.LEVY && read.get().size() == 7, "An unknown rank is a Levy, and nobody is dropped");
+        helper.succeed();
+    }
 }
