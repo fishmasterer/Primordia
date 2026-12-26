@@ -215,6 +215,29 @@ public final class LandShapes {
 
     private static final Set<String> MIRE = Set.of("mud", "grass_block", "moss_block");
 
+    /** Whether a column is bare mud with ground all round, so water in it stays. */
+    private static boolean holds(CityBuilder.Plan p, int x, int z) {
+        if (!MIRE.contains(id(p.get(x, 0, z))) || p.get(x, 1, z) != null && !TownWall.isAir(p.get(x, 1, z))) return false;
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (p.get(x + d[0], 0, z + d[1]) == null || p.get(x + d[0], 0, z + d[1]).equals("air")) return false;
+        return true;
+    }
+
+    /** Open water along the avenues, between the boards; the ground before a door stays dry. */
+    static void canals(CityBuilder.Plan p, CityKit k, CitySize size) {
+        if (size == CitySize.VILLAGE) return;
+        List<int[]> doors = CityBuilder.doors(k.look(), size);
+        for (int x = -p.half; x <= p.half; x++)
+            for (int z = -p.half; z <= p.half; z++) {
+                if (CityGrid.partAt(x, z) != CityGrid.Part.VERGE || !holds(p, x, z)) continue;
+                boolean step = false;
+                for (int[] d : doors) step |= Math.abs(d[0] - x) <= 1 && Math.abs(d[1] - z) <= 1;
+                if (step) continue;
+                p.set(x, 0, z, "water");
+                p.set(x, -1, z, "mud");
+                if (CampPlan.h(x, 0, z, 12) < 0.12) p.set(x, 1, z, "lily_pad");
+            }
+    }
+
     /** Pools in the green wards, clear of where their citizens work: on bare mud with ground all round, so none runs off. */
     static void pools(CityBuilder.Plan p, CityKit k, CitySize size) {
         if (size == CitySize.VILLAGE) return;
@@ -223,10 +246,8 @@ public final class LandShapes {
             for (int x = w.x0() + 1; x < w.x0() + CityGrid.WARD - 1; x++)
                 for (int z = w.z0() + 1; z < w.z0() + CityGrid.WARD - 1; z++) {
                     double h = CampPlan.h(x, 0, z, 12);
-                    if (h > 0.6 || !MIRE.contains(id(p.get(x, 0, z))) || !TownWall.isAir(String.valueOf(p.get(x, 1, z))) && p.get(x, 1, z) != null) continue;
+                    if (h > 0.6 || !holds(p, x, z)) continue;
                     if (job.isPresent() && Math.abs(job.get().dx() - x) <= 1 && Math.abs(job.get().dz() - z) <= 1) continue;
-                    if (p.get(x - 1, 0, z) == null || p.get(x + 1, 0, z) == null || p.get(x, 0, z - 1) == null || p.get(x, 0, z + 1) == null) continue;
-                    if (List.of(p.get(x - 1, 0, z), p.get(x + 1, 0, z), p.get(x, 0, z - 1), p.get(x, 0, z + 1)).contains("air")) continue;
                     p.set(x, 0, z, "water");
                     p.set(x, -1, z, "mud");
                     if (h < 0.12) p.set(x, 1, z, "lily_pad");

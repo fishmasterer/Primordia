@@ -85,7 +85,8 @@ camps' biome groups (`CampPlan.biome`). The plains have none: a town there has i
   leaves that to the weather.
   Swamp: hipped mud-brick roofs, boardwalks, lily ponds, mangroves on their roots. A new rival city is laid 2 over the marsh on a
   deck (`LandShapes.DECK`), so its own heights are as anywhere: a quay of boards round the wall, piles under its edge, pools beside
-  them and steps at the gates (`Marsh`). One laid before that stays at its height. In your own town the streets stay on the ground
+  them and steps at the gates (`Marsh`). Its saved look says so (`Deck`), and one laid
+  before that stays on the ground however it grows. In your own town the streets stay on the ground
   and each building stands 1 up on its own piles, with a stair at its front (`LandShapes.lifted`).
 - `./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms` with `tools/town-preview/render.py` draws them.
 - **In a palette** it rides on the wood: `martial:birch@desert:cyan`, or `birch@desert` in the timber look. In a blueprint id it is one

@@ -378,7 +378,7 @@ public final class RivalCityWorld {
             // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest). It waits
             // for that ring of ground to load.
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) { data.setShown(c.id(), rows, s[1]); return; }
-            if (kit(level, c).land() != null && kit(level, c).land().marsh()) Marsh.lay(level, ground(level, c), plan.half);
+            if (CityLooks.onDeck(level.getServer(), c.id())) Marsh.lay(level, ground(level, c), plan.half);
             else taper(level, ground(level, c), plan.half);
             data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
             plans.get().remove(c.id());

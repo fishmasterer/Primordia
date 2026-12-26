@@ -126,6 +126,7 @@ public final class CityBuilder {
         LandShapes.settle(p, k);
         if (k.land() != null && k.land().marsh()) {
             LandShapes.pools(p, k, size);
+            LandShapes.canals(p, k, size);
             LandShapes.quay(p, k);
         }
         if (k.land() != null && k.land().growth() == Land.Growth.FIRS) LandShapes.snowfall(p, size);

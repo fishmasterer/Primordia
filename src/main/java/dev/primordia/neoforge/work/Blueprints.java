@@ -77,7 +77,7 @@ public final class Blueprints {
         Optional<Blueprint> base = plain(dev.primordia.core.civ.BuildingLevels.baseOf(id));
         if (base.isEmpty()) return base;
         Raised r = RAISED.get(id);
-        if (r == null || r.base() != base.get()) RAISED.put(id, r = new Raised(base.get(), dev.primordia.core.civ.BuildingLevels.dress(base.get(), level)));
+        if (r == null || r.base() != base.get()) RAISED.put(id, r = new Raised(base.get(), dev.primordia.core.civ.BuildingLevels.dress(dev.primordia.core.civ.BuildingLevels.baseOf(id), base.get(), level)));
         return Optional.of(r.made());
     }
 

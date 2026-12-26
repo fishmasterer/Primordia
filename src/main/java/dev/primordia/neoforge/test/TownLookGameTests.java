@@ -651,6 +651,18 @@ public final class TownLookGameTests {
         RivalCityLayout.Wall wall = RivalCityWorld.wall(server, laid);
         helper.assertTrue(wall == (land.equals("desert") ? RivalCityLayout.Wall.STONE : RivalCityLayout.Wall.PALISADE), "A siege meets the wall that a town there has: " + wall);
         cities.setShown(id, village[0], village[1]);
+        if (land.equals("swamp")) {
+            // It was laid on the ground, so it stays there as it grows, whatever its wall is built in now.
+            var bigger = RivalCityRules.start(2);
+            cities.put(laid.grown(2, bigger.citizens(), bigger.buildings(), bigger.stock()));
+            laid = cities.get(id).orElseThrow();
+            for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(id)).filter(laid.size()::equals).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+            helper.assertTrue(laid.size() != dev.primordia.core.civ.CitySize.VILLAGE && RivalCityWorld.builtSize(cities.shown(id)).equals(Optional.of(laid.size())), "It grows: " + laid.size());
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) for (int side : new int[] {0, 10}) {
+                BlockPos by = new BlockPos(laid.x(), laid.y(), laid.z()).relative(d, CityBuilder.WALLED_HALF + 1).relative(d.getClockWise(), side);
+                helper.assertTrue(level.getBlockState(by).isSolidRender(level, by) && level.getBlockState(by.above()).isAir(), "The land round it is level with its streets: " + d + " " + level.getBlockState(by));
+            }
+        }
         int[] floating = {0};
         for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) for (int y = 1; y < 24; y++) {
             BlockPos p = c.atY(laid.y()).offset(x, y, z);
