@@ -150,7 +150,7 @@ final class CombatState {
         tempo = MoveRules.Tempo.of(c.isTame(), c.fightsAsBoss());
         set(Phase.TELL, MoveRules.duration(k, Phase.TELL, tempo, PrimordiaConfig.get(PrimordiaConfig.RELAXED_FIGHTS)));
         c.getNavigation().stop();
-        if (tempo != MoveRules.Tempo.TAME) PackFight.windUp(c);
+        PackFight.windUp(c);
         if (tempo != MoveRules.Tempo.TAME && aimedAt instanceof net.minecraft.server.level.ServerPlayer p)
             dev.primordia.neoforge.progress.Prompts.windUp(p, MoveRules.shape(k).blockable());
         dev.primordia.neoforge.voice.Voices.say(c, k.weight == MoveRules.Weight.LIGHT

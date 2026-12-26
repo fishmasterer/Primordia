@@ -2,6 +2,7 @@ package dev.primordia.neoforge.entity;
 
 import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.companion.MoveRules;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.core.companion.PackTactics;
 import dev.primordia.core.companion.SignatureMoves;
 import dev.primordia.neoforge.util.Ticks;
@@ -138,7 +139,7 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         n += mob.level().getEntitiesOfClass(CreatureEntity.class, t.getBoundingBox().inflate(8),
                 o -> o != creature && o.isAlive() && o.getId() < creature.getId() && o.getTarget() == t
                         && (creature.isTame() ? o.isTame() && creature.isAlliedTo(o)
-                        : !o.isTame() && dev.primordia.neoforge.wild.FoodChains.sameHerd(creature, o))).size();
+                        : !o.isTame() && (dev.primordia.neoforge.wild.FoodChains.sameHerd(creature, o) || Sieges.together(creature, o)))).size();
         return n;
     }
 
@@ -176,8 +177,6 @@ public class WindupMeleeGoal extends MeleeAttackGoal {
         if (!canPerformAttack(target) || !creature.combat().slotFree(target)) return;
         resetAttackCooldown();
         // Its parts may give it something heavier than a snap: a crunch, gore sweep, double swipe or stomp.
-        MoveRules.Kind move = creature.partMoves().choose(target);
-        if (move == MoveRules.Kind.SNAP) creature.partMoves().snapAt(target);
-        else creature.partMoves().start(move, target);
+        creature.strikeAt(target);
     }
 }

@@ -23,9 +23,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
@@ -50,6 +50,7 @@ import java.util.UUID;
 final class CityGuards {
     private CityGuards() {}
 
+    static final ResourceLocation SIEGE_BLOW = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "siege_blow");
     static final ResourceLocation MILITIA_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "militia_damage");
 
     /** guard → what it does tonight. */
@@ -119,7 +120,7 @@ final class CityGuards {
         for (int i = 0; i < split.wall() - onEngines && !posts.isEmpty(); i++) {
             int[] p = posts.get(i % posts.size()), d = shift[(i / posts.size()) % shift.length];
             SiegeRules.Gate gate = SiegeRules.gateToward(p[0], p[1]);
-            int up = dev.primordia.core.civ.CityBuilder.perch(kit.look(), kit.wallHeight(), g.size(),
+            int up = dev.primordia.core.civ.CityBuilder.perch(kit, g.size(),
                     dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(p));
             BlockPos top = new BlockPos(g.x() + p[0] + d[0], g.y() + up, g.z() + p[1] + d[1]);
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top);
@@ -211,13 +212,29 @@ final class CityGuards {
         e.clearRestriction();
         String what = role.equals(Sieges.MILITIA) ? "militia" : role.equals(Sieges.HONOUR) ? "honour guard" : kit.displayName.toLowerCase();
         e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " " + what).withStyle(ChatFormatting.RED));
-        GuardPosts.kit(e, kit);
+        arm(e, kit);
         e.setHealth(e.getMaxHealth());
         Duty d = new Duty(c.id(), g, gate, line, at);
         duties.get().put(e.getUUID(), d);
         e.goalSelector.addGoal(0, new DefendGoal(e, d));
         n.guards.add(e.getUUID());
         return e;
+    }
+
+    /** Sets a defender's kit; its blows are harder than its species' own, as each is wound up ({@link GuardRules#SIEGE_BLOW}). */
+    private static void arm(CreatureEntity e, GuardRules.Kit kit) {
+        GuardPosts.kit(e, kit);
+        var attack = e.getAttribute(Attributes.ATTACK_DAMAGE);
+        if (attack == null) return;
+        attack.removeModifier(SIEGE_BLOW);
+        if (kit != GuardRules.Kit.WATCHER)
+            attack.addPermanentModifier(new AttributeModifier(SIEGE_BLOW, GuardRules.SIEGE_BLOW - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+    }
+
+    /** No defender's blow does a player more than {@link GuardRules#SIEGE_BLOW_MOST}; a chief who fights as a champion hits as bosses do. */
+    static void softenBlow(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (e.getEntity() instanceof net.minecraft.world.entity.player.Player && e.getSource().getDirectEntity() instanceof CreatureEntity c
+                && onDuty(c) && !c.champion().on()) e.setAmount((float) Math.min(e.getAmount(), GuardRules.SIEGE_BLOW_MOST));
     }
 
     /** Makes a posted guard the crew of the engine beside it. */
@@ -331,7 +348,7 @@ final class CityGuards {
         d.home = null;
         d.line = GuardRules.Line.SQUARE;
         d.post = squareSpot(level, d.geo, d.gate);
-        if (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER) GuardPosts.kit(e, GuardRules.Kit.BRAWLER); // off the wall
+        if (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER) arm(e, GuardRules.Kit.BRAWLER); // off the wall
     }
 
     private static final ResourceLocation CAPTAIN_HEALTH = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "captain_health");
@@ -496,6 +513,34 @@ final class CityGuards {
         return duties.get().containsKey(e.getUUID());
     }
 
+    /** Whether {@code e} is one of tonight's besiegers of the city this guard defends. */
+    static boolean fights(CreatureEntity guard, LivingEntity e) {
+        Duty d = duties.get().get(guard.getUUID());
+        Sieges.Night n = d == null ? null : nightOf(guard, d);
+        return n != null && n.attackers.contains(e.getUUID());
+    }
+
+    /** Whether this guard keeps to its post now, rather than going after whoever it fights. */
+    static boolean holds(CreatureEntity e) {
+        Duty d = duties.get().get(e.getUUID());
+        return d != null && holds(e, d);
+    }
+
+    private static boolean holds(CreatureEntity e, Duty d) {
+        return d.sally || !d.charge && GuardPosts.kitOf(e).orElse(GuardRules.Kit.BRAWLER) != GuardRules.Kit.BRAWLER;
+    }
+
+    /** Whether it gets out of the way of a wind-up, or braces for it: a guard on the ground, not up on the wall or at an engine. */
+    static boolean watches(CreatureEntity e) {
+        Duty d = duties.get().get(e.getUUID());
+        return d != null && !d.engine && (d.sally || d.line != GuardRules.Line.WALL);
+    }
+
+    static boolean together(CreatureEntity a, CreatureEntity b) {
+        Duty x = duties.get().get(a.getUUID()), y = duties.get().get(b.getUUID());
+        return x != null && y != null && x.city.equals(y.city);
+    }
+
     /** Dawn or the end: the night's guards and militia go home; the chief goes back to its plaza. */
     static void dismiss(ServerLevel level, Sieges.Night n) {
         for (UUID id : n.guards) {
@@ -597,16 +642,21 @@ final class CityGuards {
 
     /**
      * A defender's whole behaviour (it outranks the creature's own goals): hold the post, or charge after the rally;
-     * Watchers shoot from the wall, Wardens strike in their doorway, Brawlers chase; fall back a line at 30%.
+     * Watchers shoot from the wall, Wardens strike in their doorway, Brawlers chase; fall back a line at 30%. Up close they
+     * fight as wild creatures do: every blow is wound up, their parts give them heavier ones, two at a time go for one
+     * besieger while the others circle or go round, and they step out of a companion's signature move or brace for it.
      */
     static final class DefendGoal extends Goal {
         private final CreatureEntity c;
         private final Duty d;
+        private final dev.primordia.neoforge.entity.WindupMeleeGoal melee;
         private int cooldown, think;
+        private boolean chasing;
 
         DefendGoal(CreatureEntity c, Duty d) {
             this.c = c;
             this.d = d;
+            this.melee = new dev.primordia.neoforge.entity.WindupMeleeGoal(c, 1.15, true);
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.TARGET));
         }
 
@@ -628,7 +678,24 @@ final class CityGuards {
         @Override
         public void stop() {
             taken.get().remove(c.getUUID());
+            chase(false);
+            if (!c.champion().on()) c.setTarget(null); // a chief who has just become a champion keeps whom it fights
             c.getNavigation().stop();
+        }
+
+        /** Starts or ends going after its target the way a wild creature does. */
+        private void chase(boolean on) {
+            if (on == chasing) return;
+            chasing = on;
+            if (on) melee.start(); else melee.stop();
+        }
+
+        /** Lets go of whoever it fights, and of the blow it is winding up. */
+        private void letGo() {
+            taken.get().remove(c.getUUID());
+            chase(false);
+            c.dropMove();
+            c.setTarget(null);
         }
 
         private long guardAt;
@@ -656,14 +723,13 @@ final class CityGuards {
             ServerLevel level = (ServerLevel) c.level();
             Sieges.Night night = Sieges.nights().get(d.city);
             if (night != null && night.yielded) { // the battle ends with the chief: the rest break and run
-                taken.get().remove(c.getUUID());
+                letGo();
                 if (c.getUUID().equals(night.chief)) c.getNavigation().stop();
                 else c.runFrom(level.getNearestPlayer(c, ChampionRules.RALLY_RANGE));
                 return;
             }
             if (SiegeActs.dark(level.getServer(), d.city)) { // a Dark Sky: they stand where they are
-                taken.get().remove(c.getUUID());
-                c.setTarget(null);
+                letGo();
                 c.getNavigation().stop();
                 return;
             }
@@ -673,7 +739,7 @@ final class CityGuards {
                 d.fellBack = true;
                 d.line = GuardRules.fallBack(d.line);
                 d.post = postOn(level, d, d.line);
-                if (GuardPosts.kitOf(c).orElse(null) == GuardRules.Kit.WATCHER) GuardPosts.kit(c, GuardRules.Kit.BRAWLER); // off the wall
+                if (GuardPosts.kitOf(c).orElse(null) == GuardRules.Kit.WATCHER) arm(c, GuardRules.Kit.BRAWLER); // off the wall
             }
             if (--think <= 0) {
                 think = 10;
@@ -683,7 +749,11 @@ final class CityGuards {
             LivingEntity t = Optional.ofNullable(taken.get().get(c.getUUID())).map(level::getEntity)
                     .filter(e -> e instanceof LivingEntity l && l.isAlive()).map(e -> (LivingEntity) e).orElse(null);
             GuardRules.Kit kit = GuardPosts.kitOf(c).orElse(GuardRules.Kit.BRAWLER);
-            boolean holds = d.sally || (!d.charge && kit != GuardRules.Kit.BRAWLER);
+            boolean holds = holds(c, d), shoots = kit == GuardRules.Kit.WATCHER && !d.charge;
+            LivingEntity foe = shoots ? null : t; // a Watcher's only weapon is its bow
+            if (c.getTarget() != foe) c.setTarget(foe);
+            chase(foe != null && !holds);
+            if (c.midMove() || c.packFight().respond()) return;
             if (t == null || holds) {
                 Vec3 post = Vec3.atBottomCenterOf(d.post);
                 if (c.position().distanceTo(post) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
@@ -691,20 +761,15 @@ final class CityGuards {
             }
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
-            if (!holds && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 10))) c.getNavigation().moveTo(t, 1.15);
-            if (kit == GuardRules.Kit.WATCHER && !d.charge) {
+            if (shoots) {
                 if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
                     cooldown = 30;
                 }
                 return;
             }
-            double reach = c.getBbWidth() / 2 + t.getBbWidth() / 2 + 1.5;
-            if (cooldown == 0 && c.distanceTo(t) <= reach) {
-                c.swing(InteractionHand.MAIN_HAND);
-                c.doHurtTarget(t);
-                cooldown = 20;
-            }
+            if (!holds) melee.tick();
+            else if (cooldown == 0 && c.inStrikeReach(t, dev.primordia.core.companion.CombatRules.WINDUP_REACH_GRACE) && c.strikeAt(t)) cooldown = 20;
         }
     }
 

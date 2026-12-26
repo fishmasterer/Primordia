@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.civ;
 
 import dev.primordia.core.civ.CivGuide;
+import dev.primordia.core.civ.CivTopics;
+import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Journals;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -19,7 +21,8 @@ import java.util.UUID;
  * so only the last was ever read (playtest, Dec 2026). Each hint is now a toast with a short title and the item it
  * is about, never a chat line; they wait in a line and show {@link #GAP_TICKS} apart, and the Journal's News page
  * keeps them. The one-off hints of {@link CivGuide#hints} are told the first time
- * their moment comes, and a journal mark keeps them from coming back.
+ * their moment comes, and a journal mark keeps them from coming back. The larger systems ({@link CivTopics}) come after
+ * these, one at a time with ten minutes of play between them.
  */
 public final class CivHints {
     private CivHints() {}
@@ -29,6 +32,7 @@ public final class CivHints {
 
     private static final ServerScoped<Map<UUID, Deque<Notify.Toast>>> waiting = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: hints not yet shown; a hint lost to a restart is still in the Journal's guide
     private static final ServerScoped<Map<UUID, Long>> nextAt = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: when the next hint may show
+    private static final ServerScoped<Map<UUID, Long>> nextTopicAt = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: when the next system may be brought in; a restart only shortens a wait
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(CivHints::tick);
@@ -52,7 +56,10 @@ public final class CivHints {
     private static void tick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || p.isSpectator() || !p.isAlive()) return;
         if (p.tickCount % 20 != 0) return;
-        if (p.tickCount % 100 == 0) check(p);
+        if (p.tickCount % 100 == 0) {
+            check(p);
+            topic(p);
+        }
         showNext(p);
     }
 
@@ -82,6 +89,48 @@ public final class CivHints {
         }
     }
 
+    /** Brings in the next of the town's systems for this member once the last has had its time. */
+    private static void topic(ServerPlayer p) {
+        long now = p.level().getGameTime();
+        if (waiting(p) > 0 || !dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.stage.Stages.current(p))) return;
+        if (now >= nextTopicAt.get().computeIfAbsent(p.getUUID(), k -> now + CivTopics.FIRST_TICKS) && introduce(p))
+            nextTopicAt.get().put(p.getUUID(), now + CivTopics.GAP_TICKS);
+    }
+
+    /** Queues the next system whose moment has come and marks its Journal page as met. False if there is none. Public for game tests. */
+    public static boolean introduce(ServerPlayer p) {
+        var journal = Journals.get(p);
+        if (CivTopics.pages().stream().allMatch(page -> journal.hasLearned("page:" + page))) return false;
+        var town = Towns.teamTown(p);
+        if (town.isEmpty()) return false;
+        var next = CivTopics.next(facts(p.server, town.get()), page -> journal.hasLearned("page:" + page));
+        if (next.isEmpty()) return false;
+        CivTopics t = next.get();
+        Journals.update(p, j -> j.learn("page:" + t.page));
+        queue(p, t.page, icon(t), "civ.hints." + t.page);
+        return true;
+    }
+
+    private static CivTopics.Facts facts(net.minecraft.server.MinecraftServer server, dev.primordia.core.civ.Town town) {
+        UUID id = town.id();
+        int standing = (int) TownSavedData.get(server).buildings(id).stream().filter(b -> b.done() && !b.kind().civic()).count();
+        return new CivTopics.Facts(town.level(), standing, Homes.of(server, id).stream().anyMatch(h -> h.living().isEmpty()),
+                Towns.guide(server, id).stream().flatMap(s -> s.cities().stream()).anyMatch(CivGuide.City::met), !Crews.of(server, id).leaders().isEmpty(),
+                Households.of(server, id).homes().values().stream().anyMatch(f -> f.ask().isPresent()), Towns.size(server, town));
+    }
+
+    private static net.minecraft.world.level.ItemLike icon(CivTopics t) {
+        return switch (t) {
+            case CREWS -> net.minecraft.world.item.Items.IRON_PICKAXE;
+            case CITY_SHEET -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
+            case FAMILIES -> net.minecraft.world.item.Items.WHITE_BED;
+            case PLANNER, WARDS -> TownBuildings.TOWN_BLUEPRINT.get();
+            case CREW_GOALS -> Cheer.CHEER.get();
+            case FAMILY_FAVOURS -> net.minecraft.world.item.Items.LANTERN;
+            case GREAT_CITY -> Primordia.TOWN_HALL_ITEM.get();
+        };
+    }
+
     private static net.minecraft.world.level.ItemLike icon(CivGuide.Hint h) {
         return switch (h) {
             case BUILD -> TownBuildings.TOWN_BLUEPRINT.get();
@@ -97,5 +146,6 @@ public final class CivHints {
     public static void reset() {
         waiting.get().clear();
         nextAt.get().clear();
+        nextTopicAt.get().clear();
     }
 }

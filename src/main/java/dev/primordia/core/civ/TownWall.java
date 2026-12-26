@@ -156,7 +156,7 @@ public final class TownWall {
             TownRampart.Land land = lands.get(s);
             if (land == null || s.ordinal() > size.ordinal()) continue;
             if (s != size) out.add(plan(k, s, land));
-            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood())) out.add(plan(o, s, land));
+            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood()) || o.land() != k.land()) out.add(plan(o, s, land));
         }
         return out;
     }
@@ -219,7 +219,7 @@ public final class TownWall {
     }
 
     /** What a palette's colour is worn by. */
-    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle");
+    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle", "concrete");
 
     /** A plan's block as a full id, without its states: the plans leave out "minecraft:", the world never does. */
     public static String id(String block) {

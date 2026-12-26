@@ -120,7 +120,11 @@ public final class CityBuilder {
         stall(p, k);
         lamps(p, k, size, doors(k.look(), size));
         wall(p, k, size);
+        if (size != CitySize.VILLAGE)
+            for (LandShapes.Cloth c : LandShapes.cloths(k, half)) c.plan().forEach((x, y, z, b) -> { if (p.get(x, y, z) == null) p.set(x, y, z, b); });
         posterns(p, size);
+        LandShapes.settle(p, k);
+        if (k.land() != null && k.land().growth() == Land.Growth.FIRS) LandShapes.snowfall(p, size);
         return p;
     }
 
@@ -270,13 +274,21 @@ public final class CityBuilder {
     }
 
     static void tree(Plan p, CityKit k, int x, int y, int z, int height, int seed) {
+        tree(p, k, x, y, z, height, seed, 3);
+    }
+
+    /** @param reach how far out a palm's fronds may go */
+    static void tree(Plan p, CityKit k, int x, int y, int z, int height, int seed, int reach) {
         String log = k.log() + "[axis=y]", leaf = k.leaf() + "[persistent=true]";
+        Land.Growth growth = k.land() == null ? Land.Growth.LEAFY : k.land().growth();
+        if (growth == Land.Growth.PALMS) { LandShapes.palm(p, x, y, z, height, log, leaf, reach); return; }
+        if (growth == Land.Growth.FIRS) { LandShapes.fir(p, x, y, z, height, log, leaf); return; }
         for (int r = -2; r <= 2; r++)
             for (int s = -2; s <= 2; s++)
                 for (int dy = height - 2; dy <= height + 1; dy++) {
-                    int reach = dy > height ? 1 : 2;
-                    if (Math.abs(r) > reach || Math.abs(s) > reach) continue;
-                    if (Math.abs(r) == reach && Math.abs(s) == reach && CampPlan.h(x + r, dy, z + s, seed) < 0.6) continue;
+                    int out = dy > height ? 1 : 2;
+                    if (Math.abs(r) > out || Math.abs(s) > out) continue;
+                    if (Math.abs(r) == out && Math.abs(s) == out && CampPlan.h(x + r, dy, z + s, seed) < 0.6) continue;
                     if (p.get(x + r, y + dy, z + s) == null) p.set(x + r, y + dy, z + s, leaf);
                 }
         for (int dy = 0; dy < height; dy++) p.set(x, y + dy, z, log);
@@ -433,6 +445,9 @@ public final class CityBuilder {
 
     /** A roof over local x 0..n, z 0..n at height {@code y}: a gable with its ridge along local x, or a hip. */
     static void roof(Plan p, Frame f, CityKit k, int a, int n, int y) {
+        LandShapes.Put at = (x, yy, z, b) -> f.set(p, x, yy, z, b);
+        if (k.roofShape() == CityKit.RoofShape.FLAT) { LandShapes.flat(at, k, a, n, a, n, y, true); return; }
+        if (k.roofShape() == CityKit.RoofShape.STEEP) { LandShapes.steep(at, k, a, n, a, n, y, k.wall(), true); return; }
         if (k.roofShape() == CityKit.RoofShape.HIP) {
             for (int i = 0; a + i <= n - i; i++) {
                 int lo = a + i, hi = n - i;
@@ -486,9 +501,11 @@ public final class CityBuilder {
                 }
                 if (lz == n / 2) { f.set(p, lx, 0, lz, "water"); continue; }
                 if (lx == n / 2 && ward) { f.set(p, lx, 0, lz, "dirt_path"); continue; }
+                if (!ward && k.land() != null && k.land().growth() != Land.Growth.LEAFY) continue;
                 f.set(p, lx, 0, lz, "farmland[moisture=7]");
                 f.set(p, lx, 1, lz, crops[Math.floorMod(seed + (lz < n / 2 ? 0 : 1) + (lx < n / 2 ? 0 : 2), crops.length)]);
             }
+        if (!ward && k.land() != null && k.land().growth() != Land.Growth.LEAFY) LandShapes.garden(p, f, k, n, seed);
         if (ward) {
             f.set(p, 1, 0, 1, "grass_block");
             tree(p, k, f.wx(1, 1), 1, f.wz(1, 1), 4, seed);
@@ -582,12 +599,16 @@ public final class CityBuilder {
         for (int s = 0; s < storeys; s++)
             for (int x : new int[] {x0 + 4, x1 - 4}) p.set(x, s * STOREY + STOREY - 1, (z0 + z1) / 2, k.look() == CityKit.Look.DEVOUT ? "sea_lantern" : "lantern[hanging=true]");
         // The roof, and a belfry over the gate.
-        for (int x = x0; x <= x1; x += 9) {
+        boolean flat = k.roofShape() == CityKit.RoofShape.FLAT;
+        if (flat) {
+            LandShapes.flat(p::set, k, x0, x1, z0, z1, top, false);
+            for (int x : new int[] {x0 + 4, x1 - 4}) LandShapes.dome(p::set, k, x, z0 + 4, 2.8, top + 1);
+        } else for (int x = x0; x <= x1; x += 9) {
             Frame part = new Frame(Math.min(x, x1 - 8), z0, 9, 0);
             roof(p, part, k, 0, 8, top);
         }
         if (storeys < 2) return; // a village's Moot Hall has no belfry
-        int bt = top + 4;
+        int bt = top + (k.roofShape() == CityKit.RoofShape.STEEP ? LandShapes.steepRise(8) : 4);
         for (int x = -2; x <= 2; x++)
             for (int z = z0 + 2; z <= z0 + 6; z++)
                 for (int y = top; y < bt + 4; y++) {
@@ -598,7 +619,9 @@ public final class CityBuilder {
                 }
         p.set(0, bt + 2, z0 + 4, "bell[attachment=ceiling,facing=south]");
         Frame belfry = new Frame(-2, z0 + 2, 5, 0);
-        roof(p, belfry, k, 0, 4, bt + 4);
+        if (flat) LandShapes.dome(p::set, k, 0, z0 + 4, 2, bt + 5);
+        else roof(p, belfry, k, 0, 4, bt + 4);
+        if (flat) LandShapes.flat(p::set, k, -2, 2, z0 + 2, z0 + 6, bt + 4, false);
     }
 
     // ---- the wall ----------------------------------------------------------------------------------------------
@@ -615,13 +638,26 @@ public final class CityBuilder {
         return size.atLeast(CitySize.CITY) || (size == CitySize.TOWN && look == CityKit.Look.HERMIT);
     }
 
+    /** The same for a kit: a land without timber has a stone wall round its towns too. */
+    public static boolean stoneWall(CityKit k, CitySize size) {
+        return stoneWall(k.look(), size) || size == CitySize.TOWN && k.land() != null && k.land().stoneTown();
+    }
+
+    /** Where a watcher stands on a post of this kit's wall ({@link #perch(CityKit.Look, int, CitySize, boolean)}). */
+    public static int perch(CityKit k, CitySize size, boolean gate) {
+        return perch(stoneWall(k, size), k.wallHeight(), gate);
+    }
+
+    private static int perch(boolean stone, int wallHeight, boolean gate) {
+        return !stone ? gate ? 7 : 6 : gate ? wallHeight + 7 : wallHeight + 6;
+    }
+
     /**
      * Where a watcher stands on a wall post, in blocks above the ground: the floor on top of a tower, or the roof of a
      * gatehouse (spec section 9). A palisade's corner platform and gate walkway are lower.
      */
     public static int perch(CityKit.Look look, int wallHeight, CitySize size, boolean gate) {
-        if (stoneWall(look, size)) return gate ? wallHeight + 7 : wallHeight + 6;
-        return gate ? 7 : 6;
+        return perch(stoneWall(look, size), wallHeight, gate);
     }
 
     /**
@@ -650,11 +686,11 @@ public final class CityBuilder {
             int r = VILLAGE_HALF;
             ring(r, (x, z) -> {
                 if (Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE) return;
-                p.set(x, 1, z, CampPlan.h(x, 1, z, 5) < 0.3 ? k.leaf() + "[persistent=true]" : k.fence());
+                p.set(x, 1, z, k.land() != null && k.land().stoneTown() ? k.trim() + "_wall" : CampPlan.h(x, 1, z, 5) < 0.3 ? k.leaf() + "[persistent=true]" : k.fence());
             });
             return;
         }
-        boolean stone = stoneWall(k.look(), size);
+        boolean stone = stoneWall(k, size);
         int half = ring + CityGrid.HALF - CityGrid.WALL, len = 2 * half + 1, at = ring - 2;
         CityWards.Box root = new CityWards.Box(p, k, 0, 0, 1, 0, 0, 1, 0);
         int[][] outer = {{-half, at}, {-half, -half}, {-half, -half}, {at, -half}};
@@ -777,12 +813,12 @@ public final class CityBuilder {
             b.set(x, h + 1, 3, s);
             if (x % 2 == 0) b.set(x, h + 2, 3, s);
             if (martial) {
-                b.set(x, h, 4, CityWards.st("deepslate_brick", "north", true));
+                b.set(x, h, 4, CityWards.st(k.cap("deepslate_brick"), "north", true));
                 b.set(x, h + 1, 4, s);
                 b.set(x, h + 1, 3, "air");
                 b.set(x, h + 2, 3, "air");
                 if (x % 2 == 0) b.set(x, h + 2, 4, s);
-                b.set(x, 1, 4, CityWards.st("cobbled_deepslate", "north", false));
+                b.set(x, 1, 4, CityWards.st(k.cap("cobbled_deepslate"), "north", false));
             } else if (devout) {
                 if (x % 6 == 3) for (int y = 1; y <= h; y++) b.set(x, y, 3, "quartz_pillar[axis=y]");
                 if (x % 6 == 0) {
@@ -790,9 +826,9 @@ public final class CityBuilder {
                     b.set(x, 2, 4, (x % 12 == 0 ? hi + "_candle" : "candle") + "[lit=true]");
                 }
             } else if (x % 6 == 3) {
-                b.set(x, 1, 4, "stone_bricks");
-                b.set(x, 2, 4, "stone_bricks");
-                b.set(x, 3, 4, CityWards.st("stone_brick", "north", false));
+                boolean own = k.cap("").isEmpty();
+                for (int y = 1; y <= 2; y++) if (own) b.set(x, y, 4, "stone_bricks"); else b.set(x, y, 4, s);
+                b.set(x, 3, 4, CityWards.st(k.cap("stone_brick"), "north", false));
             }
             if (x % 9 == 4) b.set(x, h + 1, 2, devout ? "candle[lit=true]" : "torch");
         }
@@ -834,11 +870,11 @@ public final class CityBuilder {
                 b.hip(a - 1, c + 1, -1, 5, th + 3, devout ? "gold_block" : "lightning_rod");
                 b.set(c - 1, th + 1, 3, "lantern");
             } else {
-                b.crenel(a - 1, c + 1, -1, 5, th, s, "deepslate_tile_slab[type=double]");
+                b.crenel(a - 1, c + 1, -1, 5, th, s, k.cap("deepslate_tile") + "_slab[type=double]");
                 for (int x = a - 1; x <= c + 1; x++)
                     for (int z = -1; z <= 5; z++)
                         if (x == a - 1 || x == c + 1 || z == -1 || z == 5)
-                            b.set(x, th, z, CityWards.st("deepslate_brick", z == 5 ? "north" : z == -1 ? "south" : x == c + 1 ? "west" : "east", true));
+                            b.set(x, th, z, CityWards.st(k.cap("deepslate_brick"), z == 5 ? "north" : z == -1 ? "south" : x == c + 1 ? "west" : "east", true));
                 b.set(c - 1, th + 1, 3, "campfire");
                 b.set(a + 1, th + 1, 3, k.fence());
                 b.set(a + 1, th + 2, 3, k.fence());
@@ -890,7 +926,7 @@ public final class CityBuilder {
         }
         for (int x : new int[] {g0 + 2, g1 - 2}) for (int y : new int[] {gh - 1, gh - 3}) b.set(x, y, 5, hi + "_wall_banner[facing=south]");
         if (devout) {
-            b.dome(mid, 2, 2.6, gh + 2, "oxidized_cut_copper");
+            b.dome(mid, 2, 2.6, gh + 2, k.dome("oxidized_cut_copper"));
             b.set(mid, gh + 5, 2, "gold_block");
         }
         if (k.look() == CityKit.Look.MERCHANT && towers)

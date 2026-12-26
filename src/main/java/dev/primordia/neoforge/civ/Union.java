@@ -47,7 +47,10 @@ public final class Union {
         return press(c.getSource().getPlayerOrException()) ? 1 : 0;
     }
 
-    /** How every city on the town's Atlas stands to it. The contested middle never counts, as on the Spire. */
+    /**
+     * How every city on the town's Atlas stands to it. The contested middle never counts, as on the Spire. A ruler's treaty is for all its
+     * cities, so each must also like the town by itself before it counts as an ally.
+     */
     private static Map<UUID, UnionRules.Stand> atlas(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         Map<UUID, UnionRules.Stand> out = new java.util.LinkedHashMap<>();
@@ -56,7 +59,8 @@ public final class Union {
             UUID flies = RivalActs.Data.get(server).absorbedBy(id).orElse(id);
             Optional<CityStanding> mine = data.existing(flies, t.id());
             UnionRules.Stand s = mine.filter(CityStanding::holds).isPresent() ? UnionRules.Stand.OWN
-                    : mine.filter(CityStanding::treaty).isPresent() ? UnionRules.Stand.ALLIED : UnionRules.Stand.OUT;
+                    : dev.primordia.neoforge.civ.rival.Dealings.treaty(server, flies, t.id()) && data.get(flies).filter(c -> UnionRules.likes(RivalCities.relation(server, c, t))).isPresent()
+                    ? UnionRules.Stand.ALLIED : UnionRules.Stand.OUT;
             if (s != UnionRules.Stand.OWN)
                 for (CityStanding other : data.standingsOf(flies)) {
                     if (!other.holds() || other.town().equals(t.id()) || TownSavedData.get(server).get(other.town()).isEmpty()) continue;

@@ -1311,6 +1311,24 @@ public class CreatureEntity extends TamableAnimal {
     /** A blow knocked it off its feet: it does nothing for so many ticks. */
     public void knockDown(int ticks) { combat.stun(ticks); }
 
+    /**
+     * Winds up a blow at {@code t}, who should be its target: a move its parts give it if one is ready, else a plain bite
+     * (server). False, and nothing begins, while it is in a move or two others are winding up at the same one.
+     */
+    public boolean strikeAt(LivingEntity t) {
+        if (combat.busy() || !combat.slotFree(t)) return false;
+        var move = partMoves.choose(t);
+        if (move == dev.primordia.core.companion.MoveRules.Kind.SNAP) partMoves.snapAt(t);
+        else partMoves.start(move, t);
+        return true;
+    }
+
+    /** In the middle of a move, which owns its body: a goal that sees this leaves it alone (server). */
+    public boolean midMove() { return combat.busy() || combat.pinned() || isCharging() || moves.isLunging(); }
+
+    /** Drops the move it is making, with no strike and no rest (server). */
+    public void dropMove() { combat.cancel(); }
+
     /** Server: the tell, strike and recovery of its current move. */
     CombatState combat() { return combat; }
 
@@ -1601,7 +1619,7 @@ public class CreatureEntity extends TamableAnimal {
                     && combat.kind() == dev.primordia.core.companion.MoveRules.Kind.CHARGE) chargeTellTick();
             return;
         }
-        if (--chargeCooldown > 0 || brain.runs() || t == null || !t.isAlive()) return;
+        if (--chargeCooldown > 0 || brain.runs() || t == null || !t.isAlive() || dev.primordia.neoforge.civ.war.Sieges.keepsPost(this)) return;
         double d = distanceTo(t);
         if (d < dev.primordia.core.progress.StageGoals.CHARGE_MIN || d > dev.primordia.core.progress.StageGoals.CHARGE_MAX) return;
         if (!combat.slotFree(t)) return;
@@ -1847,7 +1865,8 @@ public class CreatureEntity extends TamableAnimal {
         LivingEntity t = getTarget();
         if (!isTame()) {
             if (pounceAir > 0) pounceAirTick(t);
-            if (brain.runs() || combat.busy() || t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)) return;
+            if (brain.runs() || combat.busy() || t == null || pounceCooldown > 0 || !onGround() || !getSensing().hasLineOfSight(t)
+                    || dev.primordia.neoforge.civ.war.Sieges.keepsPost(this)) return;
             double d = distanceTo(t);
             if (d < CompanionRules.POUNCE_MIN || d > CompanionRules.POUNCE_MAX || !combat.slotFree(t)) return;
             startPounce(false);

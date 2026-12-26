@@ -121,8 +121,12 @@
     "partner": 1.5,
     "merchant": 1.25,
     "trade": 1.25,
+    "crate_glut": 50,
+    "crate_plenty": 75,
     "crate": 100,
     "crate_wanted": 150,
+    "crate_scarce": 200,
+    "mark_up": 0.2,
     "good": 50,
     "pay_least": 0.5,
     "pay_most": 2

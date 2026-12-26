@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalActRules;
@@ -65,6 +66,19 @@ public final class RivalActs {
             setDirty();
         }
 
+        /** The day each Devout city last held a festival, for its prices ({@link CityMarket}). No version of its own: without it, none has. */
+        private final Map<UUID, Long> festivals = new HashMap<>();
+
+        /** The day a city last held a festival, or -1. */
+        public long festival(UUID city) {
+            return festivals.getOrDefault(city, -1L);
+        }
+
+        void festive(UUID city, long day) {
+            festivals.put(city, day);
+            setDirty();
+        }
+
         /** The side a city went for last: its first city, or the town. */
         public Optional<UUID> lastTarget(UUID city) {
             return Optional.ofNullable(mind(city).last());
@@ -94,6 +108,12 @@ public final class RivalActs {
 
         public void putNemesis(UUID city, @javax.annotation.Nullable UUID nemesis, int days, long round) {
             put(city, new Mind(mind(city).last(), nemesis, days, round));
+        }
+
+        /** The seat of a civilization has moved: its nemesis goes with it. */
+        void inherit(UUID from, UUID to) {
+            Mind m = mind(from);
+            put(to, new Mind(mind(to).last(), m.nemesis(), m.left(), m.round()));
         }
 
         public Optional<UUID> absorbedBy(UUID city) {
@@ -159,6 +179,7 @@ public final class RivalActs {
 
         public void forget(UUID city) {
             lastAct.remove(city);
+            festivals.remove(city);
             partner.remove(city);
             partner.values().removeIf(city::equals);
             absorbedBy.remove(city);
@@ -195,6 +216,9 @@ public final class RivalActs {
                 mi.put(k.toString(), e);
             });
             tag.put("Minds", mi);
+            CompoundTag fe = new CompoundTag();
+            festivals.forEach((k, v) -> fe.putLong(k.toString(), v));
+            tag.put("Festivals", fe);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
@@ -211,6 +235,8 @@ public final class RivalActs {
                 d.pendingTarget.put(UUID.fromString(k), e.getUUID("Target"));
                 d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
             }
+            CompoundTag fe = tag.getCompound("Festivals");
+            for (String k : fe.getAllKeys()) d.festivals.put(UUID.fromString(k), fe.getLong(k));
             CompoundTag mi = tag.getCompound("Minds");
             for (String k : mi.getAllKeys()) {
                 CompoundTag e = mi.getCompound(k);
@@ -309,7 +335,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
@@ -382,13 +408,15 @@ public final class RivalActs {
         RivalCity p = partner.get();
         RivalCities.payStock(server, c.id(), Resource.WEALTH, RivalActRules.routeWealth(c.citizens()));
         RivalCities.payStock(server, p.id(), Resource.WEALTH, RivalActRules.routeWealth(p.citizens()));
-        if (!p.wants().isEmpty()) cities.markWant(p.id(), p.wants().get(0), WorldClock.day(server));
+        // Its caravan races yours to the first want. What it carries besides is not reckoned: the partner's food store stays as it is.
+        if (!p.wants().isEmpty()) cities.move(p, p.wants().get(0), CityPrices.RIVAL_CARAVAN, WorldClock.day(server));
     }
 
     // ---- Devout -----------------------------------------------------------------------------------------------------
 
     /** A Devout city's festival: held cities nearby lose loyalty, unless their holder's landmarks reach them. */
     static boolean festival(MinecraftServer server, RivalCity c) {
+        Data.get(server).festive(c.id(), WorldClock.day(server));
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             Optional<Town> h = holder(server, o.id());
@@ -408,7 +436,7 @@ public final class RivalActs {
         Data data = Data.get(server);
         List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || data.targeted(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
             boolean takeable = free(server, o.id()) && !FreeCities.is(server, o.id()) && data.absorbedInto(o.id()).isEmpty() && Sieges.on(server, o.id()).isEmpty()
                     && RivalActRules.canAbsorb(c.strength(), o.strength(), distance(c, o));
             near.add(new RivalActRules.Partner<>(o, false, !takeable, distance(c, o)));
@@ -437,6 +465,7 @@ public final class RivalActs {
         List<Town> courting = courting(server, targetId);
         data.absorbedBy.put(targetId, c.id());
         data.partner.values().removeIf(targetId::equals);
+        Civilizations.update(server);
         for (Town t : courting) {
             RivalCities.addRelation(server, c.id(), t.id(), RivalActRules.ABSORBED_COURTED, "took a city you courted");
             tell(server, t, Notify.text("civ.rival_acts.now_answers_win_comes", target.get().name(), c.name(), c.name(), target.get().name()).withStyle(ChatFormatting.RED));

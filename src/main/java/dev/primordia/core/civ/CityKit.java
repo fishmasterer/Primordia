@@ -15,7 +15,15 @@ import java.util.Locale;
 public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney,
                       boolean jetty, boolean timber, RoofShape roofShape, Mix pave, String kerb, Pattern square, Mix stone,
                       String cap, String towerRoof, Mix wallStone, int wallHeight, String leaf, String log, Lamp lamp,
-                      List<String> flowers, String trim) {
+                      List<String> flowers, String trim, Land land) {
+
+    /** A kit on no land in particular: the look's own materials. */
+    CityKit(Look look, String hi, String wood, Mix ground, Mix wall, String roof, String roofFull, String chimney, boolean jetty, boolean timber,
+            RoofShape roofShape, Mix pave, String kerb, Pattern square, Mix stone, String cap, String towerRoof, Mix wallStone, int wallHeight,
+            String leaf, String log, Lamp lamp, List<String> flowers, String trim) {
+        this(look, hi, wood, ground, wall, roof, roofFull, chimney, jetty, timber, roofShape, pave, kerb, square, stone, cap, towerRoof, wallStone,
+                wallHeight, leaf, log, lamp, flowers, trim, null);
+    }
 
     /** The six looks: one per rival trait, and the player's own timber market town. */
     public enum Look {
@@ -41,7 +49,8 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         }
     }
 
-    public enum RoofShape { GABLE, HIP }
+    /** FLAT is a deck behind a parapet; STEEP goes two up for one across on a small roof, and is white at the top of any ({@link LandShapes}). */
+    public enum RoofShape { GABLE, HIP, FLAT, STEEP }
 
     /** The street lamp: Merchant lanterns on wooden arms, Devout sea lanterns on pillars, Martial braziers, Builder copper bulbs, Hermit soul lanterns, yours lanterns on fence posts. */
     public enum Lamp { ARM, PILLAR, BRAZIER, BULB, SOUL, POST }
@@ -74,15 +83,19 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         return (x, y, z) -> b;
     }
 
-    private static final Mix MARTIAL_DARK = mix("deepslate_bricks", 6, "cobbled_deepslate", 3, "cracked_deepslate_bricks", 1, "deepslate_tiles", 1);
+    static final Mix MARTIAL_DARK = mix("deepslate_bricks", 6, "cobbled_deepslate", 3, "cracked_deepslate_bricks", 1, "deepslate_tiles", 1);
     private static final Mix MARTIAL_GREY = mix("stone_bricks", 6, "andesite", 2, "cracked_stone_bricks", 1, "cobblestone", 1);
     /** Martial masonry: a deepslate footing 4 courses high, a polished band every fifth course, grey stone brick above. */
     static final Mix MARTIAL_STONE = (x, y, z) -> y <= 4 ? MARTIAL_DARK.at(x, y, z) : y % 5 == 0 ? "polished_deepslate" : MARTIAL_GREY.at(x, y, z);
 
     /** The wood a biome gives a city (spec section 3). Plains, and anything unknown, keeps the look's own wood. */
     public static String biomeWood(String biomeId, Look look) {
-        CampPlan.Biome b = CampPlan.biome(biomeId);
-        return switch (b.name()) {
+        return landWood(CampPlan.biome(biomeId).name(), look);
+    }
+
+    /** The wood of a land, by the name the camps' biome groups have ({@link CampPlan#biome}). */
+    static String landWood(String land, Look look) {
+        return switch (land) {
             case "taiga", "snow" -> "spruce";
             case "savanna" -> "acacia";
             case "jungle" -> "jungle";
@@ -92,15 +105,17 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         };
     }
 
-    /** The highlight colour nearest a species' paint (an RGB int), from the eight that stay apart on screen. */
+    /** The eight highlight colours that stay apart on screen, as RGB, in the order of {@code CampPlan.COLOURS}. */
+    public static final List<Integer> HIGHLIGHTS = List.of(0xf9d02a, 0x169c9c, 0xb02e26, 0x8932b8, 0xf9801d, 0x80c71f, 0xc74ebd, 0x3ab3da);
+
+    /** The highlight colour nearest a species' paint (an RGB int). */
     public static String nearestColour(int rgb) {
-        int[][] ref = {{0xf9, 0xd0, 0x2a}, {0x16, 0x9c, 0x9c}, {0xb0, 0x2e, 0x26}, {0x89, 0x32, 0xb8}, {0xf9, 0x80, 0x1d},
-                {0x80, 0xc7, 0x1f}, {0xc7, 0x4e, 0xbd}, {0x3a, 0xb3, 0xda}};
         int r = (rgb >> 16) & 0xff, g = (rgb >> 8) & 0xff, b = rgb & 0xff;
         int best = 0;
         long bestD = Long.MAX_VALUE;
-        for (int i = 0; i < ref.length; i++) {
-            long d = (long) (r - ref[i][0]) * (r - ref[i][0]) + (long) (g - ref[i][1]) * (g - ref[i][1]) + (long) (b - ref[i][2]) * (b - ref[i][2]);
+        for (int i = 0; i < HIGHLIGHTS.size(); i++) {
+            int ref = HIGHLIGHTS.get(i), dr = r - (ref >> 16), dg = g - ((ref >> 8) & 0xff), db = b - (ref & 0xff);
+            long d = (long) dr * dr + (long) dg * dg + (long) db * db;
             if (d < bestD) { bestD = d; best = i; }
         }
         return CampPlan.COLOURS.get(best);
@@ -151,6 +166,18 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
                     mix("cobblestone", 6, "mossy_cobblestone", 1, "stone_bricks", 2), 5, "oak_leaves", "oak_log", Lamp.POST,
                     List.of("poppy", "dandelion", "oxeye_daisy", "cornflower"), "cobblestone");
         };
+    }
+
+    /** This kit on a land: the land's walls, roofs, paving, masonry and plants, in the look's colour, with its lamps, jetties and wall height. */
+    public CityKit on(Land l) {
+        if (l == null) return this;
+        Mix masonry = look != Look.MARTIAL ? l.stone()
+                : (x, y, z) -> y <= 4 ? l.footing().at(x, y, z) : y % 5 == 0 ? l.band() : l.stone().at(x, y, z);
+        return new CityKit(look, hi, wood, l.foot(), l.body(), l.roof(), l.roofFull(), l.chimney() == null ? chimney : l.chimney(),
+                jetty && l.shape() != RoofShape.FLAT, timber && l.timber(), l.shape(), l.pave(), l.kerb() == null ? kerb : l.kerb(),
+                l.square() ? (x, y, z) -> l.pave().at(x, y, z) : square, masonry, l.cap() == null ? cap : l.cap(),
+                towerRoof == null || !l.towers() ? null : l.roof(), masonry, wallHeight, l.leaf(), l.log(), lamp, l.flowers(),
+                l.trim() == null ? trim : l.trim(), l);
     }
 
     // ---- derived blocks (parts.py's K.update) ---------------------------------------------------------------------
@@ -208,6 +235,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
      * the look's own paving in a city.
      */
     public Mix street(CitySize size) {
+        if (land != null) return pave;
         return switch (size) {
             case VILLAGE -> mix("dirt_path", 6, "grass_block", 2, "coarse_dirt", 1);
             case TOWN -> mix("gravel", 4, "cobblestone", 3, "dirt_path", 3);
@@ -217,6 +245,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
 
     /** What your own town's square is paved with. Two looks leave a rival's square in grass; a town's is always paved. */
     public String townSquare(int x, int z) {
+        if (land != null && land.square()) return square.at(x, 0, z);
         return switch (look) {
             case HEARTH -> x % 5 == 0 || z % 5 == 0 ? "stone_bricks" : TOWN_COBBLE.at(x, 0, z);
             case HERMIT -> TOWN_MOSS.at(x, 0, z);
@@ -229,11 +258,27 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
 
     /** The kerb of your own town's avenues: never a block the street itself is laid over. */
     public String townKerb() {
+        if (land != null && land.kerb() != null) return land.kerb();
         return switch (look) {
             case HEARTH -> "cobblestone";
             case HERMIT -> "mossy_cobblestone";
             default -> kerb;
         };
+    }
+
+    /** The caps and corbels a wall is trimmed with: the land's where it has its own, else {@code usual}. */
+    String cap(String usual) {
+        return land != null && land.cap() != null ? land.cap() : usual;
+    }
+
+    /** The open ground where something of the town's stood: the land's, else grass. */
+    public String earth(int x, int z) {
+        return land != null ? land.earth().at(x, 0, z) : "grass_block";
+    }
+
+    /** What a dome is made of: the city's colour where the land builds domes, else {@code usual}. */
+    String dome(String usual) {
+        return roofShape == RoofShape.FLAT ? hi + "_concrete" : usual;
     }
 
     /** The street lamp, bottom to top, 2 to 5 blocks (spec "Street rules"). */
