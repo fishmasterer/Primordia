@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.TownSquad;
 import dev.primordia.core.civ.war.Troop;
@@ -13,6 +14,7 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.GuardPosts;
 import dev.primordia.neoforge.entity.CreatureEntity;
@@ -267,6 +269,89 @@ public final class GarrisonGameTests {
         helper.assertTrue(xp > 0 && xp < 24, "One blow in a skirmish teaches the squad a little: " + xp);
         helper.assertTrue(armed.stream().noneMatch(c -> Garrisons.militia(at.town.id(), c.getUUID()) || c.work.job() == dev.primordia.core.work.Job.GUARD || GuardPosts.kitOf(c).isPresent()), "and lay them down after it");
         bodies.forEach(net.minecraft.world.entity.Entity::discard);
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.succeed();
+    }
+
+    /** A squad that marches leaves the world but for one bearer with its number, defends nothing at home meanwhile, and comes back whole. */
+    @GameTest(template = "floor", batch = "garrison_march", timeoutTicks = 200)
+    public static void aSquadMarchesAndComesHome(GameTestHelper helper) {
+        Place at = place(helper, "Marchwall", 0, 0);
+        List<CreatureEntity> bodies = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 5, 1, 1 + i / 5));
+            c.setGenome(Presets.ALL.get("starter").apply(at.p.getUUID()));
+            c.setNoAi(true);
+            c.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(at.town.id()));
+            bodies.add(c);
+        }
+        List<UUID> ids = bodies.stream().map(CreatureEntity::getUUID).toList();
+        enlist(at, ids, 6);
+        List<UUID> far = new ArrayList<>();
+        for (int i = 0; i < 28; i++) far.add(UUID.randomUUID());
+        enlist(at, far, 0);
+        at.barracks(1);
+        var server = at.p.server;
+        var level = helper.getLevel();
+        GuardPosts.forTestsMan(level, at.town);
+        TownSquad s = at.squad(0);
+        helper.assertTrue(s.members().size() == 6, "Six serve: " + s.members().size());
+        var hall = at.town.hall();
+        at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+        double before = Garrisons.defence(server, at.town).strength();
+
+        helper.assertFalse(Garrisons.act(TestPlayers.mock(helper), at.town.id(), "march|" + s.id() + "|"), "A stranger takes no squad along");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "march|" + s.id() + "|"), "They set out");
+        Party army = Armies.of(at.p).orElseThrow();
+        helper.assertTrue(bodies.stream().allMatch(c -> c.isRemoved()) && ids.stream().allMatch(id -> level.getEntity(id) == null), "None of them is in the world");
+        helper.assertTrue(Armies.units(server, army).size() == 1 && Armies.number(server, army) == 6 && at.squad(0).members().size() == 6, "They are six on the march, and still their town's");
+        helper.assertTrue(Garrisons.defence(server, at.town).strength() < before, "The town is weaker without them");
+        helper.assertTrue(!Garrisons.act(at.p, at.town.id(), "stand_down|" + s.id() + "|") && !Garrisons.act(at.p, at.town.id(), "march|" + s.id() + "|"), "A squad that is out can't be changed");
+        helper.assertTrue(Armies.forTestsReads(server), "All of it is read as it was written");
+        SaveCorpusWriter.snapshot(server);
+
+        Armies.forTestsTick(server);
+        CreatureEntity bearer = Armies.bearer(army.id()).orElse(null);
+        helper.assertTrue(bearer != null && bearer.armyFlag() == 6 && !bearer.shouldBeSaved() && !ids.contains(bearer.getUUID()) && !bearer.canBeSeenAsEnemy(), "One bearer walks with the number, and nothing hunts it");
+        CreatureEntity old = Primordia.CREATURE.get().create(level);
+        old.setUUID(ids.get(0));
+        old.moveTo(at.p.position());
+        helper.assertFalse(level.addFreshEntity(old), "An old copy of one who marches doesn't come back beside it");
+
+        CreatureEntity f = Armies.fighter(level, army, ids.get(1)).orElseThrow();
+        Troop troop = at.squad(0).squad().troop().orElseThrow();
+        helper.assertTrue(dev.primordia.core.anim.SquadMarks.troop(f.squadMarks()).orElse(null) == troop && f.getHealth() == f.getMaxHealth() && !f.shouldBeSaved(), "A battle gets a fresh " + troop.id());
+        Armies.fell(server, army, ids.get(1), false);
+        Armies.fell(server, army, ids.get(2), true);
+        Armies.learnt(server, army, s.id(), 50);
+        helper.assertTrue(Armies.number(server, army) == 4 && at.squad(0).members().size() == 5 && at.role(ids.get(2)).equals("gone") && Garrisons.hurt(server, at.town.id(), ids.get(1)) && at.squad(0).squad().xp() == 50,
+                "One is hurt, one is gone, and they learnt, with no ending needed: " + Armies.number(server, army) + ", " + at.squad(0));
+
+        // Its leader is far ahead: it follows at its own pace. Told to camp, it stays.
+        Party behind = army.at(at.p.getX() + 1000, at.p.getZ());
+        Armies.forTestsPut(server, behind);
+        Armies.bearer(army.id()).ifPresent(net.minecraft.world.entity.Entity::discard);
+        Armies.forTestsTick(server);
+        double moved = behind.x() - Armies.of(at.p).orElseThrow().x();
+        helper.assertTrue(moved > 5 && moved < 20 && Armies.with(at.p).isEmpty(), "It walks after its leader: " + moved);
+        Armies.order(at.p, Party.State.CAMP);
+        double camp = Armies.of(at.p).orElseThrow().x();
+        Armies.forTestsTick(server);
+        helper.assertTrue(Armies.of(at.p).orElseThrow().x() == camp, "In camp it stays");
+
+        Armies.forTestsPut(server, Armies.of(at.p).orElseThrow().at(at.p.getX(), at.p.getZ()));
+        Armies.order(at.p, Party.State.HOME);
+        Armies.forTestsTick(server);
+        List<UUID> left = ids.stream().filter(id -> !id.equals(ids.get(2))).toList();
+        helper.assertTrue(Armies.of(at.p).isEmpty() && Armies.all(server).isEmpty() && left.stream().allMatch(id -> level.getEntity(id) instanceof CreatureEntity c && c.isAlive()), "Home, all five stand in town again");
+        helper.assertTrue(level.getEntity(ids.get(2)) == null, "and the dead one doesn't");
+        helper.assertTrue(level.getEntity(ids.get(0)) instanceof CreatureEntity c && c.genome().equals(bodies.get(0).genome()) && c.groupOwner().equals(bodies.get(0).groupOwner()), "as they were");
+        helper.assertTrue(Armies.forTestsKept(server, ids.get(0)), "They are kept until their chunk has been saved with them");
+        Armies.forTestsSaved(level);
+        Armies.forTestsSaved(level);
+        Armies.forTestsTick(server);
+        helper.assertFalse(left.stream().anyMatch(id -> Armies.forTestsKept(server, id)), "and no longer");
+        left.forEach(id -> level.getEntity(id).discard());
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
     }

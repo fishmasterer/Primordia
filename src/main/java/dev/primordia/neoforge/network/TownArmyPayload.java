@@ -41,8 +41,9 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
      * @param xp     what it has learnt, of the {@code need} the next rank takes, 0 for the last
      * @param auto   whether it fills by itself at dawn
      * @param next   what it can become
+     * @param out    0 at home, 1 on the march, 2 in a camp, 3 on its way home
      */
-    public record Squad(UUID id, UUID body, int rank, String troop, int size, int hurt, int back, int xp, int need, int unpaid, int wage, boolean auto, List<Next> next, Optional<UUID> leader) {}
+    public record Squad(UUID id, UUID body, int rank, String troop, int size, int hurt, int back, int xp, int need, int unpaid, int wage, boolean auto, List<Next> next, Optional<UUID> leader, int out) {}
 
     /**
      * One troop a squad can become, what that costs the town, and all that is missing but money: {@code learn}, {@code body},
@@ -80,6 +81,7 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
                 x.writeCollection(n.stops, FriendlyByteBuf::writeUtf);
             });
             o.writeOptional(s.leader, (x, id) -> x.writeUUID(id));
+            o.writeByte(s.out);
         });
         b.writeCollection(m.able, (o, s) -> {
             o.writeUUID(s.id);
@@ -100,7 +102,7 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
             int[] n = new int[8];
             for (int k = 0; k < n.length; k++) n[k] = i.readVarInt();
             return new Squad(id, body, n[0], i.readUtf(), n[1], n[2], n[3], n[4], n[5], n[6], n[7], i.readBoolean(),
-                    i.readList(x -> new Next(x.readUtf(), x.readVarInt(), x.readList(FriendlyByteBuf::readUtf))), i.readOptional(x -> x.readUUID()));
+                    i.readList(x -> new Next(x.readUtf(), x.readVarInt(), x.readList(FriendlyByteBuf::readUtf))), i.readOptional(x -> x.readUUID()), i.readByte());
         });
         List<Species> able = b.readList(i -> new Species(i.readUUID(), i.readUUID(), i.readUtf(), i.readList(FriendlyByteBuf::readUtf), i.readVarInt(), i.readVarInt()));
         List<String> empty = b.readList(FriendlyByteBuf::readUtf);
