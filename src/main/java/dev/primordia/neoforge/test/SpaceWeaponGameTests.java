@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.companion.FireRule;
+import dev.primordia.core.companion.KnockoutRules;
+import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.ShotFeel;
 import dev.primordia.core.companion.WeaponRules;
@@ -310,5 +312,103 @@ public final class SpaceWeaponGameTests {
             SpaceParts.forTestsChance = null;
         }
         helper.succeed();
+    }
+
+    // ---- battles: a player's blunt parts knock out, other blows may kill (core.companion.KnockoutRules) --------------------------------
+
+    private static final java.util.List<Kind> ASKED = java.util.List.of(Kind.SNAP, Kind.TAIL_SLAM, Kind.CHARGE, Kind.POUNCE, Kind.STOMP, Kind.HAMMER, Kind.LUNGE, Kind.CRUNCH);
+
+    /** The real part files: which of a body's blows knock out. */
+    @GameTest(template = "floor", batch = "stuns")
+    public static void bluntPartsKnockOutWithTheirOwnMoves(GameTestHelper helper) {
+        blunt(helper, "", "mouth_basic");
+        blunt(helper, "SNAP", "mouth_basic", "head_dome");
+        blunt(helper, "SNAP", "mouth_grazer", "arm_grasper");
+        blunt(helper, "SNAP", "mouth_basic", "arm_tentacle", "tail_blade"); // the blade cuts only with its own slam
+        blunt(helper, "SNAP TAIL_SLAM", "mouth_basic", "detail_tail_club");
+        blunt(helper, "TAIL_SLAM", "mouth_fangs", "detail_tail_club");
+        blunt(helper, "", "mouth_fangs", "tail_blade");
+        blunt(helper, "SNAP", "mouth_basic", "detail_tail_club", "tail_blade");
+        blunt(helper, "SNAP CHARGE", "mouth_basic", "horns_ram");
+        blunt(helper, "", "mouth_basic", "detail_antlers");
+        blunt(helper, "", "arm_pincer", "head_cowl");
+        blunt(helper, "POUNCE", "mouth_basic", "leg_jumper");
+        blunt(helper, "", "mouth_basic", "leg_talon");
+        blunt(helper, "STOMP", "mouth_crusher", "leg_stout");
+        blunt(helper, "SNAP HAMMER", "mouth_basic", "arm_breaker");
+        for (var d : dev.primordia.core.part.PartTiers.expand(part("mouth_basic"), 4).values())
+            helper.assertTrue(KnockoutRules.blunt(java.util.List.of(d, part("head_dome"))).contains(Kind.SNAP), d.id() + " is still a plain mouth");
+        helper.succeed();
+    }
+
+    private static dev.primordia.core.part.PartDefinition part(String id) { return PartDataLoader.INSTANCE.get("primordia:" + id).orElseThrow(); }
+
+    private static void blunt(GameTestHelper helper, String expected, String... parts) {
+        var blunt = KnockoutRules.blunt(java.util.Arrays.stream(parts).map(SpaceWeaponGameTests::part).toList());
+        String found = ASKED.stream().filter(blunt::contains).map(Kind::name).collect(java.util.stream.Collectors.joining(" "));
+        helper.assertTrue(found.equals(expected), String.join(", ", parts) + " knock out with [" + found + "], not [" + expected + "]");
+    }
+
+    /** A clubbed, fanged player: the club knocks a troop out and the bite is meant to kill, but only in a battle. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 80)
+    public static void inABattleAPlayersBluntBlowKnocksOut(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "mouth_fangs", "detail_tail_club");
+        var blunt = Forms.fight(p).blunt();
+        helper.assertTrue(blunt.contains(Kind.TAIL_SLAM) && !blunt.contains(Kind.SNAP), "Setup: club and fangs, not " + blunt);
+        CreatureEntity clubbed = null;
+        for (int i = 0; i < 30; i++) { // a Levy with no healer dies nine times in ten, so chance alone can't pass this
+            CreatureEntity c = wild(helper);
+            c.enterBattle(1, false);
+            hit(c, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
+            helper.assertTrue(c.isKnockedOut() && c.isAlive() && c.getHealth() == 1, "The club always knocks out: " + c.getHealth());
+            if (clubbed != null) c.discard();
+            else clubbed = c;
+        }
+        CreatureEntity hunted = wild(helper);
+        hit(hunted, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
+        helper.assertFalse(hunted.isAlive(), "Outside a battle it kills");
+
+        CreatureEntity out = clubbed, by = wild(helper);
+        out.setOutTicksForTest(1);
+        out.heal(5);
+        helper.assertFalse(hit(out, weapon(p, false), 50), "Nobody finishes it off");
+        helper.assertFalse(by.canAttack(out), "Nor goes for it");
+        helper.assertFalse(Social.greet(p, out), "Nor befriends it");
+        helper.runAfterDelay(30, () -> {
+            helper.assertTrue(out.isKnockedOut() && out.getHealth() == 1, "It lies there until the battle is over");
+            out.leaveBattle();
+        });
+        helper.runAfterDelay(50, () -> {
+            helper.assertFalse(out.isKnockedOut(), "Then it comes round");
+            helper.succeed();
+        });
+    }
+
+    /** Whatever else fells a troop, it dies or lives by its rank and its party's healer; a club on a creature changes nothing. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 60)
+    public static void aFelledTroopLivesByChance(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "mouth_fangs");
+        CreatureEntity by = wild(helper);
+        by.setGenome(GenomeEdits.addPart(by.genome().orElseThrow(), part("detail_tail_club")));
+        by.strikeForTest(Kind.TAIL_SLAM);
+        int recruits = lives(helper, by.damageSources().mobAttack(by), 1, false), bitten = lives(helper, Stuns.playerBlow(p, Kind.LUNGE), 1, false),
+                best = lives(helper, by.damageSources().mobAttack(by), 5, true);
+        // Of 200: about 21 live with no healer at the lowest rank, about 121 at the fifth with one. Five deviations either way.
+        helper.assertTrue(recruits > 0 && recruits < 44 && bitten > 0 && bitten < 44, "Few recruits live: " + recruits + " and " + bitten + " of 200");
+        helper.assertTrue(best > 86 && best < 156, "Most of the best live, with a healer: " + best + " of 200");
+        helper.succeed();
+    }
+
+    private static int lives(GameTestHelper helper, DamageSource blow, int rank, boolean healer) {
+        int out = 0;
+        for (int i = 0; i < 200; i++) {
+            CreatureEntity c = wild(helper);
+            c.enterBattle(rank, healer);
+            hit(c, blow, 500);
+            helper.assertTrue(c.isKnockedOut() ? c.getHealth() == 1 : !c.isAlive(), "Either out or dead: " + c.getHealth());
+            if (c.isKnockedOut()) out++;
+            c.discard();
+        }
+        return out;
     }
 }

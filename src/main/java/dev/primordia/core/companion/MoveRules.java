@@ -483,9 +483,17 @@ public final class MoveRules {
         }
     }
 
-    /** What a body brings to a fight: its moves and its sides, from its parts. */
-    public record Body(List<Kind> moves, Sides sides, Set<String> abilities) {
+    /**
+     * What a body brings to a fight: its moves and its sides, from its parts.
+     *
+     * @param blunt the kinds of blow it lands with a blunt part ({@link KnockoutRules})
+     */
+    public record Body(List<Kind> moves, Sides sides, Set<String> abilities, Set<Kind> blunt) {
         public static final Body PLAIN = new Body(List.of(Kind.SNAP), Sides.PLAIN, Set.of());
+
+        public Body(List<Kind> moves, Sides sides, Set<String> abilities) {
+            this(moves, sides, abilities, Set.of());
+        }
 
         public Body(List<Kind> moves, Sides sides) {
             this(moves, sides, Set.of());
@@ -495,14 +503,16 @@ public final class MoveRules {
             Set<String> abilities = new java.util.HashSet<>();
             List<String> moves = new ArrayList<>();
             java.util.EnumSet<Guard> guards = java.util.EnumSet.noneOf(Guard.class);
+            List<dev.primordia.core.part.PartDefinition> worn = new ArrayList<>();
             for (var p : genome.parts()) {
                 var def = parts.get(p.partId()).orElse(null);
                 if (def == null) continue;
                 abilities.addAll(def.abilities());
                 moves.addAll(def.moves());
                 guards.add(def.guard());
+                worn.add(def);
             }
-            return new Body(movesFor(abilities, moves), Sides.of(guards), Set.copyOf(abilities));
+            return new Body(movesFor(abilities, moves), Sides.of(guards), Set.copyOf(abilities), KnockoutRules.blunt(worn));
         }
 
         public boolean has(Kind k) { return moves.contains(k); }

@@ -2014,7 +2014,8 @@ public class CreatureEntity extends TamableAnimal {
         if (!passesThrough(other)) super.doPush(other);
     }
 
-    private boolean passesThrough(Entity e) { return e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
+    private boolean passesThrough(Entity e) { return isKnockedOut() || e instanceof CreatureEntity c && c.isKnockedOut()
+            || e instanceof Player p && isTame() && !isVehicle() && p.getUUID().equals(getOwnerUUID()); }
 
     /** Held by an ally's pincers: it can't turn or walk (server). */
     public boolean isPinned() { return combat.pinned(); }
@@ -2495,9 +2496,46 @@ public class CreatureEntity extends TamableAnimal {
     /** Out cold from a stunning hit, at 1 health: it can be befriended as it lies there. */
     public boolean isKnockedOut() { return entityData.get(KNOCKED_OUT); }
 
+    private static final String TAG_BATTLE = "PrimordiaBattle", TAG_HEALER = "PrimordiaBattleHealer";
+
+    /**
+     * Makes it a troop of a battle: when it falls it is dead or knocked out by the rules of {@link
+     * dev.primordia.core.companion.KnockoutRules}, and the knocked out lie there until {@link #leaveBattle}. Whoever runs a
+     * battle, siege or raid says so here, and nothing else turns it on. Never for a named companion, which falls as it
+     * always does. Call it again when the healer falls.
+     *
+     * @param rank   the troop's rank, 1 for the lowest
+     * @param healer whether its party has a healer
+     */
+    public void enterBattle(int rank, boolean healer) {
+        getPersistentData().putInt(TAG_BATTLE, Math.max(1, rank));
+        getPersistentData().putBoolean(TAG_HEALER, healer);
+    }
+
+    /** The battle is over: one that lies knocked out comes round in its own time. */
+    public void leaveBattle() {
+        getPersistentData().remove(TAG_BATTLE);
+        getPersistentData().remove(TAG_HEALER);
+    }
+
+    /** A troop of a battle that is still on (server). */
+    public boolean isBattling() { return getPersistentData().contains(TAG_BATTLE); }
+
+    /** The chance that a blow which fells it kills it. */
+    double diesInBattle() {
+        return dev.primordia.core.civ.war.WoundTuning.now().dies(getPersistentData().getInt(TAG_BATTLE), getPersistentData().getBoolean(TAG_HEALER));
+    }
+
+    /** Lying knocked out in a battle, it doesn't mend. */
+    @Override
+    public void heal(float amount) {
+        if (!isKnockedOut() || !isBattling()) super.heal(amount);
+    }
+
     /** A stunning hit would have killed it: it lies unconscious instead, and everything lets go of it. */
     void knockOut(@Nullable ServerPlayer by) {
         if (isDowned()) return;
+        if (isBattling()) by = null; // nobody wins it over in a battle
         entityData.set(KNOCKED_OUT, true);
         outTicks = dev.primordia.core.companion.WeaponRules.OUT_TICKS;
         getPersistentData().putInt(TAG_OUT, outTicks);
@@ -2522,7 +2560,7 @@ public class CreatureEntity extends TamableAnimal {
             getPersistentData().putInt(TAG_OUT, outTicks);
             sl.sendParticles(ParticleTypes.ENCHANTED_HIT, getX(), getY() + getBbHeight() + 0.2, getZ(), 3, 0.25, 0.05, 0.25, 0);
         }
-        if (impress.active()) return; // someone is winning it over
+        if (impress.active() || isBattling()) return; // someone is winning it over, or the battle isn't over
         if (--outTicks <= 0) {
             comeRound(dev.primordia.core.companion.WeaponRules.WAKES_AT);
             shyTicks = 160;
@@ -2605,7 +2643,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Tamed companions, and town guards on their first fall of the night, are knocked down instead of dying; feeding them in time brings them back. */
     @Override
     public void die(net.minecraft.world.damagesource.DamageSource source) {
-        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !(level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) // a battle decides for itself who lives
+        if (!level().isClientSide && (isTame() || dev.primordia.neoforge.civ.war.GuardPosts.goesDown(this) || dev.primordia.neoforge.civ.war.Sieges.goesDown(this)) && !isDowned() && !isBattling()
                 && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             setHealth(1);
             if (getRandom().nextDouble() < bond.holdOnChance()) { // a close companion may tough it out at 1 HP
@@ -2652,7 +2690,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
         // Out cold, only a player's own hit that means to kill does anything to it.
-        boolean finished = isKnockedOut() && source.getEntity() instanceof Player && !Stuns.stuns(source);
+        boolean finished = isKnockedOut() && !isBattling() && source.getEntity() instanceof Player && !Stuns.stuns(source);
         if (isDowned() && !finished && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
         // Stuck in a wall (a teleport, a block placed on it, growing up in a tunnel): step out to the nearest clear
         // spot instead of suffocating. Only if there is one; otherwise it takes the damage as before.
