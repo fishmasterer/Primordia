@@ -365,6 +365,12 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.CivHints.check(p);
         helper.assertTrue(dev.primordia.neoforge.civ.CivHints.waiting(p) == 7, "Each one-off hint is told once");
         helper.assertTrue(dev.primordia.neoforge.data.Journals.get(p).hasLearned(dev.primordia.core.civ.CivGuide.Hint.BUILD.mark()), "The journal remembers it");
+
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.introduce(p), "No larger system before a building stands");
+        data.addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE,
+                new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 1, 0), java.util.UUID.randomUUID(), true));
+        helper.assertTrue(dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.progress.Prompts.met(p, "crews"), "The first building brings crews in");
+        helper.assertTrue(!dev.primordia.neoforge.civ.CivHints.introduce(p) && dev.primordia.neoforge.civ.CivHints.waiting(p) == 8, "And nothing else yet: " + dev.primordia.neoforge.civ.CivHints.waiting(p));
         dev.primordia.neoforge.civ.CivHints.reset();
         cleanUp(helper, tribe);
         helper.succeed();
