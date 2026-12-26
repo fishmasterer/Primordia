@@ -10,6 +10,7 @@ import dev.primordia.core.part.CreatureProfile;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
 import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.part.Stats;
 
@@ -60,6 +61,23 @@ public final class TroopTypes {
         if (s.speed() >= QUICK || p.abilities().contains(Abilities.GLIDE)) return new Fit(Kit.RUNNER, steps(s.speed(), 0.3, 0.33), hands, false);
         if (ratio >= TOUGH) return new Fit(Kit.WARDEN, steps(ratio, 5, 7), hands, false);
         return new Fit(Kit.BRAWLER, steps(-ratio, -2.4, -1.5), hands, false);
+    }
+
+    /** Whether a part is of the sort a kind fights with: a better tier of one is what its next tier wears. */
+    public static boolean counts(Kit kind, PartDefinition d) {
+        Stats s = d.stats();
+        return switch (kind) {
+            case WARDEN -> s.defence() >= 1 || s.health() >= 3;
+            case BRAWLER -> s.attack() >= 1.5;
+            case WATCHER -> Shot.isRanged(d.abilities()) || s.perception() >= 1;
+            case RUNNER -> s.speed() >= 0.01 || d.abilities().contains(Abilities.GLIDE);
+        };
+    }
+
+    /** Whether any of these parts is of a kind's sort and of a tier at least this high. */
+    public static boolean found(Kit kind, int tier, Iterable<String> ids, PartLookup parts) {
+        for (String id : ids) if (PartTiers.tierOf(id) >= tier && parts.get(id).filter(d -> counts(kind, d)).isPresent()) return true;
+        return false;
     }
 
     private static int steps(double v, double two, double three) {

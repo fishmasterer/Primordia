@@ -66,7 +66,7 @@ public final class TroopLook {
         for (PartPlacement p : species.parts()) {
             PartDefinition d = parts.get(p.partId()).orElse(null);
             if (d == null) continue;
-            if (!needed(d, kind)) {
+            if (!needed(d)) {
                 if (++own > (t == 1 ? 0 : t == 2 ? OWN_AT_TWO : Integer.MAX_VALUE)) continue;
                 shows |= !SMALL.contains(PartTiers.baseOf(d.id()));
             }
@@ -75,17 +75,29 @@ public final class TroopLook {
         Genome g = species.withParts(on);
         if (t == 2 && !shows) g = gain(g, kind.name(), 1, t, parts);
         if (t >= 3) g = gain(g, kind.name() + Math.max(1, Math.min(2, branch)), t - 2, t, parts);
+        return sized(g, t);
+    }
+
+    /**
+     * The same for the player's own species, which they made: it keeps every part they gave it at every tier, no part goes below
+     * its own tier, and only the parts, the coat and the size show how good a troop is.
+     */
+    public static Genome own(Genome species, int tier, PartLookup parts) {
+        int t = Math.max(1, Math.min(PartTiers.MAX, tier));
+        return sized(species.withParts(species.parts().stream().map(p -> tiered(p, Math.max(t, PartTiers.tierOf(p.partId())), parts)).toList()), t);
+    }
+
+    private static Genome sized(Genome g, int t) {
         double size = SIZE[t];
-        g = g.withParts(g.parts().stream().map(p -> GenomeEdits.withScale(p, p.scale() * size)).toList())
-                .withSegments(g.segments().stream().map(s -> s.withRadius(s.radius() * size)).toList());
-        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments(), g.spineLength() * size, g.parts(), coat(g.paint(), COAT[t]), g.generation(), g.dnaSpent(), g.build());
+        return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments().stream().map(s -> s.withRadius(s.radius() * size)).toList(), g.spineLength() * size,
+                g.parts().stream().map(p -> GenomeEdits.withScale(p, p.scale() * size)).toList(), coat(g.paint(), COAT[t]), g.generation(), g.dnaSpent(), g.build());
     }
 
     /** What even the plainest troop keeps: the body it stands, walks, sees and eats with, its hands, and a shooter's shot. */
-    private static boolean needed(PartDefinition d, Kit kind) {
+    private static boolean needed(PartDefinition d) {
         PartSlot s = d.slot();
         return s.isLocomotion() || s.is(PartSlot.MOUTH) || s.is(PartSlot.EYES) || s.is(PartSlot.ARM) || BodyKit.is(d.id()) || d.id().contains(":ears_")
-                || kind == Kit.WATCHER && Shot.isRanged(d.abilities());
+                || Shot.isRanged(d.abilities());
     }
 
     /** The part as it is at a tier: the nearest there is, down as well as up. */

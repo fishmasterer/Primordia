@@ -14,11 +14,27 @@ import java.util.List;
 public final class SquadMarks {
     private SquadMarks() {}
 
-    private static final int BEARER = 1 << 24, SERVES = 1 << 30;
+    private static final int BEARER = 1 << 24, SERVES = 1 << 30, OWN = 1 << 31;
+    /** A citizen in no squad: its species at its plainest, as it will look when it is called up, and no cloth. */
+    public static final int PLAIN = 1;
 
     /** The marks as the one number a creature sends its clients: colour, banner, kind, tier and branch. 0 is no marks at all. */
     public static int of(int rgb, boolean bearer, Kit kind, int tier, int branch) {
         return SERVES | kind.ordinal() << 28 | (branch == 2 ? 1 : 0) << 27 | Math.max(0, Math.min(3, tier - 1)) << 25 | (bearer ? BEARER : 0) | rgb & 0xFFFFFF;
+    }
+
+    /** The same marks on one of the player's own species, whose body stays as its player made it. */
+    public static int own(int marks) {
+        return marks | OWN;
+    }
+
+    public static boolean isOwn(int marks) {
+        return (marks & OWN) != 0;
+    }
+
+    /** What of the marks changes the body itself: 0 for none of it. */
+    public static int body(int marks) {
+        return marks == 0 || marks == PLAIN ? marks : marks & ~(0xFFFFFF | BEARER);
     }
 
     public static int rgb(int marks) {

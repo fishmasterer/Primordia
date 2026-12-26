@@ -38,9 +38,9 @@ public final class HallNeeds {
                 (b.what().isEmpty() ? "" : b.what() + " ") + b.at().getX() + " " + b.at().getY() + " " + b.at().getZ())));
         if (!bell.isEmpty() && bell.stream().allMatch(OpenTownHallPayload.Check::met)) out.add(line(HallDoors.OVERVIEW, "town.needs.bell", ""));
         if (mood.unrest().equals("protest") || mood.unrest().equals("riot")) out.add(line(HallDoors.MOOD, "town.needs." + mood.unrest(), ""));
-        int unpaid = Garrisons.unpaid(p.server, town.id()), kinds = Garrisons.wantKind(p.server, town.id());
+        int unpaid = Garrisons.unpaid(p.server, town.id()), ready = Garrisons.ready(p.server, town.id());
         if (unpaid > 0) out.add(line(HallDoors.ARMY, "town.needs.unpaid", String.valueOf(unpaid)));
-        if (kinds > 0) out.add(line(HallDoors.ARMY, "town.needs.kind", String.valueOf(kinds)));
+        if (ready > 0) out.add(line(HallDoors.ARMY, "town.needs.upgrade", String.valueOf(ready)));
         TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
             var tabs = Tribes.tabs(p, t);
             String pulling = tabs.needs().pulling();

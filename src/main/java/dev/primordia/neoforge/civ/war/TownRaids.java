@@ -469,8 +469,8 @@ public final class TownRaids {
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
         switch (outcome) {
-            case DEFENDED, HELD_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, true); Garrisons.fought(server, t, true); }
-            case LOST, LOST_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, false); Garrisons.fought(server, t, false); }
+            case DEFENDED, HELD_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, true); Garrisons.fought(server, t, true, r.count); }
+            case LOST, LOST_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, false); Garrisons.fought(server, t, false, r.count); }
             default -> {}
         }
         switch (outcome) {

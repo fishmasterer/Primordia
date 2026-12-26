@@ -52,9 +52,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         if (viewer != null && entity.isInvisibleTo(viewer)) return;
         packedLight = PoolMeetings.light(entity, packedLight);
         super.render(entity, entityYaw, partialTick, poseStack, buffers, packedLight);
-        Genome genome = entity.genome().orElse(null);
-        CreatureRig rig = entity.rig();
-        if (genome == null || rig == null) return;
+        TroopLooks.Look look = TroopLooks.of(entity);
+        if (look == null || look.rig() == null) return;
+        Genome genome = look.genome();
+        CreatureRig rig = look.rig();
 
         float bodyYaw = Mth.rotLerp(partialTick, entity.yBodyRotO, entity.yBodyRot);
         double stepOffset = entity.stepOffset(partialTick);
@@ -62,7 +63,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         double y = Mth.lerp(partialTick, entity.yo, entity.getY()) + stepOffset;
         double z = Mth.lerp(partialTick, entity.zo, entity.getZ());
 
-        long key = entity.genomeKey();
+        long key = look.key();
         CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig) : null;
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
