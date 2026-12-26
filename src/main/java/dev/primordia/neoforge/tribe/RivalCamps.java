@@ -246,6 +246,12 @@ public final class RivalCamps {
         defend(server, Rivals.levelOf(server, r.camp().dim()), r, Vec3.atBottomCenterOf(campPos(r)));
     }
 
+    /** For tests: sends a camp's folk away. */
+    public static void forTestsHide(MinecraftServer server, UUID rival) {
+        hide(server, rival);
+        struckBy.get().remove(rival);
+    }
+
     /** Spawns the chief (if home) and up to {@link #DISPLAY_CAP} guards, topping up to the record's count. */
     static void show(ServerLevel level, RivalTribe r, long now) {
         List<UUID> list = shown.get().computeIfAbsent(r.id(), k -> new ArrayList<>());

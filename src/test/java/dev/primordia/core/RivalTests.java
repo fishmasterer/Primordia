@@ -81,6 +81,30 @@ public final class RivalTests {
         check("a camp within a rival's distance is a neighbour, nearer ones too", EarlyPeoplesRules.neighbour(C, 60) && EarlyPeoplesRules.neighbour(C, 400)
                 && !EarlyPeoplesRules.neighbour(C, 401));
 
+        boolean ring = true, wide = true, walk = true, both = true;
+        for (long seed = 1; seed <= 200; seed++) {
+            boolean room = false;
+            for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES; n++) {
+                RivalRules.Spot s = EarlyPeoplesRules.citySpot(seed, n, 100, -60);
+                double d = Math.hypot(s.x() - 100, s.z() + 60);
+                boolean out = n >= EarlyPeoplesRules.TRIES;
+                ring &= out || d >= 1000 && d <= 1600;
+                wide &= !out || d >= 1600 && d <= 3000;
+                for (int k = 0; k < EarlyPeoplesRules.TRIES / 2; k++) {
+                    RivalRules.Spot t = EarlyPeoplesRules.sisterSpot(seed, k, s);
+                    double apart2 = Math.hypot(t.x() - s.x(), t.z() - s.z());
+                    walk &= apart2 >= 300 && apart2 <= 500;
+                    room |= !out && EarlyPeoplesRules.cityReach(Math.hypot(t.x() - 100, t.z() + 60), false);
+                }
+            }
+            both &= room;
+        }
+        check("the first village is 1,000 to 1,600 blocks from spawn", ring);
+        check("or as far as 3,000 in an explored world", wide);
+        check("the second is 300 to 500 blocks from the first", walk);
+        check("a new world has room for both in the near ring", both);
+        check("a Totem keeps 320 blocks from a village, where a town's ring of cities starts", EarlyPeoplesRules.TOTEM_FROM_CITY == 320);
+
         RivalTribe free = RivalTribe.free(UUID.randomUUID(), "Strider Tribe", 7, UUID.randomUUID(), Diet.HERBIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 10, 64, 20), 4);
         check("a free tribe faces nobody and is not won", free.isFree() && !free.won() && free.members() == 4);

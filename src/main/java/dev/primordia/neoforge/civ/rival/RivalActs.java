@@ -276,9 +276,9 @@ public final class RivalActs {
         return Optional.empty();
     }
 
-    /** Neither held by a town nor absorbed by another city. */
+    /** Whether it acts for itself: neither held by a town, nor absorbed by another city, nor an early village still asleep. */
     public static boolean free(MinecraftServer server, UUID city) {
-        return holder(server, city).isEmpty() && Data.get(server).absorbedBy(city).isEmpty();
+        return !EarlyCities.asleep(server, city) && holder(server, city).isEmpty() && Data.get(server).absorbedBy(city).isEmpty();
     }
 
     /** The city answers to another city that this town doesn't hold: it can't join the town on its own. */
@@ -315,7 +315,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id())) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());

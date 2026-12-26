@@ -63,6 +63,7 @@ public final class RivalCities {
         TradeRoutes.register();
         Dealings.register();
         CityAsks.register();
+        CityShoo.register();
     }
 
     public static boolean enabled() {
@@ -148,6 +149,7 @@ public final class RivalCities {
             near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
                 if (have >= quota[b]) break;
+                EarlyCities.adopted(server, c, band);
                 data.addToAtlas(town.id(), c.id());
                 have++;
             }
@@ -336,7 +338,7 @@ public final class RivalCities {
         AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 Optional<ServerLevel> lvl = level(server, c.dim());
                 List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());

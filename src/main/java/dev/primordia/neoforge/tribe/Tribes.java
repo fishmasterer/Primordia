@@ -15,6 +15,7 @@ import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.Tribe;
@@ -156,6 +157,7 @@ public final class Tribes {
         boolean done = Stages.allows(p, StageRules.Feature.TRIBE_COMMAND);
         MinecraftServer server = p.server;
         return new Founding.Site(done, leadsTribe(p), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
+                dev.primordia.neoforge.civ.rival.EarlyCities.tooNear(level, pos).isPresent(),
                 c -> Claims.map(server).ownerAt(c).or(() -> reservedBy(server, c)),
                 owner -> !Claimant.SETTLEMENT.equals(owner.kind()) && friendly(server, p.getUUID(), owner),
                 c -> strangerNestIn(p, level, c));
@@ -188,6 +190,7 @@ public final class Tribes {
             case OTHER_WORLD -> "A Totem can only stand on your home planet, in the Overworld.";
             case HAS_TRIBE -> "You already lead a tribe.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
+            case NEAR_CITY -> "A village is too close. Settle at least " + EarlyPeoplesRules.TOTEM_FROM_CITY + " blocks from it, so your tribe has room to become a town.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
             case NO_DNA -> "Founding a tribe costs " + TribeRules.FOUNDING_DNA + " DNA.";

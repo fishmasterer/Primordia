@@ -14,6 +14,7 @@ import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.EarlyCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.faction.Relations;
@@ -51,7 +52,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The peoples a world starts with (docs/early-peoples.md). Free tribes are ordinary rival records that face nobody
+ * The peoples a world starts with (docs/early-peoples.md): three free tribes here, two villages in {@link EarlyCities}. Free tribes are ordinary rival records that face nobody
  * ({@link RivalTribe#isFree}): placed once when the server starts, built when a player first comes near, and taken on
  * as a rival by a player's tribe that settles near them.
  */
@@ -60,16 +61,26 @@ public final class EarlyPeoples {
 
     private static final org.slf4j.Logger LOG = LogUtils.getLogger();
 
-    /** What the world remembers: whether its early peoples were placed (once, ever). */
-    public record Early(boolean placed) {
-        public static final Early NONE = new Early(false);
+    /**
+     * What the world remembers.
+     *
+     * @param placed whether its early peoples were placed (once, ever)
+     * @param cities its early villages, which sleep until they are on a town's Atlas
+     */
+    public record Early(boolean placed, List<UUID> cities) {
+        public static final Early NONE = new Early(false, List.of());
+
+        public Early {
+            cities = List.copyOf(cities);
+        }
     }
 
     /** World data {@code primordia_early_peoples}. */
     public static final class Data extends WorldStore<Early> {
         public static final String NAME = "primordia_early_peoples";
         static final Codec<Early> CODEC = RecordCodecBuilder.create(i -> i.group(
-                WorldCodecs.flag("Placed").forGetter(Early::placed)
+                WorldCodecs.flag("Placed").forGetter(Early::placed),
+                WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Cities", List.<UUID>of()).forGetter(Early::cities)
         ).apply(i, Early::new));
         public static final Kind<Early, Data> KIND = WorldStore.kind(NAME, SaveFormats.EARLY_PEOPLES, CODEC, () -> Early.NONE, Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
@@ -99,17 +110,23 @@ public final class EarlyPeoples {
     /** Places the world's early peoples if they never were. While the setting is off nothing is noted, so it can be turned on later. */
     public static void place(MinecraftServer server) {
         if (!enabled() || Data.get(server).get().placed()) return;
-        List<RivalTribe> tribes = placeTribes(server.overworld(), new Made(server));
-        Data.get(server).update(e -> new Early(true));
-        LOG.info("Early peoples: {} of {} tribes placed", tribes.size(), EarlyPeoplesRules.TRIBES.count());
+        ServerLevel level = server.overworld();
+        Made made = new Made(server);
+        List<int[]> settled = settled(level);
+        List<RivalTribe> tribes = placeTribes(level, made, settled);
+        // A village's ground is every block it could ever grow over.
+        List<RivalCity> cities = EarlyCities.place(level, (x, z) -> EarlyPeoplesRules.clearOf(x, z, settled, EarlyPeoplesRules.KEEP_AWAY)
+                && EarlyPeoplesRules.clearOf(x, z, peoples(level), EarlyPeoplesRules.CAMPS_APART)
+                && !made.near(x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 16));
+        Data.get(server).update(e -> new Early(true, cities.stream().map(RivalCity::id).toList()));
+        LOG.info("Early peoples: {} of {} tribes and {} of {} villages placed", tribes.size(), EarlyPeoplesRules.TRIBES.count(), cities.size(), EarlyPeoplesRules.CITIES);
     }
 
-    private static List<RivalTribe> placeTribes(ServerLevel level, Made made) {
+    private static List<RivalTribe> placeTribes(ServerLevel level, Made made, List<int[]> settled) {
         RivalSavedData data = RivalSavedData.get(level.getServer());
         List<RivalTribe> out = new ArrayList<>();
         Set<UUID> species = new HashSet<>();
         BlockPos spawn = level.getSharedSpawnPos();
-        List<int[]> settled = settled(level);
         for (int i = 0; i < EarlyPeoplesRules.TRIBES.count(); i++)
             for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES; n++) {
                 RivalRules.Spot s = EarlyPeoplesRules.tribeSpot(level.getSeed(), i, n, spawn.getX(), spawn.getZ());
@@ -235,6 +252,15 @@ public final class EarlyPeoples {
     /** For tests: the chunks a region file holds. */
     public static int[] forTestsMade(Path region) {
         return Made.read(region);
+    }
+
+    /** For tests: these cities count as the world's early villages too. */
+    public static void forTestsAddCities(MinecraftServer server, List<UUID> cities) {
+        Data.get(server).update(e -> {
+            List<UUID> all = new ArrayList<>(e.cities());
+            all.addAll(cities);
+            return new Early(e.placed(), all);
+        });
     }
 
     /** For tests: the world forgets that its early peoples were placed. */
