@@ -123,7 +123,7 @@ final class CityGuards {
             int up = dev.primordia.core.civ.CityBuilder.perch(kit, g.size(),
                     dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(p));
             BlockPos top = new BlockPos(g.x() + p[0] + d[0], g.y() + up, g.z() + p[1] + d[1]);
-            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top);
+            post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top); // one that can't shoot holds the top as a Warden
         }
         for (int i = 0; i < split.gate(); i++) {
             SiegeRules.Gate gate = gates[i % 4];
@@ -210,6 +210,7 @@ final class CityGuards {
         CreatureEntity e = RivalCityWorld.spawn(level, c, role, at);
         if (e == null) return null;
         e.clearRestriction();
+        if (kit == GuardRules.Kit.WATCHER && !GuardPosts.shoots(e)) kit = GuardRules.Kit.WARDEN;
         String what = role.equals(Sieges.MILITIA) ? "militia" : role.equals(Sieges.HONOUR) ? "honour guard" : kit.displayName.toLowerCase();
         e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " " + what).withStyle(ChatFormatting.RED));
         arm(e, kit);
@@ -227,8 +228,7 @@ final class CityGuards {
         var attack = e.getAttribute(Attributes.ATTACK_DAMAGE);
         if (attack == null) return;
         attack.removeModifier(SIEGE_BLOW);
-        if (kit != GuardRules.Kit.WATCHER)
-            attack.addPermanentModifier(new AttributeModifier(SIEGE_BLOW, GuardRules.SIEGE_BLOW - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        attack.addPermanentModifier(new AttributeModifier(SIEGE_BLOW, GuardRules.SIEGE_BLOW - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
 
     /** No defender's blow does a player more than {@link GuardRules#SIEGE_BLOW_MOST}; a chief who fights as a champion hits as bosses do. */
@@ -498,7 +498,7 @@ final class CityGuards {
     static void duck(ServerLevel level, Sieges.Night n, BlockPos at, long until) {
         for (CreatureEntity e : all(level, n)) {
             Duty d = duties.get().get(e.getUUID());
-            if (d != null && (GuardPosts.kitOf(e).orElse(null) == GuardRules.Kit.WATCHER || honour(e)) && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
+            if (d != null && (d.line == GuardRules.Line.WALL && !d.sally || honour(e)) && e.blockPosition().closerThan(at, 3.5)) d.duckUntil = until;
         }
     }
 
@@ -750,7 +750,8 @@ final class CityGuards {
                     .filter(e -> e instanceof LivingEntity l && l.isAlive()).map(e -> (LivingEntity) e).orElse(null);
             GuardRules.Kit kit = GuardPosts.kitOf(c).orElse(GuardRules.Kit.BRAWLER);
             boolean holds = holds(c, d), shoots = kit == GuardRules.Kit.WATCHER && !d.charge;
-            LivingEntity foe = shoots ? null : t; // a Watcher's only weapon is its bow
+            boolean close = t != null && c.inStrikeReach(t, dev.primordia.core.companion.CombatRules.WINDUP_REACH_GRACE);
+            LivingEntity foe = shoots && !close ? null : t; // whoever gets up to a Watcher it strikes as the others do
             if (c.getTarget() != foe) c.setTarget(foe);
             chase(foe != null && !holds);
             if (c.midMove() || c.packFight().respond()) return;
@@ -761,15 +762,15 @@ final class CityGuards {
             }
             if (t == null) return;
             c.getLookControl().setLookAt(t, 30, 30);
-            if (shoots) {
-                if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
+            if (shoots && !close) {
+                if (cooldown == 0 && WorldClock.now(c.getServer()) >= Math.max(d.duckUntil, d.busyUntil) && c.distanceTo(t) <= GuardPosts.range(c) && c.hasLineOfSight(t)) {
                     GuardPosts.shoot(c, t);
                     cooldown = 30;
                 }
                 return;
             }
             if (!holds) melee.tick();
-            else if (cooldown == 0 && c.inStrikeReach(t, dev.primordia.core.companion.CombatRules.WINDUP_REACH_GRACE) && c.strikeAt(t)) cooldown = 20;
+            else if (cooldown == 0 && close && c.strikeAt(t)) cooldown = 20;
         }
     }
 
