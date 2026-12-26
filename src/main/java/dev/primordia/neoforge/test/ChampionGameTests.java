@@ -245,14 +245,21 @@ public final class ChampionGameTests {
 
     @GameTest(template = "floor", batch = "champion_trade", timeoutTicks = 200)
     public static void tradeWinsARivalWithNoFight(GameTestHelper helper) {
+        long was = helper.getLevel().getDayTime();
+        helper.getLevel().setDayTime(was - was % 24000 + 18000);
         Camp c = Camp.of(helper);
         c.whenShown(chief -> {
+            // At night a wild meat-eater goes for anyone this close; a camp at peace doesn't.
+            c.p.moveTo(chief.getX() + 1, chief.getY(), chief.getZ());
+            for (CreatureEntity e : c.guards()) helper.assertFalse(e.attacksOnSight(c.p), "Its guards don't hunt you");
+            helper.assertFalse(chief.attacksOnSight(c.p), "Nor does it");
             for (int i = 0; !c.record().pactReady(); i++) {
                 helper.assertTrue(i < RivalRules.TRADE_GOAL && Rivals.deliver(c.p.server, c.rival, true), "Deal " + i + " is filled");
                 peaceful(helper, chief, "a deal");
             }
             helper.assertTrue(Rivals.sealPact(c.p.server, c.rival), "The pact is sealed");
             won(c, chief);
+            helper.getLevel().setDayTime(was);
             c.done(chief);
         });
     }
