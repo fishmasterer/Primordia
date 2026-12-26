@@ -41,7 +41,7 @@ public final class TownTabs {
             new Tab("plan", List.of(HallDoors.PLANNER)),
             new Tab("stores", List.of(HallDoors.GOODS, HallDoors.ITEMS)),
             new Tab("creatures", List.of(HallDoors.NEST, HallDoors.CREATURES, HallDoors.NESTS)),
-            new Tab("realm", List.of(HallDoors.CITIES, HallDoors.TOWNS, HallDoors.OFFERS)));
+            new Tab("realm", List.of(HallDoors.CITIES, HallDoors.TOWNS, HallDoors.WAR_MAP, HallDoors.OFFERS)));
 
     public static final Theme T = Theme.CIV;
     /** Where the rows sit below a frame's top, their heights, and where a screen's content starts under them. */

@@ -368,6 +368,11 @@ public final class CivTests {
         check("civilizations: a card names only cities the town has met", CivilizationRules.line("Aurmark", "Fern", true, java.util.List.of("Holt"), 1)
                         .equals("The capital of Aurmark. Its ruler settles war, peace and tribute for Holt and 1 city you haven't met too")
                 && CivilizationRules.line("Aurmark", "", false, java.util.List.of(), 2).equals("A city of Aurmark. Its ruler sits in a city you haven't met and settles war, peace and tribute for it"));
+        check("war map: a plan is one short line without codes", dev.primordia.core.civ.rival.WarMap.clean(" Siege \u00a7chere\n at  dusk ").equals("Siege here at dusk")
+                && dev.primordia.core.civ.rival.WarMap.clean("x".repeat(90)).length() == dev.primordia.core.civ.rival.WarMap.TEXT && dev.primordia.core.civ.rival.WarMap.clean("\u00a7a \u00a7").isEmpty());
+        check("war map: a civilization's lines", dev.primordia.core.civ.rival.WarMap.lines("Fern", java.util.List.of("Holt"), 1, java.util.List.of("Moor"), false, "A treaty stands.")
+                        .equals(java.util.List.of("Ruled from Fern.", "Also: Holt, 1 you haven't met.", "Lost: Moor.", "A treaty stands."))
+                && dev.primordia.core.civ.rival.WarMap.lines("", java.util.List.of(), 0, java.util.List.of("Moor"), true, "x").equals(java.util.List.of("Fallen.", "Lost: Moor.")));
         check("union: a city under treaty must be Friendly too", dev.primordia.core.civ.UnionRules.likes(30) && !dev.primordia.core.civ.UnionRules.likes(29));
     }
 
@@ -1614,7 +1619,7 @@ public final class CivTests {
         int changed = 0;
         for (int i = 0; i < plain.length; i++) if (plain[i] != ruled[i]) changed++;
         check("borders show, and only over the nations' land", changed > 5000 && plain[v.py(-380) * 384 + v.px(0)] == ruled[v.py(-380) * 384 + v.px(0)]);
-        for (String icon : java.util.List.of("village", "town", "city", "hall", "tent", "spring", "spring_closed", "spring_open", "post", "node", "rumour", "stop"))
+        for (String icon : java.util.List.of("village", "town", "city", "hall", "tent", "spring", "spring_closed", "spring_open", "post", "node", "rumour", "stop", "due", "pin", "member"))
             AtlasPainter.paint(v, land, realms, java.util.List.of(), java.util.List.of(
                     new AtlasPainter.Mark(icon, 0, 0, 0xFF0000, -1), new AtlasPainter.Mark(icon, -770, 390, 0xFF0000, -1)));
         long t = System.nanoTime();
