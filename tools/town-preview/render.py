@@ -222,7 +222,7 @@ def render(cells, path):
             d = DIRS[st.get('facing', 'north')]
             world.setdefault((p[0] + d[0], p[1], p[2] + d[2]), (n, {**st, 'part': 'head'}))
     world = {p: (n, joined(world, p, n, st)) for p, (n, st) in world.items()}
-    S = 9 if big else 26
+    S = int(os.environ.get('SCALE', 9 if big else 26))
     solid = {p for p, b in world.items() if full(b)}
     # From the north-east corner, looking down: fronts of unturned blueprints face north.
     c, s = math.cos(math.pi / 6), 0.5

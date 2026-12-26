@@ -664,6 +664,8 @@ public class TotemScreen extends Screen {
                 : sel.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", sel.nextMasteryDna());
         var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + sel.role()), x, y, w, h).theme(T));
         m.active = sel.nextMasteryDna() >= 0 && ClientState.dna() >= sel.nextMasteryDna();
+        if (sel.nextMasteryDna() >= 0) m.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("primordia.ui.tribe.master.tip",
+                Math.round(dev.primordia.core.tribe.TribeUpgrades.MASTERY_SKILL * 100), sel.nextMasteryDna(), ClientState.dna())));
     }
 
     /** Kin training (0.17): DNA for better kin. The chief's. */

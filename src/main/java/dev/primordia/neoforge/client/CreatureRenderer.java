@@ -273,6 +273,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
                 drawBox(marks, last, box, dev.primordia.core.anim.SquadMarks.colour(c.squadMarks(), box.paint()), packedLight, overlay);
         }
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.armyFlag() > 0) armyFlag(c, rig, pose, scale, last, buffers, packedLight);
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
             if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
@@ -280,6 +281,21 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
 
         if (hitboxes) drawRig(buffers.getBuffer(RenderType.lines()), last, pose);
         poseStack.popPose();
+    }
+
+    /** The army's flag: its pole on the body, and the cloth turned to whoever looks, so that the number reads from every side. */
+    private static void armyFlag(CreatureEntity c, CreatureRig rig, CreatureRig.Pose pose, float scale, PoseStack.Pose body, MultiBufferSource buffers, int light) {
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+        int none = net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY;
+        for (OrientedBox box : dev.primordia.core.anim.ArmyFlag.pole(rig, pose, scale)) drawBox(vc, body, box, dev.primordia.core.anim.ArmyFlag.pole(box.paint()), light, none);
+        Vec3 top = dev.primordia.core.anim.ArmyFlag.top(rig, pose, scale);
+        org.joml.Vector3f at = body.pose().transformPosition(new org.joml.Vector3f((float) top.x(), (float) top.y(), (float) top.z())); // from the camera
+        PoseStack flag = new PoseStack();
+        flag.translate(at.x, at.y, at.z);
+        flag.mulPose(Axis.YP.rotation((float) Mth.atan2(-at.x, -at.z)));
+        int rgb = dev.primordia.core.anim.SquadMarks.rgb(c.squadMarks());
+        for (OrientedBox box : dev.primordia.core.anim.ArmyFlag.cloth(c.armyFlag(), c.tickCount / 20.0))
+            drawBox(vc, flag.last(), box, dev.primordia.core.anim.ArmyFlag.cloth(rgb, box.paint()), light, none);
     }
 
     /** What the face is doing: head turn and tilt relative to the body, a stable seed for blink timers. */

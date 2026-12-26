@@ -346,6 +346,7 @@ public final class Garrisons {
     static Optional<dev.primordia.core.genome.Genome> body(MinecraftServer server, Tribe tribe, TribeMember m) {
         Optional<dev.primordia.core.genome.Genome> here = Tribes.level(server, tribe.id()).map(l -> l.getEntity(m.id()))
                 .flatMap(e -> e instanceof CreatureEntity c ? c.genome() : Optional.empty());
+        if (here.isEmpty()) here = Armies.body(server, m.id());
         return here.isPresent() || m.family() ? here : Optional.ofNullable(tribe.copy().body());
     }
 
@@ -399,7 +400,7 @@ public final class Garrisons {
     public static Defence defence(MinecraftServer server, Town t) {
         Tribe tribe = TribeSavedData.get(server).get(t.id()).orElse(null);
         if (tribe == null) return new Defence(0, 0, 0);
-        List<Squad> squads = of(server, t.id()).plain();
+        List<Squad> squads = Armies.atHome(server, t.id()).stream().map(TownSquad::squad).toList(); // whoever marches defends nothing here
         long day = day(server, t.id());
         int alone = (int) tribe.members().stream().filter(m -> m.role().equals(Roles.GUARD) && squadOf(server, t.id(), m.id()).isEmpty()).count();
         int militia = militia(server, t, tribe);
@@ -439,7 +440,7 @@ public final class Garrisons {
         List<String> all = barracks(server, t.id(), false);
         Set<UUID> misfits = new HashSet<>();
         for (TownSquad s : g.squads()) {
-            if (!all.contains(s.barracks())) {
+            if (!all.contains(s.barracks()) && Armies.away(server, s.id()).isEmpty()) { // one that marches stands down when it is home
                 release(server, t, s, "gone");
                 continue;
             }
@@ -546,7 +547,7 @@ public final class Garrisons {
                 continue;
             }
             // Only the members who can stand drill, so a squad with nobody fit learns nothing.
-            Squad drilled = SquadRules.drilled(now, s.healed(day).squad().fit(day), drillADay(server, t, tribe.get(), s));
+            Squad drilled = Armies.away(server, s.id()).isPresent() ? now : SquadRules.drilled(now, s.healed(day).squad().fit(day), drillADay(server, t, tribe.get(), s));
             tellReady(server, t, s.squad(), drilled);
             squads.add(s.with(drilled).healed(day));
         }
@@ -572,7 +573,7 @@ public final class Garrisons {
         List<Willing> willing = willing(server, tribe);
         List<TownSquad> squads = new ArrayList<>();
         for (TownSquad s : g.squads()) {
-            if (s.auto()) {
+            if (s.auto() && Armies.away(server, s.id()).isEmpty()) {
                 int before = s.members().size();
                 s = join(server, t, tribe, s, willing, SquadRules.joins(s.squad(), room, 1), null);
                 room -= s.members().size() - before;
@@ -656,7 +657,7 @@ public final class Garrisons {
         boolean won = SquadRules.holdsUnseen(d.strength(), raiders);
         List<UUID> fit = new ArrayList<>();
         long day = day(server, t.id());
-        for (TownSquad s : of(server, t.id()).squads()) {
+        for (TownSquad s : Armies.atHome(server, t.id())) {
             fit.addAll(s.fit(day));
             if (d.strength() > 0) learnt(t.id(), s.id(), SquadRules.lessonUnseen(s.squad().rank().tier(), d.strength(), raiders) * SquadRules.strength(s.squad(), day) / d.strength());
         }
@@ -692,6 +693,22 @@ public final class Garrisons {
         int hurt = members.size() - gone.size();
         if (!members.isEmpty()) Notify.eventAll(server, RivalCities.members(server, t), "town",
                 gone.isEmpty() ? "civ.garrison.hurt" : "civ.garrison.lost", t.name(), hurt, gone.size());
+    }
+
+    /** One who marched fell: gone, or hurt until its wound is healed. */
+    static void fellAway(MinecraftServer server, UUID town, UUID who, boolean killed, boolean healer) {
+        long back = SquadRules.back(day(server, town), healer);
+        swap(server, town, s -> killed ? s.without(List.of(who)) : s.hurt(List.of(who), back));
+    }
+
+    /** What a squad that marches has learnt. */
+    static void learntAway(MinecraftServer server, UUID town, UUID squad, double xp) {
+        TownSavedData.get(server).get(town).ifPresent(t -> swap(server, town, s -> {
+            if (!s.id().equals(squad)) return s;
+            Squad after = SquadRules.learnt(s.squad(), xp);
+            tellReady(server, t, s.squad(), after);
+            return s.with(after);
+        }));
     }
 
     /** Takes the creatures of those lost for good out of the world, now or when they are next loaded. */
@@ -748,6 +765,9 @@ public final class Garrisons {
 
     // ---- what the player decides ------------------------------------------------------------------------------------
 
+    /** What may be decided about a squad that is out. */
+    private static final Set<String> AWAY = Set.of("auto", "home", "march");
+
     /**
      * What the Army pages ask for, as {@code what|squad|more}. The leader and stewards may.
      * <ul>
@@ -758,6 +778,7 @@ public final class Garrisons {
      *   <li>{@code auto|squad|1}: whether it fills by itself at dawn
      *   <li>{@code upgrade|squad|troop}: makes the whole squad one of the troops it can become
      *   <li>{@code stand_down|squad|}
+     *   <li>{@code march|squad|}: it sets out with the player ({@link Armies}); {@code home|squad|}: it goes home
      * </ul>
      */
     public static boolean act(ServerPlayer p, UUID town, String text) {
@@ -769,6 +790,10 @@ public final class Garrisons {
         Garrison g = of(server, town);
         Optional<TownSquad> s = g.squads().stream().filter(x -> x.id().toString().equals(a[1])).findFirst();
         Optional<Troop> to = Troop.byId(a[2]);
+        if (s.isPresent() && !AWAY.contains(a[0]) && Armies.away(server, s.get().id()).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.army.out");
+            return false;
+        }
         boolean done = switch (a[0]) {
             case "raise" -> {
                 if (!g.empty().contains(a[2])) yield false;
@@ -805,6 +830,17 @@ public final class Garrisons {
                 release(server, t.get(), s.get(), "stood_down");
                 Data.get(server).put(town, g.withSquads(g.squads().stream().filter(x -> !x.id().equals(s.get().id())).toList()).withEmpty(s.get().barracks(), true));
                 yield true;
+            }
+            case "march" -> {
+                if (s.isEmpty() || busy(p, town)) yield false;
+                Optional<String> no = Armies.march(p, t.get(), s.get());
+                no.ifPresent(why -> Notify.bar(p, Notify.Tone.NOTE, "civ.army." + why, dev.primordia.core.civ.war.PartyRules.MOST));
+                yield no.isEmpty();
+            }
+            case "home" -> {
+                Optional<dev.primordia.core.civ.war.Party> army = s.flatMap(x -> Armies.away(server, x.id()));
+                army.ifPresent(x -> Armies.sendHome(server, x, List.of(s.get().id())));
+                yield army.isPresent();
             }
             default -> false;
         };
@@ -846,6 +882,7 @@ public final class Garrisons {
         int came = 0;
         boolean suits = false;
         for (TownSquad s : to) {
+            if (Armies.away(server, s.id()).isPresent()) continue;
             int places = Math.min(Math.min(n, room - came), SquadTuning.now().size() - s.members().size());
             suits |= places > 0 && willing.stream().anyMatch(w -> (species == null || w.body().id().equals(species)) && s.squad().troop().map(w.fit()::serves).orElse(w.fit().first().isPresent()));
             TownSquad now = join(server, t, tribe, s, willing, places, species);
@@ -924,7 +961,7 @@ public final class Garrisons {
                 return b.id();
             }).orElse(s.id());
             squads.add(new TownArmyPayload.Squad(s.id(), body, s.rank().ordinal(), s.troop().map(Troop::id).orElse(""), s.size(), hurt, (int) back, s.xp(),
-                    SquadRules.needs(s.rank()), s.unpaid(), wage, ts.auto(), next, Optional.ofNullable(leaders.get(CrewShares.squad(s.id())))));
+                    SquadRules.needs(s.rank()), s.unpaid(), wage, ts.auto(), next, Optional.ofNullable(leaders.get(CrewShares.squad(s.id()))), Armies.away(server, s.id()).map(x -> x.state().ordinal() + 1).orElse(0)));
         }
         Map<UUID, TownArmyPayload.Species> species = new LinkedHashMap<>();
         List<Willing> willing = willing(server, tribe);
@@ -949,6 +986,7 @@ public final class Garrisons {
     }
 
     public static void forget(MinecraftServer server, UUID town) {
+        Armies.forgetTown(server, town);
         Data d = Data.get(server);
         if (d.towns.remove(town) != null) d.setDirty();
         INDEX.get().remove(town);

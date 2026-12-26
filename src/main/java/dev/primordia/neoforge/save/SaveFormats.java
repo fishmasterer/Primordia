@@ -1146,6 +1146,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_armies} (Armies): which squads are out, with whom and where, and the bodies of those who march. */
+    public static final Migrations<CompoundTag> ARMIES = Versioned.nbt("armies")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())

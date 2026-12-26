@@ -218,6 +218,7 @@ public final class CivTests {
         assaultRules();
         campWork();
         squads();
+        marches();
         wounds();
         townRaidRules();
         rivalActRules();
@@ -2244,6 +2245,68 @@ public final class CivTests {
                 && paid.cells().get(70).y() >= 63);
         check("road day: the crew never passes a stop", dev.primordia.core.civ.road.RoadRules.day(40, 4, 1000, r).progress() == 50);
 
+        // 0.39.0 playtest: a road off a hill over low ground ran on level and ended in the air.
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> offHill = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 84 : 64, false);
+        var down = dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of(20));
+        boolean gentle = true;
+        for (int i = 1; i < down.reach(); i++) gentle &= Math.abs(down.cells().get(i).y() - down.cells().get(i - 1).y()) <= 1;
+        check("road plan: a bridge off a hill comes down to the ground a step at a time", down.reach() == 300 && gentle && down.cells().get(30).deck()
+                && !down.cells().get(80).deck() && down.cells().get(299).y() == 64);
+        check("road plan: that bridge is priced by where it lands", dev.primordia.core.civ.road.RoadRules.plan(300, offHill, java.util.Set.of()).stop().get().length() < 45);
+        // 0.39.0 playtest: "too thin for the vehicle so it keeps getting stuck". Straight, on a slant and round a bend.
+        for (var to : java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(120, 0), new dev.primordia.core.civ.road.RouteLine.Point(90, 90), new dev.primordia.core.civ.road.RouteLine.Point(40, 100))) {
+            var way = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(40, 5), to)).columns();
+            var cells = dev.primordia.core.civ.road.RoadRules.plan(way.size(), i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 10 || i > 60 ? 64 : 40, false), java.util.Set.of(10)).cells();
+            java.util.Set<Long> posts = new java.util.HashSet<>();
+            for (int i = 0; i < cells.size(); i++) if (cells.get(i).deck()) for (var piece : dev.primordia.core.civ.road.BridgeShape.column(way, cells, i, 1, j -> new dev.primordia.core.civ.road.RoadRules.Ground(j < 10 || j > 60 ? 64 : 40, false)))
+                if (piece.y() > cells.get(i).y()) posts.add(new dev.primordia.core.civ.road.RouteLine.Point(piece.x(), piece.z()).key());
+            double room = dev.primordia.core.civ.vehicle.VehicleTuning.MOST_WIDE / 2 + 0.5;
+            boolean clear = !posts.isEmpty();
+            for (var at : way) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
+                if (Math.abs(dx) < room + 0.5 && Math.abs(dz) < room + 0.5) clear &= !posts.contains(new dev.primordia.core.civ.road.RouteLine.Point(at.x() + dx, at.z() + dz).key());
+            check("bridge: the widest vehicle passes between the railings with room to spare, to " + to, clear);
+        }
+        // A driver at a wall 5 wide backs off and gets round it, keeping to one side, whichever way the second try goes.
+        var round = new dev.primordia.core.civ.vehicle.Detour();
+        double px = 0, pz = 0;
+        for (int sec = 0; sec < 60 && px < 20; sec++) {
+            boolean stopped = px >= 7 && px < 9 && Math.abs(pz) < 4;
+            double way = Math.toRadians(round.turn(stopped, 1)) + Math.atan2(-pz, 30 - px), nx = px + 3 * Math.cos(way), nz = pz + 3 * Math.sin(way);
+            if (nx > 7 && px <= 9 && Math.abs(nz) < 4) nx = Math.min(nx, 7);
+            px = nx;
+            pz = nz;
+        }
+        check("a driver gets round a wall: " + px + ", " + pz, px >= 20);
+        // 0.39.0 playtest: over a ravine the supports come from its walls, and none goes down to the bottom.
+        var over = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(99, 0))).columns();
+        for (int width : new int[]{12, 30, 50}) for (int tier = 0; tier <= 2; tier++) {
+            java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> cut = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i >= 20 && i < 20 + width ? 30 : 64, false);
+            var cells = dev.primordia.core.civ.road.RoadRules.plan(100, cut, java.util.Set.of(20)).cells();
+            boolean legs = false, footed = true;
+            for (int i = 20; i < 20 + width; i++) {
+                int low = 99;
+                for (var piece : dev.primordia.core.civ.road.BridgeShape.column(over, cells, i, tier, cut)) {
+                    legs |= piece.role() == dev.primordia.core.civ.road.BridgeShape.Role.LEG;
+                    low = Math.min(low, piece.y());
+                }
+                if (width < 40 && (i == 20 || i == 19 + width)) footed &= low <= cells.get(i).y() - 5;
+            }
+            check("bridge: over a drop " + width + " wide, make " + tier + (width < 40 ? ", it is braced from the walls" : ", it stands on legs"), legs == width > 40 && footed);
+        }
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> hillByLake = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 74 : 62, i >= 20 && i < 120);
+        var lake = dev.primordia.core.civ.road.RoadRules.plan(200, hillByLake, java.util.Set.of(20));
+        boolean overWater = lake.reach() == 200;
+        for (int i = 20; i < 120; i++) overWater &= lake.cells().get(i).deck() && lake.cells().get(i).y() > 62;
+        check("road plan: over a lake it comes down no lower than just above the water, and to the far shore", overWater && lake.cells().get(199).y() == 62);
+        java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> gorge = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i >= 20 && i < 60 ? 40 : 64, false);
+        var across = dev.primordia.core.civ.road.RoadRules.plan(100, gorge, java.util.Set.of(20));
+        check("road plan: a gorge is bridged level to its far side", across.reach() == 100 && across.cells().get(20).y() == 63 && across.cells().get(59).y() == 63 && across.cells().get(40).deck());
+        var unseen = dev.primordia.core.civ.road.RoadRules.plan(300, i -> i < 40 ? offHill.apply(i) : null, java.util.Set.of(20));
+        check("road plan: the crew waits until it has seen where a bridge comes down", unseen.reach() == 20 && !unseen.stop().get().project());
+        check("old roads: a bridge that ended in the air is found where it starts", dev.primordia.core.civ.road.RoadRules.hanging(300, offHill, java.util.Set.of(20), 300) == 20);
+        check("old roads: a bridge that met its far side is left as it stands", dev.primordia.core.civ.road.RoadRules.hanging(100, gorge, java.util.Set.of(20), 100) == 100
+                && dev.primordia.core.civ.road.RoadRules.hanging(100, gorge, java.util.Set.of(20), 60) == 60);
+
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> rise = i ->
                 new dev.primordia.core.civ.road.RoadRules.Ground(i >= 30 && i < 40 ? 72 : 64, false);
         var c = dev.primordia.core.civ.road.RoadRules.plan(80, rise, java.util.Set.of());
@@ -2298,6 +2361,24 @@ public final class CivTests {
                 dev.primordia.core.civ.JobBoardRules.role(dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL).equals(dev.primordia.core.sim.Roles.EARTHWORKS)
                 && dev.primordia.core.civ.JobBoardRules.targets(1, java.util.Collections.nCopies(6, dev.primordia.core.civ.JobBoardRules.Tool.SHOVEL), 0)
                         .get().get(dev.primordia.core.sim.Roles.EARTHWORKS) == 4);
+    }
+
+    /** A party on the march goes as fast as its slowest, and stops short of its leader. */
+    private static void marches() {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(0, 1));
+        java.util.function.Function<String, Squad> of = role -> Squad.levies(new java.util.UUID(0, role.hashCode()), 8, new java.util.UUID(0, 2), home)
+                .withTroop(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.role().id().equals(role)).findFirst().orElseThrow());
+        double quick = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"))), slow = dev.primordia.core.civ.war.PartyRules.pace(List.of(of.apply("runner"), of.apply("warden")));
+        check("Runners alone march at 1.4, and with Wardens at 0.85", Math.abs(quick - 1.4) < 1e-9 && Math.abs(slow - 0.85) < 1e-9);
+        var p = new dev.primordia.core.civ.war.Party(new java.util.UUID(0, 3), new java.util.UUID(0, 1), dev.primordia.core.civ.war.Party.Leader.player(new java.util.UUID(0, 4)), List.of(new java.util.UUID(0, 5)), dev.primordia.core.civ.war.Party.State.MARCH, "a", 0, 0);
+        var one = dev.primordia.core.civ.war.PartyRules.step(p, 1, 30, 40, 5);
+        check("one step of two seconds goes 11 blocks towards a leader far ahead", Math.abs(one.from(0, 0) - 4.3 * 1.3 * 2) < 1e-9 && Math.abs(one.x() / one.z() - 0.75) < 1e-9);
+        var near = p;
+        for (int k = 0; k < 20; k++) near = dev.primordia.core.civ.war.PartyRules.step(near, 1, 30, 40, 5);
+        check("and it stops 5 short of them", Math.abs(near.from(30, 40) - 5) < 1e-6);
+        check("a party on its way home fights beside nobody", dev.primordia.core.civ.war.PartyRules.with(p, 64, 0) && !dev.primordia.core.civ.war.PartyRules.with(p, 65, 0)
+                && !dev.primordia.core.civ.war.PartyRules.with(p.with(dev.primordia.core.civ.war.Party.State.HOME), 0, 0));
+        check("one with its last squad gone is empty", p.without(new java.util.UUID(0, 5)).squads().isEmpty() && p.with(new java.util.UUID(0, 5)).equals(p));
     }
 
     static void check(String name, boolean ok) {
