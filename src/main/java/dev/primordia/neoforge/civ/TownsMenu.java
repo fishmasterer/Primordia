@@ -313,8 +313,9 @@ public final class TownsMenu {
         for (RivalCity c : WarPacts.calledTo(server, me.id(), o.id())) {
             lines.add(0, "They call you to the siege of " + c.name() + ".");
             acts.add(new Action(JOIN + ":" + c.id(), "Join the siege of " + c.name(), fights ? "You are at war with it too. " + o.name() + " holds it, and the loot is split by the fighters each town brings." : fighters, fights));
-            acts.add(new Action(STAY_OUT + ":" + c.id(), "Stay out of it", fights ? "It costs nothing between your towns, and " + c.name() + " remembers it kindly." : fighters, fights));
         }
+        for (RivalCity c : WarPacts.outOf(server, me.id(), o.id()))
+            acts.add(new Action(STAY_OUT + ":" + c.id(), "Stay out of the siege of " + c.name(), fights ? "It costs nothing between your towns, and " + c.name() + " takes back what it held against you for being their ally." : fighters, fights));
         List<RivalCity> calls = WarPacts.callable(server, me.id(), o.id());
         if (!calls.isEmpty()) acts.add(new Action(CALL, "Call to arms", fights ? "Asks them to join your siege of " + String.join(" and ", calls.stream().map(RivalCity::name).toList())
                 + " before it starts. You hold the city, and the loot is split by the fighters each town brings." : "Only your town's " + TownRoles.who(TownRoles.Act.WAR_BANNER) + " calls allies.", fights));

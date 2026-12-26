@@ -22,6 +22,7 @@ import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.util.Notices;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -292,13 +293,16 @@ public final class WarPacts {
             if (p.isPresent()) {
                 ally.answer = Sieges.Answer.IN;
                 Sieges.besieges(server, c, a.id());
-                Notify.eventAll(server, RivalCities.members(server, a), "town", "civ.war_pact.joined", t.name(), c.name(), terms(server, p.get(), a.id()));
+                List<UUID> members = members(server, a.id());
+                Notify.eventAll(server, members, "town", "civ.war_pact.joined", t.name(), c.name(), terms(server, p.get(), a.id()));
+                Notices.later(server, members.stream().filter(m -> server.getPlayerList().getPlayer(m) == null).toList(), Notify.text("civ.war_pact.joined", t.name(), c.name(), terms(server, p.get(), a.id())));
             } else if (met(server, c.id(), a.id())) {
                 int online = (int) TownSavedData.get(server).onlineDays(a.id()), last = RivalCities.progress(server, c.id(), a.id(), ROUTE, MINDED);
                 if (last == 0 || online + 1 - last >= PactRules.ALLY_MINDED_DAYS) {
                     RivalCities.putProgress(server, c.id(), a.id(), ROUTE, MINDED, online + 1);
                     RivalCities.addRelation(server, c.id(), a.id(), PactRules.ENEMYS_ALLY, "your ally " + t.name() + " besieges it");
                     ally.minded = true;
+                    Notify.eventAll(server, members(server, a.id()), "town", "civ.war_pact.minded", t.name(), c.name());
                 }
             }
             if (ally.minded || ally.answer != Sieges.Answer.NONE) s.allies.put(a.id(), ally);
@@ -337,6 +341,15 @@ public final class WarPacts {
         return out;
     }
 
+    /** The sieges of {@code by} that a town may say it stays out of, for as long as they stand: those it was called to, and those a city holds against it uncalled. */
+    public static List<RivalCity> outOf(MinecraftServer server, UUID town, UUID by) {
+        List<RivalCity> out = calledTo(server, town, by);
+        for (Sieges.Siege s : Sieges.Data.get(server).all())
+            if (s.town.equals(by) && s.allies.containsKey(town) && s.allies.get(town).answer == Sieges.Answer.NONE && s.allies.get(town).minded && allied(server, town, by))
+                RivalCityData.get(server).get(s.city).ifPresent(out::add);
+        return out;
+    }
+
     /** Calls an ally to every siege of the town's it could still join. */
     public static boolean call(ServerPlayer p, UUID ally) {
         MinecraftServer server = p.server;
@@ -353,13 +366,13 @@ public final class WarPacts {
         return !to.isEmpty();
     }
 
-    /** Answers an ally's call. Joining puts the town at war with the city too; staying out costs nothing, and the city remembers it kindly. */
+    /** Answers an ally's call, or stays out without one. Joining puts the town at war with the city too; staying out costs nothing, and the city takes back what it held against it. */
     public static boolean answer(ServerPlayer p, UUID by, UUID city, boolean yes) {
         MinecraftServer server = p.server;
         Optional<Town> t = acting(p, TownRoles.Act.WAR_BANNER);
         if (t.isEmpty()) return false;
         UUID me = t.get().id();
-        Optional<RivalCity> c = calledTo(server, me, by).stream().filter(x -> x.id().equals(city)).findFirst();
+        Optional<RivalCity> c = (yes ? calledTo(server, me, by) : outOf(server, me, by)).stream().filter(x -> x.id().equals(city)).findFirst();
         if (c.isEmpty()) return false;
         Sieges.Siege s = Sieges.on(server, city).orElseThrow();
         Sieges.Ally a = s.allies.get(me);
@@ -491,6 +504,11 @@ public final class WarPacts {
     }
 
     // ---- for tests -------------------------------------------------------------------------------------------------------
+
+    /** For tests: a banner of {@code town}'s went up against a city. */
+    public static void forTestsDeclared(MinecraftServer server, UUID city, UUID town) {
+        declared(server, Sieges.on(server, city).orElseThrow(), RivalCityData.get(server).get(city).orElseThrow(), TownSavedData.get(server).get(town).orElseThrow());
+    }
 
     /** For tests: the day's notice is up. */
     public static void forTestsNoticeUp(MinecraftServer server) {

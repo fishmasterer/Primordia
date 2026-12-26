@@ -3956,6 +3956,7 @@
   "primordia.msg.civ.war_pact.not_now": "Not while that city is under siege.",
   "primordia.msg.civ.war_pact.treaty": "%s has a treaty with %s now, so the war pact is off.",
   "primordia.msg.civ.war_pact.joined": "%s has planted a War Banner at %s. By your war pact you are at war with it too: %s.",
+  "primordia.msg.civ.war_pact.minded": "Your ally %s besieges %s, which thinks less of you for it. Say you stay out on their card, from the Hall's Towns button, and it won't.",
   "primordia.msg.civ.war_pact.parted": "%s is no longer an ally of %s, and leaves the siege.",
   "primordia.msg.civ.war_pact.called": "%s calls you to arms: join its siege of %s before it starts. Answer on its card, from the Hall's Towns button.",
   "primordia.msg.civ.war_pact.call_sent": "You called %s to the siege of %s.",

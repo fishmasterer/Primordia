@@ -1454,6 +1454,18 @@ public final class SiegeGameTests {
             helper.assertTrue(WarPacts.giftRefusal(server, city, a, b).isPresent(), "It can't be passed straight on");
             helper.assertFalse(dev.primordia.neoforge.civ.war.TownWars.home(server, data.get(city).orElseThrow(), f.town()), "A gift is never a home city");
 
+            // The city holds an uncalled ally's friend against it, until the ally says it stays out.
+            for (UUID t : List.of(a, b)) data.addToAtlas(t, second);
+            Sieges.forTestsForget(server, second);
+            int liked = Relations.get(server, Side.town(b), Side.city(second)).meter();
+            Sieges.forTestsDeclared(server, second, a, hall.dim(), f.banner());
+            WarPacts.forTestsDeclared(server, second, a);
+            helper.assertTrue(Relations.get(server, Side.town(b), Side.city(second)).meter() == liked - 10 && WarPacts.calledTo(server, b, a).isEmpty(), "It thinks less of Rivalton, which nobody called");
+            helper.assertFalse(WarPacts.answer(q, a, second, true), "Nobody joins uncalled");
+            helper.assertTrue(TownsMenu.act(q, a.toString(), TownsMenu.STAY_OUT + ":" + second) && Relations.get(server, Side.town(b), Side.city(second)).meter() == liked, "It stays out, and that is forgotten");
+            helper.assertTrue(WarPacts.outOf(server, b, a).isEmpty() && !Sieges.on(server, second).orElseThrow().fights(b), "Once");
+            Sieges.forTestsForget(server, second);
+
             // A call to arms, and leaving the alliance.
             Sieges.forTestsDeclared(server, second, a, hall.dim(), f.banner());
             helper.assertTrue(WarPacts.call(f.p(), b) && WarPacts.calledTo(server, b, a).size() == 1, "Called");
