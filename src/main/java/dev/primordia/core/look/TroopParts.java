@@ -23,7 +23,7 @@ public final class TroopParts {
     public static final List<String> STYLES = List.of("horned", "crested", "spined");
 
     /** The parts that are the same for every species: hair and hide have no bone to take a style, and tusks have one shape so far. */
-    private static final List<String> SOFT = List.of("man", "sac", "tube", "gland", "stack", "crest", "tusk", "hump");
+    private static final List<String> SOFT = List.of("man", "sac", "tube", "gland", "stack", "crest", "tusk", "hump", "pincer", "hackle");
 
     public static boolean is(String partId) {
         return partId != null && partId.startsWith(PREFIX);
@@ -47,7 +47,7 @@ public final class TroopParts {
 
     /** Whether it is drawn as part of the mouth, so that blades on the jaw open with the bite. */
     static boolean onMouth(String partId) {
-        return is(partId) && (List.of("horn", "jaws", "sac", "tube", "tusk").stream().anyMatch(n -> partId.startsWith(n, PREFIX.length())));
+        return is(partId) && (List.of("horn", "jaws", "sac", "tube", "tusk", "pincer").stream().anyMatch(n -> partId.startsWith(n, PREFIX.length())));
     }
 
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */

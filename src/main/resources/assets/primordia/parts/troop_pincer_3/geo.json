@@ -1,0 +1,319 @@
+{
+ "format_version": "1.12.0",
+ "minecraft:geometry": [
+  {
+   "description": {
+    "identifier": "geometry.primordia.troop_pincer_3",
+    "texture_width": 64,
+    "texture_height": 32,
+    "visible_bounds_width": 2,
+    "visible_bounds_height": 2,
+    "visible_bounds_offset": [
+     0,
+     0,
+     0
+    ]
+   },
+   "bones": [
+    {
+     "name": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.0,
+        -2.5,
+        -3.5
+       ],
+       "size": [
+        3,
+        4,
+        4
+       ],
+       "uv": [
+        32,
+        0
+       ]
+      },
+      {
+       "origin": [
+        2.0,
+        -2.5,
+        -3.5
+       ],
+       "size": [
+        3,
+        4,
+        4
+       ],
+       "uv": [
+        0,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_0",
+     "parent": "socket",
+     "pivot": [
+      -3.5,
+      -1.5,
+      -3
+     ],
+     "rotation": [
+      -90,
+      0,
+      -45
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.5,
+        -2.5,
+        -5.0
+       ],
+       "size": [
+        4,
+        6,
+        4
+       ],
+       "uv": [
+        0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_1",
+     "parent": "pin-1_0",
+     "pivot": [
+      -3.5,
+      3.0,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -5.0,
+        3.0,
+        -4.5
+       ],
+       "size": [
+        3,
+        5,
+        3
+       ],
+       "uv": [
+        46,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_2",
+     "parent": "pin-1_1",
+     "pivot": [
+      -3.5,
+      7.5,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.5,
+        7.5,
+        -4.0
+       ],
+       "size": [
+        2,
+        4,
+        2
+       ],
+       "uv": [
+        26,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin-1_3",
+     "parent": "pin-1_2",
+     "pivot": [
+      -3.5,
+      11.0,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -4.0,
+        11.0,
+        -3.5
+       ],
+       "size": [
+        1,
+        2,
+        1
+       ],
+       "uv": [
+        42,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_0",
+     "parent": "socket",
+     "pivot": [
+      3.5,
+      -1.5,
+      -3
+     ],
+     "rotation": [
+      -90,
+      0,
+      45
+     ],
+     "cubes": [
+      {
+       "origin": [
+        1.5,
+        -2.5,
+        -5.0
+       ],
+       "size": [
+        4,
+        6,
+        4
+       ],
+       "uv": [
+        16,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_1",
+     "parent": "pin1_0",
+     "pivot": [
+      3.5,
+      3.0,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      -42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        2.0,
+        3.0,
+        -4.5
+       ],
+       "size": [
+        3,
+        5,
+        3
+       ],
+       "uv": [
+        14,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_2",
+     "parent": "pin1_1",
+     "pivot": [
+      3.5,
+      7.5,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      -42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        2.5,
+        7.5,
+        -4.0
+       ],
+       "size": [
+        2,
+        4,
+        2
+       ],
+       "uv": [
+        34,
+        10
+       ]
+      }
+     ]
+    },
+    {
+     "name": "pin1_3",
+     "parent": "pin1_2",
+     "pivot": [
+      3.5,
+      11.0,
+      -3
+     ],
+     "rotation": [
+      0,
+      0,
+      -42
+     ],
+     "cubes": [
+      {
+       "origin": [
+        3.0,
+        11.0,
+        -3.5
+       ],
+       "size": [
+        1,
+        2,
+        1
+       ],
+       "uv": [
+        46,
+        10
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

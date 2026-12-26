@@ -28,10 +28,12 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
-- **Land troops.** A town in the Desert, the Swamp or the Snow raises that land's own twenty troops, five of them elites, instead
+- **Land troops.** A town in the Desert, the Swamp, the Snow, the Plains, a forest or the Badlands raises that land's own twenty troops, five of them elites, instead
   of the common ones. The Snow has guards, jaw chargers, runners with a white wind crest, tusk rammers with a grey shoulder hump, and
-  elites that are both. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
-  behind a shield. The other seven lands still have the common ones.
+  elites that are both. The Plains have guards, maulers, grapplers with red pincers and a row of hooked spines down the
+  back, braces, and elites that guard and brace. A forest has guards, maulers, the Swamp's two kinds of spitter, and elites that
+  spit from far off. The Badlands have guards, braces, jaw chargers, runners, and elites with jaws behind a shield. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
+  behind a shield. The other four lands still have the common ones.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
 - **Filling up.** One joins a day. At most a quarter of a town's citizens serve.
