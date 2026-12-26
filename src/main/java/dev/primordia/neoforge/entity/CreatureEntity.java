@@ -277,6 +277,8 @@ public class CreatureEntity extends TamableAnimal {
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /** The marks of the town squad it serves in ({@link dev.primordia.core.anim.SquadMarks}), 0 for none. Not saved: the town sets them. */
     private static final EntityDataAccessor<Integer> SQUAD_MARKS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /** How many march behind the flag it carries; 0 for no flag. */
+    private static final EntityDataAccessor<Integer> ARMY_FLAG = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /**
      * The creature's own name ("" until it has one), synced so the client shows it (playtest 0.25.10: kin, citizens and
      * companions each get a name; the species goes on the line below). The custom name carries whichever is shown.
@@ -331,6 +333,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
         builder.define(SQUAD_MARKS, 0);
+        builder.define(ARMY_FLAG, 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
     }
@@ -394,6 +397,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setTraining(int tier) {
         if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
+    }
+
+    public int armyFlag() { return entityData.get(ARMY_FLAG); }
+
+    public void setArmyFlag(int number) {
+        if (number != armyFlag()) entityData.set(ARMY_FLAG, number);
     }
 
     public int squadMarks() { return entityData.get(SQUAD_MARKS); }
@@ -489,7 +498,7 @@ public class CreatureEntity extends TamableAnimal {
     public void setRoams() { roams = true; }
 
     @Override
-    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
+    public boolean shouldBeSaved() { return !roams && !dev.primordia.neoforge.civ.war.Armies.madeHere(this) && !dev.primordia.neoforge.civ.rival.RivalCityWorld.performs(this) && super.shouldBeSaved(); }
 
     /** A rider who leaves the game leaves it here, rather than taking it along in their own file. */
     @Override
@@ -3002,6 +3011,7 @@ public class CreatureEntity extends TamableAnimal {
     @Override
     public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
         var box = super.getBoundingBoxForCulling();
+        if (armyFlag() > 0) box = box.inflate(1.5, 0, 1.5).expandTowards(0, 5, 0); // the flag stands far above it
         return genome != null && rig().longNeck() ? box.inflate(genome.spineLength() * getScale()) : box;
     }
 
