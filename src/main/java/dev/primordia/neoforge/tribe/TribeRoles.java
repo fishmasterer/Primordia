@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.neoforge.civ.Crews;
+import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.nest.NestService;
 import dev.primordia.neoforge.util.Notify;
@@ -176,7 +178,15 @@ public final class TribeRoles {
     }
 
     public static double skill(CreatureEntity c, String role) {
-        return skills(c).getOrDefault(role, 1.0);
+        double own = skills(c).getOrDefault(role, 1.0);
+        // A town crew's leader makes everyone in it a little better at the work, past the cap on a body's own skill.
+        return tribeOf(c).filter(t -> roleOf(t, c.getUUID()).equals(role)).map(t -> own + Crews.bonus(t.id(), role)).orElse(own);
+    }
+
+    /** Whether this member could hold {@code job}: it is open to the tribe, and the body can do it. */
+    public static boolean canDo(MinecraftServer server, Tribe t, CreatureEntity c, String job) {
+        Map<String, Double> f = features(c);
+        return RoleAssignment.eligible(new RoleAssignment.Member(c.getUUID(), Roles.IDLE, Map.of(), RoleSkills.hasArms(f), false), job, unlocks(server, t));
     }
 
     // ---- who belongs where ------------------------------------------------------------------------------------
@@ -347,6 +357,44 @@ public final class TribeRoles {
         return true;
     }
 
+    /** Sets a town crew's share of the hands. Auto shares them out, so it goes on, and the job is no longer held at a number. */
+    public static boolean setShare(ServerPlayer p, UUID town, String job, int share) {
+        Optional<Tribe> t = commandable(p, town, job);
+        if (t.isEmpty() || TownSavedData.get(p.server).get(town).isEmpty() || !unlocks(p.server, t.get()).unlocked(job)) return false;
+        Crews.share(p.server, town, job, share);
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).unlocked(job).withAuto(true));
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Puts a befriended creature at the head of a town crew; a null {@code who} takes the leader away. */
+    public static boolean setLeader(ServerPlayer p, UUID town, String group, @org.jetbrains.annotations.Nullable UUID who) {
+        String job = dev.primordia.core.civ.crew.CrewShares.jobOf(group);
+        Optional<Tribe> t = commandable(p, town, job);
+        if (t.isEmpty() || who != null && !Crews.mayLead(p.server, t.get(), job, who)) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        if (who != null) data.put(data.of(t.get()).withPin(who, "")); // it goes where it leads
+        Crews.leader(p.server, town, group, who);
+        applyNow(p, t.get());
+        return true;
+    }
+
+    /** Puts everyone without a job to work: Auto goes on, and if some are still free the held numbers are let go. */
+    public static boolean putToWork(ServerPlayer p, UUID town) {
+        Optional<Tribe> t = commandable(p, town, Roles.GATHERER);
+        if (t.isEmpty()) return false;
+        TribeWorkData data = TribeWorkData.get(p.server);
+        data.put(data.of(t.get()).withAuto(true));
+        applyNow(p, t.get());
+        if (idle(p.server, town) == 0) return true;
+        TribeWork w = data.of(t.get());
+        for (String job : w.locked()) w = w.unlocked(job);
+        data.put(w);
+        recheck(p.server, TribeSavedData.get(p.server).get(town).orElse(t.get()));
+        return true;
+    }
+
     /** Pins a member to a job (empty unpins). The pin applies at once and the tribe never moves the member. */
     public static boolean pin(ServerPlayer p, UUID tribe, UUID member, String job) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(tribe);
@@ -484,12 +532,15 @@ public final class TribeRoles {
                     RoleSkills.hasArms(f), m.kin()));
         }
         if (cleaned.auto()) {
-            Map<String, Integer> want = AutoCounts.targets(needs(server, t, cleaned, members.size()), u, cleaned.targets(), cleaned.locked());
+            Map<String, Integer> want = Crews.targets(server, t, needs(server, t, cleaned, members.size()), u, cleaned,
+                    (int) members.stream().filter(m -> RoleAssignment.eligible(m, Roles.BUILDER, u)).count());
             if (!want.equals(cleaned.targets())) cleaned = cleaned.withTargets(want);
         }
         if (cleaned != w) data.put(cleaned);
         w = cleaned;
-        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), w.pins(), w.jobOrder(), u);
+        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), Crews.pins(server, t, w.pins()), w.jobOrder(), u);
+        Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
+                .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));
         Map<dev.primordia.core.tribe.Weapon, BlockPos> racks = TribeTools.racks(server, t, w);
         Tribe updated = t;
         for (RoleAssignment.Member m : members) {
@@ -508,7 +559,7 @@ public final class TribeRoles {
             Optional<dev.primordia.core.tribe.Weapon> weapon = TribeTools.weaponFor(c, role, w.gear(), racks);
             c.setTribeTool(weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
-            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0), w.hasTool(role), weapon);
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(t.id(), role), w.hasTool(role), weapon);
         }
         // Healers carry the healer staff (Spore's healer hut).
         for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);

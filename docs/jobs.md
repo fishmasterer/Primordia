@@ -50,6 +50,24 @@ Code: `core/job` (tests: `./gradlew jobTests`), `neoforge/job`. Tribe roles stil
 - Payloads: `TotemTabsPayload` carries `auto`, `needs` and `workers`; `LookInfoPayload` carries task and reason;
   `JobWheelPayload` / `JobPickPayload`; `TotemActionPayload` adds AUTO, UNLOCK_JOB, PIN and MOVE_JOB.
 
+## A town's crews (Dec 2026)
+
+A town of a hundred can't be run a head at a time, so its Jobs page (`client/TownCrewsPage`) shows crews in place of the
+tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
+
+- **Shares:** each job has 0 to 4 blocks. With Auto on, `core/civ/crew/CrewShares` turns them into head counts at every
+  check, so they follow the town as it grows. The big crews split the town by their blocks. Healers, traders, scouts,
+  criers and street diggers are small crews: each block is one, and one more for every 40 citizens, and together they
+  take at most a quarter. Food under two days gives the food crews at least half the hands, and a raid gives the
+  guards a quarter. Setting a share turns Auto on. - and + still hold a job at a number (the lock), and so do job boards.
+- **Leaders:** one befriended creature may lead each crew. It works there, and everyone at that job gets 0.05 to 0.15
+  more skill by how good the leader is (`TribeRoles.skill`, and guards' fighting), past the cap on a body's own skill.
+  A leader that is away or down gives nothing. A creature leads one group at a time.
+- `civ/Crews` keeps both in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
+  aren't jobs, such as a Barracks' squad, can have a leader as well.
+- `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD and PUT_TO_WORK.
+- Tests: `./gradlew crewTests`, `CrewGameTests`.
+
 ## No more idling (step 4)
 
 - **Help out** (`tribe/HelpOut.HelpGoal`, after every job's own goals): a member with no job, or whose job's tasks

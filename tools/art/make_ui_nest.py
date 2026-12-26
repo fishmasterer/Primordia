@@ -19,6 +19,8 @@ BERRY = 0xE0566E
 STRANDS = [0xE6C06E, 0x9C7132, 0xD2A452, 0x7A5527]
 ROLES = {"guard": 0x5B7C99, "hauler": 0xB07A3C, "gatherer": 0xC9A227, "hunter": 0xB5473C, "builder": 0x7D8A91,
          "scout": 0x7E6BC9, "healer": 0x4FA36A}
+# The jobs only a tribe or a town has: their medals stand beside the Nest's on the town's Jobs and People pages.
+TOWN_ROLES = {"miner": 0x6B6F78, "trader": 0x3F9A8C, "crier": 0xC76B98, "fisher": 0x4A8FC0, "earthworks": 0x8A6238}
 
 
 def C(h, a=255):
@@ -127,10 +129,13 @@ def medal(role, dim=False, icon=None):
     im = new(15, 15)
     d = ImageDraw.Draw(im)
     d.ellipse((0, 0, 14, 14), fill=C(0x0A1318))
-    d.ellipse((1, 1, 13, 13), fill=C(0x33444B if dim else ROLES.get(role, 0xD9762E)))
+    d.ellipse((1, 1, 13, 13), fill=C(0x33444B if dim else {**ROLES, **TOWN_ROLES}.get(role, 0xD9762E)))
     if not dim:
         d.arc((2, 2, 12, 12), 200, 300, fill=(255, 255, 255, 90))
-    icon = Image.open(os.path.join(OUT, (icon or "icon_role_" + role) + ".png")).convert("RGBA")
+    if role in MARKS:
+        icon = bitmap(*MARKS[role])
+    else:
+        icon = Image.open(os.path.join(OUT, (icon or "icon_role_" + role) + ".png")).convert("RGBA")
     if dim:
         icon = icon.convert("LA").convert("RGBA")
         icon.putalpha(icon.getchannel("A").point(lambda v: int(v * 0.45)))
@@ -141,6 +146,15 @@ def medal(role, dim=False, icon=None):
 BED = (["............", "............", ".kkkk.......", "kyYYyk......", "kYyyYkkkkkk.", "kyyyyyYyyYyk", "kYyyYyyyYyyk",
         "kkkkkkkkkkkk", "kbbbbbbbbbbk", ".k........k.", "............", "............"],
        {"k": 0x3B2616, "y": 0xE2B93B, "Y": 0xF4D878, "b": 0x8A6238})
+
+
+# 9x9 marks of the jobs that have no icon of their own: a fish, and a spade.
+MARKS = {
+    "fisher": ([".........", "...kkk...", ".kkwwwk.k", "kwwwwwwkw", "wkwwwwwww", "kwwwwwwkw", ".kkwwwk.k", "...kkk...", "........."],
+               {"k": 0x2A2216, "w": 0xF3E6C6}),
+    "earthworks": (["......kkk", "......kbk", ".....kbkk", "..kkkbk..", ".kwwbk...", "kwwwwk...", "kwwwwk...", "kwwwk....", ".kkk....."],
+                   {"k": 0x2A2216, "w": 0xD8DEE2, "b": 0xC89A5A}),
+}
 
 
 def bitmap(rows, pal):
@@ -330,7 +344,7 @@ def run():
     save(button(WELLHI, 0x3B5A66, 0x2E4F5C), "nest_night_button", 4)
     save(button(0x2E4F5C, STRAW, 0x3B5A66), "nest_night_button_hover", 4)
     save(button(0x162830, 0x24404B), "nest_night_button_disabled", 4)
-    for role in ROLES:
+    for role in [*ROLES, *TOWN_ROLES]:
         save(medal(role), "nest_medal_" + role)
         save(medal(role, True), "nest_medal_" + role + "_dim")
     save(medal("might", icon="icon_attack"), "nest_medal_might")

@@ -30,6 +30,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int TAKE_MEAL = 15;
     /** The Creatures and Nests tabs of the camp the Totem stands on. */
     public static final int CREATURES = 16, NESTS = 17;
+    /** A town's crews: {@code SHARE} "job:blocks"; {@code LEAD} "group|member-uuid" (nobody after the bar takes the leader away); everyone free to work. */
+    public static final int SHARE = 18, LEAD = 19, PUT_TO_WORK = 20;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a member's id and a job) can be longer than a name. */

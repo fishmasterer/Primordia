@@ -140,6 +140,10 @@ public final class ClientPayloadHandlers {
         ctx.enqueueWork(() -> ClientTribes.update(msg));
     }
 
+    public static void townCrews(dev.primordia.neoforge.network.TownCrewsPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> TownCrewsPage.view = msg);
+    }
+
     public static void totemTabs(dev.primordia.neoforge.network.TotemTabsPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TotemScreen.tabs = msg);
     }

@@ -135,6 +135,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.JobBoards.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.Cheer.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.Crews.forget(server, t.id());
         dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
         dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(t.id());
