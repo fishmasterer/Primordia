@@ -232,6 +232,27 @@ public final class RivalRules {
     }
 
     /**
+     * Where a camp at {@code x, z} may move to, best first: round its own ring at the same distance, 10 degrees at a
+     * time to either side, then nearer and further inside the ring, then outside it up to twice as far.
+     */
+    public static java.util.List<Spot> round(RivalsConfig c, int totemX, int totemZ, int x, int z) {
+        double d = Math.hypot(x - totemX, z - totemZ), a0 = Math.atan2(z - totemZ, x - totemX);
+        java.util.List<Double> ways = new java.util.ArrayList<>();
+        for (int r = c.minDistance(); r <= c.maxDistance(); r += 50) if (Math.abs(r - d) >= 25) ways.add((double) r);
+        ways.sort(java.util.Comparator.comparingDouble(r -> Math.abs(r - d)));
+        ways.add(0, d);
+        for (int r = c.maxDistance() + 50; r <= 2 * c.maxDistance(); r += 50) ways.add((double) r);
+        java.util.List<Spot> out = new java.util.ArrayList<>();
+        for (double r : ways) for (int k = r == d ? 1 : 0; k <= 18; k++) for (int sign = -1; sign <= 1; sign += 2) {
+            if ((k == 0 || k == 18) && sign > 0) continue;
+            double a = a0 + sign * k * Math.PI / 18;
+            out.add(r <= c.maxDistance() ? ringPoint(c, totemX, totemZ, a, r)
+                    : new Spot(totemX + (int) Math.round(Math.cos(a) * r), totemZ + (int) Math.round(Math.sin(a) * r)));
+        }
+        return out;
+    }
+
+    /**
      * The block nearest the point {@code d} out from the Totem at {@code angle} that still lies inside the ring. Rounding x
      * and z on their own can pull a spot at the minimum distance up to 0.7 blocks inside it, so the four whole-block
      * corners round the exact point are tried, nearest first, and the first one inside the ring wins.

@@ -36,6 +36,16 @@ public final class CoastRules {
         int ground(int x, int z);
 
         int seaLevel();
+
+        /** Whether the ground here stands out of the water. Cheaper than {@link #ground}, where the land can tell without it. */
+        default boolean dry(int x, int z) {
+            return ground(x, z) >= seaLevel();
+        }
+
+        /** Whether pools lie on the lowest ground here, which its height doesn't tell. */
+        default boolean marsh(int x, int z) {
+            return false;
+        }
     }
 
     public interface Fits {

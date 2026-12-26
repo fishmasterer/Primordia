@@ -13,6 +13,7 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.CoastRules;
+import dev.primordia.core.civ.rival.DryLand;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.faction.Side;
@@ -109,10 +110,17 @@ public final class RivalCities {
 
     // ---- the ring ---------------------------------------------------------------------------------------------
 
+    /** town id → game time its ring is next filled, where the land had no room for all of it: a long look, not one for every 10 seconds. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> ringAfter = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashMap<>()); // memory-only: a retry timer, a restart just retries sooner
+
     static void ensureRings(MinecraftServer server) {
         if (!enabled() || dev.primordia.neoforge.util.SharedTestWorld.is(server)) return; // cities would land on other tests
+        long now = server.overworld().getGameTime();
         for (Town t : TownSavedData.get(server).all()) {
-            ensureRing(server, t);
+            if (now >= ringAfter.get().getOrDefault(t.id(), 0L)) {
+                long there = ensureRing(server, t).stream().filter(id -> !FreeCities.is(server, id)).count();
+                if (there < RivalCityRules.count(TownChests.players(server, t.id()))) ringAfter.get().put(t.id(), now + 24_000);
+            }
             WellspringWorld.ensure(server, t);
         }
         FreeCities.ensure(server);
@@ -159,6 +167,7 @@ public final class RivalCities {
             // Generate the shortfall.
             for (int k = 0; have < quota[b] && k < 48; k++) {
                 long seed = level.getSeed() ^ town.id().getMostSignificantBits() * 31 + b * 1_000_003L + k * 0x9E3779B97F4A7C15L;
+                if (data.get(idOf(seed)).isPresent()) continue; // it stands already, wherever it had to move to
                 Optional<int[]> site = site(server, level, town, seed, band, k);
                 if (site.isEmpty()) continue;
                 RivalCity c = create(level, seed, site.get(), band.level(), today);
@@ -210,7 +219,30 @@ public final class RivalCities {
             public int seaLevel() {
                 return gen.getSeaLevel();
             }
+
+            /** Ground at the water's level is dry land. Reading that one block takes a fraction of a whole column's time; air there may be a cave, so then the column tells. */
+            @Override
+            public boolean dry(int x, int z) {
+                return gen instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator && random.router().finalDensity().compute(
+                        new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, seaLevel() - 1, z)) > 0 || ground(x, z) >= seaLevel();
+            }
+
+            @Override
+            public boolean marsh(int x, int z) {
+                var b = gen.getBiomeSource().getNoiseBiome(x >> 2, seaLevel() >> 2, z >> 2, random.sampler());
+                return b.is(net.minecraft.world.level.biome.Biomes.SWAMP) || b.is(net.minecraft.world.level.biome.Biomes.MANGROVE_SWAMP);
+            }
         };
+    }
+
+    /** The land of a level as its noise makes it. */
+    public static CoastRules.Land land(ServerLevel level) {
+        return land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
+    }
+
+    /** Whether a full-grown city would stand dry here, by the land's noise: no ground is loaded. */
+    static boolean dry(ServerLevel level, int x, int z) {
+        return DryLand.city(land(level), x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint(), DryLand.NEW_SHARE);
     }
 
     /** Sites keep this far from a vanilla village and from a tribe's Totem (foundation design, research 8 fixes 2 and 5). */
@@ -221,7 +253,7 @@ public final class RivalCities {
     }
 
     /**
-     * Spaced from other cities, Town Halls, rival camps and Totems; not ocean or river (by the noise biome); no claim
+     * Spaced from other cities, Town Halls, rival camps and Totems; dry, by the biome and the land's noise; no claim
      * on the ground a full-grown city would cover; not near a vanilla village. {@code self} is a city being moved.
      */
     static boolean fits(MinecraftServer server, ServerLevel level, String dim, int x, int z, UUID self) {
@@ -237,15 +269,20 @@ public final class RivalCities {
         var claim = Claims.map(server);
         for (var ch : RivalCityWorld.chunks(dim, x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint()))
             if (claim.ownerAt(ch).filter(o -> self == null || !o.equals(RivalCityWorld.claimant(self))).isPresent()) return false;
-        return !nearVillage(level, x, z);
+        return dry(level, x, z) && !nearVillage(level, x, z);
     }
 
-    /** Whether a vanilla village starts within {@link #VILLAGE_BUFFER} blocks (by structure placement; no chunks load). */
+    /** Whether a vanilla village starts within {@link #VILLAGE_BUFFER} blocks (by structure placement; no ground is made). */
     static boolean nearVillage(ServerLevel level, int x, int z) {
-        if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
+        if (!EarlyCities.villageMayStart(level, x, z)) return false; // most places by far, and the full look takes a tenth of a second
         BlockPos at = new BlockPos(x, 64, z);
-        BlockPos v = level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, at, VILLAGE_BUFFER / 16 + 1, false);
+        // The reach is counted in the grid's cells (34 chunks), not chunks: this one and those round it hold any village so near.
+        BlockPos v = level.findNearestMapStructure(net.minecraft.tags.StructureTags.VILLAGE, at, 1, false);
         return v != null && Math.hypot(v.getX() - x, v.getZ() - z) < VILLAGE_BUFFER;
+    }
+
+    private static UUID idOf(long seed) {
+        return new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
     }
 
     /** A new city: a wild species native to its site, its trait, name and starting state from the seed. */
@@ -253,7 +290,7 @@ public final class RivalCities {
         Holder<Biome> biome = level.getBiome(new BlockPos(xz[0], 64, xz[1]));
         Genome body = people(level, biome, seed);
         RivalCityRules.Start start = RivalCityRules.start(ringLevel);
-        UUID id = new UUID(seed, seed * 0x9E3779B97F4A7C15L + 0x632BE59BD9B4E019L);
+        UUID id = idOf(seed);
         RivalCityRules.Board board = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local(biome));
         return new RivalCity(id, RivalCityRules.name(seed), body.id(), body.paint().base(), RivalCityRules.trait(seed),
                 level.dimension().location().toString(), xz[0], RivalCity.UNPLACED, xz[1], ringLevel, ringLevel, start.citizens(),
@@ -321,6 +358,7 @@ public final class RivalCities {
             if (c.isEmpty() || !c.get().dim().equals(dim)) continue;
             double dx = p.getX() - c.get().x(), dz = p.getZ() - c.get().z();
             if (dx * dx + dz * dz > (double) RivalCityRules.MEET_RANGE * RivalCityRules.MEET_RANGE) continue;
+            if (RivalCityWorld.missing(p.serverLevel(), c.get())) continue; // nobody to meet on bare ground
             CityStanding s = data.standing(id, town.get().id(), online);
             boolean first = !s.met();
             data.put(s.metNow().visited(online));

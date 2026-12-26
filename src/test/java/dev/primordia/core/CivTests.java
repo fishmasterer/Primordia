@@ -1418,6 +1418,41 @@ public final class CivTests {
                     RivalCityLayout.accepts(G, 0) && RivalCityLayout.accepts(S, 0) && !RivalCityLayout.movesOn(S, 0)
                     && !RivalCityLayout.accepts(RivalCityLayout.Site.WET, 5) && RivalCityLayout.movesOn(RivalCityLayout.Site.WET, 5));
         }
+        {
+            // 0.40.0 playtest: a city tried the same lake nine times and stayed in it. Land lies past x = 700 only.
+            CoastRules.Land lake = new CoastRules.Land() {
+                public boolean sea(int x, int z) { return x < 700; }
+                public int ground(int x, int z) { return x < 700 ? 40 : 63; }
+                public int seaLevel() { return 63; }
+            };
+            DryLand.Spot dry = (x, z) -> DryLand.city(lake, x, z, 43, DryLand.NEW_SHARE);
+            var tried = new java.util.ArrayList<int[]>(java.util.List.of(new int[] {0, 0}));
+            boolean land = true, fresh = true;
+            for (int n = 0; n < 9; n++) {
+                int[] at = DryLand.search(tried.get(n)[0], tried.get(n)[1], tried, dry).orElse(new int[] {0, 0});
+                land &= at[0] - RivalCityLayout.SQUARE >= 700;
+                fresh &= !DryLand.failed(tried, at[0], at[1]);
+                tried.add(at);
+            }
+            check("a city in a wide lake gets out onto land, however far", land);
+            check("a spot that failed is never tried again", fresh);
+            check("no land in reach: no spot", DryLand.search(-5000, 0, java.util.List.of(), dry).isEmpty());
+            int[] last = DryLand.spot(0, 0, DryLand.SPOTS);
+            check("a search reaches 1400 blocks", Math.hypot(last[0], last[1]) >= 1399);
+            CoastRules.Land bay = new CoastRules.Land() {
+                public boolean sea(int x, int z) { return x < 0 && z < 0; }
+                public int ground(int x, int z) { return sea(x, z) ? 50 : 63; }
+                public int seaLevel() { return 63; }
+            };
+            check("water at a corner is no lake, but any in the square is", DryLand.city(bay, 40, 20, 43, RivalCityLayout.WET_SHARE) && !DryLand.city(bay, 5, 5, 43, RivalCityLayout.WET_SHARE));
+            CoastRules.Land marsh = new CoastRules.Land() {
+                public boolean sea(int x, int z) { return false; }
+                public int ground(int x, int z) { return x < 0 ? 63 : 65; }
+                public int seaLevel() { return 63; }
+                public boolean marsh(int x, int z) { return true; }
+            };
+            check("a marsh's lowest ground is pools, its rises are dry", !DryLand.city(marsh, -200, 0, 43, DryLand.NEW_SHARE) && DryLand.city(marsh, 200, 0, 43, DryLand.NEW_SHARE));
+        }
         // 0.24.6 playtest: a shop's whole front was knocked out. Every house's walls stay closed but for its door,
         // windows and (a shop's) two serving hatches, in every look and height.
         for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())

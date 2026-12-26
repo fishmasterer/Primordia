@@ -209,6 +209,63 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** 0.40.0 playtest: a city whose spot was a lake kept trying it, and the Atlas showed it there. It goes to other ground, and until it stands nobody meets it. */
+    @GameTest(template = "floor", batch = "rival_city_refuse")
+    public static void aCityInWaterMovesToLand(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        RivalCity c = city(helper, -11000);
+        BlockPos pond = new BlockPos(c.x(), top(level, c.x(), c.z()) + 1, c.z());
+        level.setBlockAndUpdate(pond, Blocks.WATER.defaultBlockState());
+        var p = TestPlayers.mock(helper);
+        var hall = new dev.primordia.core.civ.Town.Hall(c.dim(), c.x() - 400, pond.getY(), c.z());
+        var town = new dev.primordia.core.civ.Town(UUID.randomUUID(), p.getUUID(), "Pondham", hall, dev.primordia.core.civ.TownStyle.MERCANTILE, 1, 0);
+        dev.primordia.neoforge.civ.TownSavedData.get(server).put(town);
+        RivalCityData data = RivalCityData.get(server);
+        data.addToAtlas(town.id(), c.id());
+        try {
+            net.minecraft.world.phys.Vec3 home = p.position();
+            p.moveTo(c.x() + 0.5, pond.getY() + 1, c.z() + 0.5);
+            dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+            p.moveTo(home);
+            helper.assertTrue(!data.get(c.id()).orElseThrow().met(), "Nobody is met where no city stands");
+            RivalCity stands = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
+            helper.assertTrue(stands.placed() && stands.distanceTo(c.x(), c.z()) >= dev.primordia.core.civ.rival.DryLand.SAME, "It stands on other ground: " + stands.x() + ", " + stands.z());
+            helper.assertTrue(RivalCityRules.bandAt(stands.distanceTo(hall.x(), hall.z())).filter(RivalCityRules.BANDS.get(0)::equals).isPresent(), "as far from the town as it should be");
+            helper.assertTrue(data.atlas(town.id()).contains(c.id()) && data.get(c.id()).orElseThrow().x() == stands.x(), "and the Atlas has it there");
+            RivalCity again = RivalCityWorld.buildNow(level, c.id()).orElseThrow();
+            helper.assertTrue(again.x() == stands.x() && again.z() == stands.z(), "One that stands is never moved");
+        } finally {
+            RivalCityWorld.forget(server, c.id());
+            data.forgetTown(town.id());
+            dev.primordia.neoforge.civ.TownSavedData.get(server).remove(town.id());
+            level.setBlockAndUpdate(pond, Blocks.AIR.defaultBlockState());
+        }
+        helper.succeed();
+    }
+
+    /** On the Overworld's own noise: the land read from it tells sea from shore as the whole column does. */
+    @GameTest(template = "floor", batch = "siege_coast", timeoutTicks = 400)
+    public static void dryLandIsToldFromTheNoise(GameTestHelper helper) {
+        var access = helper.getLevel().registryAccess();
+        var settings = access.registryOrThrow(net.minecraft.core.registries.Registries.NOISE_SETTINGS).getHolderOrThrow(net.minecraft.world.level.levelgen.NoiseGeneratorSettings.OVERWORLD);
+        var biomes = net.minecraft.world.level.biome.MultiNoiseBiomeSource.createFromPreset(access.registryOrThrow(net.minecraft.core.registries.Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getHolderOrThrow(net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists.OVERWORLD));
+        var gen = new net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator(biomes, settings);
+        var shape = settings.value().noiseSettings();
+        var land = dev.primordia.neoforge.civ.rival.RivalCities.land(gen, net.minecraft.world.level.levelgen.RandomState.create(settings.value(), access.lookupOrThrow(net.minecraft.core.registries.Registries.NOISE), 8100L),
+                net.minecraft.world.level.LevelHeightAccessor.create(shape.minY(), shape.height()));
+        int agree = 0, wet = 0, all = 400;
+        for (int i = 0; i < all; i++) {
+            int x = i % 20 * 170, z = i / 20 * 170;
+            boolean dry = land.ground(x, z) >= land.seaLevel();
+            if (!dry) wet++;
+            if (dry == land.dry(x, z)) agree++;
+        }
+        helper.assertTrue(wet > 20 && wet < all - 20 && agree >= all * 97 / 100, agree + " of " + all + " agree, " + wet + " of them wet");
+        helper.succeed();
+    }
+
     /** 0.24 playtest: met cities never appeared in forested hills. Trunks aren't ground, and steep ground is taken in the end. */
     @GameTest(template = "floor", batch = "rival_city_steep")
     public static void aCityInTheTreesOrHillsStillGetsBuilt(GameTestHelper helper) {

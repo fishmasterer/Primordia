@@ -41,6 +41,19 @@ https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeopl
 - A Totem can't be founded within 320 blocks of a sleeping village, where the ring's first band starts: its town would have the village at its
   gates and off its Atlas. Whoever nests there is told so at once.
 
+## Land to stand on
+
+The same for every rival city, early village and rival camp:
+
+- Its place is chosen on ground that is dry over all it will cover, by the world's noise (`DryLand`, `RivalCities.dry`, `Rivals.dry`), so
+  nothing has to be loaded. In a marsh the lowest ground counts as wet.
+- Each unbuilt one is looked at once a session, so one that an older version put in water moves before anyone gets there.
+- One whose real ground then turns it away (water, a claim, somebody's build) moves to the nearest land that takes it and never tries a
+  failed spot again. A city looks up to 1400 blocks out but stays in its band of every town's ring; a camp goes round its ring, then
+  nearer and further. The Atlas, signs and roads read its place from the record, so they follow.
+- A city with no land in reach leaves the record and the Atlas, and the town's ring is filled again within a day if there is room. A camp with
+  none is left off the Atlas and looks again in a day. One that stands is never moved.
+
 ## A creature on city land
 
 Whoever of a city's people is nearest walks up and shoves a player at the Creature stage toward the edge (`CityShoo`). It never hurts and

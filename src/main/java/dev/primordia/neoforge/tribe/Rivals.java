@@ -221,8 +221,14 @@ public final class Rivals {
             scoutReports(server, t);
             if (tradeHour) traderRuns(server, t);
         }
+        boolean looked = false;
         for (RivalTribe r : data.all()) {
             RivalTribe next = r.tick(now);
+            if (!next.placed() && !looked && !next.nether() && vetted.get().add(next.id())) {
+                looked = true; // one a check: reading ground from noise is slow
+                ServerLevel level = levelOf(server, next.camp().dim());
+                if (level != null && !dry(level, next.camp().x(), next.camp().z())) next = moved(server, level, next);
+            }
             if (!next.placed()) next = buildCamp(server, next);
             if (next != r) data.put(next);
         }
@@ -271,7 +277,9 @@ public final class Rivals {
     static RivalTribe create(ServerLevel level, Tribe t, int index) {
         long seed = level.getSeed() ^ t.id().getMostSignificantBits() * 31 + index * 0x9E3779B97F4A7C15L;
         Random rng = new Random(seed);
-        RivalRules.Spot spot = RivalRules.campSpot(config, index, t.totem().x(), t.totem().z(), rng);
+        RivalRules.Spot first = RivalRules.campSpot(config, index, t.totem().x(), t.totem().z(), rng);
+        RivalRules.Spot spot = dry(level, first.x(), first.z()) ? first
+                : RivalRules.round(config, t.totem().x(), t.totem().z(), first.x(), first.z()).stream().filter(s -> dry(level, s.x(), s.z())).findFirst().orElse(first);
         // Read without loading the chunk: unloaded spots fall back to the generator's noise biome.
         Holder<Biome> biome = level.getBiome(new BlockPos(spot.x(), t.totem().y(), spot.z()));
         String biomeId = biome.unwrapKey().map(k -> k.location().toString()).orElse("unknown");
@@ -366,30 +374,65 @@ public final class Rivals {
         return wet > (2 * CAMP_HALF + 1) * (2 * CAMP_HALF + 1) / 6 ? Site.BAD : Site.GOOD; // swamps may be wet, not flooded
     }
 
+    /** Whether a camp here would stand dry, by the biome and the land's noise: no ground is loaded. */
+    static boolean dry(ServerLevel level, int x, int z) {
+        if (wetBiome(level.getBiome(new BlockPos(x, 64, z)))) return false;
+        var land = dev.primordia.neoforge.civ.rival.RivalCities.land(level);
+        return !dev.primordia.core.civ.rival.CoastRules.wet(land, x, z) && dev.primordia.core.civ.rival.DryLand.around(land, x, z, CAMP_HALF, 8);
+    }
+
+    /** Where each unbuilt camp found no ground to stand on: it never looks there again. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, List<int[]>>> failed = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashMap<>()); // memory-only: a restart may look at a failed spot once more
+    /** Unbuilt camps whose spot was looked at by the land's noise. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Set<UUID>> vetted = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashSet<>()); // memory-only: each is looked at once a session
+    /** Camps with no land in reach → the game time they look again. */
+    private static final dev.primordia.neoforge.util.ServerScoped<java.util.Map<UUID, Long>> landless = dev.primordia.neoforge.util.ServerScoped.of(() -> new java.util.HashMap<>()); // memory-only: a retry timer, a restart just retries sooner
+
+    /** Whether a tribe has found no land for its camp anywhere in reach: there is no camp to show. */
+    public static boolean landless(RivalTribe r) {
+        return !r.placed() && landless.get().containsKey(r.id());
+    }
+
+    /** A camp that can't stand where it was put, at the next spot to try; the same one if there is none, and then it looks again in a day. */
+    static RivalTribe moved(MinecraftServer server, ServerLevel level, RivalTribe r) {
+        List<int[]> spots = failed.get().computeIfAbsent(r.id(), k -> new ArrayList<>());
+        spots.add(new int[]{r.camp().x(), r.camp().z()});
+        Optional<int[]> to = betterSite(server, level, r, spots);
+        if (to.isEmpty()) {
+            failed.get().remove(r.id());
+            landless.get().put(r.id(), server.overworld().getGameTime() + 24_000);
+            return r;
+        }
+        landless.get().remove(r.id());
+        return r.movedTo(to.get()[0], to.get()[1]);
+    }
+
     /**
-     * Another spot for an unfit camp: the same distance from the tribe's Totem, stepped round the ring. A loaded fitting
-     * spot wins; otherwise the first not yet loaded that isn't sea, to be checked when someone comes near.
+     * Another spot for an unfit camp ({@link RivalRules#round}), dry by the land's noise and none of those that
+     * {@code failed}. A loaded fitting spot of its own ring wins; otherwise the first not yet loaded, to be checked when
+     * someone comes near.
      */
-    static Optional<int[]> betterSite(MinecraftServer server, ServerLevel level, RivalTribe r) {
+    private static Optional<int[]> betterSite(MinecraftServer server, ServerLevel level, RivalTribe r, List<int[]> failed) {
         // A free tribe's ring is the one round the world's spawn.
         Optional<int[]> middle = r.isFree() ? Optional.of(new int[]{level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getZ()})
                 : TribeSavedData.get(server).get(r.tribe()).map(t -> new int[]{t.totem().x(), t.totem().z()});
         if (middle.isEmpty()) return Optional.empty();
         RivalsConfig ring = r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
-        int cx = middle.get()[0], cz = middle.get()[1];
-        double d = Math.hypot(r.camp().x() - cx, r.camp().z() - cz), a0 = Math.atan2(r.camp().z() - cz, r.camp().x() - cx);
         int[] unknown = null;
-        for (int k = 1; k <= 12; k++)
-            for (int sign = -1; sign <= 1; sign += 2) {
-                double a = a0 + sign * k * Math.PI / 18;
-                RivalRules.Spot spot = RivalRules.ringPoint(ring, cx, cz, a, d);
-                int x = spot.x(), z = spot.z();
-                Site s = site(server, level, r, x, z);
-                if (s == Site.GOOD) return Optional.of(new int[]{x, z});
-                if (s == Site.UNKNOWN && unknown == null) unknown = new int[]{x, z};
-            }
+        int n = 0;
+        for (RivalRules.Spot spot : RivalRules.round(ring, middle.get()[0], middle.get()[1], r.camp().x(), r.camp().z())) {
+            if (++n > RING_SPOTS && unknown != null) break;
+            int x = spot.x(), z = spot.z();
+            if (dev.primordia.core.civ.rival.DryLand.failed(failed, x, z) || !dry(level, x, z)) continue;
+            Site s = site(server, level, r, x, z);
+            if (s == Site.GOOD) return Optional.of(new int[]{x, z});
+            if (s == Site.UNKNOWN && unknown == null) unknown = new int[]{x, z};
+        }
         return Optional.ofNullable(unknown);
     }
+
+    /** Spots of a camp's own ring, looked at for loaded ground before one that isn't loaded is taken. */
+    private static final int RING_SPOTS = 24;
 
     static RivalTribe buildCamp(MinecraftServer server, RivalTribe r) {
         ServerLevel level = levelOf(server, r.camp().dim());
@@ -399,18 +442,17 @@ public final class Rivals {
         if (here == Site.UNKNOWN) return r;
         if (here == Site.BAD) {
             // MineColonies and Minecraft's own villages only build on fitting ground: try spots round the same ring.
-            Optional<int[]> better = betterSite(server, level, r);
-            if (better.isEmpty()) {
-                // Nowhere round the ring is level enough: build here if only the slope was wrong, graded into the hill.
-                if (!r.nether() && siteGround(server, level, r, r.camp().x(), r.camp().z()) == Site.GOOD) {
+            if (landless.get().getOrDefault(r.id(), 0L) > server.overworld().getGameTime()) return r; // nowhere fits; look again later
+            RivalTribe moved = moved(server, level, r);
+            if (landless(moved)) {
+                // Nowhere is level enough: build here if only the slope was wrong, graded into the hill.
+                if (siteGround(server, level, r, r.camp().x(), r.camp().z()) == Site.GOOD) {
                     BlockPos totem = RivalCampBuilder.build(level, r, r.camp().x(), r.camp().z());
                     return r.placedAt(totem.getY());
                 }
-                return r; // nowhere fits yet; look again later
+                return r;
             }
-            int[] xz = better.get();
-            RivalTribe moved = r.movedTo(xz[0], xz[1]);
-            return level.hasChunkAt(new BlockPos(xz[0], 0, xz[1])) && site(server, level, moved, xz[0], xz[1]) == Site.GOOD
+            return level.hasChunkAt(new BlockPos(moved.camp().x(), 0, moved.camp().z())) && site(server, level, moved, moved.camp().x(), moved.camp().z()) == Site.GOOD
                     ? buildCamp(server, moved) : moved;
         }
         // The camp from the design spec: biome materials, the rival's colour, props for its trait (DESIGN.md section 4).
