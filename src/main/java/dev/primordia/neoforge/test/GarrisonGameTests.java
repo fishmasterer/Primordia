@@ -358,6 +358,16 @@ public final class GarrisonGameTests {
         for (int x = -2; x <= 3; x++) for (int z = -1; z <= 5; z++) level.setChunkForced((hall.x() >> 4) + x, (hall.z() >> 4) + z, loaded);
     }
 
+    /** Neither army nor city is left for the tests after this one. */
+    private static void unmeet(GameTestHelper helper, Place at) {
+        openGround(helper.getLevel(), at.town.hall(), false);
+        var rivals = dev.primordia.neoforge.civ.rival.RivalCityData.get(at.p.server);
+        rivals.all().stream().filter(c -> c.name().equals("Foeholm")).map(dev.primordia.core.civ.rival.RivalCity::id).toList().forEach(rivals::forgetCity);
+        Garrisons.forget(at.p.server, at.town.id());
+        TownGameTests.cleanUp(helper, at.tribe);
+        helper.assertTrue(Armies.of(at.p).isEmpty(), "Their army is gone with their town");
+    }
+
     /** Two small armies meet: their leader is asked first, and up to eight a side fight where they stand. Who falls has fallen on both sides. */
     @GameTest(template = "floor", batch = "meeting_small", timeoutTicks = 4800)
     public static void smallArmiesFightWhereTheyMeet(GameTestHelper helper) {
@@ -379,7 +389,7 @@ public final class GarrisonGameTests {
                 }).thenExecuteAfter(60, () -> {
                     helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p), "They fight only once");
                     helper.assertTrue(!dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "and the others may go on");
-                    openGround(helper.getLevel(), at.town.hall(), false);
+                    unmeet(helper, at);
                 }).thenSucceed();
     }
 
@@ -403,7 +413,7 @@ public final class GarrisonGameTests {
                     helper.assertTrue(left < there, "They lost some: " + now + " of " + before + ", " + left + " of " + there);
                     helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isEmpty(), "and nobody asks again at once");
                     helper.assertTrue(!dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "and the others may go on");
-                    openGround(helper.getLevel(), at.town.hall(), false);
+                    unmeet(helper, at);
                 }).thenSucceed();
     }
 
