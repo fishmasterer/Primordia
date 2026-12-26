@@ -3,6 +3,7 @@ package dev.primordia.neoforge.client;
 import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.rival.WarMaps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -54,7 +55,12 @@ final class AtlasShots {
         if (tick == walked + 100) DevShots.shot(mc, "atlas-3-card");
         if (tick == walked + 105) s.show(false);
         if (tick == walked + 120) DevShots.shot(mc, "atlas-4-key");
-        if (tick == walked + 130) mc.stop();
+        if (tick == walked + 125) server(mc, p -> {
+            WarMaps.pin(p, p.getBlockX() + 150, p.getBlockZ() - 120, "Siege here at dusk");
+            Atlas.open(p, true);
+        });
+        if (tick == walked + 145) DevShots.shot(mc, "atlas-5-war");
+        if (tick == walked + 150) mc.stop();
     }
 
     /** Eight steps out to each of the first three cities. */

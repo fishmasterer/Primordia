@@ -8,10 +8,13 @@ import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.WarMap;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.Dealings;
 import dev.primordia.neoforge.civ.rival.RivalActs;
@@ -19,7 +22,10 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.RivalMinds;
+import dev.primordia.neoforge.civ.rival.WarMaps;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -50,8 +56,12 @@ public final class CivilizationGameTests {
     }
 
     private static RivalCity city(GameTestHelper helper, Town t, String name, int x, int citizens) {
+        return city(helper, t, name, x, citizens, RivalTrait.BUILDER, 0);
+    }
+
+    private static RivalCity city(GameTestHelper helper, Town t, String name, int x, int citizens, RivalTrait trait, int colour) {
         BlockPos c = helper.absolutePos(new BlockPos(2, 1, 2)).offset(AWAY + x, 0, 0);
-        RivalCity city = new RivalCity(UUID.randomUUID(), name, UUID.randomUUID(), 0, RivalTrait.BUILDER, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, citizens,
+        RivalCity city = new RivalCity(UUID.randomUUID(), name, UUID.randomUUID(), colour, trait, helper.getLevel().dimension().location().toString(), c.getX(), c.getY(), c.getZ(), 2, 2, citizens,
                 List.of(TownBuilding.HOUSE), Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, Long.MAX_VALUE, true);
         var data = RivalCityData.get(helper.getLevel().getServer());
         data.put(city);
@@ -198,6 +208,76 @@ public final class CivilizationGameTests {
             RivalCity c = city(helper, t, "Oldmoor", 200, 10);
             RivalActs.act(server, a, WorldClock.day(server) + 3);
             helper.assertTrue(RivalCityData.get(server).get(c.id()).orElseThrow().amount(Resource.FOOD) < 500 && RivalCityData.get(server).get(b.id()).orElseThrow().amount(Resource.FOOD) == 500, "It goes for a stranger instead");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_war_map")
+    public static void theWarMapShowsSidesSiegesAndPlans(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity a = city(helper, t, "Fernhaven", 0, 60), b = city(helper, t, "Holt", 100, 20);
+            RivalCity x = city(helper, t, "Oldmoor", 600, 40), y = city(helper, t, "Reedvale", 700, 10);
+            var data = RivalCityData.get(server);
+            for (RivalCity c : List.of(b, x, y)) data.put(dev.primordia.core.civ.rival.CityStanding.fresh(c.id(), t.id(), 0));
+            Civilizations.ensure(server, List.of(a, b, x, y));
+            var war = Atlas.view(p).orElseThrow().war();
+            helper.assertTrue(war.nations().size() == 1 && war.nations().get(0).lines().contains("Ruled from Fernhaven.") && war.nations().toString().contains("1 you haven't met")
+                    && !war.toString().contains("Holt") && war.due().isEmpty(), "Only what the town has met: " + war);
+
+            Sieges.forTestsDeclared(server, a.id(), t.id(), t.hall().dim(), new BlockPos(a.x(), a.y(), a.z()));
+            war = Atlas.view(p).orElseThrow().war();
+            helper.assertTrue(war.due().size() == 1 && war.due().get(0).x() == a.x() && war.nations().get(0).lines().contains("You besiege Fernhaven."), "The siege is on it: " + war);
+
+            helper.assertFalse(WarMaps.pin(p, 5, 5, " \u00a7a "), "An empty plan is none");
+            helper.assertTrue(WarMaps.pin(p, a.x(), a.z(), "Siege here at dusk"), "A plan is pinned");
+            var pin = WarMaps.pins(server, t.id()).get(0);
+            UUID friend = UUID.randomUUID();
+            helper.assertTrue(WarMaps.unseen(server, t.id(), friend).equals(List.of(pin)) && WarMaps.unseen(server, t.id(), p.getUUID()).isEmpty(), "It is news to the others only");
+            while (WarMaps.pins(server, t.id()).size() < WarMap.PINS) WarMaps.pin(p, 0, 0, "More");
+            helper.assertFalse(WarMaps.pin(p, 0, 0, "One too many"), "The map is full");
+            WarMaps.unpin(p, WarMaps.pins(server, t.id()).get(1).id());
+            helper.assertTrue(WarMaps.write(p, Integer.MAX_VALUE, 0, "Far off"), "A plan from the screen");
+            helper.assertTrue(WarMaps.pins(server, t.id()).get(WarMap.PINS - 1).x() <= helper.getLevel().getWorldBorder().getMaxX(), "stays inside the world");
+            WarMaps.unpin(p, WarMaps.pins(server, t.id()).get(WarMap.PINS - 1).id());
+            helper.assertFalse(WarMaps.write(p, 0, 0, "Again"), "and the next one waits a moment");
+
+            var view = Atlas.view(p).orElseThrow().onWar(true);
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            OpenAtlasPayload.STREAM_CODEC.encode(buf, view);
+            var got = OpenAtlasPayload.STREAM_CODEC.decode(buf);
+            helper.assertTrue(got.war().equals(view.war()) && got.onWar() && buf.readableBytes() == 0, "It arrives whole");
+            var saved = WarMaps.Data.KIND.get(server).save(new CompoundTag(), helper.getLevel().registryAccess());
+            helper.assertTrue(WarMaps.Data.FACTORY.deserializer().apply(saved, helper.getLevel().registryAccess()).get().equals(WarMaps.Data.KIND.get(server).get()), "And is saved");
+
+            helper.assertTrue(WarMaps.unpin(p, pin.id()) && !WarMaps.pins(server, t.id()).contains(pin) && !WarMaps.unpin(p, pin.id()), "Taken down, once");
+        } finally {
+            Sieges.Data.get(server).all().stream().filter(s -> s.town.equals(t.id())).toList().forEach(s -> Sieges.forTestsForget(server, s.city));
+            cleanUp(helper, t);
+            WarMaps.Data.KIND.get(server).forget(t.id());
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_look")
+    public static void aCityWearsItsCapitalsLook(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        var level = helper.getLevel();
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity a = city(helper, t, "Ironwatch", 0, 60, RivalTrait.MARTIAL, 0xC03030), b = city(helper, t, "Holt", 100, 20, RivalTrait.DEVOUT, 0x3050C0);
+            String capital = CityLooks.own(level, a), alone = CityLooks.own(level, b);
+            Civilizations.ensure(server, List.of(a, b));
+            helper.assertTrue(!alone.equals(capital) && CityLooks.own(level, b).equals(capital) && CityLooks.own(level, a).equals(capital), "Both in the capital's look and colour: " + CityLooks.own(level, b));
+            helper.assertTrue(CityLooks.look(server, b, 0) == dev.primordia.core.civ.TownForms.look(alone), "But it stands as it was built until its people change it");
+            for (RivalCity c : List.of(a, b)) RivalCities.join(server, c.id(), t.id(), HeldKind.JOINED, 60);
+            RivalCities.leave(server, b.id(), t.id(), 0, "test");
+            helper.assertTrue(CityLooks.own(level, b).equals(alone), "Alone after its civilization fell, it goes back to its founders'");
         } finally {
             cleanUp(helper, t);
         }
