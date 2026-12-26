@@ -29,6 +29,18 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SPACE_MUSIC_1 = register("music.space_1");
     /** Music plays. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPACE_MUSIC_2 = register("music.space_2");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_1 = register("music.pool_1");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_2 = register("music.pool_2");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_3 = register("music.pool_3");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_4 = register("music.pool_4");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_5 = register("music.pool_5");
+    /** Music plays. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> POOL_MUSIC_6 = register("music.pool_6");
     /** Reward chimes. */
     public static final DeferredHolder<SoundEvent, SoundEvent> REWARD_CHIME = register("reward.chime");
     /** Milestone reached. */
@@ -93,6 +105,14 @@ public final class PrimordiaSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_MATE = register("tidepool.mate");
     /** Spawnling bites. */
     public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_BITE = register("tidepool.bite");
+    /** Your pulse quickens. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_PULSE = register("tidepool.pulse");
+    /** Something huge drifts near. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_GIANT = register("tidepool.giant");
+    /** Water breaks into air. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_SURFACE = register("tidepool.surface");
+    /** Spawnling takes its first breath. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> TIDE_BREATH = register("tidepool.breath");
     /** Spines prick. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SPINES = register("defence.spines");
     /** Heavy blow lands. */

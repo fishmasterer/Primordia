@@ -84,7 +84,8 @@ public final class Lineage {
                 .append(Notify.text("stage.lineage.in_next_stage", mark.effect).withStyle(ChatFormatting.GRAY)));
         // The recap card (cohesion step 9), once the stage title has had its five seconds.
         var recap = new dev.primordia.neoforge.network.RecapPayload(mark.name(), detail);
-        Transitions.later(p.server, RECAP_DELAY, () -> {
+        int breath = Stage.TIDE_POOL.equals(stage) ? dev.primordia.core.tidepool.PoolSenses.BREATH_TICKS : 0; // that title waits a beat
+        Transitions.later(p.server, RECAP_DELAY + breath, () -> {
             if (!p.hasDisconnected()) dev.primordia.neoforge.network.Net.send(p, recap);
         });
     }

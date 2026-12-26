@@ -131,6 +131,16 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return nether() ? personality().startMeter(seed) : personality().startMeter(index, tribe, seed);
     }
 
+    /**
+     * The meter it starts at with a tribe whose Show makes this first impression ({@link TribeRules#firstImpression}):
+     * warmer, but a hostile rival stays hostile, so every tribe keeps its two enemies however big a pack it settles with.
+     */
+    public int startMeter(int firstImpression) {
+        int start = startMeter();
+        int met = start + Math.max(0, firstImpression);
+        return RivalRules.raids(start) ? Math.min(RivalRules.HOSTILE_METER, met) : met;
+    }
+
     /** Whether the player has dealt with it enough to have learnt its hidden trait. */
     public boolean hiddenKnown() {
         return won() || goodwill > 0 || raid.guardsDefeated() + raid.chiefDefeats() > 0 || trade.deliveries() > 0

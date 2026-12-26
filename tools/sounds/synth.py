@@ -515,6 +515,8 @@ def render():
     S.update(voices.render())
     import palette  # the interface, reward and stage-change family (cohesion step 10)
     S.update(palette.render())
+    import pool  # what a Spawnling hears, and the pool's music in six layers
+    S.update(pool.render())
     return S
 
 

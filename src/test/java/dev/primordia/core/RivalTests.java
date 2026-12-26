@@ -256,6 +256,16 @@ public final class RivalTests {
             shape &= hostile == 2;
         }
         check("five rivals: the first never hostile, the last always, two hostile in all whatever their traits", shape);
+        boolean kept = true, warmer = true;
+        for (Diet diet : Diet.values()) for (int impression = 0; impression <= dev.primordia.core.tribe.TribeRules.FIRST_IMPRESSION_MAX; impression++) {
+            for (int s = 0; s < 40; s++) for (int k = 0; k < 5; k++) {
+                RivalTribe r = RivalTribe.appear(new UUID(s, k), new UUID(7, s), k, "R", s * 31L + k, new UUID(1, 1), diet, 0, new Tribe.Totem("minecraft:overworld", 0, 64, 0), 6);
+                int plain = r.startMeter(), met = r.startMeter(impression);
+                kept &= RivalRules.raids(plain) == RivalRules.raids(met);
+                warmer &= met >= plain;
+            }
+        }
+        check("a fine first impression warms a rival but never turns a hostile one", kept && warmer);
         check("which one of the middle three is hostile varies by tribe", angry.equals(Set.of(1, 2, 3)));
         check("and never changes for one tribe", stable);
         var plain = new RivalPersonality(RivalPersonality.Trait.AUSTERE, RivalPersonality.Trait.GREEDY);
