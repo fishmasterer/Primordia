@@ -279,13 +279,14 @@ public final class RivalCityWorld {
 
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
-        y += CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
+        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
+        y += deck;
         levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
         placeHall(level, c.x(), y, c.z());
         RivalCityData data = RivalCityData.get(server);
         data.put(c.at(c.x(), y, c.z()));
         data.setShown(c.id(), 0, 0);
-        CityLooks.founded(level, data.get(c.id()).orElseThrow());
+        CityLooks.founded(level, data.get(c.id()).orElseThrow(), deck > 0);
         return site;
     }
 

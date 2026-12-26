@@ -142,11 +142,10 @@ public final class CityLooks {
     }
 
     /** A city is laid: it goes up in its land's style. Saved, because a city with nothing saved is one from before that; whatever was saved of it is gone. */
-    static void founded(ServerLevel level, RivalCity c) {
+    static void founded(ServerLevel level, RivalCity c, boolean deck) {
         String own = own(level, c);
-        if (own.equals(plain(level, c))) Data.get(level.getServer()).remove(c.id());
-        else Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false, List.of(), List.of(),
-                deck(level, new BlockPos(c.x(), c.y(), c.z())) > 0));
+        if (own.equals(plain(level, c)) && !deck) Data.get(level.getServer()).remove(c.id());
+        else Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false, List.of(), List.of(), deck));
     }
 
     /** Whether a city was laid on a deck over the marsh. */
