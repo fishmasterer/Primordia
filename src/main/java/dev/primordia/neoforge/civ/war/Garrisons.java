@@ -333,7 +333,8 @@ public final class Garrisons {
         if (level == null) return "";
         // As the world was made, so that no chunk has to be loaded for it.
         var biome = level.getUncachedNoiseBiome(t.hall().x() >> 2, t.hall().y() >> 2, t.hall().z() >> 2);
-        String land = biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT) ? "desert" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP) ? "swamp" : "";
+        String land = biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT) ? "desert" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP) ? "swamp"
+                : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SNOWY) ? "snow" : "";
         LANDS.get().put(t.id(), land);
         return land;
     }

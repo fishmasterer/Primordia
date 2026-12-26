@@ -28,9 +28,10 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
-- **Land troops.** A town in the Desert or the Swamp raises that land's own twenty troops, five of them elites, instead of the
-  common ones. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
-  behind a shield. The other eight lands still have the common ones.
+- **Land troops.** A town in the Desert, the Swamp or the Snow raises that land's own twenty troops, five of them elites, instead
+  of the common ones. The Snow has guards, jaw chargers, runners with a white wind crest, tusk rammers with a grey shoulder hump, and
+  elites that are both. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
+  behind a shield. The other seven lands still have the common ones.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
 - **Filling up.** One joins a day. At most a quarter of a town's citizens serve.
@@ -73,7 +74,7 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Your own species** is dressed like any other as troops. The player and their citizens keep the design.
 - **Looks.** A cloth in the town's colour and the banner on one member (`core/anim/SquadMarks`). Land troops also grow the parts of
   their line (`core/look/TroopParts`, art only, `parts/troop_<name>`): shield, horn, jaws or tail club, in one of three bone styles
-  by species, or a spitter's throat sac or trunk and the glands or stack on its shoulders, which are hide and the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
+  by species, or a spitter's throat sac or trunk and the glands or stack on its shoulders, and the Snow's crest, tusks and hump, which are the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
   with the tier, 0.8 to 1.35 of its species' size; the hitbox stays the same.
 
 Tests: `GarrisonGameTests`.
