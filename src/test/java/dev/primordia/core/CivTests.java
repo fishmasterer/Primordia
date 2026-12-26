@@ -1,9 +1,16 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.TownFounding;
+import dev.primordia.core.civ.CityBuilder;
+import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.TownWall;
+import dev.primordia.core.civ.TownGardens;
+import dev.primordia.core.civ.Town;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.civ.family.Want;
 import dev.primordia.core.civ.family.Trade;
 import dev.primordia.core.civ.family.Street;
+import dev.primordia.core.civ.family.Favour;
 import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.family.Family;
 import dev.primordia.core.civ.family.FamilyPrice;
@@ -713,8 +720,14 @@ public final class CivTests {
         check("one want met does nothing", f.dawn(1) == f && f.dawn(0) == f);
         Family settled = f.dawn(2).dawn(0).dawn(2);
         check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
-        Family rooted = settled.dawn(2).dawn(3).dawn(3).dawn(3);
-        check("all three on three more root it", settled.dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
+        Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
+        check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
+        Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
+        var later = asks.ask().get().dawn();
+        check("it waits three days, and a watch starts over each night", !asks.mayAsk() && later.get().progress() == 0 && later.get().dawn().get().days() == 2 && later.get().dawn().get().dawn().isEmpty());
+        check("a crew leaves before dusk, a meal comes after it", Favour.crewTime(Favour.evening(12000) ? 0 : 6000) && !Favour.evening(6000) && Favour.evening(dev.primordia.core.job.DayRoutine.DUSK_FROM) && !Favour.crewTime(dev.primordia.core.job.DayRoutine.DUSK_FROM));
+        Family rooted = asks.thanked().dawn(3);
+        check("all three on three more root it", settled.thanked().dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
         check("for good", rooted.dawn(0) == rooted && !rooted.withYoung().expecting());
 
         var town = new java.util.LinkedHashMap<String, Family>();
@@ -2610,6 +2623,7 @@ public final class CivTests {
         buildingLevels();
         townPalettes();
         townDress();
+        greatCity();
         cityDress();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
@@ -2823,6 +2837,82 @@ public final class CivTests {
             check(look + ": the street layer leaves the square and kerbs alone", quiet);
         }
         check("Only a city has kerbs", TownDress.kerbCells(CitySize.TOWN).isEmpty() && !TownDress.kerbCells(CitySize.CITY).isEmpty());
+    }
+
+    /** The size past City, for a player's own town only: its outer wards, their streets, its wall and its land. */
+    static void greatCity() {
+        var G = CitySize.GREAT_CITY;
+        var ready = new CitySize.State(G.level, G.citizens, G.districts, G.landmarks);
+        check("No rival's state makes a Great City", CitySize.of(new CitySize.State(5, 500, 4, 9)) == CitySize.CITY && G.blockers(ready).isEmpty());
+        check("What a Great City needs is told in words", G.blockers(new CitySize.State(4, 40, 4, 1)).equals(java.util.List.of("Town level 5 (4)", "80 citizens (40)", "2 landmarks (1)")));
+        var town = new Town(new java.util.UUID(0, 1), new java.util.UUID(0, 2), "T", new Town.Hall("d", 0, 0, 0), null, 14, 1, 5);
+        check("A town is a Great City once it has grown, and stays one", town.size(ready) == CitySize.CITY && town.grown().size(ready) == G
+                && town.grown().withLevel(0).withName("U").withLeader(town.id()).size(new CitySize.State(0, 3, 0, 0)) == G);
+        var plots = CityPlan.plots(G.rings);
+        check("138 plots, twenty outer wards more than a city's twelve", plots.size() == 138 && TownGardens.wards(G.rings).size() == 32
+                && plots.containsAll(CityPlan.plots(CitySize.CITY.rings)));
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        boolean apart = true, fronts = true, lamps = true;
+        java.util.List<int[]> doors = new java.util.ArrayList<>();
+        for (var p : plots) {
+            for (int x = 0; x < CityPlan.PLOT; x++) for (int z = 0; z < CityPlan.PLOT; z++) {
+                apart &= taken.add(TownWall.key(p.minX() + x, p.minZ() + z));
+                apart &= CityPlan.plotAt(p.minX() + x, p.minZ() + z, G.rings).equals(java.util.Optional.of(p));
+            }
+            int[] f = p.front(), at = {p.minX() + 3 + f[0] * 4, p.minZ() + 3 + f[1] * 4};
+            fronts &= CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.PLOT && CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.OUTSIDE;
+            if (p.ring() >= 4) doors.add(at);
+        }
+        for (var w : TownGardens.wards(G.rings)) {
+            int[] f = w.get(0).wardFront().orElseThrow(), m = w.get(0).wardMin();
+            for (int off = 6; off <= 7; off++) {
+                int[] at = {m[0] + (f[0] == 0 ? off : f[0] > 0 ? 14 : -1), m[1] + (f[1] == 0 ? off : f[1] > 0 ? 14 : -1)};
+                fronts &= CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.PLOT && CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.OUTSIDE;
+                doors.add(at);
+            }
+        }
+        for (var w : CityGrid.WARDS) {
+            int[] f = CityPlan.plotAt(w.x0() + 3, w.z0() + 3, 4).orElseThrow().wardFront().orElseThrow();
+            fronts &= f[1] == (w.turn() == 0 ? 1 : w.turn() == 2 ? -1 : 0) && f[0] == (w.turn() == 3 ? 1 : w.turn() == 1 ? -1 : 0);
+        }
+        check("Its plots don't overlap", apart);
+        check("Every plot and ward fronts a street", fronts);
+        for (var look : CityKit.Look.values()) {
+            var k = CityKit.of(look, null, null);
+            var outer = TownDress.ornaments(k, G).stream().filter(o -> Math.max(Math.abs(o.x()), Math.abs(o.z())) > CityGrid.WALL_STREET).toList();
+            lamps &= outer.size() >= 40;
+            for (var o : outer) for (int[] d : doors) lamps &= Math.abs(o.x() - d[0]) > 1 || Math.abs(o.z() - d[1]) > 1;
+            // The old wall comes down to grass, with the avenue still paved.
+            java.util.Map<Long, String> stands = new java.util.HashMap<>();
+            var was = TownWall.plan(k, CitySize.CITY, (x, z) -> 0);
+            was.forEach((x, y, z, b) -> stands.put(CityBuilder.Plan.keyOf(x, y, z), b));
+            was.forEach((x, y, z, b) -> {
+                if (Math.max(Math.abs(x), Math.abs(z)) < CityGrid.WALL_STREET) stands.remove(CityBuilder.Plan.keyOf(x, y, z));
+                else switch (TownWall.mend(x, y, z, b, 0)) {
+                    case AIR -> stands.remove(CityBuilder.Plan.keyOf(x, y, z));
+                    case GRASS, FILL -> stands.put(CityBuilder.Plan.keyOf(x, y, z), "grass_block");
+                    case LEAVE -> { if (y > 0) stands.remove(CityBuilder.Plan.keyOf(x, y, z)); }
+                }
+            });
+            boolean[] flat = {true};
+            was.forEach((x, y, z, b) -> {
+                String now = stands.get(CityBuilder.Plan.keyOf(x, y, z));
+                boolean avenue = Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE;
+                if (now != null && (y != 0 || TownWall.isAir(now) || !avenue && !now.equals("grass_block"))) flat[0] = false;
+            });
+            check(look + ": the old wall leaves flat ground to build on", flat[0]);
+        }
+        check("Its outer lamps stand clear of doors", lamps);
+        boolean land = true;
+        for (int at = 0; at < 16; at++) {
+            var got = TownFounding.greatGrowth(new TownFounding.Site(true, java.util.Optional.empty(), true, c -> java.util.Optional.empty(), c -> false, c -> false), "d", at, -at);
+            int half = TownWall.half(TownWall.ring(G));
+            for (int x : new int[] {-half, half}) for (int z : new int[] {-half, half}) land &= got.contains(dev.primordia.core.claim.ChunkRef.ofBlock("d", at + x, -at + z));
+        }
+        check("Its land reaches past its wall wherever the Hall stands", land);
+        check("Its wall is a ward and a street further out", TownWall.ring(G) == 55 && CityPlan.edge(G.rings) == 54 && TownWall.beyond(G) == 17 && TownWall.beyond(CitySize.VILLAGE) == 0);
+        check("Your chunk of a neighbour's land is not taken", TownFounding.greatGrowth(new TownFounding.Site(true, java.util.Optional.empty(), true,
+                c -> c.x() == 1 ? java.util.Optional.of(new dev.primordia.core.claim.Claimant("x", town.id())) : java.util.Optional.empty(), c -> false, c -> c.z() == 1), "d", 0, 0).size() == 64);
     }
 
     /** A held city part way from one look to another. */
@@ -3083,7 +3173,7 @@ public final class CivTests {
             same.forEach((x, y, z, b) -> { if (!b.equals(p.get(x, y, z))) n[0]++; });
             String what = " (" + k.look() + " " + size + " on " + e.getKey() + ")";
             check("The measured land is all the wall asks about" + what, n[0] == 0 && p.size() == same.size());
-            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF : dev.primordia.core.civ.CityGrid.WALL + 1;
+            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? ring : ring + 1;
             boolean closed = true, footed = true, walked = true;
             for (int a = -r + 5; a <= r - 5; a++) {
                 if (Math.abs(a) <= 8) continue; // a gate

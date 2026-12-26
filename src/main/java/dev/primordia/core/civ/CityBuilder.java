@@ -76,17 +76,17 @@ public final class CityBuilder {
         int lvl = switch (size) {
             case VILLAGE -> 1;
             case TOWN -> 2;
-            case CITY -> 3;
+            case CITY, GREAT_CITY -> 3;
         };
         int hall = lvl + (look == CityKit.Look.BUILDER ? 1 : 0) - (look == CityKit.Look.HERMIT ? 1 : 0);
         int house = look == CityKit.Look.HERMIT ? lvl - 1 : lvl;
         int front = house + (look == CityKit.Look.BUILDER ? 1 : 0);
-        return new Heights(Math.max(1, hall), Math.max(1, front), Math.max(1, house - (size == CitySize.CITY ? 1 : 0)));
+        return new Heights(Math.max(1, hall), Math.max(1, front), Math.max(1, house - (size.atLeast(CitySize.CITY) ? 1 : 0)));
     }
 
     /** Frame lots a look leaves as gardens at a size (spec: Hermit's square is half empty). */
     static Set<Integer> emptyLots(CityKit.Look look, CitySize size) {
-        if (look == CityKit.Look.HERMIT) return size == CitySize.CITY ? Set.of(3, 6, 8, 9) : Set.of(1, 3, 6, 7, 8, 9);
+        if (look == CityKit.Look.HERMIT) return size.atLeast(CitySize.CITY) ? Set.of(3, 6, 8, 9) : Set.of(1, 3, 6, 7, 8, 9);
         if (size == CitySize.TOWN) return Set.of(6, 8);
         if (size == CitySize.VILLAGE) return Set.of(1, 4, 6, 7, 8, 9);
         return Set.of();
@@ -189,7 +189,7 @@ public final class CityBuilder {
                 };
                 p.set(x, 0, z, g);
                 // Kerbs on a city's avenues, where they meet the verge.
-                if (size == CitySize.CITY && part == CityGrid.Part.AVENUE && Math.min(Math.abs(x), Math.abs(z)) == CityGrid.AVENUE)
+                if (size.atLeast(CitySize.CITY) && part == CityGrid.Part.AVENUE && Math.min(Math.abs(x), Math.abs(z)) == CityGrid.AVENUE)
                     p.set(x, 0, z, k.kerb());
             }
         // Between the lamps each look puts one thing on the verge (spec "Street rules").
@@ -199,8 +199,13 @@ public final class CityBuilder {
 
     /** The spots between the lamps where each look puts one thing on the verge. */
     static List<int[]> verges() {
+        return onAvenues(15, 26);
+    }
+
+    /** The spots this far out on both verges of each avenue. */
+    static List<int[]> onAvenues(int... far) {
         List<int[]> out = new java.util.ArrayList<>();
-        for (int d = 15; d < CityGrid.WALL_STREET; d += 11)
+        for (int d : far)
             for (int s : new int[] {-1, 1})
                 for (int v : new int[] {-CityGrid.VERGE, CityGrid.VERGE}) {
                     out.add(new int[] {v, s * d});
@@ -210,7 +215,7 @@ public final class CityBuilder {
     }
 
     static void verge(Plan p, CityKit k, int x, int z, int seed) {
-        if (CityGrid.partAt(x, z) != CityGrid.Part.VERGE) return;
+        if (CityPlan.partAt(x, z, CityPlan.MAX_RINGS) != CityPlan.Part.VERGE) return;
         switch (k.look()) {
             case MERCHANT -> { p.set(x, 1, z, "barrel[facing=up]"); p.set(x, 2, z, k.potted(x + z)); }
             case MARTIAL -> { p.set(x, 1, z, k.fence()); p.set(x, 2, z, k.fence()); p.set(x, 3, z, k.banner()); }
@@ -607,7 +612,7 @@ public final class CityBuilder {
 
     /** Whether a look and size get a stone wall: every city, and a Hermit town too. */
     public static boolean stoneWall(CityKit.Look look, CitySize size) {
-        return size == CitySize.CITY || (size == CitySize.TOWN && look == CityKit.Look.HERMIT);
+        return size.atLeast(CitySize.CITY) || (size == CitySize.TOWN && look == CityKit.Look.HERMIT);
     }
 
     /**
@@ -659,7 +664,7 @@ public final class CityBuilder {
             int[][] inner = {{-o, ia}, {-o, -o}, null, {ia, -o}};
             for (int t = 0; t < 4; t++) if (inner[t] != null) side(root.child(inner[t][0], inner[t][1], il, 5, t), k, true, INNER_HEIGHT, il, false);
         }
-        if (k.look() == CityKit.Look.MARTIAL && size == CitySize.CITY)
+        if (k.look() == CityKit.Look.MARTIAL && size.atLeast(CitySize.CITY))
             for (int r = half + 1; r <= half + 2; r++) ring(r, (x, z) -> {
                 if (Math.min(Math.abs(x), Math.abs(z)) > BRIDGE) p.set(x, 0, z, "air");
             });

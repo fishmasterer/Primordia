@@ -5,22 +5,25 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * The player's town on the 81 x 81 city plan ({@link CityGrid}, city-design/DESIGN.md section 6, step 5 of section
+ * The player's town on the city plan ({@link CityGrid}, city-design/DESIGN.md section 6, step 5 of section
  * 12). Coordinates are block offsets from the Town Hall block, which stands where the rival cities' bell stone does,
  * in the middle of the square; {@code dx} east and {@code dz} south.
  *
  * <ul>
  *   <li><b>Square:</b> 21 x 21 round the Hall block ({@code |dx|, |dz| <= }{@link #PLAZA}).</li>
  *   <li><b>Avenues:</b> 5 wide along the axes, with a verge each side, out to the gates.</li>
- *   <li><b>Plots:</b> 7 x 7, in bands 4-10, 11-17, 21-27 and 28-34 out on each axis. A plot is a cell
+ *   <li><b>Plots:</b> 7 x 7, in bands 4-10, 11-17, 21-27 and 28-34 out on each axis, and in a Great City
+ *       38-44 and 45-51 too. A plot is a cell
  *       {@code (ex, ez)} of its quarter, 0 nearest. Ring 1 is the ten frame lots round the square; rings 2 and 3 are
- *       the twelve wards, four plots each (a ward is a 2 x 2 block of them, so houses share side walls).</li>
- *   <li><b>Streets:</b> the inner street 18-20 out between the frame lots and the wards, and the wall street 35-37.</li>
+ *       the twelve wards, four plots each (a ward is a 2 x 2 block of them, so houses share side walls); rings 4 and 5
+ *       are a Great City's twenty outer wards.</li>
+ *   <li><b>Streets:</b> the inner street 18-20 out between the frame lots and the wards, and the wall street 35-37. In a
+ *       Great City that is a middle street, and its wall street is 52-54.</li>
  *   <li>The cells north of the square, where a rival city's Hall stands, are kept for your own Hall later.</li>
  * </ul>
  *
- * A village's grid is the frame lots (rings 0-1, 10 plots); a town and a city lay all of it (58 plots, as the spec
- * counts). The quarter a plot is in is its district.
+ * A village's grid is the frame lots (rings 0-1, 10 plots); a town and a city lay the wards round them (58 plots,
+ * as the spec counts), and a Great City all of it (138). The quarter a plot is in is its district.
  */
 public final class CityPlan {
     private CityPlan() {}
@@ -32,7 +35,10 @@ public final class CityPlan {
     /** Plot side. */
     public static final int PLOT = CityGrid.LOT;
     /** Where each band of plots starts on an axis. */
-    static final int[] BANDS = {CityGrid.NEAR0, CityGrid.NEAR0 + PLOT, CityGrid.FAR0, CityGrid.FAR0 + PLOT};
+    static final int[] BANDS = {CityGrid.NEAR0, CityGrid.NEAR0 + PLOT, CityGrid.FAR0, CityGrid.FAR0 + PLOT,
+            CityGrid.WALL, CityGrid.WALL + PLOT};
+    /** How much further out a Great City's wall street and wall are than a city's: a ward and a street. */
+    public static final int GREAT_OUT = CityGrid.WARD + 3;
     /** The most rings a grid has. */
     public static final int MAX_RINGS = BANDS.length;
 
@@ -108,16 +114,9 @@ public final class CityPlan {
          */
         public Optional<int[]> wardFront() {
             if (ward().isEmpty()) return Optional.empty();
-            int[] m = wardMin();
-            for (CityGrid.Ward w : CityGrid.WARDS)
-                if (w.contains(m[0] + CityGrid.WARD / 2, m[1] + CityGrid.WARD / 2))
-                    return Optional.of(switch (w.turn() & 3) {
-                        case 0 -> new int[] {0, 1};
-                        case 1 -> new int[] {-1, 0};
-                        case 2 -> new int[] {0, -1};
-                        default -> new int[] {1, 0};
-                    });
-            return Optional.empty();
+            if (ex < 2) return Optional.of(new int[] {east() ? -1 : 1, 0});
+            if (ez < 2) return Optional.of(new int[] {0, south() ? -1 : 1});
+            return Optional.of(south() ? new int[] {0, 1} : new int[] {east() ? 1 : -1, 0});
         }
 
         /** The plots sharing a side with this one (same quarter only; avenues split the quarters). */
@@ -142,9 +141,9 @@ public final class CityPlan {
                 if (ex == 1 && ez == 1) return south() ? new int[] {0, sz} : new int[] {sx, 0};
                 return ex >= ez ? new int[] {-sx, 0} : new int[] {0, -sz};
             }
-            // A ward's plot: bands 0 and 2 meet a street or avenue on their inner side, bands 1 and 3 on their outer.
-            if (ex == 0 || ex == 2) return new int[] {-sx, 0};
-            if (ez == 0 || ez == 2) return new int[] {0, -sz};
+            // A ward's plot: even bands meet a street or avenue on their inner side, odd ones on their outer.
+            if (ex % 2 == 0) return new int[] {-sx, 0};
+            if (ez % 2 == 0) return new int[] {0, -sz};
             return new int[] {sx, 0};
         }
     }
@@ -156,7 +155,7 @@ public final class CityPlan {
 
     /** How far the streets of a grid of {@code rings} reach: the inner street for a village, the wall street after. */
     public static int edge(int rings) {
-        return rings <= 2 ? CityGrid.INNER_STREET + 2 : CityGrid.WALL_STREET + 2;
+        return rings <= 2 ? CityGrid.INNER_STREET + 2 : CityGrid.WALL_STREET + 2 + (rings <= 4 ? 0 : GREAT_OUT);
     }
 
     /** The band a distance falls in, if it is inside one; empty between them. */

@@ -63,9 +63,16 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 - **Leaders:** one befriended creature may lead each crew. It works there, and everyone at that job gets 0.05 to 0.15
   more skill by how good the leader is (`TribeRoles.skill`, and guards' fighting), past the cap on a body's own skill.
   A leader that is away or down gives nothing. A creature leads one group at a time.
-- `civ/Crews` keeps both in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
+- **Goals** (`core/civ/crew/CrewGoals`): one crew a day can have a goal, set before dusk on the Jobs page under Goal. It asks
+  for as much as the crew brought in yesterday, or a fair day's work for its hands if that is more, counted from when it is
+  set (`JobToday`). Builders finish a building instead. Met by dusk, the town banks 1 Cheer and the crew has 0.1 more skill
+  the next day. Missed, nothing is lost. Guards, healers, traders, scouts, criers and street diggers have none.
+- **Specialities** (`core/civ/crew/Specialty`): after ten goals met under a leader, a crew picks one of two and keeps it for
+  good: Gatherers Planters or Foragers, Hunters Trackers or Trappers, Builders Masons or Raisers, Miners Deep or Broad,
+  Haulers Porters or Runners. Trappers never kill: the animal is let go and rests for a quarter of a day.
+- `civ/Crews` keeps all this in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
   aren't jobs can have a leader as well: a Barracks' squad is `squad/<id>` ([squads](squads.md)).
-- `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD and PUT_TO_WORK.
+- `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD, PUT_TO_WORK, GOAL and SPECIALTY.
 - **Orders:** in a town the order wheel has two rings (`client/TownWheelScreen`). The inner one picks who and the outer
   one the order. The groups are `OrderWheel.CREWS`, an open list: each names its people and its own orders. Guards keep
   the whistle's orders. `tribe/CrewOrders` carries out the rest: work near a spot first (a day), follow me, gather round

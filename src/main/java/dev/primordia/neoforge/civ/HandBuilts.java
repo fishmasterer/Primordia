@@ -105,7 +105,7 @@ public final class HandBuilts {
         Town town = led.get();
         BlockPos hall = Towns.hallOf(town);
         int rings = Towns.size(p.server, town).rings;
-        Optional<CityPlan.Plot> plot = TownBuildings.plotAt(hall, at, CitySize.CITY.rings);
+        Optional<CityPlan.Plot> plot = TownBuildings.plotAt(hall, at, CitySize.GREAT_CITY.rings);
         if (plot.isEmpty()) return Optional.empty();
         for (TownBuilding.Placed b : TownSavedData.get(p.server).buildings(town.id())) if (b.plots().contains(plot.get())) return Optional.empty();
         return Optional.of(new Spot(town, hall, plot.get(), rings, Optional.empty()));

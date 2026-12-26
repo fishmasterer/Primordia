@@ -513,7 +513,7 @@ public final class RivalCityWorld {
         return switch (size) {
             case VILLAGE -> Blocks.DIRT_PATH.defaultBlockState();
             case TOWN -> Blocks.GRAVEL.defaultBlockState();
-            case CITY -> Blocks.STONE_BRICKS.defaultBlockState();
+            case CITY, GREAT_CITY -> Blocks.STONE_BRICKS.defaultBlockState();
         };
     }
 

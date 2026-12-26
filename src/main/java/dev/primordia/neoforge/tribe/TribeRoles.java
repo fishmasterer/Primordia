@@ -91,9 +91,24 @@ public final class TribeRoles {
         return new java.util.LinkedHashMap<>(dev.primordia.core.tribe.KinTalent.apply(served(c, body), c.getUUID(), RoleSkills.TALENTS, practice(c), familyGift(c)));
     }
 
+    /** The job a young one learnt from the friend it grew up with. */
+    static final String TAG_RAISED = "PrimordiaRaisedAt";
+
+    /** A young one hatches in the House on {@code home}: if a befriended creature lives there, it takes after that one's best job. */
+    static void raisedBy(CreatureEntity young, Tribe t, String home) {
+        ServerLevel level = (ServerLevel) young.level();
+        for (TribeMember m : t.members()) {
+            if (m.kin() || !m.home().equals(home) || !(level.getEntity(m.id()) instanceof CreatureEntity friend)) continue;
+            Map<String, Double> s = skills(friend);
+            RoleSkills.TALENTS.stream().filter(s::containsKey).max(java.util.Comparator.comparingDouble(s::get)).ifPresent(j -> young.getPersistentData().putString(TAG_RAISED, j));
+            return;
+        }
+    }
+
     /** The job this creature is gifted at because of the family it lives with in a town, or "". */
     public static String familyGift(CreatureEntity c) {
-        return c.getServer() == null ? "" : tribeOf(c).map(t -> dev.primordia.neoforge.civ.Households.gift(c.getServer(), t, c.getUUID())).orElse("");
+        String learnt = c.getPersistentData().getString(TAG_RAISED);
+        return !learnt.isEmpty() ? learnt : c.getServer() == null ? "" : tribeOf(c).map(t -> dev.primordia.neoforge.civ.Households.gift(c.getServer(), t, c.getUUID())).orElse("");
     }
 
     /** The body's skills with what long service in a role added ({@link NestService}): it comes along from the Nest. */
@@ -185,7 +200,7 @@ public final class TribeRoles {
     public static double skill(CreatureEntity c, String role) {
         double own = skills(c).getOrDefault(role, 1.0);
         // A town crew's leader makes everyone in it a little better at the work, past the cap on a body's own skill.
-        return tribeOf(c).filter(t -> roleOf(t, c.getUUID()).equals(role)).map(t -> own + Crews.bonus(t.id(), role)).orElse(own);
+        return tribeOf(c).filter(t -> roleOf(t, c.getUUID()).equals(role)).map(t -> own + Crews.bonus(c.getServer(), t.id(), role)).orElse(own);
     }
 
     /** Whether this member could hold {@code job}: it is open to the tribe, and the body can do it. */
@@ -386,6 +401,22 @@ public final class TribeRoles {
         return true;
     }
 
+    /** Sets a town's goal for the day: this crew's. */
+    public static boolean setGoal(ServerPlayer p, UUID town, String job) {
+        Optional<Tribe> t = commandable(p, town, job);
+        if (t.isEmpty() || TownSavedData.get(p.server).get(town).isEmpty()) return false;
+        Optional<net.minecraft.network.chat.Component> no = Crews.setGoal(p.server, t.get(), job);
+        no.ifPresent(why -> dev.primordia.neoforge.util.Notify.bar(p, why.copy()));
+        return no.isEmpty();
+    }
+
+    /** Picks the specialty of a town crew that met its goals. */
+    public static boolean specialise(ServerPlayer p, UUID town, String id) {
+        var s = dev.primordia.core.civ.crew.Specialty.byId(id);
+        return s.isPresent() && commandable(p, town, s.get().job).isPresent() && TownSavedData.get(p.server).get(town).isPresent()
+                && Crews.specialise(p.server, town, s.get());
+    }
+
     /** Puts everyone without a job to work: Auto goes on, and if some are still free the held numbers are let go. */
     public static boolean putToWork(ServerPlayer p, UUID town) {
         Optional<Tribe> t = commandable(p, town, Roles.GATHERER);
@@ -568,7 +599,7 @@ public final class TribeRoles {
             Optional<dev.primordia.core.tribe.Weapon> weapon = troop ? Optional.empty() : TribeTools.weaponFor(c, role, w.gear(), racks);
             c.setTribeTool(troop ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
-            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(t.id(), role), !troop && w.hasTool(role), weapon);
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(server, t.id(), role), !troop && w.hasTool(role), weapon);
         }
         // Healers carry the healer staff (Spore's healer hut).
         for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);

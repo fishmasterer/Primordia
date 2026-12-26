@@ -363,7 +363,9 @@ public final class ChampionGameTests {
                 at[0]++;
                 c.p.setHealth(c.p.getMaxHealth());
                 if (at[0] % 40 == 0) c.strike(chief, 1);
-                for (CreatureEntity k : party) if (k.getTarget() == null) k.setTarget(chief);
+                // Sent at the champion again now and then, all but those a guard is on: else eight may settle on the six guards, and two are left for it.
+                for (CreatureEntity k : party)
+                    if (k.getTarget() == null || at[0] % 40 == 0 && c.guards().stream().noneMatch(g -> g.getTarget() == k)) k.setTarget(chief);
                 if (at[0] < 60) return;
                 most[0] = Math.max(most[0], chief.champion().placesTaken());
                 close[0] = Math.max(close[0], (int) party.stream().filter(k -> k.getTarget() == chief && k.swinging && k.getLastHurtMob() == chief && k.tickCount - k.getLastHurtMobTimestamp() < 2).count());

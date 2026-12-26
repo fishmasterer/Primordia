@@ -1,7 +1,9 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.crew.HouseNames;
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.job.JobDef;
@@ -30,6 +32,7 @@ public final class CrewTests {
         held();
         leaders();
         houseNames();
+        goals();
         System.out.println("Crew tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -149,6 +152,25 @@ public final class CrewTests {
             lines = HouseNames.WORDS.stream().allMatch(w -> lang.contains("\"primordia.ui.people.house." + w + "\""));
         } catch (java.io.IOException e) { System.out.println(e); }
         check("every House name has its words", lines);
+    }
+
+    static void goals() {
+        check("a goal asks at least a day's fair work of each hand", CrewGoals.target(Roles.GATHERER, 5, 0) == 60 && CrewGoals.target(JobCatalogue.MINER, 1, 0) == 25);
+        check("or as much as yesterday, if that was more", CrewGoals.target(Roles.GATHERER, 5, 203) == 205);
+        check("nobody at it, or a job without an amount: no amount", CrewGoals.target(Roles.GATHERER, 0, 300) == 0 && CrewGoals.target(Roles.BUILDER, 5, 300) == 0
+                && CrewGoals.target(Roles.GUARD, 5, 300) == 0);
+        check("until dusk", CrewGoals.open(0) && CrewGoals.open(dev.primordia.core.job.DayRoutine.DUSK_FROM - 1) && !CrewGoals.open(dev.primordia.core.job.DayRoutine.DUSK_FROM));
+        for (String job : List.of(Roles.GATHERER, Roles.HUNTER, Roles.BUILDER, JobCatalogue.MINER, JobCatalogue.HAULER))
+            check(job + " picks from two, and can have goals to earn them", Specialty.of(job).size() == 2 && CrewGoals.JOBS.contains(job));
+        check("guards have none", Specialty.of(Roles.GUARD).isEmpty() && !CrewGoals.JOBS.contains(Roles.GUARD));
+        boolean words = false;
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            words = java.util.Arrays.stream(Specialty.values()).allMatch(s -> Specialty.byId(s.id()).orElseThrow() == s
+                    && lang.contains("\"primordia.ui.crews.special." + s.id() + "\"") && lang.contains("\"primordia.ui.crews.special_does." + s.id() + "\""))
+                    && CrewGoals.JOBS.stream().allMatch(j -> lang.contains("\"primordia.ui.crews.goal_of." + j + "\""));
+        } catch (java.io.IOException e) { System.out.println(e); }
+        check("every speciality and goal has its words", words);
     }
 
     private static void check(String what, boolean ok) {

@@ -589,6 +589,7 @@ public final class Tribes {
         if (c == null) return false;
         body.ifPresent(c::setGenome);
         if (!young) c.setAge(0);
+        else TribeRoles.raisedBy(c, t.get(), home);
         data.put(t.get().moveIn(c.getUUID(), home, maxMembers(server, tribeId)));
         return true;
     }
@@ -1048,6 +1049,8 @@ public final class Tribes {
                 catch (IllegalArgumentException ignored) {}
             });
             case dev.primordia.neoforge.network.TotemActionPayload.ARMY -> totem.tribe().ifPresent(id -> dev.primordia.neoforge.civ.war.Garrisons.act(p, id, text));
+            case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
+            case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
             case dev.primordia.neoforge.network.TotemActionPayload.CALL -> {
                 totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));
@@ -1057,6 +1060,10 @@ public final class Tribes {
                 totem.tribe().ifPresent(id -> CrewOrders.find(p, id, text));
                 return;
             }
+            case dev.primordia.neoforge.network.TotemActionPayload.FAVOUR -> totem.tribe().ifPresent(id -> {
+                int bar = text.indexOf('|');
+                if (bar > 0) CrewOrders.favour(p, id, text.substring(0, bar), text.substring(bar + 1));
+            });
             case dev.primordia.neoforge.network.TotemActionPayload.HOME -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|');
                 if (bar <= 0) return;

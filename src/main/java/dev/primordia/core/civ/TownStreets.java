@@ -21,7 +21,7 @@ public final class TownStreets {
 
     /** The surface for a size: 0 dirt path, 1 gravel, 2 stone. */
     public static int tier(CitySize size) {
-        return size.ordinal();
+        return Math.min(2, size.ordinal());
     }
 
     /** The block a tier lays. */

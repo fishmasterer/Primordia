@@ -2,22 +2,33 @@ package dev.primordia.neoforge.civ;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.CrewShares;
 import dev.primordia.core.civ.crew.HouseNames;
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.job.AutoCounts;
+import dev.primordia.core.job.DayRoutine;
+import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleSkills;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeWork;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.job.JobToday;
 import dev.primordia.neoforge.network.TownCrewsPayload;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.tribe.TribeRoles;
+import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 
@@ -27,32 +38,84 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
  * A town's crews (town people design, Dec 2026): the share of its hands each job gets ({@link CrewShares}) and the
  * befriended creature that leads each group. A leader works in its crew and everyone in it works a little better.
- * Leaders are kept by group id, so a group that isn't a job (a town's squad) can have one too.
+ * One crew a day can have a goal ({@link CrewGoals}), and one that met enough of them has a {@link Specialty}.
+ * Leaders are kept by group id, so a group that isn't a job (a Barracks' squad) can have one too.
  */
 public final class Crews {
     private Crews() {}
 
-    /** @param shares blocks by job id, only those the player set; @param leaders who leads, by group id */
-    public record Town(Map<String, Integer> shares, Map<String, UUID> leaders) {
-        static final Town NEW = new Town(Map.of(), Map.of());
+    /**
+     * The town's goal for a day ({@link CrewGoals}).
+     *
+     * @param target how much, or 0 for a builders' goal
+     * @param got    how much since it was set
+     * @param plot   the plot of the building to finish, or ""
+     */
+    public record Goal(String job, long day, int target, int got, String plot, boolean met) {
+        static final Codec<Goal> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("Job").forGetter(Goal::job),
+                Codec.LONG.fieldOf("Day").forGetter(Goal::day),
+                WorldCodecs.field(Codec.INT, "Target", 0).forGetter(Goal::target),
+                WorldCodecs.field(Codec.INT, "Got", 0).forGetter(Goal::got),
+                WorldCodecs.field(Codec.STRING, "Plot", "").forGetter(Goal::plot),
+                WorldCodecs.field(Codec.BOOL, "Met", false).forGetter(Goal::met)
+        ).apply(i, Goal::new));
+
+        Goal plus(int n) {
+            return new Goal(job, day, target, got + n, plot, met);
+        }
+
+        Goal reached() {
+            return new Goal(job, day, target, got, plot, true);
+        }
+    }
+
+    /**
+     * How a crew has done.
+     *
+     * @param goals     goals met under a leader, up to {@link CrewGoals#FULL}
+     * @param specialty a {@link Specialty}'s id, or ""
+     * @param better    the day it works better for a goal met the day before, or -1
+     */
+    public record Standing(int goals, String specialty, long better) {
+        static final Standing NEW = new Standing(0, "", -1);
+        static final Codec<Standing> CODEC = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(Codec.INT, "Goals", 0).forGetter(Standing::goals),
+                WorldCodecs.field(Codec.STRING, "Specialty", "").forGetter(Standing::specialty),
+                WorldCodecs.field(Codec.LONG, "Better", -1L).forGetter(Standing::better)
+        ).apply(i, Standing::new));
+    }
+
+    /**
+     * @param shares    blocks by job id, only those the player set
+     * @param leaders   who leads, by group id
+     * @param goal      the last goal set
+     * @param standings how each crew has done, by job id
+     */
+    public record Town(Map<String, Integer> shares, Map<String, UUID> leaders, Optional<Goal> goal, Map<String, Standing> standings) {
+        static final Town NEW = new Town(Map.of(), Map.of(), Optional.empty(), Map.of());
         static final Codec<Town> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.map(Codec.STRING, Codec.INT), "Shares", Map.<String, Integer>of()).forGetter(Town::shares),
-                WorldCodecs.field(WorldCodecs.map(Codec.STRING, WorldCodecs.UUID_TEXT), "Leaders", Map.<String, UUID>of()).forGetter(Town::leaders)
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, WorldCodecs.UUID_TEXT), "Leaders", Map.<String, UUID>of()).forGetter(Town::leaders),
+                WorldCodecs.optional(Goal.CODEC, "Goal").forGetter(Town::goal),
+                WorldCodecs.field(WorldCodecs.map(Codec.STRING, Standing.CODEC), "Standings", Map.<String, Standing>of()).forGetter(Town::standings)
         ).apply(i, Town::new));
 
         public Town {
             shares = Map.copyOf(shares);
             leaders = Map.copyOf(leaders);
+            standings = Map.copyOf(standings);
         }
 
         Town withShare(String job, int n) {
             Map<String, Integer> s = new HashMap<>(shares);
             s.put(job, CrewShares.clamp(n));
-            return new Town(s, leaders);
+            return new Town(s, leaders, goal, standings);
         }
 
         /** One creature leads one group; a null {@code who} leaves the group without a leader. */
@@ -61,7 +124,21 @@ public final class Crews {
             if (who != null) l.values().removeIf(who::equals);
             if (who == null) l.remove(group);
             else l.put(group, who);
-            return new Town(shares, l);
+            return new Town(shares, l, goal, standings);
+        }
+
+        Town withGoal(Goal g) {
+            return new Town(shares, leaders, Optional.of(g), standings);
+        }
+
+        public Standing standing(String job) {
+            return standings.getOrDefault(job, Standing.NEW);
+        }
+
+        Town withStanding(String job, Standing s) {
+            Map<String, Standing> m = new HashMap<>(standings);
+            m.put(job, s);
+            return new Town(shares, leaders, goal, m);
         }
     }
 
@@ -152,8 +229,116 @@ public final class Crews {
     }
 
     /** What its crew's leader adds to a member's skill at {@code job}; 0 without one. */
-    public static double bonus(UUID town, String job) {
+    public static double leads(UUID town, String job) {
         return bonus.get().getOrDefault(town, Map.of()).getOrDefault(job, 0.0);
+    }
+
+    /** What its crew adds to a member's skill at {@code job}: its leader's help, and more the day after a met goal. */
+    public static double bonus(MinecraftServer server, UUID town, String job) {
+        return leads(town, job) + (better(server, town, job) ? CrewGoals.NEXT_DAY : 0);
+    }
+
+    /** Whether the crew works better today for the goal it met yesterday. */
+    public static boolean better(MinecraftServer server, UUID town, String job) {
+        return of(server, town).standing(job).better() == WorldClock.day(server);
+    }
+
+    /** Whether the crew at a specialty's work has it. */
+    public static boolean has(MinecraftServer server, UUID town, Specialty s) {
+        return of(server, town).standing(s.job).specialty().equals(s.id());
+    }
+
+    /** Whether this creature is of a crew with the specialty. */
+    public static boolean has(CreatureEntity c, Specialty s) {
+        return c.getServer() != null && TribeRoles.tribeOf(c).filter(t -> TribeRoles.roleOf(t, c.getUUID()).equals(s.job) && has(c.getServer(), t.id(), s)).isPresent();
+    }
+
+    /** How much faster a crew's member does work that no skill speeds up: putting blocks up, and a Hauler's walk. */
+    public static double speed(CreatureEntity c, String job) {
+        Optional<Tribe> t = c.getServer() == null ? Optional.empty() : TribeRoles.tribeOf(c).filter(x -> TribeRoles.roleOf(x, c.getUUID()).equals(job));
+        if (t.isEmpty()) return 1;
+        double more = 1 + bonus(c.getServer(), t.get().id(), job);
+        if (has(c, Specialty.RAISERS)) more += Specialty.RAISE;
+        return has(c, Specialty.RUNNERS) ? more * Specialty.RUN : more;
+    }
+
+    // ---- the day's goal -------------------------------------------------------------------------------------------------
+
+    private static void change(MinecraftServer server, UUID town, UnaryOperator<Town> with) {
+        Data.get(server).update(b -> b.with(town, with.apply(b.towns().getOrDefault(town, Town.NEW))));
+    }
+
+    private static int time(MinecraftServer server) {
+        return DayRoutine.time(WorldClock.dayTime(server));
+    }
+
+    /** The goal set today, met or not. */
+    public static Optional<Goal> today(MinecraftServer server, UUID town) {
+        return of(server, town).goal().filter(g -> g.day() == WorldClock.day(server));
+    }
+
+    private static int hands(Tribe t, String job) {
+        return (int) t.members().stream().filter(m -> m.role().equals(job)).count();
+    }
+
+    /** The building the town's builders would finish next: the first one planned that isn't done. */
+    private static Optional<TownBuilding.Placed> raising(MinecraftServer server, UUID town) {
+        return TownSavedData.get(server).buildings(town).stream().filter(b -> !b.done() && !b.repairing()).findFirst();
+    }
+
+    /** What a goal for this crew would ask today; empty where it can't have one. */
+    public static Optional<Goal> offer(MinecraftServer server, Tribe t, String job) {
+        if (!CrewGoals.JOBS.contains(job) || hands(t, job) == 0) return Optional.empty();
+        long day = WorldClock.day(server);
+        if (job.equals(Roles.BUILDER)) return raising(server, t.id()).map(b -> new Goal(job, day, 0, 0, b.plot().key(), false));
+        return Optional.of(new Goal(job, day, CrewGoals.target(job, hands(t, job), JobToday.yesterday(server, t.id(), job)), 0, "", false));
+    }
+
+    /** Sets today's goal. Why not, or empty. */
+    public static Optional<Component> setGoal(MinecraftServer server, Tribe t, String job) {
+        if (today(server, t.id()).isPresent()) return Optional.of(Notify.text("civ.crew_goals.one"));
+        if (!CrewGoals.open(time(server))) return Optional.of(Notify.text("civ.crew_goals.late"));
+        Optional<Goal> g = offer(server, t, job);
+        if (g.isEmpty()) return Optional.of(Notify.text(job.equals(Roles.BUILDER) ? "civ.crew_goals.nothing_to_build" : "civ.crew_goals.nobody"));
+        change(server, t.id(), x -> x.withGoal(g.get()));
+        return Optional.empty();
+    }
+
+    /** The crew at {@code job} brought {@code n} in ({@link JobToday}). */
+    public static void counted(MinecraftServer server, UUID town, String job, int n) {
+        Optional<Goal> g = today(server, town).filter(x -> !x.met() && x.target() > 0 && x.job().equals(job));
+        if (g.isEmpty() || !CrewGoals.open(time(server))) return;
+        Goal now = g.get().plus(n);
+        change(server, town, x -> x.withGoal(now));
+        if (now.got() >= now.target()) met(server, town, now);
+    }
+
+    /** The town's builders finished the building on {@code plot}. */
+    static void built(MinecraftServer server, UUID town, String plot) {
+        if (CrewGoals.open(time(server))) today(server, town).filter(x -> !x.met() && x.plot().equals(plot)).ifPresent(g -> met(server, town, g));
+    }
+
+    private static void met(MinecraftServer server, UUID town, Goal g) {
+        Optional<dev.primordia.core.civ.Town> t = TownSavedData.get(server).get(town);
+        Optional<Tribe> tribe = TribeSavedData.get(server).get(town);
+        if (t.isEmpty() || tribe.isEmpty()) return;
+        Standing was = of(server, town).standing(g.job());
+        boolean led = leaders(server, tribe.get()).containsKey(CrewShares.group(g.job()));
+        int goals = led ? Math.min(CrewGoals.FULL, was.goals() + 1) : was.goals();
+        change(server, town, x -> x.withGoal(g.reached()).withStanding(g.job(), new Standing(goals, was.specialty(), g.day() + 1)));
+        Cheer.Data.get(server).add(town, CrewGoals.CHEER);
+        Component crew = Component.translatable("primordia.ui.jobs.plural." + g.job());
+        var members = RivalCities.members(server, t.get());
+        Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.crew_goals.met", crew);
+        if (goals == CrewGoals.FULL && was.goals() < goals && !Specialty.of(g.job()).isEmpty()) Notify.newsAll(server, members, Notify.Tone.NEWS, "civ.crew_goals.may_specialise", crew);
+    }
+
+    /** Gives a crew that met its goals the specialty the player picked, for good. Whether it could. */
+    public static boolean specialise(MinecraftServer server, UUID town, Specialty s) {
+        Standing was = of(server, town).standing(s.job);
+        if (was.goals() < CrewGoals.FULL || !was.specialty().isEmpty()) return false;
+        change(server, town, x -> x.withStanding(s.job, new Standing(was.goals(), s.id(), was.better())));
+        return true;
     }
 
     // ---- what the player sets (TribeRoles has checked who asks) --------------------------------------------------------
@@ -176,6 +361,21 @@ public final class Crews {
 
     // ---- the Jobs page -------------------------------------------------------------------------------------------------
 
+    /** What the Jobs page says of a crew's goal, how many it met, and its specialty. */
+    private static TownCrewsPayload.Aim aim(MinecraftServer server, Tribe t, Town set, String job) {
+        Standing s = set.standing(job);
+        Optional<Goal> today = today(server, t.id()), mine = today.filter(g -> g.job().equals(job));
+        boolean open = CrewGoals.open(time(server));
+        String state = !CrewGoals.JOBS.contains(job) ? "" : mine.isPresent() ? mine.get().met() ? "met" : open ? "set" : "missed"
+                : today.isPresent() ? "other" : open ? "open" : "late";
+        Optional<Goal> g = mine.or(() -> offer(server, t, job));
+        String building = g.flatMap(x -> TownSavedData.get(server).buildings(t.id()).stream().filter(b -> b.plot().key().equals(x.plot())).findFirst())
+                .map(b -> b.kind().displayName).orElse("");
+        if (g.isEmpty() && state.equals("open")) state = "nothing";
+        return new TownCrewsPayload.Aim(state, g.map(Goal::target).orElse(0), building,
+                mine.map(Goal::got).orElse(0), s.goals(), s.specialty());
+    }
+
     /** What the town's Jobs page shows beside the Totem's own numbers. */
     public static TownCrewsPayload view(MinecraftServer server, Tribe t) {
         Town set = of(server, t.id());
@@ -183,7 +383,7 @@ public final class Crews {
         List<TownCrewsPayload.Crew> crews = new ArrayList<>();
         for (String job : RoleSkills.JOBS)
             crews.add(new TownCrewsPayload.Crew(job, CrewShares.share(set.shares(), job, t.copy().diet()),
-                    Optional.ofNullable(leaders.get(CrewShares.group(job))), (int) Math.round(bonus(t.id(), job) * 100)));
+                    Optional.ofNullable(leaders.get(CrewShares.group(job))), (int) Math.round(leads(t.id(), job) * 100), better(server, t.id(), job), aim(server, t, set, job)));
         ServerLevel level = Tribes.levelOf(server, t);
         List<TownCrewsPayload.Friend> friends = new ArrayList<>();
         for (TribeMember m : t.members())

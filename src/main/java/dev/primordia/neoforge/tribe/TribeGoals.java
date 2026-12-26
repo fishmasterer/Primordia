@@ -6,6 +6,8 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeWorkRules;
+import dev.primordia.core.civ.crew.Specialty;
+import dev.primordia.neoforge.civ.Crews;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.ownership.Ownership;
 import net.minecraft.core.BlockPos;
@@ -63,6 +65,7 @@ public final class TribeGoals {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TribeGoals::chiefAttacks);
+        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, TribeGoals::trapped); // before anything counts it as a kill
         NeoForge.EVENT_BUS.addListener(TribeGoals::died);
         TraderWalk.register(); // trade runs to a near camp are walked
         TribeLife.register(); // camp life: the dusk gathering, sleep, chats, play, the welcome home
@@ -292,6 +295,15 @@ public final class TribeGoals {
         };
     }
 
+    /** Farmland this near a crop is sown with it by Planters. */
+    private static final int SOW_RANGE = 4;
+
+    /** Sows the nearest bare farmland by {@code at} with the same crop. Public for tests. */
+    public static void sow(ServerLevel level, BlockPos at, CropBlock crop) {
+        BlockPos.findClosestMatch(at, SOW_RANGE, 1, p -> level.isLoaded(p) && level.getBlockState(p).isAir() && level.getBlockState(p.below()).is(Blocks.FARMLAND)
+                && crop.getStateForAge(0).canSurvive(level, p)).ifPresent(p -> level.setBlock(p, crop.getStateForAge(0), Block.UPDATE_ALL));
+    }
+
     static final class HarvestGoal extends Goal {
         private final CreatureEntity c;
         /** canUse runs every other tick; this spaces the checks out to about every 10 ticks. */
@@ -405,11 +417,12 @@ public final class TribeGoals {
                 USED.get().computeIfAbsent(t.get().id(), k -> new HashMap<>()).put(target.asLong(), level.getGameTime());
                 level.playSound(null, target, s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)
                         ? PrimordiaSounds.TRIBE_FISH.get() : PrimordiaSounds.TRIBE_GATHER.get(), SoundSource.NEUTRAL, 0.6f, 1.0f);
-                carry(c, Math.max(1, (int) Math.round(value * skill)));
+                carry(c, Math.max(1, (int) Math.round(value * skill)) * (Crews.has(c, Specialty.FORAGERS) ? 2 : 1));
                 target = carried(c) >= TribeWorkRules.CARRY_FOOD ? target : find();
                 return;
             }
             harvest(level, target, s, c);
+            if (s.getBlock() instanceof CropBlock crop && Crews.has(c, Specialty.PLANTERS)) sow(level, target, crop);
             c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
             carry(c, Math.max(1, (int) Math.round(value * skill * gatherShare(t.get().copy().diet()))));
             target = carried(c) >= TribeWorkRules.CARRY_FOOD ? target : find();
@@ -426,10 +439,37 @@ public final class TribeGoals {
         return 0;
     }
 
+    /** When an animal Trappers let go may be caught again (game time), on the animal. */
+    private static final String RESTS = "primordia_trapped";
+    private static final int REST_TICKS = 6_000;
+
+    private static boolean resting(Animal a) {
+        return a.level().getGameTime() < a.getPersistentData().getLong(RESTS);
+    }
+
+    /** Trappers don't kill: the animal gets up, healed, and they take half as much. A hunt their chief leads is a hunt like any other. */
+    private static void trapped(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof Animal a) || a.level().isClientSide || !(e.getSource().getEntity() instanceof CreatureEntity hunter)) return;
+        Optional<Tribe> t = TribeRoles.tribeOf(hunter);
+        if (meatValue(a) == 0 || t.isEmpty() || !Crews.has(hunter, Specialty.TRAPPERS) || leader(hunter, t.get()).isPresent()) return;
+        e.setCanceled(true);
+        a.setHealth(a.getMaxHealth());
+        a.getPersistentData().putLong(RESTS, a.level().getGameTime() + REST_TICKS);
+        hunter.setTarget(null);
+        carry(hunter, Math.max(1, dev.primordia.core.job.DayRoutine.more(TribeWorkRules.yield(meatValue(a), TribeRoles.skill(hunter, Roles.HUNTER), t.get().copy().diet() == Diet.OMNIVORE)) / 2));
+    }
+
     /** May the hunter take this animal: food, grown, wild, and above the breeding floor. */
     public static boolean prey(CreatureEntity hunter, Animal a) {
+        return prey(a, hunter != null && Crews.has(hunter, Specialty.TRAPPERS));
+    }
+
+    /** The same, with {@code trapper} for one who lets it go, so the breeding floor doesn't matter. */
+    private static boolean prey(Animal a, boolean trapper) {
         if (!a.isAlive() || a.isBaby() || meatValue(a) == 0) return false;
         if (a instanceof net.minecraft.world.entity.TamableAnimal tame && tame.isTame()) return false;
+        if (resting(a)) return false;
+        if (trapper) return true;
         int nearby = a.level().getEntitiesOfClass(Animal.class, new AABB(a.blockPosition()).inflate(TribeWorkRules.BREEDING_FLOOR_RANGE),
                 o -> o.getType() == a.getType() && o.isAlive()).size();
         return TribeWorkRules.aboveBreedingFloor(nearby);
@@ -468,8 +508,10 @@ public final class TribeGoals {
             // From a camp under cover only prey on ground a hunter can walk to, however far up: not what grazes on the roof.
             boolean covered = CampGround.covered(c.level(), totem);
             CampGround.Reach walk = covered ? CampGround.reach((ServerLevel) c.level(), totem, TribeWorkRules.WORK_RANGE) : null;
-            for (Animal a : c.level().getEntitiesOfClass(Animal.class, new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, covered ? 32 : 12, TribeWorkRules.WORK_RANGE),
-                    a -> prey(c, a) && (walk == null || walk.level(a.blockPosition(), 1).isPresent()))) {
+            boolean trapper = Crews.has(c, Specialty.TRAPPERS);
+            double range = TribeWorkRules.WORK_RANGE * (!covered && Crews.has(c, Specialty.TRACKERS) ? Specialty.FARTHER : 1);
+            for (Animal a : c.level().getEntitiesOfClass(Animal.class, new AABB(totem).inflate(range, covered ? 32 : 12, range),
+                    a -> prey(a, trapper) && (walk == null || walk.level(a.blockPosition(), 1).isPresent()))) {
                 double d = a.distanceToSqr(from);
                 if (d < bestD) {
                     best = a;

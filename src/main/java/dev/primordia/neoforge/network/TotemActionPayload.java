@@ -35,10 +35,14 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     /** Calls some of a town's people to the player: a job, for its whole crew, a member's uuid, or "home:plot" for a whole House. */
     public static final int CALL = 21;
     /** A town's squads ({@code Garrisons#act}): "kind|squad-uuid|WARDEN", "stand_down|squad-uuid|" or "raise||plot". */
-    public static final int ARMY = 24;
+    public static final int ARMY = 27;
     /** {@code HOME} "member-uuid|plot" moves a citizen into a House with room; {@code FIND} makes a member or a House's people glow. */
     public static final int HOME = 22, FIND = 23;
     /** {@code HOME} with "home:plot|plot" moves a whole House, and swaps the two if both are lived in. */
+    /** Sends a crew to do the favour a House's family asks: "plot|job". */
+    public static final int FAVOUR = 24;
+    /** {@code GOAL} sets today's goal for a crew, by its job; {@code SPECIALTY} gives a crew that met its goals one, by its id. */
+    public static final int GOAL = 25, SPECIALTY = 26;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a squad's id and a member's) can be longer than a name. */
