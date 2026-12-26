@@ -55,6 +55,7 @@ public final class Atlas {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         AtlasLands.register();
+        WarMaps.register();
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ATLAS.get());
         });
@@ -68,6 +69,11 @@ public final class Atlas {
 
     /** Opens the map for a member of a town. */
     public static void open(ServerPlayer p) {
+        open(p, false);
+    }
+
+    /** @param war whether it opens on the War page */
+    public static void open(ServerPlayer p, boolean war) {
         if (offWorld(p)) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.atlas.not_here");
             return;
@@ -77,7 +83,8 @@ public final class Atlas {
             p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
             return;
         }
-        dev.primordia.neoforge.network.Net.send(p, view.get());
+        dev.primordia.neoforge.network.Net.send(p, war ? view.get().onWar(true) : view.get());
+        if (war) WarMaps.looked(p);
     }
 
     /** What the Atlas shows a player: their town's map, or empty if they belong to no town. */
@@ -162,7 +169,8 @@ public final class Atlas {
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
                 p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, realms(server, t, dim),
-                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines()));
+                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines(),
+                WarMaps.view(p, t), false));
     }
 
     /** The town's own city sheet: its guards stand by themselves, and no citizens arm beside them. */

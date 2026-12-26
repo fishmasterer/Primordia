@@ -61,6 +61,9 @@ public final class AtlasPainter {
             Map.entry("post", new String[]{"#cc..", "#cccc", "#cc..", "#....", "#....", "#...."}),
             Map.entry("node", new String[]{"..#..", ".#n#.", "#nNn#", ".#n#.", "..#.."}),
             Map.entry("rumour", new String[]{".####.", "##..##", "...##.", "..##..", "......", "..##.."}),
+            Map.entry("pin", new String[]{".###.", "#ccc#", "#ccc#", ".###.", "..#..", "..#.."}),
+            Map.entry("member", new String[]{".##.", "#cc#", ".##.", "#cc#", "#cc#"}),
+            Map.entry("due", new String[]{"#.....#", "##...##", ".##.##.", "..###..", ".##.##.", "#.#.#.#", ".#...#."}),
             Map.entry("stop", new String[]{"#...#", ".#.#.", "..#..", ".#.#.", "#...#"}));
 
     public static int iconHeight(String icon) { return ICONS.get(icon).length; }
@@ -314,7 +317,7 @@ public final class AtlasPainter {
             case 'G' -> 0xB88A20;
             case 'n' -> 0x2F7F9F;
             case 'N' -> 0x9ADCEC;
-            default -> icon.equals("rumour") || icon.equals("stop") ? c : INK & 0xFFFFFF;
+            default -> icon.equals("rumour") || icon.equals("stop") || icon.equals("due") ? c : INK & 0xFFFFFF;
         };
     }
 

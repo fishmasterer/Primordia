@@ -45,6 +45,7 @@ All start with `/primordia test`.
 | `town arrive` | Families on the road reach your town now |
 | `town favour <favour>` | A settled family asks you for that favour |
 | `town atlas` | Open your map of cities |
+| `town war_map` | Open the war map |
 | `town camp` | Finish everything at your siege camp |
 | `stage <stage> [fresh]` | `tide_pool`, `creature`, `nest`, `tribe`, `civilization` or `space`, set up to play. `fresh` starts you over first |
 | `nest <1-5>` | Your nearest Nest, or a new one, at that level with food, beds and creatures |

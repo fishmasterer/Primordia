@@ -106,6 +106,7 @@ public final class TestTools {
             new String[]{"test town arrive", "families on the road reach your town now"},
             new String[]{"test town favour <favour>", "a settled family asks you for that favour"},
             new String[]{"test town atlas", "open your map of cities"},
+            new String[]{"test town war_map", "open the war map"},
             new String[]{"test town camp", "finish everything at your siege camp"},
             new String[]{"test stage <stage> [fresh]", "jump to tide_pool, creature, nest, tribe, civilization or space, set up to play; fresh starts you over first"},
             new String[]{"test nest <1-5>", "a stocked Nest of that level here, with beds and creatures living in it"},
@@ -490,6 +491,7 @@ public final class TestTools {
         SpaceTests.forget(p, town);
         town.ifPresent(t -> {
             RivalCityData.get(server).forgetTown(t.id());
+            dev.primordia.neoforge.civ.rival.WarMaps.forget(server, t.id());
             dev.primordia.neoforge.civ.act.GrandActs.forget(server, t.id());
             TownSavedData.get(server).remove(t.id());
         });

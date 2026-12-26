@@ -196,7 +196,7 @@ A city pays more for what it is short of, and less for what it has plenty of.
 - [ ] Use the chief, by the bell, then pick News.
   - **Should happen:** After the news comes one line about prices in the cities you have met.
 
-### Civilizations
+### Rival civilizations
 
 Rival cities stand in groups of two or three under one ruler.
 
@@ -211,7 +211,24 @@ Rival cities stand in groups of two or three under one ruler.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
-### Sieges
+### The war map
+
+The Hall's map of who holds what, where fights are due and what your town plans.
+
+**Set it up:** A town that has met two cities of one civilization. The war map opens.
+
+- [ ] Look at the map and the list beside it.
+  - **Should happen:** Each side's borders have its own colour. The list says how each civilization stands to you.
+- [ ] Click a row of the list.
+  - **Should happen:** The map moves to that place.
+- [ ] Press !, click the map and write a short plan.
+  - **Should happen:** It is pinned there with your name, and members who are on hear of it.
+- [ ] Take the plan down with its cross.
+  - **Should happen:** It is gone from the map and the list.
+- [ ] Close it, use the Hall, then open Realm and War map.
+  - **Should happen:** The same map.
+
+### Laying siege
 
 Take a city by force: camp, assault, square, chief.
 

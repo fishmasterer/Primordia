@@ -106,6 +106,7 @@ public final class CivTests {
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
                 case "civilizations" -> civilization(p);
+                case "war_map" -> warMap(p);
                 case "siege" -> siege(p);
                 case "raid" -> raid(p);
                 default -> null;
@@ -487,16 +488,11 @@ public final class CivTests {
         MinecraftServer server = p.server;
         Town t = anyTown(p);
         stock(server, t);
-        RivalCityData data = RivalCityData.get(server);
-        long online = TownSavedData.get(server).onlineDays(t.id());
         RivalCity known = near(server, t, true, 0);
         relation(server, t, known, 50);
         RivalCity seen = near(server, t, false, 0);
-        for (RivalCity c : List.of(known, seen)) {
-            CityStanding s = data.standing(c.id(), t.id(), online);
-            if (!s.met()) data.put(s.metNow());
-            if (!c.met()) data.put(c.metNow());
-        }
+        meet(server, t, known);
+        meet(server, t, seen);
         toHall(p, t);
         give(p, Atlas.ATLAS.get(), 1);
         Atlas.open(p);
@@ -542,6 +538,22 @@ public final class CivTests {
         }
     }
 
+    private static void meet(MinecraftServer server, Town t, RivalCity c) {
+        RivalCityData data = RivalCityData.get(server);
+        CityStanding s = data.standing(c.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
+        if (!s.met()) data.put(s.metNow());
+        data.get(c.id()).filter(now -> !now.met()).ifPresent(now -> data.put(now.metNow()));
+    }
+
+    private static String warMap(ServerPlayer p) {
+        Town t = anyTown(p);
+        List<RivalCity> two = pair(p.server, t);
+        two.forEach(c -> meet(p.server, t, c));
+        toHall(p, t);
+        Atlas.open(p, true);
+        return "You have met " + two.get(0).name() + " and " + two.get(1).name() + ", cities of " + Civilizations.label(p.server, two.get(0));
+    }
+
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -552,8 +564,7 @@ public final class CivTests {
         long online = TownSavedData.get(server).onlineDays(t.id());
         for (RivalCity x : two) {
             relation(server, t, x, 50);
-            data.put(data.standing(x.id(), t.id(), online).metNow());
-            data.get(x.id()).filter(now -> !now.met()).ifPresent(now -> data.put(now.metNow()));
+            meet(server, t, x);
         }
         data.put(data.standing(c.id(), t.id(), online).withTreaty(true));
         give(p, Sieges.WAR_BANNER.get(), 1);
@@ -608,7 +619,7 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "banner"), ACTS = List.of("stock", "arrive", "atlas", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "banner"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
@@ -677,6 +688,10 @@ public final class CivTests {
                 if (coming == 0) return NO + "no family is on the road. Buy one from a city's chief first";
                 for (int i = 0; i < coming; i++) came += Families.tick(server, t, Long.MAX_VALUE);
                 return came == 0 ? NO + "they wait outside: the town needs an empty House, food and a fair mood" : came + " citizens moved in";
+            }
+            case "war_map" -> {
+                Atlas.open(p, true);
+                return "";
             }
             case "atlas" -> {
                 Atlas.open(p);
