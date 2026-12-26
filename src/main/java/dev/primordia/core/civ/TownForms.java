@@ -259,6 +259,7 @@ public final class TownForms {
         // Turned twice, the spec's forms (written front to the south) face north.
         if (ward) CityWards.build(p, k, wardKind(kind), 0, 0, 2, STOREYS, SEED);
         else CityBuilder.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, form.storeys(), form.variant() % 2 == 1, form.variant() >= 2, SEED);
+        LandShapes.settle(p, k);
         int top = 0;
         Map<Long, String> at = new HashMap<>();
         p.forEach((x, y, z, b) -> {

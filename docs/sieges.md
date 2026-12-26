@@ -78,6 +78,12 @@ the world closes. A rung that no siege knows takes itself away within 3 seconds 
 - A **captain** has half as much health again, a gold name and a glow. A large body's blows count 1.5 times on one.
 - Leave the square for 30 seconds and half of the wave's beaten get up. A crewed war vehicle there, or a catapult that sees it, prevents that.
 - After a failed assault, as many of the square's guards as the kept share says are still laid up.
+- Up close a defender fights as a wild creature does. It winds up every blow, uses the moves its parts give it, and only two at a time
+  strike at one of you while the rest circle or go round behind. It gets out of the way of a companion's signature move, or braces for
+  it, at most once in 8 seconds. Guards with a post stay at it: they never charge, lunge or pounce away.
+- Those blows land less often than the old ones, so each does 1.4 times the species' own (`GuardRules.SIEGE_BLOW`), and none does a
+  player more than 10 before armour. In test sieges of 2 minutes, besiegers who never dodge took about a fifth less damage than
+  before, and guards stayed on their feet about a fifth longer.
 - At most three guards go for one of you, and at most two engines aim at one person, as before.
 
 ## Where the numbers come from
