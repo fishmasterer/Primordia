@@ -428,7 +428,9 @@ public final class GarrisonGameTests {
                 .thenWaitUntil(() -> helper.assertTrue(at.p.level() == helper.getLevel(), "It ends")).thenExecuteAfter(20, () -> {
                     helper.assertTrue(at.p.position().distanceTo(met) < 3, "Back where they met");
                     int now = Armies.of(at.p).map(a -> Armies.number(server, a)).orElse(0), left = foesLeft(server, foes);
-                    helper.assertTrue(left < there, "They lost some: " + now + " of " + before + ", " + left + " of " + there);
+                    // Outnumbered, their commander may lead them off the field before anybody falls. Then they are on their way home.
+                    boolean home = dev.primordia.neoforge.civ.rival.RivalCityData.get(server).all().stream().flatMap(c -> c.roster().army().stream()).noneMatch(a -> a.id().equals(foes) && !a.home());
+                    helper.assertTrue(left < there || home, "They lost some or left: " + now + " of " + before + ", " + left + " of " + there);
                     helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isEmpty(), "and nobody asks again at once");
                     helper.assertTrue(!dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "and the others may go on");
                     unmeet(helper, at);

@@ -83,6 +83,9 @@ The first makes one battlefield of every land in a real level and saves its bloc
 second draws each from above, through a soldier's eyes from both sides, and as a map. It is a stand-in for the game's own picture.
 `<textures>` is the game's `textures/block` folder, unpacked.
 
+`./gradlew runClient -Pshots=battle` films a battle in the game itself, wherever the two sides are nearest each other. With a world in `run/saves/primordia-old`
+whose player `Dev` has squads on the march, it meets an enemy army there first (`MeetShots`).
+
 ## The fighting
 
 `FieldForce` is a side before it is on the field: a species' body, a colour, a commander's nature and its groups. `Fields.fight` brings a player there
