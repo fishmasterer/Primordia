@@ -108,6 +108,20 @@ public final class WhistleOrders {
             return 0;
         }
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return 0;
+        // Away from home the orders that make sense there are for the army that marches with you.
+        Optional<dev.primordia.core.civ.war.Party.State> march = switch (order) {
+            case FOLLOW -> Optional.of(dev.primordia.core.civ.war.Party.State.MARCH);
+            case HOLD -> Optional.of(dev.primordia.core.civ.war.Party.State.CAMP);
+            case POSTS -> Optional.of(dev.primordia.core.civ.war.Party.State.HOME);
+            default -> Optional.empty();
+        };
+        if (march.isPresent() && !home(p, t.get(), p.blockPosition())) {
+            int all = Armies.of(p).map(a -> Armies.number(p.server, a)).orElse(0);
+            if (Armies.order(p, march.get())) {
+                p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1f, 1.1f);
+                return all;
+            }
+        }
         List<CreatureEntity> near = guardsNear(p, t.get());
         if (troops.isPresent()) {
             java.util.Set<UUID> who = Garrisons.ordered(p.server, t.get().id(), troops.get());

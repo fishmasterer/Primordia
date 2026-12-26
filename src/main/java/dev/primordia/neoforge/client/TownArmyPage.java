@@ -230,7 +230,7 @@ final class TownArmyPage {
         Squad s = squad();
         if (s == null) return;
         Tidepool.Rect p = panel();
-        int half = (p.w() - 18) / 2, by = p.bottom() - 20;
+        int half = (p.w() - 18) / 2, third = 44, by = p.bottom() - 20;
         if (choosing && cmd) {
             List<UUID> can = candidates();
             pickScroll = Math.max(0, Math.min(pickScroll, can.size() - PICKS));
@@ -243,19 +243,25 @@ final class TownArmyPage {
             return;
         }
         var up = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.army.upgrade"), b -> show(View.UPGRADE), p.right() - 7 - half, cmd ? by - 17 : by, half, 15).theme(T).primary(ready(s)));
-        up.active = !s.troop().isEmpty();
+        up.active = !s.troop().isEmpty() && s.out() == 0;
         if (!cmd) return;
         var fill = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.army.fill"), b -> act("fill", s.id().toString(), ""), p.x() + 7, by - 17, half, 15).theme(T));
-        fill.active = s.size() < size() && view.serving() < view.most();
+        fill.active = s.out() == 0 && s.size() < size() && view.serving() < view.most();
         fill.setTooltip(Tooltip.create(Component.translatable("primordia.ui.army.fill.tip")));
-        var change = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.leader"), b -> choose(true), p.x() + 7, by, half, 15).theme(T));
+        var change = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.leader"), b -> choose(true), p.x() + 7, by, third, 15).theme(T));
         change.active = s.leader().isPresent() || !candidates().isEmpty();
         change.setTooltip(Tooltip.create(Component.translatable(change.active ? "primordia.ui.crews.choose" : "primordia.ui.army.no_friends")));
-        screen.add(TidepoolButton.of(Component.translatable(sure ? "primordia.ui.army.sure" : "primordia.ui.army.stand_down"), b -> {
+        boolean out = s.out() != 0;
+        var march = screen.add(TidepoolButton.of(Component.translatable(out ? "primordia.ui.army.go_home" : "primordia.ui.army.march"), b -> act(out ? "home" : "march", s.id().toString(), ""), p.right() - 7 - third, by, third, 15).theme(T));
+        march.active = out ? s.out() != 3 : s.size() > s.hurt();
+        march.setTooltip(Tooltip.create(Component.translatable(out ? "primordia.ui.army.go_home.tip" : "primordia.ui.army.march.tip")));
+        var down = screen.add(TidepoolButton.of(Component.translatable(sure ? "primordia.ui.army.sure" : "primordia.ui.army.stand_down"), b -> {
             if (sure) act("stand_down", s.id().toString(), "");
             sure = !sure;
             screen.rebuild();
-        }, p.right() - 7 - half, by, half, 15).theme(T)).setTooltip(Tooltip.create(Component.translatable("primordia.ui.army.stand_down.tip")));
+        }, p.x() + 7 + third + 3, by, p.w() - 14 - 2 * third - 6, 15).theme(T));
+        down.active = !out;
+        down.setTooltip(Tooltip.create(Component.translatable("primordia.ui.army.stand_down.tip")));
     }
 
     static int size() {
@@ -369,8 +375,8 @@ final class TownArmyPage {
         int size = c.right() - 6, state = size - 26, tier = c.x() + 122;
         g.drawString(font, Tidepool.fit(font, title(s), tier - c.x() - 32), c.x() + 28, c.y() + 5, T.cardHead(), false);
         g.drawString(font, roman(s.rank() + 1), tier, c.y() + 5, T.cardText(), false);
-        String says = s.unpaid() > 0 ? Tidepool.tr("army.unpaid") : ready(s) ? Tidepool.tr("army.ready") : s.hurt() > 0 ? Tidepool.tr("army.hurt", s.hurt()) : "";
-        Tidepool.right(g, font, says, state, c.y() + 5, ready(s) && s.unpaid() == 0 ? GOOD : BAD, false);
+        String says = s.out() != 0 ? Tidepool.tr("army.out." + s.out()) : s.unpaid() > 0 ? Tidepool.tr("army.unpaid") : ready(s) ? Tidepool.tr("army.ready") : s.hurt() > 0 ? Tidepool.tr("army.hurt", s.hurt()) : "";
+        Tidepool.right(g, font, says, state, c.y() + 5, s.out() != 0 || ready(s) && s.unpaid() == 0 ? GOOD : BAD, false);
         Tidepool.right(g, font, s.size() + "/" + size(), size, c.y() + 5, T.cardText(), false);
     }
 
