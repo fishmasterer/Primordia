@@ -35,7 +35,7 @@ public final class TownRampart {
 
     public static CityBuilder.Plan flat(CityKit k, CitySize size) {
         if (size == CitySize.VILLAGE) return village(k);
-        if (CityBuilder.stoneWall(k.look(), size)) return CityBuilder.wallPlan(k, size, TownWall.ring(size));
+        if (CityBuilder.stoneWall(k, size)) return CityBuilder.wallPlan(k, size, TownWall.ring(size));
         return palisade(k, size);
     }
 
@@ -293,7 +293,7 @@ public final class TownRampart {
     public static Line outer(CityKit k, CitySize size, Land land) {
         int r = TownWall.ring(size);
         if (size == CitySize.VILLAGE) return line(land, r, r, r, gateHalf(k, size), false, false);
-        return line(land, r + 1, r, r + 1, gateHalf(k, size), true, CityBuilder.stoneWall(k.look(), size));
+        return line(land, r + 1, r, r + 1, gateHalf(k, size), true, CityBuilder.stoneWall(k, size));
     }
 
     // ---- the wall on the land -----------------------------------------------------------------------------------
@@ -301,7 +301,7 @@ public final class TownRampart {
     /** The wall as it stands on this land: every block, its footing and the steps out of its gates included. */
     public static CityBuilder.Plan fitted(CityKit k, CitySize size, Land land) {
         CityBuilder.Plan flat = flat(k, size), p = new CityBuilder.Plan(flat.half + APRON);
-        boolean village = size == CitySize.VILLAGE, stone = CityBuilder.stoneWall(k.look(), size);
+        boolean village = size == CitySize.VILLAGE, stone = CityBuilder.stoneWall(k, size);
         Line outer = outer(k, size, land);
         Line inner = !village && k.look() == CityKit.Look.BUILDER
                 ? line((x, z) -> z < -CityGrid.SQUARE ? 0 : land.at(x, z), CityBuilder.INNER_RING, CityBuilder.INNER_RING, CityBuilder.INNER_RING + 1, GATE_HALF, false, false) : null;

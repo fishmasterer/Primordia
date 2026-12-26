@@ -49,7 +49,8 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         }
     }
 
-    public enum RoofShape { GABLE, HIP }
+    /** FLAT is a deck behind a parapet; STEEP goes two up for one across on a small roof, and is white at the top of any ({@link LandShapes}). */
+    public enum RoofShape { GABLE, HIP, FLAT, STEEP }
 
     /** The street lamp: Merchant lanterns on wooden arms, Devout sea lanterns on pillars, Martial braziers, Builder copper bulbs, Hermit soul lanterns, yours lanterns on fence posts. */
     public enum Lamp { ARM, PILLAR, BRAZIER, BULB, SOUL, POST }
@@ -171,7 +172,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         Mix masonry = look != Look.MARTIAL ? l.stone()
                 : (x, y, z) -> y <= 4 ? l.footing().at(x, y, z) : y % 5 == 0 ? l.band() : l.stone().at(x, y, z);
         return new CityKit(look, hi, wood, l.foot(), l.body(), l.roof(), l.roofFull(), l.chimney() == null ? chimney : l.chimney(),
-                jetty, timber && l.timber(), l.shape(), l.pave(), l.kerb() == null ? kerb : l.kerb(),
+                jetty && l.shape() != RoofShape.FLAT, timber && l.timber(), l.shape(), l.pave(), l.kerb() == null ? kerb : l.kerb(),
                 l.square() ? (x, y, z) -> l.pave().at(x, y, z) : square, masonry, l.cap() == null ? cap : l.cap(),
                 towerRoof == null || !l.towers() ? null : l.roof(), masonry, wallHeight, l.leaf(), l.log(), lamp, l.flowers(),
                 l.trim() == null ? trim : l.trim(), l);
@@ -232,6 +233,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
      * the look's own paving in a city.
      */
     public Mix street(CitySize size) {
+        if (land != null) return pave;
         return switch (size) {
             case VILLAGE -> mix("dirt_path", 6, "grass_block", 2, "coarse_dirt", 1);
             case TOWN -> mix("gravel", 4, "cobblestone", 3, "dirt_path", 3);
@@ -260,6 +262,21 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
             case HERMIT -> "mossy_cobblestone";
             default -> kerb;
         };
+    }
+
+    /** The caps and corbels a wall is trimmed with: the land's where it has its own, else {@code usual}. */
+    String cap(String usual) {
+        return land != null && land.cap() != null ? land.cap() : usual;
+    }
+
+    /** The open ground where something of the town's stood: the land's, else grass. */
+    public String earth(int x, int z) {
+        return land != null ? land.earth().at(x, 0, z) : "grass_block";
+    }
+
+    /** What a dome is made of: the city's colour where the land builds domes, else {@code usual}. */
+    String dome(String usual) {
+        return roofShape == RoofShape.FLAT ? hi + "_concrete" : usual;
     }
 
     /** The street lamp, bottom to top, 2 to 5 blocks (spec "Street rules"). */

@@ -7,7 +7,6 @@ import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
-import dev.primordia.core.civ.Land;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
@@ -19,6 +18,7 @@ import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.Roles;
+import dev.primordia.neoforge.civ.TownBuildings;
 import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -123,7 +123,7 @@ public final class CityLooks {
 
     /** A city's own palette: its founders' look in its land's style and the colour nearest its species' paint. */
     public static String own(ServerLevel level, RivalCity c) {
-        return palette(biome(level, c), CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
+        return palette(level, c, CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
     }
 
     /** What a city with nothing saved stands in, whatever has shipped since: its founders' look in its biome's wood alone. */
@@ -131,17 +131,27 @@ public final class CityLooks {
         return TownForms.paletteIn(biome(level, c), CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
     }
 
-    /** A look in a biome: in its land's style, or in its wood alone where the land has none. */
-    private static String palette(String biome, CityKit.Look look, String colour) {
-        String land = Land.at(biome);
-        return land.isEmpty() ? TownForms.paletteIn(biome, look, colour) : TownForms.paletteOn(land, look, colour);
+    /** A look where a city stands: in its land's style, or in its biome's wood alone where the land has none. */
+    private static String palette(ServerLevel level, RivalCity c, CityKit.Look look, String colour) {
+        String land = TownBuildings.landAt(level, new BlockPos(c.x(), c.y(), c.z()));
+        return land.isEmpty() ? TownForms.paletteIn(biome(level, c), look, colour) : TownForms.paletteOn(land, look, colour);
     }
 
-    /** A city is laid: it goes up in its land's style. Saved, because a city with nothing saved is one from before that. */
+    /** A city is laid: it goes up in its land's style. Saved, because a city with nothing saved is one from before that; whatever was saved of it is gone. */
     static void founded(ServerLevel level, RivalCity c) {
         String own = own(level, c);
-        if (!own.equals(plain(level, c)))
-            Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false));
+        if (own.equals(plain(level, c))) Data.get(level.getServer()).remove(c.id());
+        else Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false));
+    }
+
+    /** Test hook: makes a city one from before its land's style shipped, with nothing saved. */
+    public static void forTestsOld(MinecraftServer server, UUID city) {
+        Data.get(server).remove(city);
+    }
+
+    /** Test hook: whether anything is saved of how a city looks. */
+    public static boolean forTestsSaved(MinecraftServer server, UUID city) {
+        return Data.get(server).of(city).isPresent();
     }
 
     private static String biome(ServerLevel level, RivalCity c) {
@@ -205,7 +215,7 @@ public final class CityLooks {
     /** A town's palette as a city wears it: the town's look and colour in the style of the city's own land, whatever the town builds in. */
     private static String palette(ServerLevel level, RivalCity c, Town t) {
         TownDress.Choice choice = TownLooks.now(level.getServer(), t);
-        return palette(biome(level, c), choice.look(), choice.colour());
+        return palette(level, c, choice.look(), choice.colour());
     }
 
     private static long day(MinecraftServer server, Optional<Holder> h) {
@@ -377,12 +387,12 @@ public final class CityLooks {
         }
     }
 
-    /** Fences, panes and walls take the shape their neighbours give them. */
+    /** Fences, panes and walls take the shape their neighbours give them; snow left with nothing under it goes. */
     private static void join(ServerLevel level, BlockPos at, int flags) {
         BlockState s = level.getBlockState(at);
         if (s.isAir()) return;
         BlockState joined = Block.updateFromNeighbourShapes(s, level, at);
-        if (joined != s && !joined.isAir()) level.setBlock(at, joined, flags);
+        if (joined != s && (!joined.isAir() || s.is(Blocks.SNOW))) level.setBlock(at, joined, flags);
     }
 
     // ---- the leader's say --------------------------------------------------------------------------------------------
