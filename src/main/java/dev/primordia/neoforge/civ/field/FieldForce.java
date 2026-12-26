@@ -7,7 +7,9 @@ import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.entity.CreatureEntity;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import javax.annotation.Nullable;
@@ -22,9 +24,9 @@ import java.util.UUID;
  * and their groups. A player's own army ({@link Armies}) is written down there too: who falls, and what its squads learn.
  *
  * @param body  the body of everyone who has none of their own
- * @param party the army they are, or null for one made up for this battle
+ * @param ledger where the army they are is written down, or null for one made up for this battle
  */
-public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable Party party) {
+public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit> units, @Nullable FieldLedger ledger) {
     /**
      * So many of one troop, the first of them their captain if they have one.
      *
@@ -57,11 +59,11 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
             if (troop != null && !u.fit().isEmpty()) units.add(new Unit(troop, u.fit().size(), u.fit().size() >= CAPTAINED, u.squad().id(), List.copyOf(u.fit())));
         }
         // Their captains know every plan, and take no wild risks with a player's people.
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.city(5, 0.5), units, army));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.city(5, 0.5), units, new FieldLedger.Own(army)));
     }
 
     /** A group smaller than this has no captain. */
-    private static final int CAPTAINED = 4;
+    static final int CAPTAINED = 4;
 
     /**
      * An army of about this many for trying a battle out: a line, some who shoot, some who break a line and some who run.
@@ -82,27 +84,31 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         if (count > 0) best(group, tier).ifPresent(t -> units.add(new Unit(t, count, count >= CAPTAINED, null, List.of())));
     }
 
-    private static Optional<Troop> best(Troop.Group group, int tier) {
+    static Optional<Troop> best(Troop.Group group, int tier) {
         return Troop.all().stream().filter(t -> t.role().group() == group && t.lands().isEmpty() && !t.elite() && t.tier() <= tier).max(Comparator.comparingInt(Troop::tier));
     }
 
     // ---- what is written down of an army ----------------------------------------------------------------------
 
-    /** Whether they have someone to tend the fallen, more of whom live then. */
+    /** A creature from the army's own record, or empty for an army made up for this battle. */
+    Optional<CreatureEntity> made(ServerLevel level, Unit unit, @Nullable UUID member) {
+        return ledger == null ? Optional.empty() : ledger.made(level, unit, member);
+    }
+
     boolean healer(MinecraftServer server) {
-        return party != null && Armies.healer(server, party);
+        return ledger != null && ledger.healer(server);
     }
 
     /** One of them has fallen. Only an army remembers. */
-    void fell(MinecraftServer server, UUID member, boolean killed) {
-        if (party != null) Armies.fell(server, party, member, killed);
+    void fell(MinecraftServer server, Unit unit, @Nullable UUID member, boolean killed) {
+        if (ledger != null) ledger.fell(server, unit, member, killed);
     }
 
     void learnt(MinecraftServer server, UUID squad, double xp, FieldForce foes) {
-        if (party != null && xp > 0) Armies.learnt(server, party, squad, xp * SquadRules.worth(strength(), foes.strength()));
+        if (ledger != null && xp > 0) ledger.learnt(server, squad, xp, SquadRules.worth(strength(), foes.strength()));
     }
 
     void fought(MinecraftServer server, Armies.Outcome how) {
-        if (party != null) Armies.fought(server, party, how);
+        if (ledger != null) ledger.fought(server, how);
     }
 }

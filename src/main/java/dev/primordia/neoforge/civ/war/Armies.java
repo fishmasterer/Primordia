@@ -327,7 +327,8 @@ public final class Armies {
         }
     }
 
-    private static void set(ServerLevel level, CreatureEntity c, BlockPos at) {
+    /** Stands one on the ground at a spot, or beside it where there is room. */
+    public static void set(ServerLevel level, CreatureEntity c, BlockPos at) {
         c.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         BlockPos to = Unstick.landing(level, c, at, 1, false, Integer.MAX_VALUE);
         if (to != null) c.moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, c.getYRot(), 0);
@@ -454,7 +455,7 @@ public final class Armies {
         return switch (p.state()) {
             case CAMP -> null;
             case HOME -> new Vec3(t.hall().x(), 0, t.hall().z());
-            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
+            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(leader.getUUID()) || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
         };
     }
 

@@ -113,7 +113,7 @@ final class FieldBattle {
             for (FieldForce.Unit u : force.units()) {
                 boolean known = u.members().size() == u.count();
                 CreatureEntity one = create(army, new Soldier(u, known ? u.members().getFirst() : null)); // only to measure
-                Group g = battle.group(army, u.troop(), u.count(), body(one, known ? u.troop() : null), u.captain());
+                Group g = battle.group(army, u.troop(), u.count(), body(one, Armies.madeHere(one) ? u.troop() : null), u.captain());
                 Armies.forget(one);
                 for (int i = 0; i < g.members().size(); i++) {
                     Fighter f = g.members().get(i);
@@ -135,10 +135,8 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        if (force.party() != null && s.member() != null) {
-            CreatureEntity known = Armies.fighter(level, force.party(), s.member()).orElse(null);
-            if (known != null) return known;
-        }
+        CreatureEntity known = force.made(level, s.unit(), s.member()).orElse(null);
+        if (known != null) return known;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGroupOwner(owners.get(army)); // before its body: whoever belongs to somebody has their parts' own numbers
         c.setGenome(force.body());
@@ -473,7 +471,7 @@ final class FieldBattle {
         battle.fell(f, lives);
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null && s.member() != null) forces.get(f.army).fell(level.getServer(), s.member(), !lives);
+        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), s.member(), !lives);
     }
 
     /** A squad learns from the blows its own land. */

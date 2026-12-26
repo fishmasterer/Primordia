@@ -379,7 +379,7 @@ public final class Garrisons {
     }
 
     /** The colour a town flies. */
-    static int colour(MinecraftServer server, Town t) {
+    public static int colour(MinecraftServer server, Town t) {
         return net.minecraft.world.item.DyeColor.byName(dev.primordia.neoforge.civ.TownLooks.now(server, t).colour(), net.minecraft.world.item.DyeColor.WHITE).getTextureDiffuseColor() & 0xFFFFFF;
     }
 
