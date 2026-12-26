@@ -140,14 +140,15 @@ public final class EmpireRealms {
         List<YoungEmpire> young = Data.get(server).young;
         Made m = made.get().get("");
         if (m == null || m.empires != written || m.temperaments != temperaments || m.young != young) {
-            Map<String, EmpireGen.Realm> realms = new LinkedHashMap<>(EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), written));
+            Map<String, Empire> cast = EmpireGen.cast(written, Empires.seed(server), Galaxies.Data.get(server).empiresVary());
+            Map<String, EmpireGen.Realm> realms = new LinkedHashMap<>(EmpireGen.generate(Galaxies.galaxy(server), Empires.seed(server), cast));
             // The Reach's thousands don't depend on the young ones, so one more of those doesn't make them all again.
             Map<String, EmpireGen.Realm> reach = m != null && m.empires == written && m.temperaments == temperaments ? m.reach
                     : EmpireGen.reach(Galaxies.galaxy(server), Empires.seed(server));
             realms.putAll(reach);
             // Empires that began in this world come after the ones it was made with.
             young.forEach(y -> realms.put(y.id(), y.realm()));
-            Map<String, Empire> all = new LinkedHashMap<>(written);
+            Map<String, Empire> all = new LinkedHashMap<>(cast);
             realms.forEach((id, r) -> all.put(id, r.empire()));
             m = new Made(written, temperaments, realms, java.util.Collections.unmodifiableMap(all), young, reach);
             made.get().put("", m);
@@ -166,17 +167,21 @@ public final class EmpireRealms {
         return made(server).all;
     }
 
-    /** An empire made from the seed, on a running server. */
-    static Optional<Empire> made(String id) {
+    /** An empire as it is in the world of the running server; empty with no world open. */
+    static Optional<Empire> here(String id) {
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
-        return server == null || !id.startsWith(EmpireGen.ID) && !YoungEmpire.is(id) ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
+        return server == null || server.overworld() == null ? Optional.empty() : Optional.ofNullable(everyone(server).get(id));
     }
 
-    /** The body an empire's people have: the written ones' own design, or one from the species generator in its colour. */
+    /** The body an empire's people have: its design where it has one in this world, or one from the species generator in its colour. */
     public static Genome body(ServerLevel level, String id) {
         Empire e = everyone(level.getServer()).get(id);
         if (!e.body().isEmpty()) return ApexDesigns.load(level, ResourceLocation.parse(e.body()));
-        return people.get().computeIfAbsent(id, k -> YoungEmpires.body(level.getServer(), id).orElseGet(() -> people(e, realms(level.getServer()).get(id).people())));
+        return people.get().computeIfAbsent(id, k -> YoungEmpires.body(level.getServer(), id).orElseGet(() -> people(e, peopleSeed(level.getServer(), id, e))));
+    }
+
+    private static long peopleSeed(MinecraftServer server, String id, Empire e) {
+        return e.names().isEmpty() ? realms(server).get(id).people() : EmpireGen.castPeople(Empires.seed(server), id);
     }
 
     private static Genome people(Empire e, long seed) {
@@ -788,7 +793,7 @@ public final class EmpireRealms {
 
     /** The land of a galaxy with no world open, as it begins. */
     static Map<Integer, String> devLand(Galaxy g, long seed, Map<String, Empire> into) {
-        Map<String, EmpireGen.Realm> realms = EmpireGen.generate(g, seed, Empires.all());
+        Map<String, EmpireGen.Realm> realms = EmpireGen.generate(g, seed, EmpireGen.cast(Empires.all(), seed, true));
         realms.forEach((id, r) -> into.put(id, r.empire()));
         return EmpireLand.start(realms);
     }

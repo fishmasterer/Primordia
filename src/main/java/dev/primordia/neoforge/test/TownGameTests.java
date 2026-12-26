@@ -5845,6 +5845,7 @@ public final class TownGameTests {
             helper.assertTrue(back.reach() == now.reach() && dev.primordia.neoforge.voyage.Galaxies.Data.forTestsReach(server, 7) == 7, "So do the stars past the core, however few are asked for next time");
             var old = dev.primordia.neoforge.voyage.Galaxies.Data.forTestsOldWorld(town.id());
             helper.assertTrue(old.charted(town.id()).equals(java.util.Set.of(1, 2, 3)) && old.charted(p.getUUID()).isEmpty(), "An old world's pilots know the Home Cluster");
+            helper.assertTrue(now.empiresVary() && back.empiresVary() && !old.empiresVary(), "A new world has its own empire names and an old one keeps those it had");
             SaveCorpusWriter.snapshot(server);
             helper.succeed();
         } finally {

@@ -1,5 +1,6 @@
 {
   "name": "the Vashti Exchange",
+  "names": ["the Vashti Exchange", "the Vashari Exchange", "the Veshara Exchange", "the Vasheen Exchange", "the Vishtar Exchange", "the Vashomi Exchange", "the Vestri Exchange", "the Vasquil Exchange"],
   "trait": "trader",
   "colour": "E8B93A",
   "body": "primordia:empire/vashti.json",
@@ -9,7 +10,7 @@
   "blurb": "Traders who count everything. Quick to befriend, and their posts pay well.",
   "favours": [
     {"kind": "deliver", "target": "frostclove", "need": 8, "pay": 800, "standing": 8, "text": "Frostclove from Brumal sells itself. Bring two lots and prove you can haul."},
-    {"kind": "contact", "target": "primordia:tessellate", "need": 1, "pay": 1000, "standing": 8, "text": "The Tessellate owe us for a bridge. Go and introduce yourselves, and mention us."},
+    {"kind": "contact", "target": "primordia:tessellate", "need": 1, "pay": 1000, "standing": 8, "text": "{primordia:tessellate} owe us for a bridge. Go and introduce yourselves, and mention us."},
     {"kind": "deliver", "target": "dustroot", "need": 4, "pay": 2000, "standing": 12, "text": "Nobody has seen Dustroot in years. One lot, and our books are open to you."}
   ]
 }
