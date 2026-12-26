@@ -760,6 +760,31 @@ public final class Primordia {
                     c.getSource().sendSuccess(() -> Component.literal(n + " rival tribes have settled"), false);
                     return n;
                 })))
+                // Test shortcuts: a free tribe's camp just ahead of you, and where the world's free tribes are.
+                .then(Commands.literal("early").then(Commands.literal("tribe").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var ahead = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(40));
+                    var r = dev.primordia.neoforge.tribe.EarlyPeoples.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5);
+                    c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
+                    return 1;
+                })).then(Commands.literal("village").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var ahead = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(90));
+                    var v = dev.primordia.neoforge.civ.rival.EarlyCities.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead));
+                    c.getSource().sendSuccess(() -> Component.literal(v.get(0).name() + " is about 90 blocks ahead and " + v.get(1).name() + " at "
+                            + dev.primordia.core.text.Coords.of(v.get(1).x(), 0, v.get(1).z()) + ". Each is built once its ground has loaded"), false);
+                    return 1;
+                })).then(Commands.literal("list").executes(c -> {
+                    var villages = dev.primordia.neoforge.civ.rival.EarlyCities.all(c.getSource().getServer());
+                    for (var v : villages) c.getSource().sendSuccess(() -> Component.literal(v.name() + ", a village"
+                            + (dev.primordia.neoforge.civ.rival.EarlyCities.asleep(c.getSource().getServer(), v.id()) ? " asleep" : " on an Atlas") + ", at "
+                            + dev.primordia.core.text.Coords.of(v.x(), v.placed() ? v.y() : 0, v.z())), false);
+                    var free = dev.primordia.neoforge.tribe.RivalSavedData.get(c.getSource().getServer()).free();
+                    for (var r : free) c.getSource().sendSuccess(() -> Component.literal(r.name() + ", " + r.members() + " members, at "
+                            + dev.primordia.core.text.Coords.of(r.camp().x(), r.camp().y(), r.camp().z())), false);
+                    if (free.isEmpty() && villages.isEmpty()) c.getSource().sendFailure(Component.literal("No early peoples in this world"));
+                    return free.size() + villages.size();
+                })))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
                     c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);

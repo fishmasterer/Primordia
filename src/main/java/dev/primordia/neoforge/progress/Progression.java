@@ -240,7 +240,8 @@ public final class Progression {
         }
         if (snared) return; // one blow of a Pit Snare: its remains and drops, no DNA
         if (!(victim instanceof CreatureEntity) && credited != null) mobSample(credited, victim);
-        double maxHealth = victim.getMaxHealth();
+        // A free tribe's chief pays what its wild body would, not for the health its rank adds.
+        double maxHealth = dev.primordia.neoforge.tribe.RivalCamps.isFree(victim) ? victim.getAttributeBaseValue(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH) : victim.getMaxHealth();
 
         if (killer instanceof CreatureEntity creature && creature.getOwner() instanceof ServerPlayer owner) {
             // Your creature killing another of your own creatures pays nothing.

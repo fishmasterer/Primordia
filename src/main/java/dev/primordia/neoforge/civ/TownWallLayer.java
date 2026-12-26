@@ -224,7 +224,7 @@ public final class TownWallLayer {
                 if (mend == TownWall.Mend.LEAVE || !ours(server, level, at, land) || TownRefits.holdsSomething(level, at)) return;
                 BlockState have = level.getBlockState(at);
                 if (mend == TownWall.Mend.FILL ? !have.canBeReplaced() || !have.getFluidState().isEmpty() : !TownWall.sameButColour(id(have), TownWall.id(b))) return;
-                level.setBlock(at, mend == TownWall.Mend.AIR ? Blocks.AIR.defaultBlockState() : Building.stateOf(own.earth(x, z)).orElseThrow(), Block.UPDATE_CLIENTS);
+                level.setBlock(at, mend == TownWall.Mend.AIR ? Blocks.AIR.defaultBlockState() : earth(level, at, own, x, z), Block.UPDATE_CLIENTS);
                 done[0]++;
             });
         Survey next = survey.only(CitySize.GREAT_CITY);
@@ -350,7 +350,7 @@ public final class TownWallLayer {
             BlockPos at = hall.offset(x, y - 1, z);
             if (Math.max(Math.abs(x), Math.abs(z)) <= TownWall.ring(size) + 2 || !TownWall.isAir(b) || !level.hasChunkAt(at) || !ours(server, level, at, land)
                     || w.now().containsKey(CityBuilder.Plan.keyOf(x, y, z))) return;
-            if (level.getBlockState(at).canBeReplaced()) level.setBlock(at, Building.stateOf(TownWall.kit(TownBuildings.palette(server, town, level, hall)).earth(x, z)).orElseThrow(), Block.UPDATE_CLIENTS);
+            if (level.getBlockState(at).canBeReplaced()) level.setBlock(at, earth(level, at, TownWall.kit(TownBuildings.palette(server, town, level, hall)), x, z), Block.UPDATE_CLIENTS);
         });
     }
 
@@ -439,5 +439,11 @@ public final class TownWallLayer {
             changed = true;
         }
         return changed;
+    }
+
+    /** The land's own ground for a mended spot. Sand with nothing under it would fall, so sandstone goes there. */
+    private static BlockState earth(ServerLevel level, BlockPos at, CityKit kit, int x, int z) {
+        BlockState earth = Building.stateOf(kit.earth(x, z)).orElseThrow();
+        return earth.is(Blocks.SAND) && net.minecraft.world.level.block.FallingBlock.isFree(level.getBlockState(at.below())) ? Blocks.SANDSTONE.defaultBlockState() : earth;
     }
 }

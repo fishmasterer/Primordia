@@ -64,6 +64,9 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
+A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
+rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
+
 Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 
@@ -281,6 +284,8 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 
 ## Commands (op level 2)
 **The Test menu** (`U`, or `/primordia test`) puts every test command on buttons: `docs/test-tools.md`.
+Its first page has a one-tap setup and steps for each new system (`core/debug/TestGuides`). A pull request that adds a system a player
+can try adds its entry there; `./gradlew testChecklist` writes the release checklist `docs/test-checklist.md` from the same list.
 `/primordia spawn starter|biped|hexapod|crawler`, `/primordia edit`, `/primordia dna add <n>`,
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.
 

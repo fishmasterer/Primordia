@@ -175,6 +175,9 @@ public class NestBlock extends BaseEntityBlock {
     private static void claim(ServerPlayer sp, NestBlockEntity nest) {
         nest.claim(sp);
         if (!Nests.hasHome(sp)) Nests.setHome(sp, nest);
+        // Said now, while moving is cheap: a tribe can't be founded here.
+        dev.primordia.neoforge.civ.rival.EarlyCities.tooNear(sp.serverLevel(), nest.getBlockPos()).ifPresent(c ->
+                dev.primordia.neoforge.util.Notify.event(sp, "nest", "nest.near_village", c.name(), dev.primordia.core.tribe.EarlyPeoplesRules.TOTEM_FROM_CITY));
         // A Spawnling comes back in its pool; its respawn is set when it hatches.
         if (!dev.primordia.neoforge.stage.Stages.isSpawnling(sp)) Nests.respawnAt(sp, nest.getBlockPos());
     }
