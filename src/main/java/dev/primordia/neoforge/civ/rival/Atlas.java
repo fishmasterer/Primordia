@@ -56,6 +56,7 @@ public final class Atlas {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         AtlasLands.register();
+        WarMaps.register();
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) e.accept(ATLAS.get());
         });
@@ -69,6 +70,11 @@ public final class Atlas {
 
     /** Opens the map for a member of a town. */
     public static void open(ServerPlayer p) {
+        open(p, false);
+    }
+
+    /** @param war whether it opens on the War page */
+    public static void open(ServerPlayer p, boolean war) {
         if (offWorld(p)) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.atlas.not_here");
             return;
@@ -78,7 +84,8 @@ public final class Atlas {
             p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
             return;
         }
-        PacketDistributor.sendToPlayer(p, view.get());
+        PacketDistributor.sendToPlayer(p, war ? view.get().onWar(true) : view.get());
+        if (war) WarMaps.looked(p);
     }
 
     /** What the Atlas shows a player: their town's map, or empty if they belong to no town. */
@@ -114,9 +121,10 @@ public final class Atlas {
             int relation = RivalCities.relation(server, c, t);
             boolean blocked = RivalCities.heldByAnother(server, id, t.id());
             CitySheet sheet = CitySheet.of(c, today);
+            int colour = Civilizations.colour(server, c);
             AtlasView.Cap cap = AtlasView.loyaltyCap(relation, blocked);
             cities.add(new OpenAtlasPayload.City(c.name(), true, c.x(), c.z(), 0, c.size().displayName.toLowerCase(), relation,
-                    s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), c.colour(),
+                    s.footing(), cap.value(), s.bars(), s.held().map(h -> h.kind().name().toLowerCase()).orElse(""), colour,
                     free(server, id, dealings(server, c, t, AtlasView.card(c, s, hx, hz, relation, blocked, names,
                             CitySheet.known(s, relation, online) ? sheet.lines() : sheet.rough()))),
                     RivalCities.feeling(server, c, t), AtlasView.progress(s, relation, blocked)));
@@ -162,7 +170,8 @@ public final class Atlas {
         for (var m : strangers) if (Math.max(Math.abs(m.x() - hx), Math.abs(m.z() - hz)) <= radius) tribes.add(m);
         return Optional.of(new OpenAtlasPayload(t.name(), hx, hz, radius, here ? p.getBlockX() : hx, here ? p.getBlockZ() : hz,
                 p.getYRot(), cities, posts, nodes, others, sortedRoutes(routes), springs, roads, tribes, realms(server, t, dim),
-                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines()));
+                AtlasLands.view(server, t, dim, radius, known(cities, posts, tribes, roads)), sheet(server, t).lines(),
+                WarMaps.view(p, t), false));
     }
 
     /** The town's own city sheet: its guards stand by themselves, and no citizens arm beside them. */
@@ -184,7 +193,7 @@ public final class Atlas {
 
     /**
      * The nations whose borders the map draws: the town with every city that answers to it, other towns it has met with
-     * theirs, and each free city with those it has absorbed. Only met cities show one, so a border gives no rumour away.
+     * theirs, and each civilization or city alone. Only met cities show one, so a border gives no rumour away.
      */
     static List<dev.primordia.core.civ.rival.AtlasPainter.Realm> realms(net.minecraft.server.MinecraftServer server, Town t, String dim) {
         RivalCityData data = RivalCityData.get(server);
@@ -200,16 +209,12 @@ public final class Atlas {
             Optional<RivalCity> found = data.get(id).filter(c -> c.dim().equals(dim));
             if (found.isEmpty() || !data.standing(id, t.id(), online).met()) continue;
             RivalCity c = found.get();
-            UUID nation = id;
-            int colour = c.colour();
+            UUID nation = Civilizations.seat(server, id);
+            int colour = Civilizations.colour(server, c);
             Optional<Town> holder = RivalActs.holder(server, id);
-            Optional<RivalCity> absorber = RivalActs.Data.get(server).absorbedBy(id).flatMap(data::get);
             if (holder.isPresent()) {
                 nation = holder.get().id();
                 colour = colour(server, holder.get());
-            } else if (absorber.isPresent()) {
-                nation = absorber.get().id();
-                colour = absorber.get().colour();
             }
             out.add(new dev.primordia.core.civ.rival.AtlasPainter.Realm(c.x(), c.z(), dev.primordia.core.civ.rival.AtlasLand.reach(c.size().displayName.toLowerCase()),
                     numbers.computeIfAbsent(nation, k -> numbers.size()), colour));
