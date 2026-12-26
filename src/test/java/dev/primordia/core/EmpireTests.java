@@ -31,6 +31,7 @@ public final class EmpireTests {
         VoyageTests.loadTemperaments();
         temperaments();
         generation();
+        casting();
         reach();
         sixtyDays();
         wars();
@@ -95,6 +96,56 @@ public final class EmpireTests {
             check("each craves a spice" + at, realms.values().stream().allMatch(r -> r.empire().craved().isPresent()));
         }
         check("another seed, other empires", !EmpireGen.generate(Galaxy.generate(1, 300), 1, written()).equals(EmpireGen.generate(Galaxy.generate(2, 300), 2, written())));
+    }
+
+    /** The four near home have a name and a people of each world's own; the Gloam, and worlds from before, keep theirs. */
+    static void casting() {
+        Map<String, Empire> files = new LinkedHashMap<>();
+        Map<String, String> texts = new LinkedHashMap<>();
+        for (String id : List.of("vashti", "korrund", "lumen", "tessellate", "gloam")) {
+            com.google.gson.JsonObject o;
+            try (var in = new java.io.InputStreamReader(EmpireTests.class.getResourceAsStream("/data/primordia/empires/" + id + ".json"), java.nio.charset.StandardCharsets.UTF_8)) {
+                o = com.google.gson.JsonParser.parseReader(in).getAsJsonObject();
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+            List<String> names = new ArrayList<>();
+            if (o.has("names")) o.getAsJsonArray("names").forEach(n -> names.add(n.getAsString()));
+            List<EmpireJob> favours = new ArrayList<>();
+            if (o.has("favours")) o.getAsJsonArray("favours").forEach(f -> favours.add(new EmpireJob(EmpireJob.Kind.DELIVER, "", 1, 0, 0, 0, 0, f.getAsJsonObject().get("text").getAsString())));
+            files.put("primordia:" + id, new Empire(o.get("name").getAsString(), o.get("trait").getAsString(), 1, o.get("body").getAsString(), "", List.of(), 0, "", favours, names));
+        }
+        Empire gloam = files.get("primordia:gloam");
+        check("the Gloam have one name", gloam.names().isEmpty());
+        Set<String> every = new HashSet<>();
+        for (var e : files.entrySet()) if (!e.getValue().core()) {
+            check(e.getKey() + " has eight names, its first among them", e.getValue().names().size() == 8 && e.getValue().names().contains(e.getValue().name()));
+            check(e.getKey() + "'s names are nobody else's", e.getValue().names().stream().allMatch(every::add));
+        }
+        Map<String, Set<String>> drawn = new TreeMap<>();
+        Set<Long> peoples = new HashSet<>();
+        boolean kept = true, bodies = true, told = true;
+        for (long seed = 0; seed < 200; seed++) {
+            var cast = EmpireGen.cast(files, seed, true);
+            kept &= cast.get("primordia:gloam").equals(gloam) && cast.equals(EmpireGen.cast(files, seed, true));
+            for (var e : cast.entrySet()) {
+                if (e.getValue().core()) continue;
+                drawn.computeIfAbsent(e.getKey(), k -> new HashSet<>()).add(e.getValue().name());
+                peoples.add(EmpireGen.castPeople(seed, e.getKey()));
+                bodies &= e.getValue().body().isEmpty() && e.getValue().trait().equals(files.get(e.getKey()).trait());
+                told &= e.getValue().favours().stream().noneMatch(f -> f.text().contains("{"));
+            }
+            String owes = cast.get("primordia:tessellate").name().substring(1);
+            told &= cast.get("primordia:vashti").favours().stream().anyMatch(f -> f.text().startsWith("T" + owes + " owe us"));
+        }
+        check("the same seed gives the same names, and the Gloam never change", kept);
+        check("their people come from the seed, their temperament doesn't", bodies);
+        check("a favour names the empire as this world does", told);
+        check("every name turns up", drawn.values().stream().allMatch(s -> s.size() == 8));
+        check("every world has its own people for each", peoples.size() == 800);
+        var old = EmpireGen.cast(files, 7, false);
+        check("a world from before keeps every name and body", files.entrySet().stream().allMatch(e -> old.get(e.getKey()).name().equals(e.getValue().name()) && old.get(e.getKey()).body().equals(e.getValue().body())));
+        check("and its favours read as they did", old.get("primordia:vashti").favours().stream().anyMatch(f -> f.text().startsWith("The Tessellate owe us")));
     }
 
     private record Played(Map<Integer, String> land, List<EmpirePolitics.Event> events) {}

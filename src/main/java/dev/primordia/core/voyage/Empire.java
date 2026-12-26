@@ -18,15 +18,23 @@ import java.util.Optional;
  * @param angle  where its home star sits beyond the last ring of the chart, degrees clockwise from the top
  * @param blurb  one line for the chart
  * @param favours the jobs written for it, offered one at a time before any others
+ * @param names  names it may go by instead, one drawn from the world seed ({@link dev.primordia.core.galaxy.EmpireGen#cast}).
+ *               An empire with any also has a people drawn from the seed; none keeps its name and design in every world
  */
 public record Empire(String name, String trait, int colour, String body, String craves, List<String> posts, int angle, String blurb,
-                     List<EmpireJob> favours) {
+                     List<EmpireJob> favours, List<String> names) {
     /** The kind of an empire's {@link Side} in the relations ledger. */
     public static final String SIDE = "empire";
 
     public Empire {
         posts = List.copyOf(posts);
         favours = List.copyOf(favours);
+        names = List.copyOf(names);
+    }
+
+    /** An empire that has one name in every world. */
+    public Empire(String name, String trait, int colour, String body, String craves, List<String> posts, int angle, String blurb, List<EmpireJob> favours) {
+        this(name, trait, colour, body, craves, posts, angle, blurb, favours, List.of());
     }
 
     /** An empire with no favours written for it. */

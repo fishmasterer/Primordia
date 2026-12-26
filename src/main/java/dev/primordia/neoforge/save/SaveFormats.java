@@ -277,10 +277,16 @@ public final class SaveFormats {
         return in;
     }
 
+    /** v3: optional {@code EmpiresVary}, whether the written empires' names and bodies come from the seed. An older world has none and keeps the ones it had, so the step changes nothing. */
+    static CompoundTag galaxyEmpires(CompoundTag in) {
+        return in;
+    }
+
     /** World data {@code primordia_galaxy} (Galaxies): the galaxy's size, the stars each team charted and who was first. */
     public static final Migrations<CompoundTag> GALAXY = Versioned.nbt("galaxy")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::galaxyReach)
+            .step(2, SaveFormats::galaxyEmpires)
             .build();
 
     /** World data {@code primordia_deep} (DeepShips): where each pilot's ship was last flown in the Deep. */
