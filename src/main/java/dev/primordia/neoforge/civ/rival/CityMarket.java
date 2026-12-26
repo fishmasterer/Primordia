@@ -6,6 +6,7 @@ import dev.primordia.core.civ.TownIncome;
 import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.CityStanding;
+import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.MarketRules;
 import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -15,6 +16,7 @@ import dev.primordia.neoforge.civ.SellBack;
 import dev.primordia.neoforge.civ.TownGoodsMap;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.WarPacts;
 import dev.primordia.neoforge.clock.WorldClock;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -48,11 +50,11 @@ public final class CityMarket {
         this.today = today;
     }
 
-    /** A city's prices for a town. A siege's prices are for those outside it, never for the town that laid it. */
+    /** A city's prices for a town. A siege's prices are for those outside it, never for the towns that fight it. */
     public static CityMarket of(MinecraftServer server, RivalCity c, UUID town) {
         long today = WorldClock.day(server);
         Set<CityPrices.Event> events = EnumSet.noneOf(CityPrices.Event.class);
-        if (Sieges.on(server, c.id()).filter(s -> !s.town.equals(town)).isPresent()) events.add(CityPrices.Event.SIEGE);
+        if (Sieges.on(server, c.id()).filter(s -> !s.fights(town)).isPresent()) events.add(CityPrices.Event.SIEGE);
         CityPrices.hunger((double) c.amount(Resource.FOOD) / Math.max(1, RivalCityRules.upkeep(c))).ifPresent(events::add);
         if (c.lastDefeatDay() >= 0 && today - c.lastDefeatDay() <= RivalCityRules.RECENT_DEFEAT) events.add(CityPrices.Event.RAIDED);
         if (Dealings.atWar(server, c)) events.add(CityPrices.Event.WAR);
@@ -99,7 +101,9 @@ public final class CityMarket {
     public OptionalInt asks(Town t) {
         CityStanding s = RivalCityData.get(server).standing(city.id(), t.id(), TownSavedData.get(server).onlineDays(t.id()));
         PriceBand left = band(city.speciality(), CityPrices.hold(over(city.speciality()) - 1, city.level()));
-        return MarketRules.price(pays(left), IncomeTuning.now().markUp(), RivalCities.relation(server, city, t), s.held().map(CityStanding.Held::kind));
+        boolean helped = WarPacts.helped(server, city.id(), t.id()); // it helped take the city, and buys there as its holder does
+        return MarketRules.price(pays(left), IncomeTuning.now().markUp(), helped ? 0 : RivalCities.relation(server, city, t),
+                helped ? Optional.of(HeldKind.OCCUPIED) : s.held().map(CityStanding.Held::kind));
     }
 
     /** Moves the city's stock of a good by some crates: up when it is sold some, down when a lot is bought. Something to eat also feeds it. */
@@ -136,7 +140,7 @@ public final class CityMarket {
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> c = data.get(id);
             if (c.isEmpty() || !c.get().placed() || data.existing(id, t.id()).filter(CityStanding::met).isEmpty()
-                    || Sieges.on(server, id).filter(s -> s.town.equals(t.id())).isPresent()) continue;
+                    || Sieges.on(server, id).filter(s -> s.fights(t.id())).isPresent()) continue;
             places.add(new Place(c.get(), of(server, c.get(), t.id()), RivalActs.distance(c.get(), t)));
         }
         places.sort(Comparator.comparingDouble(Place::far));

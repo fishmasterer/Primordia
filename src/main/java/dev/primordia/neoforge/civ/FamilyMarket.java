@@ -74,7 +74,8 @@ public final class FamilyMarket {
 
     private static OptionalInt price(MinecraftServer server, RivalCity c, Town t, int sold) {
         Optional<HeldKind> held = RivalCityData.get(server).existing(c.id(), t.id()).flatMap(CityStanding::held).map(CityStanding.Held::kind);
-        OptionalInt p = FamilyPrice.of(RivalCities.relation(server, c, t), held, sold);
+        boolean helped = dev.primordia.neoforge.civ.war.WarPacts.helped(server, c.id(), t.id()); // it helped take the city, and buys there as its holder does
+        OptionalInt p = helped ? FamilyPrice.of(0, Optional.of(HeldKind.OCCUPIED), sold) : FamilyPrice.of(RivalCities.relation(server, c, t), held, sold);
         return p.isEmpty() ? p : OptionalInt.of(CivTuning.money(p.getAsInt()));
     }
 

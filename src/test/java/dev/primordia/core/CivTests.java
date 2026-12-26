@@ -651,6 +651,7 @@ public final class CivTests {
         }
         check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
         siegeLock();
+        warPacts();
         var none = java.util.Set.<dev.primordia.core.civ.TownRoles.Office>of();
         boolean one = true;
         for (var o : dev.primordia.core.civ.TownRoles.Office.values())
@@ -3553,6 +3554,27 @@ public final class CivTests {
     }
 
     /** The locked ground of a siege: who is thrown back at the wall, and where they land. */
+    private static void warPacts() {
+        java.util.UUID a = new java.util.UUID(0, 1), b = new java.util.UUID(0, 2), c = new java.util.UUID(0, 3);
+        var P = dev.primordia.core.civ.war.PactRules.weights(a, b, 25);
+        check("war pact: a quarter to the helper, what doesn't divide to the holder", dev.primordia.core.civ.war.PactRules.split(21, P).equals(java.util.Map.of(a, 16L, b, 5L)));
+        var brought = new java.util.LinkedHashMap<java.util.UUID, Integer>();
+        brought.put(a, 4); brought.put(b, 2); brought.put(c, 0);
+        check("war pact: with none, by the fighters each brought", dev.primordia.core.civ.war.PactRules.split(60, brought).equals(java.util.Map.of(a, 40L, b, 20L, c, 0L)));
+        check("war pact: nobody there, all to the banner's town", dev.primordia.core.civ.war.PactRules.split(7, java.util.Map.of(a, 0)).equals(java.util.Map.of(a, 7L)));
+        check("war party: the banner's town first, an ally always a place", dev.primordia.core.civ.war.PactRules.places(6, java.util.List.of(9, 9)).equals(java.util.List.of(5, 1))
+                && dev.primordia.core.civ.war.PactRules.places(6, java.util.List.of(1, 9)).equals(java.util.List.of(1, 5))
+                && dev.primordia.core.civ.war.PactRules.places(32, java.util.List.of(40, 20)).equals(java.util.List.of(24, 8)));
+        check("a gift is no way out of a revolt, a contest, a siege or a pact", dev.primordia.core.civ.war.PactRules.giftRefusal(true, false, 49, false, false, false, -1).isPresent()
+                && dev.primordia.core.civ.war.PactRules.giftRefusal(true, false, 80, true, false, false, -1).isPresent()
+                && dev.primordia.core.civ.war.PactRules.giftRefusal(true, false, 80, false, true, false, -1).isPresent()
+                && dev.primordia.core.civ.war.PactRules.giftRefusal(true, false, 80, false, false, true, -1).isPresent()
+                && dev.primordia.core.civ.war.PactRules.giftRefusal(true, false, 80, false, false, false, 6).isPresent()
+                && dev.primordia.core.civ.war.PactRules.giftRefusal(true, false, 80, false, false, false, 7).isEmpty());
+        check("a war between towns takes no allies", dev.primordia.core.civ.war.PactRules.callRefusal(true, true, false).isPresent()
+                && dev.primordia.core.civ.war.PactRules.pactRefusal(true, true, true, false, false, false).isPresent());
+    }
+
     private static void siegeLock() {
         int ring = 38;
         check("siege lock: 24 blocks past the city's own ground, corners too", dev.primordia.core.civ.war.SiegeLock.locked(65, -65, 41) && !dev.primordia.core.civ.war.SiegeLock.locked(65.5, 0, 41));

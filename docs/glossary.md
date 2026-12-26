@@ -113,6 +113,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
 | Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
+| War pact | What two allied towns agree before they besiege a city: who holds it, and what share of the spoils the other takes | treaty (that is with a city), contract |
 | Assault | Your town's attack on a rival city, from the signal at the War Banner until the city falls or 15 minutes are up. A siege is the whole of it, camp and all | storm, raid (that comes to you), battle |
 | Wave (of an assault) | One of the three groups of defenders that hold a city's square before its chief does | round, phase |
 | Captain (of a wave) | The guard who leads a city's second or third wave: it glows, is named in gold and has half as much health again. A chief is never one | champion (that is a chief), mini-boss, elite |

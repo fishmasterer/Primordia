@@ -112,6 +112,8 @@ recap card at each stage change.
   anywhere on a city no town holds. In the town's own siege an act waits, saved, until `SiegeActs.fall` finds the siege being fought. A last act only ever takes cities no town holds.
 - Sieges (`docs/sieges.md`, `core/civ/war/AssaultRules`, `neoforge/civ/war/Storm`): a rival city no other town holds is stormed on the town's
   own signal, with gate health, ladders and three waves. A war between towns keeps `SiegeRules`' night. Anything new in a siege asks `Storm.on` which it is.
+- Allied towns at war together (`docs/war-pacts.md`, `core/civ/war/PactRules`, `neoforge/civ/war/WarPacts`): pacts, calls to arms, gifts of cities. Anything that asks
+  whether a town is on the besiegers' side asks `Siege.fights(town)`, not `siege.town`. An alliance ends a day after notice (`WarPacts.giveNotice`).
 - War parties (`Sieges.inParty`, `SiegeCamp`, `Sortie`): four vehicles with a siege job or plating count in a siege (three in a war
   between towns), first come. The camp at the War Banner builds them (saved with the siege); before the siege opens the engines' crews shoot at
   vehicles and at what the camp builds only. Anything new that a vehicle does in a siege asks `Sieges.inParty` first. The city's war wagon is a

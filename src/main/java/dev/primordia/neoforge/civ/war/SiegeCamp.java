@@ -158,7 +158,7 @@ public final class SiegeCamp {
     /** War vehicles of the town's by the banner join its party, as far as there are places for them. */
     private static void enlist(ServerLevel level, Sieges.Siege s) {
         for (VehicleEntity v : level.getEntitiesOfClass(VehicleEntity.class, new net.minecraft.world.phys.AABB(s.banner).inflate(SiegeTuning.now().campRange()),
-                v -> s.town.equals(v.town()) && !v.knockedOut() && VehicleRules.warVehicle(v.design()))) Sieges.inParty(level, v);
+                v -> s.fights(v.town()) && !v.knockedOut() && VehicleRules.warVehicle(v.design()))) Sieges.inParty(level, v);
     }
 
     /** How many plots hold something to attack with: a vehicle that is whole, or ladders that are made. */

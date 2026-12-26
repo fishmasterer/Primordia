@@ -151,7 +151,7 @@ public final class SiegeLadders {
         ServerLevel level = p.serverLevel();
         MinecraftServer server = p.server;
         Town t = RivalCities.townOf(server, p.getUUID()).orElse(null);
-        Sieges.Siege s = t == null ? null : Sieges.Data.get(server).all().stream().filter(x -> x.town.equals(t.id()) && x.fighting() && Storm.on(server, x) && Sieges.ground(server, x, p))
+        Sieges.Siege s = t == null ? null : Sieges.Data.get(server).all().stream().filter(x -> x.fights(t.id()) && x.fighting() && Storm.on(server, x) && Sieges.ground(server, x, p))
                 .findFirst().orElse(null);
         RivalCity c = s == null ? null : RivalCityData.get(server).get(s.city).orElse(null);
         if (c == null) return Optional.of(Notify.text("civ.siege_ladder.in_an_assault"));
@@ -272,7 +272,7 @@ public final class SiegeLadders {
     static void takeDown(ServerPlayer p, BlockPos at) {
         String dim = p.level().dimension().location().toString();
         for (Sieges.Siege s : Sieges.Data.get(p.server).all()) {
-            if (!s.dim.equals(dim) || RivalCities.townOf(p.server, p.getUUID()).filter(t -> t.id().equals(s.town)).isEmpty()) continue;
+            if (!s.dim.equals(dim) || RivalCities.townOf(p.server, p.getUUID()).filter(t -> s.fights(t.id())).isEmpty()) continue;
             for (Ladder l : List.copyOf(s.ladders)) if (l.has(at)) {
                 down(p.serverLevel(), s, l, false);
                 ItemStack back = new ItemStack(ITEM.get());

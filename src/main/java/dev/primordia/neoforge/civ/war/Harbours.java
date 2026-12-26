@@ -157,7 +157,7 @@ public final class Harbours {
         }
         if (n.patrol.isEmpty()) return;
         n.patrolDone = true;
-        Sieges.tell(level.getServer(), t, Notify.text("civ.sieges.patrol", c.name()).withStyle(ChatFormatting.RED));
+        Sieges.tell(level.getServer(), s, Notify.text("civ.sieges.patrol", c.name()).withStyle(ChatFormatting.RED));
     }
 
     /** The night is over: the skiffs and the chain go. */
@@ -184,7 +184,7 @@ public final class Harbours {
     public static Optional<Vec3> landing(ServerLevel level, VehicleEntity v, LivingEntity who) {
         if (v.design().chassis() != VehiclePart.BARGE || v.knockedOut()) return Optional.empty();
         for (Sieges.Siege s : Sieges.Data.get(level.getServer()).all()) {
-            if (s.harbour == null || !s.town.equals(v.town()) || !Sieges.ground(level.getServer(), s, v)) continue;
+            if (s.harbour == null || !s.fights(v.town()) || !Sieges.ground(level.getServer(), s, v)) continue;
             RivalCity c = RivalCityData.get(level.getServer()).get(s.city).orElse(null);
             if (c == null) continue;
             Sieges.Geo g = Sieges.Geo.of(level.getServer(), c);

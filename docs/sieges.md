@@ -6,6 +6,7 @@ assault, `SiegeCamp` the camp, `SiegeLadders` the ladders. Game tests: `SiegeGam
 
 This is a siege on a rival city no other town holds. Raids on your town and wars between towns (`docs/player-wars.md`) keep the older
 rules: they are fought at night, a gate has a meter that fills with time, and the square is held until a meter is full. `Storm.on` says which.
+Allied towns may besiege a city together: `docs/war-pacts.md`.
 
 ## The road to a city
 

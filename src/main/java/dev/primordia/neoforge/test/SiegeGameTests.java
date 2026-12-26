@@ -1,5 +1,13 @@
 package dev.primordia.neoforge.test;
 
+import java.util.Optional;
+import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.sim.Resource;
+import dev.primordia.core.faction.Side;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.civ.Diplomacy;
+import dev.primordia.neoforge.civ.TownsMenu;
+import dev.primordia.neoforge.civ.war.WarPacts;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
@@ -1392,6 +1400,76 @@ public final class SiegeGameTests {
             helper.assertTrue(breaks.test(out) && places.test(out), "The siege over, the land is free again");
         } finally {
             f.done();
+        }
+        helper.succeed();
+    }
+
+    /** War pacts, calls to arms, gifts of cities and the day's notice (docs/war-pacts.md). */
+    @GameTest(template = "floor", batch = "siege_pacts", timeoutTicks = 200)
+    public static void alliedTownsTakeACityTogether(GameTestHelper helper) {
+        Field f = Field.of(helper, 15800);
+        MinecraftServer server = f.server();
+        var data = RivalCityData.get(server);
+        ServerPlayer q = TestPlayers.mock(helper);
+        q.setGameMode(GameType.SURVIVAL);
+        UUID a = f.town().id(), b = UUID.randomUUID(), city = f.city(), second = data.atlas(a).get(1);
+        Town.Hall hall = f.town().hall();
+        TownSavedData.get(server).put(new Town(b, q.getUUID(), "Rivalton", new Town.Hall(hall.dim(), hall.x() + 400, hall.y(), hall.z()), TownStyle.MERCANTILE, 14, 0));
+        try {
+            Sieges.forTestsForget(server, city);
+            data.addToAtlas(b, city);
+            for (UUID t : List.of(a, b)) for (UUID c : List.of(city, second)) data.put(data.standing(c, t, 0).metNow());
+            helper.assertFalse(WarPacts.offer(f.p(), city, b, false, 25), "No pact with a town that is no ally");
+            Relations.restore(server, Side.town(a), Side.town(b), new dev.primordia.core.faction.Relation(80, dev.primordia.core.faction.Stance.ALLIED, 0, 0, 0));
+
+            // The pact: Rivalton is to hold it, Wheelby takes a quarter.
+            helper.assertTrue(WarPacts.offer(f.p(), city, b, false, 25) && WarPacts.pact(server, city, a).isEmpty(), "Offered, not signed");
+            helper.assertTrue(TownsMenu.act(q, city.toString(), TownsMenu.PACT_YES + ":" + a) && WarPacts.pact(server, city, b).isPresent(), "Signed from the city's card");
+            helper.assertTrue(WarPacts.offer(f.p(), second, b, true, 50) && WarPacts.waiting(server, second, a).isPresent(), "An offer for another waits");
+            SaveCorpusWriter.snapshot(server); // no-op unless writing the save corpus
+            helper.assertTrue(Sieges.declare(f.p(), f.banner(), true) && f.siege().fights(b), "Wheelby's banner puts both at war");
+            helper.assertTrue(Relations.get(server, Side.town(b), Side.city(city)).meter() <= SiegeRules.DECLARE_CITY, "The city holds it against both");
+            helper.assertFalse(WarPacts.drop(q, city, a), "Too late to back out");
+            Sieges.forTestsReload(server, city);
+            helper.assertTrue(f.siege().fights(b), "Saved with the siege");
+            q.moveTo(f.before(8).getX() + 0.5, f.before(8).getY(), f.before(8).getZ() + 0.5);
+            f.night();
+            f.night();
+            helper.assertTrue(!Sieges.forTestsDefenders(f.level(), city).isEmpty() && Sieges.fightable(server, Sieges.forTestsDefenders(f.level(), city).get(0), q), "The ally's player fights as a besieger");
+
+            data.put(data.get(city).orElseThrow().withStock(Stockpile.EMPTY.add(Resource.MATERIALS, 100)));
+            long hadA = TownSavedData.get(server).ledger(a).amount(Resource.MATERIALS), hadB = TownSavedData.get(server).ledger(b).amount(Resource.MATERIALS);
+            Sieges.forTestsWin(server, f.level(), city);
+            long gotA = TownSavedData.get(server).ledger(a).amount(Resource.MATERIALS) - hadA, gotB = TownSavedData.get(server).ledger(b).amount(Resource.MATERIALS) - hadB;
+            helper.assertTrue(gotA == 5 && gotB == 15, "A fifth, a quarter of it Wheelby's: " + gotA + ", " + gotB);
+            helper.assertTrue(RivalCities.holder(server, city).equals(Optional.of(b)), "Held by the town the pact names, not the one with the banner");
+            helper.assertTrue(WarPacts.helped(server, city, a) && !WarPacts.helped(server, city, b), "Wheelby buys there as its holder does");
+            helper.assertTrue(WarPacts.tribute(server, city, b).equals(java.util.Map.of(b, 75, a, 25)), "And has its quarter of the tribute");
+
+            // A gift: asked twice, taken by the other leader, and no way round its week.
+            helper.assertTrue(!WarPacts.give(q, city, a) && WarPacts.give(q, city, a), "A city is given on the second press");
+            helper.assertTrue(WarPacts.take(f.p(), b, city) && RivalCities.holder(server, city).equals(Optional.of(a)), "Taken");
+            var s = data.existing(city, a).orElseThrow();
+            helper.assertTrue(s.loyalty() == 50 && s.held().orElseThrow().kind() == HeldKind.OCCUPIED, "Occupied at 50");
+            helper.assertTrue(WarPacts.giftRefusal(server, city, a, b).isPresent(), "It can't be passed straight on");
+            helper.assertFalse(dev.primordia.neoforge.civ.war.TownWars.home(server, data.get(city).orElseThrow(), f.town()), "A gift is never a home city");
+
+            // A call to arms, and leaving the alliance.
+            Sieges.forTestsDeclared(server, second, a, hall.dim(), f.banner());
+            helper.assertTrue(WarPacts.call(f.p(), b) && WarPacts.calledTo(server, b, a).size() == 1, "Called");
+            helper.assertTrue(WarPacts.answer(q, a, second, true) && Sieges.on(server, second).orElseThrow().fights(b), "And in it");
+            helper.assertTrue(Diplomacy.endAlliance(q, a) && Diplomacy.allies(server, a).size() == 1, "A day's notice: allies still");
+            helper.assertTrue(Diplomacy.endAlliance(q, a) && WarPacts.notice(server, a, b).isEmpty(), "Taken back");
+            Diplomacy.endAlliance(q, a);
+            WarPacts.forTestsNoticeUp(server);
+            helper.assertTrue(Diplomacy.allies(server, a).isEmpty(), "The day is up");
+            helper.assertFalse(WarPacts.helped(server, city, b), "And its favours with it");
+        } finally {
+            Sieges.forTestsForget(server, second);
+            WarPacts.forTestsForget(server, a);
+            f.done();
+            TownSavedData.get(server).remove(b);
+            data.forgetTown(b);
         }
         helper.succeed();
     }

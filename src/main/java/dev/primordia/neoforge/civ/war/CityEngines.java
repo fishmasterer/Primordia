@@ -137,7 +137,7 @@ public final class CityEngines {
         return e -> {
             if (!e.isAlive() || !EngineRules.outside(e.getX() - g.x() - 0.5, e.getZ() - g.z() - 0.5)) return false;
             if (e instanceof VehicleEntity v)
-                return !v.knockedOut() && (s.town.equals(v.town()) || v.getPassengers().stream().anyMatch(p -> n.attackers.contains(p.getUUID())));
+                return !v.knockedOut() && (s.fights(v.town()) || v.getPassengers().stream().anyMatch(p -> n.attackers.contains(p.getUUID())));
             return n.attackers.contains(e.getUUID());
         };
     }

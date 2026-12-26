@@ -80,7 +80,7 @@ final class Sortie {
             e.startRiding(wagon, true);
         }
         level.playSound(null, at, PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.HOSTILE, 2, 1.1f);
-        Sieges.tell(level.getServer(), t, Notify.text("civ.sieges.sortie", c.name(), gate.name().toLowerCase()).withStyle(ChatFormatting.RED));
+        Sieges.tell(level.getServer(), s, Notify.text("civ.sieges.sortie", c.name(), gate.name().toLowerCase()).withStyle(ChatFormatting.RED));
     }
 
     /** The night is over: the wagon goes back in. */
