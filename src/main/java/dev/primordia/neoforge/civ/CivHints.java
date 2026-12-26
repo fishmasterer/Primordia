@@ -116,7 +116,8 @@ public final class CivHints {
         int standing = (int) TownSavedData.get(server).buildings(id).stream().filter(b -> b.done() && !b.kind().civic()).count();
         var cities = Towns.guide(server, id).map(CivGuide.State::cities).orElse(java.util.List.of());
         return new CivTopics.Facts(town.level(), standing, Homes.of(server, id).stream().anyMatch(h -> h.living().isEmpty()),
-                (int) cities.stream().filter(CivGuide.City::met).count(), cities.stream().anyMatch(CivGuide.City::routeOpen), !Crews.of(server, id).leaders().isEmpty(),
+                (int) cities.stream().filter(CivGuide.City::met).count(), cities.stream().anyMatch(CivGuide.City::routeOpen),
+                dev.primordia.neoforge.civ.war.TownRaids.due(server, town).isPresent() || cities.stream().anyMatch(CivGuide.City::siege), !Crews.of(server, id).leaders().isEmpty(),
                 Households.of(server, id).homes().values().stream().anyMatch(f -> f.ask().isPresent()), dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).size(), Towns.size(server, town));
     }
 
@@ -126,6 +127,7 @@ public final class CivHints {
             case CITY_SHEET -> dev.primordia.neoforge.civ.rival.Atlas.stack().getItem();
             case CITY_PRICES -> net.minecraft.world.item.Items.CHEST;
             case CIVILIZATIONS -> net.minecraft.world.item.Items.WHITE_BANNER;
+            case WAR_MAP -> net.minecraft.world.item.Items.IRON_SWORD;
             case FAMILIES -> net.minecraft.world.item.Items.WHITE_BED;
             case PLANNER, WARDS -> TownBuildings.TOWN_BLUEPRINT.get();
             case CREW_GOALS -> Cheer.CHEER.get();

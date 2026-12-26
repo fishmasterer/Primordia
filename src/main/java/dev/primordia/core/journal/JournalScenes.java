@@ -252,6 +252,10 @@ public final class JournalScenes {
                     step("Two or three cities, one ruler.", "They share a name and a colour.", wild(Spot.LEFT), item("minecraft:white_banner", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Deal with the ruler.", "A pact holds for every city.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Win them one at a time.", "Each city has a mind of its own.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("war_map", List.of(
+                    step("Open the war map.", "It is in the Hall's Realm tab.", item("primordia:town_hall", Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("See what is due.", "Crossed swords mark a siege or a raid.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:filled_map", Spot.MID), wild(Spot.RIGHT)),
+                    step("Pin a plan.", "Your whole town reads it.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
             new Scene("city_prices", List.of(
                     step("Ask what a city needs.", "Its market keeper shows the prices.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Sell where it is short.", "Almost none left pays four times as much as far too much.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),

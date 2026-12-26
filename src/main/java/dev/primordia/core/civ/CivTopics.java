@@ -13,6 +13,8 @@ import java.util.function.Predicate;
  * (docs/guidance.md, "One system at a time"), with a page in the Town chapter of the same id.
  */
 public enum CivTopics {
+    /** A raid or siege is due. First in the order, as it can't wait for its turn. */
+    WAR_MAP("war_map", Facts::warDue),
     /** The first building stands: the Jobs page and its crews. */
     CREWS("crews", f -> f.standing() >= 1),
     /** The first rival city is met: how its people live, on its Atlas card. */
@@ -48,11 +50,12 @@ public enum CivTopics {
      * @param emptyHouse  a finished House nobody lives in
      * @param citiesMet   rival cities a member has been to
      * @param routeOpen   a trade route to some city is open
+     * @param warDue      a raid on the town is on its way, or it has declared a siege
      * @param crewLeader  some crew has a leader
      * @param favourAsked a family waits for a favour
      * @param players     how many players live in the town
      */
-    public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean crewLeader, boolean favourAsked, int players, CitySize size) {}
+    public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean warDue, boolean crewLeader, boolean favourAsked, int players, CitySize size) {}
 
     /** Its Journal page, and the id of its hint ({@code primordia.msg.civ.hints.<page>}). */
     public final String page;

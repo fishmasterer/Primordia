@@ -276,6 +276,12 @@ public final class JournalGuide {
                     "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
                     "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
                     "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
+            new Page("war_map", "The war map", List.of(
+                    "Open the Hall's Realm tab, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
+                    "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
+                    "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
+                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
+                    "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
             new Page("city_prices", "City prices", List.of(
                     "What a city pays for a crate follows how much of that good it has. A crate is 16 of one item. It pays 50 [money] when it has far too much, 100 for a fair price and 200 when it has almost none.",
                     "Each 2 crates you sell there make that good a step cheaper, 3 in a stone city, and the city evens out one crate a day. So bring a few of each thing it wants, not one big pile.",
@@ -725,7 +731,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

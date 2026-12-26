@@ -44,6 +44,7 @@ it first has something to act on:
 
 | Page | Its moment |
 | --- | --- |
+| `war_map` | a raid is on its way or a siege is declared: it goes ahead of the others |
 | `crews` | the first building stands |
 | `city_sheet` | the first rival city is met |
 | `civilizations` | a second rival city is met |
@@ -68,7 +69,6 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 | A city's relation and voices | the first city met; the keeper and the speaker at relation 20 |
 | Trade rank | 2,000 credits of profit |
 | Squads and the captain | a Barracks stands |
-| War map | the first raid warning or nemesis |
 | Loyalty and order of a held city | the first city won |
 | Captives, hired tribes, tribute, embargo, enemies | the first time there is somebody to do it to |
 | War vehicles for the army | a Workshop and a Barracks stand |
@@ -95,7 +95,7 @@ now goes first in the Space tracker (`VoyageGuide.sickStep`, `Sicknesses.forTown
 ## Last full pass
 
 26 Dec 2026, for the town: the Hall and building, mood and allies (#768), then crews, crew goals, families and their favours,
-the planner, wards, the Great City, the city sheet, rival civilizations, city prices, sieges, offices and land styles, with `CivTopics` to bring them in one at a time.
+the planner, wards, the Great City, the city sheet, rival civilizations, the war map, city prices, sieges, offices and land styles, with `CivTopics` to bring them in one at a time.
 
 Before that:
 
