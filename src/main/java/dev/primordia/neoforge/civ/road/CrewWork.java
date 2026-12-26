@@ -48,9 +48,10 @@ public final class CrewWork {
     static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
             DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, Primordia.MODID);
 
-    private static final Codec<LongOpenHashSet> SPOTS_CODEC = Codec.LONG_STREAM.xmap(s -> new LongOpenHashSet(s.toArray()), LongOpenHashSet::longStream);
+    public static final Codec<LongOpenHashSet> CODEC = dev.primordia.neoforge.save.Versioned.codec(
+            Codec.LONG_STREAM.xmap(s -> new LongOpenHashSet(s.toArray()), s -> s.longStream().sorted()).fieldOf("spots").codec(), dev.primordia.neoforge.save.SaveFormats.CREW_WORK);
     private static final Supplier<AttachmentType<LongOpenHashSet>> SPOTS = ATTACHMENTS.register("crew_work",
-            () -> AttachmentType.<LongOpenHashSet>builder(() -> new LongOpenHashSet()).serialize(SPOTS_CODEC, s -> !s.isEmpty()).build());
+            () -> AttachmentType.<LongOpenHashSet>builder(() -> new LongOpenHashSet()).serialize(CODEC, s -> !s.isEmpty()).build());
     private static final String FELL = "primordia_crew_work";
 
     public static void register(IEventBus modBus) {
