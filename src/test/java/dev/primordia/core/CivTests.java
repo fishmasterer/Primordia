@@ -2264,6 +2264,17 @@ public final class CivTests {
                 if (Math.abs(dx) < room + 0.5 && Math.abs(dz) < room + 0.5) clear &= !posts.contains(new dev.primordia.core.civ.road.RouteLine.Point(at.x() + dx, at.z() + dz).key());
             check("bridge: the widest vehicle passes between the railings with room to spare, to " + to, clear);
         }
+        // A driver at a wall 5 wide backs off and gets round it, keeping to one side, whichever way the second try goes.
+        var round = new dev.primordia.core.civ.vehicle.Detour();
+        double px = 0, pz = 0;
+        for (int s = 0; s < 60 && px < 20; s++) {
+            boolean stopped = px >= 7 && px < 9 && Math.abs(pz) < 4;
+            double way = Math.toRadians(round.turn(stopped, 1)) + Math.atan2(-pz, 30 - px), nx = px + 3 * Math.cos(way), nz = pz + 3 * Math.sin(way);
+            if (nx > 7 && px <= 9 && Math.abs(nz) < 4) nx = Math.min(nx, 7);
+            px = nx;
+            pz = nz;
+        }
+        check("a driver gets round a wall: " + px + ", " + pz, px >= 20);
         // 0.39.0 playtest: over a ravine the supports come from its walls, and none goes down to the bottom.
         var over = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(99, 0))).columns();
         for (int width : new int[]{12, 30, 50}) for (int tier = 0; tier <= 2; tier++) {

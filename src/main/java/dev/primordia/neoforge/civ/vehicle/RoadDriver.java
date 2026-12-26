@@ -1,6 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
-import dev.primordia.core.civ.vehicle.ErrandRules;
+import dev.primordia.core.civ.vehicle.Detour;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -22,10 +22,9 @@ public final class RoadDriver {
     private static final double NOTICES = 128;
     /** It aims this far past its place while it is behind it, so that it keeps rolling. */
     private static final double AHEAD = 10;
-    /** Seconds it turns aside from an obstacle at first; longer each time that doesn't get it past, up to the most. */
-    private static final int ASIDE = 2, MOST_ASIDE = 8;
 
-    private int held, aside, turn = ASIDE, side = 1;
+    private int held;
+    private final Detour round = new Detour();
     private Vec3 was;
 
     /**
@@ -36,31 +35,26 @@ public final class RoadDriver {
         double x = place.x - v.getX(), z = place.z - v.getZ(), far = Math.hypot(x, z);
         boolean behind = far > BEHIND;
         held = behind ? held + 1 : 0;
-        if (!behind) turn = ASIDE;
         if (behind && lost(level, v, place, held) && dry(level, place)) {
             v.teleportTo(place.x, place.y, place.z);
-            held = aside = 0;
+            held = 0;
+            round.reset();
             was = null;
             v.driveAt(null);
             return false;
         }
         if (x * dx + z * dz <= 1 && !behind) { // there, or a little past it: waits for its place to come up
             was = null;
-            aside = 0;
+            round.reset();
             v.driveAt(null);
             return false;
         }
         boolean still = was != null && Math.hypot(v.getX() - was.x, v.getZ() - was.z) < 0.6;
         was = v.position();
-        if (aside > 0) aside--;
-        else if (still || Errands.blocked(v)) {
-            aside = turn;
-            turn = Math.min(MOST_ASIDE, turn + 1);
-            side = -side;
-        }
+        double aside = round.turn(still || Errands.blocked(v), 1);
         Vec3 to = behind ? place : place.add(dx * AHEAD, 0, dz * AHEAD);
-        if (aside > 0) {
-            double a = Math.toRadians(ErrandRules.ASIDE * side), tx = to.x - v.getX(), tz = to.z - v.getZ();
+        if (aside != 0) {
+            double a = Math.toRadians(aside), tx = to.x - v.getX(), tz = to.z - v.getZ();
             to = new Vec3(v.getX() + tx * Math.cos(a) - tz * Math.sin(a), to.y, v.getZ() + tx * Math.sin(a) + tz * Math.cos(a));
         }
         v.driveAt(to);

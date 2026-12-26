@@ -263,20 +263,25 @@ public final class RivalCityGameTests {
     /** 0.39.0 playtest: "the chief of a town should be way more obvious". */
     @GameTest(template = "floor", batch = "rival_city_chief_look")
     public static void aCitysChiefStandsOut(GameTestHelper helper) {
-        RivalCity c = city(helper, 12000);
+        UUID folk = UUID.randomUUID();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(folk);
+        dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).player(UUID.randomUUID(), folk, body, body, body.name(), "TRIBAL");
+        RivalCity c = city(helper, 12000, folk);
         ServerLevel level = helper.getLevel();
         var chief = RivalCityWorld.spawn(level, c, "chief", helper.absolutePos(new BlockPos(2, 1, 2)));
         var keeper = RivalCityWorld.spawn(level, c, "keeper", helper.absolutePos(new BlockPos(5, 1, 5)));
-        try {
-            helper.assertTrue(chief.getBbHeight() > keeper.getBbHeight() * 1.4, "Taller than its people: " + chief.getBbHeight() + " to " + keeper.getBbHeight());
-            helper.assertTrue(chief.isCustomNameVisible() && chief.isCurrentlyGlowing() && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
-                    && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), "Named, lit and dressed");
-            helper.assertTrue(!keeper.isCurrentlyGlowing(), "Its people are not");
-        } finally {
-            chief.discard();
-            keeper.discard();
-        }
-        helper.succeed();
+        helper.startSequence().thenIdle(3).thenExecute(() -> { // its size is worked out as it ticks
+            try {
+                helper.assertTrue(chief.getBbHeight() > keeper.getBbHeight() * 1.4, "Taller than its people: " + chief.getBbHeight() + " to " + keeper.getBbHeight());
+                helper.assertTrue(chief.isCustomNameVisible() && chief.isCurrentlyGlowing() && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                        && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), "Named, lit and dressed");
+                helper.assertTrue(!keeper.isCurrentlyGlowing(), "Its people are not");
+            } finally {
+                chief.discard();
+                keeper.discard();
+                RivalCityWorld.forget(level.getServer(), c.id());
+            }
+        }).thenSucceed();
     }
 
     /** 0.24 playtest ("but i can just befriend them"): a city's creatures are won with their city, never one by one. */

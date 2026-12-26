@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.vehicle.Errand;
+import dev.primordia.core.civ.vehicle.Detour;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
@@ -99,7 +100,8 @@ public final class Errands {
         /** Back for another load, which is no news. */
         private boolean again;
         private boolean halted;
-        private int aside, side = 1, stuck, held;
+        private int stuck, held;
+        private final Detour round = new Detour();
         private double wasX, wasZ;
 
         Trip(Errand what, @Nullable UUID city, double x, double z, double fromX, double fromZ) {
@@ -186,13 +188,9 @@ public final class Errands {
             if (on != null) return on;
         }
         if (close) return stop;
-        if (t.aside > 0) t.aside--;
-        else if (blocked(v)) {
-            t.aside = ErrandRules.ASIDE_TICKS;
-            t.side = -t.side;
-        }
-        if (t.aside > 0) {
-            double a = Math.toRadians(ErrandRules.ASIDE * t.side), rx = dx * Math.cos(a) - dz * Math.sin(a);
+        double aside = t.round.turn(blocked(v), 1 / 20.0);
+        if (aside != 0) {
+            double a = Math.toRadians(aside), rx = dx * Math.cos(a) - dz * Math.sin(a);
             dz = dx * Math.sin(a) + dz * Math.cos(a);
             dx = rx;
         }
@@ -983,6 +981,7 @@ public final class Errands {
     public static void forTestsStep(ServerLevel level, VehicleEntity v, boolean hurry) {
         if (hurry && v.trip() != null && !v.trip().there) {
             v.trip().left = 0;
+            v.trip().held = RoadDriver.SEEN_AFTER; // in the test's own sight or not
             v.trip().stuck = ErrandRules.STUCK + 1;
         }
         step(level, v);
