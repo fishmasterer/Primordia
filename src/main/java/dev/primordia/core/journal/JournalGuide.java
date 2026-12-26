@@ -123,7 +123,8 @@ public final class JournalGuide {
                     "Traders walk loads to friendly camps. Haulers carry what lies about. Scouts find places to visit and see raids sooner. A Mender's Hut opens the Healer. A creature from your Nest keeps its job.",
                     "The Jobs tab shows what each job does, what it brought in today and who holds it. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
                     "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
-                    "In a town the Hall's Jobs tab sets seats, and a job board does the same in the world: each tool on it adds a locked seat. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.")),
+                    "In a town the Hall's Jobs tab sets seats, and a job board does the same in the world: each tool on it adds a locked seat. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.",
+                    "Give one crew a day a goal on the Hall's Jobs page, under Goal. Met by dusk, it earns 1 Cheer and the crew works better the next day. Ten goals met under a leader earn it a speciality, like Hunters who let their catch go.")),
             new Page("huts", "Huts", List.of(
                     "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
                     "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",

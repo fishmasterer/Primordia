@@ -39,6 +39,8 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     /** {@code HOME} with "home:plot|plot" moves a whole House, and swaps the two if both are lived in. */
     /** Sends a crew to do the favour a House's family asks: "plot|job". */
     public static final int FAVOUR = 24;
+    /** {@code GOAL} sets today's goal for a crew, by its job; {@code SPECIALTY} gives a crew that met its goals one, by its id. */
+    public static final int GOAL = 25, SPECIALTY = 26;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a member's id and a job) can be longer than a name. */
