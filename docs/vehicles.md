@@ -49,6 +49,7 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 
 A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those are switched off by the same kind of hook.
 `./gradlew runClient -Pshots=vehicle` takes its pictures.
+`-Pshots=seats` takes those of bodies aboard new and old vehicles, and of the list of your vehicles.
 
 ## Designs
 

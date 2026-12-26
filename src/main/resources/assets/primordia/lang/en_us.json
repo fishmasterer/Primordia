@@ -6082,7 +6082,7 @@
   "primordia.ui.vehicle.editor.refit.mine": "Change it",
   "primordia.ui.vehicle.editor.refit.tip.mine": "Changes the vehicle you have. The Workshop takes what the new parts cost from what you carry.",
   "primordia.ui.vehicle.whole.mine": "Your vehicles",
-  "primordia.ui.vehicle.whole.mine.hint": "pick one to change it",
+  "primordia.ui.vehicle.whole.mine.hint": "pick one",
   "primordia.ui.vehicle.whole.book": "Blueprint book",
   "primordia.ui.vehicle.whole.book.hint": "to build again",
   "primordia.ui.vehicle.whole.starter": "Starters",
