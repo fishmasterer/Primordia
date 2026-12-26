@@ -2941,6 +2941,22 @@ public class CreatureEntity extends TamableAnimal {
         return animator.cyclePhase(partialTick);
     }
 
+    /** Where a wild longneck's head is in the world, facing {@code yawDeg}: up on its neck, or out in front with the neck {@code level}. Null for any other body. */
+    @Nullable
+    public net.minecraft.world.phys.Vec3 longNeckHead(float yawDeg, boolean level) {
+        if (genome == null || !rig().longNeck()) return null;
+        var at = rig().headPoint(level);
+        double k = getScale() * getAgeScale(), yaw = Math.toRadians(yawDeg);
+        return new net.minecraft.world.phys.Vec3(getX() - Math.sin(yaw) * at.z() * k, getY() + at.y() * k, getZ() + Math.cos(yaw) * at.z() * k);
+    }
+
+    /** A long neck reaches far out of the hitbox, so the head still draws when the body is just off the screen's edge. */
+    @Override
+    public net.minecraft.world.phys.AABB getBoundingBoxForCulling() {
+        var box = super.getBoundingBoxForCulling();
+        return genome != null && rig().longNeck() ? box.inflate(genome.spineLength() * getScale()) : box;
+    }
+
     /** Hitbox follows the design: wider and taller bodies get bigger boxes (validator caps them). */
     @Override
     protected net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose pose) {

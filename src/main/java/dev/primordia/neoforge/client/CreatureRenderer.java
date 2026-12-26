@@ -215,7 +215,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             if (still && cache != null) cache.putStill(tier, posed);
             else if (tier == MeshLod.Tier.REDUCED && cache != null) cache.put(entity.tickCount, posed);
         }
-        CreatureRig.Pose pose = posed.pose();
+        CreatureRig.Pose pose = rig.neckPose(posed.pose(), motion, attack, downed);
         List<OrientedBox> boxes = posed.boxes();
 
         poseStack.pushPose();

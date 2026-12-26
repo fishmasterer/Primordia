@@ -25,6 +25,12 @@ final class Glints {
         boolean white = MoveRules.shape(k).blockable();
         double yaw = Math.toRadians(yawDeg), ahead = c.getBbWidth() / 2 + 0.2;
         double x = c.getX() - Math.sin(yaw) * ahead, y = c.getEyeY(), z = c.getZ() + Math.cos(yaw) * ahead;
+        var head = c.longNeckHead(yawDeg, k.pose == MoveRules.Pose.HEAD_LOW);
+        if (head != null) {
+            x = head.x;
+            y = head.y;
+            z = head.z;
+        }
         double arm = Math.max(0.35, c.getBbWidth() * 0.35);
         for (int a = 0; a < 4; a++) {
             // White: a star, arms up, down and out to the sides. Red: a cross on its corner.

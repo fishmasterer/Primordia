@@ -182,6 +182,18 @@ public final class WildDesigns {
         return second == null ? List.of(prefix + body.name()) : List.of(prefix + body.name(), prefix + second);
     }
 
+    private static final java.util.Set<String> LONG_NECKS = java.util.Set.copyOf(kitsOf(
+            BodyPlan.ALL.stream().filter(b -> b.name().equals("longneck")).findFirst().orElseThrow()));
+
+    /**
+     * Whether a creature is a wild longneck, which holds its neck up as its plan says. It is read from the design, so
+     * creatures saved before necks stood up have theirs too. A player's own design in the same body keeps the neck it
+     * was drawn with.
+     */
+    public static boolean longNecked(Genome g) {
+        return WILD.equals(g.author()) && g.parts().stream().anyMatch(p -> LONG_NECKS.contains(p.partId()));
+    }
+
     /** What kind of animal each home body is: it sets which coats suit it and which parts it suits. */
     private static final java.util.Map<String, String> KIND = java.util.Map.ofEntries(
             java.util.Map.entry("grazer", "reptile"), java.util.Map.entry("stalker", "reptile"), java.util.Map.entry("brute", "reptile"),

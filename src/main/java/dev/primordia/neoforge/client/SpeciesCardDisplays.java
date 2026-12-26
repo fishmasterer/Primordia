@@ -40,7 +40,7 @@ public final class SpeciesCardDisplays {
     private static Shown shown(Genome g) {
         return SHOWN.computeIfAbsent(g, k -> {
             CreatureRig rig = new CreatureRig(k, dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
-            return new Shown(rig, new MeshLod.TickCache(), rig.bodyHeight() + k.maxRadius(), k.spineLength() + 2 * k.maxRadius());
+            return new Shown(rig, new MeshLod.TickCache(), rig.top(), k.spineLength() + 2 * k.maxRadius());
         });
     }
 
