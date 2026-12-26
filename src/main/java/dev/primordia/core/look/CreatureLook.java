@@ -1000,6 +1000,7 @@ public final class CreatureLook {
             if (to == TroopBody.Fit.TAIL) fit *= clamp(most, 0.85, 1);
             if (to == TroopBody.Fit.CHEST && most < 1) for (GeoModel.Bone b : art.geo().bones())
                 if (TroopParts.hornRoot(b.name())) shrunk.add(new Shrunk(b.name().substring(0, b.name().length() - 1), Math.max(most, 0.4), b.pivot()));
+            fit = Math.max(fit, grown * TroopParts.least(id) * chest / CHEST);
             fits.put(id, clamp(fit, FIT_LEAST, FIT_MOST));
         });
     }

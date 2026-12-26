@@ -70,6 +70,11 @@ public final class TroopParts {
         return bone.equals("up1_0") || bone.equals("up-1_0");
     }
 
+    /** How big a part is at least, in sizes of the chest: tusks on a small head must still say what the troop is. */
+    static double least(String partId) {
+        return partId.startsWith("tusk", PREFIX.length()) ? 0.7 : 0;
+    }
+
     /** How far over the back a part may rise, in heights of the shoulder: more for a better one, and so that the body still carries it. */
     static double rise(String partId) {
         if (partId.startsWith("club", PREFIX.length())) return 0.3;
