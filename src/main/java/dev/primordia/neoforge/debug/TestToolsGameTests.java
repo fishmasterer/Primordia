@@ -152,12 +152,13 @@ public final class TestToolsGameTests {
         p.moveTo(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5);
         var run = helper.startSequence().thenIdle(1);
         for (TestGuides.Guide g : TestGuides.ALL) run.thenExecute(() -> {
-            String said = TestTools.tryOut(p, g.id(), g.id().equals("founding"));
+            boolean before = Set.of("early_peoples", "founding").contains(g.id()); // these two are played without a town
+            String said = TestTools.tryOut(p, g.id(), before);
             ok(helper, g.id() + ": " + said, said);
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
             // The founding step is the player's: the next setup finds a tribe and goes on from there.
-            helper.assertTrue(Towns.ledBy(p).isPresent() != g.id().equals("founding"), g.id() + " leaves the player with a town, but for founding");
-        }).thenIdle(20);
+            helper.assertTrue(Towns.ledBy(p).isPresent() != before, g.id() + " leaves the player with a town, or without one");
+        }).thenIdle(20).thenWaitUntil(() -> helper.assertTrue(!g.id().equals("army") || dev.primordia.neoforge.civ.CivTests.serving(p.server, Towns.ledBy(p).orElseThrow().id()) > 0, "Citizens are called up"));
         run.thenExecute(() -> {
             helper.assertTrue(Towns.ledBy(p).orElseThrow().great(), "It grew into a Great City: " + dev.primordia.core.civ.CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, Towns.ledBy(p).orElseThrow())));
             for (String f : dev.primordia.neoforge.civ.CivTests.favours()) if (!f.equals("crate")) ok(helper, dev.primordia.neoforge.civ.CivTests.favour(p, f));

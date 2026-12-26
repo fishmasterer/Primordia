@@ -36,7 +36,7 @@ public final class TestGuideTests {
             check(g.id() + " is one word, once", g.id().matches("[a-z_]+") && ids.add(g.id()) && titles.add(g.title()));
             if (!g.group().equals(group)) check(g.group() + " is one run in the list", groups.add(g.group()));
             group = g.group();
-            check(g.id() + " has three to five steps", g.steps().size() >= 3 && g.steps().size() <= 5);
+            check(g.id() + " has three to six steps", g.steps().size() >= 3 && g.steps().size() <= 6);
             check(g.id() + " has at most six shortcuts", g.shortcuts().size() <= 6);
             check(g.id() + " says its release", g.since().matches("\\d+\\.\\d+\\.\\d+"));
             for (TestGuides.Step s : g.steps())

@@ -107,6 +107,7 @@ public final class TestTools {
             new String[]{"test town favour <favour>", "a settled family asks you for that favour"},
             new String[]{"test town atlas", "open your map of cities"},
             new String[]{"test town war_map", "open the war map"},
+            new String[]{"test town drill", "every squad has the experience for its next upgrade"},
             new String[]{"test town camp", "finish everything at your siege camp"},
             new String[]{"test stage <stage> [fresh]", "jump to tide_pool, creature, nest, tribe, civilization or space, set up to play; fresh starts you over first"},
             new String[]{"test nest <1-5>", "a stocked Nest of that level here, with beds and creatures living in it"},
@@ -137,6 +138,7 @@ public final class TestTools {
 
     static void register() {
         TestOverlay.register();
+        CivTests.register();
         NeoForge.EVENT_BUS.addListener(TestTools::commands);
         NeoForge.EVENT_BUS.addListener((EntityInvulnerabilityCheckEvent e) -> {
             if (GODS.get().isEmpty() || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return; // /kill still works

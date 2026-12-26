@@ -26,6 +26,7 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.civ.war.Storm;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -35,6 +36,7 @@ import dev.primordia.neoforge.stage.StageSkip;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.util.ServerScoped;
 import dev.primordia.neoforge.voyage.SpaceTests;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
@@ -50,6 +52,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BushBlock;
@@ -61,8 +64,10 @@ import net.neoforged.neoforge.common.Tags;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -97,6 +102,8 @@ public final class CivTests {
         try {
             return Optional.ofNullable(switch (id) {
                 case "founding" -> founding(p);
+                case "early_peoples" -> earlyPeoples(p);
+                case "army" -> army(p);
                 case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
                 case "families" -> families(p);
@@ -163,11 +170,12 @@ public final class CivTests {
         for (int i = 0; i < 120; i++) {
             double a = i * 2.39996, d = 80 * Math.sqrt(i);
             int x = from.getX() + (int) (Math.cos(a) * d), z = from.getZ() + (int) (Math.sin(a) * d);
+            if (dev.primordia.neoforge.civ.rival.EarlyCities.tooNear(level, new BlockPos(x, 0, z)).isPresent()) continue; // no tribe may be founded there
             rough.add(new Spot(x, z, bad(level, land, x, z, 48)));
         }
         rough.sort(Comparator.comparingInt(Spot::bad)); // stable, so the nearest of equals comes first
         List<Spot> close = new ArrayList<>();
-        for (Spot s : rough.subList(0, 8)) close.add(new Spot(s.x, s.z, bad(level, land, s.x, s.z, 16)));
+        for (Spot s : rough.subList(0, Math.min(8, rough.size()))) close.add(new Spot(s.x, s.z, bad(level, land, s.x, s.z, 16)));
         close.sort(Comparator.comparingInt(Spot::bad));
         return close.stream().limit(5).map(s -> new BlockPos(s.x, 0, s.z)).toList();
     }
@@ -405,6 +413,67 @@ public final class CivTests {
         return "Your tribe is ready, and you carry a Town Hall";
     }
 
+    private static String earlyPeoples(ServerPlayer p) {
+        if (Stages.leadsTribe(p)) throw new Refused("you lead a tribe already. Use From scratch");
+        if (!Stage.CREATURE.equals(Stages.current(p)) || !dev.primordia.neoforge.form.Forms.isEvolved(p))
+            if (StageSkip.run(p, Stage.CREATURE) != 1) throw new Refused("the Creature stage could not be reached here");
+        ServerLevel level = p.serverLevel();
+        BlockPos at = openLand(level, p.blockPosition()).stream().findFirst().orElse(p.blockPosition());
+        to(p, level, at);
+        var tribe = dev.primordia.neoforge.tribe.EarlyPeoples.forTests(level, p.blockPosition().offset(40, 0, 0), 5);
+        RivalCity village = dev.primordia.neoforge.civ.rival.EarlyCities.forTests(level, p.blockPosition().offset(-90, 0, 0)).get(0);
+        village = RivalCityWorld.buildNow(level, village.id()).orElseThrow(() -> new Refused("the village found no ground to stand on. Try somewhere else"));
+        return "The " + tribe.name() + " settle 40 blocks east of you. " + village.name() + " stands at " + dev.primordia.core.text.Coords.of(village.x(), village.y(), village.z());
+    }
+
+    private static String army(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN, TownBuilding.BARRACKS);
+        byDay(server);
+        var known = dev.primordia.neoforge.data.Evolution.get(p);
+        for (String part : dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().keySet()) known = known.unlock(part);
+        dev.primordia.neoforge.data.Evolution.set(p, known);
+        toHall(p, t);
+        give(p, Primordia.BONE_WHISTLE.get(), 1);
+        CALL_UP.get().put(t.id(), p.getUUID());
+        return ready(p, t) + ". Its citizens are called up in a few seconds";
+    }
+
+    /** Towns whose citizens the army's setup calls up, and who asked. A squad looks at bodies, so it waits until everybody there is loaded. */
+    private static final ServerScoped<Map<UUID, UUID>> CALL_UP = ServerScoped.of(HashMap::new); // memory-only: a test setup under way
+
+    /** Once, when the game starts. */
+    public static void register() {
+        WorldClock.every(20, server -> {
+            for (var e : List.copyOf(CALL_UP.get().entrySet())) callUp(server, e.getKey(), server.getPlayerList().getPlayer(e.getValue()));
+        });
+    }
+
+    private static void callUp(MinecraftServer server, UUID town, ServerPlayer p) {
+        Optional<Town> t = TownSavedData.get(server).get(town);
+        if (p == null || t.isEmpty()) {
+            CALL_UP.get().remove(town);
+            return;
+        }
+        ServerLevel level = Towns.levelOf(server, t.get());
+        BlockPos hall = Towns.hallOf(t.get());
+        int reach = CityPlan.edge(Towns.size(server, t.get()).rings);
+        for (int x = hall.getX() - reach >> 4; x <= hall.getX() + reach >> 4; x++) for (int z = hall.getZ() - reach >> 4; z <= hall.getZ() + reach >> 4; z++)
+            if (level == null || !level.areEntitiesLoaded(ChunkPos.asLong(x, z))) return;
+        CALL_UP.get().remove(town);
+        Families.tick(server, t.get(), 0); // only families serve
+        Garrisons.dawn(server, t.get());
+        Garrisons.act(p, town, "fill||");
+        Garrisons.forTestsReady(server, town);
+        int serve = serving(server, town);
+        p.sendSystemMessage(Component.literal(serve == 0 ? "Nobody in " + t.get().name() + " could join a squad" : serve + " citizens serve, and their squad has learnt enough for an upgrade"));
+    }
+
+    /** How many of a town's citizens serve in its squads. */
+    public static int serving(MinecraftServer server, UUID town) {
+        return Garrisons.of(server, town).squads().stream().mapToInt(s -> s.members().size()).sum();
+    }
+
     private static String greatCity(ServerPlayer p) {
         Town t = town(p, CitySize.GREAT_CITY);
         toHall(p, t);
@@ -619,7 +688,7 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "banner"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "banner"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "drill", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
@@ -688,6 +757,11 @@ public final class CivTests {
                 if (coming == 0) return NO + "no family is on the road. Buy one from a city's chief first";
                 for (int i = 0; i < coming; i++) came += Families.tick(server, t, Long.MAX_VALUE);
                 return came == 0 ? NO + "they wait outside: the town needs an empty House, food and a fair mood" : came + " citizens moved in";
+            }
+            case "drill" -> {
+                if (serving(server, t.id()) == 0) return NO + "nobody serves in your town. Build a Barracks and call citizens up";
+                Garrisons.forTestsReady(server, t.id());
+                return "Every squad has the experience for its next upgrade";
             }
             case "war_map" -> {
                 Atlas.open(p, true);

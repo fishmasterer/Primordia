@@ -18,6 +18,21 @@ Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it the
 - [ ] Save, quit and load again after trying the new systems.
   - **Should happen:** Nothing is lost.
 
+### Tribes and villages already here
+
+A new world has three small tribes and two villages in it before you have a Nest.
+
+**Set it up:** You at the Creature stage, with one such tribe and one such village close by. In a world of your own they are 300 blocks away and more.
+
+- [ ] Walk up to the tribe's camp and hurt nobody.
+  - **Should happen:** They leave you alone. It is a small camp with a chief and a Totem.
+- [ ] Hit one of them and run.
+  - **Should happen:** They fight back, and stop following you 48 blocks from their camp.
+- [ ] Walk into the village.
+  - **Should happen:** Somebody comes up and shoves you toward the edge. It never hurts.
+- [ ] Place your Nest near the village.
+  - **Should happen:** You are told that you can't found a tribe so near it.
+
 ### Founding a town
 
 The ground is checked before a Town Hall goes down.
@@ -228,6 +243,23 @@ The Hall's map of who holds what, where fights are due and what your town plans.
 - [ ] Close it, use the Hall, then open Realm and War map.
   - **Should happen:** The same map.
 
+### Your army
+
+Families from your town serve in squads that learn, and that you make into better troops.
+
+**Set it up:** A town with a Barracks, a squad of its citizens that has learnt enough for its first upgrade, and every part unlocked.
+
+- [ ] Use the Hall, then open Army.
+  - **Should happen:** The squad is listed with its tier, its wages and who serves. Your companions stand apart from it.
+- [ ] Pick the squad, then Upgrade, and choose what it becomes.
+  - **Should happen:** The town's fund pays, and a message names the new troop. The choice is for good.
+- [ ] Go to the Barracks and look at them.
+  - **Should happen:** They wear a cloth in your town's colour, one has the banner, and none carries a weapon.
+- [ ] Open Call up, take one out and press Fill up.
+  - **Should happen:** One goes home, then the best bodies join. At most a quarter of the town serves.
+- [ ] Hold the Bone Whistle, hold the order wheel's key and pick the squad.
+  - **Should happen:** It has the guards' orders, and Close up and Spread out. The whole squad obeys.
+
 ### Laying siege
 
 Take a city by force: camp, assault, square, chief.
@@ -240,6 +272,8 @@ Take a city by force: camp, assault, square, chief.
   - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
 - [ ] Use a ladder on the outer face of the wall, away from gates and towers.
   - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
+- [ ] Try to break or place a block at the wall.
+  - **Should happen:** Refused. The city's ground and 24 blocks round it stay as they were until the siege ends.
 - [ ] Fight your way to the square.
   - **Should happen:** Three waves come, and the bar at the top fills as you beat them.
 - [ ] Beat the chief, then hold the bell rope for 5 seconds.

@@ -963,6 +963,11 @@ public final class Garrisons {
         Data.get(server).put(town, g);
     }
 
+    /** As if every squad of a town had learnt enough for its next upgrade. */
+    public static void forTestsReady(MinecraftServer server, UUID town) {
+        swap(server, town, s -> SquadRules.ready(s.squad()) ? s : s.with(SquadRules.learnt(s.squad(), SquadRules.needs(s.squad().rank()))));
+    }
+
     public static void forTestsFell(UUID town, UUID who) {
         fell(town, who);
     }
