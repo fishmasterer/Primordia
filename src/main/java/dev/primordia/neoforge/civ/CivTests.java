@@ -13,6 +13,7 @@ import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
+import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.money.MoneyRules;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Roles;
@@ -20,7 +21,9 @@ import dev.primordia.core.stage.Stage;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.Atlas;
+import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.TradeRoutes;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -36,12 +39,15 @@ import dev.primordia.neoforge.voyage.SpaceTests;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -91,13 +97,15 @@ public final class CivTests {
         try {
             return Optional.ofNullable(switch (id) {
                 case "founding" -> founding(p);
-                case "planner", "drafts", "wards" -> hall(p, town(p, CitySize.TOWN));
+                case "planner", "drafts", "wards", "offices" -> hall(p, town(p, CitySize.TOWN));
                 case "great_city" -> greatCity(p);
                 case "families" -> families(p);
                 case "favours" -> favours(p);
                 case "crews" -> crews(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
+                case "city_prices" -> cityPrices(p);
+                case "civilizations" -> civilization(p);
                 case "siege" -> siege(p);
                 case "raid" -> raid(p);
                 default -> null;
@@ -502,6 +510,54 @@ public final class CivTests {
         return "You are in " + c.name() + ". Its people come out over the next half a minute";
     }
 
+    private static String cityPrices(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity c = city(server, t, true, CitySize.CITY);
+        relation(server, t, c, 50);
+        if (!TradeRoutes.isOpen(server, c.id(), t.id())) {
+            Optional<String> no = TradeRoutes.open(server, c, t);
+            if (no.isPresent()) throw new Refused(no.get());
+        }
+        Money.earn(p, MONEY, MoneyRules.DEBUG);
+        toCity(p, t, c);
+        Item want = BuiltInRegistries.ITEM.get(ResourceLocation.parse(c.wants().get(0)));
+        give(p, want, 4 * TradeRoute.CRATE);
+        return "You are in " + c.name() + " with 4 crates of " + new ItemStack(want).getHoverName().getString();
+    }
+
+    /** The seat of the nearest civilization of more than one city that is still all its own, and another city of it. */
+    private static List<RivalCity> pair(MinecraftServer server, Town t) {
+        RivalCityData data = RivalCityData.get(server);
+        for (int i = 0; ; i++) {
+            RivalCity c = near(server, t, true, i); // refuses when there are none left
+            List<UUID> all = Civilizations.of(server, c.id()).map(dev.primordia.core.civ.rival.Civilization::cities).orElse(List.of());
+            Optional<RivalCity> seat = data.get(Civilizations.seat(server, c.id()));
+            Optional<RivalCity> other = all.stream().filter(id -> !Civilizations.isSeat(server, id)).map(data::get).flatMap(Optional::stream).findFirst();
+            if (seat.isPresent() && other.isPresent()) return List.of(seat.get(), other.get());
+        }
+    }
+
+    private static String civilization(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        List<RivalCity> two = pair(server, t);
+        RivalCity c = built(server, t, two.get(0), CitySize.TOWN).orElseThrow(() -> new Refused("the capital found no ground to stand on. Try From scratch"));
+        RivalCityData data = RivalCityData.get(server);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        for (RivalCity x : two) {
+            relation(server, t, x, 50);
+            data.put(data.standing(x.id(), t.id(), online).metNow());
+            data.get(x.id()).filter(now -> !now.met()).ifPresent(now -> data.put(now.metNow()));
+        }
+        data.put(data.standing(c.id(), t.id(), online).withTreaty(true));
+        give(p, Sieges.WAR_BANNER.get(), 1);
+        toCity(p, t, c);
+        return "You are in " + c.name() + ", the capital of " + Civilizations.label(server, c);
+    }
+
     private static String siege(ServerPlayer p) {
         MinecraftServer server = p.server;
         Town t = town(p, CitySize.TOWN);
@@ -549,7 +605,7 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "banner"), ACTS = List.of("stock", "arrive", "atlas", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "banner"), ACTS = List.of("stock", "arrive", "atlas", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
@@ -567,6 +623,11 @@ public final class CivTests {
                     RivalCity c = city(p.server, t.get(), true, CitySize.VILLAGE);
                     toCity(p, t.get(), c);
                     return "In " + c.name();
+                }
+                case "sister" -> {
+                    RivalCity c = built(p.server, t.get(), pair(p.server, t.get()).get(1), CitySize.TOWN).orElseThrow(() -> new Refused("that city found no ground to stand on"));
+                    toCity(p, t.get(), c);
+                    return "In " + c.name() + ", under the ruler of " + Civilizations.label(p.server, c);
                 }
                 case "banner" -> {
                     Optional<Sieges.Siege> s = mySiege(p.server, t.get());

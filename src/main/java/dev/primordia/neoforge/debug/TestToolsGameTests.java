@@ -161,6 +161,7 @@ public final class TestToolsGameTests {
         run.thenExecute(() -> {
             helper.assertTrue(Towns.ledBy(p).orElseThrow().great(), "It grew into a Great City: " + dev.primordia.core.civ.CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, Towns.ledBy(p).orElseThrow())));
             for (String f : dev.primordia.neoforge.civ.CivTests.favours()) if (!f.equals("crate")) ok(helper, dev.primordia.neoforge.civ.CivTests.favour(p, f));
+            ok(helper, dev.primordia.neoforge.civ.CivTests.go(p, "sister"));
             TestTools.reset(p);
             ChunkPos.rangeClosed(mid, 12).forEach(c -> helper.getLevel().setChunkForced(c.x, c.z, false));
         }).thenSucceed();

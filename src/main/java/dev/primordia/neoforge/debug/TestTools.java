@@ -100,7 +100,7 @@ public final class TestTools {
     static final List<String[]> HELP = List.of(
             new String[]{"test", "open the Test menu (the U key does the same)"},
             new String[]{"test try <system> [fresh]", "set up a system to try and show its steps; fresh starts you over first"},
-            new String[]{"test go <hall|city|banner>", "go to your Town Hall, the nearest rival city or your War Banner"},
+            new String[]{"test go <hall|city|sister|banner>", "go to your Town Hall, the nearest rival city, another city under its ruler, or your War Banner"},
             new String[]{"test town size <village|town|city|great_city>", "bring your town, or a new one, to a size: level, buildings and citizens"},
             new String[]{"test town stock", "fill your town's stores and its fund"},
             new String[]{"test town arrive", "families on the road reach your town now"},

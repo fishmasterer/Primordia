@@ -39,7 +39,7 @@ All start with `/primordia test`.
 |---|---|
 | (nothing) | Open the menu |
 | `try <system> [fresh]` | Set a system up and show its steps. `fresh` starts you over first |
-| `go <hall, city or banner>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet) or your War Banner |
+| `go <hall, city, sister or banner>` | Go to your Town Hall, the nearest rival city (built whole if it isn't yet), another city under its ruler, or your War Banner |
 | `town size <village, town, city or great_city>` | Bring your town, or a new one, to a size: level, buildings and citizens |
 | `town stock` | Fill your town's stores and its fund |
 | `town arrive` | Families on the road reach your town now |

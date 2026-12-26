@@ -121,6 +121,21 @@ A settled family asks you for something. One favour done lets it take root.
 - [ ] Press Ask: watch after dusk, and stay near the House for 2 minutes.
   - **Should happen:** The family thanks you.
 
+### Town offices
+
+The leader gives members an office: Marshal, Envoy or Treasurer.
+
+**Set it up:** A town. The offices need three players in it, so ask two friends to join. Alone you can only check the first step.
+
+- [ ] Type /town citizens while you are alone in the town.
+  - **Should happen:** It lists you, with no buttons for offices.
+- [ ] With three players in the town, type it again and press Make Marshal beside one.
+  - **Should happen:** Everybody hears who the Marshal is.
+- [ ] Let the Marshal run the camp of a siege, and another member try it.
+  - **Should happen:** The Marshal can. The other hears who may.
+- [ ] Press the office again.
+  - **Should happen:** The office is taken back.
+
 ### Crews
 
 Citizens work in crews, with a share of the hands, a leader, a goal and a speciality.
@@ -157,12 +172,44 @@ Rival cities show up to 80 people living their day.
 
 - [ ] Walk the streets for a minute.
   - **Should happen:** People all over the city: working, shopping, strolling and talking. About one in six is on the square.
+- [ ] Use three different citizens with an empty hand.
+  - **Should happen:** Each says something true about the city. After the third you know its numbers on the Atlas.
 - [ ] Press Nightfall and wait.
   - **Should happen:** They go home through their doors. Only the watch stays out, with spears.
 - [ ] Watch the game's speed on the square.
   - **Should happen:** No stutter with everybody out.
 - [ ] Look for anyone on a roof, a scaffold or stuck in a wall.
   - **Should happen:** Nobody is.
+
+### City prices
+
+A city pays more for what it is short of, and less for what it has plenty of.
+
+**Set it up:** You in a friendly city with a trade route to it, 4 crates of something it wants and money to spend.
+
+- [ ] Use the market keeper, by the stall, with an empty hand.
+  - **Should happen:** It shows what each thing it wants pays now, and what it sells.
+- [ ] Hold the goods you were given and use the keeper four times.
+  - **Should happen:** It takes 16 each time. After the third crate it pays less.
+- [ ] Buy a crate from the keeper, then hold it and look at what it pays.
+  - **Should happen:** Less than you paid: selling straight back never makes money.
+- [ ] Use the chief, by the bell, then pick News.
+  - **Should happen:** After the news comes one line about prices in the cities you have met.
+
+### Civilizations
+
+Rival cities stand in groups of two or three under one ruler.
+
+**Set it up:** A civilization you have met and like, and you at the bell of its capital. You have a treaty with its ruler.
+
+- [ ] Use the chief, by the bell.
+  - **Should happen:** It is called Ruler of the civilization, and Stand together can be asked here.
+- [ ] Press Its other city, then use the chief there.
+  - **Should happen:** It is called Chief of its city. Point at Stand together: the ruler decides that, in the capital.
+- [ ] Open the Atlas and look at both cities.
+  - **Should happen:** Their land has the same colour and no border between the two.
+- [ ] Place a War Banner near a gate of the other city, by day.
+  - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
 ### Sieges
 
