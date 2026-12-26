@@ -708,6 +708,13 @@ public final class SaveFormats {
             // and is given both from its id and size as it is read, the same every time, so the step changes nothing: the
             // version is there so that a release from before them warns before it saves a v3 file and drops them.
             .step(2, tag -> tag)
+            // v4 (city prices): what a city has more or less of than usual ({@code Shelves}) says what it pays. The day each
+            // want was first filled goes: it only kept the old double pay to once a day, so every good starts even.
+            .step(3, tag -> {
+                tag.remove("WantFilled");
+                tag.put("Shelves", new CompoundTag());
+                return tag;
+            })
             .build();
 
     /**

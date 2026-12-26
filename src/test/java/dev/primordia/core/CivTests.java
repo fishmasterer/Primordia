@@ -199,6 +199,7 @@ public final class CivTests {
         voices();
         atlasLand();
         tradeRoute();
+        cityPrices();
         cityPrice();
         cityDealings();
         cityOffers();
@@ -1688,6 +1689,9 @@ public final class CivTests {
                 new ChiefFavours.Rumour(ChiefFavours.Topic.RAID_COMING, "Ash")), 3);
         check("news comes most urgent first, three at most: " + news, news.size() == 3 && news.get(0).startsWith("Ash has Oakmere") && news.get(1).startsWith("Raiders from Ash")
                 && news.get(2).startsWith("Ash has its eye on Fen"));
+        check("price news comes last, and is news enough by itself", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3, java.util.Optional.of("Grain is dear.")).equals(List.of("Grain is dear."))
+                && ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3, java.util.Optional.empty()).equals(List.of("Nothing. Good."))
+                && ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(new ChiefFavours.Rumour(ChiefFavours.Topic.WEAKEST, "Ash")), 1, java.util.Optional.of("Grain is dear.")).size() == 2);
         check("a chief with nothing to tell says so in its own voice", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3).equals(List.of("Nothing. Good.")));
         check("every trait has its words", java.util.Arrays.stream(RivalTrait.values()).allMatch(t -> !ChiefFavours.granted(t, "Ash", "Oakmere").contains("{")
                 && !ChiefFavours.resting(t, "Ash", "Oakmere").isEmpty() && !ChiefFavours.newsOpening(t).isEmpty()));
@@ -1854,13 +1858,11 @@ public final class CivTests {
         check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
         check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
         var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
-        check("a wanted crate counts double", TradeRoute.worth("minecraft:wheat", wants, "", 0).loyalty() == 6
-                && TradeRoute.worth("minecraft:string", wants, "", 0).loyalty() == 3);
-        check("the third in a row counts half", TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 1).loyalty() == 6
-                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).loyalty() == 3
-                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).full());
-        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", wants, "", 0).source() == LoyaltySource.TRADE_BULK
-                && TradeRoute.worth("minecraft:wheat", wants, "", 0).source() == LoyaltySource.TRADE);
+        check("the dearer a crate the more it wins, and a wanted one counts double", java.util.Arrays.stream(PriceBand.values())
+                .map(b -> TradeRoute.worth("minecraft:wheat", b, "").loyalty()).toList().equals(List.of(1, 2, 3, 6, 8)));
+        check("a city's own speciality wins nothing", TradeRoute.worth("minecraft:wheat", PriceBand.SCARCE, "minecraft:wheat").loyalty() == 0);
+        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR, "").source() == LoyaltySource.TRADE_BULK
+                && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR, "").source() == LoyaltySource.TRADE);
         check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
         check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
         check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
@@ -1868,19 +1870,48 @@ public final class CivTests {
         check("on rails makes a rail; rails count as road too", TradeRoute.graded(100, 0, 90).orElseThrow() == TradeRoute.Grade.RAIL
                 && TradeRoute.graded(100, 50, 40).orElseThrow() == TradeRoute.Grade.ROAD);
         // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
-        // (6 a crate x 2 a day, less 3rd-in-a-row halving if one good is used): fast enough to feel, slow enough to plan.
-        int loyalty = 0, days = 0;
-        String last = ""; int streak = 0;
-        while (loyalty < 100 && days < 60) {
-            days++;
-            for (int k = 0; k < 2; k++) {
-                String item = wants.get((days * 2 + k) % 3);
-                loyalty += TradeRoute.worth(item, wants, last, streak).loyalty();
-                streak = item.equals(last) ? streak + 1 : 1;
-                last = item;
+        // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
+        check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
+        check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
+                && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
+    }
+
+    static void cityPrices() {
+        var K = CityPrices.Kind.OTHER;
+        Set<CityPrices.Event> calm = Set.of();
+        RivalCity c = city(1, RivalTrait.BUILDER).withWants(List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", 0);
+        check("a city is short of what it wants, has plenty of what it sells, and its share of the rest",
+                CityPrices.rest(c, "minecraft:leather", K, calm) == PriceBand.SHORT && CityPrices.rest(c, "minecraft:clay_ball", K, calm) == PriceBand.PLENTY
+                        && CityPrices.rest(c, "minecraft:string", K, calm) == PriceBand.FAIR);
+        check("each two crates sold are a band cheaper, and each two bought a band dearer", CityPrices.band(c, "minecraft:leather", K, calm, 1) == PriceBand.SHORT
+                && CityPrices.band(c, "minecraft:leather", K, calm, 2) == PriceBand.FAIR && CityPrices.band(c, "minecraft:leather", K, calm, 5) == PriceBand.PLENTY
+                && CityPrices.band(c, "minecraft:leather", K, calm, 6) == PriceBand.GLUT && CityPrices.band(c, "minecraft:clay_ball", K, calm, -2) == PriceBand.FAIR);
+        check("a stone city takes three", CityPrices.width(3) == 2 && CityPrices.width(4) == 3);
+        check("a market can only be pushed so far", CityPrices.hold(40, 1) == 6 && CityPrices.hold(-40, 4) == -9);
+        check("it evens out by itself, and makes its speciality twice as fast", CityPrices.after(5, 2, false) == 3 && CityPrices.after(1, 9, false) == 0
+                && CityPrices.after(-4, 1, false) == -3 && CityPrices.after(-4, 1, true) == -2 && CityPrices.after(3, 1, true) == 2 && CityPrices.after(3, -1, false) == 3);
+        var F = CityPrices.Kind.FOOD;
+        check("a raid, a festival or hunger makes food dearer, once", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SHORT
+                && CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.RAIDED, CityPrices.Event.HUNGRY, CityPrices.Event.FESTIVAL)) == PriceBand.SHORT
+                && CityPrices.rest(c, "minecraft:wheat", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SCARCE && CityPrices.rest(c, "minecraft:string", K, Set.of(CityPrices.Event.RAIDED)) == PriceBand.FAIR);
+        check("a starving city names no price for food", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.STARVING)) == PriceBand.SCARCE);
+        check("a war makes materials dearer", CityPrices.rest(c, "minecraft:oak_log", CityPrices.Kind.MATERIALS, Set.of(CityPrices.Event.WAR)) == PriceBand.SHORT);
+        check("a siege makes everything dear, until enough of it gets in", CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 1) == PriceBand.SCARCE
+                && CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 6) == PriceBand.PLENTY);
+        check("kinds", CityPrices.kind("minecraft:wheat", false) == F && CityPrices.kind("minecraft:bread", true) == F
+                && CityPrices.kind("minecraft:iron_ingot", false) == CityPrices.Kind.MATERIALS && CityPrices.kind("minecraft:string", false) == K);
+        check("hunger", CityPrices.hunger(0).orElseThrow() == CityPrices.Event.STARVING && CityPrices.hunger(1.9).orElseThrow() == CityPrices.Event.HUNGRY && CityPrices.hunger(2).isEmpty());
+        // A lot bought and sold straight back never makes money, wherever the price stands, whoever buys and however hard the stage is.
+        boolean fair = true;
+        for (int level : new int[]{1, 4}) for (CivDifficulty d : CivDifficulty.values()) for (int over = -9; over <= 9; over++)
+            for (var held : List.of(java.util.Optional.<HeldKind>empty(), java.util.Optional.of(HeldKind.OCCUPIED), java.util.Optional.of(HeldKind.PARTNER))) {
+                RivalCity at = level == 1 ? c : city(4, RivalTrait.BUILDER).withWants(c.wants(), c.speciality(), 0);
+                int then = CityPrices.hold(over - 1, level);
+                int pays = d.pays(dev.primordia.core.civ.TownIncome.crate(CityPrices.band(at, c.speciality(), K, calm, then)));
+                fair &= MarketRules.price(pays, 0.2, 0, held).getAsInt() >= pays;
             }
-        }
-        check("a well-run road wins a neutral city in 7 to 12 days", days >= 7 && days <= 12);
+        check("no lot sells back to its own city for more than it cost", fair);
+        check("a lot from a city with plenty is worth carrying to one that is short of it", MarketRules.price(75, 0.2, 0, java.util.Optional.empty()).getAsInt() == 90);
     }
 
     static void tradeContracts() {
@@ -2354,7 +2385,6 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
-        check("a want pays double only for the first crate of the day", RivalActRules.wantPays(4, 5) && !RivalActRules.wantPays(5, 5));
     }
 
     static void governorRules() {
@@ -2425,17 +2455,16 @@ public final class CivTests {
     }
 
     static void livingCities() {
-        var MR = dev.primordia.core.civ.rival.MarketRules.class;
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper sells a free city's lot for 200, a held city's for 150, a Partner's for 100",
-                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 200
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 150
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 100);
-        check("a hostile city won't sell", dev.primordia.core.civ.rival.MarketRules.price(-50, none).isEmpty()
-                && dev.primordia.core.civ.rival.MarketRules.price(-49, none).isPresent());
-        check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1
-                && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 5) == 0 && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 6) == 4);
-        check("a lot is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
+        check("a keeper adds a fifth to what its city pays, half that in a city you hold, and nothing in a Partner",
+                MarketRules.price(100, 0.2, 0, none).getAsInt() == 120
+                        && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.OCCUPIED)).getAsInt() == 110
+                        && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.PARTNER)).getAsInt() == 100);
+        check("a hostile city won't sell", MarketRules.price(100, 0.2, -50, none).isEmpty() && MarketRules.price(100, 0.2, -49, none).isPresent());
+        check("4 lots a day, refilled the next day", MarketRules.left("minecraft:sand", 5, 3, 5) == 1
+                && MarketRules.left("minecraft:sand", 5, 4, 5) == 0 && MarketRules.left("minecraft:sand", 5, 4, 6) == 4);
+        check("a worked good comes 2 lots a day", MarketRules.left("minecraft:iron_ingot", 5, 1, 5) == 1 && MarketRules.left("minecraft:iron_ingot", 5, 4, 6) == 2);
+        check("a gift is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
                 && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);
         // Every working citizen stands somewhere clear inside their own building, on a floor.
         boolean clear = true;

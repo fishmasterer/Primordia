@@ -1453,7 +1453,7 @@ public final class TownGameTests {
         int purse = dev.primordia.neoforge.money.Money.fund(server, town.id());
         var d = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").orElseThrow();
         helper.assertTrue(d.paid() > 0 && dev.primordia.neoforge.money.Money.fund(server, town.id()) == purse + d.paid(), "The city pays the town's fund for it: " + d.paid());
-        helper.assertTrue(d.worth().wanted() && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
+        helper.assertTrue(d.worth().band() == dev.primordia.core.civ.rival.PriceBand.SHORT && d.loyaltyGained() == 6, "A wanted crate: +6, got " + d.loyaltyGained());
         int perDay = dev.primordia.neoforge.civ.rival.TradeRoutes.grade(server, cityId, town).perDay;
         for (int k = 1; k < perDay; k++) dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:string");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, cityId, town, "minecraft:wheat").isEmpty(), "The day's deliveries are used up");
@@ -2166,6 +2166,64 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** What a city pays follows what it has: crates push a price down, days bring it back, trouble pushes it up, and a chief tells of it. */
+    @GameTest(template = "floor", batch = "town_trade", timeoutTicks = 200)
+    public static void aCitysPricesFollowWhatItHas(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Oakmere").orElseThrow();
+        var server = p.server;
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        UUID id = dev.primordia.neoforge.civ.rival.RivalCities.ensureRing(server, town).get(0);
+        var city = withTrait(data.get(id).orElseThrow(), dev.primordia.core.civ.rival.RivalTrait.BUILDER).withWants(java.util.List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", 0)
+                .at(town.hall().x() + 400, 64, town.hall().z());
+        data.put(city);
+        long today = dev.primordia.neoforge.clock.WorldClock.day(server), online = TownSavedData.get(server).onlineDays(town.id());
+        dev.primordia.neoforge.money.Money.earnFund(server, town.id(), 5_000, "debug");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.open(p, id), "The route opens");
+        java.util.function.Function<String, dev.primordia.core.civ.rival.PriceBand> band = item -> dev.primordia.neoforge.civ.rival.CityMarket.of(server, data.get(id).orElseThrow(), town.id()).band(item);
+        helper.assertTrue(band.apply("minecraft:wheat") == dev.primordia.core.civ.rival.PriceBand.SHORT && band.apply("minecraft:clay_ball") == dev.primordia.core.civ.rival.PriceBand.PLENTY && band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.FAIR,
+                "Short of its wants, plenty of what it sells");
+        long food = data.get(id).orElseThrow().amount(dev.primordia.core.sim.Resource.FOOD);
+        int first = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
+        dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100);
+        int third = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
+        helper.assertTrue(first > third && band.apply("minecraft:wheat") == dev.primordia.core.civ.rival.PriceBand.FAIR && band.apply("minecraft:sand") == dev.primordia.core.civ.rival.PriceBand.SHORT, "The third crate of wheat pays less, and sand as much as ever: " + first + ", " + third);
+        helper.assertTrue(data.get(id).orElseThrow().amount(dev.primordia.core.sim.Resource.FOOD) == food + 3 * dev.primordia.core.civ.rival.CityPrices.CRATE_FOOD, "What it is fed goes in its store");
+
+        // Its own speciality is paid for and wins nothing.
+        var own = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:clay_ball", 100).orElseThrow();
+        helper.assertTrue(own.paid() > 0 && own.loyaltyGained() == 0, "What it sells itself adds nothing to Trade: " + own);
+
+        // A town's crews take what pays most: sand now, and of two alike the first by name.
+        var store = new net.minecraft.world.SimpleContainer(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLAY_BALL, 16),
+                new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 16), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SAND, 16));
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.TradeRoutes.pick(server, java.util.List.of(store), id, town).equals(Optional.of("minecraft:sand")), "Sand pays the most");
+
+        // It is kept, and it evens out day by day.
+        var registries = helper.getLevel().registryAccess();
+        var back = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer().apply(data.save(new net.minecraft.nbt.CompoundTag(), registries), registries);
+        helper.assertTrue(back.over(city, "minecraft:wheat", today) == 3 && back.over(city, "minecraft:wheat", today + 2) == 1 && back.over(city, "minecraft:wheat", today + 9) == 0, "Kept, and used up in days");
+
+        // Trouble moves it, and a chief of any met city tells the town.
+        data.put(data.standing(id, town.id(), online).metNow());
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityMarket.news(server, town).isEmpty(), "Nothing to tell: " + dev.primordia.neoforge.civ.rival.CityMarket.news(server, town));
+        dev.primordia.neoforge.civ.rival.RivalCities.defeated(server, id, 0, today + 1);
+        helper.assertTrue(band.apply("minecraft:cod") == dev.primordia.core.civ.rival.PriceBand.SHORT && band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.FAIR, "A beaten city pays well for food only");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.CityMarket.news(server, town).equals(Optional.of(dev.primordia.core.civ.rival.CityPrices.news(dev.primordia.core.civ.rival.CityPrices.Event.RAIDED, city.name()))), "And word gets round: " + dev.primordia.neoforge.civ.rival.CityMarket.news(server, town));
+        String dim = helper.getLevel().dimension().location().toString();
+        BlockPos banner = new BlockPos(city.x(), 64, city.z() - 60);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, id, UUID.randomUUID(), dim, banner);
+        helper.assertTrue(band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.SCARCE, "Besieged by another town it pays its best for anything");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, id);
+        dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, id, town.id(), dim, banner);
+        helper.assertTrue(band.apply("minecraft:string") == dev.primordia.core.civ.rival.PriceBand.FAIR && dev.primordia.neoforge.civ.rival.CityMarket.news(server, town).isEmpty(), "But never to those who besiege it");
+        dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, id);
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** The market keeper sells its speciality: 4 lots a day, cheaper once the city is yours. Its wards put citizens to work by day. */
     @GameTest(template = "floor", batch = "town_living_cities", timeoutTicks = 200)
     public static void aWonCityHasAMarketAndCitizensAtWork(GameTestHelper helper) {
@@ -2185,13 +2243,18 @@ public final class TownGameTests {
         helper.assertTrue(!dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town), "Nothing for nothing");
         dev.primordia.neoforge.money.Money.earn(p, 1_000, "test");
         int bought = 0;
-        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, city, town)) bought++;
-        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 200, "4 lots at 200, then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
+        // What each lot costs is what the city would then pay for it, and a fifth: plenty, two at the usual price, then short.
+        var share = dev.primordia.neoforge.civ.SellBack.difficulty(server);
+        int cost = 0;
+        for (int pays : new int[]{75, 100, 100, 150}) cost += (int) Math.ceil(share.pays(pays) * 1.2 - 1e-9);
+        for (int i = 0; i < 5; i++) if (dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town)) bought++;
+        helper.assertTrue(bought == 4 && dev.primordia.neoforge.money.Money.balance(p) == 1_000 - cost, "4 lots for " + cost + ", then sold out: " + bought + ", " + dev.primordia.neoforge.money.Money.balance(p) + " left");
         helper.assertTrue(p.getInventory().countItem(net.minecraft.world.item.Items.CLAY_BALL) == 64, "4 lots of 16 clay");
         dev.primordia.neoforge.civ.rival.RivalCities.join(server, cityId, town.id(), dev.primordia.core.civ.rival.HeldKind.PARTNER, 80);
         towns.tickOnlineDay(town.id());
-        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 100,
-                "The next day it has stock again, and a Partner city sells a lot for 100");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.KeeperMarket.buy(p, data.get(cityId).orElseThrow(), town) && dev.primordia.neoforge.money.Money.balance(p) == 1_000 - cost - share.pays(150),
+                "It has lots again, still dear, and a Partner adds nothing to the price");
+        dev.primordia.neoforge.money.Money.pay(p, dev.primordia.neoforge.money.Money.balance(p) - 100, "test");
 
         // Its keeper changes emeralds, for the purse and never for an item.
         p.teleportTo(centre.getX() + 0.5, centre.getY(), centre.getZ() + 0.5);
@@ -2203,7 +2266,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.CHANGE);
         helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_600 && p.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0, "Thirty emeralds change: " + dev.primordia.neoforge.money.Money.balance(p));
         dev.primordia.neoforge.civ.rival.CityTalk.act(p, keeper.getId(), dev.primordia.neoforge.civ.rival.CityTalk.BUY);
-        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_500, "And its screen sells a lot");
+        helper.assertTrue(dev.primordia.neoforge.money.Money.balance(p) == 1_600 - share.pays(200), "And its screen sells a lot, dearer again");
         // Under siege nobody there trades, not even on a screen that was already open (playtest 23 Dec).
         int purse = dev.primordia.neoforge.money.Money.balance(p);
         dev.primordia.neoforge.civ.war.Sieges.forTestsDeclared(server, cityId, town.id(), helper.getLevel().dimension().location().toString(), centre.offset(0, 0, -60));
@@ -3272,7 +3335,7 @@ public final class TownGameTests {
             var partner = dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).partner(merchant.id());
             helper.assertTrue(partner.isPresent() && !partner.get().equals(held.id()), "A route to a free city");
             var pc = data.get(partner.get()).orElseThrow();
-            helper.assertTrue(pc.wants().isEmpty() || data.wantFilled(pc.id(), pc.wants().get(0)) == today, "Its caravan fills a want today");
+            helper.assertTrue(pc.wants().isEmpty() || data.over(pc, pc.wants().get(0), today) == dev.primordia.core.civ.rival.CityPrices.RIVAL_CARAVAN, "Its caravan brings its partner's first want");
             helper.assertTrue(data.get(merchant.id()).orElseThrow().amount(W) > 100, "Trade pays the Merchant");
 
             // Devout: its festival pulls 3 from your held city nearby (no Temple of yours covers it).
