@@ -1173,6 +1173,10 @@ public final class SiegeGameTests {
         helper.onEachTick(() -> {
             CreatureEntity guard = who[0], mate = who[1];
             if (guard == null || hits[0] >= 2) return;
+            if (f.level.getBlockState(f.centre.above(12)).isAir()) { // the city was laid meanwhile, which clears the air over it
+                floor(f, net.minecraft.world.level.block.Blocks.STONE);
+                guard.moveTo(guard.getX(), f.centre.getY() + 13, guard.getZ());
+            }
             wound[0] |= guard.isWindingUp();
             if (mate.getHealth() >= 1000) return;
             helper.assertTrue(wound[0], "It hit without a warning");
