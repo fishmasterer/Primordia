@@ -112,13 +112,13 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
     public boolean isFree() { return NOBODY.equals(tribe); }
 
     /**
-     * A free tribe becomes rival number {@code place} of a player's tribe. It starts clean, with its chief home, and
-     * keeps who it is, where it stands and how many it is; it grows to {@code fullSize} at a rival's usual pace, so the
-     * place it takes is as hard to win as ever.
+     * A free tribe becomes rival number {@code place} of a player's tribe. It keeps who it is and where it stands, and
+     * starts whole: chief home, Totem standing and as many as the place asks for ({@code fullSize}). What was done to it
+     * before counts for nothing, or a creature could soften a rival for the tribe it means to found.
      */
     public RivalTribe adoptedBy(UUID byTribe, int place, int fullSize) {
         if (!isFree() || NOBODY.equals(byTribe)) return this;
-        return new RivalTribe(id, byTribe, place, name, seed, species, diet, colour, camp, members, Math.max(size, fullSize), food, totemStanding, 0, 0,
+        return new RivalTribe(id, byTribe, place, name, seed, species, diet, colour, camp, Math.max(size, fullSize), Math.max(size, fullSize), food, true, 0, 0,
                 Raid.NONE, Trade.NONE, Trials.NONE, Optional.empty());
     }
 
@@ -137,9 +137,10 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
         return isFree() ? with(members, food, false, chiefDownUntil, goodwill, raid, trade, trials, wonBy) : this;
     }
 
-    /** A free tribe's dusk: one lost member is made good, never more, whatever food it has. */
+    /** A free tribe's dusk: one lost member is made good, never more, whatever food it has, and a fallen Totem is set up again. */
     public RivalTribe freeDusk() {
-        return isFree() && members < size ? withMembers(members + 1) : this;
+        if (!isFree() || members >= size && totemStanding) return this;
+        return with(Math.min(size, members + 1), food, true, chiefDownUntil, goodwill, raid, trade, trials, wonBy);
     }
 
     public boolean won() { return wonBy.isPresent(); }

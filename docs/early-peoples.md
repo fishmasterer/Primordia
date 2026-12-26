@@ -25,9 +25,10 @@ https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeopl
 - An ordinary `RivalTribe` whose owner is `RivalTribe.NOBODY`. **Every loop over all rivals must ask `isFree()`**: it has no relation, no
   route, no raids and no place on anybody's list.
 - It defends itself, and chases nobody more than 48 blocks from its camp. Its chief is an ordinary fighter, not a champion.
-- It makes good one lost member a dusk, and has a chief again after a day. A kill there pays what a wild creature of that species pays.
+- It makes good one lost member a dusk, and has a chief again after a day. If its Totem is broken, it sets it up again at dusk. A kill there pays what a wild creature of that species pays.
 - **Taken on:** when a place among a new tribe's five rivals is due, the nearest free tribe within 400 blocks of its Totem takes it, and the
-  game makes only the rest. It keeps its people and its camp, grows to that place's size, and starts with a first impression like any other.
+  game makes only the rest. It keeps its people and its camp, and starts whole, whatever was done to it before: that place's size, chief
+  home, Totem standing, and a first impression like any other.
 
 ## An early village
 
@@ -35,6 +36,8 @@ https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeopl
   nothing, doesn't act, and other cities neither raid, take in nor trade with it. `RivalActs.free` says no for it.
 - **Woken:** a town's Atlas takes it in where it falls in one of the ring's bands, and counts it toward the 7. It stays the size it is, and
   may now grow as far as that band's cities do, a day at a time.
+- **Both wake together.** They stand under one ruler, so the other comes onto the same Atlas even when it stands outside the ring, and counts
+  in its outer band.
 - A Totem can't be founded within 320 blocks of a sleeping village, where the ring's first band starts: its town would have the village at its
   gates and off its Atlas. Whoever nests there is told so at once.
 

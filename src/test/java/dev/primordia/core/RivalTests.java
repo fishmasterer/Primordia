@@ -114,9 +114,13 @@ public final class RivalTests {
         RivalTribe headless = hurt.freeChiefLost(1000);
         check("its chief is back after a day", !headless.chiefHome(1000 + 23_999) && headless.chiefHome(1000 + 24_000));
         UUID tribe = UUID.randomUUID();
+        RivalTribe bare = free.freeTotemLost();
+        check("a fallen Totem stands again at dusk", !bare.totemStanding() && bare.freeDusk().totemStanding() && bare.freeDusk().members() == 4);
+        check("softened before it is taken on, it is whole all the same", bare.freeMemberLost().freeMemberLost().freeMemberLost().adoptedBy(UUID.randomUUID(), 0, 6).totemStanding()
+                && bare.freeMemberLost().adoptedBy(UUID.randomUUID(), 0, 6).members() == 6);
         RivalTribe rival = headless.gift().rival().adoptedBy(tribe, 2, 8);
-        check("adopted, it takes the place it was given and grows to that place's size", !rival.isFree() && rival.tribe().equals(tribe)
-                && rival.index() == 2 && rival.size() == 8 && rival.members() == 2);
+        check("adopted, it takes the place it was given and is that place's size", !rival.isFree() && rival.tribe().equals(tribe)
+                && rival.index() == 2 && rival.size() == 8 && rival.members() == 8);
         check("it starts clean, chief home, and is the same people in the same camp", rival.goodwill() == 0 && rival.chiefHome(1000)
                 && rival.id().equals(free.id()) && rival.camp().equals(free.camp()) && rival.species().equals(free.species()));
         check("nobody else's rival is adopted", rival.adoptedBy(UUID.randomUUID(), 0, 6) == rival && free.adoptedBy(RivalTribe.NOBODY, 0, 6) == free);

@@ -138,7 +138,7 @@ public final class RivalCities {
             int have = 0;
             for (UUID id : mine) {
                 var c = data.get(id);
-                if (c.isPresent() && !FreeCities.is(server, id) && RivalCityRules.bandAt(c.get().distanceTo(hx, hz)).filter(band::equals).isPresent()) have++;
+                if (c.isPresent() && !FreeCities.is(server, id) && EarlyCities.band(server, c.get(), hx, hz).filter(band::equals).isPresent()) have++;
             }
             if (have >= quota[b]) continue;
             // Reuse cities already in this band, nearest first.
@@ -146,11 +146,14 @@ public final class RivalCities {
             for (RivalCity c : data.all())
                 if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id()) && !FreeCities.is(server, c.id())
                         && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
-            near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
+            // The early villages first: they come together, so both must find their places free.
+            near.sort(java.util.Comparator.<RivalCity, Boolean>comparing(c -> !EarlyCities.is(server, c.id())).thenComparingDouble(c -> c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
                 if (have >= quota[b]) break;
+                if (data.atlas(town.id()).contains(c.id())) { have++; continue; } // it came with the other early village
                 EarlyCities.adopted(server, c, band);
                 data.addToAtlas(town.id(), c.id());
+                EarlyCities.partner(server, town, c);
                 have++;
             }
             // Generate the shortfall.

@@ -548,6 +548,7 @@ public final class Rivals {
             if (r.isFree()) {
                 RivalTribe next = r.freeDusk();
                 if (next != r) data.put(next);
+                if (!r.totemStanding()) raiseTotem(server, next);
                 continue;
             }
             if (TribeSavedData.get(server).get(r.tribe()).isEmpty()) continue;
@@ -945,6 +946,16 @@ public final class Rivals {
     public static void chiefDefeated(MinecraftServer server, UUID rival) {
         RivalSavedData.get(server).get(rival).ifPresent(r -> apply(server, r,
                 r.chiefDefeated(server.overworld().getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem."));
+    }
+
+    /** Sets a camp's Totem up again where it stood, whatever is there now. Its chunk is loaded for it: one camp, at dusk or as it is taken on. */
+    static void raiseTotem(MinecraftServer server, RivalTribe r) {
+        ServerLevel level = levelOf(server, r.camp().dim());
+        if (level == null || !r.placed()) return;
+        BlockPos at = new BlockPos(r.camp().x(), r.camp().y(), r.camp().z());
+        if (level.getBlockState(at).is(dev.primordia.neoforge.Primordia.RIVAL_TOTEM.get())) return;
+        for (BlockPos p : List.of(at.above(), at)) if (!level.getBlockState(p).isAir()) level.destroyBlock(p, true);
+        RivalTotemBlock.place(level, at);
     }
 
     /** The rival Totem was broken by {@code by} (null for anything else). */

@@ -233,10 +233,11 @@ public final class EarlyPeoples {
         return Math.hypot(r.camp().x() - t.totem().x(), r.camp().z() - t.totem().z());
     }
 
-    /** {@code free} becomes this tribe's rival number {@code place}, with a rival's first feelings and nothing held over from before. */
+    /** {@code free} becomes this tribe's rival number {@code place}, with a rival's first feelings, whole again, and nothing held over from before. */
     static RivalTribe adopt(MinecraftServer server, Tribe t, RivalTribe free, int place) {
         RivalTribe r = free.adoptedBy(t.id(), place, RivalRules.size(Rivals.config(), place));
         RivalSavedData.get(server).put(r);
+        if (!free.totemStanding()) Rivals.raiseTotem(server, r);
         RivalCamps.adopted(server, r.id());
         ChiefMemory.forget(r.id());
         Relations.forget(server, Side.tribe(r.id()));

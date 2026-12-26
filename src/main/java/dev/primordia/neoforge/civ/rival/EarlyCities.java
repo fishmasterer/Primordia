@@ -47,12 +47,46 @@ public final class EarlyCities {
         return EarlyPeoples.Data.get(server).get().cities();
     }
 
+    /** Whether a city is one of the world's early villages, asleep or not. */
+    static boolean is(MinecraftServer server, UUID city) {
+        return ids(server).contains(city);
+    }
+
     /** Whether a city is an early village on nobody's Atlas. */
     public static boolean asleep(MinecraftServer server, UUID city) {
         if (!ids(server).contains(city)) return false;
         RivalCityData data = RivalCityData.get(server);
         for (Town t : TownSavedData.get(server).all()) if (data.atlas(t.id()).contains(city)) return false;
         return true;
+    }
+
+    /**
+     * The band of a town's ring a city counts in. An early village has one out to {@link #PARTNER_REACH} blocks and in
+     * to the Hall: it comes with the other, wherever in the ring that stands.
+     */
+    static Optional<RivalCityRules.Band> band(MinecraftServer server, RivalCity c, int hallX, int hallZ) {
+        double d = c.distanceTo(hallX, hallZ);
+        Optional<RivalCityRules.Band> band = RivalCityRules.bandAt(d);
+        if (band.isPresent() || !ids(server).contains(c.id()) || d > PARTNER_REACH) return band;
+        return Optional.of(d < RivalCityRules.BANDS.get(0).from() ? RivalCityRules.BANDS.get(0) : RivalCityRules.BANDS.get(RivalCityRules.BANDS.size() - 1));
+    }
+
+    /** The outer band's edge and the furthest the villages stand apart. */
+    static final int PARTNER_REACH = RivalCityRules.BANDS.get(RivalCityRules.BANDS.size() - 1).to() + EarlyPeoplesRules.CITIES_REACH;
+
+    /**
+     * A town's Atlas has taken this city in. An early village brings the other one with it: they stand under one ruler,
+     * and the one that woke must never answer to one the town can't meet.
+     */
+    static void partner(MinecraftServer server, Town t, RivalCity c) {
+        if (!ids(server).contains(c.id())) return;
+        for (RivalCity o : all(server)) {
+            if (o.id().equals(c.id()) || !Civilizations.together(server, c.id(), o.id()) || RivalCityData.get(server).atlas(t.id()).contains(o.id())) continue;
+            band(server, o, t.hall().x(), t.hall().z()).ifPresent(b -> {
+                adopted(server, o, b);
+                RivalCityData.get(server).addToAtlas(t.id(), o.id());
+            });
+        }
     }
 
     /** A town's Atlas is taking a city in: an early village may now grow as far as the others of its band, a day at a time. */

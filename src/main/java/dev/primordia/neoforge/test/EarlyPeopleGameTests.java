@@ -119,6 +119,10 @@ public final class EarlyPeopleGameTests {
             helper.assertTrue(again.get(r.id()).orElseThrow().equals(now(server, r)) && again.free().stream().anyMatch(o -> o.id().equals(r.id())), "It is saved as it is");
             Rivals.forTestsDusk(server);
             helper.assertTrue(now(server, r).members() == 4, "One is made good at dusk");
+            helper.setBlock(new BlockPos(3, 1, 3), net.minecraft.world.level.block.Blocks.AIR);
+            helper.assertFalse(now(server, r).totemStanding(), "Its Totem can be broken");
+            Rivals.forTestsDusk(server);
+            helper.assertTrue(now(server, r).totemStanding() && helper.getBlockState(new BlockPos(3, 1, 3)).is(Primordia.RIVAL_TOTEM.get()), "and stands again at dusk");
             RivalSavedData.get(server).forgetTribe(RivalTribe.NOBODY);
             helper.assertTrue(RivalSavedData.get(server).of(RivalTribe.NOBODY).isEmpty() && RivalSavedData.get(server).get(r.id()).isPresent(), "Nobody's rivals are nobody's to list or forget");
         });
@@ -152,6 +156,10 @@ public final class EarlyPeopleGameTests {
         clean(helper, () -> {
             var server = helper.getLevel().getServer();
             RivalTribe near = free(helper, new BlockPos(5, 1, 5), 4);
+            // Softened by a creature that means to found a tribe here: no Totem, no chief and one member left.
+            helper.setBlock(new BlockPos(5, 1, 5), net.minecraft.world.level.block.Blocks.AIR);
+            helper.assertFalse(now(server, near).totemStanding(), "Its Totem is down");
+            RivalSavedData.get(server).put(now(server, near).freeMemberLost().freeMemberLost().freeMemberLost().freeChiefLost(server.overworld().getGameTime()));
             RivalTribe far = EarlyPeoples.forTests(helper.getLevel(), helper.absolutePos(new BlockPos(1 + 600, 1, 1)), 5);
             Tribe nobody = RivalGameTests.tribe(helper, 0);
             helper.assertTrue(Rivals.appear(server, nobody).isEmpty() && now(server, near).isFree(), "It waits until a place is due");
@@ -159,7 +167,8 @@ public final class EarlyPeopleGameTests {
             List<RivalTribe> rivals = Rivals.appear(server, t);
             helper.assertTrue(rivals.size() == 5 && rivals.get(0).id().equals(near.id()), "Five rivals, the neighbour first");
             RivalTribe r = now(server, near);
-            helper.assertTrue(r.tribe().equals(t.id()) && r.index() == 0 && r.members() == 4 && r.size() == 6, "It keeps its people and grows to a first rival's size: " + r);
+            helper.assertTrue(r.tribe().equals(t.id()) && r.index() == 0 && r.members() == 6 && r.size() == 6, "It keeps its camp and is a first rival's size: " + r);
+            helper.assertTrue(r.totemStanding() && r.chiefHome(server.overworld().getGameTime()) && helper.getBlockState(new BlockPos(5, 1, 5)).is(Primordia.RIVAL_TOTEM.get()), "Whole, whatever was done to it before");
             helper.assertTrue(rivals.get(1).size() == 8 && rivals.get(4).size() == 12, "The others are the sizes they always were");
             int first = r.startMeter(0);
             helper.assertTrue(Rivals.meter(server, r) >= first && Rivals.meter(server, r) <= first + 30, "It feels as a first rival does: " + Rivals.meter(server, r));
@@ -226,6 +235,9 @@ public final class EarlyPeopleGameTests {
             // Cities other tests left in reach would take its place on the Atlas.
             for (RivalCity c : List.copyOf(data.all())) if (c.distanceTo(here.getX(), here.getZ()) < 1600) RivalCityWorld.forget(server, c.id());
             RivalCity first = EarlyCities.forTests(helper.getLevel(), here.offset(700, 0, 0)).get(0);
+            // The other one just outside the ring, and the ruler's seat: the town must meet the ruler all the same.
+            RivalCity other = EarlyCities.all(server).get(1);
+            data.put(other.at(here.getX() + 1250, other.y(), here.getZ()));
             // Built, as far as the records go, and stocked well enough to grow at once.
             data.put(first.at(first.x(), here.getY(), first.z()).withStock(first.stock().add(Resource.FOOD, 5000).add(Resource.MATERIALS, 5000).add(Resource.WEALTH, 5000))
                     .withLastDay(WorldClock.day(server) - 3));
@@ -242,6 +254,7 @@ public final class EarlyPeopleGameTests {
             try {
                 List<UUID> ring = RivalCities.ensureRing(server, town);
                 helper.assertTrue(ring.size() == 7 && ring.contains(first.id()), "One of its seven, not an eighth: " + ring.size());
+                helper.assertTrue(ring.contains(other.id()) && !EarlyCities.asleep(server, other.id()) && ring.contains(Civilizations.seat(server, first.id())), "The other village wakes with it, and their ruler is on the Atlas");
                 RivalCity awake = data.get(first.id()).orElseThrow();
                 helper.assertTrue(!EarlyCities.asleep(server, first.id()) && RivalActs.free(server, first.id()), "It is awake");
                 helper.assertTrue(awake.ringLevel() == 2 && awake.level() == 1, "Still a village, with a middle band city's room to grow: " + awake);
