@@ -91,7 +91,8 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Meanwhile at home** those who march defend nothing, drill nothing and can't be changed. They are paid and heal. A squad whose
   Barracks went stands down when it is back.
 - **Coming home.** They stand by the Hall as soon as somebody is there to load it, and stay in the file until their chunk has been
-  saved with them. An old copy of one who marches, from before a crash, is dropped when it loads. Setting out writes the file at once.
+  saved with them. An old copy of one who marches, from before a crash, is dropped when it loads. Setting out writes the file at once,
+  and each body says itself whether it is out.
 - **For a battle:** `units` (each squad and who can fight), `fighter` (a new creature for the field, for a member or for a squad that
   knows nobody by name), `fell` and `learnt` as they happen, so a battle that never ends loses nothing but its ending, and
   `fought` at the end: a beaten army goes home.

@@ -347,9 +347,16 @@ public final class GarrisonGameTests {
         helper.assertTrue(level.getEntity(ids.get(2)) == null, "and the dead one doesn't");
         helper.assertTrue(level.getEntity(ids.get(0)) instanceof CreatureEntity c && c.genome().equals(bodies.get(0).genome()) && c.groupOwner().equals(bodies.get(0).groupOwner()), "as they were");
         helper.assertTrue(Armies.forTestsKept(server, ids.get(0)), "They are kept until their chunk has been saved with them");
-        Armies.forTestsSaved(level);
-        Armies.forTestsSaved(level);
+        // One who stays behind when the rest set out again is not on the march, though it is still kept.
+        level.getEntity(ids.get(3)).discard();
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "march|" + s.id() + "|"), "They set out again");
+        Party again = Armies.of(at.p).orElseThrow();
+        helper.assertTrue(!Armies.marching(server, at.town.id(), ids.get(3)) && Armies.marching(server, at.town.id(), ids.get(0)) && Armies.number(server, again) == 3, "without the one who isn't there: " + Armies.number(server, again));
+        Armies.order(at.p, Party.State.HOME);
         Armies.forTestsTick(server);
+        left = left.stream().filter(id -> !id.equals(ids.get(3))).toList();
+        helper.assertTrue(left.stream().allMatch(id -> level.getEntity(id) != null) && !Armies.forTestsKept(server, ids.get(3)), "and home again");
+        Armies.forTestsSaved(level);
         helper.assertFalse(left.stream().anyMatch(id -> Armies.forTestsKept(server, id)), "and no longer");
         left.forEach(id -> level.getEntity(id).discard());
         TownGameTests.cleanUp(helper, at.tribe);
