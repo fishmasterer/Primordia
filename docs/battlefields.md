@@ -95,7 +95,7 @@ be, so walls, water and trees stop them as they would anyone. Every blow is the 
 the damage events, players' and stray shots' too. Who falls dies or lies knocked out by docs/knock-outs.md, leaves nothing,
 and if they came from a player's army is written down there at once (`FieldForce`), as is what their squads learn.
 
-A player's blows land on the other side only. Falling costs their army nerve once, and they may fight on from behind their line. The battle ends when
+A player's blows land on the other side only. Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them. The battle ends when
 nobody of one side is left standing on the field, and everyone goes home ten seconds later.
 
 ## Orders

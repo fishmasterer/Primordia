@@ -8,6 +8,7 @@ import dev.primordia.core.battle.Fighter;
 import dev.primordia.core.battle.Ground;
 import dev.primordia.core.battle.Group;
 import dev.primordia.core.battle.Order;
+import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldCommand;
@@ -18,6 +19,7 @@ import dev.primordia.core.field.FieldSize;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Armies.Outcome;
 import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.network.FieldGroupsPayload;
@@ -65,6 +67,8 @@ final class FieldBattle {
     private static final double DRAG = 0.98 / (1 - 0.546);
     /** Blocks a tick the slowest and fastest species walk at in a battle. */
     private static final double SLOWEST = 0.09, FASTEST = 0.17;
+    /** Orders one player may give in a second. */
+    private static final int MOST_ORDERS = 10;
     /** How much higher or lower somebody can stand and still be struck. */
     private static final double UP = 2.5;
 
@@ -108,7 +112,9 @@ final class FieldBattle {
             owners.put(army, Owner.settlement(UUID.randomUUID()));
             for (FieldForce.Unit u : force.units()) {
                 boolean known = u.members().size() == u.count();
-                Group g = battle.group(army, u.troop(), u.count(), body(create(army, new Soldier(u, known ? u.members().getFirst() : null)), known ? u.troop() : null), u.captain());
+                CreatureEntity one = create(army, new Soldier(u, known ? u.members().getFirst() : null)); // only to measure
+                Group g = battle.group(army, u.troop(), u.count(), body(one, known ? u.troop() : null), u.captain());
+                Armies.forget(one);
                 for (int i = 0; i < g.members().size(); i++) {
                     Fighter f = g.members().get(i);
                     troops.add(f);
@@ -319,7 +325,7 @@ final class FieldBattle {
     void order(ServerPlayer p, FieldOrderPayload o) {
         List<Group> all = led(p);
         List<Group> to = all.stream().filter(g -> (o.groups() & 1 << g.type.ordinal()) != 0 && g.count() > 0 && !g.broken()).toList();
-        if (to.isEmpty() || battle.over()) return;
+        if (to.isEmpty() || battle.over() || !hears(p)) return;
         double x = o.x() - middle, z = o.z();
         boolean near = p.distanceToSqr(o.x(), p.getY(), o.z()) < Mth.square(FieldCommand.REACH + 8) && battle.size.holds(x, z);
         switch (o.say()) {
@@ -345,7 +351,10 @@ final class FieldBattle {
                 }
             }
             case SHAPE -> {
-                for (Group g : to) give(g, (g.told() ? g.order() : Order.of(Order.Kind.HOLD, null, null)).withShape(o.shape()), charging.contains(g));
+                for (Group g : to) {
+                    if (o.shape() == Shape.RING && charging.contains(g)) give(g, Order.of(Order.Kind.HOLD, null, null).withShape(o.shape())); // a ring stands
+                    else give(g, (g.told() ? g.order() : Order.of(Order.Kind.HOLD, null, null)).withShape(o.shape()), charging.contains(g));
+                }
             }
             case FOLLOW -> to.forEach(g -> give(g, Order.follow(g.army.leader())));
             case CHARGE -> to.forEach(g -> charge(g, null));
@@ -366,6 +375,19 @@ final class FieldBattle {
             });
         }
         tell();
+    }
+
+    /** Orders heard from each player in the second that began at the first number. */
+    private final Map<UUID, long[]> heard = new HashMap<>();
+
+    /** Whether they have not said more in this second than anyone's fingers could. */
+    private boolean hears(ServerPlayer p) {
+        long[] h = heard.computeIfAbsent(p.getUUID(), id -> new long[]{level.getGameTime(), 0});
+        if (level.getGameTime() - h[0] >= 20) {
+            h[0] = level.getGameTime();
+            h[1] = 0;
+        }
+        return ++h[1] <= MOST_ORDERS;
     }
 
     private void give(Group g, Order o) {
@@ -390,7 +412,9 @@ final class FieldBattle {
                 foe = e;
             }
         }
-        if (foe != null) give(g, Order.of(Order.Kind.CHARGE, null, foe), true);
+        if (foe == null) return;
+        Order o = Order.of(Order.Kind.CHARGE, null, foe);
+        give(g, g.shape() == Shape.RING ? o.withShape(Shape.LINE) : o, true); // a ring opens to charge
     }
 
     private static double width(Group g) {
@@ -416,14 +440,19 @@ final class FieldBattle {
         return x == null || y == null ? Optional.empty() : Optional.of(x.army != y.army);
     }
 
-    /** Before a blow lands: nothing before the horn or after the end, nothing from one's own side, and a shot counts for what it hits. */
+    /** Before a blow lands: nothing before the horn or after the end, nothing from one's own side, nothing to or from a leader who has fallen, and a shot counts for what it hits. */
     void struck(LivingIncomingDamageEvent e) {
         Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
-        if (!fighting || battle.over() || by != null && by.army == to.army && by != to) {
+        if (!fighting || battle.over() || by != null && by.army == to.army && by != to || out(to) || by != null && out(by)) {
             e.setCanceled(true);
             return;
         }
         if (by != null && !by.leader() && e.getSource().getDirectEntity() instanceof Projectile) e.setAmount(e.getAmount() * (float) Blows.shot(by, to, battle.ground));
+    }
+
+    /** A player who has fallen: they lead on from behind their line, and fight no more. */
+    private static boolean out(Fighter f) {
+        return f.leader() && !f.up();
     }
 
     /** After it has: what it really took. */
@@ -465,7 +494,7 @@ final class FieldBattle {
         if (settled || !fighting) return;
         settled = true;
         writeDown();
-        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), battle.won() == e.getKey());
+        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), battle.over() && battle.won() == null ? Outcome.DRAWN : battle.won() == e.getKey() ? Outcome.WON : Outcome.LOST);
     }
 
     @Nullable
@@ -490,7 +519,10 @@ final class FieldBattle {
     }
 
     void clear() {
-        for (LivingEntity b : bodies.values()) if (b instanceof CreatureEntity) b.discard();
+        for (LivingEntity b : bodies.values()) if (b instanceof CreatureEntity c) {
+            Armies.forget(c);
+            c.discard();
+        }
         BattleBodies.clear(level, AABB.ofSize(new Vec3(middle, 0, 0), FieldRules.APART / 2.0, 2 * level.getHeight(), FieldRules.APART / 2.0));
     }
 }

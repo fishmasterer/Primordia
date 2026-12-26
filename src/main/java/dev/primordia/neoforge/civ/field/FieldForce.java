@@ -102,7 +102,7 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
         if (party != null && xp > 0) Armies.learnt(server, party, squad, xp * SquadRules.worth(strength(), foes.strength()));
     }
 
-    void fought(MinecraftServer server, boolean won) {
-        if (party != null) Armies.fought(server, party, won);
+    void fought(MinecraftServer server, Armies.Outcome how) {
+        if (party != null) Armies.fought(server, party, how);
     }
 }

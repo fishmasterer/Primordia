@@ -299,6 +299,8 @@ public final class GarrisonGameTests {
         at.p.setOnGround(true);
         helper.assertTrue(Garrisons.act(at.p, at.town.id(), "march|" + squad + "|"), "They set out");
         Party army = Armies.of(at.p).orElseThrow();
+        Armies.fought(server, army, Armies.Outcome.DRAWN);
+        helper.assertTrue(Armies.of(at.p).orElseThrow().state() == army.state(), "Nobody goes home after a draw");
         var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
         FieldForce own = FieldForce.of(at.p, body, 0x3F6FD8).orElseThrow();
         helper.assertTrue(own.count() == 6, "All six come: " + own.count());

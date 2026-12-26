@@ -194,6 +194,13 @@ public final class FieldGameTests {
         }).thenExecuteAfter(360, () -> {
             double x = line.stream().mapToDouble(CreatureEntity::getX).average().orElseThrow(), z = line.stream().mapToDouble(CreatureEntity::getZ).average().orElseThrow();
             helper.assertTrue(Math.hypot(x - spot[0], z - spot[1]) < 4, "They stand where they were sent: " + (x - spot[0]) + " " + (z - spot[1]));
+            CreatureEntity foe = null;
+            for (var e : ((FieldLevel) p.level()).getAllEntities()) if (e instanceof CreatureEntity c && c.isAlive() && Fields.foes(p, c).orElse(false)) foe = c;
+            helper.assertTrue(foe != null && foe.hurt(foe.damageSources().playerAttack(p), 1), "The one who leads fights too");
+            p.die(p.damageSources().mobAttack(foe));
+            foe.invulnerableTime = 0;
+            helper.assertTrue(p.isAlive() && !foe.hurt(foe.damageSources().playerAttack(p), 5), "until they fall");
+            helper.assertTrue(!p.hurt(p.damageSources().mobAttack(foe), 5), "and then nobody hurts them either");
             Fields.leave(p);
         }).thenWaitUntil(() -> helper.assertTrue(line.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "All is gone when the last player leaves")).thenSucceed();
     }

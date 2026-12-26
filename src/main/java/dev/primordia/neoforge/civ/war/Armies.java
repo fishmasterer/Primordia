@@ -558,6 +558,11 @@ public final class Armies {
     private static final String MADE_TAG = "PrimordiaTroop";
     private static final ServerScoped<Set<UUID>> MADE = ServerScoped.of(HashSet::new); // memory-only: creatures made this session, so stray saved copies are dropped
 
+    /** A creature made for a battle is done with. */
+    public static void forget(CreatureEntity c) {
+        if (MADE.get().remove(c.getUUID())) GuardPosts.forgetKit(c.getUUID());
+    }
+
     /** Whether this creature was made for the march or for a battle: it is nobody's citizen, and is never saved. */
     public static boolean madeHere(Entity e) {
         return e.getPersistentData().getBoolean(MADE_TAG);
@@ -635,14 +640,21 @@ public final class Armies {
         Garrisons.learntAway(server, army.town(), squad, xp);
     }
 
-    /** A battle is over. Beaten, an army goes home. */
-    public static void fought(MinecraftServer server, Party army, boolean won) {
+    /** How a battle ended for an army. */
+    public enum Outcome { WON, DRAWN, LOST }
+
+    /** A battle is over. Beaten, an army goes home; after a draw each side takes back its own and marches on. */
+    public static void fought(MinecraftServer server, Party army, Outcome how) {
         Party p = get(server, army.id()).orElse(null);
         if (p == null) return;
         ServerPlayer leader = server.getPlayerList().getPlayer(p.leader().id());
         int left = number(server, p);
-        if (leader != null) Notify.event(leader, "town", won ? "civ.army.won" : "civ.army.beaten", left);
-        if (!won) sendHome(server, p, p.squads());
+        if (leader != null) Notify.event(leader, "town", switch (how) {
+            case WON -> "civ.army.won";
+            case DRAWN -> "civ.army.drawn";
+            case LOST -> "civ.army.beaten";
+        }, left);
+        if (how == Outcome.LOST) sendHome(server, p, p.squads());
     }
 
     // ---- small things -----------------------------------------------------------------------------------------------
