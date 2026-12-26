@@ -11,10 +11,14 @@ import java.util.Map;
  * @param size            members of a full squad
  * @param levyStrength    how strong a Levy is, a Guard being 1
  * @param veteranStrength a Veteran's strength
- * @param levyWage        a Levy's wage a day; the next two are a Guard's and a Veteran's
- * @param drillDays       days of drill that make Levies Guards
- * @param winsToGuard     fights won that do the same
- * @param winsToVeteran   fights won as Guards that make them Veterans
+ * @param eliteStrength   an Elite's strength
+ * @param levyWage        a Levy's wage a day; the next three are a Guard's, a Veteran's and an Elite's
+ * @param drillDays       days of drill after which Levies can become Guards
+ * @param winsToGuard     fights won that do the same; the next two are for Veterans and Elites
+ * @param worthyFoe       how strong the losers must have been against the winners for a win to count
+ * @param guardCost       what one member's parts cost to become a Guard; the next two are a Veteran's and an Elite's
+ * @param edge            damage to the kind a troop is good against, from the front
+ * @param flank           damage from the side or behind, whatever the kinds
  * @param hurtDays        days a beaten member is out
  * @param healedDays      the same with a healer in town
  * @param lostShare       the share of the fallen that is gone for good when the fight is lost
@@ -24,8 +28,8 @@ import java.util.Map;
  * @param refill          empty places filled in a day
  * @param unpaidDays      days without pay after which a squad stands down
  */
-public record SquadTuning(int size, double levyStrength, double veteranStrength, int levyWage, int guardWage, int veteranWage, int drillDays, int winsToGuard, int winsToVeteran, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double mostShare, int refill, int unpaidDays) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.7, 1.25, 5, 10, 20, 3, 1, 3, 2, 1, 0.25, 0.1, 0.5, 0.25, 1, 3);
+public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, int levyWage, int guardWage, int veteranWage, int eliteWage, int drillDays, int winsToGuard, int winsToVeteran, int winsToElite, double worthyFoe, int guardCost, int veteranCost, int eliteCost, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double mostShare, int refill, int unpaidDays) {
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 5, 10, 20, 35, 3, 1, 3, 5, 0.5, 10, 30, 80, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 0.25, 1, 3);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -35,12 +39,21 @@ public record SquadTuning(int size, double levyStrength, double veteranStrength,
         SquadTuning t = new SquadTuning((int) of(left, "size", u.size, 1, 32),
                 of(left, "levy_strength", u.levyStrength, 0.1, 5),
                 of(left, "veteran_strength", u.veteranStrength, 0.1, 5),
+                of(left, "elite_strength", u.eliteStrength, 0.1, 9),
                 (int) of(left, "levy_wage", u.levyWage, 0, 10000),
                 (int) of(left, "guard_wage", u.guardWage, 0, 10000),
                 (int) of(left, "veteran_wage", u.veteranWage, 0, 10000),
+                (int) of(left, "elite_wage", u.eliteWage, 0, 10000),
                 (int) of(left, "drill_days", u.drillDays, 1, 100),
                 (int) of(left, "wins_to_guard", u.winsToGuard, 1, 100),
                 (int) of(left, "wins_to_veteran", u.winsToVeteran, 1, 100),
+                (int) of(left, "wins_to_elite", u.winsToElite, 1, 100),
+                of(left, "worthy_foe", u.worthyFoe, 0, 5),
+                (int) of(left, "guard_cost", u.guardCost, 0, 100000),
+                (int) of(left, "veteran_cost", u.veteranCost, 0, 100000),
+                (int) of(left, "elite_cost", u.eliteCost, 0, 100000),
+                of(left, "edge", u.edge, 1, 5),
+                of(left, "flank", u.flank, 1, 5),
                 (int) of(left, "hurt_days", u.hurtDays, 0, 100),
                 (int) of(left, "healed_days", u.healedDays, 0, 100),
                 of(left, "lost_share", u.lostShare, 0, 1),

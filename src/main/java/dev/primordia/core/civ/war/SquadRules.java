@@ -71,25 +71,109 @@ public final class SquadRules {
         return Math.max(1, barracksLevel) + (goodLeader ? 1 : 0);
     }
 
-    /** Drilled for {@code days}: Levies become Guards by it. Nobody becomes a Veteran by drill alone. */
+    /** Drilled for {@code days}, which only teaches Levies: better troops learn from fights. */
     public static Squad drilled(Squad s, int days) {
         if (s.rank() != Rank.LEVY || s.size() == 0 || days <= 0) return s;
-        int d = s.drill() + days;
-        return d >= SquadTuning.now().drillDays() ? s.withTraining(Rank.GUARD, 0, 0) : s.withTraining(Rank.LEVY, s.wins(), d);
+        return s.withTraining(Rank.LEVY, s.wins(), Math.min(SquadTuning.now().drillDays(), s.drill() + days));
     }
 
     /** It fought and its side won. */
     public static Squad won(Squad s) {
-        if (s.size() == 0) return s;
-        int w = s.wins() + 1;
-        return switch (s.rank()) {
-            case LEVY -> w >= SquadTuning.now().winsToGuard() ? s.withTraining(Rank.GUARD, 0, 0) : s.withTraining(Rank.LEVY, w, s.drill());
-            case GUARD -> w >= SquadTuning.now().winsToVeteran() ? s.withTraining(Rank.VETERAN, 0, 0) : s.withTraining(Rank.GUARD, w, s.drill());
-            case VETERAN -> s.withTraining(Rank.VETERAN, w, s.drill());
+        return s.size() == 0 ? s : s.withTraining(s.rank(), s.wins() + 1, s.drill());
+    }
+
+    /** Whether a won fight teaches anybody anything: the losers were at least half as strong. */
+    public static boolean teaches(double winners, double losers) {
+        return losers >= winners * SquadTuning.now().worthyFoe();
+    }
+
+    // ---- upgrades ---------------------------------------------------------------------------------------------------
+
+    /** Fights it must win at its rank before the next one; 0 for the best. */
+    public static int winsNeeded(Rank r) {
+        SquadTuning n = SquadTuning.now();
+        return switch (r) {
+            case LEVY -> n.winsToGuard();
+            case GUARD -> n.winsToVeteran();
+            case VETERAN -> n.winsToElite();
+            case ELITE -> 0;
         };
     }
 
-    // ---- what Veterans can do -----------------------------------------------------------------------------------------
+    /** Whether it has learnt enough to be upgraded. Nothing happens until its town does it. */
+    public static boolean ready(Squad s) {
+        return s.size() > 0 && s.rank() != Rank.ELITE && s.kind().isPresent()
+                && (s.wins() >= winsNeeded(s.rank()) || s.rank() == Rank.LEVY && s.drill() >= SquadTuning.now().drillDays());
+    }
+
+    /** Whether going up from this rank means choosing a branch, for good. */
+    public static boolean branches(Rank r) {
+        return r == Rank.GUARD;
+    }
+
+    /** The squad one rank up. {@code branch} is 1 or 2 where it {@link #branches}, and changes nothing after that. */
+    public static Squad upgraded(Squad s, int branch) {
+        Squad up = s.withTraining(s.rank().next(), 0, 0);
+        return branches(s.rank()) ? up.withBranch(Math.max(1, branch)) : up;
+    }
+
+    /** What one member's better parts cost to go up to {@code r}, before the money scale. */
+    public static int cost(Rank r) {
+        SquadTuning n = SquadTuning.now();
+        return switch (r) {
+            case LEVY -> 0;
+            case GUARD -> n.guardCost();
+            case VETERAN -> n.veteranCost();
+            case ELITE -> n.eliteCost();
+        };
+    }
+
+    /** What a whole squad's next upgrade costs. */
+    public static int upgradeCost(Squad s) {
+        return s.rank() == Rank.ELITE ? 0 : s.size() * cost(s.rank().next());
+    }
+
+    /** What a newcomer to a squad of this rank costs, who catches up on everything the others were given. */
+    public static int newcomerCost(Rank r) {
+        int n = 0;
+        for (Rank x : Rank.values()) if (x.compareTo(r) <= 0) n += cost(x);
+        return n;
+    }
+
+    /** The Barracks level an upgrade to this rank takes. */
+    public static int barracksFor(Rank r) {
+        return r == Rank.ELITE ? 3 : 1;
+    }
+
+    /** The rank a rival city's squads have by its level: only the greatest have Elites. */
+    public static Rank rankAt(int level) {
+        return level >= 5 ? Rank.ELITE : level >= 4 ? Rank.VETERAN : level >= 2 ? Rank.GUARD : Rank.LEVY;
+    }
+
+    // ---- who beats whom ---------------------------------------------------------------------------------------------
+
+    /** The kind this one is good against. */
+    public static GuardRules.Kit beats(GuardRules.Kit k) {
+        return switch (k) {
+            case WARDEN -> GuardRules.Kit.RUNNER;
+            case BRAWLER -> GuardRules.Kit.WARDEN;
+            case WATCHER -> GuardRules.Kit.BRAWLER;
+            case RUNNER -> GuardRules.Kit.WATCHER;
+        };
+    }
+
+    /** The kind that is good against this one. */
+    public static GuardRules.Kit losesTo(GuardRules.Kit k) {
+        for (GuardRules.Kit x : GuardRules.Kit.values()) if (beats(x) == k) return x;
+        throw new IllegalStateException();
+    }
+
+    /** How much of its damage a troop's blow does to another: more to the kind it is good against from the front, and a little more to anyone from the side or behind. */
+    public static double edge(GuardRules.Kit by, GuardRules.Kit to, boolean front) {
+        return !front ? SquadTuning.now().flank() : beats(by) == to ? SquadTuning.now().edge() : 1;
+    }
+
+    // ---- what the branches can do --------------------------------------------------------------------------------------
 
     /** Wardens this near to one another lock shields, and arrows do this much of their damage. */
     public static final double LOCK_RANGE = 3, LOCKED_ARROWS = 0.5;

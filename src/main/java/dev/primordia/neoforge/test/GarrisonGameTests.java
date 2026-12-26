@@ -92,7 +92,6 @@ public final class GarrisonGameTests {
         GuardPosts.forTestsMan(helper.getLevel(), at.town);
         helper.assertTrue(at.garrison().squads().size() == 1 && at.squad(0).squad().rank() == Squad.Rank.GUARD && at.squad(0).members().size() == 8, "Eight guards fill the Barracks as Guards");
         helper.assertTrue(at.garrison().veteran().size() == 4 && at.role(at.citizens.get(11)).equals(Roles.GUARD), "Four go on guarding without a squad");
-        helper.assertTrue(at.squad(0).squad().wantsKind(), "Their kind is still to be picked");
 
         at.barracks(2);
         GuardPosts.forTestsMan(helper.getLevel(), at.town);

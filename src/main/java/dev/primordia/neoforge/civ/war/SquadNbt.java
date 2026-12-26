@@ -29,6 +29,7 @@ public final class SquadNbt {
         t.putInt("Wins", s.wins());
         t.putInt("Drill", s.drill());
         t.putInt("Unpaid", s.unpaid());
+        if (s.branch() > 0) t.putInt("Branch", s.branch());
         return t;
     }
 
@@ -39,7 +40,7 @@ public final class SquadNbt {
         Optional<GuardRules.Kit> kind = Arrays.stream(GuardRules.Kit.values()).filter(k -> k.name().equals(t.getString("Kind"))).findFirst();
         return Optional.of(new Squad(t.getUUID("Id"), Squad.Rank.byId(t.getString("Rank")), kind, t.getInt("Size"),
                 Arrays.stream(t.getLongArray("Hurt")).boxed().toList(), t.getUUID("Species"), home.get(),
-                t.getInt("Wins"), t.getInt("Drill"), t.getInt("Unpaid")));
+                t.getInt("Wins"), t.getInt("Drill"), t.getInt("Unpaid"), t.getInt("Branch")));
     }
 
     public static ListTag writeAll(Collection<Squad> squads) {

@@ -279,7 +279,7 @@ public final class Garrisons {
     /** The marks a member wears ({@link dev.primordia.core.anim.SquadMarks}): its first fit member carries the squad's banner. 0 for a guard in no squad. */
     static int marks(MinecraftServer server, Town t, UUID who, int colour) {
         return squadOf(server, t.id(), who).map(s -> dev.primordia.core.anim.SquadMarks.of(colour,
-                s.fit(day(server, t.id())).stream().findFirst().filter(who::equals).isPresent(), s.squad().rank() == Squad.Rank.VETERAN)).orElse(0);
+                s.fit(day(server, t.id())).stream().findFirst().filter(who::equals).isPresent(), s.squad().kit(), s.squad().rank().tier(), s.squad().branch())).orElse(0);
     }
 
     /** The colour a town flies. */
@@ -571,11 +571,7 @@ public final class Garrisons {
         } else {
             Optional<TownSquad> s = g.squads().stream().filter(x -> x.id().toString().equals(a[1])).findFirst();
             if (s.isEmpty()) return false;
-            if (a[0].equals("kind")) {
-                Optional<GuardRules.Kit> kit = java.util.Arrays.stream(GuardRules.Kit.values()).filter(k -> k.name().equals(a[2])).findFirst();
-                if (kit.isEmpty() || !s.get().squad().wantsKind()) return false;
-                Data.get(server).put(town, g.each(x -> x.id().equals(s.get().id()) ? x.with(x.squad().withKind(kit.get())) : x));
-            } else if (a[0].equals("stand_down")) {
+            if (a[0].equals("stand_down")) {
                 if (GuardPosts.alarmed(server, town)) {
                     Notify.bar(p, Notify.Tone.NOTE, "civ.garrison.not_now");
                     return false;
@@ -619,7 +615,7 @@ public final class Garrisons {
     }
 
     public static int wantKind(MinecraftServer server, UUID town) {
-        return (int) of(server, town).squads().stream().filter(s -> s.squad().wantsKind()).count();
+        return (int) of(server, town).squads().stream().filter(s -> s.squad().kind().isEmpty()).count();
     }
 
     public static void forget(MinecraftServer server, UUID town) {

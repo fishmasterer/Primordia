@@ -252,6 +252,21 @@ def add_tine(T, name, k):
     T.cube(b, [cx - 0.5, py, z1 - 0.5], [1, 2 if T.t == 2 else 3, 1], horn)
 
 
+def edge(T, c, f):
+    """How high a flat piece really reaches at share f of its length: its cut-out picture ends below its box."""
+    w, h, d = c["size"]
+    if w > 0 and d > 0:
+        return c["origin"][1] + h
+    u, v = c["uv"]
+    n, top = int(max(w, d)), v + int(d)
+
+    def reach(i):
+        i = min(n - 1, max(0, i))
+        return next((h - r for r in range(int(h)) if T.tex.getpixel((u + i, top + r))[3]), 0)
+    # The picture may run either way along the piece, so the lower of the two is always on it.
+    return c["origin"][1] + min(reach(int(n * f)), reach(n - 1 - int(n * f)))
+
+
 def add_detail(T):
     """Horns, spikes, quills, clubs: a tine on the back of each chain's root (more at tier 3), darker roots.
     Plates, sails, fins and wings with no chains get studs along the top instead."""
@@ -277,12 +292,13 @@ def add_detail(T):
     x0, x1, y0, y1, z0, z1 = bbox([c])
     along_z = (z1 - z0) >= (x1 - x0)
     n = 3 if T.t == 2 else 5
+    sunk = 0 if c["size"][0] > 0 and c["size"][2] > 0 else 0.5
     for i in range(n):
         f = (i + 1) / (n + 1)
         if along_z:
-            T.cube(host["name"], [(x0 + x1) / 2 - 0.5, y1, z0 + (z1 - z0) * f - 0.5], [1, 1 if T.t == 2 else 2, 1], stud)
+            T.cube(host["name"], [(x0 + x1) / 2 - 0.5, edge(T, c, f) - sunk, z0 + (z1 - z0) * f - 0.5], [1, 1 if T.t == 2 else 2, 1], stud)
         else:
-            T.cube(host["name"], [x0 + (x1 - x0) * f - 0.5, y1, (z0 + z1) / 2 - 0.5], [1, 1 if T.t == 2 else 2, 1], stud)
+            T.cube(host["name"], [x0 + (x1 - x0) * f - 0.5, edge(T, c, f) - sunk, (z0 + z1) / 2 - 0.5], [1, 1 if T.t == 2 else 2, 1], stud)
 
 
 def add_wing(T):

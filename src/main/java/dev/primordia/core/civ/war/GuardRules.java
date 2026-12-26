@@ -21,7 +21,9 @@ public final class GuardRules {
         /** A bow or crossbow: only on a wall or tower post; 16-block range, weak up close; ducks when a catapult hits. */
         WATCHER("Watcher", 0.8, 1.0, 1.0),
         /** Nothing on the post: fights with its species' own parts, fast, roams inside the walls. */
-        BRAWLER("Brawler", 1.0, 1.0, 1.2);
+        BRAWLER("Brawler", 1.0, 1.0, 1.2),
+        /** Only by its body, never by a post: quick and light, for running down archers. */
+        RUNNER("Runner", 0.85, 0.95, 1.4);
 
         public final String displayName;
         /** Multipliers on the species' health, damage and speed. */
