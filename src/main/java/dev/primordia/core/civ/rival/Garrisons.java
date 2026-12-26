@@ -1,6 +1,5 @@
 package dev.primordia.core.civ.rival;
 
-import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.claim.Claimant;
@@ -43,22 +42,16 @@ public final class Garrisons {
             if (i < have.size()) {
                 Squad s = have.get(i);
                 boolean raised = s.rank().compareTo(least) < 0;
-                out.add(new Squad(s.id(), raised ? least : s.rank(), Optional.of(s.kind().orElse(kind(city, i))), n, back, s.species(), s.home(),
+                out.add(new Squad(s.id(), raised ? least : s.rank(), s.kind(), n, back, s.species(), s.home(),
                         raised ? 0 : s.wins(), raised ? 0 : s.drill(), s.unpaid()));
             } else {
-                Squad s = Squad.trained(newId(city, out, have), least, kind(city, i), n, species, new Claimant(Claimant.CITY, city));
-                out.add(new Squad(s.id(), s.rank(), s.kind(), n, back, s.species(), s.home(), 0, 0, 0));
+                // What kind it is comes from its people's body, which isn't known here: it is left to be worked out.
+                out.add(new Squad(newId(city, out, have), least, Optional.empty(), n, back, species, new Claimant(Claimant.CITY, city), 0, 0, 0));
             }
             left -= n;
             hurt -= laidUp;
         }
         return List.copyOf(out);
-    }
-
-    /** The kinds take turns, from one the city's id picks, so a large garrison has them all. */
-    private static GuardRules.Kit kind(UUID city, int nth) {
-        GuardRules.Kit[] kinds = GuardRules.Kit.values();
-        return kinds[Math.floorMod(city.hashCode() + nth, kinds.length)];
     }
 
     /** The first of the city's ids that none of these squads has. */

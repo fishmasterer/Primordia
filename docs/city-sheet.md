@@ -22,7 +22,8 @@ Rules: `core/civ/rival/CitySheet`, `Garrisons` and `Voice`, tested by `./gradlew
 `RivalCity.roster().garrison()` is a list of squads (`docs/squads.md`) of the city's own species. For now the count worked out
 from the city's size leads (`RivalCity.guards`), and the squads follow whenever its size, ways or losses change, and
 when it is loaded (`Garrisons.fit`), so sieges and raids meet the same number as before. A village has Levies, a city from level 2 Guards, one
-from level 4 a squad of Veterans first; a Martial city is one rank better. Ranks and kinds change no fight yet, so the card
+from level 4 a squad of Veterans first; a Martial city is one rank better. A squad's
+kind comes from its species' body and is left empty until something needs it. Ranks and kinds change no fight yet, so the card
 doesn't show them.
 
 The step that lets squads be taken, sent out or lost turns this round: the squads lead and `guards` counts them. It must then

@@ -1491,7 +1491,7 @@ public final class CivTests {
         check("a squad is of the city's species and from it", own.species().equals(big.species()) && own.home().equals(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, big.id())));
         RivalCity grown = village.grown(4, 40, big.buildings(), village.stock());
         check("a city that grows raises its squads' ranks and keeps the squads", ranks(grown).equals(List.of(V, G))
-                && grown.roster().garrison().get(0).id().equals(village.roster().garrison().get(0).id()) && grown.roster().garrison().get(0).kind().isPresent());
+                && grown.roster().garrison().get(0).id().equals(village.roster().garrison().get(0).id()));
         RivalCity shrunk = grown.grown(4, 4, List.of(TownBuilding.HOUSE), village.stock());
         check("one that shrinks loses the newest first", shrunk.roster().garrison().size() == 1 && shrunk.roster().garrison().get(0).id().equals(own(grown)));
         var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.kind(), own.size(), List.of(), own.species(), own.home(), 5, 0, 0);
