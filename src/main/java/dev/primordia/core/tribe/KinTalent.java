@@ -40,6 +40,17 @@ public final class KinTalent {
         return jobs.get((gift + step) % jobs.size());
     }
 
+    /** The job a member of a settled family is gifted at, {@code trade}, in place of its own gift; with "" its own. */
+    public static String gift(UUID member, List<String> jobs, String trade) {
+        return trade.isEmpty() ? gift(member, jobs) : trade;
+    }
+
+    /** The job such a member is poor at: never the family's trade. */
+    public static String flaw(UUID member, List<String> jobs, String trade) {
+        String flaw = flaw(member, jobs);
+        return flaw.equals(trade) ? gift(member, jobs) : flaw;
+    }
+
     /** Skill a job gains from this many ticks spent holding it. */
     public static double practice(long ticks) {
         return PRACTICE_MAX * Math.min(1.0, Math.max(0, ticks) / (double) PRACTICE_FULL_TICKS);
@@ -56,7 +67,12 @@ public final class KinTalent {
      * added, each clamped. {@code jobs} is the list talents are drawn from.
      */
     public static Map<String, Double> apply(Map<String, Double> base, UUID member, List<String> jobs, Map<String, Long> practised) {
-        String gift = gift(member, jobs), flaw = flaw(member, jobs);
+        return apply(base, member, jobs, practised, "");
+    }
+
+    /** The same for a member of a settled family, gifted at its {@code trade}. */
+    public static Map<String, Double> apply(Map<String, Double> base, UUID member, List<String> jobs, Map<String, Long> practised, String trade) {
+        String gift = gift(member, jobs, trade), flaw = flaw(member, jobs, trade);
         Map<String, Double> out = new LinkedHashMap<>();
         base.forEach((job, v) -> {
             double d = (job.equals(gift) ? GIFT : 0) + (job.equals(flaw) ? FLAW : 0) + practice(practised.getOrDefault(job, 0L));

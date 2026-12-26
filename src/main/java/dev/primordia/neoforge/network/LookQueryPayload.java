@@ -78,8 +78,9 @@ public record LookQueryPayload(int entityId) implements CustomPacketPayload {
                 .flatMap(o -> dev.primordia.neoforge.tribe.TribeSavedData.get(p.server).get(o.id())).map(t -> t.name()).orElse(""));
         var a = dev.primordia.neoforge.job.Activities.of(c.getUUID());
         boolean mine = tribe.isPresent() || dev.primordia.neoforge.nest.NestJobs.lives(c) ? a.job().equals(role) : a.job().equals(c.work.job().id());
-        String talent = tribe.isEmpty() ? "" : dev.primordia.core.tribe.KinTalent.gift(c.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS)
-                + "|" + dev.primordia.core.tribe.KinTalent.flaw(c.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS)
+        String family = dev.primordia.neoforge.tribe.TribeRoles.familyGift(c);
+        String talent = tribe.isEmpty() ? "" : dev.primordia.core.tribe.KinTalent.gift(c.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS, family)
+                + "|" + dev.primordia.core.tribe.KinTalent.flaw(c.getUUID(), dev.primordia.core.tribe.RoleSkills.TALENTS, family)
                 + "|" + dev.primordia.core.tribe.KinTalent.rank(dev.primordia.neoforge.tribe.TribeRoles.practice(c).getOrDefault(role, 0L));
         return java.util.Optional.of(new LookInfoPayload(entityId, settlement, owner, role,
                 mine ? a.task() : "", mine ? a.reason() : "", "", "", talent, String.join(",", dev.primordia.core.nest.NestService.seasoned(c.work.days())))

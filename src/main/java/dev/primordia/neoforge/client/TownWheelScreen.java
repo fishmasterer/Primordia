@@ -22,7 +22,7 @@ import java.util.List;
  * push of the stick picks who and the next ones the order.
  */
 public class TownWheelScreen extends Screen implements PadWheel {
-    private static final int INNER = 30, OUTER = 64, DEAD = 13, SPLIT = 46, DISC = OUTER + 16;
+    private static final int INNER = 33, OUTER = 65, DEAD = 13, SPLIT = 48, DISC = OUTER + 16;
     private static final int DISC_INK = 0x58070D10, LABEL = 0x90070D10;
     private static final float PUSH = 0.5f;
     private static final long TAP_MILLIS = 250;
@@ -137,24 +137,25 @@ public class TownWheelScreen extends Screen implements PadWheel {
         List<Entry> orders = who.orders();
         for (int i = 0; i < orders.size(); i++) order(g, orders.get(i), angle(i, orders.size()), cx, cy, i == order);
 
-        Integer count = ClientState.townPeople.crews().get(who.id());
-        String name = Tidepool.fit(font, Tidepool.tr(who.key()), 2 * INNER - 16);
-        Tidepool.centred(g, font, name, cx, cy - (count == null ? 4 : 9), Tidepool.GILT, true);
-        if (count != null) Tidepool.centred(g, font, String.valueOf(count), cx, cy + 2, count == 0 ? Tidepool.MUTED : Tidepool.TEXT, true);
-        Tidepool.centred(g, font, Tidepool.tr(fighting ? "wheel.town_hint_fight" : "wheel.town_hint"), cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);
+        Integer count = who.who() == OrderWheel.Who.OTHERS ? null : ClientState.townPeople.crews().getOrDefault(who.id(), 0);
+        String name = Tidepool.fit(font, Tidepool.tr(who.key()), 2 * INNER - 20);
+        Tidepool.centred(g, font, name, cx, cy - (count == null ? 4 : 7), Tidepool.GILT, true);
+        if (count != null) Tidepool.centred(g, font, String.valueOf(count), cx, cy + 3, count == 0 ? Tidepool.MUTED : Tidepool.TEXT, true);
+        // Under the wheel where there is room, else over the hotbar, so on a plate of its own.
+        String hint = Tidepool.tr(fighting ? "wheel.town_hint_fight" : "wheel.town_hint");
+        int hy = Math.min(height - 12, cy + DISC + 24), hw = font.width(hint) / 2 + 4;
+        g.fill(cx - hw, hy - 3, cx + hw, hy + 10, 0xD0070D10);
+        Tidepool.centred(g, font, hint, cx, hy, Tidepool.TEXT, true);
     }
 
     private void icon(GuiGraphics g, Crew c, int x, int y, boolean on) {
-        if (on) {
-            g.blitSprite(Tidepool.sprite("slot_glow"), x - 14, y - 14, 28, 28);
-            disc(g, x, y, 10, Tidepool.GILT);
-        }
+        if (on) disc(g, x, y, 10, Tidepool.GILT);
         if (RoleSkills.JOBS.contains(c.icon())) {
             NestFrame.medal(g, c.icon(), x - 7, y - 7, false);
             return;
         }
         disc(g, x, y, 8, 0xFF0B1A1E);
-        if (c.icon().startsWith("icon_")) g.blitSprite(Tidepool.sprite(c.icon()), x - 4, y - 4, 9, 9);
+        if (c.who() == OrderWheel.Who.FRIENDS) g.blitSprite(FriendTags.HEART_SPRITE, x - 4, y - 4, 9, 9);
         else Tidepool.glyph(g, c.icon(), x - 8, y - 8);
     }
 
@@ -168,7 +169,7 @@ public class TownWheelScreen extends Screen implements PadWheel {
     private void order(GuiGraphics g, Entry e, double a, int cx, int cy, boolean on) {
         double sin = Math.sin(a), cos = Math.cos(a);
         int x = cx + (int) Math.round(sin * OUTER), y = cy - (int) Math.round(cos * OUTER);
-        if (on) g.blitSprite(Tidepool.sprite("slot_glow"), x - 17, y - 17, 34, 34);
+        if (on) disc(g, x, y, 15, Tidepool.GILT);
         Tidepool.medallion(g, x - 12, y - 12, false);
         Tidepool.glyph(g, WhistleOrdersScreen.glyph(e), x - 8, y - 8);
         Tidepool.medallionRim(g, x - 12, y - 12, false);

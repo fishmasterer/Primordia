@@ -184,7 +184,10 @@ final class TownCrewsPage {
         boolean led = leader(job).isPresent();
         var change = screen.add(TidepoolButton.of(Component.translatable(led ? "primordia.ui.crews.change" : "primordia.ui.crews.choose"),
                 b -> pick(job, true), p.x() + 7, p.y() + 82, p.w() - 68, 15).theme(T));
-        screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.call"), b -> screen.send(TotemActionPayload.CALL, job), p.right() - 58, p.y() + 82, 51, 15).theme(T))
+        screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.call"), b -> {
+                    screen.send(TotemActionPayload.CALL, job);
+                    screen.onClose(); // to watch them come
+                }, p.right() - 58, p.y() + 82, 51, 15).theme(T))
                 .active = sel.count() > 0;
         change.active = led || !candidates().isEmpty();
         if (!change.active) change.setTooltip(Tooltip.create(Component.translatable("primordia.ui.crews.no_friends")));
@@ -249,7 +252,7 @@ final class TownCrewsPage {
         if (!n.pulling().isEmpty())
             g.drawString(font, Tidepool.fit(font, Tidepool.tr("jobs.pulling." + n.pulling(), n.hands()), LIST_W - 6), x, y - 1, BAD, false);
         else {
-            Tidepool.centred(g, font, Tidepool.tr("crews.leader"), x + LEADER_X + 7, y - 1, T.muted(), false);
+            Tidepool.centred(g, font, Tidepool.tr("crews.leader"), x + LEADER_X + 2, y - 1, T.muted(), false);
             g.drawString(font, Tidepool.tr("crews.share"), x + SHARE_X, y - 1, T.muted(), false);
             Tidepool.right(g, font, Tidepool.tr("crews.now"), x + COUNT_X, y - 1, T.muted(), false);
         }
@@ -378,6 +381,11 @@ final class TownCrewsPage {
     /** A friend's portrait in a small sunken frame. */
     static void face(GuiGraphics g, UUID id, int x, int y, int w, int h) {
         NestFrame.portraitWell(g, x, y, w, h);
+        portrait(g, id, x, y, w, h);
+    }
+
+    /** The same with no frame, for a card that is one already. */
+    static void portrait(GuiGraphics g, UUID id, int x, int y, int w, int h) {
         friend(id).flatMap(TownCrewsPayload.Friend::genome).ifPresent(b -> CreaturePortrait.draw(g, b, x + 1, y + 1, x + w - 1, y + h - 1,
                 CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, b.name().hashCode(), false, true)));
     }
