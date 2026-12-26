@@ -99,9 +99,10 @@ public final class RivalCityWorld {
     private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
     /** city id → game time it may next look for a better site. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Long>> resiteAfter = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a retry timer, a restart just retries sooner
-    /** Failed tries to lay each unplaced city, and where each was first meant to stand (resites stay near it). */
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Integer>> tries = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: failed tries this session
-    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, int[]>> firstPick = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: first site of a city still being laid; worth saving only if resites drift after restarts
+    /** Where each unplaced city found no ground to stand on: it never looks there again. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, List<int[]>>> failed = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a restart may look at a failed spot once more
+    /** Unplaced cities whose spot was found dry by the land's noise. */
+    private static final dev.primordia.neoforge.util.ServerScoped<Set<UUID>> vetted = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashSet<>()); // memory-only: each is looked at once a session
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
@@ -152,8 +153,8 @@ public final class RivalCityWorld {
             shown.get().clear();
             ours.get().clear();
             resiteAfter.get().clear();
-            tries.get().clear();
-            firstPick.get().clear();
+            failed.get().clear();
+            vetted.get().clear();
         });
     }
 
@@ -195,24 +196,31 @@ public final class RivalCityWorld {
         if (!RivalCities.enabled()) return;
         RivalCityData data = RivalCityData.get(server);
         long now = server.overworld().getGameTime();
-        for (RivalCity c : data.all()) {
+        boolean looked = false;
+        for (RivalCity c : List.copyOf(data.all())) { // one without land may leave the list
             Optional<ServerLevel> lvl = RivalCities.level(server, c.dim());
             if (lvl.isEmpty()) continue;
             ServerLevel level = lvl.get();
+            if (!looked && !c.placed() && !data.isCharter(c.id()) && vetted.get().add(c.id())) {
+                looked = true; // one a pass: reading ground from noise is slow
+                if (wet(RivalCities.land(level), c)) {
+                    resite(level, c);
+                    continue;
+                }
+            }
             if (!level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))) {
                 if (shown.get().containsKey(c.id())) hide(server, c.id());
                 continue;
             }
             if (!c.placed()) {
                 if (now < resiteAfter.get().getOrDefault(c.id(), 0L)) continue;
-                int tried = tries.get().getOrDefault(c.id(), 0);
+                int tried = failed.get().getOrDefault(c.id(), List.of()).size();
                 RivalCityLayout.Site site = lay(level, c, tried);
-                if (site == null || site == RivalCityLayout.Site.GOOD) { if (site != null) tries.get().remove(c.id()); continue; }
-                if (RivalCityLayout.accepts(site, tried)) { tries.get().remove(c.id()); continue; } // laid on steep ground at last
+                if (site == null) continue;
+                if (RivalCityLayout.accepts(site, tried)) { failed.get().remove(c.id()); continue; }
                 LOG.info("Rival city {} at {}, {}: try {} found the site {}", c.name(), c.x(), c.z(), tried + 1, site);
-                tries.get().put(c.id(), tried + 1);
                 resiteAfter.get().put(c.id(), now + RESITE_WAIT);
-                if (RivalCityLayout.movesOn(site, tried)) resite(server, level, c, tried + 1);
+                if (!data.isCharter(c.id()) && RivalCityLayout.movesOn(site, tried)) resite(level, c);
                 continue;
             }
             grow(level, c);
@@ -221,17 +229,48 @@ public final class RivalCityWorld {
     }
 
     /**
-     * Looks once round the first pick for a site that keeps the ring's spacing; the city moves there and is built
-     * when that ground loads (and checks out). Within {@link RivalCityRules#RESITE}, so the rumour on the Atlas stays true.
+     * A city can't stand where it was put: it moves to the nearest land that takes it, by the land's noise, and is built
+     * once that ground loads and checks out. It never comes back to a spot that failed, and it stays in the band of every
+     * town whose Atlas shows it, so distance keeps meaning difficulty. With no such land in reach there is no city: it
+     * leaves the record, and with it the Atlas. Returns where it went.
      */
-    static void resite(MinecraftServer server, ServerLevel level, RivalCity c, int step) {
-        int[] first = firstPick.get().computeIfAbsent(c.id(), k -> new int[] {c.x(), c.z()}); // never drift further than RESITE
-        for (int n = step; n < step + 8; n++) { // each failed try looks at a new spot, not the same one again
-            int[] xz = RivalCityRules.resite(first, n);
-            if (!RivalCities.fits(server, level, c.dim(), xz[0], xz[1], c.id())) continue;
-            RivalCityData.get(server).put(c.at(xz[0], RivalCity.UNPLACED, xz[1]));
-            return;
+    static Optional<RivalCity> resite(ServerLevel level, RivalCity c) {
+        MinecraftServer server = level.getServer();
+        List<int[]> spots = failed.get().computeIfAbsent(c.id(), k -> new ArrayList<>());
+        spots.add(new int[] {c.x(), c.z()});
+        dev.primordia.core.civ.rival.DryLand.Spot may = mayStand(level, c);
+        Optional<int[]> to = dev.primordia.core.civ.rival.DryLand.search(c.x(), c.z(), spots,
+                (x, z) -> may.at(x, z) && RivalCities.fits(server, level, c.dim(), x, z, c.id()));
+        if (to.isEmpty()) {
+            LOG.info("Rival city {} at {}, {}: no land in reach takes it, so it is given up", c.name(), c.x(), c.z());
+            forget(server, c.id());
+            return Optional.empty();
         }
+        RivalCity moved = c.at(to.get()[0], RivalCity.UNPLACED, to.get()[1]);
+        LOG.info("Rival city {} moves from {}, {} to {}, {}", c.name(), c.x(), c.z(), moved.x(), moved.z());
+        RivalCityData.get(server).put(moved);
+        vetted.get().add(c.id());
+        return Optional.of(moved);
+    }
+
+    /** Where a city may move to without changing what it is to anyone: the same band of every ring it is in; an early village on no Atlas keeps to its own rules. */
+    private static dev.primordia.core.civ.rival.DryLand.Spot mayStand(ServerLevel level, RivalCity c) {
+        MinecraftServer server = level.getServer();
+        if (EarlyCities.asleep(server, c.id())) return (x, z) -> EarlyCities.mayMove(level, c.id(), x, z);
+        RivalCityData data = RivalCityData.get(server);
+        List<dev.primordia.core.civ.rival.DryLand.Spot> all = new ArrayList<>();
+        for (Town t : TownSavedData.get(server).all()) {
+            if (!t.hall().dim().equals(c.dim()) || !data.atlas(t.id()).contains(c.id())) continue;
+            EarlyCities.band(server, c, t.hall().x(), t.hall().z()).ifPresent(band -> all.add((x, z) ->
+                    EarlyCities.band(server, c.at(x, RivalCity.UNPLACED, z), t.hall().x(), t.hall().z()).filter(band::equals).isPresent()));
+        }
+        return (x, z) -> all.stream().allMatch(s -> s.at(x, z));
+    }
+
+    /** Whether a city's ground is here to see and the city isn't on it: it is still looking for land that takes it. */
+    static boolean missing(ServerLevel level, RivalCity c) {
+        return !c.placed() && level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))
+                && dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RIVAL_CITY_BUILDS);
     }
 
     // ---- laying a city ----------------------------------------------------------------------------------------
@@ -661,20 +700,20 @@ public final class RivalCityWorld {
      */
     public static Optional<RivalCity> buildNow(ServerLevel level, UUID id) {
         RivalCityData data = RivalCityData.get(level.getServer());
-        var land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
-        for (int tried = 0, looked = 0; tried < 4 && looked < 60; looked++) {
+        var land = RivalCities.land(level);
+        for (int tried = 0; tried < 4; ) {
             RivalCity c = data.get(id).orElseThrow();
             if (!c.placed() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
-                resite(level.getServer(), level, c, looked + 1);
+                if (resite(level, c).isEmpty()) return Optional.empty();
                 continue;
             }
-            for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 16)) level.getChunk(ch.x(), ch.z());
+            make(level, new BlockPos(c.x(), 0, c.z()), RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 16);
             if (!c.placed()) {
                 // Steep ground is taken from the start: this city is for looking at, not for the best view.
                 RivalCityLayout.Site site = lay(level, c, 100);
                 if (site == null) return Optional.empty();
                 if (!RivalCityLayout.accepts(site, 100)) {
-                    resite(level.getServer(), level, c, looked + 1);
+                    if (resite(level, c).isEmpty()) return Optional.empty();
                     tried++;
                     continue;
                 }
@@ -686,14 +725,19 @@ public final class RivalCityWorld {
         return Optional.empty();
     }
 
+    private static final net.minecraft.server.level.TicketType<ChunkPos> MAKING =
+            net.minecraft.server.level.TicketType.create("primordia_city", java.util.Comparator.comparingLong(ChunkPos::toLong), 100);
+
+    /** Loads or makes the ground {@code reach} blocks round a place, all of it asked for before any is waited for, so it is made side by side. */
+    private static void make(ServerLevel level, BlockPos at, int reach) {
+        ChunkPos middle = new ChunkPos(at);
+        level.getChunkSource().addRegionTicket(MAKING, middle, reach / 16 + 1, middle);
+        for (int x = at.getX() - reach >> 4; x <= at.getX() + reach >> 4; x++) for (int z = at.getZ() - reach >> 4; z <= at.getZ() + reach >> 4; z++) level.getChunk(x, z);
+    }
+
+    /** Whether an unplaced city's ground is too wet for it, by the land's noise. */
     private static boolean wet(dev.primordia.core.civ.rival.CoastRules.Land land, RivalCity c) {
-        int half = RivalCityLayout.footprint(c.size()), step = Math.max(4, half / 4);
-        List<RivalCityLayout.Sample> samples = new ArrayList<>();
-        for (int dx = -half; dx <= half; dx += step) for (int dz = -half; dz <= half; dz += step) {
-            int y = land.ground(c.x() + dx, c.z() + dz);
-            samples.add(new RivalCityLayout.Sample(dx, dz, y, y < land.seaLevel()));
-        }
-        return RivalCityLayout.judge(samples) == RivalCityLayout.Site.WET;
+        return !dev.primordia.core.civ.rival.DryLand.city(land, c.x(), c.z(), RivalCityLayout.footprint(c.size()), RivalCityLayout.WET_SHARE);
     }
 
     // ---- the city folk ----------------------------------------------------------------------------------------
@@ -1227,7 +1271,7 @@ public final class RivalCityWorld {
         return rl == null ? id : BuiltInRegistries.ITEM.get(rl).getDescription().getString();
     }
 
-    /** Takes a city out of the world record (tests): its claims go; its blocks stay. */
+    /** Takes a city out of the world record: its claims go; its blocks stay. */
     public static void forget(MinecraftServer server, UUID city) {
         hide(server, city);
         Claims.releaseAll(server, claimant(city));

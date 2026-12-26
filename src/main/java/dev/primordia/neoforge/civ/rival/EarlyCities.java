@@ -71,6 +71,14 @@ public final class EarlyCities {
         return Optional.of(d < RivalCityRules.BANDS.get(0).from() ? RivalCityRules.BANDS.get(0) : RivalCityRules.BANDS.get(RivalCityRules.BANDS.size() - 1));
     }
 
+    /** Whether a village on nobody's Atlas may move here: still far enough from spawn, and a walk from the other one. */
+    static boolean mayMove(ServerLevel level, UUID city, int x, int z) {
+        BlockPos spawn = level.getSharedSpawnPos();
+        if (!EarlyPeoplesRules.cityReach(Math.hypot(x - spawn.getX(), z - spawn.getZ()), true)) return false;
+        for (RivalCity o : all(level.getServer())) if (!o.id().equals(city) && o.distanceTo(x, z) > EarlyPeoplesRules.CITIES_REACH) return false;
+        return true;
+    }
+
     /** The outer band's edge and the furthest the villages stand apart. */
     static final int PARTNER_REACH = RivalCityRules.BANDS.get(RivalCityRules.BANDS.size() - 1).to() + EarlyPeoplesRules.CITIES_REACH;
 
@@ -135,11 +143,12 @@ public final class EarlyCities {
 
     private static boolean fits(ServerLevel level, Ground ground, RivalRules.Spot s) {
         Holder<Biome> biome = level.getUncachedNoiseBiome(s.x() >> 2, level.getSeaLevel() >> 2, s.z() >> 2);
-        return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && ground.free(s.x(), s.z()) && !villageMayStart(level, s.x(), s.z());
+        return !biome.is(BiomeTags.IS_OCEAN) && !biome.is(BiomeTags.IS_RIVER) && ground.free(s.x(), s.z()) && !villageMayStart(level, s.x(), s.z())
+                && RivalCities.dry(level, s.x(), s.z());
     }
 
     /** Whether the seed gives a vanilla village a place to start within {@link RivalCities#VILLAGE_BUFFER} blocks. Asks no chunk, so it may refuse land where none comes. */
-    private static boolean villageMayStart(ServerLevel level, int x, int z) {
+    static boolean villageMayStart(ServerLevel level, int x, int z) {
         if (!level.getServer().getWorldData().worldGenOptions().generateStructures()) return false;
         var state = level.getChunkSource().getGeneratorState();
         int reach = RivalCities.VILLAGE_BUFFER / 16 + 1, cx = x >> 4, cz = z >> 4;

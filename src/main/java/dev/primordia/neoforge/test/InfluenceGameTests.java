@@ -133,7 +133,10 @@ public final class InfluenceGameTests {
     private static void meet(ServerPlayer p, RivalCity c) {
         Vec3 home = p.position();
         p.moveTo(c.x() + 0.5, 80, c.z() + 0.5);
+        var data = RivalCityData.get(p.server);
+        data.put(c.at(c.x(), 79, c.z())); // it stands: nobody is met on bare ground
         RivalCities.meet(p);
+        data.put(data.get(c.id()).orElseThrow().at(c.x(), c.y(), c.z()));
         p.moveTo(home);
     }
 

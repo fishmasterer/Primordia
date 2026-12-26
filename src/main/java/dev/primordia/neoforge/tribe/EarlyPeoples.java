@@ -132,8 +132,8 @@ public final class EarlyPeoples {
                 RivalRules.Spot s = EarlyPeoplesRules.tribeSpot(level.getSeed(), i, n, spawn.getX(), spawn.getZ());
                 if (!EarlyPeoplesRules.clearOf(s.x(), s.z(), settled, EarlyPeoplesRules.KEEP_AWAY)
                         || !EarlyPeoplesRules.clearOf(s.x(), s.z(), peoples(level), EarlyPeoplesRules.CAMPS_APART)
-                        || Rivals.wetBiome(level.getUncachedNoiseBiome(s.x() >> 2, level.getSeaLevel() >> 2, s.z() >> 2))
-                        || made.near(s.x(), s.z(), EarlyPeoplesRules.CLEAR)) continue;
+                        || made.near(s.x(), s.z(), EarlyPeoplesRules.CLEAR)
+                        || !Rivals.dry(level, s.x(), s.z())) continue;
                 RivalTribe r = create(level, level.getSeed() ^ (i + 1) * 0x9E3779B97F4A7C15L, s, RivalRules.size(EarlyPeoplesRules.TRIBES, i), species);
                 data.put(r);
                 out.add(r);

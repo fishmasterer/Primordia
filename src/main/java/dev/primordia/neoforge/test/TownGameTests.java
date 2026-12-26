@@ -1325,7 +1325,9 @@ public final class TownGameTests {
         var near = cities.get(0);
         Vec3 home = p.position();
         p.moveTo(near.x() + 0.5, 80, near.z() + 0.5);
+        data.put(near.at(near.x(), 79, near.z())); // it stands: nobody is met on bare ground
         dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+        data.put(data.get(near.id()).orElseThrow().at(near.x(), dev.primordia.core.civ.rival.RivalCity.UNPLACED, near.z()));
         p.moveTo(home);
         helper.assertTrue(data.get(near.id()).orElseThrow().met() && data.existing(near.id(), town.id()).orElseThrow().met(), "Met");
 
@@ -1386,7 +1388,9 @@ public final class TownGameTests {
         var first = data.get(ring.get(0)).orElseThrow();
         Vec3 home = p.position();
         p.moveTo(first.x() + 0.5, 80, first.z() + 0.5);
+        data.put(first.at(first.x(), 79, first.z())); // it stands: nobody is met on bare ground
         dev.primordia.neoforge.civ.rival.RivalCities.meet(p);
+        data.put(data.get(first.id()).orElseThrow().at(first.x(), dev.primordia.core.civ.rival.RivalCity.UNPLACED, first.z()));
         p.moveTo(home);
         var met = dev.primordia.neoforge.civ.rival.Atlas.view(p).orElseThrow().cities().stream().filter(c -> c.name().equals(first.name())).findFirst().orElseThrow();
         helper.assertTrue(met.met() && met.x() == first.x() && met.z() == first.z() && !met.size().isEmpty(), "Met: its exact spot and size");
