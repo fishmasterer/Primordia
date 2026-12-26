@@ -61,6 +61,8 @@ public class AtlasScreen extends Screen {
     private double pressX, pressY;
     /** Writes to the chosen city: gifts, words and tribute, once you have met it. */
     private TidepoolButton write;
+    /** Plans a raid for the chosen city's families. */
+    private TidepoolButton raid;
 
     public AtlasScreen(OpenAtlasPayload atlas) {
         super(Component.literal("Atlas"));
@@ -182,6 +184,13 @@ public class AtlasScreen extends Screen {
                     dev.primordia.neoforge.civ.rival.CityTalk.LETTER, dev.primordia.neoforge.civ.rival.CityTalk.to(c.x(), c.z())));
         }, s.x() + 6, s.bottom() - 24, s.w() - 12).theme(T));
         write.visible = false;
+        raid = addRenderableWidget(TidepoolButton.of(Tidepool.tr("atlas.raid"), b -> {
+            if (!picked()) return;
+            var c = atlas.cities().get(selected);
+            PacketDistributor.sendToServer(new dev.primordia.neoforge.network.CityTalkActionPayload(
+                    dev.primordia.neoforge.civ.rival.CityTalk.LETTER, dev.primordia.neoforge.civ.rival.CityTalk.raid(c.x(), c.z())));
+        }, s.x() + 6, s.bottom() - 44, s.w() - 12).theme(T));
+        raid.visible = false;
         plan = addRenderableWidget(new EditBox(font, s.x() + 6, s.y() + 34, s.w() - 12, 14, Component.literal(Tidepool.tr("atlas.war.plan"))));
         plan.setMaxLength(dev.primordia.core.civ.rival.WarMap.TEXT);
         plan.setHint(Component.literal(Tidepool.tr("atlas.war.hint")));
@@ -318,6 +327,7 @@ public class AtlasScreen extends Screen {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame(), m = map();
         write.visible = !trade && !writing && picked() && atlas.cities().get(selected).met() && atlas.cities().get(selected).held().isEmpty();
+        raid.visible = write.visible;
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("atlas.title", atlas.town()), f.cx(), f.y() + 4);
         tabs(g, mouseX, mouseY);
@@ -355,6 +365,7 @@ public class AtlasScreen extends Screen {
             g.drawString(font, s, b.cx() - font.width(s) / 2, b.y() + 3, INK, false);
         }
         write.render(g, mouseX, mouseY, partialTick);
+        raid.render(g, mouseX, mouseY, partialTick);
         for (var w : List.of(plan, pinIt, notNow)) w.render(g, mouseX, mouseY, partialTick);
         if (!dragged) tooltip(g, m, mouseX, mouseY);
     }
@@ -578,7 +589,7 @@ public class AtlasScreen extends Screen {
         }
         g.fill(x, y, x + w, y + 1, T.rule());
         y += 3;
-        int bottom = s.bottom() - (write.visible ? 27 : 6), top = y, room = bottom - top;
+        int bottom = s.bottom() - (write.visible ? 47 : 6), top = y, room = bottom - top;
         cardScroll = Math.max(0, Math.min(cardScroll, Math.max(0, cardH - room)));
         g.enableScissor(s.x(), top, s.right(), bottom);
         y -= cardScroll;

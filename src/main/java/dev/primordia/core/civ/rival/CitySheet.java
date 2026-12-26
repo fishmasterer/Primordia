@@ -70,7 +70,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
         return foodDays < MoodValue.FOOD_LOW_DAYS.get() ? "hungry" : foodDays >= MoodValue.FOOD_GOOD_DAYS.get() ? "well fed" : "fed";
     }
 
-    String strength() {
+    public String strength() {
         return garrison >= STRONG ? "strong" : garrison >= FAIR ? "fair" : "weak";
     }
 }

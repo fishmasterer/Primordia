@@ -35,6 +35,33 @@ A family's member is saved with `Home` (its House's plot) and `Family` in `primo
 Houses with who lives there, `Homes.move` moves a member into one with room. A town that holds a city gets +1 with it a day
 while a family of its people lives there.
 
+## Taking families by force
+
+Rules: `core/civ/family/FamilyForce`; the world side is `neoforge/civ/rival/FamilyRaids`.
+
+**A raid.** On the Atlas, **Raid its families** on a free city's card shows your squads against its garrison (as far as you know
+it, `docs/city-sheet.md`), what it costs, and gives the order. A Marshal, steward or the leader may; a city under treaty
+takes the leader or the Marshal. All squads set out at the town's next dawn and are back at once; until then the order can be
+called off. Nobody sees the fight, and chance has no part in it:
+
+| Your squads, in Guards | You get |
+| --- | --- |
+| weaker than its garrison | nobody; a quarter of your fallen are gone for good |
+| as strong | one family |
+| twice as strong | two |
+
+Your squads learn and fall as in a raid nobody was home to see (`docs/squads.md`). Win or lose the city thinks 30 less of you,
+each city that trades with it or shares its ruler 10 less, and a treaty with it is broken. After a win half of its guards are
+down for 2 days. It takes an empty House, and a city with 6 citizens on record or fewer is left alone. While the alarm
+rings at home the squads wait for the next dawn.
+
+**Resettling.** For the 3 online days a city you won by siege is in unrest, its chief's **Families** page also leads families away:
+up to one in five of them, for 10 of its loyalty each.
+
+The city loses 2 citizens on record for each family. One taken by force comes **Unwilling**: it works at half pace, takes twice
+the days to settle, serves in no squad and costs the mood 2 (10 at most for all). It runs home, and its city has it back, if
+the town turns Angry. Once Settled it is like any other.
+
 ## Trades, wants and steps
 
 A family has a trade its kind can do (Gatherers, Hunters, Fishers, Builders, Miners, Traders, Healers, Criers), a name it keeps
@@ -64,7 +91,7 @@ an empty one that holds it. **Move** on the family's page changes Houses with an
 | Healers | the wounded in a Mender's Hut mend 1 more each time |
 | Criers | entertain 5 citizens |
 
-Guards get no trade until towns have squads. Families are saved by their House's plot in `primordia_town_families`,
+Guarding is no trade: any grown member of a willing family can serve in a squad, and the city's **Families** page says as what. Families are saved by their House's plot in `primordia_town_families`,
 with those on their way and what each city offers. In a world
 from before, everyone living in a House becomes a New family at the work most of them do, under the name the House had.
 

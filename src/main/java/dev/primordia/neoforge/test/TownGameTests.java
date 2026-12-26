@@ -993,7 +993,7 @@ public final class TownGameTests {
         java.util.function.Supplier<dev.primordia.core.civ.family.Family> family = () -> Households.of(server, id).homes().get(plot.key());
         java.util.function.Consumer<dev.primordia.core.civ.family.Favour> ask = f -> {
             var was = family.get();
-            Households.update(server, id, o -> o.with(plot.key(), new dev.primordia.core.civ.family.Family(was.trade(), was.wants(), dev.primordia.core.civ.family.Step.SETTLED, 0, was.name(), was.city(), was.young(), false, java.util.Optional.empty())));
+            Households.update(server, id, o -> o.with(plot.key(), new dev.primordia.core.civ.family.Family(was.trade(), was.wants(), dev.primordia.core.civ.family.Step.SETTLED, 0, was.name(), was.city(), was.young(), false, java.util.Optional.empty(), false)));
             Favours.ask(server, town, plot.key(), f);
             helper.assertTrue(family.get().ask().isPresent(), "It asks: " + f);
         };
@@ -1153,6 +1153,90 @@ public final class TownGameTests {
         p.setShiftKeyDown(false);
         people.forEach(net.minecraft.world.entity.Entity::discard);
         TownSavedData.get(server).removeBuilding(id, TownSavedData.get(server).buildings(id).get(0).order());
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Squads raid a city for a family: it costs its goodwill, and the family comes unwilling, serves nowhere and runs home from an Angry town. */
+    @GameTest(template = "floor", batch = "town_families", timeoutTicks = 200)
+    public static void squadsCarryOffAFamily(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Kinford").orElseThrow();
+        var server = p.server;
+        UUID id = tribe.id();
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        var towns = TownSavedData.get(server);
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, id, 100);
+        BlockPos ground = plotGround(helper);
+        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(helper.absolutePos(HALL), ground, dev.primordia.core.civ.CitySize.CITY.rings).orElseThrow();
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-9, -1, -9), ground.offset(9, 4, 9)))
+            helper.getLevel().setBlock(b, (b.getY() < ground.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+        towns.addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var city = seller(helper, town);
+        if (!city.placed()) city = city.at(city.x(), 64, city.z());
+        city = city.grown(city.level(), 20, city.buildings(), city.stock());
+        data.put(city);
+        UUID on = city.id();
+        java.util.function.Supplier<dev.primordia.core.civ.rival.RivalCity> now = () -> data.get(on).orElseThrow();
+        java.util.function.IntSupplier relation = () -> dev.primordia.neoforge.civ.rival.RivalCities.relation(server, now.get(), town);
+        java.util.function.BooleanSupplier order = () -> dev.primordia.neoforge.civ.rival.FamilyRaids.order(p, now.get(), town);
+        helper.assertFalse(order.getAsBoolean(), "A town without squads raids nobody");
+
+        double guards = dev.primordia.neoforge.civ.rival.FamilyRaids.guards(server, city);
+        java.util.function.IntConsumer squads = n -> {
+            List<dev.primordia.core.civ.war.TownSquad> all = new java.util.ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                List<UUID> who = new java.util.ArrayList<>();
+                for (int k = 0; k < 8; k++) who.add(UUID.randomUUID());
+                all.add(dev.primordia.core.civ.war.TownSquad.of(new dev.primordia.core.civ.war.Squad(UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.PARAGON, java.util.Optional.empty(), 0, List.of(), id,
+                        new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, id), 0, 0), "none" + i, who));
+            }
+            dev.primordia.neoforge.civ.war.Garrisons.forTestsPut(server, id, new dev.primordia.neoforge.civ.war.Garrisons.Garrison(all, java.util.Set.of(), java.util.Set.of(), java.util.Set.of()));
+        };
+        squads.accept(3);
+        helper.assertTrue(guards > 0 && dev.primordia.neoforge.civ.war.Garrisons.party(server, town).strength() == 24 * 4.5, "Three squads: " + guards);
+        helper.assertTrue(order.getAsBoolean() && !order.getAsBoolean(), "One order at a time");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.FamilyRaids.callOff(p, now.get(), town) && dev.primordia.neoforge.civ.rival.FamilyRaids.ordered(server, id).isEmpty(), "It can be called off");
+        int was = relation.getAsInt();
+        dev.primordia.neoforge.civ.rival.FamilyRaids.dawn(server, town);
+        helper.assertTrue(relation.getAsInt() == was && Households.of(server, id).coming().isEmpty(), "And then nothing happens");
+
+        helper.assertTrue(order.getAsBoolean(), "Ordered again");
+        dev.primordia.neoforge.civ.rival.FamilyRaids.dawn(server, town);
+        var coming = Households.of(server, id).coming();
+        helper.assertTrue(coming.size() == 1 && coming.get(0).family().unwilling() && coming.get(0).family().city().equals(java.util.Optional.of(on)), "One House, one family, though they won easily: " + coming);
+        helper.assertTrue(now.get().citizens() == 18 && relation.getAsInt() <= was - 30, "The city has two hands fewer and hates it: " + relation.getAsInt() + " from " + was);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.FamilyRaids.guards(server, now.get()) < guards, "Some of its guards are down");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.Garrisons.of(server, id).squads().stream().allMatch(s -> s.members().size() == 8 && s.squad().xp() > 0), "The squads learnt, and lost nobody");
+        helper.assertFalse(order.getAsBoolean(), "No House for another");
+
+        helper.assertTrue(Families.tick(server, town, server.overworld().getGameTime() + dev.primordia.core.civ.FamilyRules.ROAD) == 4, "They are brought in");
+        var home = tribes.get(id).orElseThrow().members().stream().filter(m -> m.home().equals(plot.key())).toList();
+        helper.assertTrue(home.size() == 4 && Households.unwilling(server, id, home.get(0)), "They live there against their will");
+        var one = (dev.primordia.neoforge.entity.CreatureEntity) helper.getLevel().getEntity(home.get(0).id());
+        int pace = dev.primordia.neoforge.civ.Moods.pace(one, 100);
+        var f = Households.of(server, id).homes().get(plot.key());
+        Households.update(server, id, o -> o.with(plot.key(), new dev.primordia.core.civ.family.Family(f.trade(), f.wants(), f.step(), f.days(), f.name(), f.city(), f.young(), f.owed(), f.ask(), false)));
+        helper.assertTrue(Math.abs(pace - 2 * dev.primordia.neoforge.civ.Moods.pace(one, 100)) <= 1, "They took twice as long at their work");
+        Households.update(server, id, o -> o.with(plot.key(), f));
+
+        var mood = towns.mood(id);
+        towns.putMood(id, new dev.primordia.core.civ.mood.MoodState(5, mood.angry(), mood.low(), mood.civic(), mood.walls(), mood.timed(), mood.unrest(), mood.promise()));
+        Families.dawn(server, town);
+        helper.assertTrue(!Households.of(server, id).homes().containsKey(plot.key()) && tribes.get(id).orElseThrow().living(plot.key()) == 0 && now.get().citizens() == 20, "They ran home from an Angry town");
+        towns.putMood(id, mood);
+
+        squads.accept(0);
+        dev.primordia.neoforge.civ.rival.RivalCities.join(server, on, id, dev.primordia.core.civ.rival.HeldKind.OCCUPIED, 50);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.FamilyRaids.resettles(server, now.get(), town) == 0, "Only while it is in unrest");
+        dev.primordia.neoforge.civ.rival.RivalCities.putProgress(server, on, id, "force", "unrestUntil", (int) towns.onlineDays(id) + 3);
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.FamilyRaids.resettles(server, now.get(), town) == 2 && dev.primordia.neoforge.civ.rival.FamilyRaids.resettle(p, now.get(), town), "Two of its ten families may go");
+        helper.assertTrue(data.existing(on, id).orElseThrow().loyalty() == 40 && now.get().citizens() == 18 && Households.of(server, id).coming().size() == 1
+                && dev.primordia.neoforge.civ.rival.FamilyRaids.resettles(server, now.get(), town) == 1, "One went, for ten loyalty: " + data.existing(on, id));
+        towns.removeBuilding(id, towns.buildings(id).get(0).order());
         cleanUp(helper, tribe);
         helper.succeed();
     }

@@ -166,7 +166,7 @@ public final class Families {
         while (came < room && (Tribes.moveIn(server, t.id(), h.plot(), gate, body, false) || Tribes.moveIn(server, t.id(), h.plot(), door, body, false))) came++;
         if (came == 0) return 0;
         Households.update(server, t.id(), o -> o.without(c).with(h.plot(), f));
-        Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.moved_in", t.name(), name(f), trade(f), came);
+        Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, f.unwilling() ? "civ.families.brought_in" : "civ.families.moved_in", t.name(), name(f), trade(f), came);
         return came;
     }
 
@@ -200,6 +200,8 @@ public final class Families {
     /** The dawn of a town's new online day: each family looks at what it has round it, stalls pay, and cities hear from their own. Public for tests. */
     public static void dawn(MinecraftServer server, Town t) {
         Households.settle(server, t);
+        dev.primordia.neoforge.civ.rival.FamilyRaids.dawn(server, t);
+        runHome(server, t);
         FamilyMarket.dawn(server, t);
         Favours.dawn(server, t);
         List<Component> settled = new ArrayList<>();
@@ -222,6 +224,22 @@ public final class Families {
         Households.of(server, t.id()).homes().values().forEach(f -> f.city().ifPresent(from::add));
         if (!from.isEmpty()) for (CityStanding s : heldCities(server, t).toList())
             if (from.contains(s.city())) RivalCities.addLoyalty(server, s.city(), t.id(), 1, LoyaltySource.KIN, false);
+    }
+
+    /** Families taken by force go back where they came from when the town turns Angry. */
+    private static void runHome(MinecraftServer server, Town t) {
+        if (!Moods.enabled() || Moods.of(server, t.id()).band() != TownMood.Band.ANGRY) return;
+        for (Map.Entry<String, Family> e : Households.of(server, t.id()).homes().entrySet()) {
+            if (!e.getValue().unwilling()) continue;
+            Tribe tribe = TribeSavedData.get(server).get(t.id()).orElseThrow();
+            for (TribeMember m : tribe.members()) if (m.kin() && m.home().equals(e.getKey())) {
+                Tribes.lost(server, m.id());
+                Tribes.level(server, t.id()).map(l -> l.getEntity(m.id())).ifPresent(net.minecraft.world.entity.Entity::discard);
+            }
+            Households.update(server, t.id(), o -> o.without(e.getKey()));
+            e.getValue().city().ifPresent(c -> dev.primordia.neoforge.civ.rival.FamilyRaids.ranHome(server, c));
+            Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.families.ran_home", name(e.getValue()), t.name());
+        }
     }
 
     /** A family at home here hatches another a day until its House is full but for a friend's place, so nobody has to buy the same House's people twice. */

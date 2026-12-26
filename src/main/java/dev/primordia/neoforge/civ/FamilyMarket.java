@@ -121,6 +121,28 @@ public final class FamilyMarket {
         return true;
     }
 
+    /** How many families the town has an empty House for. */
+    public static int room(MinecraftServer server, Town t) {
+        return Families.wanted(server, t);
+    }
+
+    /** One of a city's families, none of those it offers, is led away to the town against its will. */
+    public static void taken(MinecraftServer server, RivalCity c, Town t) {
+        Optional<Genome> body = Families.body(server, c.id());
+        if (body.isEmpty()) return;
+        Set<HouseNames.Name> used = new HashSet<>(Households.names(server, t.id(), Homes.of(server, t.id())));
+        used.addAll(Households.of(server, t.id()).names());
+        Random r = new Random(server.overworld().getRandom().nextLong());
+        Family f = Family.roll(r, Diet.of(body.get(), PartDataLoader.INSTANCE), HouseNames.free(r.nextInt(1 << 16), used), Optional.of(c.id())).taken();
+        long at = server.overworld().getGameTime() + FamilyRules.ROAD;
+        Households.update(server, t.id(), o -> o.with(new Households.Coming(f, at)));
+    }
+
+    /** What troops the grown ones of a city's families would start as in this town's squads. */
+    public static Optional<Component> troop(MinecraftServer server, RivalCity c, Town t) {
+        return Families.body(server, c.id()).flatMap(b -> dev.primordia.neoforge.civ.war.Garrisons.startsAs(server, t, b));
+    }
+
     /** A family that asked to come sets out, for nothing. The next one's price stays what it was. */
     public static void follow(MinecraftServer server, RivalCity c, Town t, Family f) {
         long at = server.overworld().getGameTime() + FamilyRules.ROAD;

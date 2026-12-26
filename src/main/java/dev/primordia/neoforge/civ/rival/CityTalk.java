@@ -7,6 +7,7 @@ import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
 import dev.primordia.core.civ.rival.CityPrice;
 import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.CitySheet;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.TradeContracts;
 import dev.primordia.core.civ.rival.TradeRoute;
@@ -46,7 +47,8 @@ public final class CityTalk {
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
             FAVOUR = "favour", NEWS = "news", FOCUS = "focus",
-            FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order";
+            FAMILIES = "families", FAMILY = "family:", FILL = "families:fill", ORDER = "families:order", RESETTLE = "families:resettle",
+            RAID = "raid", CALL_OFF = "raid:off";
     /** Further than this from the speaker and a button press is ignored. */
     static final double REACH = 8;
 
@@ -295,6 +297,7 @@ public final class CityTalk {
         int money = Money.reach(p, t.id());
         List<Component> notes = new ArrayList<>();
         no.ifPresent(notes::add);
+        FamilyMarket.troop(server, c, t).ifPresent(x -> notes.add(Notify.text("civ.families.troop", x)));
         List<CityTalkPayload.Action> acts = new ArrayList<>();
         for (var f : offers) {
             if (price.isEmpty() || acts.size() == FAMILIES_SHOWN) break;
@@ -311,6 +314,9 @@ public final class CityTalk {
         if (order > 0) notes.add(Component.literal("Your town buys a family here each day, for " + sum(order) + " at most."));
         if (price.isPresent()) acts.add(action(ORDER, order > 0 ? "Stop buying daily" : "Buy one each day", order > 0 ? "Your fund stops paying for them." : "Your fund pays today's first price at most, while you have an empty House.",
                 Dealings.may(p, t) ? Optional.empty() : no));
+        int take = FamilyRaids.resettles(server, c, t);
+        if (take > 0) acts.add(action(RESETTLE, "Resettle one by force", take + " more while " + c.name() + " is in unrest. Each comes Unwilling, for " + dev.primordia.core.civ.family.FamilyForce.LOYALTY
+                + " of its loyalty. Below " + RivalCityRules.REBEL_BELOW + " it rebels.", !Dealings.may(p, t) ? no : FamilyMarket.room(server, t) == 0 ? Optional.of(Notify.text("civ.families.full", t.name())) : Optional.empty()));
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to what you were saying.", true));
         chief(p, c, e, said, notes, acts);
     }
@@ -318,7 +324,7 @@ public final class CityTalk {
     /** A button about its families. Returns whether it was one. */
     private static boolean familyAct(ServerPlayer p, RivalCity c, Town t, Entity e, String action) {
         boolean one = action.startsWith(FAMILY);
-        if (!one && !action.equals(FAMILIES) && !action.equals(FILL) && !action.equals(ORDER) || !Favours.open(p.server, c) || !FamilyMarket.open(p.server, c)) return false;
+        if (!one && !action.equals(FAMILIES) && !action.equals(FILL) && !action.equals(ORDER) && !action.equals(RESETTLE) || !Favours.open(p.server, c) || !FamilyMarket.open(p.server, c)) return false;
         String said = "Some of my people would try their luck in " + t.name() + ".";
         if (action.equals(FAMILIES) || !Dealings.may(p, t)) {
             families(p, c, t, e, FamilyMarket.price(p.server, c, t).isEmpty() ? "My people stay with me." : said);
@@ -329,6 +335,8 @@ public final class CityTalk {
             if (name.length == 2 && name[1].matches("\\d{1,6}") && FamilyMarket.buy(p, c, t, new dev.primordia.core.civ.crew.HouseNames.Name(name[0], Integer.parseInt(name[1])))) said = "Be good to them. They are on their way.";
         } else if (action.equals(FILL)) {
             if (FamilyMarket.fill(p, c, t) > 0) said = "So many at once? Be good to them. They are on their way.";
+        } else if (action.equals(RESETTLE)) {
+            if (FamilyRaids.resettle(p, c, t)) said = "You have won, so take them. My people will not forget it.";
         } else {
             FamilyMarket.toggleOrder(p.server, c, t);
             said = FamilyMarket.order(p.server, c, t) > 0 ? "I'll send you a family a day, then." : "As you wish. No more of them.";
@@ -355,6 +363,47 @@ public final class CityTalk {
         return TO + x + "," + z;
     }
 
+    // ---- a raid for its families ({@link FamilyRaids}) --------------------------------------------------------------------
+
+    /** What the Atlas sends to plan a raid on a city it shows. */
+    public static String raid(int x, int z) {
+        return RAID + ":" + x + "," + z;
+    }
+
+    /** How a raid on the city would go and what it costs, with the order itself. */
+    private static void raidPage(ServerPlayer p, RivalCity c, Town t) {
+        var server = p.server;
+        List<Component> notes = new ArrayList<>();
+        var squads = dev.primordia.neoforge.civ.war.Garrisons.party(server, t);
+        int relation = RivalCities.relation(server, c, t);
+        long online = TownSavedData.get(server).onlineDays(t.id());
+        notes.add(Notify.text("civ.family_raid.squads", squads.fit(), worth(squads.strength())));
+        CitySheet sheet = CitySheet.of(c, dev.primordia.neoforge.clock.WorldClock.day(server));
+        if (CitySheet.known(RivalCityData.get(server).standing(c.id(), t.id(), online), relation, online))
+            notes.add(Notify.text("civ.family_raid.guards", sheet.garrison(), worth(FamilyRaids.guards(server, c)))
+                    .append(" ").append(Notify.text("civ.family_raid.odds." + FamilyRaids.odds(server, c, t).name().toLowerCase(java.util.Locale.ROOT))));
+        else notes.add(Notify.text("civ.family_raid.unknown", sheet.strength()));
+        notes.add(Notify.text("civ.family_raid.gain"));
+        FamilyMarket.troop(server, c, t).ifPresent(x -> notes.add(Notify.text("civ.families.troop", x)));
+        String friends = String.join(", ", FamilyRaids.friends(server, c, t).stream().map(RivalCity::name).toList());
+        notes.add(friends.isEmpty() ? Notify.text("civ.family_raid.cost", dev.primordia.core.civ.family.FamilyForce.CITY, c.name())
+                : Notify.text("civ.family_raid.cost_friends", dev.primordia.core.civ.family.FamilyForce.CITY, c.name(), dev.primordia.core.civ.family.FamilyForce.FRIENDS, friends));
+        if (Dealings.treaty(server, c.id(), t.id())) notes.add(Notify.text("civ.family_raid.treaty", c.name(), -RivalCityRules.BROKE_TREATY));
+        Optional<RivalCity> on = FamilyRaids.ordered(server, t.id());
+        Optional<Component> no = !dev.primordia.neoforge.civ.Roles.may(server, t, p.getUUID(), dev.primordia.core.civ.TownRoles.Act.WAR_BANNER) ? Optional.of(Notify.text("civ.dealings.rank", t.name()))
+                : on.filter(o -> !o.id().equals(c.id())).<Component>map(o -> Notify.text("civ.family_raid.elsewhere", o.name())).or(() -> FamilyRaids.refusal(server, c, t));
+        no.ifPresent(notes::add);
+        boolean set = on.filter(o -> o.id().equals(c.id())).isPresent();
+        send(p, new CityTalkPayload(LETTER, c.id().toString(), Notify.text("civ.family_raid.title", c.name()), Notify.text(set ? "civ.family_raid.set" : "civ.family_raid.ask", t.name(), c.name()), notes,
+                List.of(set ? new CityTalkPayload.Action(CALL_OFF, "Call it off", "Your squads stay at home.", true) : action(RAID, "Set out at dawn", "You can call it off until then.", no)), relation, feeling(p, c)));
+    }
+
+    /** What a force is worth, as a player reads it. */
+    private static String worth(double strength) {
+        double tenths = Math.round(strength * 10) / 10.0;
+        return tenths == Math.rint(tenths) ? String.valueOf((int) tenths) : String.valueOf(tenths);
+    }
+
     /** The letter's first page. */
     private static void letter(ServerPlayer p, RivalCity c, Town t) {
         replied(p, c, t, null, Notify.text("civ.letters.open", c.name(), t.name()).getString());
@@ -365,12 +414,18 @@ public final class CityTalk {
         if (town.isEmpty()) return;
         Town t = town.get();
         RivalCityData data = RivalCityData.get(p.server);
-        if (action.startsWith(TO))
-            data.atlas(t.id()).stream().filter(id -> data.get(id).filter(c -> to(c.x(), c.z()).equals(action)).isPresent()).findFirst().ifPresent(id -> WRITING.get().put(p.getUUID(), id));
+        if (action.startsWith(TO) || action.startsWith(RAID + ":"))
+            data.atlas(t.id()).stream().filter(id -> data.get(id).filter(c -> to(c.x(), c.z()).equals(action) || raid(c.x(), c.z()).equals(action)).isPresent()).findFirst().ifPresent(id -> WRITING.get().put(p.getUUID(), id));
         UUID city = WRITING.get().get(p.getUUID());
         RivalCity c = city == null ? null : data.get(city).orElse(null);
         // You write to a city your town has met. It answers unless it is besieged or keeps to its own ways.
         if (c == null || data.existing(city, t.id()).filter(dev.primordia.core.civ.rival.CityStanding::met).isEmpty() || RivalCityWorld.shut(p, city)) return;
+        if (action.startsWith(RAID)) {
+            if (action.equals(RAID)) FamilyRaids.order(p, c, t);
+            else if (action.equals(CALL_OFF)) FamilyRaids.callOff(p, c, t);
+            raidPage(p, c, t);
+            return;
+        }
         if (!Dealings.open(p.server, c, t)) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.letters.none", c.name());
             return;

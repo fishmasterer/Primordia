@@ -786,6 +786,15 @@ public final class CivTests {
         check("a shrunken city takes no offer back", FamilyPrice.offered(3, 5, 6, 12) == 3);
         check("a family fills its House but for a friend's place", dev.primordia.core.civ.FamilyRules.grown(4, false) == 4 && dev.primordia.core.civ.FamilyRules.grown(8, false) == 7
                 && dev.primordia.core.civ.FamilyRules.grown(8, true) == 7 && dev.primordia.core.civ.FamilyRules.grown(4, true) == 3);
+        check("squads as strong as the guards win, twice as strong win easily, none at all never", dev.primordia.core.civ.family.FamilyForce.odds(5, 5).families == 1 && dev.primordia.core.civ.family.FamilyForce.odds(4.9, 5).families == 0
+                && dev.primordia.core.civ.family.FamilyForce.odds(10, 5).families == 2 && dev.primordia.core.civ.family.FamilyForce.odds(0, 0).families == 0);
+        check("a small city is left alone", dev.primordia.core.civ.family.FamilyForce.spare(7) == 0 && dev.primordia.core.civ.family.FamilyForce.spare(8) == 1);
+        check("one in five families is resettled, and those taken count", dev.primordia.core.civ.family.FamilyForce.resettles(30, 0) == 3 && dev.primordia.core.civ.family.FamilyForce.resettles(28, 1) == 2
+                && dev.primordia.core.civ.family.FamilyForce.resettles(24, 3) == 0 && dev.primordia.core.civ.family.FamilyForce.resettles(8, 0) == 1);
+        var forced = dev.primordia.core.civ.family.Family.roll(new java.util.Random(4), dev.primordia.core.progress.Diet.HERBIVORE, new dev.primordia.core.civ.crew.HouseNames.Name("fern", 1), java.util.Optional.empty()).taken();
+        for (int i = 0; i < 3; i++) forced = forced.dawn(3);
+        check("an unwilling family takes four days to settle, not two", forced.unwilling() && forced.step() == dev.primordia.core.civ.family.Step.NEW && forced.days() == 3);
+        check("and is like any other then", !forced.dawn(3).unwilling() && forced.dawn(3).step() == dev.primordia.core.civ.family.Step.SETTLED);
         check("a lost raid scares them off for two days", dev.primordia.core.civ.FamilyRules.scared(5, false, 5) && dev.primordia.core.civ.FamilyRules.scared(5, false, 6)
                 && !dev.primordia.core.civ.FamilyRules.scared(5, false, 7) && !dev.primordia.core.civ.FamilyRules.scared(5, true, 5) && !dev.primordia.core.civ.FamilyRules.scared(-1, false, 0));
 

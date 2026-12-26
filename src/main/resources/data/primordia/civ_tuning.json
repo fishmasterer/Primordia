@@ -91,6 +91,8 @@
     "festival_days": 3,
     "festival_most": 10,
     "anthem": 2,
+    "unwilling_each": -2,
+    "unwilling_least": -10,
     "party_mood": 5,
     "party_days": 2,
     "party_food": 20,

@@ -68,11 +68,11 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
 
     /**
      * How a family stands: its step, the days it already had what the next one takes, whether it gives its trade's help now, and
-     * whether the players did it a favour.
+     * whether the players did it a favour. An unwilling one was taken by force and takes longer.
      */
-    public record Stand(String step, int days, boolean helps, boolean owed) {
+    public record Stand(String step, int days, boolean helps, boolean owed, boolean unwilling) {
         static final StreamCodec<ByteBuf, Stand> CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Stand::step, ByteBufCodecs.VAR_INT, Stand::days, ByteBufCodecs.BOOL, Stand::helps, ByteBufCodecs.BOOL, Stand::owed, Stand::new);
+                ByteBufCodecs.STRING_UTF8, Stand::step, ByteBufCodecs.VAR_INT, Stand::days, ByteBufCodecs.BOOL, Stand::helps, ByteBufCodecs.BOOL, Stand::owed, ByteBufCodecs.BOOL, Stand::unwilling, Stand::new);
     }
 
     /** A favour a family waits for: what it is, how many days it still waits, and the job of the crew that is at it, or "". */
