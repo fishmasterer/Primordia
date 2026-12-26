@@ -2268,7 +2268,7 @@ public final class CivTests {
         // A driver at a wall 5 wide backs off and gets round it, keeping to one side, whichever way the second try goes.
         var round = new dev.primordia.core.civ.vehicle.Detour();
         double px = 0, pz = 0;
-        for (int s = 0; s < 60 && px < 20; s++) {
+        for (int sec = 0; sec < 60 && px < 20; sec++) {
             boolean stopped = px >= 7 && px < 9 && Math.abs(pz) < 4;
             double way = Math.toRadians(round.turn(stopped, 1)) + Math.atan2(-pz, 30 - px), nx = px + 3 * Math.cos(way), nz = pz + 3 * Math.sin(way);
             if (nx > 7 && px <= 9 && Math.abs(nz) < 4) nx = Math.min(nx, 7);
