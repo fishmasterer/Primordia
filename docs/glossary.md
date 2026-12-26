@@ -182,6 +182,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
+| City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats, security |
+| Voice (of a city) | One of the four people who speak for a rival city: chief, market keeper, captain, speaker | notable, faction |
 | Atlas | The item that maps rival cities, the land your town has explored and nations' borders | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |

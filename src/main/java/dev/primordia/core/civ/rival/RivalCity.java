@@ -48,7 +48,6 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     public RivalCity {
         founded = founded == null ? trait : founded;
-        roster = roster == null ? CityRoster.of(List.of(), id.getMostSignificantBits()) : roster;
         buildings = List.copyOf(buildings);
         wants = List.copyOf(wants);
         stock = stock == null ? Stockpile.EMPTY : stock;
@@ -56,6 +55,8 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         citizens = Math.max(1, citizens);
         guardBonus = Math.max(0, guardBonus);
         guardsDown = Math.max(0, guardsDown);
+        if (roster == null) roster = new CityRoster(Garrisons.fit(List.of(), id, species, trait, level,
+                guardsAtMost(citizens, buildings.size(), guardBonus), guardsDown, guardsDownUntil), Voice.cast(id.getMostSignificantBits()));
     }
 
     public boolean placed() {
@@ -90,7 +91,11 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     /** Research 9.4: 2 + citizens / 4 + buildings / 3. */
     public int strength() {
-        return 2 + citizens / 4 + buildings.size() / 3;
+        return strength(citizens, buildings.size());
+    }
+
+    private static int strength(int citizens, int buildings) {
+        return 2 + citizens / 4 + buildings / 3;
     }
 
     /** Research 11.3: 2 + strength / 2, plus hired guards, less the downed ones until they're back. */
@@ -101,7 +106,11 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     /** Its guards with nobody down. */
     public int guardsAtMost() {
-        return 2 + strength() / 2 + guardBonus;
+        return guardsAtMost(citizens, buildings.size(), guardBonus);
+    }
+
+    private static int guardsAtMost(int citizens, int buildings, int bonus) {
+        return 2 + strength(citizens, buildings) / 2 + bonus;
     }
 
     /** How many live here, families and all ({@link CityRoutine#PEOPLE}): what players are told and see. {@link #citizens} is what the rules reckon by. */
@@ -125,10 +134,20 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     // ---- changes ----------------------------------------------------------------------------------------------
 
-    /** The city with its own people's species (a city that shared its species with another gets its own). */
+    public RivalCity withRoster(CityRoster r) {
+        return r.equals(roster) ? this : new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, r);
+    }
+
+    /** With its garrison brought in line with its size and its losses. */
+    private RivalCity mustered() {
+        return withRoster(roster.withGarrison(Garrisons.fit(roster.garrison(), id, species, trait, level, guardsAtMost(), guardsDown, guardsDownUntil)));
+    }
+
+    /** The city with its own people's species (a city that shared its species with another gets its own); its guards are raised anew from them. */
     public RivalCity withSpecies(UUID newSpecies) {
         return new RivalCity(id, name, newSpecies, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster);
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, new CityRoster(List.of(), roster.voices())).mustered();
     }
 
     /**
@@ -147,7 +166,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     public RivalCity grown(int newLevel, int newCitizens, List<TownBuilding> newBuildings, Stockpile s) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, newLevel, newCitizens, newBuildings, s,
-                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster);
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster).mustered();
     }
 
     public RivalCity withBuilding(TownBuilding b, Stockpile s) {
@@ -158,7 +177,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
 
     public RivalCity withGuards(int bonus, long downUntil, int down, long defeatDay) {
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                bonus, downUntil, down, defeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster);
+                bonus, downUntil, down, defeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster).mustered();
     }
 
     public RivalCity withWants(List<String> w, String spec, long day) {

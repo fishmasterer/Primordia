@@ -178,6 +178,7 @@ public final class CivTests {
         rivalCityLayout();
         atlasView();
         citySheet();
+        garrisons();
         voices();
         atlasLand();
         tradeRoute();
@@ -1424,7 +1425,7 @@ public final class CivTests {
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
         var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"), CitySheet.of(c, 0).lines());
-        check("the card shows the city's sheet: " + card, card.contains("Food: 3 days") && card.contains("Garrison: 5 guards") && card.contains("Militia: 2 citizens"));
+        check("the card shows the city's sheet: " + card, card.contains("Food: 3 days") && card.contains("Garrison: 5 guards in 1 squad") && card.contains("Militia: 2 citizens"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         var feeling = AtlasView.feeling(-13, 7, standing);
@@ -1452,19 +1453,61 @@ public final class CivTests {
         check("the sheet counts the guards and militia a siege does", sheet.garrison() == c.guards(0) && sheet.hurt() == 0
                 && sheet.militia() == dev.primordia.core.civ.war.GuardRules.militia(c.guards(0)));
         var beaten = CitySheet.of(c.withGuards(0, 10, 4, 5), 6);
-        check("guards laid up are told apart", beaten.garrison() == c.guards(0) - 4 && beaten.hurt() == 4 && beaten.lines().contains("Garrison: " + beaten.garrison() + " guards, 4 hurt"));
+        check("guards laid up are told apart", beaten.garrison() == c.guards(0) - 4 && beaten.hurt() == 4 && beaten.lines().contains("Garrison: " + beaten.garrison() + " guards in 2 squads, 4 hurt"));
         check("a beaten city's Order is lower, and it is the mood preaching reads", beaten.order() < sheet.order()
                 && sheet.order() == Math.round(dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0)));
         var empty = CitySheet.of(c.withStock(Stockpile.EMPTY), 0);
         check("no food reads as none left, and starving from outside", empty.lines().get(0).equals("Food: none left") && empty.rough().get(0).startsWith("Looks starving"));
         check("from outside: " + sheet.rough(), sheet.rough().get(0).startsWith("Looks well fed and ") && sheet.rough().get(0).endsWith("with a strong garrison")
                 && CitySheet.of(city(2, RivalTrait.DEVOUT), 0).rough().get(0).endsWith("a fair garrison") && CitySheet.of(city(1, RivalTrait.DEVOUT), 0).rough().get(0).endsWith("a weak garrison"));
-        check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, List.of()).lines()
+        check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
                 .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
         check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
                 && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
                 && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
+    }
+
+    /** A rival city's guards as squads: always as many as its size gives it, whatever happens to it. */
+    static void garrisons() {
+        var tuned = dev.primordia.core.civ.war.SquadTuning.now();
+        boolean same = true, full = true;
+        for (RivalTrait trait : RivalTrait.values()) for (int level : new int[]{1, 2, 4}) {
+            RivalCity c = city(level, trait).metNow();
+            for (int day = 1; day <= 60; day++) {
+                c = RivalCityRules.day(c.withStock(c.stock().add(Resource.MATERIALS, 60).add(Resource.WEALTH, 20)), day).city();
+                if (day % 13 == 0) c = c.withGuards(c.guardBonus(), day + 3, day / 6, day);
+                for (int d = day; d < day + 4; d++) same &= dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), d) == c.guards(d);
+                for (int i = 0; i + 1 < c.roster().garrison().size(); i++) full &= c.roster().garrison().get(i).size() == tuned.size();
+            }
+        }
+        check("the squads are the guards a siege would meet, on every day", same);
+        check("a squad fills before the next is raised", full);
+        RivalCity village = city(1, RivalTrait.DEVOUT), town = city(2, RivalTrait.DEVOUT), big = city(4, RivalTrait.DEVOUT), martial = city(1, RivalTrait.MARTIAL);
+        var L = dev.primordia.core.civ.war.Squad.Rank.LEVY; var G = dev.primordia.core.civ.war.Squad.Rank.GUARD; var V = dev.primordia.core.civ.war.Squad.Rank.VETERAN;
+        check("ranks by size, a Martial city one better", ranks(village).equals(List.of(L)) && ranks(town).equals(List.of(G)) && ranks(big).equals(List.of(V, G))
+                && ranks(martial).equals(List.of(G)));
+        var own = big.roster().garrison().get(0);
+        check("a squad is of the city's species and from it", own.species().equals(big.species()) && own.home().equals(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, big.id())));
+        RivalCity grown = village.grown(4, 40, big.buildings(), village.stock());
+        check("a city that grows raises its squads' ranks and keeps the squads", ranks(grown).equals(List.of(V, G))
+                && grown.roster().garrison().get(0).id().equals(village.roster().garrison().get(0).id()) && grown.roster().garrison().get(0).kind().isPresent());
+        RivalCity shrunk = grown.grown(4, 4, List.of(TownBuilding.HOUSE), village.stock());
+        check("one that shrinks loses the newest first", shrunk.roster().garrison().size() == 1 && shrunk.roster().garrison().get(0).id().equals(own(grown)));
+        var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.kind(), own.size(), List.of(), own.species(), own.home(), 5, 0, 0);
+        RivalCity veteran = big.withRoster(big.roster().withGarrison(List.of(hardened, big.roster().garrison().get(1)))).withGuards(1, 9, 3, 4);
+        check("fights won are kept through a defeat", veteran.roster().garrison().get(0).wins() == 5 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
+                && veteran.roster().garrison().get(0).fit(9) == own.size());
+        var moved = big.withSpecies(java.util.UUID.randomUUID());
+        check("a city given its own people has guards of them", moved.roster().garrison().stream().allMatch(s -> s.species().equals(moved.species())) && moved.roster().voices().equals(big.roster().voices()));
+    }
+
+    private static List<dev.primordia.core.civ.war.Squad.Rank> ranks(RivalCity c) {
+        return c.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::rank).toList();
+    }
+
+    private static java.util.UUID own(RivalCity c) {
+        return c.roster().garrison().get(0).id();
     }
 
     /** The four voices saved with every city. */
@@ -1481,9 +1524,9 @@ public final class CivTests {
         check("cities' voices differ: " + casts.size(), casts.size() > 150);
         RivalCity c = city(1, RivalTrait.MARTIAL);
         long seed = c.id().getMostSignificantBits();
-        check("a city's voices are the same every time", c.roster().equals(CityRoster.of(List.of(), seed)));
+        check("a city's voices are the same every time", c.roster().voices().equals(Voice.cast(seed)));
         var captain = new Voice(Voice.Role.CAPTAIN, List.of(Voice.Temper.SLY, Voice.Temper.GENTLE), -40);
-        var mended = CityRoster.of(List.of(captain), seed);
+        var mended = new CityRoster(List.of(), Voice.complete(List.of(captain), seed));
         check("a saved voice is kept and the missing found again", mended.voice(Voice.Role.CAPTAIN).equals(captain)
                 && mended.voice(Voice.Role.KEEPER).equals(c.roster().voice(Voice.Role.KEEPER)));
         check("nobody thinks ill of themselves", new Voice(Voice.Role.CHIEF, List.of(), -90).ofChief() == 0);

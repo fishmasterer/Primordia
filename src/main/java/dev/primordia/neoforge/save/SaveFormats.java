@@ -698,6 +698,10 @@ public final class SaveFormats {
     public static final Migrations<CompoundTag> RIVAL_CITIES = Versioned.nbt("rival_cities")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalCitiesBars)
+            // v3 (city sheet): each city has a Garrison (squads, SquadNbt) and its four Voices. An older city has neither
+            // and is given both from its id and size as it is read, the same every time, so the step changes nothing: the
+            // version is there so that a release from before them warns before it saves a v3 file and drops them.
+            .step(2, tag -> tag)
             .build();
 
     /**

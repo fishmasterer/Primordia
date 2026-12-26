@@ -9,6 +9,7 @@ import dev.primordia.core.civ.rival.RivalTrait;
 import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.neoforge.civ.war.SquadNbt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -369,6 +370,7 @@ public final class RivalCityData extends SavedData {
         t.putLong("WantsDay", c.wantsDay());
         t.putLong("LastDay", c.lastDay());
         t.putBoolean("Met", c.met());
+        t.put("Garrison", SquadNbt.writeAll(c.roster().garrison()));
         ListTag voices = new ListTag();
         for (Voice v : c.roster().voices()) {
             CompoundTag x = new CompoundTag();
@@ -409,11 +411,13 @@ public final class RivalCityData extends SavedData {
         for (Resource r : Resource.values()) s.put(r, t.getLong("Stock" + r.name()));
         List<String> w = new ArrayList<>();
         for (Tag x : t.getList("Wants", Tag.TAG_STRING)) w.add(x.getAsString());
-        return new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
+        RivalCity c = new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
-                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded,
-                CityRoster.of(readVoices(t), t.getUUID("Id").getMostSignificantBits()));
+                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null);
+        // A city saved before it had a garrison or voices keeps those it is given above, the same each time.
+        return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),
+                Voice.complete(readVoices(t), c.id().getMostSignificantBits())));
     }
 
     static CompoundTag write(CityStanding s) {
