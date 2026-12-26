@@ -452,6 +452,8 @@ public final class Galaxies {
         private int size;
         /** How many shells of stars it has past those; 0 in files from before there were any. Never fewer than it was. */
         private int reach;
+        /** Whether the written empires' names and bodies come from this world's seed; false in worlds from before they did, which keep the ones they had. */
+        private boolean empiresVary;
         /** The stars each team charted, by town id (or player id for one with no town). */
         final Map<UUID, Set<Integer>> charted = new LinkedHashMap<>();
         private final Map<Integer, First> first = new TreeMap<>();
@@ -469,11 +471,14 @@ public final class Galaxies {
         /** The first time a world has a galaxy: teams already flying know the Home Cluster from the old chart. */
         void open(int stars, Collection<UUID> flying) {
             size = Math.max(Galaxy.MIN_SIZE, Math.min(Galaxy.MAX_SIZE, stars));
+            empiresVary = flying.isEmpty(); // someone flying before there was a galaxy may have met them
             for (UUID team : flying) for (Star.Role r : Star.Role.values()) if (r.cluster()) chart(team, r.ring);
             setDirty();
         }
 
         public int size() { return size; }
+
+        public boolean empiresVary() { return empiresVary; }
 
         /** How many shells of the Reach this world has. */
         public int reach() { return reach; }
@@ -536,6 +541,7 @@ public final class Galaxies {
         public CompoundTag save(CompoundTag tag, HolderLookup.Provider reg) {
             tag.putInt("Size", size);
             if (reach > 0) tag.putInt("Reach", reach);
+            if (empiresVary) tag.putBoolean("EmpiresVary", true);
             tag.put("Charted", write(charted));
             tag.put("Paid", write(paid));
             ListTag l = new ListTag();
@@ -556,6 +562,7 @@ public final class Galaxies {
             Data d = new Data();
             d.size = tag.getInt("Size");
             d.reach = Math.max(0, Math.min(Galaxy.MOST_SHELLS, tag.getInt("Reach"))); // a broken file must not hang the start
+            d.empiresVary = tag.getBoolean("EmpiresVary");
             read(tag.getCompound("Charted"), d.charted);
             read(tag.getCompound("Paid"), d.paid);
             for (Tag t : tag.getList("First", Tag.TAG_COMPOUND)) {

@@ -1,9 +1,16 @@
 package dev.primordia.core;
 
+import dev.primordia.core.civ.TownFounding;
+import dev.primordia.core.civ.CityBuilder;
+import dev.primordia.core.civ.CityKit;
+import dev.primordia.core.civ.TownWall;
+import dev.primordia.core.civ.TownGardens;
+import dev.primordia.core.civ.Town;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.civ.family.Want;
 import dev.primordia.core.civ.family.Trade;
 import dev.primordia.core.civ.family.Street;
+import dev.primordia.core.civ.family.Favour;
 import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.family.Family;
 import dev.primordia.core.civ.family.FamilyPrice;
@@ -34,6 +41,9 @@ import dev.primordia.core.sim.Stockpile;
 import dev.primordia.core.civ.war.AssaultRules;
 import dev.primordia.core.civ.war.CampWork;
 import dev.primordia.core.civ.war.SiegeTuning;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.SquadRules;
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
@@ -184,8 +194,12 @@ public final class CivTests {
         rivalCities();
         rivalCityLayout();
         atlasView();
+        citySheet();
+        garrisons();
+        voices();
         atlasLand();
         tradeRoute();
+        cityPrices();
         cityPrice();
         cityDealings();
         cityOffers();
@@ -195,6 +209,7 @@ public final class CivTests {
         siegeRules();
         assaultRules();
         campWork();
+        squads();
         townRaidRules();
         rivalActRules();
         governorRules();
@@ -632,9 +647,27 @@ public final class CivTests {
         for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
             ok &= dev.primordia.core.civ.TownRoles.may(Ld, a);
             ok &= !dev.primordia.core.civ.TownRoles.may(Ct, a);
-            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a != dev.primordia.core.civ.TownRoles.Act.LEAD);
+            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a.needs == St);
         }
         check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
+        var none = java.util.Set.<dev.primordia.core.civ.TownRoles.Office>of();
+        boolean one = true;
+        for (var o : dev.primordia.core.civ.TownRoles.Office.values())
+            for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
+                one &= dev.primordia.core.civ.TownRoles.may(Ct, java.util.Set.of(o), a) == (a.office == o);
+                one &= dev.primordia.core.civ.TownRoles.may(St, none, a) == (a.needs == St);
+            }
+        check("offices: a citizen's office opens its own area and nothing else", one);
+        check("offices: a deed that marks the name is the leader's or that officer's", !dev.primordia.core.civ.TownRoles.may(St, none, dev.primordia.core.civ.TownRoles.Act.BREAK_WORD)
+                && dev.primordia.core.civ.TownRoles.may(St, java.util.Set.of(dev.primordia.core.civ.TownRoles.Office.ENVOY), dev.primordia.core.civ.TownRoles.Act.BREAK_WORD)
+                && !dev.primordia.core.civ.TownRoles.may(St, java.util.Set.of(dev.primordia.core.civ.TownRoles.Office.ENVOY), dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND));
+        check("offices: a pair holds them all, three don't", dev.primordia.core.civ.TownRoles.acting(none, 2).size() == 3 && dev.primordia.core.civ.TownRoles.acting(none, 3).isEmpty());
+        check("offices: who may, in words", dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.LEAD).equals("leader")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.BUILD).equals("leader or a steward")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.FUND).equals("leader, a steward or its Treasurer")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.BREAK_WORD).equals("leader or its Envoy"));
+        check("offices: only a member who doesn't lead", dev.primordia.core.civ.TownRoles.officeRefusal(true, false).isEmpty()
+                && dev.primordia.core.civ.TownRoles.officeRefusal(false, false).isPresent() && dev.primordia.core.civ.TownRoles.officeRefusal(true, true).isPresent());
         check("roles: one steward per 3 members, at least one", dev.primordia.core.civ.TownRoles.stewardCap(2) == 1
                 && dev.primordia.core.civ.TownRoles.stewardCap(6) == 2 && dev.primordia.core.civ.TownRoles.stewardCap(10) == 3);
         check("roles: appoint within the cap", dev.primordia.core.civ.TownRoles.appointRefusal(true, false, false, 0, 4).isEmpty()
@@ -705,8 +738,15 @@ public final class CivTests {
         check("one want met does nothing", f.dawn(1) == f && f.dawn(0) == f);
         Family settled = f.dawn(2).dawn(0).dawn(2);
         check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
-        Family rooted = settled.dawn(2).dawn(3).dawn(3).dawn(3);
-        check("all three on three more root it", settled.dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
+        Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
+        check("in a complete Homes ward each step takes a day less", f.dawn(2, 1).step() == Step.SETTLED && f.dawn(1, 1) == f && f.dawn(2, 1).thanked().dawn(3, 1).dawn(3, 1).step() == Step.ROOTED);
+        check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
+        Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
+        var later = asks.ask().get().dawn();
+        check("it waits three days, and a watch starts over each night", !asks.mayAsk() && later.get().progress() == 0 && later.get().dawn().get().days() == 2 && later.get().dawn().get().dawn().isEmpty());
+        check("a crew leaves before dusk, a meal comes after it", Favour.crewTime(Favour.evening(12000) ? 0 : 6000) && !Favour.evening(6000) && Favour.evening(dev.primordia.core.job.DayRoutine.DUSK_FROM) && !Favour.crewTime(dev.primordia.core.job.DayRoutine.DUSK_FROM));
+        Family rooted = asks.thanked().dawn(3);
+        check("all three on three more root it", settled.thanked().dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
         check("for good", rooted.dawn(0) == rooted && !rooted.withYoung().expecting());
 
         var town = new java.util.LinkedHashMap<String, Family>();
@@ -1269,10 +1309,10 @@ public final class CivTests {
         }
         // 0.24.6 playtest: a shop's whole front was knocked out. Every house's walls stay closed but for its door,
         // windows and (a shop's) two serving hatches, in every look and height.
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (int storeys = 1; storeys <= 3; storeys++)
                 for (boolean shop : new boolean[] {false, true}) {
-                    var h = dev.primordia.core.civ.CityBuilder.houseAlone(dev.primordia.core.civ.CityKit.of(look, null, null), storeys, shop);
+                    var h = dev.primordia.core.civ.CityBuilder.houseAlone(kit(look, land), storeys, shop);
                     int n = dev.primordia.core.civ.CityGrid.LOT - 1, open = 0, top = storeys * dev.primordia.core.civ.CityBuilder.STOREY;
                     StringBuilder where = new StringBuilder();
                     for (int y = 1; y < top; y++)
@@ -1282,7 +1322,7 @@ public final class CivTests {
                                 if (b == null || b.equals("air")) { open++; where.append(" ").append(c[0]).append(",").append(y).append(",").append(c[1]); }
                             }
                     // Each perimeter cell is seen twice at the corners only; holes allowed: 4 hatch cells on a shop.
-                    check("closed walls: " + look + " " + storeys + (shop ? " shop" : " house") + where, open <= (shop ? 4 : 0));
+                    check("closed walls: " + land + " " + look + " " + storeys + (shop ? " shop" : " house") + where, open <= (shop ? 4 : 0));
                 }
         {
             var R = dev.primordia.core.civ.rival.CityRoutine.class;
@@ -1302,13 +1342,13 @@ public final class CivTests {
             cityLife();
             {
                 StringBuilder bad = new StringBuilder();
-                for (var look : dev.primordia.core.civ.CityKit.Look.values())
+                for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
                     for (var size : dev.primordia.core.civ.CitySize.values()) {
-                        var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                        var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                         for (int[] at : new int[][] {dev.primordia.core.civ.rival.RivalCityLayout.NIGHT_DESK, dev.primordia.core.civ.rival.RivalCityLayout.CHIEF_HALL}) {
                             String g = plan.get(at[0], 0, at[1]), f = plan.get(at[0], 1, at[1]), h = plan.get(at[0], 2, at[1]);
                             if (g == null || g.equals("air") || f != null && !f.equals("air") || h != null && !h.equals("air"))
-                                bad.append(" ").append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
+                                bad.append(" ").append(land).append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
                         }
                     }
                 check("the keeper's night desk and the chief's way into the Hall stand on a floor, under clear air" + bad, bad.length() == 0);
@@ -1361,10 +1401,10 @@ public final class CivTests {
                 check("every trait and every way a city is held has its words", every);
                 check("each greeting names your town, in each trait's own words, and a second visit can say it differently", own && varied && voices.size() >= 20);
             }
-            for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
                 for (var size : dev.primordia.core.civ.CitySize.values()) {
                     var doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
-                    var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                    var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                     boolean ok = !doors.isEmpty();
                     StringBuilder bad = new StringBuilder();
                     for (int[] d : doors) {
@@ -1376,7 +1416,7 @@ public final class CivTests {
                         }
                         if ((feet != null && !feet.equals("air")) || !door) { ok = false; bad.append(" ").append(d[0]).append(",").append(d[1]).append("=").append(feet).append("/").append(ground); }
                     }
-                    check("every house door opens onto clear ground: " + look + " " + size + bad, ok);
+                    check("every house door opens onto clear ground: " + land + " " + look + " " + size + bad, ok);
                 }
         }
         check("a city goes up fast while nobody watches: a full city in under 15 s",
@@ -1509,7 +1549,8 @@ public final class CivTests {
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withBar(Bar.SWAY, 30).logged(1, 12, "a Feast", false)
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
-        var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"));
+        var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"), CitySheet.of(c, 0).lines());
+        check("the card shows the city's sheet: " + card, card.contains("Food: 3 days") && card.contains("Garrison: 5 guards in 1 squad") && card.contains("Militia: 2 citizens"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         var feeling = AtlasView.feeling(-13, 7, standing);
@@ -1528,6 +1569,115 @@ public final class CivTests {
                 && Bars.NONE.behind().isEmpty() && new Bars(20, 20, 20).behind().equals(List.of(Bar.SWAY, Bar.FORCE)));
         check("each way has its path's colour", Bar.TRADE.colour() != Bar.SWAY.colour() && Bar.SWAY.colour() != Bar.FORCE.colour());
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
+    }
+
+    /** The city sheet: what a siege would meet, told roughly until the town knows the city. */
+    static void citySheet() {
+        RivalCity c = city(4, RivalTrait.DEVOUT);
+        var sheet = CitySheet.of(c, 0);
+        check("the sheet counts the guards and militia a siege does", sheet.garrison() == c.guards(0) && sheet.hurt() == 0
+                && sheet.militia() == dev.primordia.core.civ.war.GuardRules.militia(c.guards(0)));
+        var beaten = CitySheet.of(c.withGuards(0, 10, 4, 5), 6);
+        check("guards laid up are told apart", beaten.garrison() == c.guards(0) - 4 && beaten.hurt() == 4 && beaten.lines().contains("Garrison: " + beaten.garrison() + " guards in 2 squads, 4 hurt"));
+        check("a beaten city's Order is lower, and it is the mood preaching reads", beaten.order() < sheet.order()
+                && sheet.order() == Math.round(dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0)));
+        var empty = CitySheet.of(c.withStock(Stockpile.EMPTY), 0);
+        check("no food reads as none left, and starving from outside", empty.lines().get(0).equals("Food: none left") && empty.rough().get(0).startsWith("Looks starving"));
+        check("from outside: " + sheet.rough(), sheet.rough().get(0).startsWith("Looks well fed and ") && sheet.rough().get(0).endsWith("with a strong garrison")
+                && CitySheet.of(city(2, RivalTrait.DEVOUT), 0).rough().get(0).endsWith("a fair garrison") && CitySheet.of(city(1, RivalTrait.DEVOUT), 0).rough().get(0).endsWith("a weak garrison"));
+        check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
+                .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
+        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
+                && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
+        check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
+                && dev.primordia.core.civ.rival.CrowdTalk.needy(new CitySheet(9, 20, 5, 0, 0, 0)) && !dev.primordia.core.civ.rival.CrowdTalk.needy(new CitySheet(9, 45, 5, 0, 0, 0)));
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            boolean words = true, differ = true;
+            for (RivalTrait trait : RivalTrait.values()) for (int food : new int[]{0, 1, 2, 9}) for (int order : new int[]{-1, 5, 25, 45, 65, 95}) for (int guards : new int[]{2, 8, 12}) for (int rel : new int[]{-90, 0, 60}) {
+                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), rel);
+                for (var l : lines) words &= lang.contains("\"primordia.msg.civ.crowd." + l.key() + "\"");
+                for (int i = 0; i < 6; i++) differ &= !dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i, 4).equals(dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i + 1, 4));
+            }
+            check("everything a citizen can say has its words", words);
+            check("and the next one says something else", differ);
+        } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
+        check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
+                && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
+                && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
+    }
+
+    /** A rival city's guards as squads: always as many as its size gives it, whatever happens to it. */
+    static void garrisons() {
+        var tuned = dev.primordia.core.civ.war.SquadTuning.now();
+        boolean same = true, full = true;
+        for (RivalTrait trait : RivalTrait.values()) for (int level : new int[]{1, 2, 4}) {
+            RivalCity c = city(level, trait).metNow();
+            for (int day = 1; day <= 60; day++) {
+                c = RivalCityRules.day(c.withStock(c.stock().add(Resource.MATERIALS, 60).add(Resource.WEALTH, 20)), day).city();
+                if (day % 13 == 0) c = c.withGuards(c.guardBonus(), day + 3, day / 6, day);
+                for (int d = day; d < day + 4; d++) same &= dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), d) == c.guards(d);
+                for (int i = 0; i + 1 < c.roster().garrison().size(); i++) full &= c.roster().garrison().get(i).size() == tuned.size();
+            }
+        }
+        check("the squads are the guards a siege would meet, on every day", same);
+        check("a squad fills before the next is raised", full);
+        RivalCity village = city(1, RivalTrait.DEVOUT), town = city(2, RivalTrait.DEVOUT), big = city(4, RivalTrait.DEVOUT), martial = city(1, RivalTrait.MARTIAL);
+        var L = dev.primordia.core.civ.war.Squad.Rank.LEVY; var G = dev.primordia.core.civ.war.Squad.Rank.GUARD; var V = dev.primordia.core.civ.war.Squad.Rank.VETERAN;
+        check("ranks by size, a Martial city one better", ranks(village).equals(List.of(L)) && ranks(town).equals(List.of(G)) && ranks(big).equals(List.of(V, G))
+                && ranks(martial).equals(List.of(G)));
+        var own = big.roster().garrison().get(0);
+        check("a squad is of the city's species and from it", own.species().equals(big.species()) && own.home().equals(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, big.id())));
+        RivalCity grown = village.grown(4, 40, big.buildings(), village.stock());
+        check("a city that grows raises its squads' ranks and keeps the squads", ranks(grown).equals(List.of(V, G))
+                && grown.roster().garrison().get(0).id().equals(village.roster().garrison().get(0).id()));
+        RivalCity shrunk = grown.grown(4, 4, List.of(TownBuilding.HOUSE), village.stock());
+        check("one that shrinks loses the newest first", shrunk.roster().garrison().size() == 1 && shrunk.roster().garrison().get(0).id().equals(own(grown)));
+        var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.kind(), own.size(), List.of(), own.species(), own.home(), 5, 0, 0);
+        RivalCity veteran = big.withRoster(big.roster().withGarrison(List.of(hardened, big.roster().garrison().get(1)))).withGuards(1, 9, 3, 4);
+        check("fights won are kept through a defeat", veteran.roster().garrison().get(0).wins() == 5 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
+                && veteran.roster().garrison().get(0).fit(9) == own.size());
+        check("a city that turns Martial trains its guards, and fitting twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL)).equals(List.of(V))
+                && veteran.mustered().equals(veteran) && grown.mustered().equals(grown));
+        var moved = big.withSpecies(java.util.UUID.randomUUID());
+        check("a city given its own people has guards of them", moved.roster().garrison().stream().allMatch(s -> s.species().equals(moved.species())) && moved.roster().voices().equals(big.roster().voices()));
+    }
+
+    private static List<dev.primordia.core.civ.war.Squad.Rank> ranks(RivalCity c) {
+        return c.roster().garrison().stream().map(dev.primordia.core.civ.war.Squad::rank).toList();
+    }
+
+    private static java.util.UUID own(RivalCity c) {
+        return c.roster().garrison().get(0).id();
+    }
+
+    /** The four voices saved with every city. */
+    static void voices() {
+        boolean four = true, differ = true;
+        java.util.Set<List<Voice>> casts = new java.util.HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            var v = Voice.cast(seed * 0x9E3779B97F4A7C15L);
+            casts.add(v);
+            for (Voice.Role r : Voice.Role.values()) four &= v.size() == 4 && v.get(r.ordinal()).role() == r;
+            for (Voice x : v) differ &= x.tempers().size() == 2 && x.tempers().get(0).mark != x.tempers().get(1).mark;
+        }
+        check("every city has its four voices, with tempers on two different marks", four && differ);
+        check("cities' voices differ: " + casts.size(), casts.size() > 150);
+        RivalCity c = city(1, RivalTrait.MARTIAL);
+        long seed = c.id().getMostSignificantBits();
+        check("a city's voices are the same every time", c.roster().voices().equals(Voice.cast(seed)));
+        var captain = new Voice(Voice.Role.CAPTAIN, List.of(Voice.Temper.SLY, Voice.Temper.GENTLE), -40);
+        var mended = new CityRoster(List.of(), Voice.complete(List.of(captain), seed));
+        check("a saved voice is kept and the missing found again", mended.voice(Voice.Role.CAPTAIN).equals(captain)
+                && mended.voice(Voice.Role.KEEPER).equals(c.roster().voice(Voice.Role.KEEPER)));
+        check("nobody thinks ill of themselves", new Voice(Voice.Role.CHIEF, List.of(), -90).ofChief() == 0);
+        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        check("a voice thinks as its city until it leans", Voice.opinion(s, Voice.Role.KEEPER, 35) == 35
+                && Voice.opinion(s.withProgress(Voice.ROUTE, "keeper", -20), Voice.Role.KEEPER, 35) == 15
+                && Voice.opinion(s.withProgress(Voice.ROUTE, "keeper", 90), Voice.Role.KEEPER, 35) == 100);
+        RivalCity changed = c.withTrait(RivalTrait.HERMIT).metNow();
+        check("meeting a city keeps the trait whose look it stands in", changed.founded() == RivalTrait.MARTIAL && changed.trait() == RivalTrait.HERMIT);
     }
 
     /** A chief's favours and news (playtest 24 Dec: chiefs did nothing but greet). */
@@ -1557,6 +1707,9 @@ public final class CivTests {
                 new ChiefFavours.Rumour(ChiefFavours.Topic.RAID_COMING, "Ash")), 3);
         check("news comes most urgent first, three at most: " + news, news.size() == 3 && news.get(0).startsWith("Ash has Oakmere") && news.get(1).startsWith("Raiders from Ash")
                 && news.get(2).startsWith("Ash has its eye on Fen"));
+        check("price news comes last, and is news enough by itself", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3, java.util.Optional.of("Grain is dear.")).equals(List.of("Grain is dear."))
+                && ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3, java.util.Optional.empty()).equals(List.of("Nothing. Good."))
+                && ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(new ChiefFavours.Rumour(ChiefFavours.Topic.WEAKEST, "Ash")), 1, java.util.Optional.of("Grain is dear.")).size() == 2);
         check("a chief with nothing to tell says so in its own voice", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3).equals(List.of("Nothing. Good.")));
         check("every trait has its words", java.util.Arrays.stream(RivalTrait.values()).allMatch(t -> !ChiefFavours.granted(t, "Ash", "Oakmere").contains("{")
                 && !ChiefFavours.resting(t, "Ash", "Oakmere").isEmpty() && !ChiefFavours.newsOpening(t).isEmpty()));
@@ -1723,13 +1876,11 @@ public final class CivTests {
         check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
         check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
         var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
-        check("a wanted crate counts double", TradeRoute.worth("minecraft:wheat", wants, "", 0).loyalty() == 6
-                && TradeRoute.worth("minecraft:string", wants, "", 0).loyalty() == 3);
-        check("the third in a row counts half", TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 1).loyalty() == 6
-                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).loyalty() == 3
-                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).full());
-        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", wants, "", 0).source() == LoyaltySource.TRADE_BULK
-                && TradeRoute.worth("minecraft:wheat", wants, "", 0).source() == LoyaltySource.TRADE);
+        check("the dearer a crate the more it wins, and a wanted one counts double", java.util.Arrays.stream(PriceBand.values())
+                .map(b -> TradeRoute.worth("minecraft:wheat", b, "").loyalty()).toList().equals(List.of(1, 2, 3, 6, 8)));
+        check("a city's own speciality wins nothing", TradeRoute.worth("minecraft:wheat", PriceBand.SCARCE, "minecraft:wheat").loyalty() == 0);
+        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR, "").source() == LoyaltySource.TRADE_BULK
+                && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR, "").source() == LoyaltySource.TRADE);
         check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
         check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
         check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
@@ -1737,19 +1888,48 @@ public final class CivTests {
         check("on rails makes a rail; rails count as road too", TradeRoute.graded(100, 0, 90).orElseThrow() == TradeRoute.Grade.RAIL
                 && TradeRoute.graded(100, 50, 40).orElseThrow() == TradeRoute.Grade.ROAD);
         // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
-        // (6 a crate x 2 a day, less 3rd-in-a-row halving if one good is used): fast enough to feel, slow enough to plan.
-        int loyalty = 0, days = 0;
-        String last = ""; int streak = 0;
-        while (loyalty < 100 && days < 60) {
-            days++;
-            for (int k = 0; k < 2; k++) {
-                String item = wants.get((days * 2 + k) % 3);
-                loyalty += TradeRoute.worth(item, wants, last, streak).loyalty();
-                streak = item.equals(last) ? streak + 1 : 1;
-                last = item;
+        // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
+        check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
+        check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
+                && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
+    }
+
+    static void cityPrices() {
+        var K = CityPrices.Kind.OTHER;
+        Set<CityPrices.Event> calm = Set.of();
+        RivalCity c = city(1, RivalTrait.BUILDER).withWants(List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", 0);
+        check("a city is short of what it wants, has plenty of what it sells, and its share of the rest",
+                CityPrices.rest(c, "minecraft:leather", K, calm) == PriceBand.SHORT && CityPrices.rest(c, "minecraft:clay_ball", K, calm) == PriceBand.PLENTY
+                        && CityPrices.rest(c, "minecraft:string", K, calm) == PriceBand.FAIR);
+        check("each two crates sold are a band cheaper, and each two bought a band dearer", CityPrices.band(c, "minecraft:leather", K, calm, 1) == PriceBand.SHORT
+                && CityPrices.band(c, "minecraft:leather", K, calm, 2) == PriceBand.FAIR && CityPrices.band(c, "minecraft:leather", K, calm, 5) == PriceBand.PLENTY
+                && CityPrices.band(c, "minecraft:leather", K, calm, 6) == PriceBand.GLUT && CityPrices.band(c, "minecraft:clay_ball", K, calm, -2) == PriceBand.FAIR);
+        check("a stone city takes three", CityPrices.width(3) == 2 && CityPrices.width(4) == 3);
+        check("a market can only be pushed so far", CityPrices.hold(40, 1) == 6 && CityPrices.hold(-40, 4) == -9);
+        check("it evens out by itself, and makes its speciality twice as fast", CityPrices.after(5, 2, false) == 3 && CityPrices.after(1, 9, false) == 0
+                && CityPrices.after(-4, 1, false) == -3 && CityPrices.after(-4, 1, true) == -2 && CityPrices.after(3, 1, true) == 2 && CityPrices.after(3, -1, false) == 3);
+        var F = CityPrices.Kind.FOOD;
+        check("a raid, a festival or hunger makes food dearer, once", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SHORT
+                && CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.RAIDED, CityPrices.Event.HUNGRY, CityPrices.Event.FESTIVAL)) == PriceBand.SHORT
+                && CityPrices.rest(c, "minecraft:wheat", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SCARCE && CityPrices.rest(c, "minecraft:string", K, Set.of(CityPrices.Event.RAIDED)) == PriceBand.FAIR);
+        check("a starving city names no price for food", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.STARVING)) == PriceBand.SCARCE);
+        check("a war makes materials dearer", CityPrices.rest(c, "minecraft:oak_log", CityPrices.Kind.MATERIALS, Set.of(CityPrices.Event.WAR)) == PriceBand.SHORT);
+        check("a siege makes everything dear, until enough of it gets in", CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 1) == PriceBand.SCARCE
+                && CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 6) == PriceBand.PLENTY);
+        check("kinds", CityPrices.kind("minecraft:wheat", false) == F && CityPrices.kind("minecraft:bread", true) == F
+                && CityPrices.kind("minecraft:iron_ingot", false) == CityPrices.Kind.MATERIALS && CityPrices.kind("minecraft:string", false) == K);
+        check("hunger", CityPrices.hunger(0).orElseThrow() == CityPrices.Event.STARVING && CityPrices.hunger(1.9).orElseThrow() == CityPrices.Event.HUNGRY && CityPrices.hunger(2).isEmpty());
+        // A lot bought and sold straight back never makes money, wherever the price stands, whoever buys and however hard the stage is.
+        boolean fair = true;
+        for (int level : new int[]{1, 4}) for (CivDifficulty d : CivDifficulty.values()) for (int over = -9; over <= 9; over++)
+            for (var held : List.of(java.util.Optional.<HeldKind>empty(), java.util.Optional.of(HeldKind.OCCUPIED), java.util.Optional.of(HeldKind.PARTNER))) {
+                RivalCity at = level == 1 ? c : city(4, RivalTrait.BUILDER).withWants(c.wants(), c.speciality(), 0);
+                int then = CityPrices.hold(over - 1, level);
+                int pays = d.pays(dev.primordia.core.civ.TownIncome.crate(CityPrices.band(at, c.speciality(), K, calm, then)));
+                fair &= MarketRules.price(pays, 0.2, 0, held).getAsInt() >= pays;
             }
-        }
-        check("a well-run road wins a neutral city in 7 to 12 days", days >= 7 && days <= 12);
+        check("no lot sells back to its own city for more than it cost", fair);
+        check("a lot from a city with plenty is worth carrying to one that is short of it", MarketRules.price(75, 0.2, 0, java.util.Optional.empty()).getAsInt() == 90);
     }
 
     static void tradeContracts() {
@@ -1975,6 +2155,7 @@ public final class CivTests {
                 GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
         check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
                 && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
+        check("a defender's harder blows stay under half a player's health each", GuardRules.SIEGE_BLOW > 1 && GuardRules.SIEGE_BLOW <= 1.5 && GuardRules.SIEGE_BLOW_MOST <= 10);
         check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
         check("wardens are tough and slow, brawlers fast",
                 GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
@@ -2115,6 +2296,49 @@ public final class CivTests {
         }
     }
 
+    static void squads() {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
+        Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
+        check("eight Levies fight like five and a half Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 5.6) < 1e-9 && SquadRules.wage(s) == 40);
+        check("Levies have the kind their body gives them, and fight as Brawlers until it is worked out", s.kind().isEmpty() && s.kit() == GuardRules.Kit.BRAWLER && s.withKind(GuardRules.Kit.WARDEN).kit() == GuardRules.Kit.WARDEN);
+        check("two days of drill are not enough, three are", SquadRules.drilled(s, 2).rank() == Squad.Rank.LEVY && SquadRules.drilled(SquadRules.drilled(s, 2), 1).rank() == Squad.Rank.GUARD);
+        Squad g = SquadRules.won(s);
+        check("one fight won makes Guards, whose kind is what it was", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.kind().isEmpty());
+        g = g.withKind(GuardRules.Kit.WATCHER);
+        check("drill makes no Veterans", SquadRules.drilled(g, 100).equals(g));
+        Squad v = SquadRules.won(SquadRules.won(SquadRules.won(g)));
+        check("three fights won do, and they keep their kind", SquadRules.won(SquadRules.won(g)).rank() == Squad.Rank.GUARD && v.rank() == Squad.Rank.VETERAN && v.kit() == GuardRules.Kit.WATCHER);
+        check("Veterans are worth ten Guards and cost 160 a day", SquadRules.strength(v, 0) == 10 && SquadRules.wage(v) == 160);
+        check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.25) < 1e-9 && Squad.Rank.GUARD.body() == 1);
+
+        check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
+        Squad h = SquadRules.after(g, 5, 1, 10, false);
+        check("one of five fallen is gone, four are hurt for 2 days", h.size() == 7 && h.fit(10) == 3 && h.fit(11) == 3 && h.fit(12) == 7);
+        check("a healer has them back in 1", SquadRules.after(g, 5, 1, 10, true).fit(11) == 7);
+        check("the hurt can't fall again", SquadRules.after(h, 99, 0, 10, false).fit(10) == 0 && SquadRules.after(h, 99, 0, 10, false).size() == 7);
+        check("a new day forgets who is well", SquadRules.healed(h, 12).hurt().isEmpty() && SquadRules.healed(h, 11).equals(h));
+        check("one joins a day, up to eight", SquadRules.refilled(h, 5, 1).size() == 8 && SquadRules.refilled(h.withSize(3), 9, 2).size() == 5
+                && SquadRules.refilled(h.withSize(3), 1, 9).size() == 4 && SquadRules.refilled(g, 5, 9).equals(g));
+        check("newcomers arrive well", SquadRules.refilled(h, 5, 1).fit(10) == 4);
+
+        Squad owed = SquadRules.unpaid(SquadRules.unpaid(g));
+        check("a squad stands down on the third day without pay, and pay makes it good", !SquadRules.standsDown(owed) && SquadRules.standsDown(SquadRules.unpaid(owed)) && SquadRules.paid(owed).unpaid() == 0);
+        check("a quarter of the citizens may serve", SquadRules.most(130) == 32 && SquadRules.most(3) == 0);
+        check("militia follow citizens and Order", SquadRules.militia(40, 50) == 4 && SquadRules.militia(130, 50) == 13 && SquadRules.militia(130, 100) == 26 && SquadRules.militia(130, 0) == 0);
+        check("no saved name is refused", Squad.Rank.byId("nonsense") == Squad.Rank.LEVY && Squad.Rank.byId("VETERAN") == Squad.Rank.VETERAN);
+
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("squads");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual squad numbers", SquadTuning.read(section, problems).equals(SquadTuning.USUAL) && problems.isEmpty()
+                    && section.size() == SquadTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     static void campWork() {
         check("ladders are 10 materials and a minute", CampWork.LADDERS.materials() == 10 && CampWork.LADDERS.ticks() == 1200 && CampWork.LADDERS.items().isEmpty()
                 && CampWork.LADDERS.design(dev.primordia.core.civ.vehicle.VehicleLooks.DEFAULT).isEmpty());
@@ -2180,7 +2404,6 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
-        check("a want pays double only for the first crate of the day", RivalActRules.wantPays(4, 5) && !RivalActRules.wantPays(5, 5));
     }
 
     static void governorRules() {
@@ -2251,24 +2474,23 @@ public final class CivTests {
     }
 
     static void livingCities() {
-        var MR = dev.primordia.core.civ.rival.MarketRules.class;
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper sells a free city's lot for 200, a held city's for 150, a Partner's for 100",
-                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 200
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 150
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 100);
-        check("a hostile city won't sell", dev.primordia.core.civ.rival.MarketRules.price(-50, none).isEmpty()
-                && dev.primordia.core.civ.rival.MarketRules.price(-49, none).isPresent());
-        check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1
-                && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 5) == 0 && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 6) == 4);
-        check("a lot is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
+        check("a keeper adds a fifth to what its city pays, half that in a city you hold, and nothing in a Partner",
+                MarketRules.price(100, 0.2, 0, none).getAsInt() == 120
+                        && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.OCCUPIED)).getAsInt() == 110
+                        && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.PARTNER)).getAsInt() == 100);
+        check("a hostile city won't sell", MarketRules.price(100, 0.2, -50, none).isEmpty() && MarketRules.price(100, 0.2, -49, none).isPresent());
+        check("4 lots a day, refilled the next day", MarketRules.left("minecraft:sand", 5, 3, 5) == 1
+                && MarketRules.left("minecraft:sand", 5, 4, 5) == 0 && MarketRules.left("minecraft:sand", 5, 4, 6) == 4);
+        check("a worked good comes 2 lots a day", MarketRules.left("minecraft:iron_ingot", 5, 1, 5) == 1 && MarketRules.left("minecraft:iron_ingot", 5, 4, 6) == 2);
+        check("a gift is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
                 && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);
         // Every working citizen stands somewhere clear inside their own building, on a floor.
         boolean clear = true;
         int jobs = 0;
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
-                var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                 for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
                     var job = dev.primordia.core.civ.CityWards.job(look, size, w, java.util.Map.of());
                     if (job.isEmpty()) continue;
@@ -2276,7 +2498,7 @@ public final class CivTests {
                     var j = job.get();
                     String at = plan.get(j.dx(), j.y(), j.dz()), head = plan.get(j.dx(), j.y() + 1, j.dz()), floor = plan.get(j.dx(), j.y() - 1, j.dz());
                     boolean ok = w.contains(j.dx(), j.dz()) && passable(at) && passable(head) && floor != null && !passable(floor);
-                    if (!ok) { clear = false; System.out.println("  " + look + " " + size + " " + w.id() + " " + j + ": " + floor + " / " + at + " / " + head); }
+                    if (!ok) { clear = false; System.out.println("  " + land + " " + look + " " + size + " " + w.id() + " " + j + ": " + floor + " / " + at + " / " + head); }
                 }
             }
         check("every working citizen stands clear inside their building, on its floor", clear && jobs > 60);
@@ -2339,14 +2561,14 @@ public final class CivTests {
                 .contains(dev.primordia.core.civ.CityWards.Kind.SITE));
         // Every building stays on its ward (a one-block eave or banner may overhang), at every turn.
         boolean inside = true;
-        for (var look : L.getEnumConstants())
+        for (String land : LANDS) for (var look : L.getEnumConstants())
             for (var kind : dev.primordia.core.civ.CityWards.Kind.values())
                 for (int turn = 0; turn < 4; turn++) {
                     var p = new dev.primordia.core.civ.CityBuilder.Plan(60);
-                    dev.primordia.core.civ.CityWards.build(p, dev.primordia.core.civ.CityKit.of(look, null, null), kind, 0, 0, turn, 3, 5);
+                    dev.primordia.core.civ.CityWards.build(p, kit(look, land), kind, 0, 0, turn, 3, 5);
                     int[] bad = {0};
                     p.forEach((x, y, z, b) -> { if (x < -1 || x > 14 || z < -1 || z > 14 || y < 0 || y > 24) bad[0]++; });
-                    if (bad[0] > 0) { inside = false; System.out.println("  " + look + " " + kind + " turn " + turn + " spills " + bad[0]); }
+                    if (bad[0] > 0) { inside = false; System.out.println("  " + land + " " + look + " " + kind + " turn " + turn + " spills " + bad[0]); }
                 }
         check("every ward building stays on its 14 x 14 at every turn", inside);
         var wp = new dev.primordia.core.civ.CityBuilder.Plan(60);
@@ -2361,9 +2583,9 @@ public final class CivTests {
     }
 
     static void cityBuilder() {
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : dev.primordia.core.civ.CitySize.values()) {
-                var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+                var k = kit(look, land);
                 var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
                 int[] far = {0};
                 p.forEach((x, y, z, b) -> far[0] = Math.max(far[0], Math.max(Math.abs(x), Math.abs(z))));
@@ -2371,7 +2593,7 @@ public final class CivTests {
                         && "air".equals(p.get(0, 1, -14)) && p.get(0, 0, 0) != null;
                 if (size != dev.primordia.core.civ.CitySize.VILLAGE)
                     ok &= "air".equals(p.get(0, 1, 38)) && "air".equals(p.get(38, 2, 0)) && p.get(10, 2, 39) != null && !"air".equals(p.get(10, 2, 39));
-                check(look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
+                check(land + " " + look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
             }
         cityWalls();
         townWall();
@@ -2382,6 +2604,7 @@ public final class CivTests {
         buildingLevels();
         townPalettes();
         townDress();
+        greatCity();
         cityDress();
         var h = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.BUILDER, dev.primordia.core.civ.CitySize.CITY);
         var hm = dev.primordia.core.civ.CityBuilder.heights(dev.primordia.core.civ.CityKit.Look.HERMIT, dev.primordia.core.civ.CitySize.TOWN);
@@ -2517,6 +2740,80 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(dev.primordia.core.civ.TownWall.kit("hermit:oak")), lands)).isEmpty() && dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(), lands)).isEmpty());
     }
 
+    /** A land's style rides on the wood, has ids of its own, and leaves every form from before it as it was. */
+    static void landForms() {
+        var M = CityKit.Look.MARTIAL;
+        var H = CityKit.Look.HEARTH;
+        String cyan = TownForms.paletteOn("desert", M, "cyan");
+        check("A land rides on the wood", cyan.equals("martial:birch@desert:cyan") && TownForms.paletteOn("desert", H, null).equals("birch@desert")
+                && TownForms.paletteOn("desert", H, "cyan").equals("hearth:birch@desert:cyan") && TownForms.paletteOn("desert", M, "red").equals("martial:birch@desert"));
+        check("and reads back", TownForms.look(cyan) == M && TownForms.woodOf(cyan).equals("birch") && TownForms.landOf(cyan).equals("desert")
+                && "cyan".equals(TownForms.colourOf(cyan)) && TownForms.landOf("martial:birch:cyan").isEmpty() && TownForms.landOf("birch@nowhere").isEmpty()
+                && TownForms.landOf(TownForms.recoloured(cyan, "lime")).equals("desert") && TownForms.woodOf("birch@desert").equals("birch"));
+        check("A building in a land's style has one more word in its id",
+                new TownForms.Form(dev.primordia.core.civ.TownBuilding.HOUSE, cyan, false, 1, TownForms.STOREYS).id().equals("primordia:town_form/house_martial_birch/desert/cyan/v1"));
+        boolean back = true, sized = true;
+        for (String land : dev.primordia.core.civ.Land.SHIPPED) for (var look : CityKit.Look.values()) for (String colour : new String[] {null, "cyan"})
+            for (var kind : dev.primordia.core.civ.TownBuilding.values()) for (boolean ward : new boolean[] {false, true}) {
+                if (ward ? !TownForms.wardSized(kind) : !TownForms.plotForm(kind)) continue;
+                var form = new TownForms.Form(kind, TownForms.paletteOn(land, look, colour), ward, 0, TownForms.STOREYS);
+                back &= TownForms.parse(form.id()).filter(form::equals).isPresent();
+                var bp = form.blueprint();
+                sized &= bp.sizeX() == (ward ? TownForms.WARD : TownForms.LOT) && bp.sizeZ() == bp.sizeX();
+            }
+        check("Every form on every land reads back and keeps to its ground", back && sized);
+        check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
+        check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
+        check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
+        for (var land : dev.primordia.core.civ.Land.ALL)
+            check("No id names a land that may still change: " + land.name(), dev.primordia.core.civ.Land.SHIPPED.contains(land.name())
+                    == TownForms.parse("primordia:town_form/house_martial_birch/" + land.name()).isPresent());
+        var choice = new dev.primordia.core.civ.TownDress.Choice(M, "cyan", true);
+        check("A choice carries the land's style, which costs nothing", dev.primordia.core.civ.TownDress.Choice.read(choice.write()).filter(choice::equals).isPresent()
+                && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan").filter(choice.withLand(false)::equals).isPresent()
+                && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan:sea").isEmpty() && choice.cost(choice.withLand(false)) == 0
+                && choice.cost(choice.withLook(M, "red")) > 0);
+        var level = (dev.primordia.core.civ.TownRampart.Land) (x, z) -> 0;
+        var T = dev.primordia.core.civ.CitySize.TOWN;
+        check("A wall in the land's style may go up over the same look's without it", !dev.primordia.core.civ.TownWall.before(TownForms.kit("martial:birch@desert"), T,
+                java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
+        check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
+    }
+
+    /** No land, and each in use: what holds for a building holds for it in every land's style. */
+    private static final java.util.List<String> LANDS = java.util.stream.Stream.concat(java.util.stream.Stream.of(""), dev.primordia.core.civ.Land.SHIPPED.stream().sorted()).toList();
+
+    private static CityKit kit(CityKit.Look look, String land) {
+        return CityKit.of(look, null, null).on(dev.primordia.core.civ.Land.named(land).orElse(null));
+    }
+
+    /** What {@link #landFree} was before there were land styles. An id names one blueprint for good, so this never changes. */
+    private static final String LAND_FREE = "db04c6ac238eb51a9bc981a861a36270757f8da53c6a574b2cb50412ae66ed5a";
+
+    /** A digest of every form without a land: each look, wood, colour, kind, sort and height, by id and block. */
+    private static String landFree() {
+        try {
+            var sum = java.security.MessageDigest.getInstance("SHA-256");
+            java.util.List<String> colours = new java.util.ArrayList<>(TownForms.COLOURS);
+            colours.add(null);
+            for (var look : CityKit.Look.values()) for (String wood : TownForms.WOODS) for (String colour : colours)
+                for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
+                    String palette = TownForms.palette(look, wood, colour);
+                    java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
+                    if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
+                    if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
+                        for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
+                    for (var form : forms) {
+                        var bp = TownForms.parse(form.id()).orElseThrow().blueprint();
+                        sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                }
+            return java.util.HexFormat.of().formatHex(sum.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** A look and a colour make a palette, and every form in it has an id of its own that reads back. */
     static void townPalettes() {
         var B = dev.primordia.core.civ.TownBuilding.HOUSE;
@@ -2541,6 +2838,7 @@ public final class CivTests {
         check("Every kind of House keeps to its plot", sized);
         for (String id : TownForms.all().keySet()) back &= TownForms.parse(id).filter(f -> f.id().equals(id)).isPresent();
         check("The forms towns already stand in read back too", back);
+        landForms();
         check("What isn't a form doesn't read", TownForms.parse("primordia:town_form/house_oak/v9").isEmpty() && TownForms.parse("primordia:town_form/house_cherry").isEmpty()
                 && TownForms.parse("primordia:town_form/house_oak/v0").isEmpty() && TownForms.parse("primordia:town_form/granary_ward_oak/s3").isEmpty()
                 && TownForms.parse("primordia:town_house").isEmpty() && TownForms.parse(null).isEmpty());
@@ -2571,8 +2869,8 @@ public final class CivTests {
 
     /** The Hall, square and avenues of your own town. */
     static void townDress() {
-        for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
-            var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
+            var k = kit(look, land);
             int last = 0;
             boolean grows = true, inside = true, open = true, ornaments = true, quiet = true;
             for (CitySize size : CitySize.values()) {
@@ -2590,11 +2888,87 @@ public final class CivTests {
                 for (int[] c : TownStreets.cells(size.rings)) quiet &= Math.max(Math.abs(c[0]), Math.abs(c[1])) > CityGrid.SQUARE;
                 quiet &= !TownStreets.replaces(dev.primordia.core.civ.TownWall.id(k.townKerb()), 2);
             }
-            check(look + ": the Hall gains a storey with each size, on its own ground, its passage open", grows && inside && open);
-            check(look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY).isEmpty());
-            check(look + ": the street layer leaves the square and kerbs alone", quiet);
+            check(land + " " + look + ": the Hall gains a storey with each size, on its own ground, its passage open", grows && inside && open);
+            check(land + " " + look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY).isEmpty());
+            check(land + " " + look + ": the street layer leaves the square and kerbs alone", quiet);
         }
         check("Only a city has kerbs", TownDress.kerbCells(CitySize.TOWN).isEmpty() && !TownDress.kerbCells(CitySize.CITY).isEmpty());
+    }
+
+    /** The size past City, for a player's own town only: its outer wards, their streets, its wall and its land. */
+    static void greatCity() {
+        var G = CitySize.GREAT_CITY;
+        var ready = new CitySize.State(G.level, G.citizens, G.districts, G.landmarks);
+        check("No rival's state makes a Great City", CitySize.of(new CitySize.State(5, 500, 4, 9)) == CitySize.CITY && G.blockers(ready).isEmpty());
+        check("What a Great City needs is told in words", G.blockers(new CitySize.State(4, 40, 4, 1)).equals(java.util.List.of("Town level 5 (4)", "80 citizens (40)", "2 landmarks (1)")));
+        var town = new Town(new java.util.UUID(0, 1), new java.util.UUID(0, 2), "T", new Town.Hall("d", 0, 0, 0), null, 14, 1, 5);
+        check("A town is a Great City once it has grown, and stays one", town.size(ready) == CitySize.CITY && town.grown().size(ready) == G
+                && town.grown().withLevel(0).withName("U").withLeader(town.id()).size(new CitySize.State(0, 3, 0, 0)) == G);
+        var plots = CityPlan.plots(G.rings);
+        check("138 plots, twenty outer wards more than a city's twelve", plots.size() == 138 && TownGardens.wards(G.rings).size() == 32
+                && plots.containsAll(CityPlan.plots(CitySize.CITY.rings)));
+        java.util.Set<Long> taken = new java.util.HashSet<>();
+        boolean apart = true, fronts = true, lamps = true;
+        java.util.List<int[]> doors = new java.util.ArrayList<>();
+        for (var p : plots) {
+            for (int x = 0; x < CityPlan.PLOT; x++) for (int z = 0; z < CityPlan.PLOT; z++) {
+                apart &= taken.add(TownWall.key(p.minX() + x, p.minZ() + z));
+                apart &= CityPlan.plotAt(p.minX() + x, p.minZ() + z, G.rings).equals(java.util.Optional.of(p));
+            }
+            int[] f = p.front(), at = {p.minX() + 3 + f[0] * 4, p.minZ() + 3 + f[1] * 4};
+            fronts &= CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.PLOT && CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.OUTSIDE;
+            if (p.ring() >= 4) doors.add(at);
+        }
+        for (var w : TownGardens.wards(G.rings)) {
+            int[] f = w.get(0).wardFront().orElseThrow(), m = w.get(0).wardMin();
+            for (int off = 6; off <= 7; off++) {
+                int[] at = {m[0] + (f[0] == 0 ? off : f[0] > 0 ? 14 : -1), m[1] + (f[1] == 0 ? off : f[1] > 0 ? 14 : -1)};
+                fronts &= CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.PLOT && CityPlan.partAt(at[0], at[1], G.rings) != CityPlan.Part.OUTSIDE;
+                doors.add(at);
+            }
+        }
+        for (var w : CityGrid.WARDS) {
+            int[] f = CityPlan.plotAt(w.x0() + 3, w.z0() + 3, 4).orElseThrow().wardFront().orElseThrow();
+            fronts &= f[1] == (w.turn() == 0 ? 1 : w.turn() == 2 ? -1 : 0) && f[0] == (w.turn() == 3 ? 1 : w.turn() == 1 ? -1 : 0);
+        }
+        check("Its plots don't overlap", apart);
+        check("Every plot and ward fronts a street", fronts);
+        for (String land : LANDS) for (var look : CityKit.Look.values()) {
+            var k = kit(look, land);
+            var outer = TownDress.ornaments(k, G).stream().filter(o -> Math.max(Math.abs(o.x()), Math.abs(o.z())) > CityGrid.WALL_STREET).toList();
+            lamps &= outer.size() >= 40;
+            for (var o : outer) for (int[] d : doors) lamps &= Math.abs(o.x() - d[0]) > 1 || Math.abs(o.z() - d[1]) > 1;
+            // The old wall comes down to grass, with the avenue still paved.
+            java.util.Map<Long, String> stands = new java.util.HashMap<>();
+            var was = TownWall.plan(k, CitySize.CITY, (x, z) -> 0);
+            was.forEach((x, y, z, b) -> stands.put(CityBuilder.Plan.keyOf(x, y, z), b));
+            was.forEach((x, y, z, b) -> {
+                if (Math.max(Math.abs(x), Math.abs(z)) < CityGrid.WALL_STREET) stands.remove(CityBuilder.Plan.keyOf(x, y, z));
+                else switch (TownWall.mend(x, y, z, b, 0)) {
+                    case AIR -> stands.remove(CityBuilder.Plan.keyOf(x, y, z));
+                    case GRASS, FILL -> stands.put(CityBuilder.Plan.keyOf(x, y, z), "grass_block");
+                    case LEAVE -> { if (y > 0) stands.remove(CityBuilder.Plan.keyOf(x, y, z)); }
+                }
+            });
+            boolean[] flat = {true};
+            was.forEach((x, y, z, b) -> {
+                String now = stands.get(CityBuilder.Plan.keyOf(x, y, z));
+                boolean avenue = Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE;
+                if (now != null && (y != 0 || TownWall.isAir(now) || !avenue && !now.equals("grass_block"))) flat[0] = false;
+            });
+            check(land + " " + look + ": the old wall leaves flat ground to build on", flat[0]);
+        }
+        check("Its outer lamps stand clear of doors", lamps);
+        boolean land = true;
+        for (int at = 0; at < 16; at++) {
+            var got = TownFounding.greatGrowth(new TownFounding.Site(true, java.util.Optional.empty(), true, c -> java.util.Optional.empty(), c -> false, c -> false), "d", at, -at);
+            int half = TownWall.half(TownWall.ring(G));
+            for (int x : new int[] {-half, half}) for (int z : new int[] {-half, half}) land &= got.contains(dev.primordia.core.claim.ChunkRef.ofBlock("d", at + x, -at + z));
+        }
+        check("Its land reaches past its wall wherever the Hall stands", land);
+        check("Its wall is a ward and a street further out", TownWall.ring(G) == 55 && CityPlan.edge(G.rings) == 54 && TownWall.beyond(G) == 17 && TownWall.beyond(CitySize.VILLAGE) == 0);
+        check("Your chunk of a neighbour's land is not taken", TownFounding.greatGrowth(new TownFounding.Site(true, java.util.Optional.empty(), true,
+                c -> c.x() == 1 ? java.util.Optional.of(new dev.primordia.core.claim.Claimant("x", town.id())) : java.util.Optional.empty(), c -> false, c -> c.z() == 1), "d", 0, 0).size() == 64);
     }
 
     /** A held city part way from one look to another. */
@@ -2855,7 +3229,7 @@ public final class CivTests {
             same.forEach((x, y, z, b) -> { if (!b.equals(p.get(x, y, z))) n[0]++; });
             String what = " (" + k.look() + " " + size + " on " + e.getKey() + ")";
             check("The measured land is all the wall asks about" + what, n[0] == 0 && p.size() == same.size());
-            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? dev.primordia.core.civ.CityBuilder.VILLAGE_HALF : dev.primordia.core.civ.CityGrid.WALL + 1;
+            int r = size == dev.primordia.core.civ.CitySize.VILLAGE ? ring : ring + 1;
             boolean closed = true, footed = true, walked = true;
             for (int a = -r + 5; a <= r - 5; a++) {
                 if (Math.abs(a) <= 8) continue; // a gate
@@ -2880,9 +3254,9 @@ public final class CivTests {
     static void cityWalls() {
         int r = dev.primordia.core.civ.CityGrid.WALL, in = dev.primordia.core.civ.CityBuilder.INNER_RING;
         boolean hooks = true, posts = true, passages = true;
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
-                var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+                var k = kit(look, land);
                 var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
                 for (var gate : dev.primordia.core.civ.war.SiegeRules.Gate.values()) {
                     int[] w = gate.winch(r), l = gate.lever(r), m = gate.face(r, 0);
@@ -2902,7 +3276,7 @@ public final class CivTests {
                     }
                 }
                 for (int[] post : dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(size)) {
-                    int y = dev.primordia.core.civ.CityBuilder.perch(look, k.wallHeight(), size, dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(post));
+                    int y = dev.primordia.core.civ.CityBuilder.perch(k, size, dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(post));
                     String below = p.get(post[0], y - 1, post[1]), at = p.get(post[0], y, post[1]), head = p.get(post[0], y + 1, post[1]);
                     boolean ok = below != null && !below.equals("air") && (at == null || at.equals("air")) && (head == null || head.equals("air"));
                     if (!ok) { posts = false; System.out.println("  post " + look + " " + size + " " + post[0] + "," + post[1] + " y" + y + ": " + below + " / " + at + " / " + head); }
@@ -2930,7 +3304,7 @@ public final class CivTests {
         java.util.Set<String> roofs = new java.util.HashSet<>();
         boolean lamps = true;
         for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
-            var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+            var k = kit(look, "");
             roofs.add(k.roof() + "/" + k.lamp());
             lamps &= !k.lampColumn().isEmpty() && k.post().endsWith("log") && k.ground().at(1, 1, 1) != null;
         }
@@ -3093,10 +3467,10 @@ public final class CivTests {
     /** Playtest 26 Dec: a city's people live all over it, and don't stand about in the square. */
     static void cityLife() {
         StringBuilder bad = new StringBuilder(), worst = new StringBuilder();
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : dev.primordia.core.civ.CitySize.values()) {
                 String name = " " + look + "/" + size;
-                var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                 var grid = streets(plan);
                 java.util.List<dev.primordia.core.civ.CityLife.Place> places = new java.util.ArrayList<>();
                 for (var p : dev.primordia.core.civ.CityLife.places(size, w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w))) {

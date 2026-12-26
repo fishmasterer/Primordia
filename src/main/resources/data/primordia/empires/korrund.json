@@ -1,5 +1,6 @@
 {
   "name": "the Korrund Ascendancy",
+  "names": ["the Korrund Ascendancy", "the Korrath Ascendancy", "the Karrund Ascendancy", "the Korvund Ascendancy", "the Khorrak Ascendancy", "the Kurrand Ascendancy", "the Gorrund Ascendancy", "the Korgrath Ascendancy"],
   "trait": "warlike",
   "colour": "C2402E",
   "body": "primordia:empire/korrund.json",

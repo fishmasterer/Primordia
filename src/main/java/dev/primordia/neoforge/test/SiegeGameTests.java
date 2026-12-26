@@ -1134,6 +1134,65 @@ public final class SiegeGameTests {
         });
     }
 
+    /** Up close a defender fights as a wild creature does: it winds up, hits only besiegers, and never more than half a player's health. */
+    @GameTest(template = "floor", batch = "siege_blows", timeoutTicks = 500)
+    public static void aDefenderWindsUpItsBlows(GameTestHelper helper) {
+        Field f = Field.of(helper, 17400);
+        CreatureEntity[] who = new CreatureEntity[2];
+        var cow = net.minecraft.world.entity.EntityType.COW.create(f.level);
+        helper.runAfterDelay(5, () -> {
+            at(f, f.before(20));
+            f.night();
+            f.night();
+            CreatureEntity guard = Sieges.forTestsDefenders(f.level, f.city).stream()
+                    .filter(g -> GuardPosts.kitOf(g).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER).findFirst().orElseThrow();
+            for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (g != guard) g.discard();
+            floor(f, net.minecraft.world.level.block.Blocks.STONE); // other tests' cities may have raised the ground here
+            BlockPos b = f.centre.above(13);
+            CreatureEntity mate = creature(f, b);
+            mate.tame(f.p);
+            mate.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+            mate.setHealth(1000);
+            cow.setNoAi(true);
+            cow.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 1.5);
+            f.level.addFreshEntity(cow);
+            guard.moveTo(b.getX() + 3.5, b.getY(), b.getZ() + 0.5);
+            f.night(); // the war party is counted anew
+
+            helper.assertTrue(Sieges.defendsAgainst(guard, mate) && !Sieges.defendsAgainst(guard, cow), "It fights the besiegers and nobody else");
+            f.p.setHealth(f.p.getMaxHealth());
+            f.p.invulnerableTime = 0;
+            float before = f.p.getHealth();
+            f.p.hurt(f.level.damageSources().mobAttack(guard), 100);
+            helper.assertTrue(before - f.p.getHealth() <= dev.primordia.core.civ.war.GuardRules.SIEGE_BLOW_MOST + 0.01, "No blow takes more than half: " + (before - f.p.getHealth()));
+            who[0] = guard;
+            who[1] = mate;
+        });
+        boolean[] wound = {false};
+        int[] hits = {0};
+        helper.onEachTick(() -> {
+            CreatureEntity guard = who[0], mate = who[1];
+            if (guard == null || hits[0] >= 2) return;
+            wound[0] |= guard.isWindingUp();
+            if (mate.getHealth() >= 1000) return;
+            helper.assertTrue(wound[0], "It hit without a warning");
+            wound[0] = false;
+            mate.setHealth(1000);
+            if (++hits[0] < 2) return;
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Somebody's cow was hit");
+            cow.discard();
+            mate.discard();
+            floor(f, net.minecraft.world.level.block.Blocks.AIR);
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** A floor of its own, 12 blocks up over the middle of the city. */
+    private static void floor(Field f, net.minecraft.world.level.block.Block of) {
+        for (BlockPos b : BlockPos.betweenClosed(f.centre.offset(-6, 12, -6), f.centre.offset(6, 12, 6))) f.level.setBlockAndUpdate(b, of.defaultBlockState());
+    }
+
     /** What a siege in a war between towns still goes by: dusk, three places, a gate's meter and a held square. */
     @GameTest(template = "floor", batch = "siege_old_rules", timeoutTicks = 200)
     public static void aWarBetweenTownsKeepsItsNight(GameTestHelper helper) {
@@ -1231,5 +1290,22 @@ public final class SiegeGameTests {
             int x = at[0] + g.dx * (RING + out) + (g.dx == 0 ? along : 0) >> 2, z = at[1] + g.dz * (RING + out) + (g.dz == 0 ? along : 0) >> 2;
             return seen.computeIfAbsent((long) x << 32 | z & 0xFFFFFFFFL, k -> CoastRules.wet(land, x * 4 + 2, z * 4 + 2));
         }).isPresent();
+    }
+
+    /** A squad is read as it was written, and one with a rank or a kind nobody knows is still a squad. */
+    @GameTest(template = "floor", batch = "squads")
+    public static void squadsAreSavedWhole(GameTestHelper helper) {
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
+        var squad = new dev.primordia.core.civ.war.Squad(java.util.UUID.randomUUID(), dev.primordia.core.civ.war.Squad.Rank.VETERAN,
+                java.util.Optional.of(dev.primordia.core.civ.war.GuardRules.Kit.WATCHER), 7, java.util.List.of(12L, 13L), java.util.UUID.randomUUID(), home, 4, 0, 2);
+        var tag = new net.minecraft.nbt.CompoundTag();
+        tag.put("Squads", dev.primordia.neoforge.civ.war.SquadNbt.writeAll(java.util.List.of(squad)));
+        helper.assertTrue(dev.primordia.neoforge.civ.war.SquadNbt.readAll(tag, "Squads").equals(java.util.List.of(squad)), "A squad is read as it was written");
+        var odd = dev.primordia.neoforge.civ.war.SquadNbt.write(squad);
+        odd.putString("Rank", "HERO");
+        odd.putString("Kind", "RIDER");
+        var read = dev.primordia.neoforge.civ.war.SquadNbt.read(odd);
+        helper.assertTrue(read.isPresent() && read.get().rank() == dev.primordia.core.civ.war.Squad.Rank.LEVY && read.get().size() == 7, "An unknown rank is a Levy, and nobody is dropped");
+        helper.succeed();
     }
 }

@@ -83,7 +83,7 @@ public final class TownRefits {
             if (busy >= AT_ONCE) break;
             if (start(server, t, b, BuildingLevels.id(stands.get().in(palette).id(), b.level()))) busy++;
         }
-        if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), false);
+        if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), data.dress(t.id()).land(), false);
     }
 
     /** The form a building stands in, or is being built in; empty for kinds with a blueprint of their own. */
@@ -197,7 +197,7 @@ public final class TownRefits {
         }
         Optional<TownForms.Form> form = formOf(p.server, b); // a House from before town forms has none, and keeps its height
         boolean low = storeys && form.map(TownForms.Form::mayRise).orElse(false);
-        if (low && Towns.size(p.server, town) == CitySize.CITY) {
+        if (low && Towns.size(p.server, town).atLeast(CitySize.CITY)) {
             int cost = LookTuning.now().raiseHouse();
             if (asked(p, b, "storey")) raise(p, town, b, form.get());
             else Notify.bar(p, Notify.Tone.NEWS, "civ.town_refits.ask", cost);

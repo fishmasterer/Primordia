@@ -5,6 +5,7 @@ import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.neoforge.sound.PrimordiaSounds;
+import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
@@ -19,6 +20,7 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -329,6 +331,7 @@ public final class TownRaids {
         for (int i = 0; i < r.count; i++) {
             double angle = toward + (rng.nextDouble() - 0.5) * 0.8;
             double dist = TownRaidRules.SPAWN_MIN + rng.nextDouble() * (TownRaidRules.SPAWN_MAX - TownRaidRules.SPAWN_MIN);
+            dist += TownWall.beyond(Towns.size(level.getServer(), t));
             // From as far out as is loaded around the Hall, never nearer than the town's edge.
             int x = 0, z = 0;
             boolean loaded = false;
@@ -419,7 +422,7 @@ public final class TownRaids {
         return out;
     }
 
-    static int guards(MinecraftServer server, Town t) {
+    public static int guards(MinecraftServer server, Town t) {
         return TribeSavedData.get(server).get(t.id()).map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(Roles.GUARD)).count()).orElse(0);
     }
 

@@ -9,18 +9,18 @@ stopping trade and buying the city do. Rules:
 | Deal | Who | What it does |
 | --- | --- | --- |
 | Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |
-| Kind or hard word | leader or steward, one a day | relation +10 or -10 |
-| Stand together | leader or steward, one answer a day | the city pays the town's fund 2,000, goes to war with a third city and a treaty stands; that city's relation with the town falls to -40 at least |
-| Break the pact | leader or steward | the town pays 4,000, relation -50, the treaty ends |
-| Pay for a raid | leader or steward | 600 a level of the city paid; at dawn it raids a weaker city, which takes it as the town's war |
-| Tribute | leader or steward answers | 600 a level of the city that demands it |
-| Stop or start trade | leader or steward | caravans and crates stop; the Trade bar holds for 3 days, then falls as usual |
+| Kind or hard word | leader, steward or Envoy, one a day | relation +10 or -10 |
+| Stand together | leader, steward or Envoy, one answer a day | the city pays the town's fund 2,000, goes to war with a third city and a treaty stands; that city's relation with the town falls to -40 at least |
+| Break the pact | leader or Envoy only, asked twice | the town pays 4,000, relation -50, the treaty ends |
+| Pay for a raid | leader, steward or Envoy | 600 a level of the city paid; at dawn it raids a weaker city, which takes it as the town's war |
+| Tribute | leader, steward or Envoy answers | 600 a level of the city that demands it |
+| Stop or start trade | leader, steward or Envoy; breaking a promise not to trade, leader or Envoy only, asked twice | caravans and crates stop; the Trade bar holds for 3 days, then falls as usual |
 
 - **Whether a city agrees to a pact** depends on the relation: never at 0 or less, 95% from 80 up. The answer is fixed by the
   town, the city and the town's online day, so asking again or naming another city changes nothing.
 - **Cities at war through a pact** raid each other whenever they are due to act, the stronger on the weaker, in place of what
   their trait would do. A pact ends when any town comes to hold either city; the treaty stays. Besieging a city under treaty
-  breaks it, at -50.
+  breaks it, at -50, and only the leader or the Marshal can: the banner must be planted twice within 10 seconds.
 - **A treaty** means the city doesn't raid the town or its cities, and sends no relief against its sieges.
 - **A raid** follows `RivalActRules`: under three quarters of the raider's strength, a fifth of the stock. For a pact or for pay
   a city goes up to 1,024 blocks.
@@ -96,7 +96,8 @@ side: `neoforge/civ/rival/Favours`; the buttons are on the chief's screen (`City
   shows the governor and a button to move the governor to its next focus (as sneak-using the Hall does).
 - **News**: any chief that isn't hostile (and every held city's) says what it has heard, most urgent first and three
   at most: its own city has the town as its nemesis, a raid on the town is announced, another met city has the town
-  as its nemesis, which city another has its eye on, and the weakest met city nobody holds.
+  as its nemesis, which city another has its eye on, and the weakest met city nobody holds. After those comes a line of price news
+  (`docs/city-prices.md`).
 - Under siege a chief still won't talk: its answer is its last stand by the bell.
 - Kept in the town's standing with the city as `dealings` progress (`favourDay`, `soldiers`, `soldiersUntil`), so
   the save format is unchanged.

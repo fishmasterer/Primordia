@@ -1,12 +1,16 @@
 package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.rival.CityPrices;
+import dev.primordia.core.civ.rival.CityRoster;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.rival.Voice;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.sim.Stockpile;
+import dev.primordia.neoforge.civ.war.SquadNbt;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -35,8 +39,11 @@ public final class RivalCityData extends SavedData {
     private final Map<UUID, RivalCity> cities = new LinkedHashMap<>();
     private final Map<String, CityStanding> standings = new LinkedHashMap<>();
     private final Map<UUID, List<UUID>> atlas = new LinkedHashMap<>();
-    /** Server day a want was first filled, keyed "city|item". */
-    private final Map<String, Long> wantFilled = new HashMap<>();
+    /** Crates more or fewer of a good than a city usually has, and the server day that was so ({@link CityPrices}). */
+    private record Shelf(int over, long day) {}
+
+    /** By city, then by item. A good a city has its usual share of isn't here. */
+    private final Map<UUID, Map<String, Shelf>> shelves = new HashMap<>();
     /** The online day a town's mop-up countdown started, and the threshold fixed then. */
     private final Map<UUID, long[]> mopUp = new HashMap<>();
     /** What of a city stands in the world: buildings placed (in its list's order) and the wall built (a {@code Wall} ordinal). */
@@ -148,13 +155,27 @@ public final class RivalCityData extends SavedData {
         return out;
     }
 
-    public long wantFilled(UUID city, String item) {
-        return wantFilled.getOrDefault(city + "|" + item, -1L);
+    /** Crates more of a good than the city usually has today, or fewer below 0. */
+    public int over(RivalCity c, String item, long today) {
+        Shelf s = shelves.getOrDefault(c.id(), Map.of()).get(item);
+        return s == null ? 0 : CityPrices.after(s.over(), today - s.day(), item.equals(c.speciality()));
     }
 
-    public void markWant(UUID city, String item, long day) {
-        wantFilled.put(city + "|" + item, day);
+    /** Moves what a city has of a good by some crates. */
+    public void move(RivalCity c, String item, int crates, long today) {
+        int over = CityPrices.hold(over(c, item, today) + crates, c.level());
+        Map<String, Shelf> of = shelves.computeIfAbsent(c.id(), k -> new HashMap<>());
+        if (over == 0) of.remove(item);
+        else of.put(item, new Shelf(over, today));
         setDirty();
+    }
+
+    /** Forgets the goods a city has evened out by today. */
+    public void evenOut(RivalCity c, long today) {
+        Map<String, Shelf> of = shelves.get(c.id());
+        if (of == null) return;
+        if (of.keySet().removeIf(item -> over(c, item, today) == 0)) setDirty();
+        if (of.isEmpty()) shelves.remove(c.id());
     }
 
     public Optional<long[]> mopUp(UUID town) {
@@ -213,6 +234,7 @@ public final class RivalCityData extends SavedData {
         atlas.values().forEach(l -> l.remove(city));
         charters.values().forEach(l -> l.remove(city));
         shown.remove(city);
+        shelves.remove(city);
         setDirty();
     }
 
@@ -246,9 +268,13 @@ public final class RivalCityData extends SavedData {
             at.put(town.toString(), l);
         });
         tag.put("Atlas", at);
-        CompoundTag wf = new CompoundTag();
-        wantFilled.forEach(wf::putLong);
-        tag.put("WantFilled", wf);
+        CompoundTag sv = new CompoundTag();
+        shelves.forEach((city, of) -> {
+            CompoundTag x = new CompoundTag();
+            of.forEach((item, s) -> x.putLongArray(item, new long[]{s.over(), s.day()}));
+            sv.put(city.toString(), x);
+        });
+        tag.put("Shelves", sv);
         CompoundTag mu = new CompoundTag();
         mopUp.forEach((town, v) -> mu.putLongArray(town.toString(), v));
         tag.put("MopUp", mu);
@@ -307,8 +333,15 @@ public final class RivalCityData extends SavedData {
             for (Tag t : at.getList(k, Tag.TAG_STRING)) l.add(UUID.fromString(t.getAsString()));
             d.atlas.put(UUID.fromString(k), l);
         }
-        CompoundTag wf = tag.getCompound("WantFilled");
-        for (String k : wf.getAllKeys()) d.wantFilled.put(k, wf.getLong(k));
+        CompoundTag sv = tag.getCompound("Shelves");
+        for (String k : sv.getAllKeys()) {
+            Map<String, Shelf> of = new HashMap<>();
+            for (String item : sv.getCompound(k).getAllKeys()) {
+                long[] v = sv.getCompound(k).getLongArray(item);
+                if (v.length == 2) of.put(item, new Shelf((int) v[0], v[1]));
+            }
+            d.shelves.put(UUID.fromString(k), of);
+        }
         CompoundTag ch = tag.getCompound("Charters");
         for (String k : ch.getAllKeys()) {
             List<UUID> l = new ArrayList<>();
@@ -367,7 +400,31 @@ public final class RivalCityData extends SavedData {
         t.putLong("WantsDay", c.wantsDay());
         t.putLong("LastDay", c.lastDay());
         t.putBoolean("Met", c.met());
+        t.put("Garrison", SquadNbt.writeAll(c.roster().garrison()));
+        ListTag voices = new ListTag();
+        for (Voice v : c.roster().voices()) {
+            CompoundTag x = new CompoundTag();
+            x.putString("Role", v.role().id());
+            ListTag tempers = new ListTag();
+            for (Voice.Temper k : v.tempers()) tempers.add(StringTag.valueOf(k.id()));
+            x.put("Tempers", tempers);
+            x.putInt("OfChief", v.ofChief());
+            voices.add(x);
+        }
+        t.put("Voices", voices);
         return t;
+    }
+
+    /** The voices saved with a city; one of a role this version doesn't know is left out. */
+    private static List<Voice> readVoices(CompoundTag t) {
+        List<Voice> out = new ArrayList<>();
+        for (Tag e : t.getList("Voices", Tag.TAG_COMPOUND)) {
+            CompoundTag x = (CompoundTag) e;
+            List<Voice.Temper> tempers = new ArrayList<>();
+            for (Tag k : x.getList("Tempers", Tag.TAG_STRING)) Voice.Temper.byId(k.getAsString()).ifPresent(tempers::add);
+            Voice.Role.byId(x.getString("Role")).ifPresent(r -> out.add(new Voice(r, tempers, x.getInt("OfChief"))));
+        }
+        return out;
     }
 
     public static RivalCity readCity(CompoundTag t) {
@@ -384,10 +441,14 @@ public final class RivalCityData extends SavedData {
         for (Resource r : Resource.values()) s.put(r, t.getLong("Stock" + r.name()));
         List<String> w = new ArrayList<>();
         for (Tag x : t.getList("Wants", Tag.TAG_STRING)) w.add(x.getAsString());
-        return new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
+        RivalCity c = new RivalCity(t.getUUID("Id"), t.getString("Name"), t.getUUID("Species"), t.getInt("Colour"), trait, t.getString("Dim"),
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
-                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded);
+                w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null);
+        // A city saved before it had a garrison or voices keeps those it is given above, the same each time. A garrison
+        // that lost a squad to a bad tag, or whose squads were a different size, is brought back in line.
+        return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),
+                Voice.complete(readVoices(t), c.id().getMostSignificantBits()))).mustered();
     }
 
     static CompoundTag write(CityStanding s) {

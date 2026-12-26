@@ -255,13 +255,13 @@ public final class Towns {
             List<OpenTownHallPayload.Check> bell = new ArrayList<>();
             for (var n : dev.primordia.core.civ.TownLevel.needs(town.level(), have(p, town))) bell.add(new OpenTownHallPayload.Check(n.label(), n.met()));
             var state = sizeState(p.server, town);
-            var size = dev.primordia.core.civ.CitySize.of(state);
+            var size = town.size(state);
             List<OpenTownHallPayload.Check> growth = new ArrayList<>();
-            if (size != dev.primordia.core.civ.CitySize.CITY)
+            if (size != dev.primordia.core.civ.CitySize.GREAT_CITY)
                 for (String b : size.next().blockers(state)) growth.add(new OpenTownHallPayload.Check(b, false));
             msg = new OpenTownHallPayload(hall.getBlockPos(), true, town.name(), "", town.style().displayName, town.style().perk(),
-                    citizens, 0, 0, TownRules.side(TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
-                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
+                    citizens, 0, 0, TownRules.side(town.great() ? TownRules.GREAT_CLAIM_RADIUS : TownRules.CLAIM_RADIUS), bell, town.foundedDay(), goods(p.server, town.id()),
+                    town.level(), size.displayName, size == dev.primordia.core.civ.CitySize.GREAT_CITY ? "" : size.next().displayName, growth, cityLine(p.server, town, size.rings),
                     dev.primordia.neoforge.civ.rival.Governors.ledger(p.server, town),
                     dev.primordia.neoforge.tribe.TribeOffers.waiting(p.server, town.id()), Moods.view(p, town),
                     TownLooks.now(p.server, town).write(), town.leader().equals(p.getUUID()),
@@ -603,7 +603,7 @@ public final class Towns {
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings, TownWards.of(server, town.id()));
         int earns = dev.primordia.core.civ.TownIncome.trade(placed, rings);
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
-        int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens));
+        int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens, TownWards.of(server, town.id())), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens, TownWards.of(server, town.id())));
         if (money > 0) parts.add(stat("heart_social", "+" + dev.primordia.neoforge.money.Money.number(money) + " a day",
                 "Works|What your Works earn the town's fund each day, before its mood.|+ Each House beside a Works, and the Hall, earns more|Each Works needs "
                         + dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.whole() + " citizens. Yours are " + staffed + "% staffed."));
@@ -653,7 +653,7 @@ public final class Towns {
     }
 
     public static dev.primordia.core.civ.CitySize size(MinecraftServer server, Town town) {
-        return dev.primordia.core.civ.CitySize.of(sizeState(server, town));
+        return town.size(sizeState(server, town));
     }
 
     /**

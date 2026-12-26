@@ -76,7 +76,15 @@ lang file once, as `primordia.ui.money.name`, and `MoneyTests` keeps it that way
 
 ## Empires
 
-The four written ones, nearest to home. The rest are in "The galaxy's empires".
+The four written ones, nearest to home. The rest are in "The galaxy's empires". The names below are the first of eight
+each of the four may have: `names` in its file. A new world draws one from its seed, and a people from the species generator in the
+empire's colour, as the galaxy's other empires have (`EmpireGen.cast`). Temperament, colour, posts, home, craved spice and favours are the
+same everywhere, and so is everything about the Gloam. An empire with no `names` keeps its `name` and its `body` design in every world.
+
+- `Empires.all()` is the data; `Empires.get` and `EmpireRealms.everyone` have this world's names, so text shown to players comes from those.
+  A favour's text may name another empire by its id in braces (`{primordia:tessellate}`).
+- Worlds from before this keep the names and bodies they had: `EmpiresVary` in `primordia_galaxy`, set when a world's galaxy is first made.
+- The ship makers (Exchange, Ascendancy, Choir, Tessellate) are lines sold by every empire of a temperament, so their names don't vary.
 
 | Empire | Temperament | Posts at the start | Craves |
 | --- | --- | --- | --- |

@@ -120,7 +120,8 @@ public final class Empires {
             Codec.STRING.listOf().optionalFieldOf("posts", List.of()).forGetter(Empire::posts),
             Codec.INT.optionalFieldOf("angle", 0).forGetter(Empire::angle),
             Codec.STRING.optionalFieldOf("blurb", "").forGetter(Empire::blurb),
-            Jobs.FAVOUR.listOf().optionalFieldOf("favours", List.of()).forGetter(Empire::favours)
+            Jobs.FAVOUR.listOf().optionalFieldOf("favours", List.of()).forGetter(Empire::favours),
+            Codec.STRING.listOf().optionalFieldOf("names", List.of()).forGetter(Empire::names)
     ).apply(i, Empire::new));
 
     /** One item for each spice, carried in a pocket or a ship's bay. */
@@ -228,14 +229,16 @@ public final class Empires {
 
     // ---- the catalogue ----------------------------------------------------------------------------------------
 
-    /** The empires in the data. {@link EmpireRealms#everyone} has those made from the world seed as well. */
+    /**
+     * The empires as the data has them. Names and bodies vary by world: {@link #get} and {@link EmpireRealms#everyone} have this
+     * world's, and those made from the world seed as well.
+     */
     public static Map<String, Empire> all() {
         return REGISTRY.all();
     }
 
     public static Optional<Empire> get(String id) {
-        Empire written = REGISTRY.all().get(id);
-        return written != null ? Optional.of(written) : EmpireRealms.made(id);
+        return EmpireRealms.here(id).or(() -> Optional.ofNullable(REGISTRY.all().get(id)));
     }
 
     /** The hostile power at the centre, if the data has one. */

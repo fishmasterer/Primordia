@@ -55,6 +55,39 @@ public final class EmpireGen {
         return s.role() == Star.Role.NONE && s.kind() != Star.Kind.BLACK_HOLE && s.kind() != Star.Kind.YOUNG && !g.gloam(s);
     }
 
+    /**
+     * The written empires as they are in one world. One with {@link Empire#names} takes a name from them and gives up its
+     * design, so its people are made from {@link #castPeople}; its temperament, colour, posts and favours stay. A favour's text
+     * may name another empire by its id in braces, and has that empire's name here put in.
+     *
+     * @param vary false for a world from before names varied: everyone keeps the name and body they had there
+     */
+    public static Map<String, Empire> cast(Map<String, Empire> written, long seed, boolean vary) {
+        Map<String, String> names = new LinkedHashMap<>();
+        written.forEach((id, e) -> names.put(id, vary && !e.names().isEmpty() ? e.names().get(draws(seed, id).nextInt(e.names().size())) : e.name()));
+        Map<String, Empire> out = new LinkedHashMap<>();
+        written.forEach((id, e) -> out.put(id, new Empire(names.get(id), e.trait(), e.colour(), vary && !e.names().isEmpty() ? "" : e.body(), e.craves(), e.posts(), e.angle(),
+                e.blurb(), e.favours().stream().map(f -> f.withChain(f.chain(), named(f.text(), names))).toList(), e.names())));
+        return Collections.unmodifiableMap(out);
+    }
+
+    /** The seed a written empire's people are made from, in a world where they have no design. */
+    public static long castPeople(long seed, String id) {
+        SplittableRandom r = draws(seed, id);
+        r.nextLong(); // the name's
+        return r.nextLong() | 1;
+    }
+
+    /** Each empire has its own draws, so one that a data pack adds changes none of the others. */
+    private static SplittableRandom draws(long seed, String id) {
+        return new SplittableRandom(seed ^ id.hashCode() * 0x9E3779B97F4A7C15L);
+    }
+
+    private static String named(String text, Map<String, String> names) {
+        for (var n : names.entrySet()) text = text.replace("{" + n.getKey() + "}", n.getValue());
+        return text.isEmpty() ? text : Character.toUpperCase(text.charAt(0)) + text.substring(1);
+    }
+
     /** The core's empires. @param written the empires in the data, by id, the Gloam's included or not */
     public static Map<String, Realm> generate(Galaxy galaxy, long seed, Map<String, Empire> written) {
         Galaxy g = galaxy.core(); // so a world given a Reach keeps the empires it had

@@ -129,7 +129,7 @@ public final class TownDressLayer {
         BlockPos hall = Towns.hallOf(town);
         if (level == null || !level.hasChunkAt(hall)) return 0;
         String palette = TownBuildings.palette(server, town, level, hall);
-        List<String> looks = looks(level, hall);
+        List<String> looks = looks(level, town, hall);
         CitySize size = Towns.size(server, town);
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         int done = raiseHall(server, level, town, hall, palette, looks, size, land, budget);
@@ -138,9 +138,12 @@ public final class TownDressLayer {
         return done;
     }
 
-    /** The palettes the town could have stood in before: every look in its biome. */
-    static List<String> looks(ServerLevel level, BlockPos hall) {
+    /** The palettes the town could have stood in before: every look in its biome, and in the style of its land. */
+    static List<String> looks(ServerLevel level, Town town, BlockPos hall) {
         List<String> out = new ArrayList<>();
+        Set<String> lands = new java.util.TreeSet<>(List.of(TownBuildings.landAt(level, hall), TownSavedData.get(level.getServer()).dress(town.id()).land()));
+        lands.remove("");
+        for (String land : lands) for (CityKit.Look l : CityKit.Look.values()) out.add(dev.primordia.core.civ.TownForms.paletteOn(land, l, null));
         for (CityKit.Look l : CityKit.Look.values()) out.add(TownBuildings.palette(level, hall, l));
         return out;
     }
@@ -371,7 +374,7 @@ public final class TownDressLayer {
             for (TownWall.Spot s : o.spots()) {
                 BlockPos at = spot(ground, o, s);
                 if (TownDress.Ornament.leaf(s) && (!level.getBlockState(at).canBeReplaced()
-                        || CityPlan.plotAt(s.x(), s.z(), CitySize.CITY.rings).filter(taken::contains).isPresent())) continue;
+                        || CityPlan.plotAt(s.x(), s.z(), CitySize.GREAT_CITY.rings).filter(taken::contains).isPresent())) continue;
                 if (put(level, at, s.block())) done++;
             }
             if (done > 0) return done;
@@ -462,9 +465,9 @@ public final class TownDressLayer {
         if (!TownRefits.on()) return false;
         int x = pos.getX() - hall.getX(), z = pos.getZ() - hall.getZ(), y = pos.getY() - hall.getY() + 1;
         String id = TownWallLayer.id(state), palette = TownBuildings.palette(level.getServer(), t, level, hall);
-        List<String> looks = looks(level, hall);
+        List<String> looks = looks(level, t, hall);
         if (TownDress.onHall(x, z)) {
-            Hall h = hallOf(palette, looks, CitySize.CITY);
+            Hall h = hallOf(palette, looks, CitySize.GREAT_CITY);
             String want = h.plan().get(x, y, z);
             return want != null && TownWall.sameButColour(TownWall.id(want), id) || known(h.earlier().get(CityBuilder.Plan.keyOf(x, y, z)), id);
         }

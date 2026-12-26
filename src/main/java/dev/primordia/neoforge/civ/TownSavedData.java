@@ -64,14 +64,17 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
     /**
      * A town's palette beside its look: the colour it flies when that isn't the look's own ("" when it is), and whether
      * its citizens are changing its standing buildings to the palette.
+     *
+     * @param land the name of the land whose style it builds in ({@link dev.primordia.core.civ.Land}), or "" for its look's
+     *             own materials: what every town from before the land styles has, until its leader says otherwise
      */
-    public record Dress(String colour, boolean redress) {
-        public static final Dress NONE = new Dress("", false);
+    public record Dress(String colour, boolean redress, String land) {
+        public static final Dress NONE = new Dress("", false, "");
     }
 
     // ---- the file's shape ------------------------------------------------------------------------------------
 
-    static final Codec<Town> TOWN = RecordCodecBuilder.create(i -> i.group(
+    public static final Codec<Town> TOWN = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Id").forGetter(Town::id),
             WorldCodecs.UUID.fieldOf("Leader").forGetter(Town::leader),
             WorldCodecs.field(Codec.STRING, "Name", "").forGetter(Town::name),
@@ -80,9 +83,10 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
             WorldCodecs.field(Codec.STRING.xmap(TownStyle::parse, TownStyle::name), "Style", TownStyle.parse("")).forGetter(Town::style),
             WorldCodecs.field(Codec.INT, "CitizensAtFounding", 0).forGetter(Town::citizensAtFounding),
             WorldCodecs.field(Codec.LONG, "FoundedDay", 0L).forGetter(Town::foundedDay),
-            WorldCodecs.field(Codec.INT, "Level", 0).forGetter(Town::level)
-    ).apply(i, (id, leader, name, dim, hall, style, citizens, day, level) ->
-            new Town(id, leader, name, new Town.Hall(dim, hall[0], hall[1], hall[2]), style, citizens, day, level)));
+            WorldCodecs.field(Codec.INT, "Level", 0).forGetter(Town::level),
+            WorldCodecs.flag("Great").forGetter(Town::great)
+    ).apply(i, (id, leader, name, dim, hall, style, citizens, day, level, great) ->
+            new Town(id, leader, name, new Town.Hall(dim, hall[0], hall[1], hall[2]), style, citizens, day, level, great)));
 
     static final Codec<Pair<UUID, TownGoods.Ledger>> LEDGER = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
@@ -120,8 +124,10 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
     static final Codec<Pair<UUID, Dress>> DRESS = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
             WorldCodecs.field(Codec.STRING, "Colour", "").forGetter(p -> p.getSecond().colour()),
-            WorldCodecs.flag("Redress").forGetter(p -> p.getSecond().redress())
-    ).apply(i, (town, colour, redress) -> Pair.of(town, new Dress(TownForms.COLOURS.contains(colour) ? colour : "", redress))));
+            WorldCodecs.flag("Redress").forGetter(p -> p.getSecond().redress()),
+            WorldCodecs.optional(Codec.STRING, "Land").forGetter(p -> Optional.of(p.getSecond().land()).filter(l -> !l.isEmpty()))
+    ).apply(i, (town, colour, redress, land) -> Pair.of(town, new Dress(TownForms.COLOURS.contains(colour) ? colour : "", redress,
+            land.flatMap(dev.primordia.core.civ.Land::named).map(dev.primordia.core.civ.Land::name).orElse("")))));
 
     static final Codec<Pair<UUID, ClaimNodes.Post>> POST = RecordCodecBuilder.create(i -> i.group(
             WorldCodecs.UUID.fieldOf("Town").forGetter(Pair::getFirst),
@@ -339,9 +345,9 @@ public final class TownSavedData extends WorldStore<TownSavedData.Towns> {
         update(d -> d.withLooks(look == CityKit.Look.HEARTH ? WorldCodecs.without(d.looks(), town) : WorldCodecs.with(d.looks(), town, look)));
     }
 
-    /** Sets the colour ("" or null for the look's own) and whether standing buildings follow the palette. */
-    public void setDress(UUID town, String colour, boolean redress) {
-        Dress to = new Dress(colour == null ? "" : colour, redress);
+    /** Sets the colour ("" or null for the look's own), the land's style it builds in ("" for none) and whether standing buildings follow the palette. */
+    public void setDress(UUID town, String colour, String land, boolean redress) {
+        Dress to = new Dress(colour == null ? "" : colour, redress, land);
         if (!to.equals(dress(town)))
             update(d -> d.withDress(to.equals(Dress.NONE) ? WorldCodecs.without(d.dress(), town) : WorldCodecs.with(d.dress(), town, to)));
     }

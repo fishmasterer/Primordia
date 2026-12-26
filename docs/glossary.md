@@ -77,6 +77,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
+| Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
@@ -106,6 +107,9 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
+| Squad | Up to eight guards who train, fight and are paid together, in your town or a rival city | platoon, unit, troop |
+| Rank (of a squad) | What a squad has learnt: Levy, Guard, then Veteran | tier, level |
+| Militia | Citizens who arm when the bell rings and go home after | reserves |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
 | Siege Ladder | What a siege camp makes to be carried to a city's wall and climbed | scaling ladder, ramp |
@@ -153,7 +157,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Pen, Pen Post | A fenced space round a Pen Post where your tribe keeps livestock | corral, paddock, farm |
 | Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd, tamed animals |
 | Town Hall, the Hall | Your town's centre block | |
-| Village, town, city | The three sizes of a town | settlement |
+| Village, town, city, Great City | The four sizes of a town. Only a player's own town can be a Great City | settlement, metropolis |
 | Look | The style a town or city is built in: Hearth, Merchant, Devout, Martial, Builder or Hermit | theme, skin, architecture |
 | Colour (of a town) | The one of eight that its banners, doors and awnings show. Look and colour are picked together at the Town Hall (in code, the palette) | palette, livery |
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
@@ -181,6 +185,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Daily Instincts | The day's small goals | quests, dailies |
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
+| City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats, security |
+| Voice (of a city) | One of the four people who speak for a rival city: chief, market keeper, captain, speaker | notable, faction |
 | Atlas | The item that maps rival cities, the land your town has explored and nations' borders | |
 | Star Core | What the falling star leaves; each town member takes one, and it crafts the Launch Pad | |
 | Launch Pad | Your town's Voyage block: placing it starts Voyage, using it makes or calls back your ship | launchpad, spaceport |
@@ -361,7 +367,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
 | Credits | The money of Civilization and Voyage: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
 | Purse | The credits a player has | wallet, account, bank |
-| Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth, town wealth |
+| Town fund | The credits a town has. Anyone pays in; the leader, stewards and Treasurer spend | treasury, vault, wealth, town wealth |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
 | Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
@@ -401,6 +407,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Shaper's Hall | The town building (Town size and up) that orders earthworks on the town's land: Level, Smooth, Raise, Lower; and road tunnels | terraformer |
 | Shaper's Stake | The item that marks a site's two corners and gives the Shaper's Hall its order | wand |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
+| Crate | 16 of one item, what a city's market keeper takes or sells at a time. A city is "short of" a good or "has plenty"; it "pays" for a crate | lot (at a keeper), bundle, shipment |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 | Home find, Find | A place on the home world with something for each player once: a bone field, an empty nest, a crashed ship, a giant's bone heap, an old camp (docs/home-finds.md) | landmark, point of interest, dungeon |
 | Bone field | A home find: a herd guards old bones; dig four ribs, then the skull holds a fossil part | fossil site, excavation |

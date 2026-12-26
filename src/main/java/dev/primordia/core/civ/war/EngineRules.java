@@ -97,7 +97,7 @@ public final class EngineRules {
     /** The engines of a kind a walled city of this size and trait has; a village has none. */
     public static int count(Kind kind, CitySize size, RivalTrait trait) {
         if (size == CitySize.VILLAGE) return 0;
-        boolean city = size == CitySize.CITY;
+        boolean city = size.atLeast(CitySize.CITY);
         int more = trait == RivalTrait.MARTIAL ? 1 : 0;
         return switch (kind) {
             case BALLISTA -> (city ? 4 : 2) + more;

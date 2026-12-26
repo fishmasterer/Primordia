@@ -7,13 +7,18 @@ import java.util.List;
  * Village, town, city (civilization-stage-research.md section 12, "Village, town, city"). Placing the Town Hall makes
  * a village. Each size has a gate; the size shown is the largest whose gate is met.
  *
+ * <p>A Great City is for a player's own town only: a ring of wards outside the old wall, and a new wall round those.
+ * Rival cities and the cities of other planets stop at {@link #CITY}, which is why {@link #of} does too. A town grows
+ * into it once and stays one ({@code Town.great}), so its outer wards never fall outside the plan again.
+ *
  * @param rings plot rings out from the square in each quarter ({@link CityPlan}): a village has the frame lots, a
- *              town and a city the whole plan
+ *              town and a city the wards round them, a Great City a second round of wards
  */
 public enum CitySize {
     VILLAGE("Village", 0, 0, 0, 0, 2),
     TOWN("Town", 2, 24, 3, 0, 4),
-    CITY("City", 4, 40, 4, 1, 4);
+    CITY("City", 4, 40, 4, 1, 4),
+    GREAT_CITY("Great City", 5, 80, 4, 2, 6);
 
     public final String displayName;
     public final int level, citizens, districts, landmarks, rings;
@@ -36,18 +41,24 @@ public enum CitySize {
         if (s.level() < level) out.add("Town level " + level + " (" + s.level() + ")");
         if (s.citizens() < citizens) out.add(citizens + " citizens (" + s.citizens() + ")");
         if (s.districts() < districts) out.add(districts + " districts (" + s.districts() + ")");
-        if (s.landmarks() < landmarks) out.add(landmarks + " landmark (" + s.landmarks() + ")");
+        if (s.landmarks() < landmarks) out.add(landmarks + (landmarks == 1 ? " landmark (" : " landmarks (") + s.landmarks() + ")");
         return out;
     }
 
+    /** The size any city can have by its state: up to {@link #CITY}. */
     public static CitySize of(State s) {
         CitySize best = VILLAGE;
-        for (CitySize c : values()) if (c.blockers(s).isEmpty()) best = c;
+        for (CitySize c : values()) if (c != GREAT_CITY && c.blockers(s).isEmpty()) best = c;
         return best;
     }
 
-    /** The next size up, or this one at the top. */
+    /** Whether this is {@code size} or bigger. */
+    public boolean atLeast(CitySize size) {
+        return ordinal() >= size.ordinal();
+    }
+
+    /** The next size up for a player's town, or this one at the top. */
     public CitySize next() {
-        return this == CITY ? CITY : values()[ordinal() + 1];
+        return this == GREAT_CITY ? GREAT_CITY : values()[ordinal() + 1];
     }
 }

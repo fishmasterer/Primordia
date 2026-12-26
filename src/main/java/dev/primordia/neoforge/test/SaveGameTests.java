@@ -297,12 +297,71 @@ public final class SaveGameTests {
         helper.succeed();
     }
 
+    /** City prices: a city saved before them has its usual share of every good, and what is sold there since comes back. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldCitiesStartWithEvenPrices(GameTestHelper helper) throws Exception {
+        var registries = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-prices/world/primordia_rival_cities.snbt"));
+        helper.assertTrue(old.getInt(Versioned.TAG) == 3 && !old.getCompound("WantFilled").isEmpty(), "Saved before city prices, with a want filled");
+        var data = loader.apply(old, registries);
+        var c = data.all().get(0);
+        helper.assertTrue(data.over(c, "minecraft:coal", 40) == 0, "Coal starts even");
+        data.move(c, "minecraft:coal", 3, 40);
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        helper.assertFalse(saved.contains("WantFilled"), "The old mark is gone");
+        helper.assertTrue(loader.apply(saved, registries).over(c, "minecraft:coal", 40) == 3, "What was sold there comes back");
+        helper.succeed();
+    }
+
+    /** The city sheet: a city saved before it had a garrison and voices is given both, the same however often it is loaded, and keeps what is saved after. */
+    @GameTest(template = "floor", batch = "save")
+    public static void oldCitiesGetAGarrisonAndVoices(GameTestHelper helper) throws Exception {
+        var registries = helper.getLevel().registryAccess();
+        var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-cities/world/primordia_rival_cities.snbt"));
+        helper.assertTrue(old.getInt(Versioned.TAG) == 2, "Saved before the city sheet");
+        var data = loader.apply(old.copy(), registries);
+        helper.assertTrue(data.all().size() == 4 && data.all().equals(loader.apply(old.copy(), registries).all()), "Loading twice gives the same people");
+        for (var c : data.all()) {
+            helper.assertTrue(dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 40) == c.guards(40)
+                    && dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 42) == c.guards(42), "Its guards are its squads, and those down get up on their day: " + c);
+            helper.assertTrue(c.roster().voices().size() == 4, "Four voices");
+        }
+        helper.assertTrue(data.all().get(1).guards(40) == data.all().get(1).guards(42) - 3, "The beaten city still has three down");
+        // What has happened to them since is what comes back.
+        var c = data.all().get(0);
+        var s = c.roster().garrison().get(0);
+        var squad = new dev.primordia.core.civ.war.Squad(s.id(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.of(dev.primordia.core.civ.war.GuardRules.Kit.WATCHER),
+                s.size(), java.util.List.of(), s.species(), s.home(), 2, 1, 0);
+        var captain = new dev.primordia.core.civ.rival.Voice(dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, java.util.List.of(dev.primordia.core.civ.rival.Voice.Temper.SLY, dev.primordia.core.civ.rival.Voice.Temper.GENTLE), -30);
+        var voices = new java.util.ArrayList<>(c.roster().voices());
+        voices.set(captain.role().ordinal(), captain);
+        var changed = c.withRoster(new dev.primordia.core.civ.rival.CityRoster(java.util.List.of(squad), voices));
+        data.put(changed);
+        CompoundTag saved = data.save(new CompoundTag(), registries);
+        helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        // One this version can't make sense of loses nobody.
+        CompoundTag odd = dev.primordia.neoforge.civ.rival.RivalCityData.write(changed);
+        odd.getList("Voices", Tag.TAG_COMPOUND).getCompound(0).putString("Role", "jester");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(odd).roster().voices().equals(changed.roster().voices()), "A missing voice is found again");
+        var big = data.all().get(2);
+        CompoundTag torn = dev.primordia.neoforge.civ.rival.RivalCityData.write(big);
+        torn.getList("Garrison", Tag.TAG_COMPOUND).getCompound(0).putString("Home", "?");
+        var mended = dev.primordia.neoforge.civ.rival.RivalCityData.readCity(torn).roster().garrison();
+        helper.assertTrue(big.roster().garrison().size() > 1 && dev.primordia.core.civ.war.SquadRules.fit(mended, 40) == big.guards(40)
+                && mended.stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == mended.size(), "A squad that can't be read is raised again: " + mended);
+        helper.succeed();
+    }
+
     /**
      * The newest release in the corpus has a file for every saved format, every format is listed in SaveFiles, and
      * every format that has been upgraded has a hand-built file at each older version.
      */
     @GameTest(template = "floor", batch = "save")
     public static void goldenSavesCoverEveryFormat(GameTestHelper helper) throws Exception {
+        var before = dev.primordia.neoforge.voyage.Galaxies.Data.FACTORY.deserializer().apply(SaveCorpus.read(SaveCorpus.root().resolve("0.38.0/world/primordia_galaxy.snbt")), helper.getLevel().registryAccess());
+        helper.assertTrue(before.size() > 0 && !before.empiresVary(), "A 0.38.0 world keeps the empire names and bodies it had");
         var root = SaveCorpus.root();
         var releases = SaveCorpus.releases(root);
         helper.assertTrue(!releases.isEmpty(), "No release folder in the save corpus");
@@ -475,7 +534,8 @@ public final class SaveGameTests {
 
     /**
      * Town roles v1 -> v2 (each town's saved member list): an older world gains an empty list, so everyone lives where
-     * the old rule puts them, and its stewards and leaders' last visits are untouched. A v2 file keeps its homes.
+     * the old rule puts them, and its stewards and leaders' last visits are untouched. v2 -> v3 adds the offices, with
+     * nobody in them. A file of today keeps its homes and officers.
      */
     @GameTest(template = "floor", batch = "save")
     public static void oldTownRolesGainAnEmptyMemberList(GameTestHelper helper) {
@@ -500,13 +560,19 @@ public final class SaveGameTests {
         CompoundTag up = Versioned.upgrade(v1.copy(), SaveFormats.TOWN_ROLES);
         helper.assertTrue(up.contains("Residents") && up.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty(),
                 "An empty list for an old world: " + up);
+        helper.assertTrue(up.getList("Offices", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() && up.contains("Offices"), "And nobody holds an office");
         helper.assertTrue(up.get("Stewards").equals(v1.get("Stewards")) && up.get("LeaderSeen").equals(v1.get("LeaderSeen")), "Nothing else is touched");
         var old = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(v1.copy(), provider);
         helper.assertTrue(old.stewards(town).equals(java.util.Map.of(steward, 42L)) && old.leaderSeen(town) == 99L
                 && old.home(resident).isEmpty() && old.residents(town).isEmpty(), "The old file loads with nobody's home saved");
 
         CompoundTag v2 = up.copy();
-        v2.putInt(Versioned.TAG, 2); // as a save stamps it
+        v2.putInt(Versioned.TAG, 3); // as a save stamps it
+        CompoundTag held = new CompoundTag();
+        held.putUUID("Town", town);
+        held.putString("Office", "marshal");
+        held.putUUID("Player", resident);
+        v2.getList("Offices", net.minecraft.nbt.Tag.TAG_COMPOUND).add(held);
         CompoundTag home = new CompoundTag();
         home.putUUID("Player", resident);
         home.putUUID("Town", town);
@@ -514,8 +580,9 @@ public final class SaveGameTests {
         helper.assertTrue(Versioned.upgrade(v2.copy(), SaveFormats.TOWN_ROLES).equals(v2), "Once saved, nothing is raised twice");
         var now = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(v2.copy(), provider);
         helper.assertTrue(now.home(resident).equals(Optional.of(town)) && now.residents(town).equals(java.util.List.of(resident)), "A saved home loads");
+        helper.assertTrue(now.offices(town).equals(java.util.Map.of(dev.primordia.core.civ.TownRoles.Office.MARSHAL, resident)), "And an office");
         CompoundTag saved = now.save(new CompoundTag(), provider);
-        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.getInt(Versioned.TAG) == 2,
+        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.get("Offices").equals(v2.get("Offices")) && saved.getInt(Versioned.TAG) == 3,
                 "And is saved again as it was: " + saved);
         helper.succeed();
     }

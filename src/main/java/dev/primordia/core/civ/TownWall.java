@@ -11,8 +11,8 @@ import java.util.Map;
 
 /**
  * Your town's edge, by its size and look, fitted to the land ({@link TownRampart}): a village's low wall at ring 21, a
- * town's palisade and a city's stone wall at ring 38. The citizens put it up a few columns at a time ({@code
- * TownWallLayer}), the gates first and out to the corners, and take down what a smaller size's edge left in the way.
+ * town's palisade and a city's stone wall at ring 38, a Great City's stone wall at ring 55. The citizens put it up a few
+ * columns at a time ({@code TownWallLayer}), the gates first and out to the corners, and take down what a smaller size's edge left in the way.
  * The land is measured once, before the wall goes up, and kept, so the wall doesn't shift when the ground round it does.
  *
  * <p>Offsets are from the Hall, and heights from the ground layer the Hall stands on (y 0), as in {@link CityBuilder}.
@@ -40,7 +40,16 @@ public final class TownWall {
 
     /** How far out from the Hall a size's wall stands: its inner face. The one place that says so for your own town. */
     public static int ring(CitySize size) {
-        return size == CitySize.VILLAGE ? CityBuilder.VILLAGE_HALF : CityGrid.WALL;
+        return switch (size) {
+            case VILLAGE -> CityBuilder.VILLAGE_HALF;
+            case TOWN, CITY -> CityGrid.WALL;
+            case GREAT_CITY -> CityGrid.WALL + CityPlan.GREAT_OUT;
+        };
+    }
+
+    /** How much further out a size's wall is than a town's or city's: what is reckoned from a city's edge moves out by this. */
+    public static int beyond(CitySize size) {
+        return Math.max(0, ring(size) - CityGrid.WALL);
     }
 
     /** How far out the blocks of a wall on this ring stand, its gates' steps aside. */
@@ -147,7 +156,7 @@ public final class TownWall {
             TownRampart.Land land = lands.get(s);
             if (land == null || s.ordinal() > size.ordinal()) continue;
             if (s != size) out.add(plan(k, s, land));
-            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood())) out.add(plan(o, s, land));
+            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood()) || o.land() != k.land()) out.add(plan(o, s, land));
         }
         return out;
     }
@@ -160,6 +169,19 @@ public final class TownWall {
                 if (now.get(x, y, z) == null && !isAir(b)) out.putIfAbsent(CityBuilder.Plan.key(x, y, z), new Spot(x, y, z, b));
             });
         return List.copyOf(out.values());
+    }
+
+    /** What becomes of a spot of a Great City's old wall when it comes down. */
+    public enum Mend { LEAVE, AIR, GRASS, FILL }
+
+    /**
+     * What to do with one spot of the old wall's plan, on land {@code land} high: what stands above the ground goes; the
+     * gates' paving stays on the avenue and turns to grass beside it; and a Martial city's ditch is filled.
+     */
+    public static Mend mend(int x, int y, int z, String block, int land) {
+        if (isAir(block)) return y == land && Math.max(Math.abs(x), Math.abs(z)) > CityGrid.HALF ? Mend.FILL : Mend.LEAVE;
+        if (y > land) return Mend.AIR;
+        return Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE ? Mend.LEAVE : Mend.GRASS;
     }
 
     /** The blocks the walls before put at each spot, so this one may build over them. */
@@ -197,7 +219,7 @@ public final class TownWall {
     }
 
     /** What a palette's colour is worn by. */
-    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle");
+    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle", "concrete");
 
     /** A plan's block as a full id, without its states: the plans leave out "minecraft:", the world never does. */
     public static String id(String block) {

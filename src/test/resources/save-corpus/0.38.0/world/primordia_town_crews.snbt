@@ -2,11 +2,26 @@
     DataVersion: 1,
     Towns: {
         45219c32-e892-4efd-b1ac-e6548428187c: {
+            Goal: {
+                Day: 3L,
+                Got: 40,
+                Job: "gatherer",
+                Met: 0b,
+                Plot: "",
+                Target: 60
+            },
             Leaders: {
                 "crew/hunter": "4e7f6066-9f07-450e-ae70-07cc07314353"
             },
             Shares: {
                 hauler: 0
+            },
+            Standings: {
+                hunter: {
+                    Better: 3L,
+                    Goals: 10,
+                    Specialty: "trackers"
+                }
             }
         }
     }

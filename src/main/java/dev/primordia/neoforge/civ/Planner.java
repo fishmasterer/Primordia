@@ -193,7 +193,7 @@ public final class Planner {
     static Optional<BlockPos> workshop(ServerPlayer p, Town t) {
         if (!(p.level() instanceof ServerLevel level) || !level.dimension().location().toString().equals(t.hall().dim())) return Optional.empty();
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), best = null;
-        int reach = CityPlan.edge(CitySize.CITY.rings);
+        int reach = CityPlan.edge(CitySize.GREAT_CITY.rings);
         for (int cx = hall.getX() - reach >> 4; cx <= hall.getX() + reach >> 4; cx++)
             for (int cz = hall.getZ() - reach >> 4; cz <= hall.getZ() + reach >> 4; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
@@ -279,7 +279,7 @@ public final class Planner {
         for (TownMood.Row r : Moods.rows(server, t)) switch (r.source()) {
             case HOMES -> out.add(need("homes", r.have(), r.need()));
             case WORK -> {
-                int jobs = TownEffects.jobs(TownSavedData.get(server).buildings(t.id()));
+                int jobs = TownEffects.jobs(TownSavedData.get(server).buildings(t.id()), TownWards.of(server, t.id()));
                 out.add(need("jobs", jobs, jobs + r.have()));
             }
             case LEISURE -> out.add(need("fun", r.have(), r.need()));

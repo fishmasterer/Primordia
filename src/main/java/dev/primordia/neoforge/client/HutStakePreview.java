@@ -116,7 +116,7 @@ public final class HutStakePreview {
         var plan = held.get(dev.primordia.neoforge.civ.TownBuildings.PLAN.get());
         if (plan == null) return;
         BlockPos ground = hit.getDirection() == net.minecraft.core.Direction.UP ? hit.getBlockPos().above() : hit.getBlockPos().relative(hit.getDirection());
-        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(plan.hall(), ground, dev.primordia.core.civ.CitySize.CITY.rings);
+        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(plan.hall(), ground, dev.primordia.core.civ.CitySize.GREAT_CITY.rings);
         if (plot.isEmpty()) return;
         var kind = dev.primordia.neoforge.civ.TownBuildings.kindOf(held);
         // A colony's buildings fill a plot each, never a ward.

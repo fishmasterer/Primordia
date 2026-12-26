@@ -73,6 +73,7 @@ public final class Families {
         WorldClock.every(TICK, server -> {
             for (Town t : TownSavedData.get(server).all()) tick(server, t, server.overworld().getGameTime());
         });
+        Favours.register();
     }
 
     /** Looks after a town's families, and lets in one that has reached it. Returns how many citizens came. Public for tests. */
@@ -81,6 +82,7 @@ public final class Families {
         Households.settle(server, t);
         hatch(server, t);
         mend(server, t);
+        Favours.tick(server, t);
         int empty = (int) empty(server, t).count();
         Integer was = EMPTY.get().put(t.id(), empty);
         if (was != null && empty > was && PrimordiaConfig.get(PrimordiaConfig.TOWN_FAMILIES)) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, "civ.families.room", t.name());
@@ -186,7 +188,7 @@ public final class Families {
     }
 
     /** The ground before a House's front. */
-    private static BlockPos door(MinecraftServer server, Town t, TownBuilding.Placed b) {
+    public static BlockPos door(MinecraftServer server, Town t, TownBuilding.Placed b) {
         int half = CityPlan.PLOT / 2, out = half + 2;
         int[] front = b.plot().front();
         int y = WorkData.get(server).board().get(b.order()).map(o -> o.y()).orElse(t.hall().y());
@@ -199,12 +201,13 @@ public final class Families {
     public static void dawn(MinecraftServer server, Town t) {
         Households.settle(server, t);
         FamilyMarket.dawn(server, t);
+        Favours.dawn(server, t);
         List<Component> settled = new ArrayList<>();
         for (Homes.House h : Homes.of(server, t.id())) {
             Family f = Households.of(server, t.id()).homes().get(h.plot());
             if (f == null) continue;
             if (f.young()) grow(server, t, h, f);
-            Family now = f.dawn(met(server, t, f, h.building().plot()));
+            Family now = f.dawn(met(server, t, f, h.building().plot()), WardLife.sooner(server, t, h.building().plot()));
             if (now == f) continue;
             Households.update(server, t.id(), o -> o.with(h.plot(), now));
             if (now.step() == Step.SETTLED && f.step() != Step.SETTLED) settled.add(name(f));
@@ -213,6 +216,7 @@ public final class Families {
         // An old town's families all settle on the same day: one line for them, not twenty.
         if (settled.size() == 1) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.settled", settled.get(0));
         else if (!settled.isEmpty()) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.settled_many", settled.size(), t.name());
+        WardLife.dawn(server, t);
         Money.earnFund(server, t.id(), Trade.STALL_MONEY * Households.helping(server, t.id(), Trade.Help.STALL).size(), MoneyRules.TRADE);
         Set<UUID> from = new HashSet<>();
         Households.of(server, t.id()).homes().values().forEach(f -> f.city().ifPresent(from::add));
