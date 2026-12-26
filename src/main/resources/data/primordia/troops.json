@@ -1,16 +1,17 @@
 {
   "roles": {
-    "outrider": {"group": "running_shots", "traits": ["shooter", "fast"], "speed": 135, "range": 12, "weapon": "tribe_spear", "good": {"speed": 0.3}, "wears": {"shoots": true, "speed": 0.02}},
-    "watcher": {"group": "shots", "traits": ["shooter"], "speed": 100, "range": 16, "weapon": "tribe_club", "good": {"sight": 16}, "wears": {"shoots": true, "sight": 2}},
-    "lobber": {"group": "shots", "traits": ["shooter"], "speed": 85, "range": 16, "weapon": "tribe_club", "good": {"sight": 16}, "wears": {"shoots": true, "sight": 2}},
-    "rammer": {"group": "heavy_riders", "traits": ["fast", "heavy"], "speed": 125, "range": 0, "weapon": "tribe_war_spear", "good": {"speed": 0.3}, "wears": {"parts": ["horn_single", "horns_ram", "detail_horns", "detail_antlers", "mouth_tusks", "mammoth_tusks", "shock_horn", "snout_barb"], "speed": 0.02}},
-    "runner": {"group": "riders", "traits": ["fast"], "speed": 140, "range": 0, "weapon": "tribe_axe", "good": {"speed": 0.3}, "wears": {"speed": 0.01}},
-    "skirmisher": {"group": "skirmishers", "traits": ["thrower"], "speed": 110, "range": 10, "weapon": "tribe_spear", "good": {"sight": 16}, "wears": {"parts": ["quill_back", "detail_quills"], "hands": true, "sight": 2}},
-    "brawler": {"group": "shock", "traits": ["shock"], "speed": 110, "range": 0, "weapon": "tribe_axe", "good": {"deals": 6}, "wears": {"parts": ["arm_claw", "arm_pincer", "arm_scythe", "arm_edge", "arm_breaker", "arm_shock", "mouth_crusher", "mouth_mandibles", "mouth_grin", "mouth_petals", "mouth_ring"], "attack": 2}},
-    "pike": {"group": "line", "traits": ["braced"], "speed": 90, "range": 0, "weapon": "tribe_war_spear", "good": {"takes": 18}, "wears": {"parts": ["horn_single", "horns_ram", "detail_horns", "detail_antlers", "mouth_tusks", "mammoth_tusks", "shock_horn", "snout_barb"], "defence": 2}},
-    "warden": {"group": "line", "traits": ["shielded"], "speed": 85, "range": 0, "weapon": "tribe_shield", "good": {"takes": 22}, "wears": {"defence": 1, "health": 3}}
+    "outrider": {"group": "running_shots", "traits": ["shooter", "fast"], "speed": 135, "range": 12, "good": {"speed": 0.3}, "wears": {"shoots": true, "speed": 0.02}},
+    "watcher": {"group": "shots", "traits": ["shooter"], "speed": 100, "range": 16, "good": {"sight": 16}, "wears": {"shoots": true, "sight": 2}},
+    "lobber": {"group": "shots", "traits": ["shooter"], "speed": 85, "range": 16, "good": {"sight": 16}, "wears": {"shoots": true, "sight": 2}},
+    "rammer": {"group": "heavy_riders", "traits": ["fast", "heavy"], "speed": 125, "range": 0, "good": {"speed": 0.3}, "wears": {"parts": ["horn_single", "horns_ram", "detail_horns", "detail_antlers", "mouth_tusks", "mammoth_tusks", "shock_horn", "snout_barb"], "speed": 0.02}},
+    "runner": {"group": "riders", "traits": ["fast"], "speed": 140, "range": 0, "good": {"speed": 0.3}, "wears": {"speed": 0.01}},
+    "skirmisher": {"group": "skirmishers", "traits": ["thrower"], "speed": 110, "range": 10, "good": {"sight": 16}, "wears": {"parts": ["quill_back", "detail_quills"], "sight": 2}},
+    "brawler": {"group": "shock", "traits": ["shock"], "speed": 110, "range": 0, "good": {"deals": 6}, "wears": {"parts": ["arm_claw", "arm_pincer", "arm_scythe", "arm_edge", "arm_breaker", "arm_shock", "mouth_crusher", "mouth_mandibles", "mouth_grin", "mouth_petals", "mouth_ring"], "attack": 2}},
+    "pike": {"group": "line", "traits": ["braced"], "speed": 90, "range": 0, "good": {"takes": 18}, "wears": {"parts": ["horn_single", "horns_ram", "detail_horns", "detail_antlers", "mouth_tusks", "mammoth_tusks", "shock_horn", "snout_barb"], "defence": 2}},
+    "warden": {"group": "line", "traits": ["shielded"], "speed": 85, "range": 0, "good": {"takes": 22}, "wears": {"defence": 1, "health": 3}}
   },
   "troops": [
+    {"id": "tossers", "role": "skirmisher", "tier": 1, "health": 77, "damage": 70, "body": [{"parts": ["quill_back"]}], "into": ["darters"]},
     {"id": "skitters", "role": "outrider", "tier": 1, "health": 58, "damage": 62, "body": [{"shoots": true, "speed_from": 0.26}], "into": ["rovers"]},
     {"id": "rovers", "role": "outrider", "tier": 2, "health": 75, "damage": 80, "gains": ["tail_blade", "ear_plates"], "into": ["circlers", "stingers"]},
     {"id": "circlers", "role": "outrider", "tier": 3, "health": 92, "damage": 98, "gains": ["detail_crest", "tail_blade", "detail_quills", "ear_plates"], "into": ["cyclones"]},
@@ -41,7 +42,6 @@
     {"id": "whirlwinds", "role": "runner", "tier": 4, "health": 117, "damage": 155, "gains": ["tail_blade", "spikes_back", "back_ridge", "cheek_spines"]},
     {"id": "chasers", "role": "runner", "tier": 3, "health": 113, "damage": 107, "gains": ["detail_antlers", "back_ridge", "detail_crest", "ear_plates"], "into": ["outrunners"]},
     {"id": "outrunners", "role": "runner", "tier": 4, "health": 139, "damage": 131, "gains": ["detail_antlers", "back_ridge", "detail_crest", "ear_plates"]},
-    {"id": "tossers", "role": "skirmisher", "tier": 1, "health": 77, "damage": 70, "body": [{"parts": ["quill_back", "detail_quills"]}, {"hands": true}], "into": ["darters"]},
     {"id": "darters", "role": "skirmisher", "tier": 2, "health": 100, "damage": 90, "gains": ["detail_crest", "ear_plates"], "into": ["barbthrowers", "volleyers"]},
     {"id": "barbthrowers", "role": "skirmisher", "tier": 3, "health": 132, "damage": 103, "gains": ["detail_quills", "spikes_back", "detail_crest", "cheek_spines"], "into": ["harrowers"]},
     {"id": "harrowers", "role": "skirmisher", "tier": 4, "health": 162, "damage": 126, "gains": ["detail_quills", "spikes_back", "detail_crest", "cheek_spines"]},

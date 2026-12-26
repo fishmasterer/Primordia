@@ -80,7 +80,8 @@ public final class GarrisonGameTests {
         Tribe now = TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow();
         List<TribeMember> members = new ArrayList<>(now.members());
         for (UUID id : ids) members.add(new TribeMember(id, TribeMember.Kind.KIN, members.size() - now.members().size() < guards ? Roles.GUARD : Roles.IDLE, members.size() + 1));
-        TribeSavedData.get(at.p.server).put(new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
+        var people = new dev.primordia.core.tribe.ChiefCopy(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(at.p.getUUID()), now.copy().diet(), now.copy().abilityTags(), now.copy().style());
+        TribeSavedData.get(at.p.server).put(new Tribe(now.id(), now.chief(), now.name(), now.totem(), people, now.food(), members, now.dens(), now.larders(),
                 now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter()));
     }
 
@@ -133,7 +134,7 @@ public final class GarrisonGameTests {
                 && view.get().squads().get(0).next().get(0).stops().equals("part"), "The Army page shows it all");
         String part = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().values().stream().filter(d -> dev.primordia.core.civ.war.TroopTypes.found(next.role(), 2, List.of(d.id()), dev.primordia.neoforge.data.PartDataLoader.INSTANCE))
                 .findFirst().orElseThrow().id();
-        dev.primordia.neoforge.progress.Progression.unlockPart(at.p, part);
+        for (int i = 0; i < 2; i++) dev.primordia.neoforge.progress.Progression.unlockPart(at.p, part); // the second find is what refines it
         at.fund(1);
         helper.assertFalse(Garrisons.act(at.p, at.town.id(), upgrade), "It costs more than that");
         at.fund(10_000);

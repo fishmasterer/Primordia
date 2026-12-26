@@ -624,13 +624,15 @@ public final class GuardPosts {
         return troopOf(c).map(x -> x.role().range()).filter(r -> r > 0).orElse(GuardRules.WATCHER_RANGE);
     }
 
-    /** A shot, weak up close (5.1): a thrower's spear, a troop's own shot if its body has one, else an arrow. */
+    /** A shot, weak up close (5.1): a troop's shot comes from its parts; a Watcher in none looses an arrow. */
     public static void shoot(CreatureEntity c, LivingEntity t) {
         Optional<Troop> troop = troopOf(c);
         double hits = (c.distanceTo(t) < 4 ? 0.4 : 1) * troop.map(Troop::damage).orElse(1.0);
         if (troop.isPresent() && c.looseShot(t)) return;
-        if (troop.filter(x -> x.role().has(Troop.Trait.THROWER)).isPresent()) {
-            dev.primordia.neoforge.tribe.ThrownSpear.launch(c, t, 4 * hits);
+        // One whose species has no shot of its own fires what its troop's parts do.
+        if (troop.filter(x -> x.role().range() > 0).isPresent()) {
+            var shot = troop.get().role().has(Troop.Trait.THROWER) ? dev.primordia.core.companion.Shot.QUILLS : dev.primordia.core.companion.Shot.SPIT;
+            dev.primordia.neoforge.form.SpitGlob.launchAt(c, t, shot, c.getAttributeValue(Attributes.ATTACK_DAMAGE) * (c.distanceTo(t) < 4 ? 0.4 : 1));
             return;
         }
         Arrow a = new Arrow(c.level(), c, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);

@@ -34,9 +34,7 @@ final class TroopLooks {
         long mixed = key ^ body * 0x9E3779B97F4A7C15L;
         Look was = SEEN.get(mixed);
         if (was != null && was.of == g) return was;
-        int tier = SquadMarks.tier(body);
-        Genome looks = SquadMarks.isOwn(body) ? TroopLook.own(g, tier, PartDataLoader.INSTANCE)
-                : TroopLook.of(g, SquadMarks.troop(body).orElse(null), PartDataLoader.INSTANCE);
+        Genome looks = TroopLook.of(g, SquadMarks.troop(body).orElse(null), PartDataLoader.INSTANCE);
         Look now = new Look(g, looks, new CreatureRig(looks, PartDataLoader.INSTANCE), mixed);
         SEEN.put(mixed, now);
         return now;

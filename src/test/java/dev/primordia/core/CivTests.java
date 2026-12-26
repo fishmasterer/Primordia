@@ -2179,10 +2179,13 @@ public final class CivTests {
             check(t.id() + " takes bodies by parts there are", t.body().stream().flatMap(b -> b.parts().stream()).allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
             check(t.id() + " has a name", LANG.contains("\"primordia.ui.troop." + t.id() + "\""));
             int m = dev.primordia.core.anim.SquadMarks.of(0xB5473C, true, t);
-            check(t.id() + "'s marks say who it is", marks.add(m) && dev.primordia.core.anim.SquadMarks.troop(m).orElseThrow() == t && (dev.primordia.core.anim.SquadMarks.rgb(m) & 0xF8F8F8) == 0xB04038
-                    && !dev.primordia.core.anim.SquadMarks.isOwn(m) && dev.primordia.core.anim.SquadMarks.isOwn(dev.primordia.core.anim.SquadMarks.own(m)));
+            check(t.id() + "'s marks say who it is", marks.add(m) && dev.primordia.core.anim.SquadMarks.troop(m).orElseThrow() == t && (dev.primordia.core.anim.SquadMarks.rgb(m) & 0xF8F8F8) == 0xB04038);
         }
         check("a plain citizen's marks are no troop's", dev.primordia.core.anim.SquadMarks.troop(dev.primordia.core.anim.SquadMarks.PLAIN).isEmpty() && dev.primordia.core.anim.SquadMarks.troop(0).isEmpty());
+        for (Troop t : Troop.all()) for (int[] at : new int[][]{{7, 2, 1}, {21, 2, 2}, {82, 0, 1}}) {
+            var g = dev.primordia.core.look.TroopLook.of(RealParts.species(at[0], at[1], at[2]), t, RealParts.PARTS);
+            if (g.parts().stream().filter(x -> RealParts.PARTS.get(x.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.MOUTH)).count() > 1) check(t.id() + " has one mouth", false);
+        }
         for (Troop.Role r : Troop.roles()) check(r.id() + " is somebody's role, and has a range if it shoots", Troop.all().stream().anyMatch(t -> t.role() == r)
                 && r.range() > 0 == (r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER)));
 
@@ -2197,7 +2200,7 @@ public final class CivTests {
         check("every wild species makes a troop: " + served + " of " + all, served == all);
         for (Troop t : Troop.all()) if (t.first() && !t.elite()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
 
-        java.util.function.Function<Troop.Trait[], Troop.Role> with = t -> new Troop.Role("x", Troop.Group.LINE, java.util.Set.of(t), 1, 0, "", java.util.Map.of(), null);
+        java.util.function.Function<Troop.Trait[], Troop.Role> with = t -> new Troop.Role("x", Troop.Group.LINE, java.util.Set.of(t), 1, 0, java.util.Map.of(), null);
         var shield = with.apply(new Troop.Trait[]{Troop.Trait.SHIELDED});
         var brace = with.apply(new Troop.Trait[]{Troop.Trait.BRACED});
         var shock = with.apply(new Troop.Trait[]{Troop.Trait.SHOCK});

@@ -49,6 +49,9 @@ the `squads` section of `civ_tuning.json`, all ours and none playtested.
 - **Order wheel.** The first four squads each have a wedge, with the guards' orders and two of their own: Close up and Spread out.
   On the town's own land a whole squad obeys; past its edge only a war party follows.
 - **Sieges** are as they were: a siege still counts and fields the town's guards by number.
+- **No weapons.** Troops carry no weapons or shields: their parts are their weapons. A shooter with no shot of its own fires what its
+  troop's parts do. They take nothing from a weapon rack, and no sword from a player.
+- **Your own species** is dressed like any other as troops. The player and their citizens keep the design.
 - **Looks** (`core/anim/SquadMarks`): a cloth in the town's colour, the banner on one member, a crest on Veterans.
 
 Tests: `GarrisonGameTests`.

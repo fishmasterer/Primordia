@@ -283,17 +283,16 @@ public final class Garrisons {
 
     /**
      * The marks one of a town's own wears ({@link dev.primordia.core.anim.SquadMarks}): a troop its squad's, whose first fit member
-     * carries the banner. A family's members look plain at home too, so that being called up only adds the cloth. 0 for a
+     * carries the banner. A family's members look plain at home too, so that being called up only adds the cloth. A troop of the
+     * player's own species is dressed like any other; at home that species keeps its design. 0 for a
      * companion, and for anyone of the player's own species outside a squad.
      */
     static int marks(MinecraftServer server, Town t, Tribe tribe, TribeMember m, CreatureEntity c, int colour) {
         if (!m.kin()) return 0;
-        boolean own = own(tribe, c.genome().orElse(null));
         Optional<TownSquad> in = squadOf(server, t.id(), m.id()).filter(s -> s.fit(m.id(), day(server, t.id())));
         Optional<Troop> troop = in.flatMap(s -> s.squad().troop());
-        if (troop.isEmpty()) return own ? 0 : dev.primordia.core.anim.SquadMarks.PLAIN;
-        int marks = dev.primordia.core.anim.SquadMarks.of(colour, in.get().fit(day(server, t.id())).stream().findFirst().filter(m.id()::equals).isPresent(), troop.get());
-        return own ? dev.primordia.core.anim.SquadMarks.own(marks) : marks;
+        if (troop.isEmpty()) return own(tribe, c.genome().orElse(null)) ? 0 : dev.primordia.core.anim.SquadMarks.PLAIN;
+        return dev.primordia.core.anim.SquadMarks.of(colour, in.get().fit(day(server, t.id())).stream().findFirst().filter(m.id()::equals).isPresent(), troop.get());
     }
 
     /** Whether a body is the player's own species. */

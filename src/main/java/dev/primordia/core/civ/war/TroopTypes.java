@@ -8,7 +8,6 @@ import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.part.CreatureProfile;
 import dev.primordia.core.part.PartDefinition;
 import dev.primordia.core.part.PartLookup;
-import dev.primordia.core.part.PartSlot;
 import dev.primordia.core.part.PartTiers;
 import dev.primordia.core.part.StatCalculator;
 import dev.primordia.core.part.Stats;
@@ -22,8 +21,8 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Which troops a species makes (docs/squads.md). Its body decides, as the {@link Troop} list says; gear and the player have no
- * say in it. Pure.
+ * Which troops a species makes (docs/squads.md). Its body decides, as the {@link Troop} list says; the player has no say in it.
+ * Troops carry no weapons and no shields: their parts are their weapons. Pure.
  */
 public final class TroopTypes {
     private TroopTypes() {}
@@ -36,10 +35,9 @@ public final class TroopTypes {
      *
      * @param first   the troop it starts as; nothing if no line takes it
      * @param quality how good it is at that, 1 to 3
-     * @param hands   whether it can hold something: it then carries its role's weapon
      * @param land    the biome its species is from, "" if that isn't known
      */
-    public record Fit(Optional<Troop> first, int quality, boolean hands, String land, Set<String> parts, boolean shoots, boolean quick, Map<String, Double> numbers) {
+    public record Fit(Optional<Troop> first, int quality, String land, Set<String> parts, boolean shoots, boolean quick, Map<String, Double> numbers) {
         /** Whether it can be one of these: every troop on the way there takes its body. */
         public boolean serves(Troop t) {
             return takes(t) && (t.first() || t.from().stream().anyMatch(this::serves));
@@ -60,14 +58,14 @@ public final class TroopTypes {
         }
 
         private boolean meets(Troop.Body b) {
-            return (b.parts().isEmpty() || b.parts().stream().anyMatch(parts::contains)) && (!b.shoots() || shoots) && (!b.hands() || hands) && (!b.quick() || quick)
+            return (b.parts().isEmpty() || b.parts().stream().anyMatch(parts::contains)) && (!b.shoots() || shoots) && (!b.quick() || quick)
                     && b.least().entrySet().stream().allMatch(e -> numbers.getOrDefault(e.getKey(), 0.0) >= e.getValue())
                     && b.below().entrySet().stream().allMatch(e -> numbers.getOrDefault(e.getKey(), 0.0) < e.getValue());
         }
 
         /** How good it is as one of these, 1 to 3; 0 where it can't be one. */
         public int quality(Troop t) {
-            return serves(t) ? good(t.role(), numbers, hands) : 0;
+            return serves(t) ? good(t.role(), numbers) : 0;
         }
     }
 
@@ -76,11 +74,7 @@ public final class TroopTypes {
         CreatureProfile p = StatCalculator.profile(body, parts);
         Stats s = p.stats();
         Set<String> on = new HashSet<>();
-        boolean hands = false;
-        for (PartPlacement x : body.parts()) {
-            on.add(name(x.partId()));
-            hands |= parts.get(x.partId()).filter(TroopTypes::hand).isPresent();
-        }
+        for (PartPlacement x : body.parts()) on.add(name(x.partId()));
         double takes = Might.staying(s.health(), s.defence(), 0, p.abilities()), deals = Might.striking(s.attack(), 1, s.speed(), p.abilities());
         Map<String, Double> n = new HashMap<>();
         n.put("takes", takes);
@@ -88,16 +82,15 @@ public final class TroopTypes {
         n.put("tough", takes / Math.max(1e-6, deals));
         n.put("speed", s.speed());
         n.put("sight", s.perception());
-        Fit f = new Fit(Optional.empty(), 1, hands, land, Set.copyOf(on), Shot.isRanged(p.abilities()), s.speed() >= QUICK || p.abilities().contains(Abilities.GLIDE), Map.copyOf(n));
+        Fit f = new Fit(Optional.empty(), 1, land, Set.copyOf(on), Shot.isRanged(p.abilities()), s.speed() >= QUICK || p.abilities().contains(Abilities.GLIDE), Map.copyOf(n));
         Optional<Troop> first = f.lines().stream().findFirst();
-        return new Fit(first, first.map(t -> good(t.role(), n, f.hands)).orElse(1), f.hands, land, f.parts, f.shoots, f.quick, f.numbers);
+        return new Fit(first, first.map(t -> good(t.role(), n)).orElse(1), land, f.parts, f.shoots, f.quick, f.numbers);
     }
 
-    private static int good(Troop.Role r, Map<String, Double> numbers, boolean hands) {
+    private static int good(Troop.Role r, Map<String, Double> numbers) {
         double worst = Double.MAX_VALUE;
         for (var e : r.good().entrySet()) worst = Math.min(worst, numbers.getOrDefault(e.getKey(), 0.0) / e.getValue());
-        int q = worst >= 1.15 ? 3 : worst >= 0.9 ? 2 : 1;
-        return hands ? Math.min(3, q + 1) : q;
+        return worst >= 1.15 ? 3 : worst >= 0.9 ? 2 : 1;
     }
 
     private static String name(String partId) {
@@ -105,16 +98,11 @@ public final class TroopTypes {
         return base.substring(base.indexOf(':') + 1);
     }
 
-    /** An arm that can hold something: any without a claw, blade or pincer, which are the arms with a move of their own. */
-    private static boolean hand(PartDefinition d) {
-        return d.slot().is(PartSlot.ARM) && d.moves().isEmpty();
-    }
-
     /** Whether a part is of the sort a role fights with: a better tier of one is what its next tier wears. */
     public static boolean counts(Troop.Role role, PartDefinition d) {
         Troop.Wears w = role.wears();
         Stats s = d.stats();
-        if (w.parts().contains(name(d.id())) || w.shoots() && Shot.isRanged(d.abilities()) || w.hands() && hand(d)) return true;
+        if (w.parts().contains(name(d.id())) || w.shoots() && Shot.isRanged(d.abilities())) return true;
         for (var e : w.stats().entrySet()) {
             double has = switch (e.getKey()) {
                 case "health" -> s.health();

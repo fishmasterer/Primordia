@@ -2524,7 +2524,7 @@ public final class TownGameTests {
         helper.runAfterDelay(2, () -> { // the items' own modifiers land on the guard's next tick
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "Diamond counts as iron, half against the body: " + c.getAttributeValue(A) + " not " + want);
         helper.assertTrue(c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) < 1e-6, "and no toughness");
-        helper.assertTrue(Math.abs(c.getAttributeValue(D) - (attack + 2)) < 1e-6, "A diamond sword adds 2: " + c.getAttributeValue(D) + " from " + attack);
+        helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack * (1 + 2 / c.getAttribute(D).getBaseValue())) < 1e-6, "A diamond sword adds 2, as strong as its troop strikes: " + c.getAttributeValue(D) + " from " + attack);
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "and a guard sweep keeps it so");
 

@@ -60,11 +60,10 @@ public record Troop(int index, String id, Role role, int tier, double health, do
      *
      * @param speed  what its species' speed is multiplied by
      * @param range  blocks it shoots or throws; 0 for one that fights up close
-     * @param weapon the item one with hands holds
      * @param good   what makes a body good at it, and how much of that is good
      * @param wears  the parts it fights with
      */
-    public record Role(String id, Group group, Set<Trait> traits, double speed, int range, String weapon, Map<String, Double> good, Wears wears) {
+    public record Role(String id, Group group, Set<Trait> traits, double speed, int range, Map<String, Double> good, Wears wears) {
         public boolean has(Trait t) {
             return traits.contains(t);
         }
@@ -75,11 +74,11 @@ public record Troop(int index, String id, Role role, int tier, double health, do
         }
     }
 
-    /** The parts a role fights with: those of these names, and any that shoots, holds or gives at least this much. */
-    public record Wears(Set<String> parts, boolean shoots, boolean hands, Map<String, Double> stats) {}
+    /** The parts a role fights with: those of these names, and any that shoots or gives at least this much. */
+    public record Wears(Set<String> parts, boolean shoots, Map<String, Double> stats) {}
 
-    /** What a body must be like, all of it: one of these parts, these numbers at least or below, and whether it shoots, has hands or is quick. */
-    public record Body(Set<String> parts, boolean shoots, boolean hands, boolean quick, Map<String, Double> least, Map<String, Double> below) {}
+    /** What a body must be like, all of it: one of these parts, these numbers at least or below, and whether it shoots or is quick. */
+    public record Body(Set<String> parts, boolean shoots, boolean quick, Map<String, Double> least, Map<String, Double> below) {}
 
     private static final String FILE = "/data/primordia/troops.json";
     private static volatile Listed list;
@@ -153,7 +152,7 @@ public record Troop(int index, String id, Role role, int tier, double health, do
             Set<Trait> traits = EnumSet.noneOf(Trait.class);
             for (String t : strings(r, "traits")) traits.add(Trait.valueOf(t.toUpperCase(Locale.ROOT)));
             roles.put(e.getKey(), new Role(e.getKey(), Group.valueOf(r.get("group").getAsString().toUpperCase(Locale.ROOT)), Set.copyOf(traits), r.get("speed").getAsDouble() / 100,
-                    r.get("range").getAsInt(), r.get("weapon").getAsString(), numbers(r.getAsJsonObject("good"), ""), new Wears(Set.copyOf(strings(w, "parts")), is(w, "shoots"), is(w, "hands"), numbers(w, ""))));
+                    r.get("range").getAsInt(), numbers(r.getAsJsonObject("good"), ""), new Wears(Set.copyOf(strings(w, "parts")), is(w, "shoots"), numbers(w, ""))));
         });
         List<Troop> all = new ArrayList<>();
         Map<String, Troop> byId = new HashMap<>();
@@ -178,7 +177,7 @@ public record Troop(int index, String id, Role role, int tier, double health, do
     }
 
     private static Body body(JsonObject b) {
-        return new Body(Set.copyOf(strings(b, "parts")), is(b, "shoots"), is(b, "hands"), is(b, "quick"), numbers(b, "_from"), numbers(b, "_below"));
+        return new Body(Set.copyOf(strings(b, "parts")), is(b, "shoots"), is(b, "quick"), numbers(b, "_from"), numbers(b, "_below"));
     }
 
     private static boolean is(JsonObject o, String key) {

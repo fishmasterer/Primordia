@@ -62,15 +62,6 @@ public final class TroopLook {
         return sized(g, t);
     }
 
-    /**
-     * The same for the player's own species, which they made: it keeps every part they gave it at every tier, no part goes below
-     * its own tier, and only the parts, the coat and the size show how good a troop is.
-     */
-    public static Genome own(Genome species, int tier, PartLookup parts) {
-        int t = Math.max(1, Math.min(PartTiers.MAX, tier));
-        return sized(species.withParts(species.parts().stream().map(p -> tiered(p, Math.max(t, PartTiers.tierOf(p.partId())), parts)).toList()), t);
-    }
-
     private static Genome sized(Genome g, int t) {
         double size = SIZE[t];
         return new Genome(g.format(), g.id(), g.name(), g.author(), g.segments().stream().map(s -> s.withRadius(s.radius() * size)).toList(), g.spineLength() * size,
@@ -100,6 +91,7 @@ public final class TroopLook {
             PartDefinition d = parts.get(id).orElse(null);
             if (n == 0) break;
             if (d == null || g.parts().stream().anyMatch(p -> PartTiers.baseOf(p.partId()).equals(id))) continue;
+            if (d.slot().is(PartSlot.MOUTH)) g = g.withParts(g.parts().stream().filter(p -> parts.get(p.partId()).filter(o -> o.slot().is(PartSlot.MOUTH)).isEmpty()).toList()); // one mouth, not two
             Genome more = GenomeEdits.addPart(g, d);
             PartPlacement p = more.parts().get(more.parts().size() - 1);
             g = GenomeEdits.setPart(more, more.parts().size() - 1, tiered(GenomeEdits.withScale(p, Math.min(1, g.maxRadius() / FULL_GROWN)), tier, parts));

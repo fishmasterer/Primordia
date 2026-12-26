@@ -15,23 +15,14 @@ import java.util.Optional;
 public final class SquadMarks {
     private SquadMarks() {}
 
-    // The town's colour in 5 bits a channel, the banner, whose body it is, and the troop's place in the list from 1.
-    private static final int COLOUR = 0x7FFF, BEARER = 1 << 15, OWN = 1 << 16, TROOP = 17, TROOPS = (1 << 12) - 1;
+    // The town's colour in 5 bits a channel, the banner, and the troop's place in the list from 1.
+    private static final int COLOUR = 0x7FFF, BEARER = 1 << 15, TROOP = 17, TROOPS = (1 << 12) - 1;
     /** A citizen in no squad: its species at its plainest, as it will look when it is called up, and no cloth. */
     public static final int PLAIN = 1 << 30;
 
     /** The marks as the one number a creature sends its clients: colour, banner and troop. 0 is no marks at all. */
     public static int of(int rgb, boolean bearer, Troop troop) {
         return (troop.index() + 1 & TROOPS) << TROOP | (bearer ? BEARER : 0) | (rgb >> 19 & 31) << 10 | (rgb >> 11 & 31) << 5 | rgb >> 3 & 31;
-    }
-
-    /** The same marks on one of the player's own species, whose body stays as its player made it. */
-    public static int own(int marks) {
-        return marks | OWN;
-    }
-
-    public static boolean isOwn(int marks) {
-        return (marks & OWN) != 0;
     }
 
     /** What of the marks changes the body itself: 0 for none of it. */

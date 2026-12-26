@@ -818,13 +818,13 @@ public final class CreatureLook {
             }
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            if (kit != null) f = onHide(out, hideFrom, hideTo, f);
+            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f);
             double grow = LocomotionLook.size(p.scale()) * (def.slot().is(PartSlot.DETAIL) ? PartTiers.lookScale(p.partId(), false) : 1);
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
-                if (kit != null) m = onHide(out, hideFrom, hideTo, m);
+                if (kit != null) m = onHead ? onSkull(out, headFrom, headTo, m, headFrame) : onHide(out, hideFrom, hideTo, m);
                 held.add(new Mount(Hold.SURFACE, m, -1, 1, m.o()));
                 pose(out, art, turned(m, p.shape().mirrored()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
             }
@@ -1089,6 +1089,12 @@ public final class CreatureLook {
             if (lo <= hi) best = Math.max(best, hi);
         }
         return best == Double.NEGATIVE_INFINITY ? f : new Frame(f.o().add(f.y().scale(best)), f.x(), f.y(), f.z());
+    }
+
+    /** The same for what rides the head. A line that misses the whole body, past the end of a short skull, comes down on the nearest of the head instead. */
+    private Frame onSkull(List<OrientedBox> out, int headFrom, int headTo, Frame f, Frame head) {
+        Frame on = onHide(out, hideFrom, hideTo, f);
+        return on != f || headTo <= headFrom ? on : new Frame(onFace(out, headFrom, headTo, f.o(), head).o(), f.x(), f.y(), f.z());
     }
 
     /** A frame on the body kit's surface at spine position s, angle around it (0 = top, 90 = right). */

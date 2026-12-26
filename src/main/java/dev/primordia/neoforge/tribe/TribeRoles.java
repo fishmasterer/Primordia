@@ -563,10 +563,12 @@ public final class TribeRoles {
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
             // Hunters and guards take a weapon from a rack (brief T1; everyone does under the alarm), else show their tool.
-            Optional<dev.primordia.core.tribe.Weapon> weapon = TribeTools.weaponFor(c, role, w.gear(), racks);
-            c.setTribeTool(weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
+            // Troops never do: their parts are their weapons.
+            boolean troop = dev.primordia.neoforge.civ.war.Garrisons.squadOf(server, t.id(), m.id()).isPresent();
+            Optional<dev.primordia.core.tribe.Weapon> weapon = troop ? Optional.empty() : TribeTools.weaponFor(c, role, w.gear(), racks);
+            c.setTribeTool(troop ? "" : weapon.map(dev.primordia.core.tribe.Weapon::tool).orElse(toolFor(role, m.kin(), w)));
             // Hunters and guards fight with their skill; the weapon and the guard's shield count in a fight.
-            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(t.id(), role), w.hasTool(role), weapon);
+            TribeCombat.apply(c, role, m.skills().getOrDefault(role, 1.0) + Crews.bonus(t.id(), role), !troop && w.hasTool(role), weapon);
         }
         // Healers carry the healer staff (Spore's healer hut).
         for (UUID h : TribeCombatRules.healers(updated)) if (loaded.get(h) != null) loaded.get(h).setTribeTool(TribeCombatRules.HEALER_TOOL);
