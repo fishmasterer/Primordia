@@ -501,6 +501,8 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.toast(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.NotifyNewsPayload.TYPE, dev.primordia.neoforge.network.NotifyNewsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.news(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.SiegeGroundPayload.TYPE, dev.primordia.neoforge.network.SiegeGroundPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.form.Movement.localSiegeGround = msg.on()));
         r.playToClient(dev.primordia.neoforge.network.ShapeSitePayload.TYPE, dev.primordia.neoforge.network.ShapeSitePayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.SculptGhost.site(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityTalkPayload.TYPE, dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC,

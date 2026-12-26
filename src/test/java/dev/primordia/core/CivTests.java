@@ -650,6 +650,7 @@ public final class CivTests {
             ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a.needs == St);
         }
         check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
+        siegeLock();
         var none = java.util.Set.<dev.primordia.core.civ.TownRoles.Office>of();
         boolean one = true;
         for (var o : dev.primordia.core.civ.TownRoles.Office.values())
@@ -3548,5 +3549,30 @@ public final class CivTests {
         for (int i = 0; i < 10; i++) budget.tier(100, 1);
         budget.frame();
         check("a few creatures are drawn as ever", budget.tier(100, 1) == dev.primordia.core.anim.MeshLod.Tier.FULL);
+    }
+
+    /** The locked ground of a siege: who is thrown back at the wall, and where they land. */
+    private static void siegeLock() {
+        int ring = 38;
+        check("siege lock: 24 blocks past the city's own ground, corners too", dev.primordia.core.civ.war.SiegeLock.locked(65, -65, 41) && !dev.primordia.core.civ.war.SiegeLock.locked(65.5, 0, 41));
+        double[] in = dev.primordia.core.civ.war.SiegeLock.foot(60, 10, 0, 0, ring).orElseThrow();
+        check("siege lock: from outside, at the outer foot", in[0] == 43 && in[1] > 6 && in[1] < 8);
+        double[] out = dev.primordia.core.civ.war.SiegeLock.foot(0, 0, -5, -60, ring).orElseThrow();
+        check("siege lock: from inside, at the inner foot", out[1] == -36 && out[0] < -2.5 && out[0] > -3.5);
+        check("siege lock: onto the wall is across it", dev.primordia.core.civ.war.SiegeLock.foot(0, 60, 0, 39, ring).isPresent());
+        double[] near = dev.primordia.core.civ.war.SiegeLock.foot(42, 0, 0, 0, ring).orElseThrow();
+        check("siege lock: at the foot already, they stay", near[0] == 42 && near[1] == 0);
+        check("siege lock: no wall between, or off the wall itself", dev.primordia.core.civ.war.SiegeLock.foot(60, 0, 60, 60, ring).isEmpty()
+                && dev.primordia.core.civ.war.SiegeLock.foot(0, 0, 20, 20, ring).isEmpty() && dev.primordia.core.civ.war.SiegeLock.foot(39, 0, 0, 0, ring).isEmpty());
+        boolean all = true;
+        for (int a = 0; a < 360; a += 7)
+            for (int r = 5; r <= 30; r += 5) {
+                double fx = 70 * Math.cos(Math.toRadians(a)), fz = 70 * Math.sin(Math.toRadians(a));
+                var foot = dev.primordia.core.civ.war.SiegeLock.foot(fx, fz, r * Math.sin(a), r * Math.cos(a), ring);
+                var back = dev.primordia.core.civ.war.SiegeLock.foot(r * Math.sin(a), r * Math.cos(a), fx, fz, ring);
+                all &= foot.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(foot.get()[0], foot.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.OUTSIDE;
+                all &= back.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(back.get()[0], back.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.INSIDE;
+            }
+        check("siege lock: from every way in or out, nobody ends past the wall", all);
     }
 }

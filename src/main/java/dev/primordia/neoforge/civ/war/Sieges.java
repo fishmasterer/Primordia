@@ -121,6 +121,7 @@ public final class Sieges {
         CityEngines.register(modBus);
         SiegeCamp.register(modBus);
         SiegeLadders.register();
+        SiegeGround.register();
         Storm.register();
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);

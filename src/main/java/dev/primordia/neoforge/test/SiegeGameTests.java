@@ -1249,4 +1249,76 @@ public final class SiegeGameTests {
         helper.assertTrue(read.isPresent() && read.get().rank() == dev.primordia.core.civ.war.Squad.Rank.LEVY && read.get().size() == 7, "An unknown rank is a Levy, and nobody is dropped");
         helper.succeed();
     }
+
+    /** While the banner stands the ground is locked for both sides, in the air and under it too; once it is down all of it works again. */
+    @GameTest(template = "floor", batch = "siege_lock", timeoutTicks = 200)
+    public static void aBesiegedCitysGroundIsLocked(GameTestHelper helper) {
+        Field f = Field.of(helper, 15400);
+        var bus = net.neoforged.neoforge.common.NeoForge.EVENT_BUS;
+        ServerLevel level = f.level();
+        ServerPlayer p = f.p();
+        BlockPos out = onGround(level, f.before(12)), far = onGround(level, f.before(60)); // before the gate, and well off the ground
+        level.getChunk(far);
+        var stone = net.minecraft.world.level.block.Blocks.STONE.defaultBlockState();
+        try {
+            java.util.function.Predicate<BlockPos> breaks = at -> !bus.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, at, stone, p)).isCanceled();
+            java.util.function.Predicate<BlockPos> places = at -> !bus.post(new net.neoforged.neoforge.event.level.BlockEvent.EntityPlaceEvent(
+                    net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, at), stone, p)).isCanceled();
+            helper.assertTrue(!breaks.test(out) && !places.test(out) && !breaks.test(out.below(30)), "No digging, building or tunnelling before the gate");
+            helper.assertTrue(breaks.test(far) && places.test(far), "Further off the land is free");
+            helper.assertTrue(!bus.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, out, Sieges.WAR_BANNER.get().defaultBlockState(), p)).isCanceled(), "A banner has its own rules");
+
+            // A bucket, looking straight down.
+            p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.LAVA_BUCKET));
+            for (BlockPos at : List.of(out, far)) {
+                level.setBlockAndUpdate(at.below(), stone);
+                level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 90);
+                boolean stopped = bus.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem(p, net.minecraft.world.InteractionHand.MAIN_HAND)).isCanceled();
+                helper.assertTrue(stopped == at.equals(out), "Lava by the wall is refused, elsewhere not: " + at);
+            }
+            helper.assertTrue(dev.primordia.neoforge.civ.war.SiegeGround.fluidRefused(level, out) && !dev.primordia.neoforge.civ.war.SiegeGround.fluidRefused(level, far), "Nor does it flow in");
+
+            // TNT is a dud there; a creeper goes off and breaks nothing.
+            var pig = new net.minecraft.world.entity.animal.Pig(net.minecraft.world.entity.EntityType.PIG, level);
+            pig.moveTo(out.getX() + 1.5, out.getY(), out.getZ() + 0.5);
+            level.addFreshEntity(pig);
+            var tnt = new net.minecraft.world.entity.item.PrimedTnt(level, out.getX() + 0.5, out.getY(), out.getZ() + 0.5, p);
+            level.explode(tnt, out.getX() + 0.5, out.getY() + 0.5, out.getZ() + 0.5, 4, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+            helper.assertTrue(level.getBlockState(out.below()).is(stone.getBlock()) && pig.getHealth() == pig.getMaxHealth(), "TNT doesn't go off");
+            pig.discard();
+            var creeper = new net.minecraft.world.entity.monster.Creeper(net.minecraft.world.entity.EntityType.CREEPER, level);
+            level.explode(creeper, out.getX() + 0.5, out.getY() + 0.5, out.getZ() + 0.5, 4, net.minecraft.world.level.Level.ExplosionInteraction.MOB);
+            helper.assertTrue(level.getBlockState(out.below()).is(stone.getBlock()), "A creeper breaks nothing");
+
+            // A pearl over the wall lands at its foot, and one thrown short lands where it fell.
+            p.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+            var pearl = new net.minecraft.world.entity.projectile.ThrownEnderpearl(level, p);
+            BlockPos square = f.centre();
+            var over = bus.post(new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl(p, square.getX() + 0.5, square.getY() + 1, square.getZ() + 0.5, pearl, 5, null));
+            double from = Math.abs(over.getTargetZ() - (f.centre().getZ() + 0.5));
+            helper.assertTrue(!over.isCanceled() && from > RING + 3 && from < RING + 7, "At the foot of the wall, " + from + " from the middle");
+            var near = bus.post(new net.neoforged.neoforge.event.entity.EntityTeleportEvent.EnderPearl(p, out.getX() + 3.5, out.getY(), out.getZ() + 0.5, pearl, 5, null));
+            helper.assertTrue(near.getTargetX() == out.getX() + 3.5, "Outside the wall a pearl is a pearl");
+
+            // An elytra closes, and the fall is forgiven.
+            p.startFallFlying();
+            bus.post(new net.neoforged.neoforge.event.tick.PlayerTickEvent.Post(p));
+            helper.assertFalse(p.isFallFlying(), "Gliding stops");
+            helper.assertTrue(bus.post(new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 60, 1)).isCanceled()
+                    && !bus.post(new net.neoforged.neoforge.event.entity.living.LivingFallEvent(p, 60, 1)).isCanceled(), "That one fall is free");
+
+            // No Wither is made there.
+            var wither = new net.minecraft.world.entity.boss.wither.WitherBoss(net.minecraft.world.entity.EntityType.WITHER, level);
+            wither.moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5);
+            wither.makeInvulnerable();
+            helper.assertFalse(level.addFreshEntity(wither), "No Wither by the wall");
+
+            Sieges.forTestsForget(f.server(), f.city());
+            helper.assertTrue(breaks.test(out) && places.test(out), "The siege over, the land is free again");
+        } finally {
+            f.done();
+        }
+        helper.succeed();
+    }
 }

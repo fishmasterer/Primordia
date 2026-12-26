@@ -80,6 +80,25 @@ the world closes. A rung that no siege knows takes itself away within 3 seconds 
 - After a failed assault, as many of the square's guards as the kept share says are still laid up.
 - At most three guards go for one of you, and at most two engines aim at one person, as before.
 
+## The locked ground
+
+From the banner going up until the siege ends, the city's ground and 24 blocks round it, at every height, stay as they were,
+for the besiegers, for whoever holds the city and for anyone else (`core/civ/war/SiegeLock`, `neoforge/civ/war/SiegeGround`):
+
+| What | Before this rule | Now |
+| --- | --- | --- |
+| Breaking and placing blocks, tools that change one, fire, bone meal | refused to outsiders on the city's own land only | refused to everyone, 24 blocks out too |
+| Buckets, by hand | poured and filled anywhere: a claim never stopped them | refused. A claim refuses them too now, siege or not |
+| Water and lava spreading, pistons | worked | nothing new flows, nothing is pushed |
+| TNT, crystals, beds, anchors | went off, claimed blocks stood | don't go off. Other blasts leave every block standing |
+| Elytra and a creature's own wings | flew over the wall | close at the edge; an elytra's fall outside the wall doesn't hurt |
+| Ender pearls, chorus fruit across the wall | crossed it | a pearl lands at the wall's foot on the side it came from, the fruit does nothing |
+| Making a Wither, one that wanders in | worked, and it could fell the guards | can't be made; its blows don't touch the city's people |
+
+Walls and gates never broke before and don't now. The War Banner keeps its own rules, and what the siege itself puts up (ladders,
+engines, gates) asks nobody. Doors, chests and bells work. Players in Creative are let be. A village has no wall, so a pearl works
+there. A tribute siege of a town's Hall has no banner and no lock: that land is the defender's own.
+
 ## Where the numbers come from
 
 Spore's cities are taken by vehicles alone, and have no gates, ladders or waves. The four plots, ladders and a gate with health follow
