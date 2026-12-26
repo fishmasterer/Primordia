@@ -1309,10 +1309,10 @@ public final class CivTests {
         }
         // 0.24.6 playtest: a shop's whole front was knocked out. Every house's walls stay closed but for its door,
         // windows and (a shop's) two serving hatches, in every look and height.
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (int storeys = 1; storeys <= 3; storeys++)
                 for (boolean shop : new boolean[] {false, true}) {
-                    var h = dev.primordia.core.civ.CityBuilder.houseAlone(dev.primordia.core.civ.CityKit.of(look, null, null), storeys, shop);
+                    var h = dev.primordia.core.civ.CityBuilder.houseAlone(kit(look, land), storeys, shop);
                     int n = dev.primordia.core.civ.CityGrid.LOT - 1, open = 0, top = storeys * dev.primordia.core.civ.CityBuilder.STOREY;
                     StringBuilder where = new StringBuilder();
                     for (int y = 1; y < top; y++)
@@ -1322,7 +1322,7 @@ public final class CivTests {
                                 if (b == null || b.equals("air")) { open++; where.append(" ").append(c[0]).append(",").append(y).append(",").append(c[1]); }
                             }
                     // Each perimeter cell is seen twice at the corners only; holes allowed: 4 hatch cells on a shop.
-                    check("closed walls: " + look + " " + storeys + (shop ? " shop" : " house") + where, open <= (shop ? 4 : 0));
+                    check("closed walls: " + land + " " + look + " " + storeys + (shop ? " shop" : " house") + where, open <= (shop ? 4 : 0));
                 }
         {
             var R = dev.primordia.core.civ.rival.CityRoutine.class;
@@ -1342,13 +1342,13 @@ public final class CivTests {
             cityLife();
             {
                 StringBuilder bad = new StringBuilder();
-                for (var look : dev.primordia.core.civ.CityKit.Look.values())
+                for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
                     for (var size : dev.primordia.core.civ.CitySize.values()) {
-                        var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                        var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                         for (int[] at : new int[][] {dev.primordia.core.civ.rival.RivalCityLayout.NIGHT_DESK, dev.primordia.core.civ.rival.RivalCityLayout.CHIEF_HALL}) {
                             String g = plan.get(at[0], 0, at[1]), f = plan.get(at[0], 1, at[1]), h = plan.get(at[0], 2, at[1]);
                             if (g == null || g.equals("air") || f != null && !f.equals("air") || h != null && !h.equals("air"))
-                                bad.append(" ").append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
+                                bad.append(" ").append(land).append(look).append("/").append(size).append(" ").append(at[0]).append(",").append(at[1]).append("=").append(g).append("/").append(f).append("/").append(h);
                         }
                     }
                 check("the keeper's night desk and the chief's way into the Hall stand on a floor, under clear air" + bad, bad.length() == 0);
@@ -1401,10 +1401,10 @@ public final class CivTests {
                 check("every trait and every way a city is held has its words", every);
                 check("each greeting names your town, in each trait's own words, and a second visit can say it differently", own && varied && voices.size() >= 20);
             }
-            for (var look : dev.primordia.core.civ.CityKit.Look.values())
+            for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
                 for (var size : dev.primordia.core.civ.CitySize.values()) {
                     var doors = dev.primordia.core.civ.CityBuilder.doors(look, size);
-                    var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                    var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                     boolean ok = !doors.isEmpty();
                     StringBuilder bad = new StringBuilder();
                     for (int[] d : doors) {
@@ -1416,7 +1416,7 @@ public final class CivTests {
                         }
                         if ((feet != null && !feet.equals("air")) || !door) { ok = false; bad.append(" ").append(d[0]).append(",").append(d[1]).append("=").append(feet).append("/").append(ground); }
                     }
-                    check("every house door opens onto clear ground: " + look + " " + size + bad, ok);
+                    check("every house door opens onto clear ground: " + land + " " + look + " " + size + bad, ok);
                 }
         }
         check("a city goes up fast while nobody watches: a full city in under 15 s",
@@ -2488,9 +2488,9 @@ public final class CivTests {
         // Every working citizen stands somewhere clear inside their own building, on a floor.
         boolean clear = true;
         int jobs = 0;
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
-                var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                 for (var w : dev.primordia.core.civ.CityGrid.WARDS) {
                     var job = dev.primordia.core.civ.CityWards.job(look, size, w, java.util.Map.of());
                     if (job.isEmpty()) continue;
@@ -2498,7 +2498,7 @@ public final class CivTests {
                     var j = job.get();
                     String at = plan.get(j.dx(), j.y(), j.dz()), head = plan.get(j.dx(), j.y() + 1, j.dz()), floor = plan.get(j.dx(), j.y() - 1, j.dz());
                     boolean ok = w.contains(j.dx(), j.dz()) && passable(at) && passable(head) && floor != null && !passable(floor);
-                    if (!ok) { clear = false; System.out.println("  " + look + " " + size + " " + w.id() + " " + j + ": " + floor + " / " + at + " / " + head); }
+                    if (!ok) { clear = false; System.out.println("  " + land + " " + look + " " + size + " " + w.id() + " " + j + ": " + floor + " / " + at + " / " + head); }
                 }
             }
         check("every working citizen stands clear inside their building, on its floor", clear && jobs > 60);
@@ -2561,14 +2561,14 @@ public final class CivTests {
                 .contains(dev.primordia.core.civ.CityWards.Kind.SITE));
         // Every building stays on its ward (a one-block eave or banner may overhang), at every turn.
         boolean inside = true;
-        for (var look : L.getEnumConstants())
+        for (String land : LANDS) for (var look : L.getEnumConstants())
             for (var kind : dev.primordia.core.civ.CityWards.Kind.values())
                 for (int turn = 0; turn < 4; turn++) {
                     var p = new dev.primordia.core.civ.CityBuilder.Plan(60);
-                    dev.primordia.core.civ.CityWards.build(p, dev.primordia.core.civ.CityKit.of(look, null, null), kind, 0, 0, turn, 3, 5);
+                    dev.primordia.core.civ.CityWards.build(p, kit(look, land), kind, 0, 0, turn, 3, 5);
                     int[] bad = {0};
                     p.forEach((x, y, z, b) -> { if (x < -1 || x > 14 || z < -1 || z > 14 || y < 0 || y > 24) bad[0]++; });
-                    if (bad[0] > 0) { inside = false; System.out.println("  " + look + " " + kind + " turn " + turn + " spills " + bad[0]); }
+                    if (bad[0] > 0) { inside = false; System.out.println("  " + land + " " + look + " " + kind + " turn " + turn + " spills " + bad[0]); }
                 }
         check("every ward building stays on its 14 x 14 at every turn", inside);
         var wp = new dev.primordia.core.civ.CityBuilder.Plan(60);
@@ -2583,9 +2583,9 @@ public final class CivTests {
     }
 
     static void cityBuilder() {
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : dev.primordia.core.civ.CitySize.values()) {
-                var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+                var k = kit(look, land);
                 var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
                 int[] far = {0};
                 p.forEach((x, y, z, b) -> far[0] = Math.max(far[0], Math.max(Math.abs(x), Math.abs(z))));
@@ -2593,7 +2593,7 @@ public final class CivTests {
                         && "air".equals(p.get(0, 1, -14)) && p.get(0, 0, 0) != null;
                 if (size != dev.primordia.core.civ.CitySize.VILLAGE)
                     ok &= "air".equals(p.get(0, 1, 38)) && "air".equals(p.get(38, 2, 0)) && p.get(10, 2, 39) != null && !"air".equals(p.get(10, 2, 39));
-                check(look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
+                check(land + " " + look + " " + size + ": built inside its edge, the Hall's gate and the wall's gates open", ok);
             }
         cityWalls();
         townWall();
@@ -2753,10 +2753,10 @@ public final class CivTests {
         check("A building in a land's style has one more word in its id",
                 new TownForms.Form(dev.primordia.core.civ.TownBuilding.HOUSE, cyan, false, 1, TownForms.STOREYS).id().equals("primordia:town_form/house_martial_birch/desert/cyan/v1"));
         boolean back = true, sized = true;
-        for (var land : dev.primordia.core.civ.Land.ALL) for (var look : CityKit.Look.values()) for (String colour : new String[] {null, "cyan"})
+        for (String land : dev.primordia.core.civ.Land.SHIPPED) for (var look : CityKit.Look.values()) for (String colour : new String[] {null, "cyan"})
             for (var kind : dev.primordia.core.civ.TownBuilding.values()) for (boolean ward : new boolean[] {false, true}) {
                 if (ward ? !TownForms.wardSized(kind) : !TownForms.plotForm(kind)) continue;
-                var form = new TownForms.Form(kind, TownForms.paletteOn(land.name(), look, colour), ward, 0, TownForms.STOREYS);
+                var form = new TownForms.Form(kind, TownForms.paletteOn(land, look, colour), ward, 0, TownForms.STOREYS);
                 back &= TownForms.parse(form.id()).filter(form::equals).isPresent();
                 var bp = form.blueprint();
                 sized &= bp.sizeX() == (ward ? TownForms.WARD : TownForms.LOT) && bp.sizeZ() == bp.sizeX();
@@ -2765,6 +2765,9 @@ public final class CivTests {
         check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
         check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
         check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
+        for (var land : dev.primordia.core.civ.Land.ALL)
+            check("No id names a land that may still change: " + land.name(), dev.primordia.core.civ.Land.SHIPPED.contains(land.name())
+                    == TownForms.parse("primordia:town_form/house_martial_birch/" + land.name()).isPresent());
         var choice = new dev.primordia.core.civ.TownDress.Choice(M, "cyan", true);
         check("A choice carries the land's style, which costs nothing", dev.primordia.core.civ.TownDress.Choice.read(choice.write()).filter(choice::equals).isPresent()
                 && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan").filter(choice.withLand(false)::equals).isPresent()
@@ -2775,6 +2778,13 @@ public final class CivTests {
         check("A wall in the land's style may go up over the same look's without it", !dev.primordia.core.civ.TownWall.before(TownForms.kit("martial:birch@desert"), T,
                 java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
         check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
+    }
+
+    /** No land, and each in use: what holds for a building holds for it in every land's style. */
+    private static final java.util.List<String> LANDS = java.util.stream.Stream.concat(java.util.stream.Stream.of(""), dev.primordia.core.civ.Land.SHIPPED.stream().sorted()).toList();
+
+    private static CityKit kit(CityKit.Look look, String land) {
+        return CityKit.of(look, null, null).on(dev.primordia.core.civ.Land.named(land).orElse(null));
     }
 
     /** What {@link #landFree} was before there were land styles. An id names one blueprint for good, so this never changes. */
@@ -2859,8 +2869,8 @@ public final class CivTests {
 
     /** The Hall, square and avenues of your own town. */
     static void townDress() {
-        for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
-            var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
+            var k = kit(look, land);
             int last = 0;
             boolean grows = true, inside = true, open = true, ornaments = true, quiet = true;
             for (CitySize size : CitySize.values()) {
@@ -2878,9 +2888,9 @@ public final class CivTests {
                 for (int[] c : TownStreets.cells(size.rings)) quiet &= Math.max(Math.abs(c[0]), Math.abs(c[1])) > CityGrid.SQUARE;
                 quiet &= !TownStreets.replaces(dev.primordia.core.civ.TownWall.id(k.townKerb()), 2);
             }
-            check(look + ": the Hall gains a storey with each size, on its own ground, its passage open", grows && inside && open);
-            check(look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY).isEmpty());
-            check(look + ": the street layer leaves the square and kerbs alone", quiet);
+            check(land + " " + look + ": the Hall gains a storey with each size, on its own ground, its passage open", grows && inside && open);
+            check(land + " " + look + ": lamps and trees stand off the streets, the Hall and its block", ornaments && !TownDress.ornaments(k, CitySize.CITY).isEmpty());
+            check(land + " " + look + ": the street layer leaves the square and kerbs alone", quiet);
         }
         check("Only a city has kerbs", TownDress.kerbCells(CitySize.TOWN).isEmpty() && !TownDress.kerbCells(CitySize.CITY).isEmpty());
     }
@@ -2923,8 +2933,8 @@ public final class CivTests {
         }
         check("Its plots don't overlap", apart);
         check("Every plot and ward fronts a street", fronts);
-        for (var look : CityKit.Look.values()) {
-            var k = CityKit.of(look, null, null);
+        for (String land : LANDS) for (var look : CityKit.Look.values()) {
+            var k = kit(look, land);
             var outer = TownDress.ornaments(k, G).stream().filter(o -> Math.max(Math.abs(o.x()), Math.abs(o.z())) > CityGrid.WALL_STREET).toList();
             lamps &= outer.size() >= 40;
             for (var o : outer) for (int[] d : doors) lamps &= Math.abs(o.x() - d[0]) > 1 || Math.abs(o.z() - d[1]) > 1;
@@ -2946,7 +2956,7 @@ public final class CivTests {
                 boolean avenue = Math.min(Math.abs(x), Math.abs(z)) <= CityGrid.AVENUE;
                 if (now != null && (y != 0 || TownWall.isAir(now) || !avenue && !now.equals("grass_block"))) flat[0] = false;
             });
-            check(look + ": the old wall leaves flat ground to build on", flat[0]);
+            check(land + " " + look + ": the old wall leaves flat ground to build on", flat[0]);
         }
         check("Its outer lamps stand clear of doors", lamps);
         boolean land = true;
@@ -3244,9 +3254,9 @@ public final class CivTests {
     static void cityWalls() {
         int r = dev.primordia.core.civ.CityGrid.WALL, in = dev.primordia.core.civ.CityBuilder.INNER_RING;
         boolean hooks = true, posts = true, passages = true;
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : new dev.primordia.core.civ.CitySize[] {dev.primordia.core.civ.CitySize.TOWN, dev.primordia.core.civ.CitySize.CITY}) {
-                var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+                var k = kit(look, land);
                 var p = dev.primordia.core.civ.CityBuilder.build(k, size, 7);
                 for (var gate : dev.primordia.core.civ.war.SiegeRules.Gate.values()) {
                     int[] w = gate.winch(r), l = gate.lever(r), m = gate.face(r, 0);
@@ -3266,7 +3276,7 @@ public final class CivTests {
                     }
                 }
                 for (int[] post : dev.primordia.core.civ.vehicle.SiegeHooks.wallPosts(size)) {
-                    int y = dev.primordia.core.civ.CityBuilder.perch(look, k.wallHeight(), size, dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(post));
+                    int y = dev.primordia.core.civ.CityBuilder.perch(k, size, dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(post));
                     String below = p.get(post[0], y - 1, post[1]), at = p.get(post[0], y, post[1]), head = p.get(post[0], y + 1, post[1]);
                     boolean ok = below != null && !below.equals("air") && (at == null || at.equals("air")) && (head == null || head.equals("air"));
                     if (!ok) { posts = false; System.out.println("  post " + look + " " + size + " " + post[0] + "," + post[1] + " y" + y + ": " + below + " / " + at + " / " + head); }
@@ -3294,7 +3304,7 @@ public final class CivTests {
         java.util.Set<String> roofs = new java.util.HashSet<>();
         boolean lamps = true;
         for (var look : dev.primordia.core.civ.CityKit.Look.values()) {
-            var k = dev.primordia.core.civ.CityKit.of(look, null, null);
+            var k = kit(look, "");
             roofs.add(k.roof() + "/" + k.lamp());
             lamps &= !k.lampColumn().isEmpty() && k.post().endsWith("log") && k.ground().at(1, 1, 1) != null;
         }
@@ -3457,10 +3467,10 @@ public final class CivTests {
     /** Playtest 26 Dec: a city's people live all over it, and don't stand about in the square. */
     static void cityLife() {
         StringBuilder bad = new StringBuilder(), worst = new StringBuilder();
-        for (var look : dev.primordia.core.civ.CityKit.Look.values())
+        for (String land : LANDS) for (var look : dev.primordia.core.civ.CityKit.Look.values())
             for (var size : dev.primordia.core.civ.CitySize.values()) {
                 String name = " " + look + "/" + size;
-                var plan = dev.primordia.core.civ.CityBuilder.build(dev.primordia.core.civ.CityKit.of(look, null, null), size, 7);
+                var plan = dev.primordia.core.civ.CityBuilder.build(kit(look, land), size, 7);
                 var grid = streets(plan);
                 java.util.List<dev.primordia.core.civ.CityLife.Place> places = new java.util.ArrayList<>();
                 for (var p : dev.primordia.core.civ.CityLife.places(size, w -> dev.primordia.core.civ.CityWards.kindOf(look, size, w))) {

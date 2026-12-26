@@ -120,7 +120,7 @@ final class CityGuards {
         for (int i = 0; i < split.wall() - onEngines && !posts.isEmpty(); i++) {
             int[] p = posts.get(i % posts.size()), d = shift[(i / posts.size()) % shift.length];
             SiegeRules.Gate gate = SiegeRules.gateToward(p[0], p[1]);
-            int up = dev.primordia.core.civ.CityBuilder.perch(kit.look(), kit.wallHeight(), g.size(),
+            int up = dev.primordia.core.civ.CityBuilder.perch(kit, g.size(),
                     dev.primordia.core.civ.vehicle.SiegeHooks.gatePost(p));
             BlockPos top = new BlockPos(g.x() + p[0] + d[0], g.y() + up, g.z() + p[1] + d[1]);
             post(level, c, g, n, Sieges.GUARD, GuardRules.Kit.WATCHER, gate, GuardRules.Line.WALL, top);

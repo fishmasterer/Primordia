@@ -569,7 +569,7 @@ public class TownHallScreen extends Screen {
         if (!land().isEmpty()) {
             boolean on = choice().land();
             addRenderableWidget(TidepoolButton.of(Component.literal((on ? "\u2611 " : "\u2610 ") + Tidepool.tr("town.look.land")), b -> pick(choice().withLand(!on)),
-                    x, y + 3 * LOOK_ROW + 15 + SWATCH + 4, half - 12, LOOK_ROW - 2).theme(T));
+                    bx, by, half, Tidepool.BUTTON_H).theme(T)); // in the bottom row: the card is full on the smallest screen
         }
         int cost = own().cost(choice());
         boolean changed = !choice().equals(own());
@@ -584,9 +584,9 @@ public class TownHallScreen extends Screen {
         return minecraft == null || minecraft.level == null ? "" : minecraft.level.getBiome(hall.pos()).unwrapKey().map(k -> k.location().toString()).orElse("");
     }
 
-    /** The land whose style the town may build in, or "" where there is none. */
+    /** The land whose style the town may build in, or "" where there is none. By the biome: the server goes by the name saved with the town, the same one as long as no biome changes its land. */
     private String land() {
-        return dev.primordia.core.civ.Land.at(biome());
+        return minecraft == null || minecraft.level == null ? "" : dev.primordia.neoforge.civ.TownBuildings.landAt(minecraft.level, hall.pos());
     }
 
     private long money() {
@@ -603,7 +603,7 @@ public class TownHallScreen extends Screen {
         int cost = own().cost(choice());
         boolean poor = cost > money();
         wrap(g, !hall.paints() ? Tidepool.tr("town.look.leader") : poor ? Tidepool.tr("town.look.short", Tidepool.number(cost), Tidepool.number((int) money())) : Tidepool.tr("town.look.note"),
-                x + 6, y + 12 + SWATCH + 6 + (land().isEmpty() ? 0 : LOOK_ROW + 2), half - 12, poor && hall.paints() ? BAD : T.cardText());
+                x + 6, y + 12 + SWATCH + 6, half - 12, poor && hall.paints() ? BAD : T.cardText());
         T.card(g, rx, top, half, h);
         T.heading(g, font, Tidepool.tr("town.look.house", choice().look().displayName), rx + 6, top + 4, half - 12);
         String palette = choice().land() && !land().isEmpty() ? TownForms.paletteOn(land(), choice().look(), choice().colour())
