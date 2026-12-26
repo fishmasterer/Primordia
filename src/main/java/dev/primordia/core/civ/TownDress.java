@@ -118,6 +118,7 @@ public final class TownDress {
             CityBuilder.verge(p, k, v[0], v[1], 0);
             add(out, v[0], v[1], p);
         }
+        if (size != CitySize.VILLAGE) for (LandShapes.Cloth c : LandShapes.cloths(k, CityPlan.edge(size.rings) + 3)) add(out, c.x(), c.z(), c.plan());
         List<Ornament> list = new ArrayList<>(out.values());
         list.sort(Comparator.comparingInt(o -> Math.max(Math.abs(o.x()), Math.abs(o.z()))));
         return List.copyOf(list);

@@ -14,6 +14,7 @@ import dev.primordia.core.companion.PackPlays.Command;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.part.StatCalculator;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.nest.PackSkills;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -62,10 +63,13 @@ public final class PackFight {
 
     // ---- answers --------------------------------------------------------------------------------------------
 
-    /** A wild creature has begun a wind-up: every pack creature near enough makes up its mind. */
+    /**
+     * A wild creature has begun a wind-up: every pack creature near enough makes up its mind. A besieged city's defenders
+     * do the same about a companion's signature move.
+     */
     static void windUp(CreatureEntity wild) {
         for (CreatureEntity m : wild.level().getEntitiesOfClass(CreatureEntity.class, wild.getBoundingBox().inflate(PackAnswers.NOTICE),
-                m -> m != wild && m.isTame() && m.isAlive())) m.packFight().see(wild);
+                m -> m != wild && m.isAlive() && (wild.isTame() ? Sieges.watchesMoves(m) : m.isTame()))) m.packFight().see(wild);
     }
 
     private void see(CreatureEntity wild) {
@@ -80,11 +84,13 @@ public final class PackFight {
         LivingEntity t = wild.combat().attackingTarget();
         double yaw = t == null ? wild.getYRot() : aim(wild, t, k);
         boolean inside = Math.abs(c.getY() - wild.getY()) < 3 && PackAnswers.inside(k, yaw, c.getX() - wild.getX(), c.getZ() - wild.getZ(), r, own);
-        Answer a = PackAnswers.answer(k, target, inside, build, tooBig(wild), now() - answeredAt >= PackAnswers.every(c.bond.tier()));
+        boolean ready = now() - answeredAt >= PackAnswers.every(c.bond.tier());
+        if (!target && !ready && wild.isTame()) return; // with a whole war party on it a defender can't step out of everything
+        Answer a = PackAnswers.answer(k, target, inside, build, tooBig(wild), ready);
         if (a == Answer.NONE) return;
         attacker = wild;
         answer = a;
-        if (target) answeredAt = now();
+        if (target || wild.isTame()) answeredAt = now();
     }
 
     /** The way a move will strike: at its target, its rear first for a tail slam. */
@@ -112,6 +118,21 @@ public final class PackFight {
                     : struck || move.ticksLeft() <= PackAnswers.SIDESTEP_BEFORE;
             case NONE -> false;
         };
+    }
+
+    private int responding;
+
+    /**
+     * One tick of its answer, for a goal that owns the whole body and so keeps {@link AnswerGoal} out (a siege's defender).
+     * Returns whether it is answering.
+     */
+    public boolean respond() {
+        if (c.combat().busy() || !acting()) {
+            responding = 0;
+            return false;
+        }
+        act(responding++);
+        return true;
     }
 
     private boolean forget() {
@@ -155,7 +176,9 @@ public final class PackFight {
                 c.setYRot(yaw);
                 c.setYBodyRot(yaw);
                 c.setYHeadRot(yaw);
-                braceUntil = Math.max(braceUntil, now() + (Shot.isShot(k) ? by.combat().phase() == Phase.TELL ? PackAnswers.BRACE_SHOT_TICKS : 0 : 2));
+                Phase phase = by.combat().phase();
+                int more = phase == Phase.TELL ? Shot.isShot(k) ? PackAnswers.BRACE_SHOT_TICKS : 2 : phase == Phase.STRIKE && !Shot.isShot(k) ? 2 : 0;
+                braceUntil = Math.max(braceUntil, now() + more); // once the blow has passed it is not held any longer
             }
             case NONE -> {}
         }
