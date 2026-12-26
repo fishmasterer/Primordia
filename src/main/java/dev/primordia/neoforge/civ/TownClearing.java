@@ -63,7 +63,7 @@ public final class TownClearing {
     }
 
     /** Takes down the tree a trunk belongs to, if it is one: joined logs with leaves that grew on them. */
-    private static int fell(ServerLevel level, Town t, BlockPos foot, BlockPos hall, Set<CityPlan.Plot> taken) {
+    static int fell(ServerLevel level, Town t, BlockPos foot, BlockPos hall, Set<CityPlan.Plot> taken) {
         Set<BlockPos> logs = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
         logs.add(foot);

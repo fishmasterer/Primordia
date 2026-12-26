@@ -149,8 +149,13 @@ public final class CityBuilder {
 
     /** Only the edge of a size (a player's town puts it up a few columns at a time, TownWall). */
     public static Plan wallPlan(CityKit k, CitySize size) {
-        Plan p = new Plan(size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : WALLED_HALF);
-        wall(p, k, size);
+        return wallPlan(k, size, CityGrid.WALL);
+    }
+
+    /** The same with a town's or city's wall on another ring than a rival's ({@link CityGrid#WALL}). */
+    public static Plan wallPlan(CityKit k, CitySize size, int ring) {
+        Plan p = new Plan(size == CitySize.VILLAGE ? VILLAGE_HALF + 1 : ring + WALLED_HALF - CityGrid.WALL);
+        wall(p, k, size, ring);
         // The Builder's inner wall runs past the corner plots' doorsteps: a way through it, as in a rival's city.
         if (k.look() == CityKit.Look.BUILDER && size != CitySize.VILLAGE)
             for (CityGrid.Lot l : CityGrid.LOTS) {
@@ -625,6 +630,17 @@ public final class CityBuilder {
      * out ({@link #winch}), and the lever in the room over it ({@link #lever}).
      */
     static void wall(Plan p, CityKit k, CitySize size) {
+        wall(p, k, size, CityGrid.WALL);
+    }
+
+    /** How far from its gate a side's towers stand on a wall ring, between the gatehouse and the corner: one every {@link #TOWERS_APART} blocks. */
+    static int[] midTowers(int ring) {
+        return java.util.stream.IntStream.iterate(TOWERS_APART, m -> m <= ring - TOWERS_APART / 2, m -> m + TOWERS_APART).toArray();
+    }
+
+    public static final int TOWERS_APART = 20;
+
+    static void wall(Plan p, CityKit k, CitySize size, int ring) {
         if (size == CitySize.VILLAGE) {
             int r = VILLAGE_HALF;
             ring(r, (x, z) -> {
@@ -634,9 +650,9 @@ public final class CityBuilder {
             return;
         }
         boolean stone = stoneWall(k.look(), size);
-        int len = 2 * CityGrid.HALF + 1, at = CityGrid.WALL - 2;
+        int half = ring + CityGrid.HALF - CityGrid.WALL, len = 2 * half + 1, at = ring - 2;
         CityWards.Box root = new CityWards.Box(p, k, 0, 0, 1, 0, 0, 1, 0);
-        int[][] outer = {{-CityGrid.HALF, at}, {-CityGrid.HALF, -CityGrid.HALF}, {-CityGrid.HALF, -CityGrid.HALF}, {at, -CityGrid.HALF}};
+        int[][] outer = {{-half, at}, {-half, -half}, {-half, -half}, {at, -half}};
         for (int t = 0; t < 4; t++) side(root.child(outer[t][0], outer[t][1], len, 5, t), k, stone, k.wallHeight(), len, true);
         if (k.look() == CityKit.Look.BUILDER) {
             int il = 2 * (INNER_RING + 2) + 1, ia = INNER_RING - 2, o = INNER_RING + 2;
@@ -644,11 +660,11 @@ public final class CityBuilder {
             for (int t = 0; t < 4; t++) if (inner[t] != null) side(root.child(inner[t][0], inner[t][1], il, 5, t), k, true, INNER_HEIGHT, il, false);
         }
         if (k.look() == CityKit.Look.MARTIAL && size == CitySize.CITY)
-            for (int r = DITCH_IN; r <= DITCH_OUT; r++) ring(r, (x, z) -> {
+            for (int r = half + 1; r <= half + 2; r++) ring(r, (x, z) -> {
                 if (Math.min(Math.abs(x), Math.abs(z)) > BRIDGE) p.set(x, 0, z, "air");
             });
         for (int dir = 0; dir < 4; dir++) {
-            hooks(p, k, dir, CityGrid.WALL, stone);
+            hooks(p, k, dir, ring, stone);
             if (k.look() == CityKit.Look.BUILDER && dir != 2) hooks(p, k, dir, INNER_RING, true);
         }
     }
@@ -779,9 +795,9 @@ public final class CityBuilder {
         if (towers) {
             tw.add(new int[] {0, 4});
             tw.add(new int[] {len - 5, len - 1});
-            if (len > 60) {
-                tw.add(new int[] {mid - 22, mid - 18});
-                tw.add(new int[] {mid + 18, mid + 22});
+            for (int m : midTowers(mid - 2)) {
+                tw.add(new int[] {mid - m - 2, mid - m + 2});
+                tw.add(new int[] {mid + m - 2, mid + m + 2});
             }
         }
         for (int[] e : tw) {
