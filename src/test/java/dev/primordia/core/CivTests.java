@@ -163,6 +163,7 @@ public final class CivTests {
         townEffects();
         playhouseWorksAndCivicObjects();
         townStreets();
+        siteSurvey();
         claimNodes();
         wellsprings();
         spiceRoots();
@@ -968,6 +969,26 @@ public final class CivTests {
         check("houses lift the cap above 14, on top of the dens", dev.primordia.core.tribe.TribeRules.populationCap(2, 22) == 22
                 && dev.primordia.core.tribe.TribeRules.populationCap(1, 18) == 14);
         check("a lower max still clamps", dev.primordia.core.tribe.TribeRules.populationCap(2, 8) == 8);
+    }
+
+    /** How the ground round a Hall is judged before it goes down. */
+    static void siteSurvey() {
+        int all = CityPlan.plots(CitySize.CITY.rings).size();
+        java.util.function.Function<dev.primordia.core.civ.SiteSurvey.Ground, dev.primordia.core.civ.SiteSurvey> look = dev.primordia.core.civ.SiteSurvey::of;
+        java.util.function.BiFunction<Integer, Boolean, java.util.Optional<dev.primordia.core.civ.SiteSurvey.Column>> col =
+                (y, wet) -> java.util.Optional.of(new dev.primordia.core.civ.SiteSurvey.Column(y, wet));
+        var flat = look.apply((x, z) -> col.apply(0, false));
+        check("flat ground takes the whole plan", flat.usable() == all && flat.plots() == all && flat.hall() && !flat.rough());
+        check("a gentle slope is fine", !look.apply((x, z) -> col.apply(Math.floorDiv(x, 8), false)).rough());
+        var steep = look.apply((x, z) -> col.apply(x, false));
+        check("a hillside is not", steep.usable() == 0 && steep.rough());
+        check("nor is choppy ground", look.apply((x, z) -> col.apply(Math.floorMod(x * 7 + z * 13, 9), false)).rough());
+        var sea = look.apply((x, z) -> col.apply(0, x > 0));
+        check("half of it sea is half a city: " + sea, sea.usable() == all / 2 && !sea.rough());
+        check("mostly sea is rough", look.apply((x, z) -> col.apply(0, x > 0 || z > 0)).rough());
+        check("a cliff where the Hall stands is rough by itself", look.apply((x, z) -> col.apply(z <= CityGrid.HALL_Z1 && z >= CityGrid.HALL_Z0 && x == 0 ? 20 : 0, false)).rough());
+        var unknown = look.apply((x, z) -> java.util.Optional.empty());
+        check("nothing known, nothing said", unknown.plots() == 0 && !unknown.rough());
     }
 
     static void townStreets() {

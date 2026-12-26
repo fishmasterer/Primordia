@@ -25,6 +25,17 @@ in the town's mood.
 in a city. It costs 15 materials. It is a work order with a new blueprint id (`/s3`); a blueprint an id names never changes. The same use raises any
 building to level 2 or 3, which changes what it does: `docs/building-levels.md`.
 
+## The land a city stands on
+
+`core/civ/SiteSurvey` looks over every plot of the largest city size before a Town Hall goes down (`neoforge/civ/TownSites`).
+A plot is usable when four fifths of it is within a block of its middle height and no more than a tenth is water. When fewer than
+45% of the plots are, or the Hall's own ground is too steep for the citizens to build it, the first use of the Town Hall
+warns and the next one places it anyway. A new tribe's Totem on such ground says so too, because the first Hall has to
+stand beside it. The Found a town screen shows the count.
+
+Trees standing on a plot are felled when a building is ordered there, and those round it when it is finished
+(`TownClearing`). A tree with anything built onto it stays, and still blocks the plot. Trees on empty plots stay.
+
 ## Look and colour
 
 One of six looks and one of eight colours, picked at the Town Hall block when it is founded and changed later by the

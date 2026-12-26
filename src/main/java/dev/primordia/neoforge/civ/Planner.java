@@ -14,7 +14,6 @@ import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.vehicle.VehicleWorkshopBlockEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.network.Net;
-import dev.primordia.neoforge.tribe.TribeHuts;
 import dev.primordia.neoforge.util.Notify;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.BlockPos;
@@ -29,7 +28,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 import java.util.Optional;
@@ -135,11 +133,13 @@ public final class Planner {
         if (!plot.real() || !(p.level() instanceof ServerLevel level)) return Notify.text("civ.planner.nothing");
         int x = t.hall().x() + plot.minX() + CityPlan.PLOT / 2, z = t.hall().z() + plot.minZ() + CityPlan.PLOT / 2;
         if (!level.hasChunkAt(new BlockPos(x, t.hall().y(), z))) return Notify.text("civ.planner.far");
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-        while (at.getY() > t.hall().y() - 16 && TribeHuts.clearable(level.getBlockState(at.below())) && level.getFluidState(at.below()).isEmpty()) at.move(0, -1, 0);
-        Optional<Component> no = TownBuildings.whyNot(p, level, kind, at.immutable());
+        // On the ground itself, under any plants and trees; it used to sink through the soil, which builders may clear.
+        Optional<TownStreetLayer.Column> ground = TownStreetLayer.survey(level, x, z, t.hall().y());
+        if (ground.isEmpty()) return Notify.text("civ.planner.blocked");
+        BlockPos at = new BlockPos(x, ground.get().top() + 1, z);
+        Optional<Component> no = TownBuildings.whyNot(p, level, kind, at);
         if (no.isPresent()) return no.get();
-        return TownBuildings.place(p, level, kind, at.immutable()).isPresent() ? Notify.text("civ.town_buildings.planned_builders_raise_from", kind.displayName) : Notify.text("civ.planner.blocked");
+        return TownBuildings.place(p, level, kind, at).isPresent() ? Notify.text("civ.town_buildings.planned_builders_raise_from", kind.displayName) : Notify.text("civ.planner.blocked");
     }
 
     // ---- the vehicles --------------------------------------------------------------------------------------------------
