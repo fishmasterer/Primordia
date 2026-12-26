@@ -269,6 +269,13 @@ public final class JournalGuide {
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight, in squads. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
+            new Page("civilizations", "Rival civilizations", List.of(
+                    "Most rival cities stand in groups of two or three under one ruler. Each group is a civilization with a name and a colour of its own. Its ruler sits in the capital, its largest city as a rule.",
+                    "What you agree with the ruler holds for every city of the civilization: pacts, treaties and tribute. Ask any other chief for a pact and they tell you where their ruler sits.",
+                    "The rest stays with each city: how it feels about you, gifts, words, trade, favours and sieges. So you still win the cities one at a time.",
+                    "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
+                    "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
+                    "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
             new Page("city_prices", "City prices", List.of(
                     "What a city pays for a crate follows how much of that good it has. A crate is 16 of one item. It pays 50 [money] when it has far too much, 100 for a fair price and 200 when it has almost none.",
                     "Each 2 crates you sell there make that good a step cheaper, 3 in a stone city, and the city evens out one crate a day. So bring a few of each thing it wants, not one big pile.",
@@ -440,7 +447,7 @@ public final class JournalGuide {
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
-                    "Or end it by alliance: have 4 cities, your own counted, and a pact with every city you haven't won. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
+                    "Or end it by alliance: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Hall's Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
@@ -718,7 +725,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

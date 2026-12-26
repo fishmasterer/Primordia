@@ -46,6 +46,7 @@ it first has something to act on:
 | --- | --- |
 | `crews` | the first building stands |
 | `city_sheet` | the first rival city is met |
+| `civilizations` | a second rival city is met |
 | `city_prices` | a trade route is open |
 | `families` | a House stands empty and a city is met |
 | `town_planner` (map and draft) | three buildings stand |
@@ -94,7 +95,7 @@ now goes first in the Space tracker (`VoyageGuide.sickStep`, `Sicknesses.forTown
 ## Last full pass
 
 26 Dec 2026, for the town: the Hall and building, mood and allies (#768), then crews, crew goals, families and their favours,
-the planner, wards, the Great City, the city sheet, city prices, sieges, offices and land styles, with `CivTopics` to bring them in one at a time.
+the planner, wards, the Great City, the city sheet, rival civilizations, city prices, sieges, offices and land styles, with `CivTopics` to bring them in one at a time.
 
 Before that:
 

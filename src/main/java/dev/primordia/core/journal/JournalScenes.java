@@ -248,6 +248,10 @@ public final class JournalScenes {
                     step("Visit a rival city.", "You learn its numbers for 3 days.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Read its card.", "Food, Order, Garrison and Militia.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), item("minecraft:bread", Spot.RIGHT)),
                     step("Make it Friendly.", "Then you always know them.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("civilizations", List.of(
+                    step("Two or three cities, one ruler.", "They share a name and a colour.", wild(Spot.LEFT), item("minecraft:white_banner", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Deal with the ruler.", "A pact holds for every city.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Win them one at a time.", "Each city has a mind of its own.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("city_prices", List.of(
                     step("Ask what a city needs.", "Its market keeper shows the prices.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
                     step("Sell where it is short.", "Almost none left pays four times as much as far too much.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
