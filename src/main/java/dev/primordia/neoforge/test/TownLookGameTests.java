@@ -487,7 +487,7 @@ public final class TownLookGameTests {
 
     @GameTest(template = "floor", batch = "town_look_land", timeoutTicks = 200)
     public static void aTownTakesItsLandsStyleAndGivesItUpWithYourThingsLeftAlone(GameTestHelper helper) {
-        Place at = place(helper, 10600);
+        Place at = place(helper, 23200);
         MinecraftServer server = at.server();
         TownSavedData data = TownSavedData.get(server);
         UUID id = at.town.id();
@@ -877,7 +877,7 @@ public final class TownLookGameTests {
 
     @GameTest(template = "floor", batch = "town_look_adopt", timeoutTicks = 200)
     public static void aHeldCityFliesYourColourAndTakesYourLookADayAtATime(GameTestHelper helper) {
-        Place at = place(helper, 10200);
+        Place at = place(helper, 22000); // its city stands 400 further on, on ground no other test builds on
         MinecraftServer server = at.server();
         ServerLevel level = at.level;
         TownSavedData towns = TownSavedData.get(server);
@@ -962,7 +962,7 @@ public final class TownLookGameTests {
 
     @GameTest(template = "floor", batch = "town_plan", timeoutTicks = 200)
     public static void aHeldCityIsPlannedFromTheHall(GameTestHelper helper) {
-        Place at = place(helper, 10800);
+        Place at = place(helper, 24000);
         MinecraftServer server = at.server();
         ServerLevel level = at.level;
         TownSavedData towns = TownSavedData.get(server);
