@@ -897,7 +897,7 @@ public final class CreatureLook {
             }
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f, troop.worn().get(p.partId()) == TroopBody.Fit.CHEST ? 0.2 * across("chest") : 0);
+            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f, seated(p.partId()));
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL));
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             int partFrom = out.size();
@@ -1113,7 +1113,7 @@ public final class CreatureLook {
             if (art == null) return;
             double fit = (to == TroopBody.Fit.SHIELD ? 1 : grown) * TroopParts.trim(id) * switch (to) {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
-                case TAIL -> hips / HIPS;
+                case HIPS, TAIL -> hips / HIPS;
                 case CHEST -> chest / CHEST;
                 case HEAD, NOSE -> kit == null ? 1 : kit.headSize();
             };
@@ -1153,6 +1153,12 @@ public final class CreatureLook {
             hi = Math.max(hi, at + r);
         }
         return new double[]{lo, hi};
+    }
+
+    /** How deep a troop's part is set into the hide it lies on, in blocks. */
+    private double seated(String partId) {
+        TroopBody.Fit fit = troop.worn().get(partId);
+        return fit == TroopBody.Fit.CHEST ? 0.2 * across("chest") : fit == TroopBody.Fit.HIPS ? 0.06 * across("hips") : 0;
     }
 
     /** How big a part is drawn beside its art: fitted to a troop that wears it for its line, and else by its tier. */
