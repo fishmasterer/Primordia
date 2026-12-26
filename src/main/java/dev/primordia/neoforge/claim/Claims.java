@@ -69,6 +69,7 @@ public final class Claims {
         NeoForge.EVENT_BUS.addListener(Claims::onUseBlock);
         NeoForge.EVENT_BUS.addListener(Claims::onUseItem);
         NeoForge.EVENT_BUS.addListener(Claims::onAttack);
+        NeoForge.EVENT_BUS.addListener(Claims::onHurt);
         NeoForge.EVENT_BUS.addListener(Claims::onExplosion);
         NeoForge.EVENT_BUS.addListener(Claims::onMobGrief);
         NeoForge.EVENT_BUS.addListener(Claims::onTrample);
@@ -441,8 +442,32 @@ public final class Claims {
         // couldn't hit guards; only their companions could).
         if (e.getEntity() instanceof ServerPlayer p && target instanceof Animal
                 && !dev.primordia.neoforge.civ.war.Sieges.fightable(p.server, target, p)
+                && !dev.primordia.neoforge.civ.influence.Games.isGuest(target)
                 && denied(p, target.level().dimension(), target.blockPosition(), ClaimAction.HURT_ANIMALS)) {
             e.setCanceled(true);
         }
+    }
+
+    /**
+     * What a blow can't do on someone's land, a shot can't either (0.39.0 playtest: "you can shoot people with
+     * projectiles while they are in their towns"): arrows, spit, thrown spears and anything else that hurts for a player.
+     */
+    private static void onHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (!(e.getSource().getEntity() instanceof ServerPlayer p) || !sheltered(p, e.getEntity())) return;
+        denied(p, e.getEntity().level().dimension(), e.getEntity().blockPosition(), ClaimAction.HURT_ANIMALS); // says whose land it is
+        e.setCanceled(true);
+    }
+
+    /**
+     * Whether the land {@code target} stands on keeps {@code p}'s shots off it. Not one that has turned on {@code p},
+     * nor raiders and robbers, whoever's land they are on, nor a besieged city's defenders.
+     */
+    public static boolean sheltered(ServerPlayer p, Entity target) {
+        if (!(target instanceof Animal a) || a.getTarget() == p || dev.primordia.neoforge.civ.influence.Games.isGuest(target)) return false;
+        var d = target.getPersistentData();
+        if (d.getBoolean(dev.primordia.neoforge.civ.war.TownRaids.TAG) || d.getBoolean(dev.primordia.neoforge.civ.rival.Robbery.TAG)
+                || target.getTags().contains(dev.primordia.neoforge.nest.Raids.RAIDER_TAG) && !dev.primordia.neoforge.civ.CityFolk.is(target)) return false;
+        return !may(p, target.level().dimension(), target.blockPosition(), ClaimAction.HURT_ANIMALS)
+                && !dev.primordia.neoforge.civ.war.Sieges.fightable(p.server, target, p);
     }
 }

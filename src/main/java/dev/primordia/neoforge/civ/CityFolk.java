@@ -4,6 +4,11 @@ import dev.primordia.neoforge.civ.influence.Games;
 import dev.primordia.neoforge.civ.influence.Visitors;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
 import dev.primordia.neoforge.civ.rival.Robbery;
+import dev.primordia.neoforge.civ.rival.TraderEscort;
+import dev.primordia.neoforge.civ.rival.WellspringWorld;
+import dev.primordia.neoforge.civ.road.Outposts;
+import dev.primordia.neoforge.civ.road.RoadCaravans;
+import dev.primordia.neoforge.civ.road.RoadLayer;
 import dev.primordia.neoforge.civ.war.TownRaids;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,7 +16,7 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * A rival city's creatures: its citizens, envoys and keepers, its visitors, its champions at the Games, its raiders
- * and robbers. They belong to their city, so food or an Impress encounter never befriends one (0.24 playtest: "but
+ * and robbers, and whoever walks or drives the roads for a city or a town. They belong to their city, so food or an Impress encounter never befriends one (0.24 playtest: "but
  * i can just befriend them"). A city is won whole, by trade, influence or force.
  */
 public final class CityFolk {
@@ -20,7 +25,13 @@ public final class CityFolk {
     public static boolean is(Entity e) {
         var d = e.getPersistentData();
         return d.hasUUID(Visitors.TAG) || d.hasUUID(RivalCityWorld.TAG_CITY) || d.getBoolean(TownRaids.TAG)
-                || d.getBoolean(Robbery.TAG) || e.getTags().contains(Games.TAG);
+                || d.getBoolean(Robbery.TAG) || e.getTags().contains(Games.TAG) || onTheRoad(e);
+    }
+
+    /** Traders, haulers and their guards, road crews and outpost guards: somebody's people, out on the road (0.39.0 playtest). */
+    private static boolean onTheRoad(Entity e) {
+        return e.getPersistentData().getBoolean(WellspringWorld.TAG) || TraderEscort.isTrader(e) || RoadCaravans.isCaravan(e)
+                || RoadLayer.isCrew(e) || Outposts.isGuard(e);
     }
 
     /** Tells a player why a city's creature won't be befriended, and how a city is won instead. */

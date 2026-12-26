@@ -357,6 +357,7 @@ public final class Primordia {
         dev.primordia.neoforge.entity.PackPlan.register();
         dev.primordia.neoforge.civ.travel.SignalPosts.register(modBus);
         dev.primordia.neoforge.vanilla.VanillaTies.register(modBus);
+        dev.primordia.neoforge.civ.road.CrewWork.register(modBus);
         dev.primordia.neoforge.civ.Anthems.register(modBus);
         dev.primordia.neoforge.civ.SceneStands.register(modBus);
         dev.primordia.neoforge.civ.Charters.register(modBus);

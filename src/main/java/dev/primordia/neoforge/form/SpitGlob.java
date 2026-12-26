@@ -231,6 +231,9 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         }
         if (!(by instanceof Player p)) return true;
         if (e == p) return false;
+        // Nobody is shot on land where they couldn't be struck, nor poisoned or slowed there.
+        if (p instanceof net.minecraft.server.level.ServerPlayer sp && (dev.primordia.neoforge.claim.Claims.sheltered(sp, e)
+                || dev.primordia.neoforge.civ.rival.RivalCityWorld.cityOf(e).isPresent() && !dev.primordia.neoforge.civ.war.Sieges.fightable(sp.server, e, sp))) return false;
         if (e instanceof CreatureEntity c && c.isOwnedBy(p)) return false;
         if (e instanceof TamableAnimal t && t.isOwnedBy(p)) return false;
         return !(e instanceof Player other) || p.canHarmPlayer(other);
