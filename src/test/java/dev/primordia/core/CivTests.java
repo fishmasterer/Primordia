@@ -14,6 +14,8 @@ import dev.primordia.core.civ.family.Favour;
 import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.family.Family;
 import dev.primordia.core.civ.family.FamilyPrice;
+import dev.primordia.core.civ.rival.Civilization;
+import dev.primordia.core.civ.rival.CivilizationRules;
 import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.WellspringRules;
@@ -177,6 +179,7 @@ public final class CivTests {
         townGoalTracker();
         civGuide();
         townLevelsAndTheBell();
+        systemsComeOneAtATime();
         citySizes();
         cityPlan();
         townBuildings();
@@ -189,6 +192,7 @@ public final class CivTests {
         spiceRoots();
         workingWellsprings();
         rivalAims();
+        civilizations();
         cityWays();
         tribeThanks();
         rivalCities();
@@ -292,6 +296,79 @@ public final class CivTests {
         var changed = city.withTrait(RivalTrait.MERCHANT).withLastDay(4);
         check("city ways: a changed city keeps the look it was built in", city.founded() == RivalTrait.DEVOUT && changed.trait() == RivalTrait.MERCHANT
                 && changed.founded() == RivalTrait.DEVOUT);
+    }
+
+    private static RivalCity cityAt(int n, int x, int z, int level, int citizens, int colour) {
+        return new RivalCity(new java.util.UUID(n * 0x9E3779B97F4A7C15L, n), "City " + n, new java.util.UUID(5, n), colour, RivalTrait.values()[n % RivalTrait.values().length], "minecraft:overworld", x, 64, z,
+                1, level, citizens, java.util.List.of(), null, 0, 0, 0, 0, java.util.List.of(), "", 0, 0, false);
+    }
+
+    static void civilizations() {
+        check("civilizations: 7 cities are 3, 2 and 2, and 9 are 3, 2, 2 and 2", CivilizationRules.sizes(7).equals(java.util.List.of(3, 2, 2))
+                && CivilizationRules.sizes(9).equals(java.util.List.of(3, 2, 2, 2)));
+        check("civilizations: 2 make one and a lone city none", CivilizationRules.sizes(2).equals(java.util.List.of(2)) && CivilizationRules.sizes(1).isEmpty());
+        boolean whole = true;
+        for (int n = 2; n < 40; n++) {
+            var sizes = CivilizationRules.sizes(n);
+            whole &= sizes.stream().mapToInt(i -> i).sum() == n && sizes.stream().allMatch(i -> i == 2 || i == 3);
+        }
+        check("civilizations: any number is shared out in twos and threes", whole);
+
+        // Three clumps, far from each other.
+        var ring = new java.util.ArrayList<>(java.util.List.of(cityAt(1, 0, 0, 1, 10, 0xFF0000), cityAt(2, 100, 0, 3, 20, 0xFF0000), cityAt(3, 0, 100, 3, 25, 0x00FF00),
+                cityAt(4, 2000, 0, 2, 10, 0xFF0000), cityAt(5, 2100, 0, 2, 10, 0xFF0000), cityAt(6, 0, 2000, 1, 9, 0xFF0000), cityAt(7, 0, 2100, 2, 5, 0xFF0000)));
+        java.util.function.Function<java.util.List<RivalCity>, java.util.Set<java.util.Set<String>>> names = l -> {
+            var out = new java.util.HashSet<java.util.Set<String>>();
+            for (var g : CivilizationRules.group(l)) out.add(g.stream().map(RivalCity::name).collect(java.util.stream.Collectors.toSet()));
+            return out;
+        };
+        var want = java.util.Set.of(java.util.Set.of("City 1", "City 2", "City 3"), java.util.Set.of("City 4", "City 5"), java.util.Set.of("City 6", "City 7"));
+        check("civilizations: neighbours stand together", names.apply(ring).equals(want));
+        boolean same = true;
+        var order = new java.util.Random(4);
+        for (int k = 0; k < 40; k++) {
+            var spread = new java.util.ArrayList<RivalCity>();
+            for (int i = 1; i <= 7 + k % 5; i++) spread.add(cityAt(i, order.nextInt(2400) - 1200, order.nextInt(2400) - 1200, 1, 5, 0));
+            var first = names.apply(spread);
+            java.util.Collections.shuffle(spread, order);
+            same &= names.apply(spread).equals(first);
+        }
+        check("civilizations: the same cities make the same ones in any order", same);
+
+        var two = new java.util.ArrayList<RivalCity>();
+        for (int i = 1; i <= 6; i++) two.add(cityAt(i, i * 300, (i % 2) * 300, 1, 5, 0));
+        two.add(cityAt(7, 9000, 0, 1, 5, 0));
+        check("civilizations: a city far from every other joins none, now or beside a far ring", names.apply(two).stream().mapToInt(java.util.Set::size).sum() == 6
+                && names.apply(two).stream().noneMatch(g -> g.contains("City 7")));
+        two.add(cityAt(8, 9000, 900, 1, 5, 0));
+        check("civilizations: until it has a neighbour", names.apply(two).contains(java.util.Set.of("City 7", "City 8")));
+        var hermit = cityAt(1, 0, 0, 4, 90, 0).withTrait(RivalTrait.HERMIT);
+        check("civilizations: a Hermit city rules only where there is no other", CivilizationRules.largest(java.util.List.of(hermit, cityAt(2, 0, 0, 1, 5, 0).withTrait(RivalTrait.MARTIAL))).orElseThrow() != hermit
+                && CivilizationRules.largest(java.util.List.of(hermit)).orElseThrow() == hermit);
+
+        var made = new java.util.ArrayList<Civilization>();
+        for (var g : CivilizationRules.group(ring)) made.add(CivilizationRules.found(g, made));
+        check("civilizations: each has its own name, colour and id", made.stream().map(c -> c.name()).distinct().count() == 3 && made.stream().map(c -> c.id()).distinct().count() == 3
+                && made.stream().map(c -> dev.primordia.core.civ.CityKit.nearestColour(c.colour())).distinct().count() == 3);
+        var big = made.stream().filter(c -> c.members().size() == 3).findFirst().orElseThrow();
+        var capital = ring.get(2);
+        check("civilizations: the capital is the highest level, then the most citizens", big.capital().equals(capital.id()) && big.look() == capital.founded() && big.title().isPresent());
+
+        var lost = big.without(capital.id(), true);
+        var after = CivilizationRules.ruled(lost, ring, java.util.Set.of());
+        check("civilizations: when the capital is taken the next largest rules", after.capital().equals(ring.get(1).id()) && after.reign() == big.reign() + 1 && after.lost().contains(capital.id()));
+        var passed = CivilizationRules.ruled(lost, ring, java.util.Set.of(ring.get(1).id()));
+        check("civilizations: a city another took in rules only if nothing else is left", passed.capital().equals(ring.get(0).id()));
+        var back = CivilizationRules.ruled(after.with(capital.id()), ring, java.util.Set.of());
+        check("civilizations: a city that is free again comes back, and the ruler stays", back.has(capital.id()) && back.lost().isEmpty() && back.capital().equals(ring.get(1).id()));
+        var none = after.without(ring.get(0).id(), true).without(ring.get(1).id(), true);
+        check("civilizations: one with no city left has fallen, and is still known", none.fallen() && none.lost().size() == 3 && none.title().isEmpty()
+                && CivilizationRules.ruled(none, ring, java.util.Set.of()).equals(none));
+
+        check("civilizations: a card names only cities the town has met", CivilizationRules.line("Aurmark", "Fern", true, java.util.List.of("Holt"), 1)
+                        .equals("The capital of Aurmark. Its ruler settles war, peace and tribute for Holt and 1 city you haven't met too")
+                && CivilizationRules.line("Aurmark", "", false, java.util.List.of(), 2).equals("A city of Aurmark. Its ruler sits in a city you haven't met and settles war, peace and tribute for it"));
+        check("union: a city under treaty must be Friendly too", dev.primordia.core.civ.UnionRules.likes(30) && !dev.primordia.core.civ.UnionRules.likes(29));
     }
 
     static void rivalAims() {
@@ -893,6 +970,27 @@ public final class CivTests {
             return;
         }
         for (var h : dev.primordia.core.civ.CivGuide.Hint.values()) check("lang has hint " + h.id, lang.contains("\"primordia.msg.civ.hints." + h.id + "\""));
+        for (String id : dev.primordia.core.civ.CivTopics.pages()) check("lang has the hint and title of " + id, lang.contains("\"primordia.msg.civ.hints." + id + "\"")
+                && lang.contains("\"primordia.msg.civ.hints." + id + ".title\""));
+    }
+
+    /** The larger systems come one at a time, each once it has something to act on. */
+    static void systemsComeOneAtATime() {
+        var none = java.util.Set.<String>of();
+        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, false, false, false, CitySize.VILLAGE);
+        check("nothing before a building stands", dev.primordia.core.civ.CivTopics.next(fresh, none::contains).isEmpty());
+        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, false, false, false, CitySize.VILLAGE);
+        check("the first building brings crews", dev.primordia.core.civ.CivTopics.next(house, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS);
+        check("an empty House waits for a chief to ask", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).isEmpty());
+        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, true, true, true, CitySize.CITY);
+        var met = new java.util.ArrayList<String>();
+        for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
+        check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
+        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, true, true, true, CitySize.CITY), none::contains).isEmpty());
+        var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
+        check("each has a page in the Town chapter", town.containsAll(met));
+        check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))
+                && !dev.primordia.core.civ.CivTopics.later("town", none) && met.stream().allMatch(p -> dev.primordia.core.journal.JournalGuide.open(p, none)));
     }
 
     static void townLevelsAndTheBell() {
