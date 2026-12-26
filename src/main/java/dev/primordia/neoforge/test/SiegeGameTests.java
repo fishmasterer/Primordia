@@ -1147,7 +1147,7 @@ public final class SiegeGameTests {
             CreatureEntity guard = Sieges.forTestsDefenders(f.level, f.city).stream()
                     .filter(g -> GuardPosts.kitOf(g).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER).findFirst().orElseThrow();
             for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (g != guard) g.discard();
-            floor(f, net.minecraft.world.level.block.Blocks.STONE_BRICKS); // other tests' cities may have raised the ground here
+            floor(f, net.minecraft.world.level.block.Blocks.STONE_BRICKS); // not stone: the city, still going up, cuts away hills over it
             BlockPos b = f.centre.above(13);
             CreatureEntity mate = creature(f, b);
             mate.tame(f.p);
