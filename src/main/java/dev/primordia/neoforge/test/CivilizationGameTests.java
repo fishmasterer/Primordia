@@ -3,7 +3,9 @@ package dev.primordia.neoforge.test;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownStyle;
+import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.Civilization;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -16,7 +18,9 @@ import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Atlas;
 import dev.primordia.neoforge.civ.rival.CityLooks;
 import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.CityTalk;
 import dev.primordia.neoforge.civ.rival.Dealings;
+import dev.primordia.neoforge.civ.rival.Demands;
 import dev.primordia.neoforge.civ.rival.RivalActs;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -25,6 +29,7 @@ import dev.primordia.neoforge.civ.rival.RivalMinds;
 import dev.primordia.neoforge.civ.rival.WarMaps;
 import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.money.Money;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -208,6 +213,172 @@ public final class CivilizationGameTests {
             RivalCity c = city(helper, t, "Oldmoor", 200, 10);
             RivalActs.act(server, a, WorldClock.day(server) + 3);
             helper.assertTrue(RivalCityData.get(server).get(c.id()).orElseThrow().amount(Resource.FOOD) < 500 && RivalCityData.get(server).get(b.id()).orElseThrow().amount(Resource.FOOD) == 500, "It goes for a stranger instead");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    private static void setRelation(GameTestHelper helper, RivalCity c, Town t, int to) {
+        RivalCities.addRelation(helper.getLevel().getServer(), c.id(), t.id(), to - relation(helper, c, t), "test");
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_tribute")
+    public static void aTownDemandsTributeOfAWeakerSide(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY), other = town(helper, UUID.randomUUID(), AWAY + 100);
+        try {
+            RivalCity big = city(helper, t, "Bigholm", 0, 200), a = city(helper, t, "Fernhaven", 300, 12), b = city(helper, t, "Holt", 400, 8);
+            RivalCity x = city(helper, t, "Oldmoor", 700, 10), h = city(helper, t, "Farcry", 900, 4, RivalTrait.HERMIT, 0);
+            var data = RivalCityData.get(server);
+            var towns = TownSavedData.get(server);
+            Civilizations.ensure(server, List.of(a, b));
+            for (RivalCity c : List.of(a, x)) RivalActs.Data.get(server).putNemesis(c.id(), null, 100, 1);
+            helper.assertFalse(Demands.canDemand(server, a, t), "A small town demands nothing");
+            RivalCities.join(server, big.id(), t.id(), HeldKind.JOINED, 60);
+            helper.assertTrue(Demands.canDemand(server, a, t) && Demands.canDemand(server, x, t), "With a strong city of its own it can");
+            helper.assertFalse(Demands.canDemand(server, b, t) || Demands.canDemand(server, h, t) || Demands.canDemand(server, big, t), "Only of a ruler, never of a Hermit or its own city");
+            data.addToAtlas(other.id(), x.id());
+            RivalCities.join(server, x.id(), other.id(), HeldKind.JOINED, 60);
+            helper.assertFalse(Demands.canDemand(server, x, t) || Demands.canName(server, x, t), "Never of a city another town holds");
+            RivalCities.leave(server, x.id(), other.id(), 0, "test");
+            data.put(data.standing(a.id(), t.id(), 0).withTreaty(true));
+            helper.assertFalse(Demands.canDemand(server, a, t), "Nor under a treaty");
+            data.put(data.standing(a.id(), t.id(), 0).withTreaty(false));
+
+            // The day decides the answer, so ask until each has been heard.
+            boolean paid = false, refused = false;
+            for (int i = 0; i < 60 && !(paid && refused); i++) {
+                setRelation(helper, a, t, 0);
+                setRelation(helper, b, t, 0);
+                int fund = Money.fund(server, t.id()), sum = Demands.tribute(server, a), ofB = relation(helper, b, t);
+                long food = data.get(a.id()).orElseThrow().amount(Resource.FOOD);
+                var r = Demands.demand(p, a, t).orElseThrow();
+                helper.assertTrue(relation(helper, a, t) == -10 && !Demands.canDemand(server, a, t) && !Demands.canDemand(server, x, t), "It thinks 10 less of the town, which has made its demand for today");
+                if (r == ChiefTalk.Reply.PAYS) {
+                    paid = true;
+                    helper.assertTrue(sum > 0 && Money.fund(server, t.id()) == fund + sum && data.get(a.id()).orElseThrow().amount(Resource.FOOD) < food, "It pays " + sum + " from its stock");
+                    helper.assertTrue(relation(helper, b, t) == ofB - 5, "Its other city thinks 5 less");
+                    helper.assertTrue(Demands.leftBe(server, b.id(), t.id()) && !Demands.canName(server, a, t), "The town leaves all of its side be");
+                    BlockPos gate = new BlockPos(a.x(), a.y(), a.z());
+                    p.moveTo(gate.getX(), gate.getY(), gate.getZ());
+                    helper.assertFalse(Sieges.declare(p, gate, true) || Sieges.on(server, a.id()).isPresent(), "No siege on it");
+                    for (int d = 0; d < 3; d++) towns.tickOnlineDay(t.id());
+                    helper.assertTrue(!Demands.leftBe(server, a.id(), t.id()) && !Demands.canDemand(server, a, t) && Demands.canDemand(server, x, t), "After three days that is over, but it isn't asked again yet");
+                    for (int d = 0; d < 3; d++) towns.tickOnlineDay(t.id());
+                } else {
+                    refused = true;
+                    helper.assertTrue(Money.fund(server, t.id()) == fund && !Demands.leftBe(server, a.id(), t.id()), "Refused, nothing is paid");
+                    helper.assertTrue(data.standing(a.id(), t.id(), 0).progress(CityDealings.ROUTE, CityDemands.GRUDGE) == 1, "and it bears a grudge");
+                    RivalActs.Data.get(server).putNemesis(a.id(), null, 0, 1);
+                    RivalMinds.forTestsDawn(server, a);
+                    helper.assertTrue(data.standing(a.id(), t.id(), 0).progress(CityDealings.ROUTE, CityDemands.GRUDGE) == 0, "until it has chosen its nemesis");
+                    RivalActs.Data.get(server).putNemesis(a.id(), null, 100, 1);
+                    for (int d = 0; d < 6; d++) towns.tickOnlineDay(t.id());
+                }
+                data.put(data.get(a.id()).orElseThrow().withStock(Stockpile.of(Map.of(Resource.FOOD, 500L), Stockpile.DEFAULT_CAP)));
+                helper.assertTrue(Demands.canDemand(server, a, t), "Six days on it can be asked again");
+            }
+            helper.assertTrue(paid && refused, "Some days it pays and some it doesn't");
+        } finally {
+            cleanUp(helper, other);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_embargo")
+    public static void aCityStopsItsTradeWithYourEnemy(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity c = city(helper, t, "Fernhaven", 0, 20), m = city(helper, t, "Oldmoor", 200, 20, RivalTrait.MERCHANT, 0);
+            var acts = RivalActs.Data.get(server);
+            acts.forTestsPartner(m.id(), c.id());
+            for (RivalCity o : List.of(c, m)) acts.putNemesis(o.id(), null, 100, 1);
+            setRelation(helper, c, t, 0);
+            setRelation(helper, m, t, 0);
+            helper.assertTrue(Demands.embargo(p, c, t, m.id()).isEmpty() && acts.trades(c.id(), m.id()), "Only against an enemy of the town's");
+            setRelation(helper, m, t, -40);
+            setRelation(helper, c, t, -20);
+            helper.assertTrue(Demands.embargo(p, c, t, m.id()).isEmpty(), "Not by a city that dislikes the town");
+            setRelation(helper, c, t, 0);
+            Money.earnFund(server, t.id(), 5000, "test");
+            int fund = Money.fund(server, t.id()), price = CityDemands.embargo(t.id(), c.id(), 0);
+            helper.assertTrue(Demands.embargo(p, c, t, m.id()).isPresent() && !acts.trades(c.id(), m.id()) && Money.fund(server, t.id()) == fund - price, "It stops, for " + price);
+            RivalActs.act(server, m, WorldClock.day(server));
+            helper.assertFalse(acts.trades(c.id(), m.id()), "The Merchant finds no way back to it");
+            for (int d = 0; d < CityDemands.embargoDays(); d++) TownSavedData.get(server).tickOnlineDay(t.id());
+            acts.forTestsPartner(m.id(), c.id());
+            RivalActs.act(server, m, WorldClock.day(server));
+            helper.assertTrue(acts.trades(c.id(), m.id()), "until five days have passed");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_enemy")
+    public static void aTownNamesAnEnemy(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity a = city(helper, t, "Fernhaven", 0, 30), b = city(helper, t, "Holt", 100, 10), foe = city(helper, t, "Oldmoor", 500, 20), none = city(helper, t, "Reedvale", 900, 20);
+            Civilizations.ensure(server, List.of(a, b));
+            var acts = RivalActs.Data.get(server);
+            for (RivalCity c : List.of(a, none)) acts.putNemesis(c.id(), null, 100, 1);
+            acts.putNemesis(foe.id(), a.id(), 100, 1);
+            for (RivalCity c : List.of(a, b, foe, none)) setRelation(helper, c, t, -5);
+            helper.assertTrue(Dealings.askPact(p, foe, t, a.id()).isEmpty(), "Nobody goes to war for a town it thinks little of");
+            // By the chief's own buttons, asked twice.
+            var stand = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX(), p.getY(), p.getZ());
+            helper.getLevel().addFreshEntity(stand);
+            stand.getPersistentData().putUUID(RivalCityWorld.TAG_CITY, a.id());
+            stand.getPersistentData().putString(RivalCityWorld.TAG_ROLE, "chief");
+            for (String page : List.of(CityTalk.DEMANDS, CityTalk.ENEMY, CityTalk.BACK)) CityTalk.act(p, stand.getId(), page);
+            helper.assertTrue(Demands.named(server, t).isEmpty(), "Looking at the page names nobody");
+            CityTalk.act(p, stand.getId(), CityTalk.ENEMY_YES);
+            stand.discard();
+            helper.assertTrue(Demands.named(server, t).filter(c -> c.id().equals(a.id())).isPresent(), "The town has an enemy");
+            helper.assertTrue(relation(helper, a, t) == -25 && relation(helper, b, t) == -25 && relation(helper, foe, t) == 5 && relation(helper, none, t) == -5,
+                    "Its whole side thinks 20 less, its enemies 10 more, others the same: " + relation(helper, a, t) + " " + relation(helper, b, t) + " " + relation(helper, foe, t) + " " + relation(helper, none, t));
+            helper.assertTrue(!Demands.canName(server, none, t) && Demands.name(p, none, t).isEmpty(), "One at a time");
+            acts.putNemesis(a.id(), null, 0, 1);
+            RivalMinds.forTestsDawn(server, a);
+            setRelation(helper, foe, t, 0);
+            boolean stands = false;
+            for (int i = 0; i < CityDemands.enemyDays(); i++) {
+                helper.assertTrue(Demands.named(server, t).isPresent(), "Still named on day " + i);
+                if (!stands) stands = Dealings.askPact(p, foe, t, a.id()).filter(r -> r == ChiefTalk.Reply.PACT || r == ChiefTalk.Reply.NO_PACT).isPresent();
+                TownSavedData.get(server).tickOnlineDay(t.id());
+            }
+            helper.assertTrue(stands, "Its enemy hears the town out, though it has no love for it");
+            helper.assertTrue(Demands.named(server, t).isEmpty() && relation(helper, b, t) == -5, "It passes");
+        } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    @GameTest(template = "floor", batch = "civilizations_arranged")
+    public static void aTestCommandArrangesEachDealing(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY + 9000);
+        try {
+            RivalCity big = city(helper, t, "Bigholm", 3000, 200), a = city(helper, t, "Fernhaven", 9000, 60), b = city(helper, t, "Oldmoor", 9200, 60);
+            helper.assertTrue(Demands.arrange(server, t, "tribute").isEmpty(), "Too small a town for tribute");
+            RivalCities.join(server, big.id(), t.id(), HeldKind.JOINED, 60);
+            helper.assertTrue(Demands.arrange(server, t, "tribute").filter(s -> s.startsWith("Fernhaven at")).isPresent() && Demands.canDemand(server, RivalCityData.get(server).get(a.id()).orElseThrow(), t), "Tribute");
+            helper.assertTrue(Demands.arrange(server, t, "embargo").isPresent(), "Embargo");
+            Money.earnFund(server, t.id(), 5000, "test");
+            helper.assertTrue(Demands.embargo(p, a, t, b.id()).isPresent(), "It can be asked for");
+            helper.assertTrue(Demands.arrange(server, t, "enemy").filter(s -> s.startsWith("Oldmoor at")).isPresent() && Demands.canName(server, b, t), "Enemy");
+            int was = relation(helper, a, t);
+            helper.assertTrue(Demands.name(p, b, t).isPresent() && relation(helper, a, t) == was + 10, "Its enemy likes that");
         } finally {
             cleanUp(helper, t);
         }

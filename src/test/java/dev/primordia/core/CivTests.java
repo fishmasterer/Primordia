@@ -34,6 +34,8 @@ import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
+import dev.primordia.core.civ.rival.DemandTuning;
 import dev.primordia.core.civ.rival.CityOffers;
 import dev.primordia.core.civ.rival.OfferTuning;
 import dev.primordia.core.civ.rival.*;
@@ -207,6 +209,7 @@ public final class CivTests {
         cityPrice();
         cityDealings();
         cityOffers();
+        cityDemands();
         chiefFavours();
         tradeContracts();
         guardRules();
@@ -1849,6 +1852,51 @@ public final class CivTests {
             o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
             problems.clear();
             check("the mod's own file says the usual numbers", OfferTuning.read(section, problems).equals(OfferTuning.USUAL) && problems.isEmpty() && section.size() == 12);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void cityDemands() {
+        int level = CityDealings.tribute(1);
+        check("tribute is 600 a level", CityDemands.tribute(2, 10000) == CityDealings.tribute(2) && CityDemands.goods(CityDealings.tribute(2), 10000) == 24);
+        check("and never more than a fifth of the stock", CityDemands.tribute(3, 100) == dev.primordia.core.civ.CivTuning.money(1000) && CityDemands.goods(CityDemands.tribute(3, 100), 100) == 20
+                && CityDemands.tribute(3, 4) == 0 && CityDemands.tribute(3, 0) == 0 && CityDemands.tribute(1, 1000) == level);
+        check("only of one under three quarters of your strength", CityDemands.weaker(14, 20) && !CityDemands.weaker(15, 20) && CityDemands.pays(RivalTrait.BUILDER, 15, 20) == 0);
+        check("the weaker, the likelier it pays", CityDemands.pays(RivalTrait.BUILDER, 14, 20) < CityDemands.pays(RivalTrait.BUILDER, 10, 20) && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 5, 20) - 0.9) < 1e-9
+                && Math.abs(CityDemands.pays(RivalTrait.BUILDER, 1, 20) - 0.9) < 1e-9 && CityDemands.pays(RivalTrait.BUILDER, 14, 20) >= 0.3);
+        check("a Martial city refuses more, and a Hermit is never asked", CityDemands.pays(RivalTrait.MARTIAL, 5, 20) < 0.6 && CityDemands.pays(RivalTrait.HERMIT, 1, 20) == 0);
+        int paid = 0, free = 0;
+        boolean steady = true;
+        for (int day = 0; day < 2000; day++) {
+            var town = new java.util.UUID(day, 4);
+            var city = new java.util.UUID(9, day);
+            boolean a = CityDemands.answers(town, city, day, 0.6);
+            steady &= a == CityDemands.answers(town, city, day, 0.6) && CityDemands.embargo(town, city, day) == CityDemands.embargo(town, city, day);
+            if (a) paid++;
+            if (CityDemands.embargo(town, city, day) == 0) free++;
+            else steady &= CityDemands.embargo(town, city, day) == dev.primordia.core.civ.CivTuning.money(2000);
+        }
+        check("the answer is the day's and as likely as it says, and an embargo is free one day of two: " + paid + ", " + free, steady && Math.abs(paid - 1200) < 90 && Math.abs(free - 1000) < 100);
+        check("asked on day 0, again on day 6", !CityDemands.rested(1, 0) && !CityDemands.rested(1, 5) && CityDemands.rested(1, 6) && CityDemands.rested(0, 0));
+        check("one that dislikes you never stands with you, any other of its enemies may", CityDemands.stands(-20) == 0 && CityDemands.stands(-19) == 0.4 && CityDemands.stands(80) == 0.95);
+        check("naming an enemy: 20 less, and 10 more with its enemies", CityDemands.named().amount() == -20 && CityDemands.against("X").amount() == 10);
+        var me = new java.util.UUID(5, 5);
+        int plain = 0, grudge = 0;
+        for (int round = 0; round < 3000; round++) {
+            var foes = new java.util.ArrayList<RivalAims.Foe>();
+            for (int i = 1; i <= 8; i++) foes.add(new RivalAims.Foe(new java.util.UUID(i, i), false));
+            if (RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(3).who())) plain++;
+            foes.set(3, new RivalAims.Foe(foes.get(3).who(), false, true));
+            if (RivalAims.nemesis(me, foes, round).orElseThrow().equals(foes.get(3).who())) grudge++;
+        }
+        check("one it bears a grudge is about twice as likely to be its nemesis: " + plain + ", " + grudge, grudge > plain * 1.5 && grudge < plain * 2.5);
+        var problems = new java.util.ArrayList<String>();
+        try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
+            var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("demands");
+            var section = new java.util.HashMap<String, Double>();
+            o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
+            check("the mod's own file says the usual numbers", DemandTuning.read(section, problems).equals(DemandTuning.USUAL) && problems.isEmpty() && section.size() == 16);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

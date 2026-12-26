@@ -8,6 +8,7 @@ import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.rival.Bar;
 import dev.primordia.core.civ.rival.ChiefTalk;
 import dev.primordia.core.civ.rival.CityDealings;
+import dev.primordia.core.civ.rival.CityDemands;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -203,7 +204,7 @@ public final class Dealings {
     // ---- other cities -------------------------------------------------------------------------------------------
 
     /** Whether two cities stand by each other: they have one ruler, or one trades with the other or answers to it. */
-    private static boolean linked(MinecraftServer server, UUID a, UUID b) {
+    static boolean linked(MinecraftServer server, UUID a, UUID b) {
         if (Civilizations.together(server, a, b)) return true;
         RivalActs.Data acts = RivalActs.Data.get(server);
         return acts.partner(a).filter(b::equals).isPresent() || acts.partner(b).filter(a::equals).isPresent()
@@ -225,7 +226,7 @@ public final class Dealings {
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> o = data.get(id);
             if (id.equals(c.id()) || o.isEmpty() || !o.get().dim().equals(c.dim()) || !data.existing(id, t.id()).map(CityStanding::met).orElse(false)) continue;
-            if (!fairGame(server, o.get()) || linked(server, c.id(), id)) continue;
+            if (!fairGame(server, o.get()) || linked(server, c.id(), id) || Demands.leftBe(server, id, t.id())) continue;
             if (!CityDealings.canRaid(raid ? c.strength() : Integer.MAX_VALUE, o.get().strength(), RivalActs.distance(c, o.get()))) continue;
             out.add(o.get());
         }
@@ -266,15 +267,27 @@ public final class Dealings {
             RivalCities.putProgress(server, city, town, CityDealings.PACT, k, 0);
     }
 
+    /** How likely a city is to go to war with another beside the town. It is more so against an enemy that both have. */
+    static double pactChance(MinecraftServer server, RivalCity c, Town t, RivalCity on) {
+        int relation = RivalCities.trueRelation(server, c, t);
+        return Demands.shares(server, c, on, t) ? CityDemands.stands(relation) : CityDealings.pactChance(relation);
+    }
+
+    /** The cities it might agree to stand against. */
+    static List<RivalCity> pactTargets(MinecraftServer server, RivalCity c, Town t) {
+        return targets(server, c, t, false).stream().filter(o -> pactChance(server, c, t, o) > 0).toList();
+    }
+
     /** Why no pact can be asked for now, as a message and its words, or empty. */
     static Optional<Component> pactRefusal(ServerPlayer p, RivalCity c, Town t) {
         var server = p.server;
         if (!may(p, t)) return Optional.of(Notify.text("civ.dealings.rank", t.name()));
         if (!RivalActs.free(server, c.id())) return Optional.of(Notify.text("civ.dealings.not_its_own", c.name()));
         if (!Civilizations.isSeat(server, c.id())) return Optional.of(askRuler(server, c, t));
-        if (CityDealings.pactChance(RivalCities.trueRelation(server, c, t)) <= 0) return Optional.of(Notify.text("civ.dealings.not_liked", c.name()));
+        List<RivalCity> all = targets(server, c, t, false);
+        if (CityDealings.pactChance(RivalCities.trueRelation(server, c, t)) <= 0 && all.stream().noneMatch(o -> pactChance(server, c, t, o) > 0)) return Optional.of(Notify.text("civ.dealings.not_liked", c.name()));
         if (CityDealings.done(get(server, c.id(), t.id(), CityDealings.PACT_DAY), online(server, t.id()))) return Optional.of(Notify.text("civ.dealings.asked_today", c.name()));
-        if (targets(server, c, t, false).isEmpty()) return Optional.of(Notify.text("civ.dealings.no_target", c.name()));
+        if (all.isEmpty()) return Optional.of(Notify.text("civ.dealings.no_target", c.name()));
         return Optional.empty();
     }
 
@@ -291,11 +304,11 @@ public final class Dealings {
         if (!open(server, c, t) || pact(server, c.id(), t.id()).isPresent()) return Optional.empty();
         Optional<Component> no = pactRefusal(p, c, t);
         if (no.isPresent()) { Notify.bar(p, no.get()); return Optional.empty(); }
-        Optional<RivalCity> on = targets(server, c, t, false).stream().filter(o -> o.id().equals(target)).findFirst();
+        Optional<RivalCity> on = pactTargets(server, c, t).stream().filter(o -> o.id().equals(target)).findFirst();
         if (on.isEmpty()) return Optional.empty();
         long day = online(server, t.id());
         put(server, c.id(), t.id(), CityDealings.PACT_DAY, (int) day + 1);
-        if (!CityDealings.agrees(t.id(), c.id(), day, RivalCities.trueRelation(server, c, t))) return Optional.of(ChiefTalk.Reply.NO_PACT);
+        if (!CityDealings.agrees(t.id(), c.id(), day, pactChance(server, c, t, on.get()))) return Optional.of(ChiefTalk.Reply.NO_PACT);
         return Optional.of(joinPact(p, c, t, on.get(), pactPays(server)));
     }
 
@@ -342,7 +355,8 @@ public final class Dealings {
     }
 
     /** What is agreed with a ruler and holds for all its cities, besides the treaty: whom a pact is against, and tribute. */
-    private static final List<String> RULERS = List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED);
+    private static final List<String> RULERS = List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED,
+            CityDemands.ASKED, CityDemands.LEFT_BE, CityDemands.ENEMY, CityDemands.GRUDGE);
 
     /**
      * One ruler answers from now on for what towns agreed with these cities: each town keeps the best of it. A seat it moved from
@@ -380,7 +394,8 @@ public final class Dealings {
 
     private static void lapse(RivalCityData data, CityStanding h) {
         CityStanding clear = h.withTreaty(false);
-        for (String key : List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED, CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
+        for (String key : RULERS) if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
+        for (String key : List.of(CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
             if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
         for (String k : h.progress().getOrDefault(CityDealings.PACT, Map.of()).keySet()) clear = clear.withProgress(CityDealings.PACT, k, 0);
         if (!clear.equals(h)) data.put(clear);
@@ -431,7 +446,7 @@ public final class Dealings {
                     Optional<Town> t = TownSavedData.get(server).get(s.town());
                     if (t.isEmpty()) return;
                     Optional<RivalCity> on = data.get(UUID.fromString(target));
-                    if (enabled() && on.isPresent() && canGo(server, c, on.get())) {
+                    if (enabled() && on.isPresent() && canGo(server, c, on.get()) && !Demands.leftBe(server, on.get().id(), s.town())) {
                         RivalActs.raidCity(server, data.get(c.id()).orElse(c), on.get());
                         return;
                     }
@@ -662,6 +677,7 @@ public final class Dealings {
         pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + Civilizations.label(server, o) + "."),
                 () -> { if (treaty(server, c.id(), t.id())) out.add("A treaty stands between " + c.name() + " and " + t.name() + "."); });
         Offers.line(server, c, t).ifPresent(out::add);
+        out.addAll(Demands.lines(server, c, t));
         if (hired(server, c.id(), t.id())) out.add("It raids for " + t.name() + " at dawn.");
         if (paused(server, c.id(), t.id())) out.add("You have stopped your trade with it.");
         if (CityDealings.spared(get(server, Civilizations.seat(server, c.id()), t.id(), CityDealings.SPARED), online(server, t.id()))) out.add("You paid it to leave " + t.name() + " be.");
