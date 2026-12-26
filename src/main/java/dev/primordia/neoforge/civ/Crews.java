@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.tribe.RoleAssignment;
 import dev.primordia.core.tribe.RoleSkills;
@@ -189,6 +190,13 @@ public final class Crews {
             if (!m.kin() && level != null && level.getEntity(m.id()) instanceof CreatureEntity c)
                 friends.add(new TownCrewsPayload.Friend(m.id(), c.genome(),
                         RoleSkills.JOBS.stream().filter(j -> TribeRoles.canDo(server, t, c, j)).toList()));
-        return new TownCrewsPayload(true, crews, friends);
+        List<Homes.House> houses = Homes.of(server, t.id());
+        List<HouseNames.Name> names = HouseNames.of(houses.stream().map(Homes.House::plot).toList());
+        List<TownCrewsPayload.Home> homes = new ArrayList<>();
+        for (int i = 0; i < houses.size(); i++) {
+            Homes.House h = houses.get(i);
+            homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(), h.living().stream().map(TribeMember::id).toList()));
+        }
+        return new TownCrewsPayload(true, crews, friends, homes);
     }
 }

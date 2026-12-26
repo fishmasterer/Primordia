@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.job.AutoCounts;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.job.JobDef;
@@ -28,6 +29,7 @@ public final class CrewTests {
         bodies();
         held();
         leaders();
+        houseNames();
         System.out.println("Crew tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -130,6 +132,20 @@ public final class CrewTests {
                 && Math.abs(CrewShares.leaderBonus(1) - 0.10) < 1e-9 && CrewShares.leaderBonus(9) <= 0.15 + 1e-9);
         check("a crew's group id names its job, and other groups name none", CrewShares.jobOf(CrewShares.group(Roles.GUARD)).equals(Roles.GUARD)
                 && CrewShares.jobOf("squad/1").isEmpty());
+    }
+
+    static void houseNames() {
+        List<String> plots = new java.util.ArrayList<>();
+        for (int i = 0; i < 70; i++) plots.add("1," + i % 9 + "," + i / 9);
+        var names = HouseNames.of(plots);
+        check("no two Houses share a name, however many", names.size() == 70 && Set.copyOf(names).size() == 70 && names.get(69).nth() == 3);
+        check("a new House renames none", HouseNames.of(plots.subList(0, 40)).equals(names.subList(0, 40)));
+        boolean lines = false;
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            lines = HouseNames.WORDS.stream().allMatch(w -> lang.contains("\"primordia.ui.people.house." + w + "\""));
+        } catch (java.io.IOException e) { System.out.println(e); }
+        check("every House name has its words", lines);
     }
 
     private static void check(String what, boolean ok) {
