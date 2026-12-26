@@ -1147,7 +1147,7 @@ public final class SiegeGameTests {
             CreatureEntity guard = Sieges.forTestsDefenders(f.level, f.city).stream()
                     .filter(g -> GuardPosts.kitOf(g).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER).findFirst().orElseThrow();
             for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (g != guard) g.discard();
-            floor(f, net.minecraft.world.level.block.Blocks.STONE); // other tests' cities may have raised the ground here
+            floor(f, net.minecraft.world.level.block.Blocks.STONE_BRICKS); // the city is still being laid, and cuts plain stone away as a hill
             BlockPos b = f.centre.above(13);
             CreatureEntity mate = creature(f, b);
             mate.tame(f.p);
@@ -1188,9 +1188,12 @@ public final class SiegeGameTests {
         });
     }
 
-    /** A floor of its own, 12 blocks up over the middle of the city. */
+    /** A floor of its own, 12 blocks up over the middle of the city, with a wall round it so nobody steps off. */
     private static void floor(Field f, net.minecraft.world.level.block.Block of) {
-        for (BlockPos b : BlockPos.betweenClosed(f.centre.offset(-6, 12, -6), f.centre.offset(6, 12, 6))) f.level.setBlockAndUpdate(b, of.defaultBlockState());
+        for (BlockPos b : BlockPos.betweenClosed(f.centre.offset(-6, 12, -6), f.centre.offset(6, 15, 6))) {
+            boolean edge = Math.abs(b.getX() - f.centre.getX()) == 6 || Math.abs(b.getZ() - f.centre.getZ()) == 6;
+            if (edge || b.getY() == f.centre.getY() + 12) f.level.setBlockAndUpdate(b, of.defaultBlockState());
+        }
     }
 
     /** What a siege in a war between towns still goes by: dusk, three places, a gate's meter and a held square. */
