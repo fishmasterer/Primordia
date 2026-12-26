@@ -33,6 +33,9 @@ final class VisitorsScene implements Scene {
     /** Players who drove the ship off a species' member today, by the world day. */
     private static final ServerScoped<Map<String, Long>> DEFENDED = ServerScoped.of(HashMap::new); // memory-only: at worst a restart pays one more
 
+    /** The advancement for driving the ship off in a creature's body. */
+    static final String DRIVEN_OFF = "discover/ship_driven_off";
+
     static final int BEAM_TICKS = 100, RISE_TICKS = 240;
     static final double RISE = 0.06;
 
@@ -181,6 +184,7 @@ final class VisitorsScene implements Scene {
             long day = WorldClock.day(sp.server);
             Long last = DEFENDED.get().put(sp.getUUID() + "|" + species, day);
             if (last == null || last != day) dev.primordia.neoforge.faction.Relations.changeStanding(sp, species, EventCreatureRules.DEFENDED_STANDING);
+            if (dev.primordia.neoforge.form.Forms.isEvolved(sp)) dev.primordia.neoforge.stage.Transitions.award(sp, DRIVEN_OFF);
             for (ServerPlayer o : live.audience()) Notify.news(o, Notify.Tone.NEWS, "wild_events.visitors.driven_off", sp.getDisplayName());
         }
     }

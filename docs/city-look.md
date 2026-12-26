@@ -16,6 +16,26 @@ Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it
 | Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
 | Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
 
+## The wall
+
+By size: a village has a low stone wall with hedge, rails and lantern posts, and a roofed gate on each lane; a town a log
+palisade on a stone foot, with banners, corner towers and gatehouses; a city a stone wall with towers. Each comes in the
+look's stone, wood, roof and colour (`core/civ/TownRampart`).
+
+- **It follows the land.** Towers and gates stand level. Between them the wall goes up and down a block at a time, never
+  lower than the ground under it, on a footing of its own stone up to 12 deep. Where the ground falls away faster than that it
+  drops with the cliff. Only gateways are cut. A gate above steep ground gets steps where they can reach it.
+- **The land is measured once**, when a size's wall is first due and its chunks are loaded, and kept in
+  `primordia_town_walls` by the wall's ring. A town's and a city's wall share a ring, so a city's goes up on the same line.
+- **How far out it stands** is `TownWall.ring(size)` and nothing else. A bigger size needs only its ring there.
+- **Trees** that grew on its line are felled. A player's blocks stay, and the wall goes round them.
+- **Older worlds.** A wall from before this was level with the Hall, on banks of dirt. The first time its town is loaded it comes
+  down, dirt and all, and the new one goes up in the same pass.
+- **Rival cities** stand on graded ground and keep `CityBuilder`'s level wall, which sieges are measured by.
+
+`java -cp <test classpath> dev.primordia.core.TownWallPreview [look...]` writes every size on hilly land for
+`tools/town-preview/render.py`.
+
 **Nothing replaces a player's blocks.** A block may go only over natural ground, or over what the citizens would have put
 there for another size or another look the town has had (`TownWall.mayReplace`). If the Hall's ground is built on or too
 steep, the town's players are told once and it waits. The citizens' own lamps and trees are not counted as civic objects
@@ -52,6 +72,7 @@ something in them stay where they are.
 
 - `primordia_towns`: `Dress` (a town's colour and whether its buildings are being changed), and `From` on a building
   while it changes. Both are left out when there is nothing to say.
+- `primordia_town_walls`: the land each town's wall was fitted to, so the wall doesn't move when the ground does.
 - `primordia_city_looks`: each city's pieces, the day of the last change, and whether it keeps its look. A city with
   nothing changed has no entry.
 

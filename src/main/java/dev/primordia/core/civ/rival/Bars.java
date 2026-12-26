@@ -1,5 +1,8 @@
 package dev.primordia.core.civ.rival;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** A town's three bars at one city (see {@link Bar}), each 0 to 100. */
 public record Bars(int trade, int sway, int force) {
     public static final Bars NONE = new Bars(0, 0, 0);
@@ -31,6 +34,16 @@ public record Bars(int trade, int sway, int force) {
         Bar best = Bar.TRADE;
         for (Bar b : Bar.values()) if (get(b) > get(best)) best = b;
         return best;
+    }
+
+    /**
+     * The bars behind the fullest one that have anything in them. The three are drawn as one bar: the fullest fills it in
+     * its colour, and each of these is a mark on it, since the three never add up.
+     */
+    public List<Bar> behind() {
+        List<Bar> out = new ArrayList<>();
+        for (Bar b : Bar.values()) if (b != lead() && get(b) > 0) out.add(b);
+        return out;
     }
 
     /** How full the fullest bar is. */

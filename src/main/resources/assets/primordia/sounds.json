@@ -49,6 +49,60 @@
       }
     ]
   },
+  "music.pool_1": {
+    "subtitle": "subtitles.primordia.music.pool_1",
+    "sounds": [
+      {
+        "name": "primordia:pool/music1",
+        "weight": 12
+      }
+    ]
+  },
+  "music.pool_2": {
+    "subtitle": "subtitles.primordia.music.pool_2",
+    "sounds": [
+      {
+        "name": "primordia:pool/music2",
+        "weight": 12
+      }
+    ]
+  },
+  "music.pool_3": {
+    "subtitle": "subtitles.primordia.music.pool_3",
+    "sounds": [
+      {
+        "name": "primordia:pool/music3",
+        "weight": 12
+      }
+    ]
+  },
+  "music.pool_4": {
+    "subtitle": "subtitles.primordia.music.pool_4",
+    "sounds": [
+      {
+        "name": "primordia:pool/music4",
+        "weight": 12
+      }
+    ]
+  },
+  "music.pool_5": {
+    "subtitle": "subtitles.primordia.music.pool_5",
+    "sounds": [
+      {
+        "name": "primordia:pool/music5",
+        "weight": 12
+      }
+    ]
+  },
+  "music.pool_6": {
+    "subtitle": "subtitles.primordia.music.pool_6",
+    "sounds": [
+      {
+        "name": "primordia:pool/music6",
+        "weight": 12
+      }
+    ]
+  },
   "reward.chime": {
     "subtitle": "subtitles.primordia.reward.chime",
     "sounds": [
@@ -968,6 +1022,48 @@
         "name": "minecraft:mob/fox/bite3",
         "volume": 0.6,
         "pitch": 1.166
+      }
+    ]
+  },
+  "tidepool.pulse": {
+    "subtitle": "subtitles.primordia.tidepool.pulse",
+    "sounds": [
+      {
+        "name": "primordia:pool/pulse",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.giant": {
+    "subtitle": "subtitles.primordia.tidepool.giant",
+    "sounds": [
+      {
+        "name": "primordia:pool/giant1",
+        "weight": 12,
+        "attenuation_distance": 32
+      },
+      {
+        "name": "primordia:pool/giant2",
+        "weight": 12,
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "tidepool.surface": {
+    "subtitle": "subtitles.primordia.tidepool.surface",
+    "sounds": [
+      {
+        "name": "primordia:pool/surface",
+        "weight": 12
+      }
+    ]
+  },
+  "tidepool.breath": {
+    "subtitle": "subtitles.primordia.tidepool.breath",
+    "sounds": [
+      {
+        "name": "primordia:pool/breath",
+        "weight": 12
       }
     ]
   },

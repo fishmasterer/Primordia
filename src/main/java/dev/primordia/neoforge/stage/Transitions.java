@@ -90,11 +90,15 @@ public final class Transitions {
         String name = Forms.genome(p).map(g -> g.name()).filter(s -> !s.isBlank()).orElse("Your kind");
         String mark = Lineage.rows(p).stream().filter(r -> r.stage().equals(Stage.TIDE_POOL))
                 .map(r -> ", a " + r.mark().displayName).findFirst().orElse("");
-        title(p, Notify.text("stage.transitions.crawled_ashore").withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
         ServerLevel level = p.serverLevel();
         level.sendParticles(ParticleTypes.SPLASH, p.getX(), p.getY() + 0.3, p.getZ(), 60, 1.2, 0.3, 1.2, 0.2);
         level.sendParticles(ParticleTypes.BUBBLE_POP, p.getX(), p.getY() + 0.5, p.getZ(), 20, 0.8, 0.4, 0.8, 0.05);
-        level.playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_EMERGE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
+        // The first breath is held for a beat: the title and the stage's music wait for it (client/PoolView).
+        later(p.server, dev.primordia.core.tidepool.PoolSenses.BREATH_TICKS, () -> {
+            if (p.hasDisconnected() || !Stage.CREATURE.equals(Stages.current(p))) return;
+            title(p, Notify.text("stage.transitions.crawled_ashore").withStyle(ChatFormatting.GOLD), Component.literal(name + mark));
+            p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.STAGE_EMERGE.get(), SoundSource.PLAYERS, 0.8f, 1.2f);
+        });
         for (CreatureEntity c : level.getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(WATCH_RANGE), c -> !c.isTame()))
             c.getLookControl().setLookAt(p, 30, 30);
         award(p, ASHORE);
@@ -235,7 +239,7 @@ public final class Transitions {
     static final dev.primordia.neoforge.util.ServerScoped<List<Ring>> rings = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: a transition's ring effect, a few seconds
     static final dev.primordia.neoforge.util.ServerScoped<List<Later>> pending = dev.primordia.neoforge.util.ServerScoped.of(() -> new ArrayList<>()); // memory-only: only the celebration fireworks wait here; the stage change itself is already saved
 
-    static void later(MinecraftServer server, int ticks, Runnable run) {
+    public static void later(MinecraftServer server, int ticks, Runnable run) {
         if (ticks <= 0) run.run();
         else pending.get().add(new Later(server, server.getTickCount() + ticks, run));
     }

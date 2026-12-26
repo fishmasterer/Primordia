@@ -536,7 +536,6 @@ public final class FoundationTests {
             Map.entry("Building.ORDERS", "constant table"),
             Map.entry("NicheSpecies.CACHE", "cache keyed by world seed, so worlds never share an entry"),
             Map.entry("Journals.NATIVES", "cache keyed by world seed, so worlds never share an entry"),
-            Map.entry("TownWallLayer.WORK", "cache keyed by palette and size only"),
             Map.entry("Blueprints.FORMS", "cache keyed by form id: a town form's blueprint never changes, on a server or a client"),
             Map.entry("Blueprints.RAISED", "cache keyed by blueprint id and made again when the level 1 blueprint is another one, so nothing outlives a reload or a server"),
             Map.entry("Blueprints.OWN", "keyed by an id worked out from the plan's own blocks, so an entry is right on any server or client"),

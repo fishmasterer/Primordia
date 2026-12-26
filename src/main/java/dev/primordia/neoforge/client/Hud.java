@@ -401,7 +401,7 @@ public final class Hud {
     // ---- tribe strip ---------------------------------------------------------------------------------------
 
     /**
-     * The tribe under the pack roster: a header with the tribe's size and food, then up to 6 nearest members as small
+     * The tribe under the pack roster: a header with the tribe's size and food (a town's food, materials and credits), then up to 6 nearest members as small
      * medallions with a health line. Kept to the top left like the roster, clear of vanilla's hearts, hunger and hotbar.
      */
     static void tribe(GuiGraphics g, Font font, Minecraft mc, int y) {
@@ -409,31 +409,31 @@ public final class Hud {
         if (!t.shown()) return;
         int x = ROSTER_X, headW = 6 * 26;
         // A town's strip is timber and iron, a tribe's laced hide; a raid lays the ember rim over the header.
-        String skin = t.goods().isEmpty() ? "camp" : "town";
-        boolean raid = !t.raid().isEmpty();
+        boolean town = !t.goods().isEmpty(), raid = !t.raid().isEmpty();
+        String skin = town ? "town" : "camp", order = t.order().equals("work") ? "" : Tidepool.tr("hud.order." + t.order());
         Tidepool.hudPanel(g, skin, x, y, headW, 13);
         if (raid) Tidepool.hudAlert(g, x, y, headW, 13);
-        Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
-        g.drawString(font, Tidepool.tr(t.goods().isEmpty() ? "hud.tribe" : "hud.town", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
-        String food = Tidepool.tr("hud.tribe_food", t.food());
-        Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
-        if (!t.order().equals("work")) // the Bone Whistle's order, shown only when it isn't plain work
-            Tidepool.right(g, font, Tidepool.tr("hud.order." + t.order()), x + headW - 3 - font.width(food) - 8, y + 3, Tidepool.COMBAT, false);
-        y += 15;
-        if (!t.goods().isEmpty()) {
-            // A town's stockpile: each good with a thin bar for today's Town Chest intake (red once the cap is reached).
-            Tidepool.hudPanel(g, skin, x, y, headW, 17);
-            int colW = headW / t.goods().size();
-            for (int i = 0; i < t.goods().size(); i++) {
-                var good = t.goods().get(i);
-                int gx = x + i * colW;
-                g.drawString(font, Tidepool.fit(font, Tidepool.tr("hud.town." + good.id(), Tidepool.number((int) Math.min(good.amount(), Integer.MAX_VALUE))), colW - 6), gx + 4, y + 2, Tidepool.TEXT, false);
-                boolean full = good.cap() > 0 && good.today() >= good.cap();
-                Tidepool.bar(g, gx + 4, y + 12, colW - 8, good.cap() <= 0 ? 0 : Math.min(1, good.today() / (double) good.cap()),
-                        full ? Tidepool.BAD : Tidepool.GOOD);
+        if (town) {
+            // A town shows the three things it holds and spends, and nothing else: the rest is at the Hall.
+            store(g, font, x, y, "food", t.food(), t.starving());
+            for (var good : t.goods()) {
+                if (good.id().equals("materials")) store(g, font, x + headW / 3, y, "materials", good.amount(), false);
+                else if (good.id().equals("money")) store(g, font, x + headW * 2 / 3, y, "coin", good.amount(), false);
             }
-            y += 19;
+            if (!order.isEmpty()) { // an order that isn't plain work has a plate of its own
+                y += 15;
+                Tidepool.hudPanel(g, skin, x, y, font.width(order) + 8, 13);
+                g.drawString(font, order, x + 4, y + 3, Tidepool.COMBAT, false);
+            }
+        } else {
+            Tidepool.gem(g, t.starving() ? "coral" : "sand", x + 3, y + 3);
+            g.drawString(font, Tidepool.tr("hud.tribe", t.population(), t.cap()), x + 13, y + 3, Tidepool.SAND, false);
+            String food = Tidepool.tr("hud.tribe_food", t.food());
+            Tidepool.right(g, font, food, x + headW - 3, y + 3, t.starving() ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
+            if (!order.isEmpty()) // the Bone Whistle's order, shown only when it isn't plain work
+                Tidepool.right(g, font, order, x + headW - 3 - font.width(food) - 8, y + 3, Tidepool.COMBAT, false);
         }
+        y += 15;
         if (!t.raid().isEmpty()) {
             int w = font.width(t.raid()) + 8;
             Tidepool.hudPanel(g, skin, x, y, w, 13);
@@ -457,6 +457,12 @@ public final class Hud {
             if (!m.kin()) g.fill(mx + 18, y + 2, mx + 22, y + 6, 0xFF3C8D93); // companion bead
             mx += 26;
         }
+    }
+
+    /** One of a town's three stores on its strip: its icon and how much there is. */
+    private static void store(GuiGraphics g, Font font, int x, int y, String icon, long amount, boolean out) {
+        Tidepool.icon(g, icon, x + 4, y + 2);
+        g.drawString(font, Tidepool.brief(amount), x + 15, y + 3, out ? Tidepool.BAD_LIGHT : Tidepool.TEXT, false);
     }
 
     // ---- DNA and level -------------------------------------------------------------------------------------

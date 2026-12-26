@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.social.Feeling;
 import dev.primordia.core.civ.IncomeTuning;
 import dev.primordia.core.civ.TownIncome;
 import dev.primordia.core.civ.rival.HeldKind;
@@ -291,6 +292,8 @@ public final class MoodTests {
                 && TownGoods.dailyCap(Resource.MATERIALS, 10, 1, 2) == TownGoods.dailyCap(Resource.MATERIALS, 10, 1));
         check("an angry town still takes some", TownGoods.dailyCap(Resource.WEALTH, 1, 1, 0.01) >= 1);
         check("a joyful town is spoken of, and a riot too", MoodState.of(90).renown(0, false) == 2 && riot.renown(10, false) == -5 && MoodState.NEW.renown(0, false) == 0);
+        check("a mood's face goes from angry to joyful, a relation's from hostile to allied", Feeling.of(TownMood.Band.ANGRY) == Feeling.FURIOUS && Feeling.of(TownMood.Band.JOYFUL) == Feeling.DELIGHTED
+                && Feeling.of(TownMood.Band.RESTLESS) == Feeling.CALM && Feeling.of(-100) == Feeling.FURIOUS && Feeling.of(0) == Feeling.CALM && Feeling.of(100) == Feeling.DELIGHTED);
         check("Renown shows it in a line", InfluenceRules.town(List.of(), 3, 0, 0).withMood(2).total() == InfluenceRules.town(List.of(), 3, 0, 0).total() + 2);
     }
 

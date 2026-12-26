@@ -1,5 +1,7 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.social.Feeling;
+import dev.primordia.neoforge.client.ui.CityBar;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -18,7 +20,7 @@ import java.util.Map;
 
 /**
  * The "Other towns" menu, on the Hall's skin: on the left a card for every rival city and player town yours has met,
- * with its relation bar; on the right the selected one, with what can be done about it as buttons. Each press goes to
+ * with a face for how it feels and, for a city, its one bar; on the right the selected one, with what can be done about it as buttons. Each press goes to
  * the server, which sends the menu back with the same card selected. A button that can't be used now is greyed and
  * says why on hover.
  */
@@ -170,33 +172,48 @@ public class TownsScreen extends Screen {
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         for (var h : hints.entrySet())
             if (h.getKey().isHovered() && !h.getValue().isEmpty()) T.tooltip(g, font, wrapped(h.getValue(), 190), mouseX, mouseY, width, height);
+        var e = entry();
+        if (e != null && faceAt != null && faceAt.contains(mouseX, mouseY)) T.tooltip(g, font, e.feeling(), mouseX, mouseY, width, height);
+        if (e != null && barAt != null && barAt.contains(mouseX, mouseY)) T.tooltip(g, font, e.progress(), mouseX, mouseY, width, height);
     }
 
-    /** One card in the list: name, what it is, a state chip and the relation bar. */
+    /** One card in the list: name, what it is, a state chip, its face and its bar. */
     private void row(GuiGraphics g, OpenTownsPayload.Entry e, int x, int y, boolean sel) {
         if (sel) T.cardSelected(g, x, y, LIST_W, ROW_H - 2);
         else T.card(g, x, y, LIST_W, ROW_H - 2);
         Tidepool.icon(g, e.city() ? "banner" : "crown", x + 5, y + 4);
-        g.drawString(font, Tidepool.fit(font, e.name(), LIST_W - 22), x + 17, y + 3, T.head(), false);
+        g.drawString(font, Tidepool.fit(font, e.name(), LIST_W - 34), x + 17, y + 3, T.head(), false);
         g.drawString(font, Tidepool.fit(font, e.state().isEmpty() ? e.sub() : e.state(), LIST_W - 12), x + 6, y + 12, e.state().isEmpty() ? T.cardMuted() : GOOD, false);
-        Tidepool.relationBar(g, x + 6, y + ROW_H - 8, LIST_W - 12, e.relation());
+        Tidepool.icon(g, Feeling.of(e.relation()).icon, x + LIST_W - 14, y + 3);
+        bar(g, e, x + 6, y + ROW_H - 8, LIST_W - 12);
     }
 
-    /** The selected city or town: its bars, what is known of it, and (from {@link #init}) its buttons. */
+    /** A city's one bar; another town has none. */
+    private static void bar(GuiGraphics g, OpenTownsPayload.Entry e, int x, int y, int w) {
+        if (e.loyalty() >= 0) CityBar.held(g, T, x, y, w, e.loyalty(), CityBar.path(e.held()));
+        else if (e.city()) CityBar.free(g, T, x, y, w, e.bars(), e.cap());
+    }
+
+    /** Where the selected one's face and bar were drawn, for their tooltips. */
+    private Tidepool.Rect faceAt, barAt;
+
+    /** The selected city or town: its face and its bar, what is known of it, and (from {@link #init}) its buttons. */
     private void detail(GuiGraphics g, Tidepool.Rect f, OpenTownsPayload.Entry e) {
         int x = f.x() + 12 + LIST_W + 6, top = f.y() + TOP, w = f.right() - 12 - x, h = f.h() - TOP - FOOT - 8;
         T.card(g, x, top, w, h);
+        faceAt = barAt = null;
         if (e == null) return;
         T.heading(g, font, e.name(), x + 6, top + 4, w - 16 - TUNE_W);
         int y = top + 16;
         g.drawString(font, Tidepool.fit(font, e.sub() + (e.state().isEmpty() ? "" : "  ·  " + e.state()), w - 12), x + 6, y, T.cardMuted(), false);
         y += 12;
-        g.drawString(font, Tidepool.tr("towns.relation", e.relation()), x + 6, y, T.cardText(), false);
-        Tidepool.relationBar(g, x + 90, y + 2, w - 96, e.relation());
+        CityBar.relation(g, font, x + 6, y, e.relation());
+        faceAt = new Tidepool.Rect(x + 6, y - 2, w - 12, 11);
         y += 11;
-        if (e.loyalty() >= 0) {
-            g.drawString(font, Tidepool.tr("towns.loyalty", e.loyalty(), e.loyaltyMax()), x + 6, y, T.cardText(), false);
-            T.bar(g, x + 90, y + 2, w - 96, e.loyaltyMax() <= 0 ? 0 : Math.min(1.0, e.loyalty() / (double) e.loyaltyMax()), GOOD);
+        if (e.city()) {
+            g.drawString(font, e.loyalty() >= 0 ? Tidepool.tr("city.bar.loyalty") : CityBar.label(e.bars()), x + 6, y, T.cardText(), false);
+            bar(g, e, x + 90, y + 2, w - 96);
+            barAt = new Tidepool.Rect(x + 6, y - 1, w - 12, 11);
             y += 11;
         }
         y += 3;
