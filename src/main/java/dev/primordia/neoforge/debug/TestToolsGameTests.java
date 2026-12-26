@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.debug;
 
+import dev.primordia.core.debug.TestGuides;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.Towns;
@@ -13,7 +14,9 @@ import dev.primordia.neoforge.tribe.Tribes;
 import dev.primordia.neoforge.voyage.SpaceTests;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -45,7 +48,9 @@ public final class TestToolsGameTests {
         ServerPlayer p = player(helper);
         var commands = helper.getLevel().getServer().getCommands().getDispatcher();
         int buttons = 0;
-        for (TestMenuPayload.Tab tab : TestMenu.tabs(p)) for (TestMenuPayload.Section s : tab.sections()) for (TestMenuPayload.Button b : s.buttons()) {
+        List<TestMenuPayload.Tab> pages = new java.util.ArrayList<>(TestMenu.tabs(p));
+        TestMenu.payload(p, false).guides().forEach(g -> pages.add(new TestMenuPayload.Tab("Try it", List.of(new TestMenuPayload.Section(g.title(), g.buttons())))));
+        for (TestMenuPayload.Tab tab : pages) for (TestMenuPayload.Section s : tab.sections()) for (TestMenuPayload.Button b : s.buttons()) {
             buttons++;
             if (b.kind() == TestMenuPayload.Kind.TYPE) continue; // the player finishes these
             var op = commands.parse(b.command(), p.createCommandSourceStack().withPermission(2));
@@ -55,7 +60,7 @@ public final class TestToolsGameTests {
         }
         helper.assertTrue(buttons > 80, "The menu is filled: " + buttons);
         var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
-        var sent = new TestMenuPayload(false, TestMenu.tabs(p));
+        var sent = TestMenu.payload(p, false);
         TestMenuPayload.STREAM_CODEC.encode(buf, sent);
         helper.assertTrue(TestMenuPayload.STREAM_CODEC.decode(buf).equals(sent), "The menu arrives whole");
         helper.succeed();
@@ -134,5 +139,34 @@ public final class TestToolsGameTests {
         helper.assertTrue(Stages.current(p).equals(Stage.TRIBE), "In the Tribe stage: " + Stages.current(p));
         TestTools.reset(p);
         helper.succeed();
+    }
+
+    /** Every system on the Try it page sets up, one after the other as a tester would press them, and its steps go on screen. */
+    @GameTest(template = "floor", batch = "test_tools_try", timeoutTicks = 200_000) // the setups move the clock on by days
+    public static void everySystemSetsUp(GameTestHelper helper) {
+        ServerPlayer p = player(helper);
+        // Far from the arenas: a Great City and its neighbours would run into what other tests built and claimed.
+        BlockPos far = helper.absolutePos(BlockPos.ZERO).offset(0, 0, 6000);
+        ChunkPos mid = new ChunkPos(far);
+        ChunkPos.rangeClosed(mid, 12).forEach(c -> helper.getLevel().setChunkForced(c.x, c.z, true));
+        p.moveTo(far.getX() + 0.5, far.getY() + 1, far.getZ() + 0.5);
+        var run = helper.startSequence().thenIdle(1);
+        for (TestGuides.Guide g : TestGuides.ALL) run.thenExecute(() -> {
+            String said = TestTools.tryOut(p, g.id(), g.id().equals("founding"));
+            ok(helper, g.id() + ": " + said, said);
+            helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).endsWith(g.title()), g.id() + "'s steps are on screen");
+            // The founding step is the player's: the next setup finds a tribe and goes on from there.
+            helper.assertTrue(Towns.ledBy(p).isPresent() != g.id().equals("founding"), g.id() + " leaves the player with a town, but for founding");
+        }).thenIdle(20);
+        run.thenExecute(() -> {
+            helper.assertTrue(Towns.ledBy(p).orElseThrow().great(), "It grew into a Great City: " + dev.primordia.core.civ.CitySize.GREAT_CITY.blockers(Towns.sizeState(p.server, Towns.ledBy(p).orElseThrow())));
+            for (String f : dev.primordia.neoforge.civ.CivTests.favours()) if (!f.equals("crate")) ok(helper, dev.primordia.neoforge.civ.CivTests.favour(p, f));
+            TestTools.reset(p);
+            ChunkPos.rangeClosed(mid, 12).forEach(c -> helper.getLevel().setChunkForced(c.x, c.z, false));
+        }).thenSucceed();
+    }
+
+    private static void ok(GameTestHelper helper, String what, String said) {
+        helper.assertFalse(said.startsWith(SpaceTests.NO), "Refused, " + what);
     }
 }

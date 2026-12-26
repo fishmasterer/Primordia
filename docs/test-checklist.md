@@ -1,0 +1,195 @@
+# Test checklist
+
+What to try in each release, and what should happen. The same steps are in the game: press U, then **Try it**. Pick a
+system, press **Set it up**, and its steps stay on screen while you play. Needs a world with cheats on.
+
+If something else happens, press U, then Show, then Bug report, and say which step it was.
+
+Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
+
+## 0.39.0
+
+### Every time
+
+- [ ] Open a world from the last release.
+  - **Should happen:** It loads, and your body, tribe, town and ship are as you left them.
+- [ ] Start a new world and hatch.
+  - **Should happen:** The first minutes play without a stutter or an error.
+- [ ] Save, quit and load again after trying the new systems.
+  - **Should happen:** Nothing is lost.
+
+### Founding a town
+
+The ground is checked before a Town Hall goes down.
+
+**Set it up:** A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.
+
+- [ ] Place the Town Hall right beside your Totem, on flat ground, and use it.
+  - **Should happen:** You can name your town and found it. No warning.
+- [ ] Or try it with a hill or water close by.
+  - **Should happen:** It warns you how many plots are level and dry. Placing it again builds there anyway.
+- [ ] Wait a few minutes near the Hall.
+  - **Should happen:** Citizens raise the big Hall north of the square. If something is in the way, a message says what and where.
+
+### Town planner
+
+A map of your town for placing, moving and changing buildings.
+
+**Set it up:** A town with full stores. You stand at its Hall.
+
+- [ ] Use the Hall, then open Plan.
+  - **Should happen:** A map with north at the top: streets, square, wall, Hall and every building.
+- [ ] Pick a House, then point at free plots.
+  - **Should happen:** Plots turn green where it is worth more and red where less, with a line to each neighbour that matters.
+- [ ] Click a green plot.
+  - **Should happen:** The House is ordered. It stands pale on the map until the builders finish.
+- [ ] Click a finished building.
+  - **Should happen:** You can Raise, Move, Turn or Take down. Take down asks once.
+
+### Town drafts
+
+Pencil in the town to come, and the builders work through it.
+
+**Set it up:** The same town as the Town planner.
+
+- [ ] Use the Hall, open Plan, then Draft. Pencil in three buildings.
+  - **Should happen:** Each shows a number, its place in the order. Your stores don't change.
+- [ ] Move one up with the arrow.
+  - **Should happen:** The numbers change places.
+- [ ] Press Start building.
+  - **Should happen:** They start one by one, at least 5 seconds apart. Each is paid for when it starts.
+- [ ] Pencil in more than you can pay for.
+  - **Should happen:** It waits, and the page says what for.
+
+### Wards
+
+Say what each block of four plots is for, and let citizens fill it.
+
+**Set it up:** The same town as the Town planner. It has empty wards round the middle.
+
+- [ ] Use the Hall, open Plan, then Wards. Pick Homes and Citizens fill it, then click an empty ward.
+  - **Should happen:** The ward takes the colour of Homes, and says what they raise next.
+- [ ] Wait a few seconds.
+  - **Should happen:** Citizens start a House there by themselves, two plans at once at most.
+- [ ] Raise the reserve above what your town has.
+  - **Should happen:** They stop starting buildings, and the page says they are saving up.
+- [ ] Take down something they built there.
+  - **Should happen:** The ward is left to you: they don't put it back.
+
+### Great City
+
+A fourth size, for your own town only.
+
+**Set it up:** A town with all a Great City needs: level 5, 80 citizens, 4 districts and 2 Temples. It takes up to a minute to set up.
+
+- [ ] Wait 5 seconds.
+  - **Should happen:** A message says your town is a Great City and how much land it took.
+- [ ] Walk out to the old wall.
+  - **Should happen:** A bigger wall goes up further out, then the old one comes down. New streets are laid between them.
+- [ ] Use the Hall, then open Plan.
+  - **Should happen:** The map has 32 wards, with a new ring of them outside.
+- [ ] Watch the game's speed with everybody out by day.
+  - **Should happen:** No stutter as you walk about.
+
+### Families
+
+Buy families in neighbouring cities. Each keeps a House and its own kind.
+
+**Set it up:** A town with three empty Houses and money, and you at a friendly city's bell. The city takes a while to build the first time.
+
+- [ ] Use the city's chief, by the bell, then pick Families.
+  - **Should happen:** Up to 4 families, each with a trade and a price. Pointing at one shows its wants.
+- [ ] Buy one, then press Families arrive.
+  - **Should happen:** It walks in at your town and takes an empty House. A message names it.
+- [ ] Go to your Hall and open People, then Families.
+  - **Should happen:** The family is there with its trade, its wants and its step: New.
+- [ ] Turn on Buy one each day at the chief, then press Next dawn.
+  - **Should happen:** A message says the next family has set out.
+
+### Family favours
+
+A settled family asks you for something. One favour done lets it take root.
+
+**Set it up:** A settled family with a young one, and you at its door with lanterns and cooked meat. The shortcuts make it ask.
+
+- [ ] Press Ask: lamps, then place two lanterns within 3 blocks of its door.
+  - **Should happen:** Within 5 seconds the family thanks you.
+- [ ] Press Ask: meal, then Nightfall. Use one of the family with cooked meat.
+  - **Should happen:** It eats it and the family thanks you. Before dusk it says it eats later.
+- [ ] Press Ask: young one, then look 12 blocks outside the streets.
+  - **Should happen:** The young one waits there. Use it with an empty hand and it follows you home.
+- [ ] Press Ask: watch after dusk, and stay near the House for 2 minutes.
+  - **Should happen:** The family thanks you.
+
+### Crews
+
+Citizens work in crews, with a share of the hands, a leader, a goal and a speciality.
+
+**Set it up:** A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.
+
+- [ ] Use the Hall, then open Jobs. Give one crew more blocks.
+  - **Should happen:** With Auto on, its head count goes up and others go down.
+- [ ] Pick Builders, then Choose a leader.
+  - **Should happen:** Your friends who can build are listed. The crew works better with one.
+- [ ] Under Goal, make it today's goal. Then press Finish buildings.
+  - **Should happen:** Goal met: 1 Cheer, and the crew can pick a speciality.
+- [ ] Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.
+  - **Should happen:** The outer ring has that crew's orders, and only that crew follows them.
+
+### City sheet
+
+Every city runs on the same four numbers: Food, Order, Garrison and Militia.
+
+**Set it up:** A town that knows one city well and has only seen another from outside. The Atlas opens.
+
+- [ ] Click the friendly city on the map.
+  - **Should happen:** Its card has true numbers for Food, Order, Garrison and Militia.
+- [ ] Click the other city that you have met.
+  - **Should happen:** Its card only says how it looks from outside, such as well fed, with a strong garrison.
+- [ ] Point at your own Hall on the map.
+  - **Should happen:** The same numbers for your town. Militia is left out for now.
+
+### City crowds
+
+Rival cities show up to 80 people living their day.
+
+**Set it up:** You at the bell of a big city, in the morning. The city takes a while to build the first time.
+
+- [ ] Walk the streets for a minute.
+  - **Should happen:** People all over the city: working, shopping, strolling and talking. About one in six is on the square.
+- [ ] Press Nightfall and wait.
+  - **Should happen:** They go home through their doors. Only the watch stays out, with spears.
+- [ ] Watch the game's speed on the square.
+  - **Should happen:** No stutter with everybody out.
+- [ ] Look for anyone on a roof, a scaffold or stuck in a wall.
+  - **Should happen:** Nobody is.
+
+### Sieges
+
+Take a city by force: camp, assault, square, chief.
+
+**Set it up:** Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.
+
+- [ ] Use the War Banner and order Ladders.
+  - **Should happen:** A frame grows on a plot of the camp. It takes a minute, or press Camp ready.
+- [ ] Sound the assault at the banner.
+  - **Should happen:** The bell rings, the gates close and a 15 minute clock starts.
+- [ ] Use a ladder on the outer face of the wall, away from gates and towers.
+  - **Should happen:** It goes up to the top. A guard nearby comes to push it off.
+- [ ] Fight your way to the square.
+  - **Should happen:** Three waves come, and the bar at the top fills as you beat them.
+- [ ] Beat the chief, then hold the bell rope for 5 seconds.
+  - **Should happen:** The city joins your town as Occupied.
+
+### Town raids
+
+A rival city raids your town by night.
+
+**Set it up:** A town with a Barracks and a Watchtower. Night falls and a raid starts.
+
+- [ ] Stay near your Hall.
+  - **Should happen:** Raiders come from outside the wall, and a bar shows how the raid goes.
+- [ ] Hold the Bone Whistle, hold the order wheel's key and pick the guards.
+  - **Should happen:** The guards follow the order you give them.
+- [ ] Beat the raiders, or press Next dawn.
+  - **Should happen:** A message says how it ended. A beaten raid cheers your town up.

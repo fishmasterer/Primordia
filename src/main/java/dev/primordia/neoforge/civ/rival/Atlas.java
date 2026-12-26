@@ -30,7 +30,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -78,7 +77,7 @@ public final class Atlas {
             p.displayClientMessage(Component.literal(NO_TOWN).withStyle(ChatFormatting.RED), true);
             return;
         }
-        PacketDistributor.sendToPlayer(p, view.get());
+        dev.primordia.neoforge.network.Net.send(p, view.get());
     }
 
     /** What the Atlas shows a player: their town's map, or empty if they belong to no town. */

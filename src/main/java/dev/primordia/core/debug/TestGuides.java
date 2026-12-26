@@ -1,0 +1,187 @@
+package dev.primordia.core.debug;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * The systems a tester can try from the Test menu's first page: a one-tap setup, what to try and what should happen. One
+ * list for three readers: the menu, the guide on screen while playing, and the checklist of each release
+ * ({@code docs/test-checklist.md}, written by {@code ./gradlew testChecklist}), so they can't disagree. The titles are the
+ * Journal's own names. A new system is one entry here and one setup in {@code civ.CivTests}.
+ */
+public final class TestGuides {
+    private TestGuides() {}
+
+    /** One thing to do, and what the game should do then. */
+    public record Step(String action, String expect) {}
+
+    /** A shortcut beside the steps: its label, its command after {@code /primordia}, and what it does. */
+    public record Shortcut(String label, String command, String tip) {}
+
+    /**
+     * @param id        what {@code /primordia test try} calls it
+     * @param group     the heading it stands under in the menu
+     * @param since     the release it first came with, so each release's checklist has its own
+     * @param what      the system in a sentence
+     * @param setup     what the setup gives you
+     * @param shortcuts at most 6
+     */
+    public record Guide(String id, String title, String group, String since, String what, String setup, List<Step> steps, List<Shortcut> shortcuts) {
+        public Guide {
+            steps = List.copyOf(steps);
+            shortcuts = List.copyOf(shortcuts);
+        }
+    }
+
+    private static final String TOWN = "Your town", PEOPLE = "Its people", CITIES = "Other cities", WAR = "War";
+    /** The release being worked on. */
+    private static final String NEXT = "0.39.0";
+
+    private static Step step(String action, String expect) { return new Step(action, expect); }
+
+    private static final Shortcut HALL = new Shortcut("To my Hall", "test go hall", "Takes you to your Town Hall"),
+            DAWN = new Shortcut("Next dawn", "test dawn", "Moves on to tomorrow morning"),
+            NIGHT = new Shortcut("Nightfall", "test night", "Moves on to tonight"),
+            FINISH = new Shortcut("Finish buildings", "finish", "Everything being built within 64 blocks"),
+            CITY = new Shortcut("To the city", "test go city", "Takes you to the city this uses"),
+            GOD = new Shortcut("God mode", "test god", "Nothing hurts you. Again to stop"),
+            STOCK = new Shortcut("Fill the stores", "test town stock", "Food, materials and money for your town");
+
+    public static final List<Guide> ALL = List.of(
+            new Guide("founding", "Founding a town", TOWN, NEXT, "The ground is checked before a Town Hall goes down.",
+                    "A tribe that is ready to found a town, and a Town Hall to place. Only without a town: else use From scratch.",
+                    List.of(step("Place the Town Hall right beside your Totem, on flat ground, and use it.", "You can name your town and found it. No warning."),
+                            step("Or try it with a hill or water close by.", "It warns you how many plots are level and dry. Placing it again builds there anyway."),
+                            step("Wait a few minutes near the Hall.", "Citizens raise the big Hall north of the square. If something is in the way, a message says what and where.")),
+                    List.of(DAWN, NIGHT)),
+            new Guide("planner", "Town planner", TOWN, NEXT, "A map of your town for placing, moving and changing buildings.",
+                    "A town with full stores. You stand at its Hall.",
+                    List.of(step("Use the Hall, then open Plan.", "A map with north at the top: streets, square, wall, Hall and every building."),
+                            step("Pick a House, then point at free plots.", "Plots turn green where it is worth more and red where less, with a line to each neighbour that matters."),
+                            step("Click a green plot.", "The House is ordered. It stands pale on the map until the builders finish."),
+                            step("Click a finished building.", "You can Raise, Move, Turn or Take down. Take down asks once.")),
+                    List.of(HALL, STOCK, FINISH)),
+            new Guide("drafts", "Town drafts", TOWN, NEXT, "Pencil in the town to come, and the builders work through it.",
+                    "The same town as the Town planner.",
+                    List.of(step("Use the Hall, open Plan, then Draft. Pencil in three buildings.", "Each shows a number, its place in the order. Your stores don't change."),
+                            step("Move one up with the arrow.", "The numbers change places."),
+                            step("Press Start building.", "They start one by one, at least 5 seconds apart. Each is paid for when it starts."),
+                            step("Pencil in more than you can pay for.", "It waits, and the page says what for.")),
+                    List.of(HALL, STOCK, FINISH)),
+            new Guide("wards", "Wards", TOWN, NEXT, "Say what each block of four plots is for, and let citizens fill it.",
+                    "The same town as the Town planner. It has empty wards round the middle.",
+                    List.of(step("Use the Hall, open Plan, then Wards. Pick Homes and Citizens fill it, then click an empty ward.", "The ward takes the colour of Homes, and says what they raise next."),
+                            step("Wait a few seconds.", "Citizens start a House there by themselves, two plans at once at most."),
+                            step("Raise the reserve above what your town has.", "They stop starting buildings, and the page says they are saving up."),
+                            step("Take down something they built there.", "The ward is left to you: they don't put it back.")),
+                    List.of(HALL, STOCK, FINISH)),
+            new Guide("great_city", "Great City", TOWN, NEXT, "A fourth size, for your own town only.",
+                    "A town with all a Great City needs: level 5, 80 citizens, 4 districts and 2 Temples. It takes up to a minute to set up.",
+                    List.of(step("Wait 5 seconds.", "A message says your town is a Great City and how much land it took."),
+                            step("Walk out to the old wall.", "A bigger wall goes up further out, then the old one comes down. New streets are laid between them."),
+                            step("Use the Hall, then open Plan.", "The map has 32 wards, with a new ring of them outside."),
+                            step("Watch the game's speed with everybody out by day.", "No stutter as you walk about.")),
+                    List.of(HALL, STOCK, FINISH, DAWN)),
+            new Guide("families", "Families", PEOPLE, NEXT, "Buy families in neighbouring cities. Each keeps a House and its own kind.",
+                    "A town with three empty Houses and money, and you at a friendly city's bell. The city takes a while to build the first time.",
+                    List.of(step("Use the city's chief, by the bell, then pick Families.", "Up to 4 families, each with a trade and a price. Pointing at one shows its wants."),
+                            step("Buy one, then press Families arrive.", "It walks in at your town and takes an empty House. A message names it."),
+                            step("Go to your Hall and open People, then Families.", "The family is there with its trade, its wants and its step: New."),
+                            step("Turn on Buy one each day at the chief, then press Next dawn.", "A message says the next family has set out.")),
+                    List.of(new Shortcut("Families arrive", "test town arrive", "Those on the road reach your town now"), HALL, CITY, DAWN, STOCK)),
+            new Guide("favours", "Family favours", PEOPLE, NEXT, "A settled family asks you for something. One favour done lets it take root.",
+                    "A settled family with a young one, and you at its door with lanterns and cooked meat. The shortcuts make it ask.",
+                    List.of(step("Press Ask: lamps, then place two lanterns within 3 blocks of its door.", "Within 5 seconds the family thanks you."),
+                            step("Press Ask: meal, then Nightfall. Use one of the family with cooked meat.", "It eats it and the family thanks you. Before dusk it says it eats later."),
+                            step("Press Ask: young one, then look 12 blocks outside the streets.", "The young one waits there. Use it with an empty hand and it follows you home."),
+                            step("Press Ask: watch after dusk, and stay near the House for 2 minutes.", "The family thanks you.")),
+                    List.of(new Shortcut("Ask: lamps", "test town favour lamps", "The family asks for light by its door"), new Shortcut("Ask: meal", "test town favour meal", "The family asks for a cooked meal"),
+                            new Shortcut("Ask: young one", "test town favour young", "Its young one wanders off"), new Shortcut("Ask: watch", "test town favour watch", "The family asks you to stand watch"), NIGHT, DAWN)),
+            new Guide("crews", "Crews", PEOPLE, NEXT, "Citizens work in crews, with a share of the hands, a leader, a goal and a speciality.",
+                    "A town of 24 with three friends who can lead, early in the morning. Its builders are one goal short of a speciality.",
+                    List.of(step("Use the Hall, then open Jobs. Give one crew more blocks.", "With Auto on, its head count goes up and others go down."),
+                            step("Pick Builders, then Choose a leader.", "Your friends who can build are listed. The crew works better with one."),
+                            step("Under Goal, make it today's goal. Then press Finish buildings.", "Goal met: 1 Cheer, and the crew can pick a speciality."),
+                            step("Hold the Bone Whistle, hold the order wheel's key and pick a crew on the inner ring.", "The outer ring has that crew's orders, and only that crew follows them.")),
+                    List.of(HALL, FINISH, DAWN, STOCK)),
+            new Guide("city_sheet", "City sheet", CITIES, NEXT, "Every city runs on the same four numbers: Food, Order, Garrison and Militia.",
+                    "A town that knows one city well and has only seen another from outside. The Atlas opens.",
+                    List.of(step("Click the friendly city on the map.", "Its card has true numbers for Food, Order, Garrison and Militia."),
+                            step("Click the other city that you have met.", "Its card only says how it looks from outside, such as well fed, with a strong garrison."),
+                            step("Point at your own Hall on the map.", "The same numbers for your town. Militia is left out for now.")),
+                    List.of(new Shortcut("Open the Atlas", "test town atlas", "Opens your map of cities"), CITY, HALL, DAWN)),
+            new Guide("crowds", "City crowds", CITIES, NEXT, "Rival cities show up to 80 people living their day.",
+                    "You at the bell of a big city, in the morning. The city takes a while to build the first time.",
+                    List.of(step("Walk the streets for a minute.", "People all over the city: working, shopping, strolling and talking. About one in six is on the square."),
+                            step("Press Nightfall and wait.", "They go home through their doors. Only the watch stays out, with spears."),
+                            step("Watch the game's speed on the square.", "No stutter with everybody out."),
+                            step("Look for anyone on a roof, a scaffold or stuck in a wall.", "Nobody is.")),
+                    List.of(NIGHT, DAWN, CITY, HALL)),
+            new Guide("siege", "Sieges", WAR, NEXT, "Take a city by force: camp, assault, square, chief.",
+                    "Your War Banner outside a walled city by day, with full stores and three companions. The city takes a while to build the first time.",
+                    List.of(step("Use the War Banner and order Ladders.", "A frame grows on a plot of the camp. It takes a minute, or press Camp ready."),
+                            step("Sound the assault at the banner.", "The bell rings, the gates close and a 15 minute clock starts."),
+                            step("Use a ladder on the outer face of the wall, away from gates and towers.", "It goes up to the top. A guard nearby comes to push it off."),
+                            step("Fight your way to the square.", "Three waves come, and the bar at the top fills as you beat them."),
+                            step("Beat the chief, then hold the bell rope for 5 seconds.", "The city joins your town as Occupied.")),
+                    List.of(new Shortcut("Camp ready", "test town camp", "The assault can be sounded now"), GOD, new Shortcut("Heal all", "test heal", "You and your companions"),
+                            new Shortcut("To my banner", "test go banner", "Takes you back to your siege camp"), new Shortcut("Call it off", "test clear", "Ends every raid and removes what the menu spawned"))),
+            new Guide("raid", "Town raids", WAR, NEXT, "A rival city raids your town by night.",
+                    "A town with a Barracks and a Watchtower. Night falls and a raid starts.",
+                    List.of(step("Stay near your Hall.", "Raiders come from outside the wall, and a bar shows how the raid goes."),
+                            step("Hold the Bone Whistle, hold the order wheel's key and pick the guards.", "The guards follow the order you give them."),
+                            step("Beat the raiders, or press Next dawn.", "A message says how it ended. A beaten raid cheers your town up.")),
+                    List.of(HALL, GOD, DAWN, new Shortcut("Another raid", "test raid town", "Night falls and a raid starts"), new Shortcut("Call it off", "test clear", "Ends every raid"))));
+
+    public static Optional<Guide> byId(String id) {
+        return ALL.stream().filter(g -> g.id().equals(id)).findFirst();
+    }
+
+    // ---- the checklist --------------------------------------------------------------------------------------------
+
+    /** What every release is checked for, whatever is new. */
+    private static final List<Step> ALWAYS = List.of(
+            step("Open a world from the last release.", "It loads, and your body, tribe, town and ship are as you left them."),
+            step("Start a new world and hatch.", "The first minutes play without a stutter or an error."),
+            step("Save, quit and load again after trying the new systems.", "Nothing is lost."));
+
+    /** The checklist, newest release first, as Markdown. */
+    public static String checklist() {
+        StringBuilder b = new StringBuilder("""
+                # Test checklist
+
+                What to try in each release, and what should happen. The same steps are in the game: press U, then **Try it**. Pick a
+                system, press **Set it up**, and its steps stay on screen while you play. Needs a world with cheats on.
+
+                If something else happens, press U, then Show, then Bug report, and say which step it was.
+
+                Written by `./gradlew testChecklist` from `core/debug/TestGuides`: change it there.
+                """);
+        List<String> releases = new ArrayList<>(ALL.stream().map(Guide::since).distinct().sorted((x, y) -> compare(y, x)).toList());
+        for (String r : releases) {
+            b.append("\n## ").append(r).append("\n\n### Every time\n\n");
+            steps(b, ALWAYS);
+            for (Guide g : ALL) {
+                if (!g.since().equals(r)) continue;
+                b.append("\n### ").append(g.title()).append("\n\n").append(g.what()).append("\n\n**Set it up:** ").append(g.setup()).append("\n\n");
+                steps(b, g.steps());
+            }
+        }
+        return b.toString();
+    }
+
+    private static void steps(StringBuilder b, List<Step> steps) {
+        for (Step s : steps) b.append("- [ ] ").append(s.action()).append("\n  - **Should happen:** ").append(s.expect()).append('\n');
+    }
+
+    /** Orders releases by their numbers. */
+    static int compare(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int c = Integer.compare(i < x.length ? Integer.parseInt(x[i]) : 0, i < y.length ? Integer.parseInt(y[i]) : 0);
+            if (c != 0) return c;
+        }
+        return 0;
+    }
+}

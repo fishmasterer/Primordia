@@ -36,7 +36,6 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.Rivals;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
-import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.ChatFormatting;
@@ -470,23 +469,7 @@ public final class DebugTools {
         }
         int done = 0;
         for (WorkOrder o : orders) {
-            var bp = Blueprints.get(o.blueprint());
-            if (bp.isEmpty()) continue;
-            Building.placeAll(level, bp.get(), new BlockPos(o.x(), o.y(), o.z()), o.turns());
-            var steps = Building.steps(bp.get(), o.turns());
-            o.resume();
-            o.next(steps, s -> Building.settled(level, o, s));
-            if (o.status() != WorkOrder.Status.DONE) {
-                // A step that can't settle (a block the world refuses): count it as tried so the order closes.
-                for (int i = 0; i < steps.size() && o.status() != WorkOrder.Status.DONE; i++) {
-                    for (int k = 0; k < WorkOrder.MAX_TRIES; k++) o.stepSkipped(i);
-                    o.next(steps, s -> Building.settled(level, o, s));
-                }
-            }
-            if (o.status() == WorkOrder.Status.DONE) {
-                Building.finished(level, o, bp.get().name());
-                done++;
-            }
+            if (Building.finishNow(level, o)) done++;
         }
         WorkData.get(p.server).setDirty();
         TownBuildings.checkFinished(p.server);
