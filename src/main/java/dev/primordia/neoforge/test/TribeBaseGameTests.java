@@ -376,7 +376,7 @@ public final class TribeBaseGameTests {
         CampGround.forget();
         long from = helper.getLevel().getGameTime();
         raid(helper, at, t -> {
-            helper.assertTrue(now(helper, t).food() == 200, "The food is untouched");
+            helper.assertTrue(now(helper, t).food() == 200, "The food is untouched: " + now(helper, t).food() + " after " + (helper.getLevel().getGameTime() - from) + " ticks, at " + helper.getLevel().getDayTime() % 24_000);
             helper.assertTrue(helper.getLevel().getGameTime() - from > 800, "Still waiting outside");
             helper.assertTrue(RivalRaids.raidOn(t.id()).isPresent(), "The raid is on");
         });
