@@ -248,4 +248,6 @@ public final class ClientPayloadHandlers {
     }
 
     public static void fieldGroups(dev.primordia.neoforge.network.FieldGroupsPayload msg) { BattleOrdersClient.accept(msg); }
+
+    public static void fieldMap(dev.primordia.neoforge.network.FieldMapPayload msg) { FieldMapView.accept(msg); }
 }

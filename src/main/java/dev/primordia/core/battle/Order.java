@@ -19,7 +19,7 @@ public record Order(Kind kind, double x, double z, double faceX, double faceZ, d
         /** Walk at the enemy in shape. Those who shoot stop at their reach. */ ADVANCE,
         /** Break shape and go for them. */ CHARGE,
         /** March wide of the fight, unseen where the land allows, and come in from the side or behind. */ GO_ROUND_LEFT, GO_ROUND_RIGHT,
-        /** Wait behind until called. */ RESERVE,
+        /** Wait behind until called: at a spot, or with none at the post its commander gives it. */ RESERVE,
         /** Back toward the home edge, facing the enemy. */ FALL_BACK,
         /** Run for the home edge. */ RETREAT,
         /** Use the move that comes with their tier. */ USE_MOVE,

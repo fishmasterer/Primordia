@@ -205,6 +205,44 @@ public final class FieldGameTests {
         }).thenWaitUntil(() -> helper.assertTrue(line.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "All is gone when the last player leaves")).thenSucceed();
     }
 
+    /** The orders of the wheel and the map: a reserve waits behind, a plan is for everyone, and a group on the map can be attacked once it has been seen. */
+    @GameTest(template = "floor", batch = "battlefields_wheel", timeoutTicks = PATIENCE)
+    public static void theWheelAndTheMapGiveOrders(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        helper.assertTrue(Fields.fight(p, FieldLand.SAVANNA, army("starter", 16), army("starter", 16)) == Fields.Answer.COMING, "They may go");
+        double[] was = new double[1];
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(20, () -> {
+            var before = Fields.forTestsReport(p).orElseThrow();
+            helper.assertTrue(before.groups().size() > 1 && before.foes().isEmpty() && before.plan() == -1, "Before the horn nobody has seen the enemy, and the captains choose: " + before);
+            say(p, FieldCommand.Say.PLAN, FieldCommand.ALL, FieldCommand.PLANS.indexOf(dev.primordia.core.battle.Plan.ALL_FORWARD));
+            helper.assertTrue(Fields.forTestsReport(p).orElseThrow().plan() == 2, "The plan is picked");
+            say(p, FieldCommand.Say.RESERVE, FieldCommand.ALL, -1);
+            was[0] = before.groups().stream().mapToDouble(r -> r.z()).average().orElseThrow();
+            Fields.soundHorn(p);
+        }).thenExecuteAfter(200, () -> {
+            var now = Fields.forTestsReport(p).orElseThrow();
+            helper.assertTrue(now.groups().stream().allMatch(r -> r.told().orElse(null) == dev.primordia.core.battle.Order.Kind.RESERVE), "All wait: " + now);
+            double z = now.groups().stream().mapToDouble(r -> r.z()).average().orElseThrow();
+            helper.assertTrue(z < was[0] - 2, "behind where they formed up: " + was[0] + " to " + z);
+            say(p, FieldCommand.Say.ATTACK_GROUP, FieldCommand.ALL, 9999);
+            helper.assertTrue(Fields.forTestsReport(p).orElseThrow().groups().stream().allMatch(r -> r.told().orElse(null) == dev.primordia.core.battle.Order.Kind.RESERVE), "Nobody goes for a group there isn't");
+            say(p, FieldCommand.Say.ROUND_LEFT, 1 << now.groups().getFirst().sort().ordinal(), -1);
+            helper.assertTrue(Fields.forTestsReport(p).orElseThrow().groups().getFirst().told().orElse(null) == dev.primordia.core.battle.Order.Kind.GO_ROUND_LEFT, "One goes round");
+        }).thenWaitUntil(() -> helper.assertTrue(!Fields.forTestsReport(p).orElseThrow().foes().isEmpty(), "The enemy is seen")).thenExecute(() -> {
+            var foe = Fields.forTestsReport(p).orElseThrow().foes().getFirst();
+            say(p, FieldCommand.Say.ATTACK_GROUP, FieldCommand.ALL, foe.id());
+            helper.assertTrue(Fields.forTestsReport(p).orElseThrow().groups().stream().allMatch(r -> r.told().orElse(null) == dev.primordia.core.battle.Order.Kind.CHARGE), "They go for it");
+            say(p, FieldCommand.Say.PLAN, FieldCommand.ALL, -1);
+            var last = Fields.forTestsReport(p).orElseThrow();
+            helper.assertTrue(last.plan() == -1 && last.groups().stream().allMatch(r -> r.told().isEmpty()), "and back to their captains: " + last);
+            Fields.leave(p);
+        }).thenSucceed();
+    }
+
+    private static void say(ServerPlayer p, FieldCommand.Say what, int who, int target) {
+        Fields.order(p, new FieldOrderPayload(what, who, p.getX(), p.getZ(), 0, 1, 0, Shape.LINE, target));
+    }
+
     private static FieldForce army(String body, int count) {
         return FieldForce.sample(Presets.ALL.get(body).apply(java.util.UUID.randomUUID()), 0x3F6FD8, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), count, 2);
     }

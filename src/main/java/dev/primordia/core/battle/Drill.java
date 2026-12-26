@@ -78,7 +78,11 @@ final class Drill {
                 pace = 1.4;
             }
             case RESERVE -> {
-                aim(g.postX, g.postZ);
+                if (o.x() != 0 || o.z() != 0) {
+                    aim(o.x(), o.z());
+                    fx = o.faceX();
+                    fz = o.faceZ();
+                } else aim(g.postX, g.postZ);
                 g.stance = Group.Stance.HOLD;
             }
             case ADVANCE -> {

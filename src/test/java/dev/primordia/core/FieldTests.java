@@ -3,6 +3,7 @@ package dev.primordia.core;
 import dev.primordia.core.battle.Plan;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldLand;
+import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlace;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.MeetingRules;
@@ -27,6 +28,7 @@ public final class FieldTests {
         sides();
         orders();
         meetings();
+        map();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -52,6 +54,23 @@ public final class FieldTests {
             check(p.ground(511, 40) == p.ground(-512, 40) && p.ground(511, 40) == FieldPlan.WATER + 6, who + " ends level");
         });
         check(met.equals(EnumSet.allOf(FieldPlan.Form.class)), "every form is met: " + met);
+    }
+
+    /** The map a leader is sent says what the ground is, and one that isn't whole is known. */
+    private static void map() {
+        FieldPlan plan = FieldPlan.of(new FieldPlace(FieldLand.FOREST, 0.6, true, 0.6, 7));
+        var ground = dev.primordia.core.battle.Ground.of(plan, FieldSize.SMALL);
+        FieldMap m = FieldMap.of(ground, FieldSize.SMALL);
+        check(m.sound() && m.wide() == 96 && m.half() == 96, "a small field has 96 cells a side");
+        boolean same = true;
+        for (int z = 0; z < m.wide(); z++) for (int x = 0; x < m.wide(); x++) {
+            double bx = x * 2 - 95, bz = z * 2 - 95;
+            FieldMap.What w = m.what(x, z);
+            same &= (w == FieldMap.What.SOLID) == ground.solid(bx, bz) && (w == FieldMap.What.WOOD || !ground.wooded(bx, bz) || ground.solid(bx, bz) || ground.wet(bx, bz) || ground.deep(bx, bz)) && (x == 0 || Math.abs(m.height(x, z) - m.height(x - 1, z) - ground.height(bx, bz) + ground.height(bx - 2, bz)) < 1.01);
+        }
+        check(same, "each cell is as the ground is there");
+        check(!new FieldMap(96, new byte[5]).sound() && !new FieldMap(1, new byte[]{-1}).sound() && !new FieldMap(0, new byte[0]).sound(), "nonsense is not a map");
+        check(FieldCommand.PLANS.size() == Plan.values().length - 1 && !FieldCommand.PLANS.contains(Plan.LEAVE_TOGETHER), "every plan but leaving can be picked");
     }
 
     /** What two armies that meet may do, and where they fight. */

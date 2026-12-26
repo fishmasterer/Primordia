@@ -17,7 +17,8 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * @param groups which sorts of troop it is for, a bit each, by {@code Troop.Group}
  * @param faceX  for {@code GO}, which way they are to face
  * @param width  for {@code GO}, how wide a line was drawn; 0 for none
- * @param target for {@code ATTACK}, the entity id of one of those to attack; else -1
+ * @param target for {@code ATTACK}, the entity id of one of those to attack; for {@code ATTACK_GROUP}, the group's number on the map;
+ *               for {@code PLAN}, which of {@code FieldCommand.PLANS}, or -1 to leave it to the captains; else -1
  */
 public record FieldOrderPayload(FieldCommand.Say say, int groups, double x, double z, float faceX, float faceZ, float width, Shape shape, int target) implements CustomPacketPayload {
     public static final Type<FieldOrderPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "field_order"));
