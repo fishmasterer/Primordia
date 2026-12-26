@@ -68,7 +68,7 @@ final class TownFamilyPage {
     // ---- what it shows -----------------------------------------------------------------------------------------------
 
     private static Step step(Family f) {
-        for (Step s : Step.values()) if (s.id().equals(f.step())) return s;
+        for (Step s : Step.values()) if (s.id().equals(f.stand().step())) return s;
         return Step.NEW;
     }
 
@@ -76,7 +76,8 @@ final class TownFamilyPage {
     private static int away(Home h) {
         Family f = h.family().orElseThrow();
         Step s = step(f), next = s.next();
-        return s == next ? 1000 : Math.max(0, next.wants - f.met()) * 10 + next.days - f.days();
+        if (asks(f)) return -1; // the ones that need you first
+        return s == next ? 1000 : Math.max(0, next.wants - f.met()) * 10 + next.days - f.stand().days();
     }
 
     private static List<Home> families() {
@@ -96,9 +97,14 @@ final class TownFamilyPage {
     /** What to do for a family next, or how it stands: "Garden nearby", "Rooted". */
     static String note(Family f) {
         Step s = step(f);
+        if (asks(f)) return Tidepool.tr("favour.asks");
         if (s == Step.ROOTED) return Tidepool.tr("family.step.rooted");
         if (f.met() >= s.next().wants) return Tidepool.tr("family.soon", Tidepool.tr("family.step." + s.next().id()));
         return f.wants().stream().filter(w -> !w.met()).findFirst().map(w -> Tidepool.tr("family.want." + w.id())).orElse("");
+    }
+
+    static boolean asks(Family f) {
+        return f.ask().filter(a -> a.crew().isEmpty()).isPresent();
     }
 
     static boolean rooted(Family f) {
@@ -162,12 +168,31 @@ final class TownFamilyPage {
         move.active = cmd && !moving;
         move.setTooltip(Tooltip.create(Component.translatable("primordia.ui.family.move_tip")));
         String who = "home:" + plot;
+        // While it asks a favour, the crews with a leader can be sent, each by its medal beside the faces.
+        if (!moving && cmd && picked().flatMap(Home::family).filter(TownFamilyPage::asks).isPresent()) {
+            List<String> led = led();
+            for (int i = 0; i < led.size(); i++) {
+                String job = led.get(i);
+                screen.add(new FocusCard(crew(i), Component.translatable("primordia.ui.jobs.plural." + job), () -> screen.send(TotemActionPayload.FAVOUR, plot + "|" + job)))
+                        .setTooltip(Tooltip.create(Component.translatable("primordia.ui.favour.send_tip", Component.translatable("primordia.ui.jobs.plural." + job))));
+            }
+        }
         var find = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.people.find"), b -> away(TotemActionPayload.FIND, who), bx + 2 * (w + 3), by, w, 16).theme(T));
         find.active = cmd;
         find.setTooltip(Tooltip.create(Component.translatable("primordia.ui.people.find_tip")));
         var call = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.people.call"), b -> away(TotemActionPayload.CALL, who), bx + 3 * (w + 3), by, w, 16).theme(T).primary());
         call.active = cmd;
         call.setTooltip(Tooltip.create(Component.translatable("primordia.ui.people.call_tip")));
+    }
+
+    private static List<String> led() {
+        return TownCrewsPage.view.crews().stream().filter(k -> k.leader().isPresent()).map(TownCrewsPayload.Crew::job).toList();
+    }
+
+    /** Where a crew that can be sent stands: beside the wants, three in a row from the right. */
+    private Tidepool.Rect crew(int i) {
+        Tidepool.Rect c = card();
+        return new Tidepool.Rect(c.right() - 24 - i % 3 * 17, c.y() + 76 + i / 3 * 17, 16, 16);
     }
 
     private void moving(boolean on) {
@@ -214,9 +239,19 @@ final class TownFamilyPage {
         }
         faces(g, f, h.living().size(), tx, c.y() + 38, h.living());
         int y = wants(g, font, f, tx + 1, c.y() + 66, c.w() - 16);
-        String how = s == next ? Tidepool.tr("family.done") : Tidepool.tr("family.next", Tidepool.tr("family.step." + next.id()), next.wants, f.days(), next.days);
+        if (asks(f) && !led().isEmpty() && TotemScreen.tabs.command()) {
+            Tidepool.right(g, font, Tidepool.tr("favour.send"), c.right() - 8, c.y() + 66, T.cardMuted(), false);
+            for (int i = 0; i < led().size(); i++) NestFrame.medal(g, led().get(i), crew(i).x(), crew(i).y(), false);
+        }
+        String how = s == next ? Tidepool.tr("family.done") : f.stand().days() >= next.days && !f.stand().owed() ? Tidepool.tr("favour.needed") : Tidepool.tr("family.next", Tidepool.tr("family.step." + next.id()), next.wants, f.stand().days(), next.days);
         y = NestFrame.wrapped(g, font, how, tx + 1, y + 2, c.w() - 16, T.cardText());
-        NestFrame.wrapped(g, font, s == Step.ROOTED ? Tidepool.tr(f.helps() ? "family.helps" : "family.enough", help(f)) : Tidepool.tr("family.gives", help(f)), tx + 1, y + 2, c.w() - 16, T.cardHead());
+        if (f.ask().isPresent()) {
+            var a = f.ask().get();
+            NestFrame.wrapped(g, font, a.crew().isEmpty() ? Tidepool.tr("favour." + a.kind()) + " " + Tidepool.tr("favour.days", a.days())
+                    : Tidepool.tr("favour.crew", Tidepool.tr("jobs.plural." + a.crew())), tx + 1, y + 2, c.w() - 16, a.crew().isEmpty() ? BAD : GOOD);
+            return;
+        }
+        NestFrame.wrapped(g, font, s == Step.ROOTED ? Tidepool.tr(f.stand().helps() ? "family.helps" : "family.enough", help(f)) : Tidepool.tr("family.gives", help(f)), tx + 1, y + 2, c.w() - 16, T.cardHead());
     }
 
     private void row(GuiGraphics g, Font font, Tidepool.Rect c, Home h, int mx, int my) {
@@ -225,8 +260,8 @@ final class TownFamilyPage {
         h.family().ifPresent(f -> NestFrame.medal(g, f.trade(), c.x() + 4, c.y() + 3, false));
         g.drawString(font, Tidepool.fit(font, TownPeoplePage.title(h), c.w() - 52), c.x() + 22, c.y() + 2, T.cardText(), false);
         String note = moving ? Tidepool.tr("people.lives", h.living().size(), h.places()) : h.family().map(TownFamilyPage::note).orElse("");
-        boolean good = !moving && h.family().filter(f -> f.met() >= step(f).next().wants).isPresent();
-        g.drawString(font, Tidepool.fit(font, note, c.w() - 52), c.x() + 22, c.y() + 11, good ? GOOD : T.cardMuted(), false);
+        boolean good = !moving && h.family().filter(TownFamilyPage::asks).isEmpty() && h.family().filter(f -> f.met() >= step(f).next().wants).isPresent();
+        g.drawString(font, Tidepool.fit(font, note, c.w() - 52), c.x() + 22, c.y() + 11, good ? GOOD : !moving && h.family().filter(TownFamilyPage::asks).isPresent() ? BAD : T.cardMuted(), false);
         h.family().ifPresent(f -> {
             for (int i = 0; i < f.wants().size(); i++) box(g, c.right() - 26 + i * 7, c.y() + 8, 5, f.wants().get(i).met() ? GOLD : 0);
         });

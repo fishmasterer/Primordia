@@ -47,7 +47,7 @@ that isn't met costs nothing.
 | --- | --- | --- |
 | New | | |
 | Settled | 2 wants met on 2 of the town's days | its members are gifted at its trade, in place of the gift they were born with; a young one hatches once the House has a free place |
-| Rooted | all 3 on 3 more | its trade's help, below |
+| Rooted | all 3 on 3 more, and a favour | its trade's help, below |
 
 A family never drops a step, and a day without its wants takes nothing back. It keeps one free place for its young one, so
 raising a level 1 House is what makes room. After its first young one, a family that is
@@ -67,6 +67,24 @@ an empty one that holds it. **Move** on the family's page changes Houses with an
 Guards get no trade until towns have squads. Families are saved by their House's plot in `primordia_town_families`,
 with those on their way and what each city offers. In a world
 from before, everyone living in a House becomes a New family at the work most of them do, under the name the House had.
+
+## Favours
+
+A family that is Settled asks the players for something now and then, and one favour done is what it still needs to take
+root (families Rooted before favours came stay so). Rules: `core/civ/family/Favour`; the world side is
+`neoforge/civ/Favours`. At most one family starts asking each dawn, at most 3 wait at once, and each lets it rest after 3 days
+at no cost.
+
+| Favour | Done when |
+| --- | --- |
+| Lamps | two more lanterns stand within 3 blocks of its door |
+| Young one | its young one, which wandered off outside the streets, is found with an empty hand and led home |
+| Meal | one of them is brought a cooked meal between dusk and midnight |
+| Watch | a player stands within 16 blocks of the House for 2 minutes after dusk, in one night |
+| Crate | its crate is fetched from the city it came from |
+
+The family's page has the favour and **sends a crew** that has a leader in the players' place: it stops work for the rest of the
+day. A young one that grows up in a House with a befriended creature takes after that friend's best job.
 
 ## What a citizen counts for
 
