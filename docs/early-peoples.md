@@ -46,7 +46,43 @@ https://claude.ai/artifact/NMiiTRgFP9WKcqyqTDMwuy. Rules: `core/tribe/EarlyPeopl
 Whoever of a city's people is nearest walks up and shoves a player at the Creature stage toward the edge (`CityShoo`). It never hurts and
 nobody follows. A city that a town holds, and a player whose team has a town, are left alone.
 
+## A creature and a free camp
+
+Rules `core/tribe/CreatureDeeds`, world side `tribe/EarlyDeeds`, tested by `CreatureDeedGameTests`. A creature is a player at the Creature
+stage whose team has no town.
+
+- **Stealing.** Using a camp's barrel gives a day's food once a day a camp, if no member is within 6 blocks. If one is, the camp chases you
+  (48 blocks at most) and remembers a thief.
+- **Friends.** Win over one member a day as you would a wild creature. It stays with its tribe. After three the camp is your friend, forgives a
+  theft and feeds you at its Totem once a day. Striking one of them ends it. A friend is never one of the five wins.
+- **Hunters.** One day in three, wild hunters come for the camp while you are near (`EarlyHunters`, never saved). Strike them and see them all fall
+  for a share of food, and the first time a sample of a part that tribe has and you lack.
+
+## A creature and the carts
+
+One trade cart goes back and forth between the two villages while both sleep, by the same code as every trader (`civ/rival/RivalRoads`; the
+creature's side is `EarlyCarts`). It is there only while a player is near, and never saved. The carts of any rival civilization work the same way.
+
+- **Robbing.** A beaten cart drops a day's food for a pack and a crate of goods, once a day a civilization, and is off the road until
+  tomorrow. The first one gives a sample of a part its people have and you lack. Its guards throw spears from their seats. They knock a creature
+  flat and roll on, and never follow it.
+- **The crate** is no use to a creature, except laid at a free tribe's Totem.
+- **Defending.** One day in three, hunters come for the cart. Drive them off for some food.
+
+## What is remembered
+
+Kept for each player and people in `primordia_creature_deeds`, never on the people's own record.
+
+| What you did | What it is worth |
+| --- | --- |
+| Robbed a cart | 10 less with every city of that civilization, to -30, when your town first meets it |
+| Kept hunters off a cart | 10 more, to +30 |
+| Were a camp's friend when your tribe takes it on | 20 more, and no raid from it for 3 days |
+| Were seen stealing | 20 less, so it is the first to raid |
+| Laid a crate at its Totem | 10 more. All of a camp's together stay within 20 either way |
+
 ## Try it
 
 `/primordia early tribe` puts a free tribe 40 blocks ahead, `/primordia early village` two sleeping villages with the first 90 blocks
-ahead, and `/primordia early list` says where all of them are.
+ahead, `/primordia early cart` sends a cart
+rolling past you, `/primordia early hunters` brings hunters for the cart or free camp near you, and `/primordia early list` says where all of them are.

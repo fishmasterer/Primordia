@@ -242,7 +242,7 @@ public final class EarlyPeoples {
         ChiefMemory.forget(r.id());
         Relations.forget(server, Side.tribe(r.id()));
         Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()),
-                r.startMeter(dev.primordia.core.tribe.TribeRules.firstImpression(TribeTools.show(server, t))));
+                r.startMeter(dev.primordia.core.tribe.TribeRules.firstImpression(TribeTools.show(server, t))) + EarlyDeeds.adopted(server, t, r));
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null) Notify.event(chief, "tribe", "tribe.rivals.neighbours_take_note", r.name(), Rivals.distanceWords(t, r));
         return r;

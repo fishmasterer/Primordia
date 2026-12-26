@@ -1,0 +1,39 @@
+{
+    Bare: {
+        "20078c0a-f6cd-4adb-a76f-9f5d3420ddc4": 12L
+    },
+    Camps: [
+        {
+            AteDay: 11L,
+            Crate: 1b,
+            FriendDay: 10L,
+            Friends: 3,
+            Helped: 1b,
+            Player: [I; 1, 2, 3, 4],
+            With: [I; 536084202, -154319965, -1485870803, 874572036]
+        },
+        {
+            AteDay: -1L,
+            FriendDay: -1L,
+            Friends: 0,
+            Player: [I; 1, 2, 3, 5],
+            Thief: 1b,
+            With: [I; 536084202, -154319965, -1485870803, 874572036]
+        }
+    ],
+    Carts: [
+        {
+            Player: [I; 1, 2, 3, 4],
+            Sampled: 1b,
+            Standing: -20,
+            With: [I; 1, 2, 3, 4]
+        }
+    ],
+    DataVersion: 1,
+    Peace: {
+        "00000001-0000-0002-0000-000300000006": 14L
+    },
+    Robbed: {
+        "00000001-0000-0002-0000-000300000004": 12L
+    }
+}

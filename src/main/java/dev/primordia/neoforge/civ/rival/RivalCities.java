@@ -327,6 +327,7 @@ public final class RivalCities {
             if (!c.get().met()) data.put(c.get().metNow());
             if (first) {
                 Notify.event(p, "rival", "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
+                EarlyCarts.remembered(p.server, c.get(), town.get());
                 Civilizations.line(p.server, c.get(), town.get()).ifPresent(l -> Notify.news(p, Notify.Tone.NEWS, "civ.civilizations.met", l));
                 NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
             }

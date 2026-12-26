@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.CreatureDeeds;
 import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalPersonality;
@@ -104,6 +105,20 @@ public final class RivalTests {
         check("the second is 300 to 500 blocks from the first", walk);
         check("a new world has room for both in the near ring", both);
         check("a Totem keeps 320 blocks from a village, where a town's ring of cities starts", EarlyPeoplesRules.TOTEM_FROM_CITY == 320);
+
+        CreatureDeeds.Carts carts = CreatureDeeds.Carts.NONE;
+        for (int i = 0; i < 5; i++) carts = carts.robbed();
+        check("robbed carts are held against you down to -30, and one driven clear of hunters makes 10 good", carts.standing() == -30 && carts.sampled() && carts.defended().standing() == -20);
+        CreatureDeeds.Camp camp = CreatureDeeds.Camp.NONE.befriended(1).befriended(1).befriended(2);
+        check("one member a day is won over", camp.friends() == 2 && !camp.friend() && camp.start() == 0);
+        check("three make a friend, who eats once a day", camp.befriended(3).friend() && camp.befriended(3).mayEat(3) && !camp.befriended(3).ate(3).mayEat(3));
+        check("friend 20, thief -20, crate 10, never past 20", camp.befriended(3).start() == 20 && camp.caught().start() == -20 && CreatureDeeds.Camp.NONE.gaveCrate().start() == 10
+                && camp.befriended(3).gaveCrate().start() == 20 && camp.caught().gaveCrate().start() == -10);
+        check("a theft that was seen loses every friend, and friends forgive one", camp.caught().friends() == 0 && camp.caught().befriended(3).befriended(4).thief()
+                && !camp.caught().befriended(3).befriended(4).befriended(5).thief());
+        int hunted = 0;
+        for (long day = 0; day < 3000; day++) if (CreatureDeeds.hunted(new UUID(1, 2), day)) hunted++;
+        check("hunters come one day in three", hunted > 850 && hunted < 1150);
 
         RivalTribe free = RivalTribe.free(UUID.randomUUID(), "Strider Tribe", 7, UUID.randomUUID(), Diet.HERBIVORE, 0,
                 new Tribe.Totem("minecraft:overworld", 10, 64, 20), 4);

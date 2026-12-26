@@ -644,6 +644,11 @@ public final class HomeFindWork {
         return Mights.of(p);
     }
 
+    /** Brings a wild creature's strength to {@code target}, as a find's guards are. */
+    public static void toughenTo(CreatureEntity c, double target) {
+        toughen(c, strength(target, c));
+    }
+
     static double strength(double target, CreatureEntity c) {
         return EventCreatureRules.strengthFactor(target, c.might());
     }

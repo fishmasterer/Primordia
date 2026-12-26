@@ -98,6 +98,7 @@ public final class CampStores {
             Alliances.ripple(p.server, r, delta);
         }
         RivalCamps.endTruce(r.id());
+        EarlyDeeds.caught(p, r);
         boolean chased = !Stages.isSpawnling(p) && RivalCamps.caughtStealing(p, r.id());
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.VILLAGER_NO, SoundSource.NEUTRAL, 1f, 0.6f);
         p.displayClientMessage(Notify.text(Notify.Tone.DANGER, chased ? "tribe.rivals.store_theft_chased" : "tribe.rivals.store_theft",

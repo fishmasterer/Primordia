@@ -2,11 +2,8 @@ package dev.primordia.neoforge.civ.rival;
 
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
-import dev.primordia.core.stage.Stage;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.entity.CreatureEntity;
-import dev.primordia.neoforge.form.Forms;
-import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.level.ServerPlayer;
@@ -36,7 +33,7 @@ public final class CityShoo {
 
     private static void look(ServerPlayer p) {
         if (p.isCreative() || p.isSpectator() || !p.isAlive() || !RivalCities.enabled()) return;
-        if (!Forms.isEvolved(p) || !Stage.CREATURE.equals(Stages.current(p)) || RivalCities.townOf(p.server, p.getUUID()).isPresent()) return;
+        if (!dev.primordia.neoforge.tribe.EarlyDeeds.creature(p)) return;
         String dim = p.level().dimension().location().toString();
         for (RivalCity c : RivalCityData.get(p.server).all())
             if (c.placed() && c.dim().equals(dim) && onLand(c, p.getX(), p.getZ()) && RivalActs.holder(p.server, c.id()).isEmpty()) {

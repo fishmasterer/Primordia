@@ -62,6 +62,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.worldgen.PlanetDays.Data.NAME, SaveFormats.PLANET_DAYS, dev.primordia.neoforge.worldgen.PlanetDays.Data.FACTORY);
         world(dev.primordia.neoforge.home.HomeFindsData.NAME, SaveFormats.HOME_FINDS, dev.primordia.neoforge.home.HomeFindsData.FACTORY);
         world(dev.primordia.neoforge.tribe.EarlyPeoples.Data.NAME, SaveFormats.EARLY_PEOPLES, dev.primordia.neoforge.tribe.EarlyPeoples.Data.FACTORY);
+        world(dev.primordia.neoforge.tribe.EarlyDeeds.Data.NAME, SaveFormats.CREATURE_DEEDS, dev.primordia.neoforge.tribe.EarlyDeeds.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Sanctuaries.Data.NAME, SaveFormats.SANCTUARIES, dev.primordia.neoforge.voyage.Sanctuaries.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Adventures.Data.NAME, SaveFormats.ADVENTURES, dev.primordia.neoforge.voyage.Adventures.Data.FACTORY);
         world(dev.primordia.neoforge.voyage.Catalogues.Data.NAME, SaveFormats.CATALOGUE, dev.primordia.neoforge.voyage.Catalogues.Data.FACTORY);

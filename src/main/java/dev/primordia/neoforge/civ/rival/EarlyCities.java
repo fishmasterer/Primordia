@@ -60,6 +60,14 @@ public final class EarlyCities {
         return true;
     }
 
+    /** The way the early villages' cart goes, back and forth, while both sleep. */
+    static Optional<List<UUID>> route(MinecraftServer server) {
+        List<UUID> ids = ids(server);
+        // The last two: a test command may have added villages to the world's own.
+        return ids.size() < 2 ? Optional.empty() : Optional.of(ids.subList(ids.size() - 2, ids.size()))
+                .filter(r -> r.stream().allMatch(id -> asleep(server, id) && RivalCityData.get(server).get(id).isPresent()));
+    }
+
     /**
      * The band of a town's ring a city counts in. An early village has one out to {@link #PARTNER_REACH} blocks and in
      * to the Hall: it comes with the other, wherever in the ring that stands.
@@ -153,6 +161,16 @@ public final class EarlyCities {
                     }
             }
         return false;
+    }
+
+    /** Test command: the two villages either side of {@code at}, and their cart rolling past it. */
+    public static RivalCity forTestsCart(ServerLevel level, BlockPos at) {
+        MinecraftServer server = level.getServer();
+        List<RivalCity> two = forTests(level, at.offset(-170, 0, 0));
+        RivalCity a = two.get(0), b = two.get(1).at(at.getX() + 170, RivalCity.UNPLACED, at.getZ());
+        RivalCityData.get(server).put(b);
+        RivalRoads.forTestsSend(server, dev.primordia.core.civ.rival.RoadParties.Kind.TRADE, a, b, RivalRoads.forTestsWay(a, b) / 2 - 8);
+        return a;
     }
 
     /** Test command: the two villages, the first at {@code at} and the second its usual walk away, asleep. */
