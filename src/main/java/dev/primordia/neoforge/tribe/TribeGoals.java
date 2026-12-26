@@ -76,6 +76,7 @@ public final class TribeGoals {
         goals.addGoal(ORDER_PRIORITY - 1, new Party.PartyGoal(c)); // a party command comes before following
         goals.addGoal(ORDER_PRIORITY, new RallyGoal(c));
         goals.addGoal(ORDER_PRIORITY, new DefendGoal(c));
+        goals.addGoal(ORDER_PRIORITY, new CrewOrders.CalledGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HarvestGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HuntGoal(c));
         goals.addGoal(ROLE_PRIORITY, new HelpOut.ScoutGoal(c)); // a hunter with no prey, or a guard by day, walks the claim's edge
@@ -132,7 +133,7 @@ public final class TribeGoals {
 
     static boolean doing(CreatureEntity c, String role) {
         Optional<Tribe> t = tribe(c);
-        return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && !follows(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
+        return t.isPresent() && order(c, t.get()) == TribeOrder.WORK && !away(c) && TribeRoles.roleOf(t.get(), c.getUUID()).equals(role);
     }
 
     /** When a hunter last found no prey (game time); it scouts for a while after ({@link HelpOut#scouts}). */
@@ -146,7 +147,7 @@ public final class TribeGoals {
     public static boolean gathers(CreatureEntity c) {
         if (doing(c, Roles.GATHERER)) return true;
         Optional<Tribe> t = tribe(c);
-        if (t.isEmpty() || c.isBaby() || order(c, t.get()) != TribeOrder.WORK || follows(c)) return false;
+        if (t.isEmpty() || c.isBaby() || order(c, t.get()) != TribeOrder.WORK || away(c)) return false;
         double days = dev.primordia.core.job.AutoCounts.foodDays(t.get().food(), t.get().population());
         return dev.primordia.core.job.Needs.onFood(TribeRoles.roleOf(t.get(), c.getUUID()), days);
     }
@@ -356,12 +357,13 @@ public final class TribeGoals {
             long now = level.getGameTime();
             avoid.values().removeIf(until -> now >= until);
             // The nearest ripe spot within reach of the Totem, from the one look all the tribe's gatherers share. Never one it just gave up on.
+            BlockPos from = CrewOrders.spot(c).orElse(c.blockPosition());
             FoodSpots spots = FoodSpots.of(level, t.get());
-            BlockPos ripe = spots.ripe(level, c.blockPosition(), p -> !avoided(p, now));
+            BlockPos ripe = spots.ripe(level, from, p -> !avoided(p, now));
             if (ripe != null) return ripe;
             foraging = true;
             // Nothing ripe: fish or forage near the Totem rather than stand about.
-            return spots.wild(level, c.blockPosition(), p -> !avoided(p, now) && rested(t.get(), p, now));
+            return spots.wild(level, from, p -> !avoided(p, now) && rested(t.get(), p, now));
         }
 
         @Override
@@ -462,12 +464,13 @@ public final class TribeGoals {
             BlockPos totem = Tribes.totemPos(t.get());
             Animal best = null;
             double bestD = Double.MAX_VALUE;
+            Vec3 from = CrewOrders.spot(c).map(Vec3::atBottomCenterOf).orElse(c.position());
             // From a camp under cover only prey on ground a hunter can walk to, however far up: not what grazes on the roof.
             boolean covered = CampGround.covered(c.level(), totem);
             CampGround.Reach walk = covered ? CampGround.reach((ServerLevel) c.level(), totem, TribeWorkRules.WORK_RANGE) : null;
             for (Animal a : c.level().getEntitiesOfClass(Animal.class, new AABB(totem).inflate(TribeWorkRules.WORK_RANGE, covered ? 32 : 12, TribeWorkRules.WORK_RANGE),
                     a -> prey(c, a) && (walk == null || walk.level(a.blockPosition(), 1).isPresent()))) {
-                double d = a.distanceToSqr(c);
+                double d = a.distanceToSqr(from);
                 if (d < bestD) {
                     best = a;
                     bestD = d;
@@ -568,9 +571,15 @@ public final class TribeGoals {
         return FOLLOWING.get().containsKey(c.getUUID());
     }
 
+    /** Whether an order has this member off its work: it follows a player, or its crew was called or sent home. */
+    public static boolean away(CreatureEntity c) {
+        return follows(c) || CrewOrders.called(c);
+    }
+
     /** The Work order calls everyone home: picked followers go back to their roles. */
     public static void releaseFollowers(Tribe t) {
         FOLLOWING.get().keySet().removeIf(t::has);
+        CrewOrders.forget(t);
     }
 
     /** A rallied member gives up a target this far from its leader, or one it hasn't landed a hit on in this long. */

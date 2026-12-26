@@ -11,7 +11,7 @@ Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it
 
 | Piece | When | Notes |
 | --- | --- | --- |
-| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 8 blocks, a rise of up to 5 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
+| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
 | Square | From the start | Paved, a stall, a lamp at each corner |
 | Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
 | Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
@@ -38,12 +38,25 @@ look's stone, wood, roof and colour (`core/civ/TownRampart`).
 
 **Nothing replaces a player's blocks.** A block may go only over natural ground, or over what the citizens would have put
 there for another size or another look the town has had (`TownWall.mayReplace`). If the Hall's ground is built on or too
-steep, the town's players are told once and it waits. The citizens' own lamps and trees are not counted as civic objects
+steep, it waits, and the leader hears what is in the way and where; the Town page's "Needs you" list keeps saying it
+(`HallGround`). A camp hut in the way is moved to a free outer plot once nothing else is, if the tribe has a builder, no other
+hut is in work and its chests are empty. Ground nobody holds joins the town's land. The citizens' own lamps and trees are not counted as civic objects
 in the town's mood.
 
 **A third storey** goes on a standing House only when a player asks: use the Town Blueprint, set to House, on it twice,
 in a city. It costs 15 materials. It is a work order with a new blueprint id (`/s3`); a blueprint an id names never changes. The same use raises any
 building to level 2 or 3, which changes what it does: `docs/building-levels.md`.
+
+## The land a city stands on
+
+`core/civ/SiteSurvey` looks over every plot of the largest city size before a Town Hall goes down (`neoforge/civ/TownSites`).
+A plot is usable when four fifths of it is within a block of its middle height and no more than a tenth is water. When fewer than
+45% of the plots are, or the Hall's own ground is too steep for the citizens to build it, the first use of the Town Hall
+warns and the next one places it anyway. A new tribe's Totem on such ground says so too, because the first Hall has to
+stand beside it. The Found a town screen shows the count.
+
+Trees standing on a plot are felled when a building is ordered there, and those round it when it is finished
+(`TownClearing`). A tree with anything built onto it stays, and still blocks the plot. Trees on empty plots stay.
 
 ## Look and colour
 

@@ -187,11 +187,14 @@ public final class PlanetCitizens {
         @Override
         public int z() { return c.z(); }
 
-        /** More are about in a richer city; half of these are shown, {@link CityRules#CITIZENS} at most with the staff ({@link CityVisits}). */
+        /** More are about in a richer city, {@link CityRules#CITIZENS} at most with the staff ({@link CityVisits}). */
         @Override
         public int citizens() {
-            return 2 * (CityRules.CITIZENS - CityRules.STAFF - 6 + 6 * c.wealth() / CityRules.MOST_WEALTH);
+            return CityRules.CITIZENS - CityRules.STAFF - 6 + 6 * c.wealth() / CityRules.MOST_WEALTH;
         }
+
+        @Override
+        public int shown() { return citizens(); }
 
         @Override
         public CityKit.Look look() { return CityLook.look(p.cities().orElseThrow(), c); }

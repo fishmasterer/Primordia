@@ -97,6 +97,8 @@ public final class Fishers {
         BlockPos totem = Tribes.totemPos(t);
         java.util.function.Predicate<BlockPos> ok = p -> p.closerThan(totem, FishingRules.REACH) && spot(level, p)
                 && left(level, p) > 0 && mayFish(level.getServer(), level, t, p);
+        Optional<BlockPos> sent = CrewOrders.spot(c).flatMap(at -> BlockPos.findClosestMatch(at, 12, 4, ok)).map(BlockPos::immutable);
+        if (sent.isPresent()) return sent; // told on the wheel to work there
         Optional<BlockPos> pinned = pinned(level, t).stream().filter(ok)
                 .min(java.util.Comparator.comparingDouble(p -> p.distSqr(c.blockPosition())));
         if (pinned.isPresent()) return pinned;

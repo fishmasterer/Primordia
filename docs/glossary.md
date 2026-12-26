@@ -446,7 +446,7 @@ Name keys with `[key:<id>]` so the player's own binding shows.
 | R | `style_ability` | Play-style ability |
 | Left Alt | `evade` | Evade: tap to sidestep, hold to brace, hold just in time to parry |
 | J | `journal` | The journal |
-| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, guard orders in Civilization. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
+| H | `orders` | The order wheel, held with the Bone Whistle in hand: pack orders in every stage, tribe orders in Tribe, and in Civilization any crew of the town: who on the inner ring, the order on the outer one. In a fight it opens without the whistle for the fight commands, and a tap is Focus |
 | (none) | `actions` | The action wheel, held: journal, stance, play-style ability, heavy move, team, camera. For controllers, which have too few buttons; the keyboard has a key for each |
 
 Status and the Swim Editor open from the journal's You page, and the team sits at the end of its Pack page; they had

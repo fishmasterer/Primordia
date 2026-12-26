@@ -95,6 +95,11 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
         return Math.max(0, 2 + strength() / 2 + guardBonus - down);
     }
 
+    /** How many live here, families and all ({@link CityRoutine#PEOPLE}): what players are told and see. {@link #citizens} is what the rules reckon by. */
+    public int people() {
+        return CityRoutine.people(citizens);
+    }
+
     /** Citizens its houses have room for. */
     public int housing() {
         return RivalCityRules.BASE_HOUSING + dev.primordia.core.civ.TownEffects.CITIZENS_PER_HOUSE * count(TownBuilding.HOUSE);

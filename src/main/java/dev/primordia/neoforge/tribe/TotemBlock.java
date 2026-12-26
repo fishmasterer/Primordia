@@ -221,6 +221,7 @@ public class TotemBlock extends BaseEntityBlock implements net.minecraft.world.W
         });
         if (Tribes.ledBy(p).isEmpty())
             Notify.news(p, Notify.Tone.NEWS, "tribe.totem_block.use_totem_when_are");
+        dev.primordia.neoforge.civ.TownSites.warnCamp(p, p.serverLevel(), pos);
     }
 
     /** Carves both halves (the tribe was founded). */

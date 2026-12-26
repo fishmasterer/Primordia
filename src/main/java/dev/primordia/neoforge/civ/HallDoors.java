@@ -75,7 +75,7 @@ public final class HallDoors {
         BlockPos totemPos = tribe.map(Tribes::totemPos).orElse(null);
         if (totemPos == null || !tribe.get().totem().dim().equals(p.level().dimension().location().toString())
                 || !p.level().isLoaded(totemPos) || !(p.level().getBlockEntity(totemPos) instanceof TotemBlockEntity totem)) {
-            Notify.bar(p, Notify.Tone.NOTE, "civ.hall_doors.no_totem");
+            away(p, "no_totem");
             return;
         }
         OPENED.get().put(p.getUUID(), new Opened(hall.getBlockPos().immutable(), totemPos.immutable(), tribe.get().totem().dim(), anchor.immutable()));
@@ -86,7 +86,7 @@ public final class HallDoors {
             }
             case NEST, CREATURES, NESTS -> {
                 if (!(p.level().getBlockEntity(totemPos.below()) instanceof NestBlockEntity camp) || !camp.mayUse(p)) {
-                    Notify.bar(p, Notify.Tone.NOTE, "tribe.totem_block.no_nest_below");
+                    away(p, "no_nest");
                     return;
                 }
                 if (key.equals(NEST)) dev.primordia.neoforge.entity.NestBlock.openScreen(p, camp);
@@ -95,6 +95,11 @@ public final class HallDoors {
             }
             default -> {}
         }
+    }
+
+    /** Says why a page can't open. A toast, because the Hall's own screen hides the action bar. */
+    private static void away(ServerPlayer p, String why) {
+        Notify.toast(p, "civ.hall_doors." + why + ".title", Notify.text("civ.hall_doors." + why));
     }
 
     /**

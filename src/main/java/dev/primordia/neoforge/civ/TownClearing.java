@@ -4,12 +4,18 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.civ.TownStreets;
 import dev.primordia.neoforge.claim.Claims;
+import dev.primordia.neoforge.tribe.TribeHuts;
+import dev.primordia.neoforge.work.Building;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -20,7 +26,8 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * The trees round a new building come down with the last of its work, so a town in a wood reads as a town and not as houses
+ * Trees standing on a plot come down when a building is ordered there, so a wood never blocks a town. The trees round a new
+ * building come down with the last of its work, so a town in a wood reads as a town and not as houses
  * lost among trunks. Only once, when it is first finished: a tree planted there later stays. Only trees that grew there, on the
  * town's own land, never on a plot another building has, and never one the citizens planted themselves.
  */
@@ -50,8 +57,7 @@ public final class TownClearing {
                 if (!level.isLoaded(foot) || Claims.ownerAt(level.getServer(), level.dimension(), foot).filter(land::equals).isEmpty()) continue;
                 for (int y = -DOWN; y <= UP; y++) {
                     BlockPos at = foot.above(y);
-                    // A trunk out of the ground; a log on planks or stone is somebody's.
-                    if (level.getBlockState(at).is(BlockTags.LOGS) && level.getBlockState(at.below()).is(BlockTags.DIRT)) felled += fell(level, t, at, hall, taken);
+                    if (foot(level, at)) felled += fell(level, t, at, hall, taken);
                 }
             }
         return felled;
@@ -62,8 +68,48 @@ public final class TownClearing {
         return false;
     }
 
-    /** Takes down the tree a trunk belongs to, if it is one: joined logs with leaves that grew on them. */
+    /**
+     * The logs of the trees standing on the ground a building is about to take, so its builders can fell them first. Empty
+     * of anything that is not a tree, or that reaches onto a plot in use: that still blocks the building.
+     */
+    static Set<BlockPos> standing(ServerLevel level, Town t, List<BlockPos> footprint, int floor, List<TownBuilding.Placed> all) {
+        BlockPos hall = Towns.hallOf(t);
+        Set<CityPlan.Plot> taken = new HashSet<>();
+        for (TownBuilding.Placed b : all) taken.addAll(b.plots());
+        Set<BlockPos> wanted = new HashSet<>();
+        for (BlockPos c : footprint) if (level.getBlockState(c).is(BlockTags.LOGS)) wanted.add(c.immutable());
+        Set<BlockPos> out = new HashSet<>();
+        if (wanted.isEmpty()) return out;
+        int x0 = Integer.MAX_VALUE, z0 = Integer.MAX_VALUE, x1 = Integer.MIN_VALUE, z1 = Integer.MIN_VALUE;
+        for (BlockPos c : wanted) {
+            x0 = Math.min(x0, c.getX());
+            x1 = Math.max(x1, c.getX());
+            z0 = Math.min(z0, c.getZ());
+            z1 = Math.max(z1, c.getZ());
+        }
+        // A branch may reach over the plot from a trunk beside it.
+        for (BlockPos at : BlockPos.betweenClosed(x0 - ROUND, floor - DOWN, z0 - ROUND, x1 + ROUND, floor + UP, z1 + ROUND)) {
+            if (out.contains(at) || !level.isLoaded(at) || !foot(level, at)) continue;
+            Set<BlockPos> logs = tree(level, t, at.immutable(), hall, taken);
+            if (logs.stream().anyMatch(wanted::contains)) out.addAll(logs);
+        }
+        return out;
+    }
+
+    /** A trunk out of the ground; a log on planks or stone is somebody's. */
+    private static boolean foot(ServerLevel level, BlockPos at) {
+        return level.getBlockState(at).is(BlockTags.LOGS) && level.getBlockState(at.below()).is(BlockTags.DIRT);
+    }
+
+    /** Takes down the tree a trunk belongs to, if it is one. Returns how many logs came down. */
     static int fell(ServerLevel level, Town t, BlockPos foot, BlockPos hall, Set<CityPlan.Plot> taken) {
+        Set<BlockPos> logs = tree(level, t, foot, hall, taken);
+        fell(level, t, logs, hall, taken);
+        return logs.size();
+    }
+
+    /** The logs of the tree a trunk belongs to, if it is one: joined logs with leaves that grew on them, and nothing built onto them. */
+    private static Set<BlockPos> tree(ServerLevel level, Town t, BlockPos foot, BlockPos hall, Set<CityPlan.Plot> taken) {
         Set<BlockPos> logs = new HashSet<>();
         ArrayDeque<BlockPos> next = new ArrayDeque<>();
         logs.add(foot);
@@ -75,13 +121,39 @@ public final class TownClearing {
                 BlockState s = level.getBlockState(n);
                 if (leaf(s)) grew = true;
                 if (!s.is(BlockTags.LOGS) || !logs.add(n.immutable())) continue;
-                if (logs.size() > MOST) return 0;
+                if (logs.size() > MOST) return Set.of();
                 next.add(n.immutable());
             }
         }
-        if (!grew) return 0;
-        // A log wall can touch a tree; one that reaches into a plot is left, tree and all. So is a tree the citizens put on a verge.
-        for (BlockPos l : logs) if (on(taken, l.getX() - hall.getX(), l.getZ() - hall.getZ()) || TownDressLayer.dressing(level, t, hall, l, level.getBlockState(l))) return 0;
+        if (!grew) return Set.of();
+        for (BlockPos l : logs) {
+            // A log wall can touch a tree; one that reaches into a plot is left, tree and all. So is a tree the citizens put on a verge.
+            if (on(taken, l.getX() - hall.getX(), l.getZ() - hall.getZ()) || TownDressLayer.dressing(level, t, hall, l, level.getBlockState(l))) return Set.of();
+            // So is one with a tree house, a door or a lantern on it. The town's own buildings, wall and lamps may touch it.
+            for (Direction d : Direction.values()) {
+                BlockPos n = l.relative(d);
+                BlockState s = level.getBlockState(n);
+                if (built(s) && !on(taken, n.getX() - hall.getX(), n.getZ() - hall.getZ()) && !TownDressLayer.dressing(level, n, s)) return Set.of();
+            }
+        }
+        return logs;
+    }
+
+    /** Whether a block beside a trunk was put there by somebody: not ground, a plant or part of a tree. */
+    private static boolean built(BlockState s) {
+        if (s.is(BlockTags.LEAVES)) return !leaf(s);
+        return !Building.treePart(s) && !TribeHuts.clearable(s) && !s.is(Blocks.MANGROVE_ROOTS) && !s.is(Blocks.MOSS_CARPET) && !(s.getBlock() instanceof BushBlock)
+                && TownStreets.tierOf(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString()) < 0 && !TownStreetLayer.ours(s);
+    }
+
+    /** Takes down a tree's logs and the leaves that grew on them. */
+    static void fell(ServerLevel level, Town t, Set<BlockPos> logs, List<TownBuilding.Placed> all) {
+        Set<CityPlan.Plot> taken = new HashSet<>();
+        for (TownBuilding.Placed b : all) taken.addAll(b.plots());
+        fell(level, t, logs, Towns.hallOf(t), taken);
+    }
+
+    private static void fell(ServerLevel level, Town t, Set<BlockPos> logs, BlockPos hall, Set<CityPlan.Plot> taken) {
         List<BlockPos> gone = new ArrayList<>(logs);
         Set<BlockPos> leaves = new HashSet<>();
         for (BlockPos l : logs) for (BlockPos n : BlockPos.betweenClosed(l.offset(-LEAVES, -1, -LEAVES), l.offset(LEAVES, LEAVES, LEAVES))) {
@@ -91,7 +163,6 @@ public final class TownClearing {
         }
         gone.addAll(leaves);
         for (BlockPos at : gone) level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-        return logs.size();
     }
 
     private static boolean leaf(BlockState s) {

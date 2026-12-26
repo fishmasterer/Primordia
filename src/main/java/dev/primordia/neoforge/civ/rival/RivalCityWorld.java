@@ -73,7 +73,7 @@ import java.util.UUID;
  * {@code city} kind, nobody may break or build there, and the whole city for its size (city-design spec: the square,
  * the Hall, the streets, houses, wards and wall in its trait's look) is stamped while its ground is loaded,
  * {@link RivalCityLayout#rowsPerPass} rows every {@link RivalCityLayout#PASS_TICKS} ticks (faster while nobody is close enough to watch), and again each time it grows. Near a player
- * its chief, its market keeper and a few citizens are shown, using the rival-camp display approach.
+ * its chief, its market keeper and its citizens are shown, using the rival-camp display approach.
  */
 public final class RivalCityWorld {
     private RivalCityWorld() {}
@@ -89,7 +89,7 @@ public final class RivalCityWorld {
     /** Working citizens shown at most, one per ward building with a trade (living-won-cities-design.md part 2). */
     public static final int WORKERS = 8;
     /** A city's folk are shown while a player is this near its bell stone, and hidden past the second. */
-    public static final int SHOW_RANGE = 64, HIDE_RANGE = 96;
+    public static final int SHOW_RANGE = 80, HIDE_RANGE = 104;
     /** Ticks before a city whose ground didn't fit tries another spot nearby: soon, while the player is still there. */
     static final int RESITE_WAIT = 100;
 
@@ -743,10 +743,7 @@ public final class RivalCityWorld {
         walk(e, at, open ? 2 : 1);
     }
 
-    /**
-     * The townsfolk's day ({@link dev.primordia.core.civ.rival.CityRoutine}): each has a house, leaves by its door in
-     * the morning, spends the day at the square or on its own street, walks home at dusk and goes in.
-     */
+    /** The townsfolk's day ({@link Townsfolk}). */
     static void townsfolk(ServerLevel level, RivalCity c, List<UUID> list) {
         townsfolk(level, new Streets() {
             public int x() { return c.x(); }
@@ -757,6 +754,14 @@ public final class RivalCityWorld {
             public CitySize built() { return builtSize(RivalCityData.get(level.getServer()).shown(c.id())).orElse(null); }
 
             public List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityDress.doors(CityLooks.pieces(level, c), built); }
+
+            public List<dev.primordia.core.civ.CityLife.Place> places(CitySize built) {
+                var placed = CityPlanning.shown(level.getServer(), c.id());
+                return dev.primordia.core.civ.CityLife.places(built, w -> dev.primordia.core.civ.CityWards.kindOf(
+                        CityLooks.look(level.getServer(), c, dev.primordia.core.civ.CityDress.pieceOf(w)), built, w, placed));
+            }
+
+            public boolean onlySeen() { return true; }
 
             public Map<Integer, CreatureEntity> out() {
                 Map<Integer, CreatureEntity> by = new HashMap<>();
@@ -796,6 +801,14 @@ public final class RivalCityWorld {
         @Nullable CitySize built();
         /** Where each of its houses is entered from. */
         default List<int[]> doors(CitySize built) { return dev.primordia.core.civ.CityBuilder.doors(look(), built); }
+        /** What is done where in it. */
+        default List<dev.primordia.core.civ.CityLife.Place> places(CitySize built) {
+            return dev.primordia.core.civ.CityLife.places(built, w -> dev.primordia.core.civ.CityWards.kindOf(look(), built, w));
+        }
+        /** How many of its people are shown when all are out. */
+        default int shown() { return dev.primordia.core.civ.rival.CityRoutine.shown(citizens()); }
+        /** Whether they are only there to be seen, and need no more than a crowd's simple mind. */
+        default boolean onlySeen() { return false; }
         /** The citizens out now, by index. */
         Map<Integer, CreatureEntity> out();
         /** Shows a citizen at a spot; null if it can't be. */
@@ -813,85 +826,9 @@ public final class RivalCityWorld {
         return dev.primordia.neoforge.civ.war.Sieges.on(server, city).filter(dev.primordia.neoforge.civ.war.Sieges.Siege::fighting).isPresent();
     }
 
-    /** Runs a citizen to its door; true once it is in. One that can't get there is let in where it stands after {@link #SHELTER_TICKS}. */
-    private static boolean sheltered(ServerLevel level, CreatureEntity e, @Nullable BlockPos door) {
-        var t = e.getPersistentData();
-        long now = level.getGameTime();
-        if (!t.contains(TAG_SHELTER)) t.putLong(TAG_SHELTER, now + SHELTER_TICKS);
-        if (door == null || now >= t.getLong(TAG_SHELTER) || e.position().distanceTo(Vec3.atBottomCenterOf(door)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) return true;
-        e.restrictTo(door, 1);
-        e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 1.3);
-        return false;
-    }
-
-    private static final String TAG_SHELTER = "PrimordiaShelterBy";
-    private static final int SHELTER_TICKS = 15 * 20;
-    /** How near a preacher its listeners stand. */
-    private static final int LISTEN_ROAM = 5;
-
     /** The day of any city's townsfolk, at a time of day there. */
     public static void townsfolk(ServerLevel level, Streets c, long time) {
-        CitySize built = c.built();
-        List<int[]> doors = built == null ? List.of() : c.doors(built);
-        int want = Math.min(dev.primordia.core.civ.rival.CityRoutine.shown(c.citizens()), Math.max(1, c.citizens()));
-        Map<Integer, CreatureEntity> by = c.out();
-        RandomSource rng = level.getRandom();
-        for (int i = 0; i < want || by.keySet().stream().anyMatch(k -> k >= want); i++) {
-            CreatureEntity e = by.get(i);
-            if (i >= want) { if (e != null) c.goIn(e); continue; }
-            if (e != null && dev.primordia.neoforge.civ.TownScenes.holds(e.getUUID()) && !c.sheltering()) continue; // acting in a scene
-            boolean hides = c.sheltering();
-            if (hides && e == null) continue;
-            int home = dev.primordia.core.civ.rival.CityRoutine.home(i, doors.size());
-            BlockPos door = home < 0 ? null : new BlockPos(c.x() + doors.get(home)[0], c.y() + 1, c.z() + doors.get(home)[1]);
-            if (hides) {
-                if (sheltered(level, e, door)) c.goIn(e);
-                continue;
-            }
-            BlockPos listens = c.called(i, want);
-            if (listens != null) {
-                if (e == null) e = c.comeOut(i, door != null ? door : new BlockPos(c.x(), c.y() + 1, c.z()));
-                if (e == null) continue;
-                e.restrictTo(listens, LISTEN_ROAM);
-                if (e.position().distanceTo(Vec3.atBottomCenterOf(listens)) > LISTEN_ROAM + 1 && e.getNavigation().isDone())
-                    e.getNavigation().moveTo(listens.getX() + 0.5, listens.getY(), listens.getZ() + 0.5, 1.0);
-                continue;
-            }
-            var phase = door == null ? dev.primordia.core.civ.rival.CityRoutine.Phase.OUT : dev.primordia.core.civ.rival.CityRoutine.phase(time, i, level.isRaining());
-            switch (phase) {
-                case HOME -> { if (e != null) c.goIn(e); }
-                case GOING_HOME -> {
-                    if (e == null) continue;
-                    if (e.position().distanceTo(Vec3.atBottomCenterOf(door)) <= dev.primordia.core.civ.rival.CityRoutine.AT_DOOR) {
-                        level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
-                        c.goIn(e); // gone in for the night
-                        continue;
-                    }
-                    e.restrictTo(door, 1);
-                    if (e.getNavigation().isDone()) e.getNavigation().moveTo(door.getX() + 0.5, door.getY(), door.getZ() + 0.5, 0.8);
-                }
-                case OUT -> {
-                    // The night watch keeps to the square after dark; by day it wanders like everyone else.
-                    boolean street = door != null && !dev.primordia.core.civ.rival.CityRoutine.night(time)
-                            && dev.primordia.core.civ.rival.CityRoutine.spot(time, i) == dev.primordia.core.civ.rival.CityRoutine.Spot.STREET;
-                    BlockPos target = street ? door : new BlockPos(c.x(), c.y() + 1, c.z());
-                    int roam = street ? dev.primordia.core.civ.rival.CityRoutine.STREET_ROAM : dev.primordia.core.civ.rival.CityRoutine.SQUARE_ROAM;
-                    if (e == null) {
-                        BlockPos at;
-                        if (door != null && dev.primordia.core.civ.rival.CityRoutine.justLeft(time, i)) {
-                            at = door;
-                            level.playSound(null, door, net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1f);
-                        } else at = target.offset(rng.nextInt(2 * roam + 1) - roam, 0, rng.nextInt(2 * roam + 1) - roam);
-                        at = new BlockPos(at.getX(), level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()), at.getZ());
-                        e = c.comeOut(i, at);
-                        if (e == null) break;
-                    }
-                    e.restrictTo(target, roam);
-                    if (e.position().distanceTo(Vec3.atBottomCenterOf(target)) > roam + 2 && e.getNavigation().isDone())
-                        e.getNavigation().moveTo(target.getX() + 0.5, target.getY(), target.getZ() + 0.5, 0.8);
-                }
-            }
-        }
+        Townsfolk.pass(level, c, time);
     }
 
     /** Runs the townsfolk's routine once, as if a player stood near (tests). */
@@ -938,7 +875,7 @@ public final class RivalCityWorld {
             }
             CreatureEntity e = shownAs(level.getServer(), list, role);
             if (besieged(level.getServer(), c.id())) {
-                if (e != null && sheltered(level, e, door)) send(level.getServer(), c.id(), e);
+                if (e != null && Townsfolk.sheltered(level, e, door)) send(level.getServer(), c.id(), e);
                 continue;
             }
             var phase = dev.primordia.core.civ.rival.CityRoutine.phase(time, index);
@@ -1126,7 +1063,7 @@ public final class RivalCityWorld {
         RivalCity c = RivalCityData.get(p.server).get(found.get().id()).orElse(found.get());
         // One card, not a run of chat lines: who the city is and, for a town's member, where the town stands with it.
         Notify.Readout card = Notify.readout("hall", Component.literal(c.name()));
-        card.line(Notify.Tone.NEWS, "civ.rival_city_world.level", c.name(), c.trait().displayName, c.size().displayName.toLowerCase(), c.citizens(), c.level());
+        card.line(Notify.Tone.NEWS, "civ.rival_city_world.level", c.name(), c.trait().displayName, c.size().displayName.toLowerCase(), c.people(), c.level());
         card.line(Component.literal(c.trait().description).withStyle(ChatFormatting.GRAY));
         Optional<Town> town = RivalCities.townOf(p.server, p.getUUID());
         if (town.isEmpty()) {

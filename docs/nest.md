@@ -19,7 +19,9 @@ https://claude.ai/artifact/BYR5hSsrvKFkVpKR7vAvM6). Built in steps; this file gr
 ## The Nest screen
 
 - Five tabs: Nest, Work, Creatures, Stores and Nests. At a camp (a founded Totem stands on the Nest) the frame wears
-  the Totem's style, Work and Stores are left to the Totem's own tabs, and Tribe goes there. `client/NestFrame` holds
+  the Totem's style, Work and Stores are left to the Totem's own tabs, and Tribe goes there. Opened from a Town Hall
+  they are the town's: its Nest tab opens them in one click, with the town's frame, name, tabs and cards (`TownTabs`,
+  `NestFrame.town`, colours through `NestFrame.skin`). `client/NestFrame` holds
   the frame, the tabs and the shared pieces; each tab is its own screen, and the server sends each one's payload.
 - `NestScreen` (`OpenNestPayload`), `CreaturesScreen` (`OpenCreaturesPayload`), `NestsScreen` (`OpenNestsPayload`).
   Work is `NestWorkScreen` (`OpenWorkPayload`, built by `nest/NestWorkTab`, buttons sent as `NestWorkPayload`). Stores

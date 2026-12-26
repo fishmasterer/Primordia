@@ -135,6 +135,7 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.Skyfall.Data.get(server).forget(t.id());
         dev.primordia.neoforge.civ.JobBoards.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.Cheer.Data.get(server).forget(t.id());
+        dev.primordia.neoforge.civ.Crews.forget(server, t.id());
         dev.primordia.neoforge.civ.rival.Robbery.forTestsForget(server, t.id());
         dev.primordia.neoforge.civ.travel.Waystations.Data.get(server).forgetTown(t.id());
         dev.primordia.neoforge.civ.road.Roads.Data.get(server).forgetTown(t.id());
@@ -442,6 +443,90 @@ public final class TownGameTests {
         for (BlockPos b : BlockPos.betweenClosed(plot.offset(-3, 0, -3), plot.offset(3, 3, 3))) level.setBlock(b, Blocks.AIR.defaultBlockState(), 18);
         cleanUp(helper, tribe);
         helper.succeed();
+    }
+
+    /** Playtest 26 Dec: a Hall could go down on choppy ground without a word, and a tree on a plot stopped its building. */
+    @GameTest(template = "floor", batch = "town_site")
+    public static void roughGroundIsWarnedOfAndTreesMakeWay(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        var level = helper.getLevel();
+        BlockPos at = helper.absolutePos(HALL);
+        int reach = dev.primordia.core.civ.CityPlan.edge(dev.primordia.core.civ.CitySize.CITY.rings);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> was = new java.util.HashMap<>();
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> set = (b, s) -> {
+            was.putIfAbsent(b.immutable(), level.getBlockState(b));
+            level.setBlock(b, s, 2 | 16);
+        };
+        // Level soil all round, and open sky over it.
+        for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
+            BlockPos ground = at.offset(x, -1, z);
+            for (int y = 1; y <= 26; y++) if (!level.getBlockState(ground.above(y)).isAir()) set.accept(ground.above(y), Blocks.AIR.defaultBlockState());
+            set.accept(ground, Blocks.DIRT.defaultBlockState());
+        }
+        var flat = dev.primordia.neoforge.civ.TownSites.survey(level, at);
+        helper.assertTrue(flat.usable() == flat.plots() && flat.plots() > 50 && !flat.rough(), "Level ground is good: " + flat);
+        // Pillars of soil four high on every third column.
+        List<BlockPos> chop = new java.util.ArrayList<>();
+        for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++)
+            if (Math.floorMod(x + z, 3) == 0 && Math.max(Math.abs(x), Math.abs(z)) > 10) for (int y = 0; y < 4; y++) chop.add(at.offset(x, y, z));
+        for (BlockPos b : chop) set.accept(b, Blocks.DIRT.defaultBlockState());
+        var choppy = dev.primordia.neoforge.civ.TownSites.survey(level, at);
+        helper.assertTrue(choppy.rough() && choppy.usable() == 0, "Choppy ground is rough: " + choppy);
+
+        // The first use warns, a held button changes nothing, and using it again places the Hall.
+        p.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 2.5);
+        var item = new net.minecraft.world.item.ItemStack(Primordia.TOWN_HALL_ITEM.get());
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, item);
+        Runnable use = () -> item.useOn(new net.minecraft.world.item.context.UseOnContext(p, net.minecraft.world.InteractionHand.MAIN_HAND,
+                new net.minecraft.world.phys.BlockHitResult(at.getBottomCenter(), net.minecraft.core.Direction.UP, at.below(), false)));
+        java.util.function.BooleanSupplier stands = () -> level.getBlockState(at).is(Primordia.TOWN_HALL.get());
+        use.run();
+        helper.assertTrue(!stands.getAsBoolean() && item.getCount() == 1, "Warned, not placed");
+        use.run();
+        helper.assertFalse(stands.getAsBoolean(), "The same press doesn't confirm");
+        helper.runAfterDelay(15, () -> {
+            use.run();
+            helper.assertTrue(stands.getAsBoolean(), "Asked again, it goes down");
+            for (BlockPos b : chop) level.setBlock(b, Blocks.AIR.defaultBlockState(), 2 | 16);
+            helper.assertTrue(Towns.found(p, (TownHallBlockEntity) level.getBlockEntity(at), "Woodby").isPresent(), "Founded");
+            var data = TownSavedData.get(p.server);
+            data.putLedger(tribe.id(), data.ledger(tribe.id()).takeIn(dev.primordia.core.sim.Resource.MATERIALS, 200, 0));
+            var H = dev.primordia.core.civ.TownBuilding.HOUSE;
+            BlockPos plot = at.offset(14, 0, 7);
+            java.util.function.Consumer<BlockPos> tree = foot -> {
+                for (int y = 0; y < 5; y++) set.accept(foot.above(y), Blocks.OAK_LOG.defaultBlockState());
+                for (BlockPos b : BlockPos.betweenClosed(foot.offset(-1, 5, -1), foot.offset(1, 5, 1))) set.accept(b.immutable(), Blocks.OAK_LEAVES.defaultBlockState());
+            };
+            tree.accept(plot);
+            set.accept(plot.offset(1, 2, 0), Blocks.OAK_PLANKS.defaultBlockState());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, plot).isEmpty() && level.getBlockState(plot).is(Blocks.OAK_LOG), "A tree with something built on it stays");
+            set.accept(plot.offset(1, 2, 0), Blocks.AIR.defaultBlockState());
+            var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, plot);
+            helper.assertTrue(order.isPresent() && order.get().y() == plot.getY(), "A tree is no reason to refuse a House");
+            helper.assertTrue(level.getBlockState(plot).isAir() && level.getBlockState(plot.above(5)).isAir(), "It is felled");
+            // One that touches the finished building goes too: the building is the town's own.
+            tree.accept(plot.offset(-4, 0, 0));
+            set.accept(plot.offset(-3, 1, 0), Blocks.BRICKS.defaultBlockState());
+            var built = data.buildings(tribe.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownClearing.round(level, data.get(tribe.id()).orElseThrow(), built.get(0), plot.getY(), built) == 5, "A tree against its wall is felled");
+
+            // From the planner, a building stands on the ground, tree or no tree.
+            BlockPos other = at.offset(-14, 0, 7);
+            tree.accept(other);
+            var cell = dev.primordia.core.civ.CityPlan.plotAt(-14, 7, 2).orElseThrow();
+            dev.primordia.neoforge.civ.Planner.act(p, at, "", "place", H.id + " " + cell.quarter() + " " + cell.ex() + " " + cell.ez());
+            var stood = data.buildings(tribe.id());
+            helper.assertTrue(stood.size() == 2, "The planner places the second House");
+            int y = dev.primordia.neoforge.work.WorkData.get(p.server).board().get(stood.get(1).order()).orElseThrow().y();
+            helper.assertTrue(y == at.getY(), "On the ground, not under it: " + (y - at.getY()));
+
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 2 | 16);
+            was.forEach((b, s) -> level.setBlock(b, s, 2 | 16));
+            cleanUp(helper, tribe);
+            helper.succeed();
+        });
     }
 
     // A batch of its own: a third test in town_blueprint lays an arena's barrier wall across the others' plots.

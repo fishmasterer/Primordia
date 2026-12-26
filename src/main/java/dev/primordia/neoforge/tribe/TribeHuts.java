@@ -350,11 +350,22 @@ public final class TribeHuts {
                 int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
                 if (Math.abs(y - totem.getY()) > 4) continue;
                 BlockPos at = new BlockPos(x, y, z);
-                if (near(at, out, reach) || near(at, taken, reach)) continue;
+                if (near(at, out, reach) || near(at, taken, reach) || onHallGround(totem, bp, at, turns)) continue;
                 if (fits(level, bp, at, turns)) out.add(at);
             }
         }
         return out;
+    }
+
+    /** Whether a hut would stand where the town's Hall goes up one day, with the Hall block anywhere beside the Totem. */
+    static boolean onHallGround(BlockPos totem, Blueprint bp, BlockPos origin, int turns) {
+        int by = dev.primordia.neoforge.civ.Towns.HALL_BY_TOTEM;
+        for (BlockPos c : footprint(bp, origin, turns)) {
+            int x = c.getX() - totem.getX(), z = c.getZ() - totem.getZ();
+            if (x >= dev.primordia.core.civ.CityGrid.HALL_X0 - by && x <= dev.primordia.core.civ.CityGrid.HALL_X1 + by
+                    && z >= dev.primordia.core.civ.CityGrid.HALL_Z0 - by && z <= dev.primordia.core.civ.CityGrid.HALL_Z1 + by) return true;
+        }
+        return false;
     }
 
     /** How far above or below the Totem a room may lie for its floor to be suggested. */
@@ -406,7 +417,7 @@ public final class TribeHuts {
     }
 
     /** Every cell clear, none of it over liquid, and at least three in four floor cells on solid ground. */
-    static boolean fits(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns) {
+    public static boolean fits(net.minecraft.world.level.Level level, Blueprint bp, BlockPos origin, int turns) {
         int floor = 0, solid = 0;
         for (BlockPos p : footprint(bp, origin, turns)) {
             if (!level.isLoaded(p)) return false;
@@ -638,6 +649,37 @@ public final class TribeHuts {
         level.playSound(null, new BlockPos(o.get().x(), o.get().y(), o.get().z()), PrimordiaSounds.STAKE.get(), SoundSource.PLAYERS, 1, 0.8f);
         Notify.news(p, Notify.Tone.NEWS, room ? "tribe.hut_rooms.left" : "tribe.tribe_huts.packed_up", k.title());
         return Optional.of(stake);
+    }
+
+    /**
+     * Whether the tribe can move a standing hut by itself: it is whole, nothing else is being built, a builder is there to
+     * raise it again, and no chest or barrel in it holds anything that would spill.
+     */
+    public static boolean movable(MinecraftServer server, ServerLevel level, Tribe t, HutPlan h) {
+        Optional<WorkOrder> o = WorkData.get(server).board().get(h.order());
+        if (!h.done() || o.isEmpty() || o.get().status().open() || HutRooms.isRoom(o.get()) || HutRules.building(TribeRoles.work(server, t).huts()).isPresent()) return false;
+        if (t.members().stream().noneMatch(m -> dev.primordia.core.sim.Roles.BUILDER.equals(m.role()))) return false;
+        for (BlockPos p : hutBlocks(o.get()))
+            if (!level.isLoaded(p) || level.getBlockEntity(p) instanceof net.minecraft.world.Container c && !c.isEmpty()) return false;
+        return true;
+    }
+
+    /** Takes a {@link #movable} hut down and has the builders raise the same one at {@code origin}, for no food, as {@link #packUp} and a stake would. */
+    public static boolean move(MinecraftServer server, ServerLevel level, Tribe t, HutPlan h, BlockPos origin) {
+        var board = WorkData.get(server).board();
+        WorkOrder was = board.get(h.order()).orElseThrow();
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(t.id()), was.blueprint(), was.dimension(), origin.getX(), origin.getY(), origin.getZ(), was.turns(), true);
+        if (board.add(o, MIN_SPACING).isPresent()) return false;
+        Building.takeDown(level, was);
+        was.retire();
+        WorkData.get(server).setDirty();
+        Tribe now = t.withHutLost(h.kind());
+        TribeSavedData.get(server).put(now);
+        TribeWorkData data = TribeWorkData.get(server);
+        data.put(data.of(now).withoutHut(h.order()).withHut(new HutPlan(h.kind(), o.id(), false, true)));
+        Blueprints.get(o.blueprint()).ifPresent(bp -> Building.clearTrees(level, bp, origin, o.turns()));
+        TribeRoles.recheck(server, now);
+        return true;
     }
 
     // ---- finishing ----------------------------------------------------------------------------------------------

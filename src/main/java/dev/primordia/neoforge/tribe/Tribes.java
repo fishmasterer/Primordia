@@ -671,6 +671,7 @@ public final class Tribes {
         }
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
+        dev.primordia.neoforge.civ.Crews.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
@@ -837,7 +838,12 @@ public final class Tribes {
                     chief ? cardView(p) : dev.primordia.neoforge.network.OpenTotemPayload.Card.NONE, TribeTools.showTenths(p.server, t), chief ? ChiefPowers.view(p) : dev.primordia.neoforge.network.TribeHudPayload.Powers.NONE);
         }
         if (p.connection.hasChannel(msg)) { // test players have no client
-            if (tribe.isPresent()) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
+            if (tribe.isPresent()) {
+                boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
+                        : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
+            }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
         }
     }
@@ -1005,6 +1011,20 @@ public final class Tribes {
                 try { TribeRoles.moveJob(p, id, text.substring(0, bar), Integer.parseInt(text.substring(bar + 1))); }
                 catch (NumberFormatException ignored) {}
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.SHARE -> totem.tribe().ifPresent(id -> {
+                int colon = text.lastIndexOf(':'); // "job:blocks"
+                if (colon <= 0) return;
+                try { TribeRoles.setShare(p, id, text.substring(0, colon), Integer.parseInt(text.substring(colon + 1))); }
+                catch (NumberFormatException ignored) {}
+            });
+            case dev.primordia.neoforge.network.TotemActionPayload.LEAD -> totem.tribe().ifPresent(id -> {
+                int bar = text.indexOf('|'); // "group|member-uuid", or "group|" for nobody
+                if (bar <= 0) return;
+                try { TribeRoles.setLeader(p, id, text.substring(0, bar), bar + 1 == text.length() ? null : UUID.fromString(text.substring(bar + 1))); }
+                catch (IllegalArgumentException ignored) {}
+            });
+            case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.CALL -> totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
                     .filter(t -> t.chief().equals(p.getUUID()))
                     .ifPresent(t -> { if (text.equals("kin")) TribeUpgradeData.trainKin(p); else if (text.startsWith("mastery:")) TribeUpgradeData.master(p, text.substring(8)); });
