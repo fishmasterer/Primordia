@@ -6,6 +6,7 @@ import dev.primordia.core.civ.family.Trade;
 import dev.primordia.core.civ.family.Street;
 import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.family.Family;
+import dev.primordia.core.civ.family.FamilyPrice;
 import dev.primordia.core.civ.rival.CityPlans;
 import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.WellspringRules;
@@ -652,21 +653,22 @@ public final class CivTests {
         check("places won from rivals stay the players'", dev.primordia.core.civ.FamilyRules.room(14, 23, 5, 4, 200) == 4 && dev.primordia.core.civ.FamilyRules.room(18, 23, 5, 4, 200) == 0);
         check("families stop at the server's most", dev.primordia.core.civ.FamilyRules.room(98, 200, 0, 186, 100) == 2);
         check("no families without food, or in an unhappy town", dev.primordia.core.civ.FamilyRules.held(0, false) && dev.primordia.core.civ.FamilyRules.held(5, true) && !dev.primordia.core.civ.FamilyRules.held(1, false));
-        int wait = dev.primordia.core.civ.FamilyRules.WAIT, gap = dev.primordia.core.civ.FamilyRules.GAP;
-        var p = dev.primordia.core.civ.FamilyRules.Places.NONE.seen(6, 100);
-        check("free places wait for the players first", p.due(100) == 0 && p.due(100 + wait - 1) == 0 && p.due(100 + wait) == 4);
-        check("a creature the player brings takes one", p.seen(3, 200).due(100 + wait) == 3);
-        check("a new House waits for itself, and holds nobody else up", p.seen(10, 200).due(100 + wait) == 4 && p.seen(10, 200).arrived(4, 100 + wait).ready().size() == 6);
-        var after = p.arrived(4, 100 + wait);
-        check("the next family comes a while later", after.due(100 + wait + gap - 1) == 0 && after.due(100 + wait + gap) == 2);
         check("a town counts in full to 40 citizens, by half after", dev.primordia.core.civ.TownScale.counted(40) == 40 && dev.primordia.core.civ.TownScale.counted(100) == 70 && dev.primordia.core.civ.TownScale.counted(-1) == 0);
         check("a big town's caps grow slower", TownGoods.dailyCap(Resource.MATERIALS, 100) == 140 && dev.primordia.core.civ.ClaimNodes.cap(100) == 19);
         check("a crowd eats half", dev.primordia.core.tribe.TribeRules.upkeep(20) == 120 && dev.primordia.core.tribe.TribeRules.upkeep(100) == 360);
     }
 
     static void households() {
-        var rules = dev.primordia.core.civ.FamilyRules.WAIT;
-        check("people come sooner to a safe town", dev.primordia.core.civ.FamilyRules.wait(false, false) == rules && dev.primordia.core.civ.FamilyRules.wait(true, true) == rules - 1200);
+        var kindred = java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.KINDRED);
+        var free = java.util.Optional.<dev.primordia.core.civ.rival.HeldKind>empty();
+        check("a family costs 400, less where they like you, more where they don't", FamilyPrice.of(0, free, 0).orElseThrow() == 400 && FamilyPrice.of(50, free, 0).orElseThrow() == 300 && FamilyPrice.of(-1, free, 0).orElseThrow() == 600);
+        check("a Kindred city asks half, whatever the relation", FamilyPrice.of(-60, kindred, 0).orElseThrow() == 200);
+        check("a hostile city sells nobody", FamilyPrice.of(-50, free, 0).isEmpty() && FamilyPrice.of(-49, free, 0).isPresent());
+        check("each one the same day costs a quarter more", FamilyPrice.of(0, free, 1).orElseThrow() == 500 && FamilyPrice.of(0, free, 2).orElseThrow() == 600);
+        check("a city spares one for every 12 citizens, and one more a day", FamilyPrice.offered(0, -1, 5, 30) == 2 && FamilyPrice.offered(0, 5, 6, 30) == 1 && FamilyPrice.offered(1, 5, 9, 30) == 2 && FamilyPrice.offered(0, -1, 5, 3) == 1);
+        check("a shrunken city takes no offer back", FamilyPrice.offered(3, 5, 6, 12) == 3);
+        check("a family fills its House but for a friend's place", dev.primordia.core.civ.FamilyRules.grown(4, false) == 4 && dev.primordia.core.civ.FamilyRules.grown(8, false) == 7
+                && dev.primordia.core.civ.FamilyRules.grown(8, true) == 7 && dev.primordia.core.civ.FamilyRules.grown(4, true) == 3);
         check("a lost raid scares them off for two days", dev.primordia.core.civ.FamilyRules.scared(5, false, 5) && dev.primordia.core.civ.FamilyRules.scared(5, false, 6)
                 && !dev.primordia.core.civ.FamilyRules.scared(5, false, 7) && !dev.primordia.core.civ.FamilyRules.scared(5, true, 5) && !dev.primordia.core.civ.FamilyRules.scared(-1, false, 0));
 

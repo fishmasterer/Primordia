@@ -12,7 +12,6 @@ import dev.primordia.neoforge.network.TotemActionPayload;
 import dev.primordia.neoforge.network.TownCrewsPayload;
 import dev.primordia.neoforge.network.TownCrewsPayload.Family;
 import dev.primordia.neoforge.network.TownCrewsPayload.Home;
-import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -24,15 +23,15 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What a town's Citizens page opens over itself: the families, each with its step and its wants, and the two that wait at
- * the gate (docs/town-families.md). {@link TownPeoplePage} says when each shows.
+ * What a town's Citizens page opens over itself: the families, each with its step and its wants
+ * (docs/town-families.md). {@link TownPeoplePage} says when it shows.
  */
 final class TownFamilyPage {
     private static final Theme T = Theme.CIV;
     private static final int GOOD = 0xFF3E7A34, BAD = 0xFFB0362B, GOLD = 0xFFC9971F, EDGE = 0xFF7A5A22;
     private static final int LIST_W = 162, ROW = 24, ROWS = 6, FACES = 6;
 
-    enum View { NONE, FAMILY, GATE }
+    enum View { NONE, FAMILY }
 
     /** Which one shows, and the House picked. Kept while the page is open. */
     View view = View.NONE;
@@ -41,23 +40,10 @@ final class TownFamilyPage {
     private boolean moving;
     private int scroll;
 
-    /** The gate as last sent, and when, to count down from. */
-    private Optional<TownCrewsPayload.Gate> seen = Optional.empty();
-    private long seenAt;
-
     private final TotemScreen screen;
 
     TownFamilyPage(TotemScreen screen) {
         this.screen = screen;
-    }
-
-    static Optional<TownCrewsPayload.Gate> gate() {
-        return TownCrewsPage.view.gate().filter(g -> g.families().size() == 2);
-    }
-
-    void openGate() {
-        view = View.GATE;
-        screen.rebuild();
     }
 
     void openFamily(String at) {
@@ -73,9 +59,9 @@ final class TownFamilyPage {
         screen.rebuild();
     }
 
-    /** Whether one of the two shows now. A gate nobody waits at any more, or a family that is gone, closes. */
+    /** Whether it shows now. A family that is gone closes it. */
     boolean shown() {
-        if (view == View.GATE && gate().isEmpty() || view == View.FAMILY && picked().isEmpty()) view = View.NONE;
+        if (view == View.FAMILY && picked().isEmpty()) view = View.NONE;
         return view != View.NONE;
     }
 
@@ -149,38 +135,9 @@ final class TownFamilyPage {
         return new Tidepool.Rect(x() + LIST_W + 12, y(), right() - x() - LIST_W - 12, bottom() - y());
     }
 
-    private Tidepool.Rect waiting(int i) {
-        int w = (right() - x() - 8) / 2, top = y() + 26;
-        return new Tidepool.Rect(x() + i * (w + 8), top, w, bottom() - top);
-    }
-
     // ---- widgets -----------------------------------------------------------------------------------------------------
 
-    void init(Font font) {
-        if (view == View.GATE) gateWidgets();
-        else familyWidgets();
-    }
-
-    private void gateWidgets() {
-        TownCrewsPayload.Gate g = gate().orElseThrow();
-        for (int i = 0; i < 2; i++) {
-            var w = g.families().get(i);
-            Tidepool.Rect c = waiting(i);
-            var b = TidepoolButton.of(Component.translatable("primordia.ui.family.welcome"), x -> screen.send(TotemActionPayload.WELCOME, w.word() + "|" + w.nth()),
-                    c.right() - 6 - 78, c.bottom() - 21, 78, 16).theme(T);
-            if (suits() == i) b = b.primary();
-            screen.add(b).active = TotemScreen.tabs.command() && g.picked() != i;
-        }
-        screen.add(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), b -> close(), x(), y() + 12, 36, 13).theme(T));
-    }
-
-    /** The one that has more of its wants here: the one that comes if nobody picks. */
-    private static int suits() {
-        var two = gate().orElseThrow().families();
-        return dev.primordia.core.civ.family.Family.better(two.get(0).family().met(), two.get(1).family().met());
-    }
-
-    private void familyWidgets() {
+    void init() {
         List<Home> list = listed();
         scroll = Math.max(0, Math.min(scroll, list.size() - ROWS));
         for (int i = 0; i < Math.min(ROWS, list.size()); i++) {
@@ -232,42 +189,6 @@ final class TownFamilyPage {
     // ---- drawing -----------------------------------------------------------------------------------------------------
 
     void render(GuiGraphics g, Font font, int mx, int my) {
-        if (view == View.GATE) gate(g, font);
-        else family(g, font, mx, my);
-    }
-
-    private void gate(GuiGraphics g, Font font) {
-        TownCrewsPayload.Gate gate = gate().orElseThrow();
-        if (seen.filter(s -> s == gate).isEmpty()) {
-            seen = Optional.of(gate);
-            seenAt = Util.getMillis();
-        }
-        int left = Math.max(0, gate.left() / 20 - (int) ((Util.getMillis() - seenAt) / 1000));
-        String when = !gate.held().isEmpty() ? Tidepool.tr("family.held." + gate.held()) : gate.picked() >= 0 ? Tidepool.tr("family.coming")
-                : Tidepool.tr("family.alone", left / 60 + ":" + String.format("%02d", left % 60));
-        T.heading(g, font, Tidepool.tr("family.gate"), x(), y(), right() - x() - 6 - font.width(when));
-        Tidepool.right(g, font, when, right(), y() + 1, gate.held().isEmpty() ? T.muted() : BAD, false);
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("family.who"), right() - x() - 42), x() + 42, y() + 15, T.text(), false);
-        for (int i = 0; i < 2; i++) {
-            var w = gate.families().get(i);
-            Family f = w.family();
-            Tidepool.Rect c = waiting(i);
-            if (gate.picked() == i || gate.picked() < 0 && suits() == i) T.cardSelected(g, c.x(), c.y(), c.w(), c.h());
-            else T.card(g, c.x(), c.y(), c.w(), c.h());
-            NestFrame.medal(g, f.trade(), c.x() + 6, c.y() + 4, false);
-            Component name = Tidepool.title(Tidepool.fitTitle(font, TownPeoplePage.family(w.word(), w.nth()), 100));
-            g.drawString(font, name, c.x() + 24, c.y() + 8, T.cardHead(), false);
-            int room = c.w() - 24 - 8 - font.width(name) - 6;
-            Tidepool.right(g, font, Tidepool.fit(font, Tidepool.tr("jobs.plural." + f.trade()), room), c.right() - 8, c.y() + 9, T.cardMuted(), false);
-            faces(g, f, gate.people(), c.x() + 7, c.y() + 24, List.of());
-            int y = wants(g, font, f, c.x() + 8, c.y() + 52, c.w() - 16);
-            String home = from(f);
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("family.met", f.met(), f.wants().size()) + (home.isEmpty() ? "" : ", " + home), c.w() - 16), c.x() + 8, y + 2, f.met() > 0 ? GOOD : T.cardMuted(), false);
-            NestFrame.wrapped(g, font, Tidepool.tr("family.gives", help(f)), c.x() + 8, y + 13, c.w() - 16, T.cardHead());
-        }
-    }
-
-    private void family(GuiGraphics g, Font font, int mx, int my) {
         List<Home> list = listed();
         String n = Tidepool.tr("people.homes", list.size());
         T.heading(g, font, Tidepool.tr(moving ? "family.swap" : "people.families"), x(), y() + 1, LIST_W - 5 - font.width(n));

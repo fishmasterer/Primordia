@@ -22,6 +22,7 @@ import dev.primordia.core.progress.Diet;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.work.Blueprint;
 import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -43,6 +44,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -56,8 +58,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Families moving into a town's finished Houses ({@link FamilyRules}), and what they do there ({@link Family},
- * docs/town-families.md): the two that wait at the gate, their days, their young ones, and what a Rooted one gives.
+ * A town's families ({@link Family}, docs/town-families.md): those it paid for coming in ({@link FamilyMarket}), their days,
+ * their young ones, and what a Rooted one gives.
  */
 public final class Families {
     private Families() {}
@@ -65,40 +67,32 @@ public final class Families {
     static final int TICK = 100;
     /** Blocks a family that looks after its street puts back at each look. */
     private static final int MENDS = 2;
-    private static final ServerScoped<Map<UUID, FamilyRules.Places>> PLACES = ServerScoped.of(HashMap::new); // memory-only: a restart starts the wait again
+    private static final ServerScoped<Map<UUID, Integer>> EMPTY = ServerScoped.of(HashMap::new); // memory-only: the empty Houses last seen, to tell of a new one
 
     static void register() {
         WorldClock.every(TICK, server -> {
             for (Town t : TownSavedData.get(server).all()) tick(server, t, server.overworld().getGameTime());
         });
-        GateFamilies.register();
     }
 
-    /** Looks at a town's free places, and lets a family in when one has waited long enough. Returns how many came. Public for tests. */
+    /** Looks after a town's families, and lets in one that has reached it. Returns how many citizens came. Public for tests. */
     public static int tick(MinecraftServer server, Town t, long now) {
         if (TribeSavedData.get(server).get(t.id()).isEmpty()) return 0;
         Households.settle(server, t);
         hatch(server, t);
         mend(server, t);
-        if (!PrimordiaConfig.get(PrimordiaConfig.TOWN_FAMILIES)) {
-            Households.update(server, t.id(), o -> o.withGate(null));
-            return 0;
-        }
-        FamilyRules.Places was = PLACES.get().get(t.id());
-        int room = room(server, t);
-        FamilyRules.Places is = (was == null ? FamilyRules.Places.NONE : was).seen(room, now, wait(server, t));
-        PLACES.get().put(t.id(), is);
-        boolean asked = gate(server, t, room);
-        if (!asked && was != null && room - was.ready().size() >= TownEffects.CITIZENS_PER_HOUSE)
-            Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, "civ.families.room", t.name(), room, minutes(wait(server, t)));
-        int due = is.due(now);
-        Optional<Households.Gate> gate = Households.of(server, t.id()).gate();
-        boolean welcomed = gate.filter(g -> g.picked() >= 0).isPresent();
-        if (welcomed) due = Math.min(FamilyRules.FAMILY, room);
-        if (due == 0 || held(server, t).isPresent()) return 0;
-        int came = moveIn(server, t, due);
-        if (came > 0) PLACES.get().put(t.id(), is.arrived(came, now));
-        return came;
+        int empty = (int) empty(server, t).count();
+        Integer was = EMPTY.get().put(t.id(), empty);
+        if (was != null && empty > was && PrimordiaConfig.get(PrimordiaConfig.TOWN_FAMILIES)) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, "civ.families.room", t.name());
+        Optional<Households.Coming> next = Households.of(server, t.id()).coming().stream().filter(c -> now >= c.at()).findFirst();
+        return next.isEmpty() || held(server, t).isPresent() ? 0 : moveIn(server, t, next.get());
+    }
+
+    /** How many more families there is a House and a place in town for, those on their way counted. */
+    static int wanted(MinecraftServer server, Town t) {
+        if (TribeSavedData.get(server).get(t.id()).isEmpty()) return 0;
+        int coming = Households.of(server, t.id()).coming().size();
+        return Math.max(0, Math.min((int) empty(server, t).count(), Math.ceilDiv(room(server, t), FamilyRules.FAMILY)) - coming);
     }
 
     /** Places families may take now: a family keeps one free for its young one until that has hatched. */
@@ -115,18 +109,6 @@ public final class Families {
         return f != null && !f.young();
     }
 
-    /** Ticks a free place waits in this town. */
-    static int wait(MinecraftServer server, Town t) {
-        int posts = TownEffects.guardPosts(TownSavedData.get(server).buildings(t.id()));
-        long guards = TribeSavedData.get(server).get(t.id()).stream().flatMap(x -> x.members().stream()).filter(m -> m.role().equals(Roles.GUARD)).count();
-        return FamilyRules.wait(Moods.of(server, t.id()).walls(), posts > 0 && guards >= posts);
-    }
-
-    /** "3", or "2.5" for half a minute. */
-    private static String minutes(int ticks) {
-        return ticks % 1200 == 0 ? String.valueOf(ticks / 1200) : String.valueOf(ticks / 1200.0);
-    }
-
     /** Why no family moves in now, as the end of a message key; empty when they do. */
     static Optional<String> held(MinecraftServer server, Town t) {
         int food = TribeSavedData.get(server).get(t.id()).map(Tribe::food).orElse(0);
@@ -136,55 +118,10 @@ public final class Families {
         return FamilyRules.scared(m.timed().raidDay(), m.timed().raidBeaten(), TownSavedData.get(server).onlineDays(t.id())) ? Optional.of("raid") : Optional.empty();
     }
 
-    /** Ticks until a waiting family moves in by itself. */
-    static int left(MinecraftServer server, UUID town, long now) {
-        return PLACES.get().getOrDefault(town, FamilyRules.Places.NONE).ready().stream().mapToInt(at -> (int) Math.max(0, at - now)).min().orElse(0);
-    }
-
-    // ---- at the gate --------------------------------------------------------------------------------------------------
-
-    /** The empty House the next family gets: the one with the most places. */
-    private static Optional<Homes.House> empty(MinecraftServer server, Town t) {
-        ServerLevel level = Towns.levelOf(server, t);
+    /** Houses with a place and no family. */
+    private static java.util.stream.Stream<Homes.House> empty(MinecraftServer server, Town t) {
         Set<String> theirs = Households.of(server, t.id()).homes().keySet();
-        return Homes.of(server, t.id()).stream().filter(h -> h.free() > 0 && !theirs.contains(h.plot()) && level != null && level.isLoaded(door(server, t, h.building())))
-                .max(Comparator.comparingInt(Homes.House::free));
-    }
-
-    /** Sends the ones at the gate away when their House is gone or taken, and brings two there for the day's first empty House. Returns whether it did. */
-    private static boolean gate(MinecraftServer server, Town t, int room) {
-        Households.Of all = Households.of(server, t.id());
-        if (all.gate().isPresent()) {
-            String plot = all.gate().get().plot();
-            boolean stays = room > 0 && all.gate().get().families().size() == 2 && !all.homes().containsKey(plot)
-                    && Homes.of(server, t.id()).stream().anyMatch(h -> h.plot().equals(plot) && h.free() > 0);
-            if (stays) return false;
-            Households.update(server, t.id(), o -> o.withGate(null));
-        }
-        long day = TownSavedData.get(server).onlineDays(t.id());
-        Optional<Homes.House> house = room > 0 && all.asked() != day ? empty(server, t) : Optional.empty();
-        if (house.isEmpty()) return false;
-        List<Family> two = two(server, t);
-        Households.update(server, t.id(), o -> new Households.Of(o.homes(), Optional.of(new Households.Gate(house.get().plot(), two, -1)), day));
-        Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.gate", t.name(), name(two.get(0)), trade(two.get(0)), name(two.get(1)), trade(two.get(1)));
-        return true;
-    }
-
-    /** Two families with different trades; the second may come from a Kindred city, in its own kind. */
-    private static List<Family> two(MinecraftServer server, Town t) {
-        Random r = new Random(server.overworld().getRandom().nextLong());
-        Set<HouseNames.Name> used = new HashSet<>(Households.names(server, t.id(), Homes.of(server, t.id())));
-        used.addAll(Households.of(server, t.id()).names());
-        Diet own = TribeSavedData.get(server).get(t.id()).orElseThrow().copy().diet();
-        Family a = Family.roll(r, own, HouseNames.free(r.nextInt(1 << 16), used), Optional.empty());
-        used.add(a.name());
-        List<UUID> kindred = heldCities(server, t).filter(s -> s.held().orElseThrow().kind() == HeldKind.KINDRED).map(CityStanding::city).filter(c -> body(server, c).isPresent()).toList();
-        Optional<UUID> city = kindred.isEmpty() || r.nextBoolean() ? Optional.empty() : Optional.of(kindred.get(r.nextInt(kindred.size())));
-        Diet diet = city.flatMap(c -> body(server, c)).map(b -> Diet.of(b, PartDataLoader.INSTANCE)).orElse(own);
-        Family b;
-        do b = Family.roll(r, diet, HouseNames.free(r.nextInt(1 << 16), used), city);
-        while (b.trade() == a.trade());
-        return List.of(a, b);
+        return Homes.of(server, t.id()).stream().filter(h -> h.free() > 0 && !theirs.contains(h.plot()));
     }
 
     private static java.util.stream.Stream<CityStanding> heldCities(MinecraftServer server, Town t) {
@@ -195,17 +132,6 @@ public final class Families {
     /** The body of a city's people. */
     static Optional<Genome> body(MinecraftServer server, UUID city) {
         return RivalCityData.get(server).get(city).flatMap(c -> SpeciesRegistry.get(server).find(c.species())).map(s -> s.body());
-    }
-
-    /** The players welcome the family of this name at the gate; it moves in as soon as it can. Empty when it has, else why it can't yet. */
-    public static Optional<Component> welcome(MinecraftServer server, Town t, HouseNames.Name name) {
-        Optional<Households.Gate> gate = Households.of(server, t.id()).gate();
-        int i = gate.map(g -> g.families().stream().map(Family::name).toList().indexOf(name)).orElse(-1);
-        if (i < 0) return Optional.of(Notify.text("civ.families.gone"));
-        Households.update(server, t.id(), o -> o.withGate(new Households.Gate(gate.get().plot(), gate.get().families(), i)));
-        tick(server, t, server.overworld().getGameTime());
-        if (Households.of(server, t.id()).gate().filter(g -> g.picked() == i && g.plot().equals(gate.get().plot())).isEmpty()) return Optional.empty();
-        return Optional.of(Notify.text("civ.families.held." + held(server, t).orElse("far"), name(gate.get().families().get(i))));
     }
 
     static int met(MinecraftServer server, Town t, Family f, CityPlan.Plot plot) {
@@ -223,40 +149,29 @@ public final class Families {
 
     // ---- moving in ----------------------------------------------------------------------------------------------------
 
-    /** Up to {@code n} citizens at the door of one House: a family in an empty one, or else more of a family that has places left. */
-    private static int moveIn(MinecraftServer server, Town t, int n) {
+    /** A family that was paid for comes in by the gate, to the empty House that has most of what it wants. */
+    private static int moveIn(MinecraftServer server, Town t, Households.Coming c) {
         ServerLevel level = Towns.levelOf(server, t);
         if (level == null) return 0;
-        Households.Of all = Households.of(server, t.id());
-        List<Homes.House> houses = Homes.of(server, t.id());
-        Optional<Homes.House> home = all.gate().flatMap(g -> houses.stream().filter(h -> h.plot().equals(g.plot())).findFirst()).or(() -> empty(server, t));
-        if (home.isPresent()) {
-            Homes.House h = home.get();
-            List<Family> two = all.gate().map(Households.Gate::families).orElseGet(() -> two(server, t));
-            int picked = all.gate().map(Households.Gate::picked).orElse(-1);
-            CityPlan.Plot plot = h.building().plot();
-            Family f = two.get(picked >= 0 ? picked : Family.better(met(server, t, two.get(0), plot), met(server, t, two.get(1), plot)));
-            int came = arrive(server, t, h, f, n);
-            if (came == 0) return 0;
-            Households.update(server, t.id(), o -> (o.gate().isPresent() ? o.withGate(null) : o).with(h.plot(), f));
-            Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.moved_in", t.name(), name(f), trade(f), came);
-            return came;
-        }
-        for (Homes.House h : houses) {
-            Family f = all.homes().get(h.plot());
-            int came = f == null ? 0 : arrive(server, t, h, f, Math.min(n, h.free() - (f.young() ? 0 : 1)));
-            if (came == 0) continue;
-            Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NOTE, came == 1 ? "civ.families.one" : "civ.families.more", t.name(), name(f), came);
-            return came;
-        }
-        return 0;
+        Family f = c.family();
+        Optional<Homes.House> home = empty(server, t).filter(h -> level.isLoaded(door(server, t, h.building())))
+                .max(Comparator.comparingInt((Homes.House h) -> Math.min(FamilyRules.FAMILY, h.free())).thenComparingInt(h -> met(server, t, f, h.building().plot())));
+        if (home.isEmpty()) return 0;
+        Homes.House h = home.get();
+        Optional<Genome> body = f.city().flatMap(x -> body(server, x));
+        BlockPos door = door(server, t, h.building()), gate = gate(server, t, level).orElse(door);
+        int came = 0, room = Math.min(Math.min(FamilyRules.FAMILY, h.free()), room(server, t));
+        while (came < room && (Tribes.moveIn(server, t.id(), h.plot(), gate, body, false) || Tribes.moveIn(server, t.id(), h.plot(), door, body, false))) came++;
+        if (came == 0) return 0;
+        Households.update(server, t.id(), o -> o.without(c).with(h.plot(), f));
+        Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.moved_in", t.name(), name(f), trade(f), came);
+        return came;
     }
 
-    private static int arrive(MinecraftServer server, Town t, Homes.House h, Family f, int n) {
-        BlockPos door = door(server, t, h.building());
-        int came = 0;
-        while (came < Math.min(n, h.free()) && Tribes.moveIn(server, t.id(), h.plot(), door, f.city().flatMap(c -> body(server, c)), false)) came++;
-        return came;
+    /** Where the south avenue ends, if it is loaded. */
+    private static Optional<BlockPos> gate(MinecraftServer server, Town t, ServerLevel level) {
+        BlockPos at = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z() + CityPlan.edge(Towns.size(server, t).rings) - 1);
+        return level.isLoaded(at) ? Optional.of(at.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ()))) : Optional.empty();
     }
 
     /** The young one of each settled family that has a place for it. */
@@ -283,10 +198,12 @@ public final class Families {
     /** The dawn of a town's new online day: each family looks at what it has round it, stalls pay, and cities hear from their own. Public for tests. */
     public static void dawn(MinecraftServer server, Town t) {
         Households.settle(server, t);
+        FamilyMarket.dawn(server, t);
         List<Component> settled = new ArrayList<>();
         for (Homes.House h : Homes.of(server, t.id())) {
             Family f = Households.of(server, t.id()).homes().get(h.plot());
             if (f == null) continue;
+            if (f.young()) grow(server, t, h, f);
             Family now = f.dawn(met(server, t, f, h.building().plot()));
             if (now == f) continue;
             Households.update(server, t.id(), o -> o.with(h.plot(), now));
@@ -301,6 +218,13 @@ public final class Families {
         Households.of(server, t.id()).homes().values().forEach(f -> f.city().ifPresent(from::add));
         if (!from.isEmpty()) for (CityStanding s : heldCities(server, t).toList())
             if (from.contains(s.city())) RivalCities.addLoyalty(server, s.city(), t.id(), 1, LoyaltySource.KIN, false);
+    }
+
+    /** A family at home here hatches another a day until its House is full but for a friend's place, so nobody has to buy the same House's people twice. */
+    private static void grow(MinecraftServer server, Town t, Homes.House h, Family f) {
+        int kin = (int) h.living().stream().filter(TribeMember::kin).count();
+        if (h.free() > 0 && kin < FamilyRules.grown(h.places(), kin < h.living().size()))
+            Tribes.moveIn(server, t.id(), h.plot(), door(server, t, h.building()), f.city().flatMap(c -> body(server, c)), true);
     }
 
     private static List<UUID> online(MinecraftServer server, Town t) {

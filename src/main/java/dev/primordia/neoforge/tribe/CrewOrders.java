@@ -160,13 +160,6 @@ public final class CrewOrders {
         if (k.isPresent() && !dev.primordia.neoforge.civ.Households.swap(p.server, town, from, to)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_swap");
     }
 
-    /** Lets one of the families at the gate in. */
-    static void welcome(ServerPlayer p, UUID town, String word, int nth) {
-        if (TribeSavedData.get(p.server).get(town).filter(x -> TribeRoles.mayCommand(p, x)).isEmpty()) return;
-        TownSavedData.get(p.server).get(town).flatMap(t -> dev.primordia.neoforge.civ.Families.welcome(p.server, t, new dev.primordia.core.civ.crew.HouseNames.Name(word, nth)))
-                .ifPresent(why -> Notify.bar(p, why.copy()));
-    }
-
     private static List<CreatureEntity> here(ServerPlayer p, Tribe t, Predicate<TribeMember> who) {
         List<CreatureEntity> out = new ArrayList<>();
         for (TribeMember m : t.members())

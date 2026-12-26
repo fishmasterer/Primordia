@@ -1044,12 +1044,6 @@ public final class Tribes {
                 totem.tribe().ifPresent(id -> CrewOrders.find(p, id, text));
                 return;
             }
-            case dev.primordia.neoforge.network.TotemActionPayload.WELCOME -> totem.tribe().ifPresent(id -> {
-                int bar = text.indexOf('|');
-                if (bar <= 0) return;
-                try { CrewOrders.welcome(p, id, text.substring(0, bar), Integer.parseInt(text.substring(bar + 1))); }
-                catch (NumberFormatException ignored) {}
-            });
             case dev.primordia.neoforge.network.TotemActionPayload.HOME -> totem.tribe().ifPresent(id -> {
                 int bar = text.indexOf('|');
                 if (bar <= 0) return;

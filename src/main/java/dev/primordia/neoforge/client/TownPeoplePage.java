@@ -181,15 +181,9 @@ final class TownPeoplePage {
 
     void init(Font font) {
         if (families.shown()) {
-            families.init(font);
+            families.init();
             return;
         }
-        TownFamilyPage.gate().ifPresent(g -> {
-            Component label = Component.translatable("primordia.ui.family.gate");
-            int w = font.width(label) + 12;
-            screen.add(TidepoolButton.of(label, b -> families.openGate(), right() - font.width(roomText()) - 8 - w, y() - 17, w, 13).theme(T).primary())
-                    .setTooltip(Tooltip.create(Component.translatable("primordia.ui.family.gate_tip")));
-        });
         friendScroll = Math.max(0, Math.min(friendScroll, friendRows() - CARD_ROWS));
         List<Worker> friends = friends();
         for (int i = 0; i < COLS * CARD_ROWS; i++) {
@@ -355,7 +349,8 @@ final class TownPeoplePage {
     }
 
     private String roomText() {
-        return Tidepool.tr("people.room", screen.totem().population(), screen.totem().cap());
+        int coming = TownCrewsPage.view.coming();
+        return (coming == 0 ? "" : Tidepool.tr(coming == 1 ? "family.coming_one" : "family.coming", coming) + "   ") + Tidepool.tr("people.room", screen.totem().population(), screen.totem().cap());
     }
 
     private static void medal(GuiGraphics g, String job, int x, int y) {

@@ -15,10 +15,10 @@ import java.util.UUID;
 
 /**
  * Server → client, just before {@link TotemTabsPayload}: a town's crews with their shares and leaders, and the bodies
- * of the befriended creatures who live there, its Houses with who lives in each, and the families that wait at its gate. {@code town} is false for a tribe without a town, which has none.
+ * of the befriended creatures who live there, its Houses with who lives in each, and how many families are on their way to it. {@code town} is false for a tribe without a town, which has none.
  */
-public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> friends, List<Home> homes, Optional<Gate> gate, List<Kind> kinds) implements CustomPacketPayload {
-    public static final TownCrewsPayload NONE = new TownCrewsPayload(false, List.of(), List.of(), List.of(), Optional.empty(), List.of());
+public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> friends, List<Home> homes, int coming, List<Kind> kinds) implements CustomPacketPayload {
+    public static final TownCrewsPayload NONE = new TownCrewsPayload(false, List.of(), List.of(), List.of(), 0, List.of());
 
     /** One crew: its share in blocks, who leads it, and what the leader adds to its work, in percent. */
     public record Crew(String job, int share, Optional<UUID> leader, int bonus) {
@@ -63,23 +63,6 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
         }
     }
 
-    /** One of the families at the gate, by its name. */
-    public record Waiting(String word, int nth, Family family) {
-        static final StreamCodec<ByteBuf, Waiting> CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, Waiting::word, ByteBufCodecs.VAR_INT, Waiting::nth, Family.CODEC, Waiting::family, Waiting::new);
-    }
-
-    /** The families at the gate: how many come, the ticks until one moves in by itself, which was welcomed, or -1, and what keeps them away for now, or "". */
-    public record Gate(List<Waiting> families, int people, int left, int picked, String held) {
-        static final StreamCodec<ByteBuf, Gate> CODEC = StreamCodec.composite(
-                Waiting.CODEC.apply(ByteBufCodecs.list()), Gate::families,
-                ByteBufCodecs.VAR_INT, Gate::people,
-                ByteBufCodecs.VAR_INT, Gate::left,
-                ByteBufCodecs.INT, Gate::picked,
-                ByteBufCodecs.STRING_UTF8, Gate::held,
-                Gate::new);
-    }
-
     /** What the people of a city look like, by its id, with its name; the town's own kind is "". */
     public record Kind(String city, String name, Optional<Genome> body) {
         static final StreamCodec<ByteBuf, Kind> CODEC = StreamCodec.composite(
@@ -111,7 +94,7 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
             Crew.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::crews,
             Friend.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::friends,
             Home.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::homes,
-            ByteBufCodecs.optional(Gate.CODEC), TownCrewsPayload::gate,
+            ByteBufCodecs.VAR_INT, TownCrewsPayload::coming,
             Kind.CODEC.apply(ByteBufCodecs.list()), TownCrewsPayload::kinds,
             TownCrewsPayload::new);
 

@@ -1029,7 +1029,7 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_town_families} (Households): each House's family, and the two at the gate. */
+    /** World data {@code primordia_town_families} (Households): each House's family, those on their way, and what each city offers. */
     public static final Migrations<CompoundTag> TOWN_FAMILIES = Versioned.nbt("town_families")
             .step(0, Versioned.introduced())
             .build();

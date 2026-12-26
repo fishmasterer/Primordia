@@ -15,7 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The family living in one House, or waiting at the gate for one (docs/town-families.md).
+ * The family living in one House, on offer in a city, or on its way from one (docs/town-families.md).
  *
  * @param days  days it had the wants its next {@link Step} takes; a day without them doesn't count, and takes none away
  * @param name  its own for good, wherever it lives
@@ -68,11 +68,6 @@ public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNa
     /** Whether its young one waits for a free place. */
     public boolean expecting() {
         return !young && step.atLeast(Step.SETTLED);
-    }
-
-    /** Which of two families suits a home better: the one with more wants met there, or the first. */
-    public static int better(int first, int second) {
-        return second > first ? 1 : 0;
     }
 
     /** The plots whose family gives its {@link Trade.Help}: the first {@link Trade#MOST} Rooted ones of each trade, in the order given. */

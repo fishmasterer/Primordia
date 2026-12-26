@@ -107,11 +107,9 @@ final class PeopleShots {
             case 19 -> click(mc, 304, 208); // its family
             case 20 -> click(mc, 270, 211); // move it
             case 21, 22 -> click(mc, 221, 211); // back, and back to the page
-            case 23 -> click(mc, 258, 50); // the two at the gate
-            case 24 -> click(mc, 161, 211); // welcome the first
             default -> { }
         }
-        return n >= 26;
+        return n >= 24;
     }
 
     /** A click at a place on the panel, as if it stood at the design's 427 by 240. */
@@ -166,7 +164,7 @@ final class PeopleShots {
             TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
             for (int k = 0; k < (i == 4 ? 1 : 4); k++) Tribes.moveIn(server, t.id(), plot.key(), at.offset(-8 + 2 * i, 0, 6 + k));
         }
-        TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.HOUSE, plots.get(5), UUID.randomUUID(), true)); // for the two at the gate
+        TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.HOUSE, plots.get(5), UUID.randomUUID(), true));
         TownSavedData.get(server).addBuilding(t.id(), new TownBuilding.Placed(TownBuilding.GARDEN, plots.get(6), UUID.randomUUID(), true));
         Tribe now = TribeSavedData.get(server).get(t.id()).orElseThrow();
         TribeRoles.setShare(p, t.id(), "builder", 3);

@@ -32,49 +32,89 @@ import java.util.UUID;
 import java.util.function.UnaryOperator;
 
 /**
- * The family of each of a town's Houses, saved by the House's plot, and the two that wait at its gate
- * ({@link Family}, docs/town-families.md). Who its members are is on the members ({@link Homes}): everyone of the town's
+ * The family of each of a town's Houses, saved by the House's plot, those on their way to the town, and
+ * those each city offers it ({@link Family}, docs/town-families.md). Who its members are is on the members ({@link Homes}): everyone of the town's
  * own who lives in the House.
  */
 public final class Households {
     private Households() {}
 
     /**
-     * Two families waiting for the House on {@code plot}.
+     * What one city offers this town.
      *
-     * @param picked which one the players welcomed, or -1
+     * @param day      the town's day it was last looked at, or -1
+     * @param families those it can spare now
+     * @param sold     how many it sold the town that day
+     * @param order    the most the town pays for one each day without being asked, or 0
      */
-    public record Gate(String plot, List<Family> families, int picked) {
-        public Gate {
+    public record Market(long day, List<Family> families, int sold, int order) {
+        static final Market NONE = new Market(-1, List.of(), 0, 0);
+
+        public Market {
             families = List.copyOf(families);
+        }
+
+        /** After one of them was sold. */
+        Market without(Family f) {
+            return new Market(day, families.stream().filter(x -> !x.equals(f)).toList(), sold + 1, order);
+        }
+
+        Market withOrder(int most) {
+            return new Market(day, families, sold, most);
         }
     }
 
-    /** @param asked the town's day two families last waited at the gate, or -1 */
-    public record Of(Map<String, Family> homes, Optional<Gate> gate, long asked) {
-        static final Of NONE = new Of(Map.of(), Optional.empty(), -1);
+    /** A family that was paid for, and the game time it reaches the town. */
+    public record Coming(Family family, long at) {}
+
+    /** @param cities what each city offers, by its id */
+    public record Of(Map<String, Family> homes, List<Coming> coming, Map<UUID, Market> cities) {
+        static final Of NONE = new Of(Map.of(), List.of(), Map.of());
 
         public Of {
             homes = Map.copyOf(homes);
+            coming = List.copyOf(coming);
+            cities = Map.copyOf(cities);
         }
 
         Of with(String plot, Family f) {
-            return new Of(WorldCodecs.with(homes, plot, f), gate, asked);
+            return new Of(WorldCodecs.with(homes, plot, f), coming, cities);
         }
 
         Of without(String plot) {
-            return homes.containsKey(plot) ? new Of(WorldCodecs.without(homes, plot), gate, asked) : this;
+            return homes.containsKey(plot) ? new Of(WorldCodecs.without(homes, plot), coming, cities) : this;
         }
 
-        Of withGate(Gate g) {
-            return new Of(homes, Optional.ofNullable(g), asked);
+        Of with(Coming c) {
+            List<Coming> all = new ArrayList<>(coming);
+            all.add(c);
+            return new Of(homes, all, cities);
         }
 
-        /** The names already in use, at the gate too. */
-        Set<HouseNames.Name> names() {
+        Of without(Coming c) {
+            return new Of(homes, coming.stream().filter(x -> !x.equals(c)).toList(), cities);
+        }
+
+        Of with(UUID city, Market m) {
+            return new Of(homes, coming, WorldCodecs.with(cities, city, m));
+        }
+
+        public Market market(UUID city) {
+            return cities.getOrDefault(city, Market.NONE);
+        }
+
+        /** The names of families that don't live here yet. */
+        Set<HouseNames.Name> away() {
             Set<HouseNames.Name> out = new HashSet<>();
+            coming.forEach(c -> out.add(c.family().name()));
+            cities.values().forEach(m -> m.families().forEach(f -> out.add(f.name())));
+            return out;
+        }
+
+        /** The names already in use. */
+        Set<HouseNames.Name> names() {
+            Set<HouseNames.Name> out = away();
             homes.values().forEach(f -> out.add(f.name()));
-            gate.ifPresent(g -> g.families().forEach(f -> out.add(f.name())));
             return out;
         }
     }
@@ -90,15 +130,20 @@ public final class Households {
                 WorldCodecs.optional(WorldCodecs.UUID_TEXT, "City").forGetter(Family::city),
                 WorldCodecs.flag("Young").forGetter(Family::young)
         ).apply(i, (trade, wants, step, days, word, nth, city, young) -> new Family(trade, wants, step, days, new HouseNames.Name(word, nth), city, young)));
-        private static final Codec<Gate> GATE = RecordCodecBuilder.create(i -> i.group(
-                Codec.STRING.fieldOf("Plot").forGetter(Gate::plot),
-                WorldCodecs.field(WorldCodecs.list(FAMILY), "Families", List.<Family>of()).forGetter(Gate::families),
-                WorldCodecs.field(Codec.INT, "Picked", -1).forGetter(Gate::picked)
-        ).apply(i, Gate::new));
+        private static final Codec<Coming> COMING = RecordCodecBuilder.create(i -> i.group(
+                FAMILY.fieldOf("Family").forGetter(Coming::family),
+                WorldCodecs.field(Codec.LONG, "At", 0L).forGetter(Coming::at)
+        ).apply(i, Coming::new));
+        private static final Codec<Market> MARKET = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(Codec.LONG, "Day", -1L).forGetter(Market::day),
+                WorldCodecs.field(WorldCodecs.list(FAMILY), "Families", List.<Family>of()).forGetter(Market::families),
+                WorldCodecs.field(Codec.INT, "Sold", 0).forGetter(Market::sold),
+                WorldCodecs.field(Codec.INT, "Order", 0).forGetter(Market::order)
+        ).apply(i, Market::new));
         private static final Codec<Of> TOWN = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.map(Codec.STRING, FAMILY), "Homes", Map.<String, Family>of()).forGetter(Of::homes),
-                WorldCodecs.optional(GATE, "Gate").forGetter(Of::gate),
-                WorldCodecs.field(Codec.LONG, "Asked", -1L).forGetter(Of::asked)
+                WorldCodecs.field(WorldCodecs.list(COMING), "Coming", List.<Coming>of()).forGetter(Of::coming),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, MARKET), "Cities", Map.<UUID, Market>of()).forGetter(Of::cities)
         ).apply(i, Of::new));
         static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, TOWN), "Towns", Map.<UUID, Of>of()).forGetter(Kept::towns)
@@ -213,7 +258,7 @@ public final class Households {
         Map<String, HouseNames.Name> kept = new HashMap<>();
         Of o = of(server, town);
         o.homes().forEach((plot, f) -> kept.put(plot, f.name()));
-        o.gate().ifPresent(g -> g.families().forEach(f -> kept.put("gate:" + f.name(), f.name()))); // theirs already, so no House takes it
+        o.away().forEach(n -> kept.put("away:" + n, n)); // theirs already, so no House takes it
         return HouseNames.of(houses.stream().map(Homes.House::plot).toList(), kept);
     }
 

@@ -36,8 +36,7 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int CALL = 21;
     /** {@code HOME} "member-uuid|plot" moves a citizen into a House with room; {@code FIND} makes a member or a House's people glow. */
     public static final int HOME = 22, FIND = 23;
-    /** {@code HOME} with "home:plot|plot" moves a whole House, and swaps the two if both are lived in; {@code WELCOME} "word|nth" lets a family at the gate in. */
-    public static final int WELCOME = 24;
+    /** {@code HOME} with "home:plot|plot" moves a whole House, and swaps the two if both are lived in. */
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a member's id and a job) can be longer than a name. */

@@ -197,6 +197,6 @@ public final class Crews {
             Homes.House h = houses.get(i);
             homes.add(new TownCrewsPayload.Home(h.plot(), names.get(i).word(), names.get(i).nth(), h.places(), h.living().stream().map(TribeMember::id).toList(), FamilyViews.home(server, t.id(), h)));
         }
-        return new TownCrewsPayload(true, crews, friends, homes, FamilyViews.gate(server, t), FamilyViews.kinds(server, t));
+        return new TownCrewsPayload(true, crews, friends, homes, Households.of(server, t.id()).coming().size(), FamilyViews.kinds(server, t));
     }
 }
