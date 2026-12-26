@@ -325,6 +325,15 @@ public final class RivalCityWorld {
         return builtSize(shown).map(RivalCityLayout.Wall::of).orElse(RivalCityLayout.Wall.NONE);
     }
 
+    /** The same as a siege meets it: a town whose kit has a stone wall (a Hermit's, or one in the desert) counts as stone. */
+    public static RivalCityLayout.Wall wall(net.minecraft.server.MinecraftServer server, RivalCity c) {
+        int[] shown = RivalCityData.get(server).shown(c.id());
+        RivalCityLayout.Wall built = builtWall(shown);
+        if (built != RivalCityLayout.Wall.PALISADE) return built;
+        ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(c.dim())));
+        return level != null && dev.primordia.core.civ.CityBuilder.stoneWall(kit(level, c), builtSize(shown).orElseThrow()) ? RivalCityLayout.Wall.STONE : built;
+    }
+
     /** Plans by city and size, so a city being stamped over several passes isn't planned again each pass. */
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, dev.primordia.core.civ.CityBuilder.Plan>> plans = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, CitySize>> planned = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of plans being stamped

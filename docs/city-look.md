@@ -77,6 +77,7 @@ camps' biome groups (`CampPlan.biome`). The plains have none: a town there has i
 
 - **A land counts only once it is in `Land.SHIPPED`.** Desert, snow and swamp are; the others wait for their own shapes. From
   then on what it builds never changes, because blueprint ids name it. Until then no palette or id can name it.
+  `civTests` holds a digest of every building in each land's style (`LAND_BUILT`); a new land adds its own.
 - **Home world only**, whatever a planet calls its biomes (`TownBuildings.landAt`).
 - **Its shapes** are in `LandShapes`, and every building takes them through its kit. Desert: flat roofs behind a parapet with a shade
   on them, domes in the city's colour, palms, round pools, cloth over the avenues, and a stone wall round towns too. Snow: roofs two up

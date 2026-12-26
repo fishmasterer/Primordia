@@ -2794,6 +2794,8 @@ public final class CivTests {
         check("A wall in the land's style may go up over the same look's without it", !dev.primordia.core.civ.TownWall.before(TownForms.kit("martial:birch@desert"), T,
                 java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
         check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
+        LAND_BUILT.forEach((land, digest) -> check("Every building in the style of the " + land + " is still built block for block the same: " + landBuilt(land), digest.equals(landBuilt(land))));
+        check("Every land in use has its digest", LAND_BUILT.keySet().equals(dev.primordia.core.civ.Land.SHIPPED));
     }
 
     /** No land, and each in use: what holds for a building holds for it in every land's style. */
@@ -2806,24 +2808,40 @@ public final class CivTests {
     /** What {@link #landFree} was before there were land styles. An id names one blueprint for good, so this never changes. */
     private static final String LAND_FREE = "db04c6ac238eb51a9bc981a861a36270757f8da53c6a574b2cb50412ae66ed5a";
 
+    /** What {@link #landBuilt} was when each land came into use. Its ids name what they built then for good, so these never change. */
+    private static final java.util.Map<String, String> LAND_BUILT = java.util.Map.of("desert", "d1361be716c03383073d263cb777ce7970cfd2fa32f6a74db687bf554768137f",
+            "snow", "da93c78c2ddc9bcd6b0f6aef8519192424340b3b1147202a61c146e59f1f0a9a", "swamp", "a8172e66576756be38fd1dfe2b32da5f80b3f8adbb4d6c16652b8311ecdaafc2");
+
+    /** A digest of every form in a land's style. */
+    private static String landBuilt(String land) {
+        return built(java.util.Arrays.stream(CityKit.Look.values()).flatMap(l -> colours().map(c -> TownForms.paletteOn(land, l, c))).toList());
+    }
+
     /** A digest of every form without a land: each look, wood, colour, kind, sort and height, by id and block. */
     private static String landFree() {
+        return built(java.util.Arrays.stream(CityKit.Look.values()).flatMap(l -> TownForms.WOODS.stream().flatMap(w -> colours().map(c -> TownForms.palette(l, w, c)))).toList());
+    }
+
+    /** Every colour a look can have, and its own. */
+    private static java.util.stream.Stream<String> colours() {
+        java.util.List<String> out = new java.util.ArrayList<>(TownForms.COLOURS);
+        out.add(null);
+        return out.stream();
+    }
+
+    private static String built(java.util.List<String> palettes) {
         try {
             var sum = java.security.MessageDigest.getInstance("SHA-256");
-            java.util.List<String> colours = new java.util.ArrayList<>(TownForms.COLOURS);
-            colours.add(null);
-            for (var look : CityKit.Look.values()) for (String wood : TownForms.WOODS) for (String colour : colours)
-                for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
-                    String palette = TownForms.palette(look, wood, colour);
-                    java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
-                    if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
-                    if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
-                        for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
-                    for (var form : forms) {
-                        var bp = TownForms.parse(form.id()).orElseThrow().blueprint();
-                        sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                    }
+            for (String palette : palettes) for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
+                java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
+                if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
+                if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
+                    for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
+                for (var form : forms) {
+                    var bp = TownForms.parse(form.id()).orElseThrow().blueprint();
+                    sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
                 }
+            }
             return java.util.HexFormat.of().formatHex(sum.digest());
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException(e);

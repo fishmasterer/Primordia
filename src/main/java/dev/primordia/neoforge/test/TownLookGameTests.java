@@ -645,6 +645,12 @@ public final class TownLookGameTests {
         for (int i = 0; i < 40; i++) { towns.tickOnlineDay(town); CityLooks.dress(level, laid); }
         now = CityLooks.pieces(level, laid);
         helper.assertTrue(now.stream().allMatch(p -> TownForms.landOf(p).equals(land)) && matches(level, laid, now) > 0.97, "In the end all of it: " + matches(level, laid, now) + " " + wrong(level, laid, now));
+        helper.assertTrue(RivalCityWorld.wall(server, laid) == RivalCityLayout.Wall.NONE, "A village has no wall");
+        int[] village = cities.shown(id);
+        cities.setShown(id, 0, dev.primordia.core.civ.CitySize.TOWN.ordinal() + 1);
+        RivalCityLayout.Wall wall = RivalCityWorld.wall(server, laid);
+        helper.assertTrue(wall == (land.equals("desert") ? RivalCityLayout.Wall.STONE : RivalCityLayout.Wall.PALISADE), "A siege meets the wall that a town there has: " + wall);
+        cities.setShown(id, village[0], village[1]);
         int[] floating = {0};
         for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) for (int y = 1; y < 24; y++) {
             BlockPos p = c.atY(laid.y()).offset(x, y, z);

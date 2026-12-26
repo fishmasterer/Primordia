@@ -517,7 +517,7 @@ public final class Sieges {
     /** Where things are in a city: its centre, its wall ring (if it has a wall), and its bell. */
     record Geo(int x, int y, int z, CitySize size, RivalCityLayout.Wall wall, int ring) {
         static Geo of(MinecraftServer server, RivalCity c) {
-            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.builtWall(RivalCityData.get(server).shown(c.id()));
+            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(server, c);
             return new Geo(c.x(), c.y(), c.z(), c.size(), wall, RivalCityLayout.wallRing(c.size()));
         }
 
