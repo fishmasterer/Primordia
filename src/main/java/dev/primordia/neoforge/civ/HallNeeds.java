@@ -27,12 +27,14 @@ public final class HallNeeds {
     /** Jobs whose empty seat is worth a line: without them the town stalls, goes undefended or has no cheer. */
     static final List<String> MISSED = List.of(Roles.BUILDER, Roles.GUARD, JobCatalogue.CRIER);
 
-    static List<String> of(ServerPlayer p, Town town, List<OpenTownHallPayload.Check> bell, List<OpenTownHallPayload.Check> growth,
+    public static List<String> of(ServerPlayer p, Town town, List<OpenTownHallPayload.Check> bell, List<OpenTownHallPayload.Check> growth,
                            int offers, OpenTownHallPayload.Mood mood) {
         List<String> out = new ArrayList<>();
         if (WorldClock.day(p.server) - town.foundedDay() < WELCOME_DAYS)
             for (String[] w : new String[][]{{HallDoors.CITIZENS, "people"}, {HallDoors.JOBS, "jobs"}, {HallDoors.NEST, "creatures"}, {HallDoors.PLANNER, "plan"}})
                 out.add(line(w[0], "town.needs.welcome." + w[1], ""));
+        TownDressLayer.blocked(town.id()).ifPresent(b -> out.add(line(HallDoors.OVERVIEW, "town.needs.hall_" + b.why().id,
+                (b.what().isEmpty() ? "" : b.what() + " ") + b.at().getX() + " " + b.at().getY() + " " + b.at().getZ())));
         if (!bell.isEmpty() && bell.stream().allMatch(OpenTownHallPayload.Check::met)) out.add(line(HallDoors.OVERVIEW, "town.needs.bell", ""));
         if (mood.unrest().equals("protest") || mood.unrest().equals("riot")) out.add(line(HallDoors.MOOD, "town.needs." + mood.unrest(), ""));
         TribeSavedData.get(p.server).get(town.id()).ifPresent(t -> {
