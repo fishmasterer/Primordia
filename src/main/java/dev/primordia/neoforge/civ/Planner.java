@@ -111,6 +111,14 @@ public final class Planner {
                 say = change(p, t, arg.split(" "));
                 if (say == null) return;
             }
+            case "ward" -> {
+                if (city != null) return;
+                try {
+                    say = TownWards.change(p, t, arg.split(" "));
+                } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+                    return;
+                }
+            }
             case "draft" -> {
                 if (city != null) return;
                 try {
@@ -242,6 +250,22 @@ public final class Planner {
         own.put("Draft", pencilled);
         own.putBoolean("Drafting", draft.building());
         if (draft.building()) TownDrafts.waits(p.server, t).ifPresent(w -> own.putString("Waits", w.getString()));
+        dev.primordia.core.civ.WardPlan wards = TownWards.of(p.server, t.id());
+        ListTag painted = new ListTag();
+        wards.wards().forEach((plot, w) -> {
+            CompoundTag c = new CompoundTag();
+            c.putString("For", w.purpose().id);
+            c.putBoolean("Fill", w.fill());
+            c.putString("Q", plot.quarter().name());
+            c.putInt("X", plot.ex());
+            c.putInt("Z", plot.ez());
+            if (w.fill()) TownWards.blocked(t.id(), plot).ifPresent(why -> c.putString("Waits", why.getString()));
+            painted.add(c);
+        });
+        own.put("Wards", painted);
+        own.putInt("Reserve", wards.reserve());
+        own.putInt("Citizens", TownWards.citizens(p.server, t.id()));
+        own.putInt("Fund", dev.primordia.neoforge.money.Money.fund(p.server, t.id()));
         places.add(own);
         places.addAll(CityPlanning.places(p.server, t));
         out.put("Places", places);

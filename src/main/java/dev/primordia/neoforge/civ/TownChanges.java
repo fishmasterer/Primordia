@@ -77,7 +77,10 @@ public final class TownChanges {
             site = TownBuildings.site(hall, to, b.kind(), palette, rings, taken, y, 0, Map.of(OwnPlan.slot(b.kind(), b.ward()), base));
         boolean tall = TownForms.parse(base).filter(f -> f.kind() == TownBuilding.HOUSE && !f.mayRise()).isPresent();
         String id = tall ? TownForms.parse(site.blueprint()).map(f -> f.raised().id()).orElse(site.blueprint()) : site.blueprint();
-        return rebuild(p, level, t, b, was, site, id).orElseGet(() -> Notify.text("civ.planner.moved", b.kind().displayName));
+        return rebuild(p, level, t, b, was, site, id).orElseGet(() -> {
+            TownWards.handsOff(p.server, t.id(), from);
+            return Notify.text("civ.planner.moved", b.kind().displayName);
+        });
     }
 
     /** Turns a finished building a quarter on its own plot. */
@@ -114,6 +117,7 @@ public final class TownChanges {
             WorkData.get(p.server).setDirty();
         }
         int[] back = back(p, b);
+        TownWards.handsOff(p.server, t.id(), b.plot());
         TownSavedData.get(p.server).removeBuilding(t.id(), b.order());
         TownStores.refund(p.server, t.id(), back[0], back[1]);
         p.playNotifySound(PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 0.7f);

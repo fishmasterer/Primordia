@@ -10,6 +10,7 @@ import com.google.gson.JsonParser;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownEffects;
+import dev.primordia.core.civ.WardPlan;
 import dev.primordia.core.civ.TownGoods;
 import dev.primordia.core.civ.influence.InfluenceRules;
 import dev.primordia.core.civ.mood.MoodState;
@@ -156,6 +157,7 @@ public final class MoodTests {
                 && dev.primordia.core.civ.TownIncome.works(wide, 4, 5) >= 400);
         neighbours();
         draft();
+        wards();
         check("a finished Works gives five citizens a job", TownEffects.jobs(town(TownBuilding.WORKS, a)) == 5 && TownEffects.jobs(town(TownBuilding.HOUSE, a)) == 0);
         check("a Playhouse entertains", TownEffects.leisure(town(TownBuilding.PLAYHOUSE, a)) == 1 && TownEffects.leisure(town(TownBuilding.WORKS, a)) == 0);
         List<TownBuilding.Placed> pretty = new ArrayList<>(town(TownBuilding.FOUNTAIN, a));
@@ -229,6 +231,49 @@ public final class MoodTests {
         check("what is built over is forgotten", t.fitting(List.of(stands)).entries().size() == 3 && t.fitting(List.of()) == t);
         check("the queue stops when it is empty", none.building(true).equals(none) && !spire.building(true).without(a).building());
         check("the price of it all", t.materials() == TownBuilding.MARKET.materials + 2 * TownBuilding.HOUSE.materials + TownBuilding.WORKS.materials);
+    }
+
+    /** What the citizens put up in a painted ward, and what counts as a district. */
+    private static void wards() {
+        var se = CityPlan.Quarter.SOUTH_EAST;
+        java.util.function.BiFunction<Integer, Integer, CityPlan.Plot> at = (x, z) -> new CityPlan.Plot(se, x, z);
+        java.util.function.Function<WardPlan.Purpose, WardPlan.Ward> fill = p -> new WardPlan.Ward(p, true);
+        List<TownBuilding.Placed> t = new ArrayList<>();
+        java.util.function.BiConsumer<TownBuilding, CityPlan.Plot> put = (k, p) -> t.add(new TownBuilding.Placed(k, p, UUID.randomUUID(), true));
+        var none = WardPlan.NONE;
+        var homes = none.with(at.apply(3, 1), fill.apply(WardPlan.Purpose.HOMES));
+        check("a ward is one, whichever plot is painted", homes.equals(none.with(at.apply(2, 0), fill.apply(WardPlan.Purpose.HOMES))) && homes.at(at.apply(3, 0)).isPresent() && homes.with(at.apply(2, 1), null).equals(none));
+        check("the plots round the square are no ward", none.with(at.apply(1, 1), fill.apply(WardPlan.Purpose.HOMES)) == none);
+        check("nothing goes up past the edge", homes.next(t, List.of(), 2, 20).isEmpty());
+        List<TownBuilding> kinds = new ArrayList<>();
+        for (int i = 0; i < 5; i++) homes.next(t, List.of(), 4, 20).ifPresent(e -> {
+            kinds.add(e.kind());
+            put.accept(e.kind(), e.plot());
+        });
+        check("three Houses and a decoration fill Homes", kinds.equals(List.of(TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.GARDEN)));
+        t.clear();
+        var next = homes.next(t, homes.wards().keySet().iterator().next().ward().orElseThrow().subList(0, 3), 4, 20);
+        check("a plot spoken for is left free", next.isPresent() && next.get().plot().equals(at.apply(3, 1)));
+        check("only a ward left to them is filled", none.with(at.apply(2, 0), new WardPlan.Ward(WardPlan.Purpose.HOMES, false)).next(t, List.of(), 4, 20).isEmpty());
+        var craft = none.with(at.apply(2, 0), fill.apply(WardPlan.Purpose.CRAFT));
+        check("a Works takes the whole ward", craft.next(t, List.of(), 4, 20).filter(e -> e.kind() == TownBuilding.WORKS && e.ward()).isPresent());
+        check("no Works without citizens for it", craft.next(t, List.of(), 4, 0).isEmpty());
+        put.accept(TownBuilding.HOUSE, at.apply(3, 3));
+        var green = none.with(at.apply(2, 0), fill.apply(WardPlan.Purpose.GREEN)).with(at.apply(2, 2), fill.apply(WardPlan.Purpose.HOMES));
+        check("the ward nearest the Hall comes first", green.next(t, List.of(), 4, 20).get().plot().equals(at.apply(2, 0)));
+        t.clear();
+        put.accept(TownBuilding.HOUSE, at.apply(2, 0));
+        put.accept(TownBuilding.MARKET, at.apply(2, 2));
+        put.accept(TownBuilding.HOUSE, at.apply(0, 2));
+        var three = homes.with(at.apply(2, 2), fill.apply(WardPlan.Purpose.TRADE)).with(at.apply(0, 2), fill.apply(WardPlan.Purpose.ARMS));
+        check("a ward counts as a district once something that suits it stands", three.districts(t) == 2);
+        t.add(new TownBuilding.Placed(TownBuilding.GARDEN, at.apply(2, 1), UUID.randomUUID(), true));
+        check("decorations alone make no district", three.with(at.apply(2, 0), fill.apply(WardPlan.Purpose.GREEN)).districts(t) == 1);
+        t.remove(3);
+        check("a town without wards keeps the districts it had", none.districts(t) == TownEffects.namedDistricts(t));
+        double quiet = sums(TownEffects.links(t, 4))[0], loud = sums(TownEffects.links(t, 4, three))[0];
+        check("a House in a loud ward costs one mood", loud == quiet - 1);
+        check("the reserve stays in bounds", none.reserve(-50).reserve() == 0 && none.reserve(5000).reserve() == WardPlan.MOST);
     }
 
     private static CityPlan.Plot take(List<CityPlan.Plot> free, CityPlan.Quarter q) {
