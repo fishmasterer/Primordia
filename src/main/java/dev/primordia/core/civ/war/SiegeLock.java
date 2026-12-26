@@ -25,6 +25,11 @@ public final class SiegeLock {
         return out(dx, dz) <= footprint + MARGIN;
     }
 
+    /** Whether it is the city's own land, not only the ground round it. */
+    public static boolean own(double dx, double dz, int footprint) {
+        return out(dx, dz) <= footprint;
+    }
+
     public static Side side(double dx, double dz, int ring) {
         double d = out(dx, dz);
         return d < ring - 0.5 ? Side.INSIDE : d > ring + THICK + 0.5 ? Side.OUTSIDE : Side.ON_WALL;

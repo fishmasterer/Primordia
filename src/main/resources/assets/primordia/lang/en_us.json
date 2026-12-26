@@ -3283,6 +3283,7 @@
   "primordia.msg.civ.bore.off": "Digging with bore heads is turned off on this server.",
   "primordia.msg.civ.bore.stranger": "Only a member of the town this wagon belongs to can dig with it.",
   "primordia.msg.civ.bore.far": "The bore only digs within %s blocks of a wellspring your town holds.",
+  "primordia.msg.civ.bore.siege": "The ground round a besieged city can't be dug until the siege is over.",
   "primordia.msg.civ.bore.land": "%s holds the land near here. The bore stops %s blocks short of it.",
   "primordia.msg.civ.bore.refused": "This ground is protected.",
   "primordia.msg.civ.bore.fluid": "There is water or lava ahead. The bore stops.",

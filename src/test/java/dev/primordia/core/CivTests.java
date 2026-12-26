@@ -3555,6 +3555,7 @@ public final class CivTests {
     private static void siegeLock() {
         int ring = 38;
         check("siege lock: 24 blocks past the city's own ground, corners too", dev.primordia.core.civ.war.SiegeLock.locked(65, -65, 41) && !dev.primordia.core.civ.war.SiegeLock.locked(65.5, 0, 41));
+        check("siege lock: the city's own land, and the ground round it", dev.primordia.core.civ.war.SiegeLock.own(41, -41, 41) && !dev.primordia.core.civ.war.SiegeLock.own(42, 0, 41));
         double[] in = dev.primordia.core.civ.war.SiegeLock.foot(60, 10, 0, 0, ring).orElseThrow();
         check("siege lock: from outside, at the outer foot", in[0] == 43 && in[1] > 6 && in[1] < 8);
         double[] out = dev.primordia.core.civ.war.SiegeLock.foot(0, 0, -5, -60, ring).orElseThrow();

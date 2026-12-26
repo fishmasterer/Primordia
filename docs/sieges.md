@@ -92,8 +92,13 @@ for the besiegers, for whoever holds the city and for anyone else (`core/civ/war
 | Water and lava spreading, pistons | worked | nothing new flows, nothing is pushed |
 | TNT, crystals, beds, anchors | went off, claimed blocks stood | don't go off. Other blasts leave every block standing |
 | Elytra and a creature's own wings | flew over the wall | close at the edge; an elytra's fall outside the wall doesn't hurt |
+| Balloons and planes | kept off the wall, but not the holder's own | can't enter the sky over the locked ground, whoever's they are; one inside may leave |
+| A boring wagon | stopped at the city's land | stopped at the locked ground |
 | Ender pearls, chorus fruit across the wall | crossed it | a pearl lands at the wall's foot on the side it came from, the fruit does nothing |
 | Making a Wither, one that wanders in | worked, and it could fell the guards | can't be made; its blows don't touch the city's people |
+
+Land someone else has claimed that reaches into those 24 blocks (a Nest, a Totem, an outpost, a town) stays theirs: whoever may build there
+still may, and their water and pistons work. TNT and flight are stopped over it as well.
 
 Walls and gates never broke before and don't now. The War Banner keeps its own rules, and what the siege itself puts up (ladders,
 engines, gates) asks nobody. Doors, chests and bells work. Players in Creative are let be. A village has no wall, so a pearl works

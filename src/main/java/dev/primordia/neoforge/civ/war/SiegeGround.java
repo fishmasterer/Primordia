@@ -3,8 +3,11 @@ package dev.primordia.neoforge.civ.war;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.war.SiegeLock;
+import dev.primordia.core.claim.Claimant;
+import dev.primordia.core.claim.ClaimAction;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
 import dev.primordia.neoforge.civ.rival.RivalCityWorld;
+import dev.primordia.neoforge.claim.Claims;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.network.SiegeGroundPayload;
 import dev.primordia.neoforge.util.Notify;
@@ -51,6 +54,7 @@ import net.neoforged.neoforge.event.level.PistonEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -108,8 +112,23 @@ public final class SiegeGround {
         return Optional.empty();
     }
 
+    /** The cities under siege within {@code far} blocks of a spot. */
+    public static List<RivalCity> near(ServerLevel level, double x, double z, double far) {
+        String dim = level.dimension().location().toString();
+        return Sieges.Data.get(level.getServer()).sieges.values().stream().filter(s -> s.dim.equals(dim))
+                .flatMap(s -> RivalCityData.get(level.getServer()).get(s.city).filter(RivalCity::placed).stream())
+                .filter(c -> Math.max(Math.abs(x - c.x()), Math.abs(z - c.z())) <= far + RivalCityLayout.footprint(c.size())).toList();
+    }
+
+    /** Whether the land at a spot is locked. Someone else's claim that reaches into the ground round the city is not: a banner next door freezes nobody's home. */
     public static boolean locked(Level level, BlockPos pos) {
-        return at(level, pos.getX() + 0.5, pos.getZ() + 0.5).isPresent();
+        return at(level, pos.getX() + 0.5, pos.getZ() + 0.5).filter(c -> !elsewhose(level, pos, c)).isPresent();
+    }
+
+    /** Whether a spot is claimed by someone other than the city. The city's own land is locked for whoever holds it, too. */
+    private static boolean elsewhose(Level level, BlockPos pos, RivalCity c) {
+        return Claims.ownerAt(level.getServer(), level.dimension(), pos).filter(o -> !o.equals(new Claimant(Claimant.CITY, c.id()))).isPresent()
+                && !SiegeLock.own(pos.getX() + 0.5 - (c.x() + 0.5), pos.getZ() + 0.5 - (c.z() + 0.5), RivalCityLayout.footprint(c.size()));
     }
 
     private static boolean locked(LevelAccessor level, BlockPos pos) {
@@ -121,6 +140,8 @@ public final class SiegeGround {
         if (who == null || !(in instanceof Level level)) return false;
         if (who instanceof ServerPlayer p && p.gameMode.isCreative()) return false;
         Optional<RivalCity> c = at(level, pos.getX() + 0.5, pos.getZ() + 0.5);
+        // On another's claim beside the city, whoever may build there still may. The claim itself turns the rest away.
+        if (c.isPresent() && who instanceof ServerPlayer p && elsewhose(level, pos, c.get()) && Claims.may(p, level.dimension(), pos, ClaimAction.PLACE)) return false;
         if (c.isPresent() && who instanceof ServerPlayer p) Notify.bar(p, Notify.Tone.NOTE, "civ.siege_lock.ground", c.get().name());
         return c.isPresent();
     }
@@ -198,7 +219,7 @@ public final class SiegeGround {
 
     /** Any other blast, or one just outside, leaves its blocks standing. */
     private static void burst(ExplosionEvent.Detonate e) {
-        if (!e.getAffectedBlocks().isEmpty()) e.getAffectedBlocks().removeIf(pos -> locked(e.getLevel(), pos));
+        if (!e.getAffectedBlocks().isEmpty()) e.getAffectedBlocks().removeIf(pos -> at(e.getLevel(), pos.getX() + 0.5, pos.getZ() + 0.5).isPresent());
     }
 
     private static void grief(EntityMobGriefingEvent e) {
@@ -260,12 +281,12 @@ public final class SiegeGround {
 
     /** One can't be made there, by hand or by a dispenser. */
     private static void witherMade(EntityJoinLevelEvent e) {
-        if (e.getEntity() instanceof WitherBoss w && !e.loadedFromDisk() && w.getInvulnerableTicks() > 0 && locked(e.getLevel(), w.blockPosition())) e.setCanceled(true);
+        if (e.getEntity() instanceof WitherBoss w && !e.loadedFromDisk() && w.getInvulnerableTicks() > 0 && at(e.getLevel(), w.getX(), w.getZ()).isPresent()) e.setCanceled(true);
     }
 
     /** One that wanders in is no part of the siege: it can't fell the city's people for anyone. */
     private static void witherHurts(LivingIncomingDamageEvent e) {
         if (e.getSource().getEntity() instanceof WitherBoss && RivalCityWorld.cityOf(e.getEntity()).isPresent()
-                && locked(e.getEntity().level(), e.getEntity().blockPosition())) e.setCanceled(true);
+                && at(e.getEntity().level(), e.getEntity().getX(), e.getEntity().getZ()).isPresent()) e.setCanceled(true);
     }
 }

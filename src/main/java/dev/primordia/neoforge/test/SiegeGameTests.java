@@ -1268,6 +1268,21 @@ public final class SiegeGameTests {
             helper.assertTrue(breaks.test(far) && places.test(far), "Further off the land is free");
             helper.assertTrue(!bus.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, out, Sieges.WAR_BANNER.get().defaultBlockState(), p)).isCanceled(), "A banner has its own rules");
 
+            // A neighbour's claim that reaches into the ground round the city stays theirs, and the city's own land doesn't.
+            var claims = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), out);
+            var mine = dev.primordia.core.claim.Claimant.player(p.getUUID());
+            dev.primordia.neoforge.claim.Claims.claim(f.server(), claims, mine, 0, null);
+            helper.assertTrue(breaks.test(out) && places.test(out) && !dev.primordia.neoforge.civ.war.SiegeGround.fluidRefused(level, out), "A home beside the city is still its owner's");
+            ServerPlayer other = TestPlayers.mock(helper);
+            other.setGameMode(GameType.SURVIVAL);
+            helper.assertTrue(bus.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(level, out, stone, other)).isCanceled(), "and nobody else's");
+            dev.primordia.neoforge.claim.Claims.unclaim(f.server(), claims, mine);
+            helper.assertFalse(breaks.test(out), "Unclaimed, it is locked again");
+
+            // No sky for anyone: not for who besieges it, nor for a town that has nothing to do with it.
+            for (UUID who : List.of(f.town().id(), UUID.randomUUID()))
+                helper.assertTrue(dev.primordia.neoforge.civ.vehicle.Vehicles.forTestsShut(level, who, out.getX(), out.getZ()) && !dev.primordia.neoforge.civ.vehicle.Vehicles.forTestsShut(level, who, far.getX(), far.getZ() - 40), "Vehicles keep out of its sky");
+
             // A bucket, looking straight down.
             p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.LAVA_BUCKET));
             for (BlockPos at : List.of(out, far)) {

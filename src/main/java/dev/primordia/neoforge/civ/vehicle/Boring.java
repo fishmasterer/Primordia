@@ -46,7 +46,7 @@ public final class Boring {
 
     /** Why it doesn't dig on, in the order asked. The words are {@code civ.bore.<name>}. */
     public enum No {
-        OFF, STRANGER, FAR, LAND, REFUSED, FLUID, BUILT, DROP, NOTHING, FUEL;
+        OFF, STRANGER, FAR, LAND, SIEGE, REFUSED, FLUID, BUILT, DROP, NOTHING, FUEL;
 
         String key() {
             return "civ.bore." + name().toLowerCase(java.util.Locale.ROOT);
@@ -143,6 +143,7 @@ public final class Boring {
                 Optional<Claimant> owner = Claims.ownerAt(p.server, level.dimension(), new BlockPos(s.x() + dx, s.air(), s.z() + dz));
                 if (owner.isPresent() && !owner.get().equals(new Claimant(Claimant.SETTLEMENT, t.id()))) return Optional.of(Stop.of(No.LAND, Claims.describe(p.server, owner.get()), BoreRules.CLEAR_OF_LAND));
             }
+        if (s.open().stream().anyMatch(c -> dev.primordia.neoforge.civ.war.SiegeGround.locked(level, at(c)))) return Optional.of(Stop.of(No.SIEGE));
         if (s.floor() - 2 < level.getMinBuildHeight() || s.top() + 2 >= level.getMaxBuildHeight()) return Optional.of(Stop.of(No.DROP));
         for (Cell c : s.open())
             for (Direction d : Direction.values())
