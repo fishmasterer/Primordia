@@ -1,0 +1,164 @@
+package dev.primordia.core.civ;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * What a town's wards are for. A leader paints a ward of four plots for a purpose, and may leave the rest to the citizens: they
+ * put up buildings that suit it, one after the other, as long as the stockpile and the fund keep a reserve. Whatever somebody
+ * places there by hand stays, suited or not.
+ *
+ * @param wards   the painted wards, by their first plot
+ * @param reserve materials the citizens leave in the stockpile; they leave {@link #MONEY} times as much money in the fund
+ */
+public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
+    public static final WardPlan NONE = new WardPlan(Map.of(), 100);
+    /** Money kept for each material kept, and the steps and the most the reserve goes by. */
+    public static final int MONEY = 10, STEP = 50, MOST = 1000;
+
+    /** What a ward is for. */
+    public enum Purpose {
+        HOMES, TRADE, CRAFT, LEISURE, ARMS, GREEN;
+
+        public final String id = name().toLowerCase(Locale.ROOT);
+
+        public static Optional<Purpose> byId(String id) {
+            for (Purpose p : values()) if (p.id.equals(id)) return Optional.of(p);
+            return Optional.empty();
+        }
+
+        /** Whether it is too loud to live in: a House there costs a point of mood. */
+        public boolean loud() {
+            return this == CRAFT || this == ARMS;
+        }
+
+        /** Whether a building belongs in such a ward. */
+        public boolean suits(TownBuilding kind) {
+            return switch (this) {
+                case HOMES -> kind == TownBuilding.HOUSE || kind == TownBuilding.GRANARY;
+                case TRADE -> kind == TownBuilding.MARKET;
+                case CRAFT -> kind == TownBuilding.WORKS || kind == TownBuilding.WORKSHOP || kind == TownBuilding.SHAPER;
+                case LEISURE -> kind.leisure() || kind == TownBuilding.SPIRE;
+                case ARMS -> kind == TownBuilding.BARRACKS || kind == TownBuilding.WATCHTOWER;
+                case GREEN -> kind.civic();
+            };
+        }
+    }
+
+    /** {@code fill} when the citizens build there by themselves. */
+    public record Ward(Purpose purpose, boolean fill) {}
+
+    public WardPlan {
+        wards = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(wards));
+        reserve = Math.max(0, Math.min(MOST, reserve));
+    }
+
+    /** The first plot of the ward a plot is in; empty round the square, where there are only single plots. */
+    public static Optional<CityPlan.Plot> key(CityPlan.Plot p) {
+        return p.real() ? p.ward().map(w -> w.get(0)) : Optional.empty();
+    }
+
+    public Optional<Ward> at(CityPlan.Plot p) {
+        return key(p).map(wards::get);
+    }
+
+    /** With a ward painted, or cleared for {@code null}. The same where there is no ward. */
+    public WardPlan with(CityPlan.Plot p, Ward w) {
+        Optional<CityPlan.Plot> key = key(p);
+        if (key.isEmpty()) return this;
+        Map<CityPlan.Plot, Ward> m = new LinkedHashMap<>(wards);
+        if (w == null) m.remove(key.get());
+        else m.put(key.get(), w);
+        return new WardPlan(m, reserve);
+    }
+
+    public WardPlan reserve(int n) {
+        return new WardPlan(wards, n);
+    }
+
+    /**
+     * What counts as the town's districts toward its next size: the purposes of painted wards in which something that suits them
+     * stands (never decorations), or the quarters with a finished building in them, whichever are more. The quarters still count so that no town
+     * from before there were wards gets smaller.
+     */
+    public int districts(List<TownBuilding.Placed> placed) {
+        Set<Purpose> used = EnumSet.noneOf(Purpose.class);
+        for (TownBuilding.Placed b : placed) if (b.done() && !b.kind().civic()) at(b.plot()).map(Ward::purpose).filter(p -> p.suits(b.kind())).ifPresent(used::add);
+        return Math.max(used.size(), TownEffects.namedDistricts(placed));
+    }
+
+    /**
+     * What the citizens put up next: the first painted ward left to them, nearest the Hall first, that has room for something it
+     * needs. {@code taken} are plots that are spoken for besides {@code placed}; {@code citizens} staff the Works.
+     */
+    public Optional<TownDraft.Entry> next(Collection<TownBuilding.Placed> placed, Collection<CityPlan.Plot> taken, int rings, int citizens) {
+        List<CityPlan.Plot> keys = new ArrayList<>(wards.keySet());
+        keys.sort(java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez())).thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex));
+        for (CityPlan.Plot k : keys) {
+            if (!wards.get(k).fill()) continue;
+            Optional<TownDraft.Entry> e = next(k, placed, taken, rings, citizens);
+            if (e.isPresent()) return e;
+        }
+        return Optional.empty();
+    }
+
+    /** The same for the one ward a plot is in, whether or not it is left to the citizens. */
+    public Optional<TownDraft.Entry> next(CityPlan.Plot in, Collection<TownBuilding.Placed> placed, Collection<CityPlan.Plot> taken, int rings, int citizens) {
+        Optional<Ward> w = at(in);
+        if (w.isEmpty()) return Optional.empty();
+        List<CityPlan.Plot> plots = in.ward().orElseThrow();
+        if (plots.stream().anyMatch(p -> p.ex() >= rings || p.ez() >= rings)) return Optional.empty();
+        Set<CityPlan.Plot> used = new HashSet<>(taken);
+        List<TownBuilding> here = new ArrayList<>();
+        for (TownBuilding.Placed b : placed) {
+            used.addAll(b.plots());
+            if (plots.contains(b.plot())) here.add(b.kind());
+        }
+        List<CityPlan.Plot> free = plots.stream().filter(p -> !used.contains(p)).toList();
+        if (free.isEmpty()) return Optional.empty();
+        TownBuilding kind = wants(w.get().purpose(), here, free.size() == plots.size(), placed, citizens);
+        if (kind == null) return Optional.empty();
+        boolean whole = TownForms.wardSized(kind) && free.size() == plots.size();
+        return Optional.of(new TownDraft.Entry(kind, whole ? plots.get(0) : free.get(0), whole));
+    }
+
+    /** What a ward of a purpose still lacks, given what is in it, or null. */
+    private static TownBuilding wants(Purpose purpose, List<TownBuilding> here, boolean empty, Collection<TownBuilding.Placed> placed, int citizens) {
+        return switch (purpose) {
+            // Three Houses for each decoration.
+            case HOMES -> here.stream().filter(k -> k == TownBuilding.HOUSE).count() >= 3 && here.stream().noneMatch(TownBuilding::civic) ? least(placed) : TownBuilding.HOUSE;
+            case TRADE -> here.contains(TownBuilding.MARKET) ? least(placed) : TownBuilding.MARKET;
+            case CRAFT -> here.stream().anyMatch(purpose::suits) ? null
+                    : any(placed, TownBuilding.WORKSHOP) == 0 && any(placed, TownBuilding.WORKS) > 0 ? TownBuilding.WORKSHOP
+                    : jobs(placed) < citizens ? TownBuilding.WORKS : null; // no Works nobody has time for
+            case LEISURE -> here.stream().anyMatch(TownBuilding::leisure) ? least(placed)
+                    : any(placed, TownBuilding.TEMPLE) == 0 && any(placed, TownBuilding.PLAYHOUSE) > 0 ? TownBuilding.TEMPLE : TownBuilding.PLAYHOUSE;
+            case ARMS -> empty ? TownBuilding.BARRACKS : here.stream().anyMatch(purpose::suits) ? null : TownBuilding.WATCHTOWER;
+            case GREEN -> least(placed);
+        };
+    }
+
+    private static int any(Collection<TownBuilding.Placed> placed, TownBuilding kind) {
+        return (int) placed.stream().filter(b -> b.kind() == kind).count();
+    }
+
+    /** The jobs in the Works that stand or are going up. */
+    private static int jobs(Collection<TownBuilding.Placed> placed) {
+        return any(placed, TownBuilding.WORKS) * dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.whole();
+    }
+
+    /** The decoration the town has fewest of. */
+    private static TownBuilding least(Collection<TownBuilding.Placed> placed) {
+        TownBuilding best = TownBuilding.GARDEN;
+        for (TownBuilding k : List.of(TownBuilding.FOUNTAIN, TownBuilding.STATUE)) if (any(placed, k) < any(placed, best)) best = k;
+        return best;
+    }
+}
