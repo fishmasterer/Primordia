@@ -1,6 +1,7 @@
 {
   "model": "primordia:parts/arm_monkey",
   "slot": "arm",
+  "blunt": true,
   "socket": "side",
   "complexity": 6,
   "cost": 45,
