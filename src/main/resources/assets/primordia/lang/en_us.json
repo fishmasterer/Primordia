@@ -4095,6 +4095,7 @@
   "primordia.msg.civ.residents.already": "You live there already.",
   "primordia.msg.civ.residents.moved": "%s is your home now. You follow its stages and goals.",
   "primordia.msg.civ.residents.moved_in": "%s now lives in %s.",
+  "primordia.msg.civ.great_city.grown": "%s is now a Great City. It took %s chunks of land, and its citizens are laying out new wards and a bigger wall.",
   "primordia.msg.civ.families.room": "%s has room for %s more. Bring creatures you befriended, or families move in after %s minutes.",
   "primordia.msg.civ.families.moved_in": "A family of %2$s moved into %1$s.",
   "primordia.msg.civ.families.one": "A new citizen moved into %s.",

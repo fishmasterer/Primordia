@@ -153,7 +153,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Pen, Pen Post | A fenced space round a Pen Post where your tribe keeps livestock | corral, paddock, farm |
 | Livestock | Farm animals and wild plant-eaters kept in your tribe's Pen; they feed the tribe's store at dawn | herd, tamed animals |
 | Town Hall, the Hall | Your town's centre block | |
-| Village, town, city | The three sizes of a town | settlement |
+| Village, town, city, Great City | The four sizes of a town. Only a player's own town can be a Great City | settlement, metropolis |
 | Look | The style a town or city is built in: Hearth, Merchant, Devout, Martial, Builder or Hermit | theme, skin, architecture |
 | Colour (of a town) | The one of eight that its banners, doors and awnings show. Look and colour are picked together at the Town Hall (in code, the palette) | palette, livery |
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |

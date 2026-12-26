@@ -211,7 +211,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         return switch (size) {
             case VILLAGE -> mix("dirt_path", 6, "grass_block", 2, "coarse_dirt", 1);
             case TOWN -> mix("gravel", 4, "cobblestone", 3, "dirt_path", 3);
-            case CITY -> pave;
+            case CITY, GREAT_CITY -> pave;
         };
     }
 

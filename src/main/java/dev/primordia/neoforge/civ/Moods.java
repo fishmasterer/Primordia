@@ -194,7 +194,7 @@ public final class Moods {
             var state = level.get().getBlockState(at);
             if (state.isAir()) continue;
             for (int i = 0; i < n.length; i++)
-                if (state.is(CIVIC.get(i)) && TownBuildings.plotAt(hall, at, CitySize.CITY.rings).filter(objects::contains).isEmpty() && !TownDressLayer.dressing(level.get(), t, hall, at, state)) n[i]++; // the citizens' own lamps and trees come free
+                if (state.is(CIVIC.get(i)) && TownBuildings.plotAt(hall, at, CitySize.GREAT_CITY.rings).filter(objects::contains).isEmpty() && !TownDressLayer.dressing(level.get(), t, hall, at, state)) n[i]++; // the citizens' own lamps and trees come free
         }
         return TownMood.civicCount(n);
     }
