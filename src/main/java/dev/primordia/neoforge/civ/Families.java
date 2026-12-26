@@ -207,7 +207,7 @@ public final class Families {
             Family f = Households.of(server, t.id()).homes().get(h.plot());
             if (f == null) continue;
             if (f.young()) grow(server, t, h, f);
-            Family now = f.dawn(met(server, t, f, h.building().plot()));
+            Family now = f.dawn(met(server, t, f, h.building().plot()), WardLife.sooner(server, t, h.building().plot()));
             if (now == f) continue;
             Households.update(server, t.id(), o -> o.with(h.plot(), now));
             if (now.step() == Step.SETTLED && f.step() != Step.SETTLED) settled.add(name(f));
@@ -216,6 +216,7 @@ public final class Families {
         // An old town's families all settle on the same day: one line for them, not twenty.
         if (settled.size() == 1) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.settled", settled.get(0));
         else if (!settled.isEmpty()) Notify.newsAll(server, RivalCities.members(server, t), Notify.Tone.NEWS, "civ.families.settled_many", settled.size(), t.name());
+        WardLife.dawn(server, t);
         Money.earnFund(server, t.id(), Trade.STALL_MONEY * Households.helping(server, t.id(), Trade.Help.STALL).size(), MoneyRules.TRADE);
         Set<UUID> from = new HashSet<>();
         Households.of(server, t.id()).homes().values().forEach(f -> f.city().ifPresent(from::add));

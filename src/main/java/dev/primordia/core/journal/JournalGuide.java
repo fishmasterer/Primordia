@@ -235,7 +235,8 @@ public final class JournalGuide {
                     "I choose leaves a ward to you. Citizens fill it has them put up what suits it, at the usual prices. They never touch the reserve: 100 materials and 1,000 [money], unless you change it.",
                     "They fill the ward nearest the Hall first, and only on natural ground. What you place yourself stays. Take something down, and that ward is left to you.",
                     "A painted ward counts as a district once a building that suits it stands, and districts make your town grow in size. Decorations don't count, so a Green ward never does.",
-                    "Craft and Arms are loud: each House there costs 1 mood. Try this: paint one ward Homes and set it to Citizens fill it, then see what they build.")),
+                    "Craft and Arms are loud: each House there costs 1 mood. Try this: paint one ward Homes and set it to Citizens fill it, then see what they build.",
+                    "A ward is complete once all four plots hold what suits it, or decorations. It then has a name, a sign and a help of its own, like a show at dusk or a market every 3 days. Only the two of each kind nearest the Hall help.")),
             new Page("great_city", "A Great City", List.of(
                     "A city of your own can grow once more. It takes town level 5, 80 citizens, 4 districts and 2 finished Temples. The Town Hall lists what you still lack.",
                     "It happens by itself while your leader is on and near enough that the land 67 blocks each way from the Hall is loaded. Rival cities never grow this large.",
@@ -260,11 +261,12 @@ public final class JournalGuide {
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
-                    "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.")),
+                    "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
+                    "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a family may ask to come home with you: sneak-use it to agree.")),
             new Page("city_sheet", "The city sheet", List.of(
                     "Every city runs on the same few numbers. Point at a city you have met on your Atlas to see them on its card. Your own Hall's mark shows yours.",
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight, in squads. Militia is the citizens who join when it is under siege.",
-                    "You see true numbers for 3 days after one of you was there, or at any time if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
+                    "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",

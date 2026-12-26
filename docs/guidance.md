@@ -82,9 +82,8 @@ When one of these merges, add its guidance in the same PR, or tell the thread th
 | Harbours, ram boats and landing barges (#523) | A paragraph on `siege_vehicles`. |
 | Nether outposts (#238), Roads (#269) | Pages in the Town chapter. |
 | City prices (#784), offices (#787) | A page each and an entry in `CivTopics`. |
-| Rival crowds that talk (#785) | A paragraph on `cities`. |
 | City defenders' wind-ups (#786) | A paragraph on `defence`. |
-| Land styles (#783) | A paragraph on `building`. |
+| Land styles (#783, #791) | A paragraph on `building` once the first land ships. |
 
 Done in the 23 Dec batch: standing that fades (#516, on `hailing` and `diplomacy`), Spore's spice wants and colony
 building caps (#517, on `empires` and `colonies`; teammates' answers adding up on `social`), the new swimmers and the

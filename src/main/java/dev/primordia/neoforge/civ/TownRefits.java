@@ -83,7 +83,7 @@ public final class TownRefits {
             if (busy >= AT_ONCE) break;
             if (start(server, t, b, BuildingLevels.id(stands.get().in(palette).id(), b.level()))) busy++;
         }
-        if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), false);
+        if (!left && busy == 0) data.setDress(t.id(), data.colour(t.id()), data.dress(t.id()).land(), false);
     }
 
     /** The form a building stands in, or is being built in; empty for kinds with a blueprint of their own. */

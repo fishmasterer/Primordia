@@ -1108,6 +1108,55 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A hungry city's people tell the truth, the third makes its numbers known, and asks to come home with you. */
+    @GameTest(template = "floor", batch = "town_families", timeoutTicks = 200)
+    public static void aCrowdTalksAndAFamilyAsksToCome(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Kinford").orElseThrow();
+        var server = p.server;
+        UUID id = tribe.id();
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, id, 100);
+        TownSavedData.get(server).addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, dev.primordia.core.civ.CityPlan.plots(4).get(0), UUID.randomUUID(), true));
+        var data = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var city = seller(helper, town).withStock(dev.primordia.core.sim.Stockpile.EMPTY);
+        data.put(city);
+        List<net.minecraft.world.entity.Entity> people = new java.util.ArrayList<>();
+        for (int i = 0; i < 4; i++) {
+            var one = new net.minecraft.world.entity.decoration.ArmorStand(helper.getLevel(), p.getX() + i, p.getY(), p.getZ());
+            helper.getLevel().addFreshEntity(one);
+            one.getPersistentData().putUUID(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_CITY, city.id());
+            one.getPersistentData().putString(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_ROLE, i == 3 ? "chief" : "citizen");
+            one.getPersistentData().putInt(dev.primordia.neoforge.civ.rival.RivalCityWorld.TAG_INDEX, i);
+            people.add(one);
+        }
+        java.util.function.IntPredicate use = i -> dev.primordia.neoforge.civ.rival.CityCrowd.use(p, people.get(i));
+        java.util.function.BooleanSupplier known = () -> dev.primordia.neoforge.civ.rival.RivalCities.progress(server, city.id(), id, dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL) > 0;
+        int fund = dev.primordia.neoforge.money.Money.fund(server, id), relation = dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town);
+        helper.assertFalse(use.test(3), "The chief has a screen of its own");
+        helper.assertTrue(use.test(0) && use.test(0) && use.test(1) && use.test(1), "They talk");
+        p.setShiftKeyDown(true);
+        use.test(1);
+        p.setShiftKeyDown(false);
+        helper.assertTrue(!known.getAsBoolean() && Households.of(server, id).coming().isEmpty(), "Two people are not enough, however often they are asked");
+        use.test(2);
+        helper.assertTrue(known.getAsBoolean() && Households.of(server, id).coming().isEmpty(), "The third makes it known, and only asks");
+        p.setShiftKeyDown(true);
+        use.test(0);
+        helper.assertTrue(Households.of(server, id).coming().isEmpty(), "The others didn't ask");
+        use.test(2);
+        helper.assertTrue(Households.of(server, id).coming().size() == 1 && dev.primordia.neoforge.money.Money.fund(server, id) == fund, "It comes along, for nothing");
+        helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.relation(server, city, town) == relation - dev.primordia.core.civ.rival.CrowdTalk.LEFT, "Its city thinks less of the town");
+        use.test(2);
+        helper.assertTrue(Households.of(server, id).coming().size() == 1, "Only the one");
+        p.setShiftKeyDown(false);
+        people.forEach(net.minecraft.world.entity.Entity::discard);
+        TownSavedData.get(server).removeBuilding(id, TownSavedData.get(server).buildings(id).get(0).order());
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     /** A standing order buys one at dawn, from the fund. */
     @GameTest(template = "floor", batch = "town_families", timeoutTicks = 200)
     public static void aStandingOrderBuysAFamilyAtDawn(GameTestHelper helper) {
@@ -1127,6 +1176,30 @@ public final class TownGameTests {
         helper.assertTrue(Households.of(server, id).coming().size() == 1 && dev.primordia.neoforge.money.Money.fund(server, id) == had - price, "One, from the fund");
         Families.dawn(server, town);
         helper.assertTrue(Households.of(server, id).coming().size() == 1, "No second one for the same House");
+
+        // A complete Trade ward has a market every third day: the city brings its own good, once.
+        var ward = new dev.primordia.core.civ.CityPlan.Plot(dev.primordia.core.civ.CityPlan.Quarter.SOUTH_EAST, 2, 0);
+        dev.primordia.neoforge.civ.TownWards.set(server, id, dev.primordia.core.civ.WardPlan.NONE.with(ward, new dev.primordia.core.civ.WardPlan.Ward(dev.primordia.core.civ.WardPlan.Purpose.TRADE, false)));
+        var market = new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.MARKET, ward, UUID.randomUUID(), true, true);
+        TownSavedData.get(server).addBuilding(id, market);
+        var overworld = server.overworld();
+        long was = overworld.getDayTime(), day = (was / 72_000 + 1) * 72_000;
+        BlockPos square = Towns.hallOf(town);
+        var cities = dev.primordia.neoforge.civ.rival.RivalCityData.get(server);
+        var sold = cities.atlas(id).stream().map(c -> cities.get(c).orElseThrow().speciality()).toList(); // the cities take turns
+        java.util.function.Supplier<List<net.minecraft.world.entity.item.ItemEntity>> goods = () -> helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(square).inflate(4),
+                e -> sold.contains(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).toString()));
+        overworld.setDayTime(day + 24_100);
+        Families.dawn(server, town);
+        helper.assertTrue(goods.get().isEmpty(), "No market the day after");
+        overworld.setDayTime(day + 100);
+        Families.dawn(server, town);
+        int brought = goods.get().stream().mapToInt(e -> e.getItem().getCount()).sum();
+        overworld.setDayTime(was);
+        helper.assertTrue(brought == 8 || brought == 16, "A lot of one city's good on market day: " + brought + " of " + sold);
+        goods.get().forEach(net.minecraft.world.entity.Entity::discard);
+        TownSavedData.get(server).removeBuilding(id, market.order());
+        dev.primordia.neoforge.civ.TownWards.set(server, id, dev.primordia.core.civ.WardPlan.NONE);
         TownSavedData.get(server).removeBuilding(id, TownSavedData.get(server).buildings(id).get(0).order());
         cleanUp(helper, tribe);
         helper.succeed();

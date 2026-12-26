@@ -41,9 +41,10 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
                 fit, c.guardsAtMost() - fit, GuardRules.militia(fit), c.roster().garrison().size());
     }
 
-    /** Whether a town knows a city's true numbers: it holds it, the city is Friendly, or a member was there lately. */
+    /** Whether a town knows a city's true numbers: it holds it, the city is Friendly, a member was there lately, or its people told ({@link CrowdTalk}). */
     public static boolean known(CityStanding s, int relation, long online) {
-        return s.holds() || relation >= TOLD || s.lastVisitDay() >= 0 && online - s.lastVisitDay() <= SEEN_DAYS;
+        return s.holds() || relation >= TOLD || s.lastVisitDay() >= 0 && online - s.lastVisitDay() <= SEEN_DAYS
+                || online < s.progress(CrowdTalk.ROUTE, CrowdTalk.UNTIL);
     }
 
     /** The numbers, a line each; one that starts with two spaces is a detail of the one above. */
@@ -61,7 +62,7 @@ public record CitySheet(double foodDays, int order, int garrison, int hurt, int 
     /** What anyone can tell from outside, and how to learn more. */
     public List<String> rough() {
         return List.of("Looks " + food() + " and " + TownMood.band(order).displayName.toLowerCase(java.util.Locale.ROOT) + ", with a " + strength() + " garrison",
-                "  Go there, or become Friendly, to learn its numbers");
+                "  Go there, or become Friendly, to learn its numbers. Ask three of its people and they stay on the card longer");
     }
 
     String food() {

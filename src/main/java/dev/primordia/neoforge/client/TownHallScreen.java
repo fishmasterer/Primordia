@@ -539,7 +539,7 @@ public class TownHallScreen extends Screen {
 
         @Override
         public void onPress() {
-            pick(new TownDress.Choice(choice().look(), colour));
+            pick(choice().withLook(choice().look(), colour));
         }
 
         @Override
@@ -561,17 +561,32 @@ public class TownHallScreen extends Screen {
         int half = (f.w() - 24 - 8) / 2, bw = (half - 12 - GAP) / 2, x = f.x() + 18, y = top(f) + 18;
         for (CityKit.Look l : CityKit.Look.values()) {
             int i = l.ordinal();
-            var button = addRenderableWidget(TidepoolButton.of(Component.literal(l.displayName), b -> pick(new TownDress.Choice(l, l.defaultColour)),
+            var button = addRenderableWidget(TidepoolButton.of(Component.literal(l.displayName), b -> pick(choice().withLook(l, l.defaultColour)),
                     x + (i % 2) * (bw + GAP), y + (i / 2) * LOOK_ROW, bw, LOOK_ROW - 2).theme(T));
             button.active = choice().look() != l;
         }
         swatches(x, y + 3 * LOOK_ROW + 15, (half - 12) / TownForms.COLOURS.size());
+        if (!land().isEmpty()) {
+            boolean on = choice().land();
+            addRenderableWidget(TidepoolButton.of(Component.literal((on ? "\u2611 " : "\u2610 ") + Tidepool.tr("town.look.land")), b -> pick(choice().withLand(!on)),
+                    x, y + 3 * LOOK_ROW + 15 + SWATCH + 4, half - 12, LOOK_ROW - 2).theme(T));
+        }
         int cost = own().cost(choice());
-        var go = addRenderableWidget(TidepoolButton.tide(Component.literal(cost == 0 ? Tidepool.tr("town.look.rebuild_none") : Tidepool.tr("town.look.rebuild", Tidepool.number(cost))), b -> {
+        boolean changed = !choice().equals(own());
+        var go = addRenderableWidget(TidepoolButton.tide(Component.literal(!changed ? Tidepool.tr("town.look.rebuild_none") : cost == 0 ? Tidepool.tr("town.look.rebuild_free") : Tidepool.tr("town.look.rebuild", Tidepool.number(cost))), b -> {
             send(TownHallActionPayload.PALETTE, choice().write());
             picked = null;
         }).bounds(f.right() - 12 - 130, by, 130, Tidepool.BUTTON_H).theme(T).primary().build());
-        go.active = hall.paints() && cost > 0 && money() >= cost;
+        go.active = hall.paints() && changed && money() >= cost;
+    }
+
+    private String biome() {
+        return minecraft == null || minecraft.level == null ? "" : minecraft.level.getBiome(hall.pos()).unwrapKey().map(k -> k.location().toString()).orElse("");
+    }
+
+    /** The land whose style the town may build in, or "" where there is none. */
+    private String land() {
+        return dev.primordia.core.civ.Land.at(biome());
     }
 
     private long money() {
@@ -588,11 +603,12 @@ public class TownHallScreen extends Screen {
         int cost = own().cost(choice());
         boolean poor = cost > money();
         wrap(g, !hall.paints() ? Tidepool.tr("town.look.leader") : poor ? Tidepool.tr("town.look.short", Tidepool.number(cost), Tidepool.number((int) money())) : Tidepool.tr("town.look.note"),
-                x + 6, y + 12 + SWATCH + 6, half - 12, poor && hall.paints() ? BAD : T.cardText());
+                x + 6, y + 12 + SWATCH + 6 + (land().isEmpty() ? 0 : LOOK_ROW + 2), half - 12, poor && hall.paints() ? BAD : T.cardText());
         T.card(g, rx, top, half, h);
         T.heading(g, font, Tidepool.tr("town.look.house", choice().look().displayName), rx + 6, top + 4, half - 12);
-        String biome = minecraft == null || minecraft.level == null ? "" : minecraft.level.getBiome(hall.pos()).unwrapKey().map(k -> k.location().toString()).orElse("");
-        var form = new TownForms.Form(TownBuilding.HOUSE, TownForms.paletteIn(biome, choice().look(), choice().colour()), false, 1, TownForms.STOREYS);
+        String palette = choice().land() && !land().isEmpty() ? TownForms.paletteOn(land(), choice().look(), choice().colour())
+                : TownForms.paletteIn(biome(), choice().look(), choice().colour());
+        var form = new TownForms.Form(TownBuilding.HOUSE, palette, false, 1, TownForms.STOREYS);
         dev.primordia.neoforge.work.Blueprints.get(form.id()).ifPresent(bp -> BlueprintPreview.render(g, bp, rx + 4, top + 16, half - 8, h - 20, BlueprintPreview.yaw(0)));
     }
 
