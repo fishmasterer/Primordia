@@ -652,6 +652,10 @@ public final class Sieges {
             Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", safe.get());
             return false;
         }
+        if (dev.primordia.neoforge.civ.rival.Dealings.treaty(server, c.id(), t.id())) { // besieging it breaks the town's word
+            if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND)) return false;
+            if (!dev.primordia.neoforge.civ.Roles.sure(p, "siege:" + c.id(), Notify.text("civ.offices.sure_siege", c.name(), t.name()))) return false;
+        }
         Siege siege = new Siege(c.id(), t.id(), dim, pos);
         siege.declaredDay = WorldClock.day(server);
         siege.war = war.isPresent();

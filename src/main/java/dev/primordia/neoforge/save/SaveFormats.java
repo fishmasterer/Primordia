@@ -1056,13 +1056,18 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_town_roles} (Roles): stewards and when each leader was last seen. */
+    /** World data {@code primordia_town_roles} (Roles): stewards, offices, saved homes and when each leader was last seen. */
     public static final Migrations<CompoundTag> TOWN_ROLES = Versioned.nbt("town_roles")
             .step(0, Versioned.introduced())
             // Version 2: each town's saved member list (civ.Residents). Nobody has a saved home in an older world: everyone
             // lives where the old rule puts them (the team's oldest town) until they pick a town or their team changes.
             .step(1, t -> {
                 if (!t.contains("Residents")) t.put("Residents", new net.minecraft.nbt.ListTag());
+                return t;
+            })
+            // Version 3: the three offices (TownRoles.Office). Nobody holds one in an older world.
+            .step(2, t -> {
+                if (!t.contains("Offices")) t.put("Offices", new net.minecraft.nbt.ListTag());
                 return t;
             })
             .build();

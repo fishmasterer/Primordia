@@ -9,6 +9,8 @@ import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.ownership.OwnershipData;
 import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
@@ -27,18 +29,22 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
+import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Ranks inside a player town (rival-multiplayer design, step 1; rules in {@link TownRoles}). The leader names stewards
  * from the Citizens list ({@code /town citizens}, or the Hall's Citizens button); stewards and the leader build, hold
  * festivals and plant War Banners; only the leader renames the town and names stewards. A leader away 14 real days
- * may be succeeded by the longest-serving steward ({@code /town lead}), and becomes a steward on return.
+ * may be succeeded by the longest-serving steward ({@code /town lead}), and becomes a steward on return. The leader also
+ * gives out the three offices ({@link TownRoles.Office}, {@code /town office}).
  */
 public final class Roles {
     private Roles() {}
@@ -63,7 +69,19 @@ public final class Roles {
 
     public static boolean may(MinecraftServer server, Town t, UUID player, TownRoles.Act a) {
         if (dev.primordia.neoforge.team.Teams.isGuest(server, player) && !t.leader().equals(player)) return false; // a newcomer's first online day
-        return RivalCities.members(server, t).contains(player) && TownRoles.may(acting(server, t, player), a);
+        return RivalCities.members(server, t).contains(player) && TownRoles.may(acting(server, t, player), actingOffices(server, t, player), a);
+    }
+
+    /** The offices the leader gave the player. */
+    public static Set<TownRoles.Office> offices(MinecraftServer server, Town t, UUID player) {
+        Set<TownRoles.Office> out = EnumSet.noneOf(TownRoles.Office.class);
+        Data.get(server).offices(t.id()).forEach((o, who) -> { if (who.equals(player)) out.add(o); });
+        return out;
+    }
+
+    /** The offices a member acts with (everyone in a small team acts with all). */
+    public static Set<TownRoles.Office> actingOffices(MinecraftServer server, Town t, UUID player) {
+        return TownRoles.acting(offices(server, t, player), RivalCities.members(server, t).size());
     }
 
     /** The player's town, if their rank there allows {@code a}. */
@@ -78,8 +96,7 @@ public final class Roles {
             dev.primordia.neoforge.util.Notify.bar(p, dev.primordia.neoforge.util.Notify.Tone.NOTE, "team.teams.guest_no");
             return false;
         }
-        dev.primordia.neoforge.util.Notify.bar(p, Component.literal(a == TownRoles.Act.LEAD ? "Only " + t.name() + "'s leader can do that."
-                : "Only " + t.name() + "'s leader or a steward can do that.").withStyle(ChatFormatting.RED));
+        dev.primordia.neoforge.util.Notify.bar(p, Component.literal("Only " + t.name() + "'s " + TownRoles.who(a) + " can do that.").withStyle(ChatFormatting.RED));
         return false;
     }
 
@@ -106,6 +123,45 @@ public final class Roles {
         d.appoint(t.get().id(), who, System.currentTimeMillis());
         tell(server, t.get(), name(server, who) + " is now a steward of " + t.get().name() + ".");
         return true;
+    }
+
+    /** The leader gives a member an office, or takes it back from whoever holds it. Returns whether anything changed. */
+    public static boolean toggleOffice(ServerPlayer leader, TownRoles.Office office, UUID who) {
+        MinecraftServer server = leader.server;
+        Optional<Town> t = RivalCities.townOf(server, leader.getUUID());
+        if (t.isEmpty() || !check(leader, t.get(), TownRoles.Act.LEAD)) return false;
+        Data d = Data.get(server);
+        if (who.equals(d.offices(t.get().id()).get(office))) {
+            d.office(t.get().id(), office, null);
+            tell(server, t.get(), Notify.text("civ.offices.taken", name(server, who), office.displayName, t.get().name()).getString());
+            return true;
+        }
+        Optional<String> no = TownRoles.officeRefusal(RivalCities.members(server, t.get()).contains(who), who.equals(t.get().leader()));
+        if (no.isPresent()) {
+            Notify.bar(leader, Component.literal(no.get()).withStyle(ChatFormatting.RED));
+            return false;
+        }
+        d.office(t.get().id(), office, who);
+        tell(server, t.get(), Notify.text("civ.offices.given", name(server, who), office.displayName, t.get().name(), office.does).getString());
+        return true;
+    }
+
+    // ---- deeds that mark the town's name -------------------------------------------------------------------------
+
+    private record Asked(String deed, long until) {}
+
+    /** How long a second yes counts for the first. */
+    private static final int ASK_TICKS = 200;
+    private static final ServerScoped<Map<UUID, Asked>> asked = ServerScoped.of(HashMap::new); // memory-only: a deed asked about in the last ten seconds
+
+    /** Whether the player just asked for this same deed and now means it. The first time, {@code warning} says what it costs. */
+    public static boolean sure(ServerPlayer p, String deed, Component warning) {
+        long now = p.server.getTickCount();
+        Asked before = asked.get().remove(p.getUUID());
+        if (before != null && before.deed().equals(deed) && now <= before.until()) return true;
+        asked.get().put(p.getUUID(), new Asked(deed, now + ASK_TICKS));
+        Notify.bar(p, warning.copy().withStyle(ChatFormatting.RED));
+        return false;
     }
 
     /** A steward takes the seat of a leader away {@link TownRoles#ABSENT_MS}; the old leader becomes a steward. */
@@ -142,6 +198,7 @@ public final class Roles {
         Data d = Data.get(server);
         d.dismiss(t.id(), next);
         d.appoint(t.id(), old, System.currentTimeMillis());
+        d.offices(t.id()).forEach((o, who) -> { if (who.equals(next)) d.office(t.id(), o, null); }); // a leader needs none
         d.seen(t.id(), System.currentTimeMillis());
         tell(server, t, name(server, next) + " now leads " + t.name() + ". " + name(server, old) + " is a steward.");
     }
@@ -176,6 +233,15 @@ public final class Roles {
                         .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.literal(
                                 "Stewards build, spend the stockpile, hold festivals and plant War Banners.")))));
             }
+            Set<TownRoles.Office> held = offices(server, t.get(), m);
+            for (TownRoles.Office o : TownRoles.Office.values()) {
+                boolean has = held.contains(o);
+                if (leads && r != TownRoles.Rank.LEADER) line.append(Component.literal(" ")).append(Notify.text(has ? "civ.offices.button_held" : "civ.offices.button", o.displayName)
+                        .withStyle(Style.EMPTY.withColor(has ? ChatFormatting.GREEN : ChatFormatting.DARK_AQUA)
+                                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/town office " + o.id() + " " + m))
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Notify.text(has ? "civ.offices.hover_held" : "civ.offices.hover", o.displayName, o.does)))));
+                else if (has) line.append(Component.literal(" " + o.displayName).withStyle(ChatFormatting.GREEN));
+            }
             if (leads && Residents.livesIn(server, m, t.get().id()) && !dev.primordia.neoforge.team.Teams.allied(server, p.getUUID(), m)) {
                 line.append(Component.literal(" [Remove from town]").withStyle(Style.EMPTY.withColor(ChatFormatting.RED)
                         .withClickEvent(new ClickEvent(ClickEvent.Action.SUGGEST_COMMAND, "/town remove " + m))
@@ -195,6 +261,9 @@ public final class Roles {
         out.line(Component.literal("Leader: everything a Steward may, and renames the town, names stewards, changes its look, and decides alliance, rivalry, war and peace.").withStyle(ChatFormatting.GRAY));
         out.line(Component.literal("Steward: everything a Citizen may, and places and raises buildings, rings the bell, spends the fund, holds festivals and plants War Banners. One for every three members.").withStyle(ChatFormatting.GRAY));
         out.line(Component.literal("Citizen: looks at every tab, pays into the fund, uses the stores and runs their own creatures.").withStyle(ChatFormatting.GRAY));
+        out.line(Notify.text("civ.offices.about").withStyle(ChatFormatting.GOLD));
+        for (TownRoles.Office o : TownRoles.Office.values()) out.line(Component.literal(o.displayName + ": " + o.does + ".").withStyle(ChatFormatting.GRAY));
+        out.line(Notify.text("civ.offices.deeds").withStyle(ChatFormatting.GRAY));
         out.send(p);
     }
 
@@ -209,6 +278,7 @@ public final class Roles {
                     if (done) citizens(p);
                     return done ? 1 : 0;
                 })))
+                .then(officeCommand())
                 .then(Commands.literal("remove").then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     Optional<UUID> who = resolve(p.server, StringArgumentType.getString(c, "player"));
@@ -217,6 +287,20 @@ public final class Roles {
                 })))
                 .then(Commands.literal("leave").executes(c -> Residents.leave(c.getSource().getPlayerOrException()) ? 1 : 0))
                 .then(Commands.literal("lead").executes(c -> succeed(c.getSource().getPlayerOrException()) ? 1 : 0)));
+    }
+
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<net.minecraft.commands.CommandSourceStack> officeCommand() {
+        var root = Commands.literal("office");
+        for (TownRoles.Office o : TownRoles.Office.values())
+            root.then(Commands.literal(o.id()).then(Commands.argument("player", StringArgumentType.word()).executes(c -> {
+                ServerPlayer p = c.getSource().getPlayerOrException();
+                Optional<UUID> who = resolve(p.server, StringArgumentType.getString(c, "player"));
+                if (who.isEmpty()) { Notify.bar(p, Component.literal("No such player.").withStyle(ChatFormatting.RED)); return 0; }
+                boolean done = toggleOffice(p, o, who.get());
+                if (done) citizens(p);
+                return done ? 1 : 0;
+            })));
+        return root;
     }
 
     static Optional<UUID> resolve(MinecraftServer server, String s) {
@@ -243,13 +327,15 @@ public final class Roles {
 
     // ---- saved ---------------------------------------------------------------------------------------------------
 
-    /** Stewards (with when each was named) and when each town's leader was last seen ({@code primordia_town_roles}). */
+    /** Stewards (with when each was named), who holds each office, and when each town's leader was last seen ({@code primordia_town_roles}). */
     public static final class Data extends SavedData {
         public static final String NAME = "primordia_town_roles";
         public static final Factory<Data> FACTORY = new Factory<>(Data::new, Data::load, null);
 
         private final Map<UUID, Map<UUID, Long>> stewards = new HashMap<>();
         private final Map<UUID, Long> leaderSeen = new HashMap<>();
+        /** Town → who holds each office. One who has left the town keeps the name of it and none of its power ({@link #may}). */
+        private final Map<UUID, Map<TownRoles.Office, UUID>> offices = new HashMap<>();
         /** Player → the town they have a saved home in ({@link Residents}). A town's leader is never listed. */
         private final Map<UUID, UUID> homes = new LinkedHashMap<>();
 
@@ -259,6 +345,17 @@ public final class Roles {
 
         public Map<UUID, Long> stewards(UUID town) {
             return Map.copyOf(stewards.getOrDefault(town, Map.of()));
+        }
+
+        public Map<TownRoles.Office, UUID> offices(UUID town) {
+            return Map.copyOf(offices.getOrDefault(town, Map.of()));
+        }
+
+        void office(UUID town, TownRoles.Office o, @javax.annotation.Nullable UUID who) {
+            Map<TownRoles.Office, UUID> m = offices.computeIfAbsent(town, k -> new EnumMap<>(TownRoles.Office.class));
+            if (who == null) m.remove(o); else m.put(o, who);
+            if (m.isEmpty()) offices.remove(town);
+            setDirty();
         }
 
         public Optional<UUID> home(UUID player) {
@@ -305,6 +402,7 @@ public final class Roles {
         public void forget(UUID town) {
             stewards.remove(town);
             leaderSeen.remove(town);
+            offices.remove(town);
             homes.values().removeIf(town::equals);
             setDirty();
         }
@@ -337,6 +435,15 @@ public final class Roles {
                 residents.add(c);
             }
             tag.put("Residents", residents);
+            ListTag held = new ListTag();
+            offices.forEach((town, m) -> m.forEach((o, who) -> {
+                CompoundTag c = new CompoundTag();
+                c.putUUID("Town", town);
+                c.putString("Office", o.id());
+                c.putUUID("Player", who);
+                held.add(c);
+            }));
+            tag.put("Offices", held);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TOWN_ROLES);
         }
 
@@ -355,6 +462,11 @@ public final class Roles {
             for (Tag x : tag.getList("Residents", Tag.TAG_COMPOUND)) {
                 CompoundTag c = (CompoundTag) x;
                 if (c.hasUUID("Player") && c.hasUUID("Town")) d.homes.put(c.getUUID("Player"), c.getUUID("Town"));
+            }
+            for (Tag x : tag.getList("Offices", Tag.TAG_COMPOUND)) {
+                CompoundTag c = (CompoundTag) x;
+                if (c.hasUUID("Town") && c.hasUUID("Player")) TownRoles.Office.byId(c.getString("Office")).ifPresent(o ->
+                        d.offices.computeIfAbsent(c.getUUID("Town"), k -> new EnumMap<>(TownRoles.Office.class)).put(o, c.getUUID("Player")));
             }
             return d;
         }

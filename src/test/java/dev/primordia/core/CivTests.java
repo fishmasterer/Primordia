@@ -647,9 +647,27 @@ public final class CivTests {
         for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
             ok &= dev.primordia.core.civ.TownRoles.may(Ld, a);
             ok &= !dev.primordia.core.civ.TownRoles.may(Ct, a);
-            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a != dev.primordia.core.civ.TownRoles.Act.LEAD);
+            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a.needs == St);
         }
         check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
+        var none = java.util.Set.<dev.primordia.core.civ.TownRoles.Office>of();
+        boolean one = true;
+        for (var o : dev.primordia.core.civ.TownRoles.Office.values())
+            for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
+                one &= dev.primordia.core.civ.TownRoles.may(Ct, java.util.Set.of(o), a) == (a.office == o);
+                one &= dev.primordia.core.civ.TownRoles.may(St, none, a) == (a.needs == St);
+            }
+        check("offices: a citizen's office opens its own area and nothing else", one);
+        check("offices: a deed that marks the name is the leader's or that officer's", !dev.primordia.core.civ.TownRoles.may(St, none, dev.primordia.core.civ.TownRoles.Act.BREAK_WORD)
+                && dev.primordia.core.civ.TownRoles.may(St, java.util.Set.of(dev.primordia.core.civ.TownRoles.Office.ENVOY), dev.primordia.core.civ.TownRoles.Act.BREAK_WORD)
+                && !dev.primordia.core.civ.TownRoles.may(St, java.util.Set.of(dev.primordia.core.civ.TownRoles.Office.ENVOY), dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND));
+        check("offices: a pair holds them all, three don't", dev.primordia.core.civ.TownRoles.acting(none, 2).size() == 3 && dev.primordia.core.civ.TownRoles.acting(none, 3).isEmpty());
+        check("offices: who may, in words", dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.LEAD).equals("leader")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.BUILD).equals("leader or a steward")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.FUND).equals("leader, a steward or its Treasurer")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.BREAK_WORD).equals("leader or its Envoy"));
+        check("offices: only a member who doesn't lead", dev.primordia.core.civ.TownRoles.officeRefusal(true, false).isEmpty()
+                && dev.primordia.core.civ.TownRoles.officeRefusal(false, false).isPresent() && dev.primordia.core.civ.TownRoles.officeRefusal(true, true).isPresent());
         check("roles: one steward per 3 members, at least one", dev.primordia.core.civ.TownRoles.stewardCap(2) == 1
                 && dev.primordia.core.civ.TownRoles.stewardCap(6) == 2 && dev.primordia.core.civ.TownRoles.stewardCap(10) == 3);
         check("roles: appoint within the cap", dev.primordia.core.civ.TownRoles.appointRefusal(true, false, false, 0, 4).isEmpty()

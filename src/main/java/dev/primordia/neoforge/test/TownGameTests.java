@@ -2862,6 +2862,11 @@ public final class TownGameTests {
 
         BlockPos banner = helper.absolutePos(new BlockPos(1, 1, 6));
         helper.setBlock(new BlockPos(1, 1, 6), dev.primordia.neoforge.civ.war.Sieges.WAR_BANNER.get().defaultBlockState());
+        // A city under treaty: the first banner only warns. A second one means it.
+        data.put(data.standing(cityId, town.id(), 0).withTreaty(true));
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true) && data.existing(cityId, town.id()).orElseThrow().treaty(), "Asked first, with the treaty still whole");
+        helper.assertTrue(Roles.sure(p, "siege:" + cityId, net.minecraft.network.chat.Component.empty()) && !Roles.sure(p, "siege:" + cityId, net.minecraft.network.chat.Component.empty()), "Meant the second time, and asked again for the next");
+        data.put(data.standing(cityId, town.id(), 0).withTreaty(false));
         helper.assertTrue(dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Declared by day near the city");
         helper.assertTrue(!dev.primordia.neoforge.civ.war.Sieges.declare(p, banner, true), "Not twice");
         int meter = dev.primordia.neoforge.faction.Relations.get(server, dev.primordia.core.faction.Side.town(town.id()),
@@ -3934,11 +3939,24 @@ public final class TownGameTests {
             helper.assertFalse(Roles.toggleSteward(p, c.getUUID()), "One steward for three members");
             helper.assertFalse(Roles.toggleSteward(b, c.getUUID()), "Only the leader names stewards");
 
+            var Offices = dev.primordia.core.civ.TownRoles.Office.values(); // Marshal, Envoy, Treasurer
+            var BANNER = dev.primordia.core.civ.TownRoles.Act.WAR_BANNER;
+            var WORD = dev.primordia.core.civ.TownRoles.Act.BREAK_WORD;
+            helper.assertTrue(!Roles.may(server, town, b.getUUID(), WORD) && Roles.may(server, town, p.getUUID(), WORD), "A steward can't break the town's word");
+            helper.assertFalse(Roles.toggleOffice(b, Offices[0], c.getUUID()) || Roles.toggleOffice(p, Offices[0], p.getUUID()), "Only the leader gives offices, and takes none");
+            helper.assertTrue(Roles.toggleOffice(p, Offices[0], c.getUUID()) && Roles.may(server, town, c.getUUID(), BANNER), "The Marshal plants banners");
+            helper.assertFalse(dev.primordia.neoforge.money.Money.spends(c, town.id()) || Roles.may(server, town, c.getUUID(), BUILD) || Roles.may(server, town, c.getUUID(), WORD), "and does nothing else");
+            helper.assertTrue(Roles.toggleOffice(p, Offices[2], c.getUUID()) && dev.primordia.neoforge.money.Money.spends(c, town.id())
+                    && !dev.primordia.neoforge.money.Money.paysOut(c, town.id()), "The Treasurer spends the fund, and pays none of it out");
+            helper.assertTrue(Roles.toggleOffice(p, Offices[1], b.getUUID()) && Roles.may(server, town, b.getUUID(), WORD), "The Envoy speaks for the town");
+            helper.assertTrue(Roles.toggleOffice(p, Offices[2], c.getUUID()) && !dev.primordia.neoforge.money.Money.spends(c, town.id()), "An office is taken back");
+
             Roles.transfer(server, TownSavedData.get(server).get(town.id()).orElseThrow(), b.getUUID());
             Town after = TownSavedData.get(server).get(town.id()).orElseThrow();
             helper.assertTrue(after.leader().equals(b.getUUID()) && TribeSavedData.get(server).get(town.id()).orElseThrow().chief().equals(b.getUUID()),
                     "The steward takes the seat, town and tribe");
             helper.assertTrue(Roles.rank(server, after, p.getUUID()) == dev.primordia.core.civ.TownRoles.Rank.STEWARD, "The old leader is a steward");
+            helper.assertTrue(Roles.Data.get(server).offices(town.id()).equals(java.util.Map.of(Offices[0], c.getUUID())), "The new leader's office is free, the Marshal's kept");
             helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCities.townOf(server, c.getUUID()).map(t -> t.id().equals(town.id())).orElse(false),
                     "The team is still the town");
         } finally {
