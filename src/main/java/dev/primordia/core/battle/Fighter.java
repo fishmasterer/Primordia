@@ -1,0 +1,106 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.civ.war.Troop;
+
+/**
+ * One body on the field. Whoever moves the bodies (the game, or a simulation) keeps its place, facing and health up to date before
+ * each {@link Battle#tick}, and afterwards does what it wants: go there, look there, strike that one.
+ */
+public final class Fighter {
+    public final int id;
+    public final Army army;
+    /** What it does in a fight; null for a leader, who is in no group. */
+    public final Troop.Role role;
+    public final int tier;
+    /** Health when whole, what one blow does, blocks a tick at a walk, how far it strikes, and how wide it is. */
+    public final double whole, damage, speed, reach, body;
+    Group group;
+    boolean captain;
+
+    // ---- what it is like now: set from outside
+    public double x, z, faceX, faceZ, health;
+    /** Knocked down until this tick. */
+    public int downUntil;
+
+    // ---- what it wants: read from outside
+    /** Where to walk, as a direction, and how fast beside its walk; 0 to stand. */
+    public double goX, goZ, pace;
+    /** Which way to look. */
+    public double lookX, lookZ;
+    /** Whom to strike when it can reach them, or to shoot at when {@link #shoots}; null for nobody. */
+    public Fighter foe;
+    public boolean shoots;
+
+    // ---- what the battle keeps of it
+    boolean fallen, away;
+    int shots, still, hand = 1, foes, thinkAt, stuck;
+    /** Blocks it has run in one direction: what a charge gains from. */
+    double run;
+    double lastX, lastZ, placeX, placeZ;
+
+    Fighter(int id, Army army, Troop.Role role, int tier, double whole, double damage, double speed, double reach, double body) {
+        this.id = id;
+        this.army = army;
+        this.role = role;
+        this.tier = tier;
+        this.whole = this.health = whole;
+        this.damage = damage;
+        this.speed = speed;
+        this.reach = reach;
+        this.body = body;
+        shots = has(Troop.Trait.SHOOTER) ? 24 : has(Troop.Trait.THROWER) ? 6 : 0;
+        thinkAt = id % 10;
+    }
+
+    public boolean has(Troop.Trait t) {
+        return role != null && role.has(t);
+    }
+
+    /** How far it shoots or throws on a battlefield; 0 if it can't, or has nothing left. */
+    public double range() {
+        return shots <= 0 ? 0 : has(Troop.Trait.THROWER) ? 14 : has(Troop.Trait.FAST) ? 12 : 24;
+    }
+
+    /** Whether it still fights: neither fallen nor off the field. */
+    public boolean up() {
+        return !fallen && !away;
+    }
+
+    public boolean fallen() {
+        return fallen;
+    }
+
+    /** Whether it got away over its own edge. */
+    public boolean away() {
+        return away;
+    }
+
+    public Group group() {
+        return group;
+    }
+
+    public boolean captain() {
+        return captain;
+    }
+
+    public boolean leader() {
+        return role == null;
+    }
+
+    public int shots() {
+        return shots;
+    }
+
+    /** Blocks it has run straight, for {@link Blows}. */
+    public double run() {
+        return run;
+    }
+
+    double off(double ox, double oz) {
+        return Math.hypot(x - ox, z - oz);
+    }
+
+    double off(Fighter o) {
+        return Math.hypot(x - o.x, z - o.z);
+    }
+}

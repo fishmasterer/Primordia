@@ -1,0 +1,262 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.civ.war.Troop;
+
+/**
+ * One fighter in the ranks: keeps its place, strikes what its group's stance lets it, goes to a neighbour's help, and runs when they do.
+ * How a blow is wound up, dodged or braced for is the creature's own, as anywhere. Better tiers see an opening sooner.
+ */
+final class SoldierMind {
+    /** The most who go for one foe at once. */
+    static final int CROWD = 3;
+
+    private final Battle battle;
+
+    SoldierMind(Battle battle) {
+        this.battle = battle;
+    }
+
+    void tick(Fighter f, int now) {
+        double moved = f.off(f.lastX, f.lastZ);
+        f.still = moved < f.speed * 0.3 ? f.still + 1 : 0;
+        f.stuck = f.pace > 0 && moved < f.speed * 0.2 ? f.stuck + 1 : 0;
+        if (f.stuck > 12) { // the other way round, then
+            f.hand = -f.hand;
+            f.stuck = 0;
+        }
+        boolean straight = f.pace > 1.2 && moved > f.speed * 0.9 && ((f.x - f.lastX) * f.goX + (f.z - f.lastZ) * f.goZ) > moved * 0.7;
+        f.run = straight ? f.run + moved : Math.max(0, f.run - 1.5);
+        f.lastX = f.x;
+        f.lastZ = f.z;
+        f.shoots = false;
+        f.pace = 0;
+        if (now < f.downUntil) {
+            f.foe = null;
+            f.run = 0;
+            return;
+        }
+        if (f.army.mob) mob(f, now);
+        else if (f.leader()) lead(f, now);
+        else rank(f, now);
+    }
+
+    // ---- as creatures fought before ----------------------------------------------------------------------------
+
+    /** Each at whoever is nearest, and nothing else. */
+    private void mob(Fighter f, int now) {
+        if (f.group == null ? f.army.broken : f.group.broken) {
+            f.foe = null;
+            go(f, f.x + f.army.home.x * 12, f.z + f.army.home.z * 12, 1.5);
+            return;
+        }
+        if (f.foe == null || !f.foe.up() || now % 10 == f.thinkAt) {
+            f.foe = null;
+            double least = 1e9;
+            for (Fighter e : f.army.enemy.fighters) if (e.up() && f.off(e) < least) {
+                least = f.off(e);
+                f.foe = e;
+            }
+        }
+        if (f.foe == null) return;
+        double d = f.off(f.foe), range = f.range();
+        if (range > 0 && d < range && d > 3) {
+            f.shoots = clear(f, f.foe);
+            face(f, f.foe);
+            if (!f.shoots) go(f, f.foe.x, f.foe.z, 1);
+            return;
+        }
+        fight(f, 1.5);
+    }
+
+    // ---- in the ranks ------------------------------------------------------------------------------------------
+
+    private void rank(Fighter f, int now) {
+        Group g = f.group;
+        if (g.stance == Group.Stance.RUN) {
+            f.foe = null;
+            double[] to = g.way != null && g.wayAt < g.way.length ? g.way[g.wayAt] : new double[]{f.x + f.army.home.x * 20, f.z + f.army.home.z * 20};
+            while (g.way != null && g.wayAt < g.way.length - 1 && g.off(to[0], to[1]) < 8) to = g.way[++g.wayAt];
+            // Each by its own line, and by the way only where there is something in the way.
+            double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
+            if (battle.ground.wet(hx, hz)) go(f, to[0], to[1], 1.5);
+            else go(f, hx, hz, 1.5);
+            return;
+        }
+        boolean think = now % (f.tier >= 4 ? 5 : f.tier >= 2 ? 10 : 20) == f.thinkAt % (f.tier >= 4 ? 5 : 10);
+        if (f.foe != null && (!f.foe.up() || f.foe.group != null && f.foe.group.broken && g.order.target() != f.foe.group && f.off(f.foe) > 5)) f.foe = null;
+        double range = g.order.shoot() ? f.range() : 0;
+        if (think || f.foe == null && now % 5 == f.thinkAt % 5) f.foe = pick(f, g, range);
+        f.lookX = g.faceX;
+        f.lookZ = g.faceZ;
+        double d = f.foe == null ? 1e9 : f.off(f.foe), off = f.off(f.placeX, f.placeZ);
+        if (range > 0 && d > 3.5) {
+            // Shooters keep their places, and loose whenever the way is clear.
+            boolean steady = f.has(Troop.Trait.FAST) || off < 2.5;
+            if (f.foe != null && d <= reach(f, range) && steady && clear(f, f.foe)) {
+                f.shoots = true;
+                face(f, f.foe);
+            }
+            keep(f, g, off);
+            return;
+        }
+        if (f.foe == null) {
+            if (g.stance == Group.Stance.CHARGE && g.order.target() != null && !g.order.target().standing.isEmpty() && g.off(g.order.target()) < 30) go(f, g.order.target().x, g.order.target().z, 1.6);
+            else keep(f, g, off);
+            return;
+        }
+        switch (g.stance) {
+            case CHARGE -> fight(f, 1.7);
+            case WALK -> {
+                if (f.foe.off(f.placeX, f.placeZ) < 5 + f.reach) fight(f, 1);
+                else keep(f, g, off);
+            }
+            default -> {
+                // Held to its place: a step out of it at most, and a better soldier's place includes its neighbour's.
+                if (d <= gap(f, f.foe)) {
+                    face(f, f.foe);
+                    if (off > 1.6) go(f, f.placeX, f.placeZ, 0.5);
+                } else if (f.foe.off(f.placeX, f.placeZ) < 2.6 + f.reach && !g.moving) fight(f, 0.9);
+                else keep(f, g, off);
+            }
+        }
+    }
+
+    private double reach(Fighter f, double range) {
+        return battle.ground.height(f.x, f.z) >= battle.ground.height(f.foe.x, f.foe.z) + 3 ? range * 1.25 : range;
+    }
+
+    /** To its place, in a hurry if it has fallen behind. */
+    private void keep(Fighter f, Group g, double off) {
+        if (off > 0.35) go(f, f.placeX, f.placeZ, Math.min(1.7, off < 1 ? 0.6 : off < 2.5 ? 1.05 : 1.7));
+        if (!f.shoots && off < 2) {
+            f.lookX = g.faceX;
+            f.lookZ = g.faceZ;
+            if (g.shape == Shape.RING) {
+                f.lookX = f.x - g.markX;
+                f.lookZ = f.z - g.markZ;
+            }
+        }
+    }
+
+    /** Whom to go for: near, not crowded already, and for a good soldier one who is hurt or looks elsewhere. */
+    private Fighter pick(Fighter f, Group g, double range) {
+        double far = range > 0 ? range * 1.25 : switch (g.stance) {
+            case CHARGE -> 16;
+            case WALK -> 7 + f.reach;
+            default -> 4 + f.reach;
+        };
+        Group want = g.order.target();
+        Fighter best = null;
+        double least = 1e9;
+        for (Group e : f.army.enemy.groups) {
+            if (e.standing.isEmpty() || e.off(f.x, f.z) > far + 26) continue;
+            if (range > 0 && !f.army.sight.of(e).now) continue;
+            for (Fighter o : e.standing) {
+                double d = f.off(o);
+                if (d > far) continue;
+                double c = d;
+                if (range > 0) {
+                    if (d < 3.5) c -= 20;
+                    c += e.broken ? 12 : 0;
+                    c -= e == g.foe ? 5 : 0;
+                } else {
+                    if (o.foes >= CROWD && o != f.foe) c += 7;
+                    if (e.broken) c += e == want ? 0 : 9;
+                    if (e == want) c -= 1.5;
+                    if (f.tier >= 3) c -= (Blows.front(o, f.x, f.z) ? 0 : 1.6) + 1.4 * (1 - o.health / o.whole);
+                }
+                if (o == f.foe) c -= 1.2;
+                if (c < least) {
+                    least = c;
+                    best = o;
+                }
+            }
+        }
+        Fighter l = f.army.enemy.leader;
+        if (l != null && l.up() && f.off(l) < Math.min(far, 8) && (l.foes < CROWD + 2 || l == f.foe) && f.off(l) < least + 1) best = l;
+        return best;
+    }
+
+    /** The middles of two bodies when one can just strike the other. */
+    static double gap(Fighter f, Fighter to) {
+        return f.reach + to.body / 2;
+    }
+
+    private void fight(Fighter f, double pace) {
+        Fighter e = f.foe;
+        double d = f.off(e);
+        face(f, e);
+        if (d <= gap(f, e)) return;
+        double x = e.x, z = e.z;
+        if (e.foes > CROWD && d < 6) { // round to where there is room
+            double dx = f.x - e.x, dz = f.z - e.z;
+            x += -dz * f.hand * 0.9 + dx * 0.4;
+            z += dx * f.hand * 0.9 + dz * 0.4;
+        }
+        go(f, x, z, pace);
+    }
+
+    private static void face(Fighter f, Fighter e) {
+        f.lookX = e.x - f.x;
+        f.lookZ = e.z - f.z;
+    }
+
+    private void go(Fighter f, double x, double z, double pace) {
+        double[] s = battle.ground.step(f.x, f.z, x, z, f.hand);
+        f.goX = s[0];
+        f.goZ = s[1];
+        f.pace = pace;
+        if (f.lookX * f.lookX + f.lookZ * f.lookZ < 1e-9 || pace > 1.3 && f.foe == null) {
+            f.lookX = s[0];
+            f.lookZ = s[1];
+        }
+    }
+
+    /** Whether no friend is in the way of a shot. From tier V, or from well above them, they shoot over their own line, though not out of a wood. */
+    private boolean clear(Fighter f, Fighter to) {
+        Ground g = battle.ground;
+        double dx = to.x - f.x, dz = to.z - f.z, d = Math.max(0.1, Math.hypot(dx, dz));
+        if (!g.over(f.x, f.z, to.x, to.z)) return false;
+        dx /= d;
+        dz /= d;
+        for (double s = 2; s < d - 1.5; s += 1.5) if (g.solid(f.x + dx * s, f.z + dz * s)) return false;
+        if ((f.tier >= Blows.SECOND_MOVE || g.height(f.x, f.z) >= g.height(to.x, to.z) + 4) && !g.wooded(f.x, f.z)) return true;
+        for (Fighter o : f.army.fighters) if (o != f && o.up()) {
+            double along = (o.x - f.x) * dx + (o.z - f.z) * dz;
+            if (along > 0.8 && along < d && Math.abs((o.x - f.x) * dz - (o.z - f.z) * dx) < 0.4 * o.body) return false;
+        }
+        return true;
+    }
+
+    // ---- the leader --------------------------------------------------------------------------------------------
+
+    /** A rival leader: behind the line where all can see it, and a blow for whoever gets through. Players lead as they like. */
+    private void lead(Fighter f, int now) {
+        Commander c = f.army.commander;
+        if (f.army.broken) {
+            f.foe = null;
+            go(f, f.x + f.army.home.x * 12, f.z + f.army.home.z * 12, 1.5);
+            return;
+        }
+        if (now % 5 == 0 || f.foe != null && !f.foe.up()) {
+            f.foe = null;
+            double least = c.met && f.health > f.whole * 0.4 ? 15 : 6; // into it when the lines meet, and out again when hurt
+            for (Fighter e : f.army.enemy.fighters) if (e.up() && f.off(e) < least) {
+                least = f.off(e);
+                f.foe = e;
+            }
+        }
+        f.lookX = c.faceX;
+        f.lookZ = c.faceZ;
+        if (f.foe != null) {
+            fight(f, 1.2);
+            return;
+        }
+        Group mid = c.middle();
+        double back = c.plan() == Plan.RING ? 0 : 13, x = mid == null ? c.frontX : mid.x, z = mid == null ? c.frontZ : mid.z;
+        x -= c.faceX * back;
+        z -= c.faceZ * back;
+        double off = f.off(x, z);
+        if (off > 2.5) go(f, x, z, off > 14 ? 1.5 : 1);
+    }
+}

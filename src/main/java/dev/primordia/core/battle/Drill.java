@@ -1,0 +1,341 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.civ.war.Troop;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Carries out a group's {@link Order}, whoever gave it: moves its shape over the ground, finds its way, and gives each member a place. */
+final class Drill {
+    /** How fast each kind of moving is, beside a walk. */
+    private static final double RUN = 1.6, BACK = 0.75;
+
+    private final Battle battle;
+    private final Group g;
+    private Order at;
+    private double toX, toZ;
+
+    Drill(Battle battle, Group g) {
+        this.battle = battle;
+        this.g = g;
+    }
+
+    /** Where everyone stands before the horn. */
+    void form(double x, double z, double fx, double fz) {
+        g.markX = g.x = x;
+        g.markZ = g.z = z;
+        g.faceX = fx;
+        g.faceZ = fz;
+        g.postX = x;
+        g.postZ = z;
+        g.postFaceX = fx;
+        g.postFaceZ = fz;
+        place(0, true);
+        spots(0);
+        for (Fighter f : g.standing) {
+            f.x = f.lastX = f.placeX;
+            f.z = f.lastZ = f.placeZ;
+            f.faceX = fx;
+            f.faceZ = fz;
+        }
+    }
+
+    void tick(int now) {
+        if (g.standing.isEmpty()) return;
+        Order o = g.order;
+        boolean fresh = at == null || at.kind() != o.kind() || at.target() != o.target();
+        at = o;
+        double pace = 1;
+        double fx = g.postFaceX, fz = g.postFaceZ;
+        boolean free = false;
+        Group t = o.target() != null && !o.target().standing.isEmpty() ? o.target() : null;
+        switch (o.kind()) {
+            case GO_TO -> {
+                aim(o.x(), o.z());
+                fx = o.faceX();
+                fz = o.faceZ();
+                g.stance = g.stance == Group.Stance.WALK && g.engaged(now) ? Group.Stance.WALK : Group.Stance.HOLD;
+                // Riders out on their own and anyone far behind their post hurry.
+                double far = g.off(toX, toZ);
+                pace = g.fast() || g.shooters() && far > 8 || far > 24 && g.job != Job.WALK_UP ? RUN : far > 9 ? 1.25 : 1;
+            }
+            case HOLD, USE_MOVE, YOUR_CALL -> {
+                if (fresh) aim(g.x, g.z);
+                if (o.faceX() != 0 || o.faceZ() != 0) {
+                    fx = o.faceX();
+                    fz = o.faceZ();
+                }
+                g.stance = Group.Stance.HOLD;
+            }
+            case FOLLOW -> {
+                Fighter l = o.leader();
+                if (l != null && l.up()) {
+                    aim(l.x - l.faceX * 6, l.z - l.faceZ * 6);
+                    fx = l.faceX;
+                    fz = l.faceZ;
+                }
+                g.stance = Group.Stance.HOLD;
+                pace = 1.4;
+            }
+            case RESERVE -> {
+                aim(g.postX, g.postZ);
+                g.stance = Group.Stance.HOLD;
+            }
+            case ADVANCE -> {
+                if (t != null) {
+                    double d = Math.max(0.1, g.off(t));
+                    fx = (t.x - g.x) / d;
+                    fz = (t.z - g.z) / d;
+                    double range = g.range(), touch = touching();
+                    if (range > 0 && d < range * 0.85 || touch < 2.6) aim(g.markX, g.markZ);
+                    else aim(t.x, t.z);
+                }
+                g.stance = Group.Stance.WALK;
+            }
+            case CHARGE -> {
+                if (t != null) {
+                    double d = Math.max(0.1, g.off(t));
+                    fx = (t.x - g.x) / d;
+                    fz = (t.z - g.z) / d;
+                    free = clear(now, t, d);
+                    if (!free && now >= g.clearUntil) aim(t.x, t.z);
+                    pace = d < 40 || g.fast() ? RUN : 1.2;
+                }
+                g.stance = now < g.clearUntil ? Group.Stance.HOLD : Group.Stance.CHARGE;
+            }
+            case GO_ROUND_LEFT, GO_ROUND_RIGHT -> {
+                if (t == null) break;
+                int hand = o.kind() == Order.Kind.GO_ROUND_LEFT ? 1 : -1;
+                if (fresh) {
+                    g.round = 0;
+                    g.roundSince = now;
+                }
+                round(now, t, hand);
+                double d = Math.max(0.1, g.off(t));
+                fx = (t.x - g.x) / d;
+                fz = (t.z - g.z) / d;
+                free = g.round == 2 && clear(now, t, d);
+                if (g.round == 2 && !free && now >= g.clearUntil) aim(t.x, t.z);
+                g.stance = g.round == 2 && now >= g.clearUntil ? Group.Stance.CHARGE : Group.Stance.HOLD;
+                pace = g.round == 1 ? 1 : g.round == 0 && !g.army.commander.met ? 1.35 : RUN;
+            }
+            case FALL_BACK -> {
+                if (fresh) aim(g.x + g.army.home.x * 26, g.z + g.army.home.z * 26);
+                Group near = t != null ? t : g.foe;
+                if (near != null) {
+                    double d = Math.max(0.1, g.off(near));
+                    fx = (near.x - g.x) / d;
+                    fz = (near.z - g.z) / d;
+                }
+                g.stance = Group.Stance.WALK;
+                pace = near != null && g.off(near) < 14 ? BACK : 1.1;
+            }
+            case RETREAT -> {
+                double out = battle.size.half() + 3;
+                aim(g.army.home.x != 0 ? g.army.home.x * out : g.x, g.army.home.z != 0 ? g.army.home.z * out : g.z);
+                g.stance = Group.Stance.RUN;
+                pace = RUN;
+                free = true;
+            }
+        }
+        if (free) { // each for itself: the shape's middle goes with them
+            g.markX = g.x;
+            g.markZ = g.z;
+            double d = Math.hypot(fx, fz);
+            if (d > 0) {
+                g.faceX = fx / d;
+                g.faceZ = fz / d;
+            }
+            if (g.stance == Group.Stance.RUN && now - g.wayMade > 60) find(now);
+            g.placed = -10_000;
+            g.ragged = 0;
+            return;
+        }
+        march(now, pace, fx, fz);
+        if (now % 10 == g.id % 10) place(now, false);
+        spots(now);
+    }
+
+    /** Whether they are near enough to break shape and run at their foe. Riders of tier III and up ride clear after a charge, and come again. */
+    private boolean clear(int now, Group t, double d) {
+        if (g.fast() && g.tier() >= Blows.MOVE) {
+            if (now < g.clearUntil) return false;
+            if (g.engaged(now) && g.chargedAt < 0) g.chargedAt = now;
+            if (g.chargedAt > 0 && now - g.chargedAt > 50 && !t.broken && t.count() > 2 && !t.shooters()) {
+                g.chargedAt = -1;
+                g.clearUntil = now + 90;
+                double ox = g.x - t.x, oz = g.z - t.z, o = Math.max(0.1, Math.hypot(ox, oz));
+                if (o < 3) { // through them and out on the other side
+                    ox = g.faceX;
+                    oz = g.faceZ;
+                    o = 1;
+                }
+                aim(t.x + ox / o * 20, t.z + oz / o * 20);
+                return false;
+            }
+        }
+        return d < (g.fast() ? 20 : 15) + g.count() * 0.25;
+    }
+
+    /** Out wide, wait for the lines to meet, then in. */
+    private void round(int now, Group t, int hand) {
+        Army a = g.army;
+        double fx = a.commander.faceX, fz = a.commander.faceZ;
+        // Beside and a little behind the one it is after, as its own army looks at it.
+        double far = 40, x = t.x + fz * hand * far + fx * 16, z = t.z - fx * hand * far + fz * 16, most = battle.size.half() - 5;
+        x = Math.max(-most, Math.min(most, x));
+        z = Math.max(-most, Math.min(most, z));
+        if (g.round == 0) {
+            aim(x, z);
+            if (g.off(x, z) < 12) {
+                g.round = 1;
+                g.roundSince = now;
+            }
+            // Those who are met on the way, or see their backs early, don't walk on past.
+            if (t.off(g) < (a.commander.met ? 46 : 26) && (t.engaged(now) || t.shooters())) g.round = 2;
+        } else if (g.round == 1) {
+            aim(x, z);
+            boolean held = t.engaged(now) || a.commander.met && now - battle.metAt() > 60;
+            if (held || t.shooters() && a.commander.met || now - g.roundSince > 700 || t.off(g) < 24) {
+                g.round = 2;
+                g.roundSince = now;
+            }
+        }
+    }
+
+    private void aim(double x, double z) {
+        toX = x;
+        toZ = z;
+    }
+
+    /** How near the nearest enemy of its foe is to its first rank. */
+    private double touching() {
+        double least = 1e9;
+        for (Army a : battle.armies) if (a != g.army) for (Group e : a.groups) if (e.fights() && e.off(g) < 40)
+            for (Fighter f : e.standing) {
+                double ahead = (f.x - g.markX) * g.faceX + (f.z - g.markZ) * g.faceZ, side = Math.abs((f.x - g.markX) * g.faceZ - (f.z - g.markZ) * g.faceX);
+                if (ahead > -2 && side < g.wide / 2 + 3) least = Math.min(least, ahead);
+            }
+        return least;
+    }
+
+    private void find(int now) {
+        g.wayX = toX;
+        g.wayZ = toZ;
+        g.wayMade = now;
+        g.wayAt = 0;
+        boolean hide = g.order.kind() == Order.Kind.GO_ROUND_LEFT || g.order.kind() == Order.Kind.GO_ROUND_RIGHT;
+        boolean wary = hide || g.shooters() && g.stance != Group.Stance.CHARGE;
+        g.way = battle.ground.way(g.markX, g.markZ, toX, toZ, !wary ? null : (x, z) -> {
+            double n = 0;
+            for (Group e : g.army.enemy.groups) if (e.fights() && g.army.sight.knows(e, now)) {
+                Sight.Seen s = g.army.sight.of(e);
+                double d = Math.hypot(s.x - x, s.z - z), from = hide ? 48 : 20;
+                if (e != g.order.target() && d < from || d < 30 && hide) n += 5 * (1 - d / from);
+                else if (hide && d < Sight.OPEN && !battle.ground.wooded(x, z) && battle.ground.over(s.x, s.z, x, z)) n += 0.35;
+            }
+            return n;
+        });
+    }
+
+    /** The shape's middle along its way, waiting for whoever lags. */
+    private void march(int now, double pace, double fx, double fz) {
+        double left = Math.hypot(toX - g.markX, toZ - g.markZ);
+        boolean backward = g.order.kind() == Order.Kind.FALL_BACK || g.order.kind() == Order.Kind.GO_TO && left < 30 && (toX - g.markX) * fx + (toZ - g.markZ) * fz < -0.3 * left;
+        g.moving = left > 0.6;
+        double wx = 0, wz = 0;
+        if (g.moving) {
+            if (left < 5) { // the last steps need no way found
+                g.way = null;
+                wx = toX;
+                wz = toZ;
+            } else {
+                if (g.way == null || Math.hypot(toX - g.wayX, toZ - g.wayZ) > Math.max(6, left * 0.2) && now - g.wayMade > 10 || now - g.wayMade > 160) find(now);
+                while (g.wayAt < g.way.length - 1 && Math.hypot(g.way[g.wayAt][0] - g.markX, g.way[g.wayAt][1] - g.markZ) < 3) g.wayAt++;
+                boolean last = g.wayAt == g.way.length - 1;
+                wx = last ? toX : g.way[g.wayAt][0];
+                wz = last ? toZ : g.way[g.wayAt][1];
+            }
+            double dx = wx - g.markX, dz = wz - g.markZ, d = Math.max(1e-6, Math.hypot(dx, dz));
+            double step = g.speed() * pace * g.shape.pace * battle.ground.pace(g.markX, g.markZ) * (g.ragged > 4.5 ? 0.15 : g.ragged > 2.5 ? 0.55 : 1);
+            step = Math.min(step, d);
+            g.markX += dx / d * step;
+            g.markZ += dz / d * step;
+            if (left > 14 && !backward) { // on the march they look where they go
+                fx = dx / d;
+                fz = dz / d;
+            }
+        }
+        double want = Math.hypot(fx, fz);
+        if (want < 1e-6) return;
+        fx /= want;
+        fz /= want;
+        double dot = fx * g.faceX + fz * g.faceZ, cross = g.faceX * fz - g.faceZ * fx;
+        if (dot < -0.35 && !g.engaged(now)) { // about turn: each turns on the spot, and the places are dealt again
+            g.faceX = fx;
+            g.faceZ = fz;
+            g.placed = -10_000;
+            return;
+        }
+        double turn = Math.toRadians(g.has(Troop.Trait.HEAVY) ? 1.6 : 2 + 0.4 * g.tier()), by = Math.max(-turn, Math.min(turn, Math.atan2(cross, dot)));
+        double c = Math.cos(by), s = Math.sin(by), nx = g.faceX * c - g.faceZ * s;
+        g.faceZ = g.faceX * s + g.faceZ * c;
+        g.faceX = nx;
+    }
+
+    /** Deals out the places: whoever has one keeps it, the ranks behind fill gaps, and after a turn everyone takes the nearest. */
+    private void place(int now, boolean first) {
+        int n = g.count();
+        double most = g.order.width() > 0 ? g.order.width() : 0;
+        if (!first && g.moving && g.shape != Shape.RING) {
+            double room = battle.ground.room(g.markX, g.markZ, g.faceZ, -g.faceX, 44);
+            if (room < g.shape.width(n, g.body)) most = Math.max(2.5, most > 0 ? Math.min(most, room) : room);
+        }
+        boolean again = g.places == null || g.places.length != n || g.placed < 0 || Math.abs(most - g.wide0) > 2 || g.placedShape != g.shape;
+        if (!again) return;
+        boolean deal = g.placed < 0 || g.placedShape != g.shape || Math.abs(most - g.wide0) > 2;
+        g.places = g.shape.places(n, g.body, most);
+        g.wide = most > 0 ? most : g.shape.width(n, g.body);
+        g.wide0 = most;
+        g.placed = now;
+        g.placedShape = g.shape;
+        if (!deal || first) return;
+        // The nearest free one for each place, from the front: the best and the whole stand there.
+        List<Fighter> left = new ArrayList<>(g.standing);
+        g.standing.clear();
+        for (double[] p : g.places) {
+            double x = g.markX + g.faceZ * p[0] + g.faceX * p[1], z = g.markZ - g.faceX * p[0] + g.faceZ * p[1], least = 1e18;
+            Fighter best = null;
+            for (Fighter f : left) {
+                double d = (f.x - x) * (f.x - x) + (f.z - z) * (f.z - z) + (f.health < f.whole * 0.35 ? 9 : 0);
+                if (d < least) {
+                    least = d;
+                    best = f;
+                }
+            }
+            left.remove(best);
+            g.standing.add(best);
+        }
+    }
+
+    /** Where each one's place is now, out of trees and off the river's bed. */
+    private void spots(int now) {
+        if (g.places == null || g.places.length != g.count()) place(now, false);
+        double lag = 0;
+        Ground ground = battle.ground;
+        boolean dry = !ground.wet(g.markX, g.markZ);
+        for (int i = 0; i < g.count(); i++) {
+            Fighter f = g.standing.get(i);
+            double[] p = g.places[i];
+            double x = g.markX + g.faceZ * p[0] + g.faceX * p[1], z = g.markZ - g.faceX * p[0] + g.faceZ * p[1];
+            for (int k = 0; k < 4 && (ground.solid(x, z) || dry && ground.wet(x, z)); k++) {
+                x += (g.markX - x) * 0.3;
+                z += (g.markZ - z) * 0.3;
+            }
+            f.placeX = x;
+            f.placeZ = z;
+            lag += Math.min(12, f.off(x, z));
+        }
+        g.ragged = lag / g.count();
+    }
+}
