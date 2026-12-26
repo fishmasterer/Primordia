@@ -15,23 +15,31 @@ public final class BridgePreview {
         for (int tier = 0; tier <= 2; tier++) {
             draw("bridge_" + tier, tier, new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(47, 0))));
             draw("bridge_level_" + tier, tier, new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(38, 0))));
+            draw("bridge_ravine_" + tier, tier, new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(29, 0))));
+            draw("bridge_wide_ravine_" + tier, tier, new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(48, 0))));
             draw("bridge_slant_" + tier, tier, new RouteLine(List.of(new RouteLine.Point(0, 0), new RouteLine.Point(40, 34))));
         }
     }
 
+    /** Whether this one runs down to low ground, with no far side. */
+    private static boolean line(String name) {
+        return !name.contains("level") && !name.contains("ravine");
+    }
+
     private static void draw(String name, int tier, RouteLine line) {
         List<RouteLine.Point> cols = line.columns();
-        int hill = 11;
-        var plan = RoadRules.plan(cols.size(), i -> new RoadRules.Ground(i < 7 || name.contains("level") && i > 31 ? hill : -1, false), Set.of(7));
+        int hill = name.contains("ravine") ? 22 : 11, far = name.contains("wide") ? 41 : name.contains("ravine") ? 22 : 31;
+        java.util.function.IntFunction<RoadRules.Ground> ground = i -> new RoadRules.Ground(i < 7 || !line(name) && i > far ? hill : -1, false);
+        var plan = RoadRules.plan(cols.size(), ground, Set.of(7));
         Map<String, String> blocks = new LinkedHashMap<>();
-        for (int i = 0; i < cols.size(); i++) if (i < 7 || name.contains("level") && i > 31) for (int s = -6; s <= 6; s++) for (int y = 0; y <= hill; y++) {
+        for (int i = 0; i < cols.size(); i++) if (i < 7 || !line(name) && i > far) for (int s = -6; s <= 6; s++) for (int y = 0; y <= hill; y++) {
             RouteLine.Point p = RouteLine.side(cols, i, s);
             blocks.put(p.x() + " " + y + " " + p.z(), y == hill ? "minecraft:grass_block" : "minecraft:dirt");
         }
         for (int i = 0; i < plan.reach(); i++) {
             RoadRules.Cell c = plan.cells().get(i);
             if (c.deck()) {
-                for (var p : BridgeShape.column(cols, plan.cells(), i, tier)) {
+                for (var p : BridgeShape.column(cols, plan.cells(), i, tier, ground)) {
                     int down = p.role() == BridgeShape.Role.LEG ? 0 : p.y();
                     for (int y = p.y(); y >= Math.max(0, down); y--) blocks.put(p.x() + " " + y + " " + p.z(), p.block());
                 }

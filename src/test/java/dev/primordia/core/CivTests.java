@@ -2256,13 +2256,29 @@ public final class CivTests {
             var way = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(40, 5), to)).columns();
             var cells = dev.primordia.core.civ.road.RoadRules.plan(way.size(), i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 10 || i > 60 ? 64 : 40, false), java.util.Set.of(10)).cells();
             java.util.Set<Long> posts = new java.util.HashSet<>();
-            for (int i = 0; i < cells.size(); i++) if (cells.get(i).deck()) for (var piece : dev.primordia.core.civ.road.BridgeShape.column(way, cells, i, 1))
+            for (int i = 0; i < cells.size(); i++) if (cells.get(i).deck()) for (var piece : dev.primordia.core.civ.road.BridgeShape.column(way, cells, i, 1, j -> new dev.primordia.core.civ.road.RoadRules.Ground(j < 10 || j > 60 ? 64 : 40, false)))
                 if (piece.y() > cells.get(i).y()) posts.add(new dev.primordia.core.civ.road.RouteLine.Point(piece.x(), piece.z()).key());
             double room = dev.primordia.core.civ.vehicle.VehicleTuning.MOST_WIDE / 2 + 0.5;
             boolean clear = !posts.isEmpty();
             for (var at : way) for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++)
                 if (Math.abs(dx) < room + 0.5 && Math.abs(dz) < room + 0.5) clear &= !posts.contains(new dev.primordia.core.civ.road.RouteLine.Point(at.x() + dx, at.z() + dz).key());
             check("bridge: the widest vehicle passes between the railings with room to spare, to " + to, clear);
+        }
+        // 0.39.0 playtest: over a ravine the supports come from its walls, and none goes down to the bottom.
+        var over = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(0, 0), new dev.primordia.core.civ.road.RouteLine.Point(99, 0))).columns();
+        for (int width : new int[]{12, 30, 50}) for (int tier = 0; tier <= 2; tier++) {
+            java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> cut = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i >= 20 && i < 20 + width ? 30 : 64, false);
+            var cells = dev.primordia.core.civ.road.RoadRules.plan(100, cut, java.util.Set.of(20)).cells();
+            boolean legs = false, footed = true;
+            for (int i = 20; i < 20 + width; i++) {
+                int low = 99;
+                for (var piece : dev.primordia.core.civ.road.BridgeShape.column(over, cells, i, tier, cut)) {
+                    legs |= piece.role() == dev.primordia.core.civ.road.BridgeShape.Role.LEG;
+                    low = Math.min(low, piece.y());
+                }
+                if (width < 40 && (i == 20 || i == 19 + width)) footed &= low <= cells.get(i).y() - 5;
+            }
+            check("bridge: over a drop " + width + " wide, make " + tier + (width < 40 ? ", it is braced from the walls" : ", it stands on legs"), legs == width > 40 && footed);
         }
         java.util.function.IntFunction<dev.primordia.core.civ.road.RoadRules.Ground> hillByLake = i -> new dev.primordia.core.civ.road.RoadRules.Ground(i < 20 ? 74 : 62, i >= 20 && i < 120);
         var lake = dev.primordia.core.civ.road.RoadRules.plan(200, hillByLake, java.util.Set.of(20));

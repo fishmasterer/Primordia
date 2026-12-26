@@ -1717,6 +1717,109 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** 0.39.0 playtest: a bridge's supports went all the way down a ravine. They hold on to its walls now, and the old ones are gone. */
+    @GameTest(template = "floor", batch = "town_ravine", timeoutTicks = 200)
+    public static void aRavineBridgeIsBracedFromItsWalls(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Gorgeby").orElseThrow();
+        var server = p.server;
+        var level = helper.getLevel();
+        BlockPos o = new BlockPos(town.hall().x() + 400, 100, town.hall().z());
+        for (int cx = o.getX() - 8 >> 4; cx <= o.getX() + 48 >> 4; cx++) for (int cz = o.getZ() - 8 >> 4; cz <= o.getZ() + 8 >> 4; cz++) level.getChunk(cx, cz);
+        java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> had = new java.util.HashMap<>();
+        for (BlockPos at : BlockPos.betweenClosed(o.offset(-6, -1, -7), o.offset(46, 32, 7))) {
+            had.put(at.immutable(), level.getBlockState(at));
+            int x = at.getX() - o.getX(), top = x < 10 || x > 27 ? 125 : 100;
+            level.setBlock(at, (at.getY() > top ? Blocks.AIR : at.getY() == top ? Blocks.GRASS_BLOCK : Blocks.STONE).defaultBlockState(), 2);
+        }
+        try {
+            var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(o.getX(), o.getZ()),
+                    new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 20, o.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(o.getX() + 39, o.getZ())));
+            var road = dev.primordia.neoforge.civ.road.Roads.lay(server, level, town.id(), UUID.randomUUID(), line);
+            // As it was laid: narrow, with piers to the bottom.
+            for (int x = 10; x < 28; x++) for (int z = -2; z <= 2; z++) {
+                level.setBlock(o.offset(x, 24, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+                if (Math.abs(z) == 2) level.setBlock(o.offset(x, 25, z), Blocks.SPRUCE_FENCE.defaultBlockState(), 2);
+                if (z == 0 && x % 8 == 0) for (int y = 1; y < 24; y++) level.setBlock(o.offset(x, y, z), Blocks.SPRUCE_LOG.defaultBlockState(), 2);
+            }
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsFromBefore(road, 10);
+            for (int i = 0; i < 4; i++) dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, town, road, 100);
+            for (int x = 10; x < 28; x++) {
+                helper.assertTrue(!level.getBlockState(o.offset(x, 24, 3)).isAir() && !level.getBlockState(o.offset(x, 24, -3)).isAir(), "A wide deck over the ravine at " + x);
+                for (int z = -6; z <= 6; z++) for (int y = 1; y < 15; y++)
+                    helper.assertTrue(level.getBlockState(o.offset(x, y, z)).isAir(), "Nothing goes down to the bottom: " + x + " " + y + " " + z + " " + level.getBlockState(o.offset(x, y, z)));
+            }
+            for (int x : new int[]{10, 27}) for (int z : new int[]{-3, 3})
+                helper.assertTrue(level.getBlockState(o.offset(x, 17, z)).is(net.minecraft.tags.BlockTags.LOGS), "A brace springs from the wall at " + x + " " + z);
+            // Griefing it gives nothing, whatever way it goes, and the crew puts it all back the next day.
+            var item = net.minecraft.world.entity.item.ItemEntity.class;
+            var box = new net.minecraft.world.phys.AABB(o).inflate(60, 40, 20);
+            var silk = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_AXE);
+            silk.enchant(level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), 1);
+            java.util.function.Consumer<BlockPos> broken = at -> {
+                var state = level.getBlockState(at);
+                level.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
+                net.minecraft.world.level.block.Block.dropResources(state, level, at, null, p, silk);
+            };
+            java.util.Map<BlockPos, net.minecraft.world.level.block.state.BlockState> stood = new java.util.HashMap<>();
+            for (BlockPos at : BlockPos.betweenClosed(o.offset(10, 15, -6), o.offset(27, 28, 6))) if (!level.getBlockState(at).isAir()) stood.put(at.immutable(), level.getBlockState(at));
+            helper.assertTrue(stood.values().stream().anyMatch(s -> s.is(Blocks.LANTERN)), "It has lanterns");
+            for (int x = 10; x < 18; x++) for (int z = -6; z <= 6; z++) for (int y = 15; y <= 28; y++) if (!level.getBlockState(o.offset(x, y, z)).isAir()) broken.accept(o.offset(x, y, z));
+            level.explode(null, o.getX() + 23.5, o.getY() + 26, o.getZ() + 0.5, 6, net.minecraft.world.level.Level.ExplosionInteraction.TNT);
+            helper.assertTrue(level.getBlockState(o.offset(23, 24, 0)).isAir(), "Blown up");
+            helper.assertTrue(level.getEntitiesOfClass(item, box).isEmpty(), "A broken bridge gives nothing: " + level.getEntitiesOfClass(item, box).stream().map(i -> i.getItem().toString()).toList());
+            dev.primordia.neoforge.civ.road.RoadLayer.forTestsNextDay(road);
+            dev.primordia.neoforge.civ.road.RoadLayer.layRoad(server, level, Optional.empty(), road, 100);
+            stood.forEach((at, s) -> helper.assertTrue(level.getBlockState(at).is(s.getBlock()), "Put back at " + at.subtract(o) + ": " + s + ", not " + level.getBlockState(at)));
+            broken.accept(o.offset(12, 24, 0));
+            helper.assertTrue(level.getEntitiesOfClass(item, box).isEmpty(), "Nor does what was put back");
+            // A plank a player puts in the hole is theirs, and comes back to them.
+            BlockPos hole = o.offset(12, 24, 0);
+            var snap = net.neoforged.neoforge.common.util.BlockSnapshot.create(level.dimension(), level, hole);
+            level.setBlock(hole, Blocks.OAK_PLANKS.defaultBlockState(), 3);
+            net.neoforged.neoforge.event.EventHooks.onBlockPlace(p, snap, net.minecraft.core.Direction.UP);
+            broken.accept(hole);
+            var theirs = level.getEntitiesOfClass(item, box);
+            helper.assertTrue(theirs.size() == 1 && theirs.get(0).getItem().is(net.minecraft.world.item.Items.OAK_PLANKS), "A player's own plank drops: " + theirs);
+            theirs.forEach(net.minecraft.world.entity.Entity::discard);
+        } finally {
+            had.forEach((at, s) -> level.setBlock(at, s, 2));
+        }
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
+    /** Nor is there a way round it: a piston, a post knocked from under a lantern, or gravel that falls. A player's own block beside them drops. */
+    @GameTest(template = "floor", timeoutTicks = 100)
+    public static void aCrewsBlockGivesNothingHoweverItGoes(GameTestHelper helper) {
+        var level = helper.getLevel();
+        BlockPos piston = new BlockPos(1, 2, 1), post = new BlockPos(5, 2, 1), gravel = new BlockPos(5, 5, 4);
+        java.util.function.BiConsumer<BlockPos, net.minecraft.world.level.block.state.BlockState> crew = (at, s) -> {
+            level.setBlock(helper.absolutePos(at), s, 2);
+            dev.primordia.neoforge.civ.road.CrewWork.forTestsMark(level, helper.absolutePos(at));
+        };
+        // Pushed along by a piston: a crew's plank, with a player's behind it, which ends up where the crew's was.
+        helper.setBlock(piston, Blocks.PISTON.defaultBlockState().setValue(net.minecraft.world.level.block.piston.PistonBaseBlock.FACING, net.minecraft.core.Direction.EAST));
+        helper.setBlock(piston.east(), Blocks.BIRCH_PLANKS);
+        crew.accept(piston.east(2), Blocks.SPRUCE_PLANKS.defaultBlockState());
+        helper.setBlock(piston.west(), Blocks.REDSTONE_BLOCK);
+        crew.accept(post, Blocks.SPRUCE_FENCE.defaultBlockState());
+        crew.accept(post.above(), Blocks.LANTERN.defaultBlockState());
+        crew.accept(gravel, Blocks.GRAVEL.defaultBlockState());
+        level.scheduleTick(helper.absolutePos(gravel), Blocks.GRAVEL, 1);
+        helper.startSequence().thenIdle(30).thenExecute(() -> {
+            helper.assertBlockPresent(Blocks.SPRUCE_PLANKS, piston.east(3));
+            helper.assertBlockPresent(Blocks.GRAVEL, new BlockPos(gravel.getX(), 2, gravel.getZ()));
+            for (BlockPos at : new BlockPos[]{piston.east(3), post, new BlockPos(gravel.getX(), 2, gravel.getZ())}) level.destroyBlock(helper.absolutePos(at), true);
+        }).thenIdle(5).thenExecute(() -> {
+            helper.assertBlockNotPresent(Blocks.LANTERN, post.above());
+            helper.assertEntityNotPresent(net.minecraft.world.entity.EntityType.ITEM);
+            level.destroyBlock(helper.absolutePos(piston.east(2)), true);
+        }).thenIdle(2).thenExecute(() -> helper.assertItemEntityPresent(net.minecraft.world.item.Items.BIRCH_PLANKS, piston.east(2), 3)).thenSucceed();
+    }
+
     /**
      * A Shaper's Hall's order: paid once, one a day, worked by the crew at dawn, on the town's own bare ground alone. What
      * is built, a street and a neighbour's land stay. With the Hall, a road's tunnel can be paid for, and gets its frames.

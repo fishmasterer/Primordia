@@ -12,6 +12,7 @@
  "container.primordia.barter_stump": "Sell | Price | Stock | Takings",
   "primordia.ui.tribe.master": "Master %s DNA",
  "primordia.ui.tribe.mastered": "Mastered",
+  "primordia.ui.tribe.master.tip": "+%s%% skill for everyone in this job. Costs %s DNA; you have %s.",
  "primordia.ui.tribe.train_kin": "Train kin %s: %s DNA",
  "primordia.ui.tribe.kin_trained": "Kin fully trained",
  "primordia.ui.tribe.kin_needs_town": "Found a town to train more",

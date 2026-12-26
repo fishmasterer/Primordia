@@ -120,7 +120,7 @@ public final class TribeUpgradeData extends SavedData {
         String why = switch (r) {
             case TOP -> "Already at the top rank.";
             case NO_DNA -> "That needs " + cost + " DNA.";
-            case NOT_A_ROLE -> "That isn't a tribe role.";
+            case NOT_A_ROLE -> "That isn't a job.";
             case NEEDS_TOWN -> "Found a town to train your citizens further.";
         };
         p.displayClientMessage(Component.literal(why).withStyle(ChatFormatting.RED), true);

@@ -93,6 +93,8 @@ public final class Roads {
         static final int AS_IT_IS = Integer.MIN_VALUE;
         /** Laid columns still to be done again: a narrow bridge or tunnel, or one that ended in the air. How high their old deck is. */
         final java.util.TreeMap<Integer, Integer> hanging = new java.util.TreeMap<>();
+        /** Stretches laid before 0.39.1, whose blocks aren't booked as the crew's yet ({@link CrewWork}). */
+        final java.util.TreeSet<Integer> unbooked = new java.util.TreeSet<>();
         transient List<RouteLine.Point> cols;
         transient RoadRules.Plan plan;
         private transient Map<Long, Integer> index;
@@ -160,6 +162,10 @@ public final class Roads {
                 if (old.get(i).deck() || i >= asBuilt) hanging.put(i, old.get(i).y());
                 else if (dev.primordia.core.civ.road.BridgeShape.half(columns(), old, i) > RoadRules.HALF_WIDTH) hanging.put(i, AS_IT_IS);
             }
+        }
+
+        void unbookAll() {
+            for (int from = 0; from < laid; from += RoadLayer.REPAIR_SPAN) unbooked.add(from);
         }
 
         void changed() {
@@ -242,6 +248,7 @@ public final class Roads {
                 e.putInt("AsBuilt", r.asBuilt);
                 e.putIntArray("HangingAt", r.hanging.keySet().stream().mapToInt(Integer::intValue).toArray());
                 e.putIntArray("HangingY", r.hanging.values().stream().mapToInt(Integer::intValue).toArray());
+                e.putIntArray("Unbooked", r.unbooked.stream().mapToInt(Integer::intValue).toArray());
                 list.add(e);
             }
             tag.put("Roads", list);
@@ -272,6 +279,8 @@ public final class Roads {
                 r.asBuilt = e.contains("AsBuilt") ? e.getInt("AsBuilt") : -1;
                 int[] hangs = e.getIntArray("HangingAt"), high = e.getIntArray("HangingY");
                 for (int i = 0; i < Math.min(hangs.length, high.length); i++) r.hanging.put(hangs[i], high[i]);
+                if (e.contains("Unbooked")) for (int i : e.getIntArray("Unbooked")) r.unbooked.add(i);
+                else r.unbookAll();
                 d.roads.put(r.key(), r);
             }
             return d;

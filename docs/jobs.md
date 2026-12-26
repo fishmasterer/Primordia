@@ -134,7 +134,7 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
 - **Crier** (new seat, `crier`, unlocked by founding a town): hung as a note block. Walks to the Town Hall, beats the drum and gives every member the cheer once per 2400 ticks per town. Off-screen it counts as idle.
 - **Earthworks** (`earthworks`, unlocked by founding a town): hung as a shovel, four at most. The crew paves the town's roads at dawn from the stockpile ([roads](roads.md)), or does the Shaper's Hall's order ([landshaping](landshaping.md)), so by day its members help out. Off-screen it counts as idle.
 - **Off-screen role mapping**: `SimGroup.count` maps every job through `JobCatalogue.simRole`, so new jobs fold into the five sim roles.
-- The Jobs tab scrolls when a tribe has more jobs than fit. Town jobs are hidden until the tribe has a town. Mastery stays with the five original roles.
+- The Jobs tab scrolls when a tribe has more jobs than fit. Town jobs are hidden until the tribe has a town. Every job can be mastered (0.39.1; before that only the five original roles, though the menus offered it for all).
 - A new journal page, Jobs, covers seats, boards and the day.
 
 ## Hauler and Scout in the tribe

@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.IntFunction;
 
 /**
  * What a road's bridge is built of, column by column (docs/roads.md, "Bridges"): a deck wide enough for the widest vehicle
@@ -87,8 +88,34 @@ public final class BridgeShape {
         return RouteLine.alongX(cols, i) ? "x" : "z";
     }
 
-    /** Every piece of a bridge's column {@code i}. */
-    public static List<Piece> column(List<RouteLine.Point> cols, List<RoadRules.Cell> cells, int i, int tier) {
+    /**
+     * How far down the ravine's walls a bridge is braced from. Deeper than that under a level deck, no leg goes to the bottom
+     * (0.39.0 playtest: "instead of building supports from the walls of the ravine, it build supports vertically all the way down").
+     */
+    static final int BRACE = 7;
+    /** The widest drop crossed that way. Over a wider valley the bridge walks across on its legs. */
+    static final int RAVINE = 40;
+
+    /** The columns of a drop between two walls that column {@code i} is over, first and last, or null: then its legs reach the ground. */
+    static int[] ravine(List<RoadRules.Cell> cells, int i, IntFunction<RoadRules.Ground> floor) {
+        int y = cells.get(i).y(), a = i, b = i;
+        if (!deep(cells, i, y, floor)) return null;
+        while (deep(cells, a - 1, y, floor) && b - a < RAVINE) a--;
+        while (deep(cells, b + 1, y, floor) && b - a < RAVINE) b++;
+        // A wall at both ends, up to the same height: not a bridge on its way down to low ground.
+        return b - a < RAVINE && wall(cells, a - 1, y, floor) && wall(cells, b + 1, y, floor) ? new int[]{a, b} : null;
+    }
+
+    private static boolean deep(List<RoadRules.Cell> cells, int i, int y, IntFunction<RoadRules.Ground> floor) {
+        return i >= 0 && i < cells.size() && cells.get(i).deck() && cells.get(i).y() == y && floor.apply(i) != null && floor.apply(i).y() < y - BRACE - 1;
+    }
+
+    private static boolean wall(List<RoadRules.Cell> cells, int i, int y, IntFunction<RoadRules.Ground> floor) {
+        return i >= 0 && i < cells.size() && Math.abs(cells.get(i).y() - y) <= 1 && floor.apply(i) != null && floor.apply(i).y() >= y - BRACE - 1;
+    }
+
+    /** Every piece of a bridge's column {@code i}, over the ground {@code floor}. */
+    public static List<Piece> column(List<RouteLine.Point> cols, List<RoadRules.Cell> cells, int i, int tier, IntFunction<RoadRules.Ground> floorAt) {
         Kit k = kit(tier);
         int y = cells.get(i).y();
         String along = along(cols, i), across = along.equals("x") ? "z" : "x";
@@ -136,13 +163,50 @@ public final class BridgeShape {
                 else if (post) put(out, n, y + 2, "minecraft:" + k.slab, Role.EDGE);
             }
         }
-        under(out, cols, i, y, k, along, across);
+        int[] ravine = ravine(cells, i, floorAt);
+        if (ravine == null) under(out, cols, i, y, k, along, across);
+        else braced(out, cols, i, y, k, along, across, ravine);
         return List.copyOf(out.values());
     }
 
     private static boolean beside(Set<Long> road, RouteLine.Point n) {
         return road.contains(new RouteLine.Point(n.x() + 1, n.z()).key()) || road.contains(new RouteLine.Point(n.x() - 1, n.z()).key())
                 || road.contains(new RouteLine.Point(n.x(), n.z() + 1).key()) || road.contains(new RouteLine.Point(n.x(), n.z() - 1).key());
+    }
+
+    /**
+     * Over a ravine: struts from its walls up to the deck, or half an arch springing from each. Between them, where the
+     * walls are too far apart to meet, the deck is carried by a truss (timber) or a thick flat span (stone).
+     */
+    private static void braced(Map<String, Piece> out, List<RouteLine.Point> cols, int i, int y, Kit k, String along, String across, int[] ravine) {
+        int from = i - ravine[0] + 1, to = ravine[1] - i + 1, near = Math.min(from, to), reach = Math.min(BRACE, (ravine[1] - ravine[0] + 2) / 2);
+        int wide = deck(cols, i);
+        boolean frame = near % 4 == 0;
+        for (int s = -wide; s <= wide; s++) {
+            RouteLine.Point p = RouteLine.side(cols, i, s);
+            boolean edge = Math.abs(s) == wide;
+            if (k.stone) {
+                double x = near >= reach ? 0 : 1 - (near - 0.5) / reach;
+                int thick = 1 + (int) Math.round(BRACE * (1 - Math.sqrt(1 - x * x)));
+                for (int d = 1; d <= Math.max(thick, near > reach ? 2 : 1); d++) put(out, p, y - d, "minecraft:stone_bricks", Role.HANG);
+                continue;
+            }
+            if (!edge) {
+                if (frame || near == reach) put(out, p, y - 1, "minecraft:" + k.post + "[axis=" + across + "]", Role.HANG);
+                if (frame && near > reach) put(out, p, y - 3, "minecraft:" + k.post + "[axis=" + across + "]", Role.HANG);
+                continue;
+            }
+            put(out, p, y - 1, "minecraft:" + k.post + "[axis=" + along + "]", Role.HANG);
+            if (near <= reach) { // the strut, two blocks deep so that it holds together
+                int d = 1 + reach - near;
+                put(out, p, y - 1 - d, "minecraft:" + k.post, Role.HANG);
+                put(out, p, y - d, "minecraft:" + k.post, Role.HANG);
+                if (d > 2 && near % 3 == 0) for (int up = 2; up < d; up++) put(out, p, y - up, "minecraft:" + k.fence, Role.HANG);
+            } else {
+                put(out, p, y - 2, "minecraft:" + (frame ? k.post : k.fence), Role.HANG);
+                put(out, p, y - 3, "minecraft:" + k.post + "[axis=" + along + "]", Role.HANG);
+            }
+        }
     }
 
     /** Girders with haunches on timber legs, or a row of stone arches. */
