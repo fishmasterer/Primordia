@@ -2,6 +2,7 @@ package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.companion.OrderWheel.Entry;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
@@ -11,6 +12,8 @@ import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.stage.Stages;
+import dev.primordia.neoforge.tribe.CrewOrders;
+import dev.primordia.neoforge.tribe.TribeGoals;
 import dev.primordia.neoforge.tribe.TribeRoles;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
@@ -96,5 +99,56 @@ public final class CrewGameTests {
             TownGameTests.cleanUp(helper, tribe);
         }
         helper.succeed();
+    }
+
+    /** The order wheel in a town: a crew is called, works at a spot, goes home with the guards left on their posts, and goes back to work. */
+    @GameTest(template = "floor", batch = "town_crews", timeoutTicks = 300)
+    public static void aCrewTakesOrdersFromTheWheel(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        var hall = TownGameTests.hall(helper, p);
+        List<CreatureEntity> friends = new ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i, 1, 1));
+            c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+            c.tame(p);
+            friends.add(c);
+            helper.assertTrue(Tribes.adopt(p, c), "Friend " + i + " joins");
+        }
+        UUID id = Towns.found(p, hall, "Crewford").orElseThrow().id();
+        CreatureEntity cook = friends.get(0), guard = friends.get(1);
+        var roles = java.util.Map.of(cook.getUUID(), Roles.GATHERER, guard.getUUID(), Roles.GUARD, friends.get(2).getUUID(), Roles.HUNTER);
+        roles.forEach((who, job) -> helper.assertTrue(TribeRoles.pin(p, id, who, job), job + " is pinned"));
+        TribeRoles.recheck(p.server, now(p, id));
+        p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(Primordia.BONE_WHISTLE.get()));
+
+        var crews = dev.primordia.neoforge.tribe.TownPeople.build(p);
+        helper.assertTrue(crews.crews().get("food") == 2 && crews.crews().get("guards") == 1 && crews.crews().get("friends") == 3, "The wheel counts its crews: " + crews.crews());
+        helper.assertTrue(crews.tags().size() == 3 && crews.tags().stream().anyMatch(t -> t.entityId() == guard.getId() && t.job().equals(Roles.GUARD)), "Friends wear tags with their jobs");
+
+        order(p, Entry.WORK_HERE, "food");
+        helper.assertTrue(CrewOrders.spot(cook).isPresent() && !CrewOrders.called(cook) && CrewOrders.spot(guard).isEmpty(), "Only the food crew works there");
+        order(p, Entry.COME_ALONG, "food");
+        helper.assertTrue(TribeGoals.follows(cook) && !TribeGoals.follows(guard) && CrewOrders.spot(cook).isEmpty(), "A new order takes the old one's place");
+        order(p, Entry.GO_HOME, "all");
+        helper.assertTrue(CrewOrders.called(cook) && !TribeGoals.follows(cook) && !CrewOrders.called(guard), "The guards stay out when all go home");
+        order(p, Entry.WORK_HERE, "all");
+        helper.assertTrue(CrewOrders.called(cook), "An order a group doesn't take changes nothing");
+        order(p, Entry.BACK_TO_WORK, "all");
+        helper.assertFalse(TribeGoals.away(cook), "Back to work");
+        cook.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(8, 1, 8)));
+        p.moveTo(helper.absoluteVec(new net.minecraft.world.phys.Vec3(1.5, 1, 1.5)));
+        order(p, Entry.GATHER_ROUND, "friends");
+        helper.assertTrue(CrewOrders.called(cook) && CrewOrders.called(guard), "Friends are called whatever their job");
+        helper.succeedWhen(() -> {
+            helper.assertTrue(cook.distanceTo(p) < 6, "It comes: " + cook.distanceTo(p));
+            friends.forEach(CreatureEntity::discard);
+            TownGameTests.cleanUp(helper, tribe);
+        });
+    }
+
+    private static void order(ServerPlayer p, Entry e, String crew) {
+        dev.primordia.neoforge.network.WhistleOrderPayload.give(p, e, crew);
     }
 }

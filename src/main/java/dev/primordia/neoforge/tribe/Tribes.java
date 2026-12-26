@@ -1003,6 +1003,7 @@ public final class Tribes {
                 catch (IllegalArgumentException ignored) {}
             });
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
+            case dev.primordia.neoforge.network.TotemActionPayload.CALL -> totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))
                     .filter(t -> t.chief().equals(p.getUUID()))
                     .ifPresent(t -> { if (text.equals("kin")) TribeUpgradeData.trainKin(p); else if (text.startsWith("mastery:")) TribeUpgradeData.master(p, text.substring(8)); });

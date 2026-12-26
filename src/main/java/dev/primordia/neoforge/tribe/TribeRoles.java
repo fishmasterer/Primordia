@@ -552,7 +552,7 @@ public final class TribeRoles {
             CreatureEntity c = loaded.get(m.id());
             practise(c, role, level.getGameTime());
             serve(server, t, c, role, WorldClock.day(server));
-            String job = w.order() == TribeOrder.WORK && !TribeGoals.follows(c) ? role : Roles.IDLE;
+            String job = w.order() == TribeOrder.WORK && !TribeGoals.away(c) ? role : Roles.IDLE;
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
             // Hunters and guards take a weapon from a rack (brief T1; everyone does under the alarm), else show their tool.

@@ -183,7 +183,9 @@ final class TownCrewsPage {
         String job = sel.role();
         boolean led = leader(job).isPresent();
         var change = screen.add(TidepoolButton.of(Component.translatable(led ? "primordia.ui.crews.change" : "primordia.ui.crews.choose"),
-                b -> pick(job, true), p.x() + 7, p.y() + 82, p.w() - 14, 15).theme(T));
+                b -> pick(job, true), p.x() + 7, p.y() + 82, p.w() - 68, 15).theme(T));
+        screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.call"), b -> screen.send(TotemActionPayload.CALL, job), p.right() - 58, p.y() + 82, 51, 15).theme(T))
+                .active = sel.count() > 0;
         change.active = led || !candidates().isEmpty();
         if (!change.active) change.setTooltip(Tooltip.create(Component.translatable("primordia.ui.crews.no_friends")));
         // A number of the player's own, held whatever the share says.

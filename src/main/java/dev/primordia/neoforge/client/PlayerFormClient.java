@@ -190,7 +190,8 @@ public final class PlayerFormClient {
             while (ACTIONS.consumeClick()) mc.setScreen(new ActionWheelScreen());
             while (ORDERS.consumeClick()) {
                 if (WhistleOrdersScreen.whistle() || ClientState.packFight.fighting())
-                    mc.setScreen(new WhistleOrdersScreen());
+                    mc.setScreen(WhistleOrdersScreen.whistle() && dev.primordia.core.stage.Stage.CIVILIZATION.equals(dev.primordia.neoforge.form.Forms.get(mc.player).stage())
+                            ? new TownWheelScreen() : new WhistleOrdersScreen());
                 else mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("primordia.ui.wheel.need_whistle"), true);
             }
             while (STANCE.consumeClick()) toggleStance();
