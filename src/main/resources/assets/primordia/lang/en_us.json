@@ -5570,6 +5570,7 @@
   "primordia.msg.civ.battlefield.left": "You left the battlefield.",
   "primordia.msg.civ.battlefield.not_on": "You aren't on a battlefield.",
   "primordia.msg.civ.battlefield.fell": "You fell, and wake behind your own line.",
+  "primordia.msg.civ.battlefield.no_army": "You have no army with you.",
   "primordia.msg.civ.battlefield.not_forming": "Nobody is forming up here.",
   "primordia.msg.civ.battlefield.own_army": "Your army",
   "primordia.msg.civ.battlefield.enemy_army": "The enemy",

@@ -14,6 +14,9 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
+import dev.primordia.neoforge.civ.field.FieldForce;
+import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.civ.war.Garrisons;
 import dev.primordia.neoforge.civ.war.GuardPosts;
@@ -271,6 +274,48 @@ public final class GarrisonGameTests {
         bodies.forEach(net.minecraft.world.entity.Entity::discard);
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
+    }
+
+    /** A squad that marches fights on a battlefield as itself: who falls there has fallen, they learn, and beaten they go home. */
+    @GameTest(template = "floor", batch = "garrison_battle", timeoutTicks = 60000)
+    public static void aMarchingSquadFights(GameTestHelper helper) {
+        Place at = place(helper, "Fieldwall", 0, 0);
+        List<UUID> ids = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i % 5, 1, 1 + i / 5));
+            c.setGenome(Presets.ALL.get("starter").apply(at.p.getUUID()));
+            c.setNoAi(true);
+            c.setGroupOwner(dev.primordia.core.ownership.Owner.settlement(at.town.id()));
+            ids.add(c.getUUID());
+        }
+        enlist(at, ids, 6);
+        at.barracks(1);
+        var server = at.p.server;
+        GuardPosts.forTestsMan(helper.getLevel(), at.town);
+        UUID squad = at.squad(0).id();
+        var hall = at.town.hall();
+        at.p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        at.p.moveTo(hall.x() + 3, hall.y(), hall.z() + 3);
+        at.p.setOnGround(true);
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "march|" + squad + "|"), "They set out");
+        Party army = Armies.of(at.p).orElseThrow();
+        var body = Presets.ALL.get("starter").apply(UUID.randomUUID());
+        FieldForce own = FieldForce.of(at.p, body, 0x3F6FD8).orElseThrow();
+        helper.assertTrue(own.count() == 6, "All six come: " + own.count());
+        // Few enough that they stay and fight, and far better: they are beaten.
+        helper.assertTrue(Fields.fight(at.p, dev.primordia.core.field.FieldLand.SNOW, own,
+                FieldForce.sample(body, 0xC83A32, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), 7, 4)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> {
+            int made = 0;
+            for (var e : ((FieldLevel) at.p.level()).getAllEntities()) if (e instanceof CreatureEntity c && Armies.madeHere(c)) made++;
+            helper.assertTrue(made == 6, "The six themselves stand on the field: " + made);
+            Fields.soundHorn(at.p);
+        }).thenWaitUntil(() -> helper.assertTrue(at.p.level() == helper.getLevel(), "It ends")).thenExecute(() -> {
+            long hurt = ids.stream().filter(id -> Garrisons.hurt(server, at.town.id(), id)).count(), gone = ids.stream().filter(id -> at.role(id).equals("gone")).count();
+            helper.assertTrue(hurt + gone > 0, "Some fell: " + hurt + " hurt, " + gone + " gone, learnt " + at.squad(0).squad().xp());
+            helper.assertTrue(at.squad(0).squad().xp() > 0, "They learnt from it");
+            helper.assertTrue(Armies.all(server).stream().noneMatch(x -> x.id().equals(army.id()) && x.state() != Party.State.HOME), "Beaten, they go home");
+        }).thenSucceed();
     }
 
     /** A squad that marches leaves the world but for one bearer with its number, defends nothing at home meanwhile, and comes back whole. */

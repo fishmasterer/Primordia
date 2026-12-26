@@ -7,12 +7,14 @@ import dev.primordia.core.battle.Blows;
 import dev.primordia.core.battle.Fighter;
 import dev.primordia.core.battle.Ground;
 import dev.primordia.core.battle.Group;
+import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.war.Armies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,6 +44,8 @@ import java.util.UUID;
  * Everything that hurts goes through the game's own damage, and the battle is told of what was really lost.
  */
 final class FieldBattle {
+    /** Ticks between writing down what squads have learnt. */
+    private static final int WRITTEN = 200;
     /** Creatures made a tick, so that an army forming up is no jolt. */
     private static final int PLACED = 4;
     /** Ticks between blows and between shots, and how long a charge or the spikes that stop one keep somebody down. */
@@ -64,11 +68,17 @@ final class FieldBattle {
     private final Map<Fighter, LivingEntity> bodies = new HashMap<>();
     /** Everyone who is to have a creature, in the order they are made. */
     private final List<Fighter> troops = new ArrayList<>();
-    private final Map<Fighter, Troop> troopOf = new HashMap<>();
+    /** What each of them is in their army. */
+    private final Map<Fighter, Soldier> soldiers = new HashMap<>();
+    /** What each squad has learnt that isn't written down yet. */
+    private final Map<UUID, Double> lessons = new HashMap<>();
     private final Map<Fighter, Integer> ready = new HashMap<>();
     private final RandomSource luck = RandomSource.create();
     private int placed;
-    private boolean fighting;
+    private boolean fighting, settled;
+
+    /** @param member who they are in their army, or null for nobody in particular */
+    private record Soldier(FieldForce.Unit unit, @Nullable UUID member) {}
 
     /** @param leaders the player who leads each side, for the sides that have one */
     FieldBattle(FieldLevel level, FieldPlan plan, int middle, FieldSize size, Ground ground, Map<FieldSide, FieldForce> sides, Map<FieldSide, ServerPlayer> leaders) {
@@ -85,12 +95,13 @@ final class FieldBattle {
             armies.put(side, army);
             forces.put(army, force);
             owners.put(army, Owner.settlement(UUID.randomUUID()));
-            Battle.Body body = body(create(army));
             for (FieldForce.Unit u : force.units()) {
-                Group g = battle.group(army, u.troop(), u.count(), body, u.captain());
-                for (Fighter f : g.members()) {
+                boolean known = u.members().size() == u.count();
+                Group g = battle.group(army, u.troop(), u.count(), body(create(army, new Soldier(u, known ? u.members().getFirst() : null)), known ? u.troop() : null), u.captain());
+                for (int i = 0; i < g.members().size(); i++) {
+                    Fighter f = g.members().get(i);
                     troops.add(f);
-                    troopOf.put(f, u.troop());
+                    soldiers.put(f, new Soldier(u, known ? u.members().get(i) : null));
                 }
             }
             ServerPlayer leader = leaders.get(side);
@@ -105,17 +116,26 @@ final class FieldBattle {
 
     // ---- making them ------------------------------------------------------------------------------------------
 
-    private CreatureEntity create(Army army) {
+    private CreatureEntity create(Army army, Soldier s) {
+        FieldForce force = forces.get(army);
+        if (force.party() != null && s.member() != null) {
+            CreatureEntity known = Armies.fighter(level, force.party(), s.member()).orElse(null);
+            if (known != null) return known;
+        }
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGroupOwner(owners.get(army)); // before its body: whoever belongs to somebody has their parts' own numbers
-        c.setGenome(forces.get(army).body());
+        c.setGenome(force.body());
         return c;
     }
 
-    /** What a species' body is worth in a battle. */
-    private static Battle.Body body(CreatureEntity c) {
-        double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED);
-        return new Battle.Body(c.getMaxHealth(), c.getAttributeValue(Attributes.ATTACK_DAMAGE), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
+    /**
+     * What a species' body is worth in a battle.
+     *
+     * @param has the troop whose numbers it already has, which a battle puts on by itself; null for none
+     */
+    private static Battle.Body body(CreatureEntity c, @Nullable Troop has) {
+        double s = c.getAttributeValue(Attributes.MOVEMENT_SPEED) / (has == null ? 1 : has.role().speed());
+        return new Battle.Body(c.getMaxHealth() / (has == null ? 1 : has.health()), c.getAttributeValue(Attributes.ATTACK_DAMAGE) / (has == null ? 1 : has.damage()), Mth.clamp(DRAG * s * s, SLOWEST, FASTEST),
                 Math.max(1.4, c.getBbWidth() / 2 + 0.9), c.getBbWidth());
     }
 
@@ -126,13 +146,16 @@ final class FieldBattle {
     }
 
     private void place(Fighter f) {
-        CreatureEntity c = create(f.army);
+        Soldier s = soldiers.get(f);
+        CreatureEntity c = create(f.army, s);
         Group g = f.group();
-        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f, troopOf.get(f)));
-        c.getAttribute(Attributes.MAX_HEALTH).setBaseValue(f.whole);
+        c.setSquadMarks(SquadMarks.of(forces.get(f.army).colour(), g.members().getFirst() == f, s.unit().troop()));
+        var health = c.getAttribute(Attributes.MAX_HEALTH);
+        health.setBaseValue(health.getBaseValue() * f.whole / health.getValue());
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
         c.setHealth(c.getMaxHealth());
         c.setPersistenceRequired();
+        c.setNoAi(false); // whatever stood still at home
         float turn = turn(f.faceX, f.faceZ);
         c.moveTo(middle + f.x, top(f.x, f.z), f.z, turn, 0);
         c.yBodyRot = c.yHeadRot = turn;
@@ -169,6 +192,7 @@ final class FieldBattle {
         for (var e : bodies.entrySet()) see(e.getKey(), e.getValue());
         battle.tick();
         for (Fighter f : troops) if (f.away() && bodies.get(f) instanceof CreatureEntity c && !c.isRemoved()) c.discard(); // it got off the field
+        if (battle.now() % WRITTEN == 0) writeDown();
         if (battle.over()) return;
         int from = luck.nextInt(troops.size()); // nobody always strikes first
         for (int i = 0; i < troops.size(); i++) act(troops.get((from + i) % troops.size()));
@@ -178,7 +202,12 @@ final class FieldBattle {
     private void see(Fighter f, LivingEntity body) {
         if (!f.up()) return;
         if (body.isRemoved() || !body.isAlive() || body.level() != level) {
-            battle.fell(f, body instanceof ServerPlayer);
+            fallen(f, null, true); // gone some other way
+            return;
+        }
+        if (body instanceof CreatureEntity c && c.isDowned()) { // stunned out cold, by a player's part say: out of the fight, and alive
+            fallen(f, null, true);
+            c.discard();
             return;
         }
         f.x = body.getX() - middle;
@@ -291,12 +320,41 @@ final class FieldBattle {
     void took(LivingDamageEvent.Post e) {
         Fighter to = fighters.get(e.getEntity().getUUID()), by = by(e.getSource().getEntity());
         to.health = e.getEntity().getHealth();
+        if (by != null && by.army != to.army) teach(by, to, e.getNewDamage() / to.whole, false);
         if (by != null && by.army != to.army) battle.struck(by, to, e.getNewDamage(), e.getSource().getDirectEntity() instanceof Projectile);
     }
 
-    void fell(Entity e) {
+    void fell(Entity e, @Nullable Entity to) {
         Fighter f = fighters.get(e.getUUID());
-        if (f != null) battle.fell(f, e instanceof ServerPlayer || luck.nextBoolean());
+        if (f != null && f.up()) fallen(f, by(to), f.leader() || luck.nextBoolean());
+    }
+
+    private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
+        battle.fell(f, lives);
+        if (by != null && by.army != f.army) teach(by, f, 0, true);
+        Soldier s = soldiers.get(f);
+        if (s != null && s.member() != null) forces.get(f.army).fell(level.getServer(), s.member(), !lives);
+    }
+
+    /** A squad learns from the blows its own land. */
+    private void teach(Fighter by, Fighter to, double share, boolean felled) {
+        Soldier s = soldiers.get(by);
+        if (s != null && s.unit().squad() != null) lessons.merge(s.unit().squad(), SquadRules.lesson(by.tier, to.tier, share, felled), Double::sum);
+    }
+
+    private void writeDown() {
+        for (var e : forces.entrySet()) for (FieldForce.Unit u : e.getValue().units()) {
+            Double xp = u.squad() == null ? null : lessons.remove(u.squad());
+            if (xp != null) for (var o : forces.entrySet()) if (o.getKey() != e.getKey()) e.getValue().learnt(level.getServer(), u.squad(), xp, o.getValue());
+        }
+    }
+
+    /** Writes down how it ended for the armies that are real, once. One whose players all left it has lost, unless it had already won. */
+    void settle() {
+        if (settled || !fighting) return;
+        settled = true;
+        writeDown();
+        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), battle.won() == e.getKey());
     }
 
     @Nullable

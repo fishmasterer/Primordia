@@ -137,7 +137,7 @@ public final class FieldGuard {
     private static void dying(LivingDeathEvent e) {
         if (!(e.getEntity().level() instanceof FieldLevel)) return;
         Fields.battle(e.getEntity()).ifPresent(b -> {
-            b.fell(e.getEntity());
+            b.fell(e.getEntity(), e.getSource().getEntity());
             e.setCanceled(true); // a troop drops nothing and nobody is paid for it: with no health left it lies down and is gone
         });
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
@@ -172,7 +172,7 @@ public final class FieldGuard {
         if (to != null) giveBack(to, item.getItem().copyAndClear());
     }
 
-    /** {@code /primordia battlefield visit [land]}, {@code fight [troops] [tier] [land]}, {@code horn} and {@code leave}. */
+    /** {@code /primordia battlefield visit [land]}, {@code fight [troops] [tier] [land]}, {@code army [tier]}, {@code horn} and {@code leave}. */
     private static void commands(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("primordia").requires(s -> s.hasPermission(2)).then(Commands.literal("battlefield")
                 .then(Commands.literal("visit").executes(c -> visit(c.getSource().getPlayerOrException(), null))
@@ -197,6 +197,8 @@ public final class FieldGuard {
                                                     Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.no_land");
                                                     return 0;
                                                 })))))
+                .then(Commands.literal("army").executes(c -> army(c.getSource().getPlayerOrException(), 2))
+                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, 4)).executes(c -> army(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "tier")))))
                 .then(Commands.literal("horn").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     if (Fields.soundHorn(p)) return 1;
@@ -221,14 +223,29 @@ public final class FieldGuard {
         ServerLevel level = p.serverLevel();
         Genome own = Forms.genome(p).orElseGet(() -> WildSpawns.designForSlot(level, p.blockPosition(), 0, 0, false));
         Genome enemy = WildSpawns.designForSlot(level, p.blockPosition(), 0, 1, false);
-        Fields.Answer a = Fields.fight(p, land, FieldForce.sample(own, 0x3F6FD8, Plan.Nature.city(3, 0.6), troops, tier), FieldForce.sample(enemy, 0xC83A32, Plan.Nature.city(3, 0.5), troops, tier));
+        return told(p, Fields.fight(p, land, FieldForce.sample(own, OWN, Plan.Nature.city(3, 0.6), troops, tier), FieldForce.sample(enemy, ENEMY, Plan.Nature.city(3, 0.5), troops, tier)));
+    }
+
+    /** The army that marches with a player against as many of another species. Who falls has fallen. */
+    private static int army(ServerPlayer p, int tier) {
+        ServerLevel level = p.serverLevel();
+        Genome enemy = WildSpawns.designForSlot(level, p.blockPosition(), 0, 1, false);
+        FieldForce own = FieldForce.of(p, enemy, OWN).orElse(null);
+        if (own == null) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.no_army");
+            return 0;
+        }
+        return told(p, Fields.fight(p, null, own, FieldForce.sample(enemy, ENEMY, Plan.Nature.city(3, 0.5), Math.max(4, own.count()), tier)));
+    }
+
+    private static final int OWN = 0x3F6FD8, ENEMY = 0xC83A32;
+
+    private static int told(ServerPlayer p, Fields.Answer a) {
         Notify.bar(p, a == Fields.Answer.COMING ? Notify.Tone.HINT : Notify.Tone.NOTE, a.key());
         return a == Fields.Answer.COMING ? 1 : 0;
     }
 
     private static int visit(ServerPlayer p, @javax.annotation.Nullable FieldLand land) {
-        Fields.Answer a = Fields.visit(p, land);
-        Notify.bar(p, a == Fields.Answer.COMING ? Notify.Tone.HINT : Notify.Tone.NOTE, a.key());
-        return a == Fields.Answer.COMING ? 1 : 0;
+        return told(p, Fields.visit(p, land));
     }
 }

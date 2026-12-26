@@ -454,7 +454,7 @@ public final class Armies {
         return switch (p.state()) {
             case CAMP -> null;
             case HOME -> new Vec3(t.hall().x(), 0, t.hall().z());
-            case MARCH -> leader == null || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
+            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
         };
     }
 

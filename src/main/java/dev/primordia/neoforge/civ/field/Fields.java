@@ -315,6 +315,7 @@ public final class Fields {
         if (server.getTickCount() % 10 == 0) s.nerves.forEach((side, bar) -> bar.setProgress(s.battle.nerve(side)));
         if (s.battle.over()) {
             s.decided = 1;
+            s.battle.settle();
             Optional<FieldSide> won = s.battle.won();
             for (UUID id : s.arrived) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
@@ -345,7 +346,10 @@ public final class Fields {
         }
         s.bar.removeAllPlayers();
         s.nerves.values().forEach(ServerBossEvent::removeAllPlayers);
-        if (s.battle != null) s.battle.clear();
+        if (s.battle != null) {
+            s.battle.settle();
+            s.battle.clear();
+        }
         if (s.spot == null) return;
         s.spot.level().getChunkSource().removeRegionTicket(TICKET, s.centre(), HELD, s.id);
         FieldWorlds.done(s.spot);
