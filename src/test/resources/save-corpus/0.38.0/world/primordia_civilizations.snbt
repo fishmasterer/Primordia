@@ -1,0 +1,43 @@
+{
+    DataVersion: 1,
+    Apart: [
+        [I; 11, 12, 13, 14]
+    ],
+    Civilizations: [
+        {
+            Capital: [I; 21, 22, 23, 25],
+            Cities: [
+                {
+                    City: [I; 21, 22, 23, 25],
+                    OfRuler: 0
+                },
+                {
+                    City: [I; 21, 22, 23, 26],
+                    OfRuler: -20
+                }
+            ],
+            Colour: 13127228,
+            Dim: "minecraft:overworld",
+            Id: [I; 1, 2, 3, 4],
+            Look: "MARTIAL",
+            Lost: [
+                [I; 21, 22, 23, 24]
+            ],
+            Name: "Karmark",
+            Reign: 1
+        },
+        {
+            Capital: [I; 31, 32, 33, 34],
+            Cities: [],
+            Colour: 5222522,
+            Dim: "minecraft:overworld",
+            Id: [I; 1, 2, 3, 5],
+            Look: "DEVOUT",
+            Lost: [
+                [I; 31, 32, 33, 34]
+            ],
+            Name: "Belonia",
+            Reign: 0
+        }
+    ]
+}
