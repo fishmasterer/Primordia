@@ -37,9 +37,9 @@ Aboard a parked vehicle of your town's that a city can hear, press the ship powe
 Tribe stage's rhythm game (`core/tribe/RhythmRules`, Z drum, X flute, C horn), 30 to 70 seconds in all. `neoforge/rhythm/Songs` runs
 the calls for both.
 
-- **The calls are the city's own anthem** (`docs/anthem.md`): its first half, its second, then both again with drums where the tune
-  rests. Low notes are the drum's, middle ones the horn's and high ones the flute's. Each bar has 3 to 6 notes. They go at the tune's own tempo, no
-  quicker than the dusk ritual.
+- **The calls are the city's own anthem** (`docs/anthem.md`): its first half, its second, then the whole tune twice with drums under its
+  beats and where it rests. Low notes are the drum's, middle ones the horn's and high ones the flute's. A half has 3 to 6 notes and goes at the tune's own
+  tempo, no quicker than the dusk ritual. The whole tune goes at a hard song's speed (4 ticks a step).
 - **Stars**: two calls played back well are one star, three are two and all four three.
 - **Each star wins 1.5 citizens at once**, times what the town's vehicles there are good for beside one small horn, times the city's
   mood and ways as in the table. Three stars with one horn are five minutes of a whole tick rate. The cap, the -1 relation and
@@ -49,7 +49,7 @@ the calls for both.
   ends it with nothing won. A hit only starts the call again.
 
 **The city's performer.** From an Influence bar of 50 a set is a duel: a citizen comes out, stands before your vehicle and plays the calls,
-each the whole tune long (16 steps). Every failed call also turns half a citizen back, never below none. It goes in when the set is
+each the whole tune long (16 steps): two at a hard song's speed, then two with drums at a fierce one's (3 ticks). Every failed call also turns half a citizen back, never below none. It goes in when the set is
 over, and is never saved.
 
 ## Crowds

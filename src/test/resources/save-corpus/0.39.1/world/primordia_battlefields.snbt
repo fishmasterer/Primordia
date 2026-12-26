@@ -1,0 +1,17 @@
+{
+    DataVersion: 1,
+    Fields: [
+        {
+            Dim: "minecraft:overworld",
+            Place: {
+                Hills: 0.0d,
+                Land: "MEADOW",
+                Seed: 7053784940240207740L,
+                Water: 0b,
+                Woods: 0.0d
+            },
+            X: -30069,
+            Z: 30311
+        }
+    ]
+}

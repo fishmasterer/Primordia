@@ -3459,6 +3459,14 @@ public final class CoreTests {
                 && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(4).isEmpty() && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(0).isEmpty()
                 && dev.primordia.core.tribe.TribeUpgrades.KinMark.CREST.worn(5) && !dev.primordia.core.tribe.TribeUpgrades.KinMark.WAR_PAINT.worn(1));
         check("not enough DNA is refused", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(s, 149, false).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NO_DNA);
+        // The song sits over the hearts: 854 x 480 at GUI scale 2 is 240 high. One row of hearts reaches 49 up, stamina and air a few more.
+        for (int h : new int[]{240, 270, 360, 540}) for (int bars = 39; bars <= 200; bars++) {
+            int bottom = dev.primordia.core.tribe.RhythmRules.songBottom(h, bars);
+            boolean fits = dev.primordia.core.tribe.RhythmRules.fitsOverBars(h, bars, 3);
+            if (bottom + 3 > h - bars + 8 || fits != bottom - dev.primordia.core.tribe.RhythmRules.LOG_HEIGHT >= 30) check("the song clears the bars at " + h + ", " + bars, false);
+        }
+        check("the song fits a small window over five rows of hearts and stamina", dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 77 + 9, 3)
+                && !dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 140, 3) && dev.primordia.core.tribe.RhythmRules.fitsOverBars(240, 0, 3));
         check("every job the menus list can be mastered", dev.primordia.core.tribe.RoleSkills.JOBS.stream().allMatch(j -> dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, j, 60, false).isEmpty()));
         check("an unknown role can't be mastered", dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, "dancer", 999, true).isPresent());
         var m = s.master("hunter").master("hunter");

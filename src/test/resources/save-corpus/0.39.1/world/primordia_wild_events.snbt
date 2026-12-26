@@ -1,0 +1,96 @@
+{
+    DataVersion: 1,
+    LastDay: {
+        "-1999999992,-2000000000|starfall": 0L,
+        "-1999999993,-2000000000|tidemaw": 0L,
+        "-1999999994,-2000000000|night_lurker": 0L,
+        "-1999999995,-2000000000|tidemaw": 0L,
+        "-1999999996,-2000000000|visitors": 0L,
+        "-1999999997,-2000000000|creature_attack": 0L,
+        "-1999999998,-2000000000|visitors": 0L,
+        "-1999999999,-2000000000|visitors": 0L,
+        "-2147483648,-900295227|summon_help": 0L
+    },
+    Running: [
+        {
+            Area: "-1999999999,-2000000000",
+            Creatures: [
+                "4a765dfc-d374-4283-ab82-400f8cfc2092"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 60545L,
+            Kind: "visitors",
+            Pos: [I; -7697485, -59, 7759994],
+            Started: 59745L
+        },
+        {
+            Area: "-1999999998,-2000000000",
+            Creatures: [
+                "af9d7ec3-962c-4518-ade6-3b239cb818b9"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 60545L,
+            Kind: "visitors",
+            Pos: [I; -7697485, -59, 7759995],
+            Started: 59745L
+        },
+        {
+            Area: "-1999999997,-2000000000",
+            Creatures: [
+                "833bc8b3-54cf-45f4-9d5b-9d9a7c5686db",
+                "ab9a2a39-26e9-4c41-9b71-b0f4e1bab49b"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 62345L,
+            Kind: "creature_attack",
+            Pos: [I; -7697446, -59, 7759997],
+            Started: 59745L
+        },
+        {
+            Area: "-1999999996,-2000000000",
+            Creatures: [
+                "fd2334a3-04ed-470d-9fef-6e40c5c7b760"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 60545L,
+            Kind: "visitors",
+            Pos: [I; -7697521, -59, 7760007],
+            Started: 59745L
+        },
+        {
+            Area: "-1999999995,-2000000000",
+            Creatures: [
+                "a889c324-258a-435d-ac88-0992a5fd0509"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 61445L,
+            Kind: "tidemaw",
+            Pos: [I; -7697506, -59, 7760012],
+            Started: 59745L
+        },
+        {
+            Area: "-1999999994,-2000000000",
+            Creatures: [
+                "a58459f6-b968-444f-a20c-53e74dc51d3d"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 64745L,
+            Kind: "night_lurker",
+            Pos: [I; -7697470, -59, 7760010],
+            Started: 59745L
+        },
+        {
+            Area: "-1999999993,-2000000000",
+            Creatures: [
+                "d2d04ac2-d11b-41d5-ac71-ba10f2ffe9cb"
+            ],
+            Dim: "minecraft:overworld",
+            Ends: 61445L,
+            Kind: "tidemaw",
+            Pos: [I; -7697458, -60, 7760010],
+            Started: 59745L
+        }
+    ],
+    Shards: [],
+    Taken: []
+}

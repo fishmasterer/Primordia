@@ -70,6 +70,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Chunk attachment {@code primordia:crew_work}: where a road crew's blocks stand. */
+    public static final Migrations<Dynamic<?>> CREW_WORK = Versioned.dynamic("crew_work")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:tide_pool}: a Spawnling's growth, food, pool and parent. */
     public static final Migrations<Dynamic<?>> TIDE_POOL = Versioned.dynamic("tide_pool")
             .step(0, Versioned.introduced())

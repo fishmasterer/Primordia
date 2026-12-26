@@ -1029,7 +1029,7 @@ public final class VehicleGameTests {
             RivalCities.preached(p.server, s.city.id(), s.town.id(), 1300); // over half of 24
             helper.assertTrue(standing(level, s.city, s.town).bar(Bar.SWAY) >= 50 && PreachSongs.start(p) && PreachSongs.forTestsDuel(p.getUUID()), "From half the bar on a set is a duel");
             var tune = Songs.of(p.getUUID()).orElseThrow().call().pattern();
-            helper.assertTrue(tune.longOne(), "With the whole tune in each call");
+            helper.assertTrue(tune.steps() == 16, "With the whole tune in each call");
             var wire = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
             for (var x : List.of(tune, dev.primordia.core.tribe.RhythmRules.byName("Storm"))) {
                 RhythmCallPayload.STREAM_CODEC.encode(wire, new RhythmCallPayload(RhythmCallPayload.DUEL, "Gatewick", x, 6, 40, 0, 1, 4, 0, 3, 0, 0, 0, 0, 55));
