@@ -412,7 +412,7 @@ public final class GarrisonGameTests {
     }
 
     /** Two armies large enough go to a battlefield, and the leader comes back to where they met. */
-    @GameTest(template = "floor", batch = "meeting_field", timeoutTicks = 9000)
+    @GameTest(template = "floor", batch = "meeting_field", timeoutTicks = 24000)
     public static void armiesMeetAndGoToABattlefield(GameTestHelper helper) {
         Place at = place(helper, "Fieldmeet", 0, 0);
         UUID foes = meet(helper, at, 16, 40, 14);
@@ -435,13 +435,13 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
-    /** Leaving a battlefield is losing, before the horn and after it. */
-    @GameTest(template = "floor", batch = "meeting_left_forming", timeoutTicks = 3000)
+    /** Leaving a battlefield is losing, before the horn and after it. The ground is made beside the ticks, which a test server runs far faster: hence the time. */
+    @GameTest(template = "floor", batch = "meeting_left_forming", timeoutTicks = 24000)
     public static void whoLeavesBeforeTheHornLoses(GameTestHelper helper) {
         leaveTheField(helper, "Earlyleave", false);
     }
 
-    @GameTest(template = "floor", batch = "meeting_left_battle", timeoutTicks = 3000)
+    @GameTest(template = "floor", batch = "meeting_left_battle", timeoutTicks = 24000)
     public static void whoLeavesABattleLoses(GameTestHelper helper) {
         leaveTheField(helper, "Lateleave", true);
     }
