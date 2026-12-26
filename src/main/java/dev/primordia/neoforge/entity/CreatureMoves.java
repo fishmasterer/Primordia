@@ -7,6 +7,7 @@ import dev.primordia.core.companion.CreatureTactics.Move;
 import dev.primordia.core.companion.MoveRules;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.companion.StealthRules;
+import dev.primordia.neoforge.civ.war.Sieges;
 import dev.primordia.neoforge.form.SpitGlob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -52,7 +53,8 @@ final class CreatureMoves {
         LivingEntity t = c.getTarget();
         if (t != null && (!t.isAlive() || !c.canAttack(t))) t = null;
         glideTick();
-        stealthTick(t, now);
+        boolean defends = Sieges.onDuty(c); // a besieged city's defender: it neither hides nor bolts, and one with a post keeps to it
+        stealthTick(defends ? null : t, now);
         if (lungeUntil > now) { lungeTick(t, now); return; }
         if (lungeRecovers) endLunge();
         if (c.combat().busy()) return; // a move's tell, strike or recovery is running
@@ -62,7 +64,7 @@ final class CreatureMoves {
             followGlide(now);
             return;
         }
-        Move m = CreatureTactics.choose(situation(t), mv -> ready(mv, now));
+        Move m = CreatureTactics.choose(situation(t), mv -> ready(mv, now) && (!defends || defenderMay(mv)));
         if (m == Move.NONE) return;
         if (CreatureTactics.needsTell(m, c.isTame()) && !c.combat().slotFree(t)) return; // two already on it: wait
         if (m == Move.SPIT) {
@@ -80,6 +82,14 @@ final class CreatureMoves {
         } else {
             run(m, t, now);
         }
+    }
+
+    private boolean defenderMay(Move m) {
+        return switch (m) {
+            case DASH_AWAY, TAKE_OFF -> false;
+            case LUNGE -> !Sieges.keepsPost(c);
+            default -> true;
+        };
     }
 
     private static Move move(MoveRules.Kind k) {
@@ -140,6 +150,7 @@ final class CreatureMoves {
         if (e == c.getTarget()) return true;
         if (e instanceof CreatureEntity other && (other.isFriendlyWith(c) || other == c)) return false;
         if (c.isAlliedTo(e) || e.isAlliedTo(c)) return false;
+        if (Sieges.onDuty(c)) return Sieges.defendsAgainst(c, e);
         LivingEntity owner = c.getOwner();
         if (e instanceof Mob m && (m.getTarget() == c || (owner != null && m.getTarget() == owner))) return true;
         if (c.isTame()) return e instanceof Monster;

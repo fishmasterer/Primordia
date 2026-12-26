@@ -27,11 +27,19 @@ import static dev.primordia.core.civ.CityKit.mix;
  * @param footing  a Martial wall's first four courses, and {@code band} every fifth
  * @param cap      the wall's caps; null here, and for the trim, chimney and kerb, leaves the look's
  * @param towers   whether towers have a pitched roof, in {@code roof}, where the look has one
+ * @param flowers  what stands in its pots, and grows where the ground bears it
  * @param earth    the open ground of verges and gardens
  */
 public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof, String roofFull, CityKit.RoofShape shape, boolean timber,
                    CityKit.Mix pave, boolean square, CityKit.Mix stone, CityKit.Mix footing, String band, String cap, String trim, String chimney,
-                   String kerb, boolean towers, String leaf, String log, List<String> flowers, CityKit.Mix earth) {
+                   String kerb, boolean towers, String leaf, String log, List<String> flowers, CityKit.Mix earth, Growth growth) {
+
+    /** What grows and lies about: the shape of the trees, and what gardens are. */
+    public enum Growth {
+        /** Round trees and kitchen gardens. */ LEAFY,
+        /** Palms, round pools. */ PALMS,
+        /** Firs, frozen ponds and woodpiles, and snow on whatever the sky sees. */ FIRS
+    }
 
     private static final CityKit.Mix WILD_FOOTING = mix("cobbled_deepslate", 3, "mossy_cobblestone", 4, "cobblestone", 2);
 
@@ -40,41 +48,46 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     "spruce", "spruce_planks", CityKit.RoofShape.GABLE, false, mix("coarse_dirt", 3, "gravel", 3, "podzol", 2, "cobblestone", 1), true,
                     mix("cobblestone", 5, "stone_bricks", 2, "mossy_cobblestone", 3), WILD_FOOTING, "chiseled_stone_bricks", "mossy_cobblestone",
                     "mossy_cobblestone", null, "mossy_cobblestone", true, "spruce_leaves", "spruce_log", List.of("fern", "short_grass", "poppy"),
-                    mix("podzol", 3, "grass_block", 2, "coarse_dirt", 1)),
+                    mix("podzol", 3, "grass_block", 2, "coarse_dirt", 1), Growth.LEAFY),
             new Land("snow", mix("cobbled_deepslate", 3, "cobblestone", 4, "stone", 2), mix("spruce_planks", 3, "stripped_spruce_log", 2, "dark_oak_planks", 1),
-                    "spruce", "spruce_planks", CityKit.RoofShape.GABLE, true, mix("snow_block", 5, "gravel", 2, "cobblestone", 2), false,
+                    "spruce", "spruce_planks", CityKit.RoofShape.STEEP, true, mix("snow_block", 5, "gravel", 2, "cobblestone", 2), false,
                     mix("stone_bricks", 6, "polished_andesite", 2, "andesite", 2, "packed_ice", 1), CityKit.MARTIAL_DARK, "polished_deepslate", null, null,
-                    null, null, true, "spruce_leaves", "spruce_log", List.of("fern"), mix("snow_block", 9, "packed_ice", 1)),
+                    null, null, true, "spruce_leaves", "spruce_log", List.of("fern"), mix("snow_block", 9, "packed_ice", 1), Growth.FIRS),
             new Land("desert", mix("sandstone", 4, "cut_sandstone", 3, "chiseled_sandstone", 1), mix("smooth_sandstone", 5, "sandstone", 3, "cut_sandstone", 2),
-                    "smooth_sandstone", "smooth_sandstone", CityKit.RoofShape.GABLE, false,
-                    mix("smooth_sandstone", 4, "sand", 3, "sandstone", 2, "cut_sandstone", 1), true, mix("sandstone", 5, "cut_sandstone", 3, "smooth_sandstone", 2),
+                    "smooth_sandstone", "smooth_sandstone", CityKit.RoofShape.FLAT, false,
+                    mix("smooth_sandstone", 6, "sandstone", 3, "cut_sandstone", 1), true, mix("sandstone", 5, "cut_sandstone", 3, "smooth_sandstone", 2),
                     mix("red_sandstone", 5, "cut_red_sandstone", 3), "chiseled_sandstone", "sandstone", "sandstone", "cut_sandstone", "cut_sandstone", false,
-                    "jungle_leaves", "jungle_log", List.of("dead_bush", "cactus"), mix("sand", 9, "sandstone", 1)),
+                    "jungle_leaves", "jungle_log", List.of("dead_bush", "cactus"), CityKit.one("sand"), Growth.PALMS),
             new Land("savanna", mix("mud_bricks", 4, "packed_mud", 3), mix("packed_mud", 5, "mud_bricks", 2, "terracotta", 1),
                     "mud_brick", "hay_block", CityKit.RoofShape.GABLE, false, mix("coarse_dirt", 4, "packed_mud", 3, "dirt_path", 2, "red_sand", 1), true,
                     mix("mud_bricks", 5, "packed_mud", 3, "terracotta", 1), mix("granite", 4, "polished_granite", 2, "terracotta", 2), "terracotta",
                     "mud_brick", "mud_brick", "mud_bricks", "mud_bricks", false, "acacia_leaves", "acacia_log", List.of("dead_bush", "dandelion", "short_grass"),
-                    mix("grass_block", 3, "coarse_dirt", 2)),
+                    mix("grass_block", 3, "coarse_dirt", 2), Growth.LEAFY),
             new Land("swamp", mix("mangrove_planks", 4, "stripped_mangrove_log", 1), mix("bamboo_planks", 5, "bamboo_mosaic", 1),
                     "mud_brick", "mud_bricks", CityKit.RoofShape.HIP, true, mix("mangrove_planks", 5, "spruce_planks", 2), true,
                     mix("mossy_stone_bricks", 4, "mud_bricks", 4, "mossy_cobblestone", 2), mix("mud_bricks", 5, "packed_mud", 2), "mossy_stone_bricks",
                     "mud_brick", "mud_brick", "mud_bricks", "mangrove_planks", false, "mangrove_leaves", "mangrove_log",
-                    List.of("blue_orchid", "fern", "red_mushroom"), mix("mud", 3, "grass_block", 3, "moss_block", 1)),
+                    List.of("blue_orchid", "fern", "red_mushroom"), mix("mud", 3, "grass_block", 3, "moss_block", 1), Growth.LEAFY),
             new Land("jungle", mix("mossy_cobblestone", 4, "cobblestone", 3, "mossy_stone_bricks", 2), mix("bamboo_planks", 4, "bamboo_mosaic", 1),
                     "jungle", "jungle_planks", CityKit.RoofShape.HIP, true, mix("mossy_cobblestone", 4, "cobblestone", 2, "moss_block", 2, "podzol", 2), true,
                     mix("mossy_stone_bricks", 5, "stone_bricks", 2, "mossy_cobblestone", 3), WILD_FOOTING, "chiseled_stone_bricks", "mossy_cobblestone",
                     "mossy_cobblestone", null, "mossy_cobblestone", true, "jungle_leaves", "jungle_log", List.of("fern", "blue_orchid", "allium"),
-                    mix("grass_block", 3, "podzol", 2, "moss_block", 1)));
+                    mix("grass_block", 3, "podzol", 2, "moss_block", 1), Growth.LEAFY));
 
     /**
-     * The lands towns and cities build for. The others wait for their own shapes (flat, steep and thatched roofs, stilts):
+     * The lands towns and cities build for. The others wait for their own shapes (stilts, thatch, canopies):
      * nothing names them yet, so what they build may still change.
      */
-    public static final Set<String> SHIPPED = Set.of();
+    public static final Set<String> SHIPPED = Set.of("desert", "snow");
 
-    /** The land with this name, if there is one. */
+    /** Whether its towns have a stone wall, having no timber for a palisade. */
+    public boolean stoneTown() {
+        return shape == CityKit.RoofShape.FLAT;
+    }
+
+    /** The land in use with this name, if there is one: no palette or blueprint id may name one that can still change. */
     public static Optional<Land> named(String name) {
-        for (Land l : ALL) if (l.name.equals(name)) return Optional.of(l);
+        for (Land l : ALL) if (l.name.equals(name) && SHIPPED.contains(name)) return Optional.of(l);
         return Optional.empty();
     }
 

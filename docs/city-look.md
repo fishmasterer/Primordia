@@ -75,15 +75,25 @@ A biome can give a town or city its materials (`core/civ/Land`, laid over a look
 paving, masonry, trees and open ground; the look keeps its colour, lamps, wall height and special buildings. The lands are the
 camps' biome groups (`CampPlan.biome`). The plains have none: a town there has its look's own materials.
 
-- **A land counts only once it is in `Land.SHIPPED`.** None is yet: each waits for its own roofs and shapes. From then on
-  what it builds never changes, because blueprint ids name it.
+- **A land counts only once it is in `Land.SHIPPED`.** Desert and snow are; the others wait for their own shapes. From
+  then on what it builds never changes, because blueprint ids name it. Until then no palette or id can name it.
+- **Home world only**, whatever a planet calls its biomes (`TownBuildings.landAt`).
+- **Its shapes** are in `LandShapes`, and every building takes them through its kit. Desert: flat roofs behind a parapet with a shade
+  on them, domes in the city's colour, palms, round pools, cloth over the avenues, and a stone wall round towns too. Snow: roofs two up
+  for one across, white over the upper half, firs, frozen ponds and woodpiles. A rival city also has snow on its tops; your own town
+  leaves that to the weather.
+- `./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms` with `tools/town-preview/render.py` draws them.
 - **In a palette** it rides on the wood: `martial:birch@desert:cyan`, or `birch@desert` in the timber look. In a blueprint id it is one
   more word after the style: `primordia:town_form/house_martial_birch/desert/cyan/v1`. A palette or id without one means what it
   always meant (`CivTests.landForms` holds every such form to a digest).
 - **Your town**: a new one builds in its land's style. The box on the Look page, or `/town look land on` and `off`, changes it for nothing.
   The land's name is saved with the town, so a land that ships later changes no town by itself.
 - **Rival cities**: a city is saved in its land's style when it is laid. One with nothing saved is from before that, in its look and
-  wood alone, and rebuilds itself in the land's style, one building a day.
+  wood alone, and rebuilds itself in the land's style, one building a day. A held city told to keep its look keeps it, land and all.
+
+![Desert: a Martial town and a Devout city](city-land-desert.jpg)
+
+![Snow: a Hearth town and a Martial city](city-land-snow.jpg)
 
 ## A city that joins
 
