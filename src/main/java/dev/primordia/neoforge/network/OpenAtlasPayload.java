@@ -16,12 +16,13 @@ import java.util.function.Function;
 /**
  * Server → client: open the Atlas, a map of the town's world centred on its Hall (rival cities foundation design).
  * Everything is in world block coordinates; the screen scales it to {@code radius}. {@code sheet} is the town's own city
- * sheet, a line each ({@code CitySheet}), for the Hall's tooltip.
+ * sheet, a line each ({@code CitySheet}), for the Hall's tooltip. {@code war} is the War page; {@code onWar} opens the map on it.
  */
 public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
                                List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes,
-                               List<AtlasPainter.Realm> realms, AtlasLand.Grid land, List<String> sheet)
+                               List<AtlasPainter.Realm> realms, AtlasLand.Grid land, List<String> sheet,
+                               War war, boolean onWar)
         implements CustomPacketPayload {
     public static final Type<OpenAtlasPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_atlas"));
 
@@ -71,6 +72,23 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
      * {@code AtlasView}'s TRIBE_ kinds or a rival's mood; {@code colour} the tribe's paint or species colour (0xRRGGBB).
      */
     public record TribeMark(String name, int x, int z, int colour, String kind, String line) {}
+
+    /** The war map: rival civilizations, the sieges and raids that are due, the other members who are on, and their plans. */
+    public record War(List<Nation> nations, List<Due> due, List<Fellow> members, List<Pin> pins) {}
+
+    /** A rival civilization: its colour, where its ruler sits (or a city of it you have met), and a line each on what it is and how it stands to you. */
+    public record Nation(String name, int colour, int x, int z, List<String> lines) {}
+
+    public record Due(int x, int z, String line) {}
+
+    public record Fellow(String name, int x, int z) {}
+
+    /** @param yours whether this player may take it down */
+    public record Pin(int id, int x, int z, String text, String by, boolean yours) {}
+
+    public OpenAtlasPayload onWar(boolean on) {
+        return new OpenAtlasPayload(town, hallX, hallZ, radius, youX, youZ, youYaw, cities, posts, nodes, towns, routes, springs, roads, tribes, realms, land, sheet, war, on);
+    }
 
     public static final StreamCodec<FriendlyByteBuf, OpenAtlasPayload> STREAM_CODEC = StreamCodec.of(OpenAtlasPayload::write, OpenAtlasPayload::read);
 
@@ -163,6 +181,32 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         b.writeVarInt(m.land.side());
         b.writeByteArray(m.land.pack());
         list(b, m.sheet, (bb, s) -> bb.writeUtf(s, 512));
+        list(b, m.war.nations, (buf, n) -> {
+            buf.writeUtf(n.name);
+            buf.writeInt(n.colour);
+            buf.writeInt(n.x);
+            buf.writeInt(n.z);
+            list(buf, n.lines, (bb, s) -> bb.writeUtf(s, 512));
+        });
+        list(b, m.war.due, (buf, d) -> {
+            buf.writeInt(d.x);
+            buf.writeInt(d.z);
+            buf.writeUtf(d.line, 512);
+        });
+        list(b, m.war.members, (buf, f) -> {
+            buf.writeUtf(f.name);
+            buf.writeInt(f.x);
+            buf.writeInt(f.z);
+        });
+        list(b, m.war.pins, (buf, p) -> {
+            buf.writeVarInt(p.id);
+            buf.writeInt(p.x);
+            buf.writeInt(p.z);
+            buf.writeUtf(p.text);
+            buf.writeUtf(p.by);
+            buf.writeBoolean(p.yours);
+        });
+        b.writeBoolean(m.onWar);
     }
 
     static OpenAtlasPayload read(FriendlyByteBuf b) {
@@ -182,7 +226,12 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         List<TribeMark> tribes = list(b, buf -> new TribeMark(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(512)));
         List<AtlasPainter.Realm> realms = list(b, buf -> new AtlasPainter.Realm(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
         AtlasLand.Grid land = AtlasLand.Grid.unpack(b.readInt(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readByteArray());
-        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, realms, land, list(b, bb -> bb.readUtf(512)));
+        List<String> sheet = list(b, bb -> bb.readUtf(512));
+        War war = new War(list(b, buf -> new Nation(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), list(buf, bb -> bb.readUtf(512)))),
+                list(b, buf -> new Due(buf.readInt(), buf.readInt(), buf.readUtf(512))),
+                list(b, buf -> new Fellow(buf.readUtf(), buf.readInt(), buf.readInt())),
+                list(b, buf -> new Pin(buf.readVarInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(), buf.readBoolean())));
+        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, realms, land, sheet, war, b.readBoolean());
     }
 
     static <T> void list(FriendlyByteBuf b, List<T> items, BiConsumer<FriendlyByteBuf, T> w) {
