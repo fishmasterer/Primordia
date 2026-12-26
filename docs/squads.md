@@ -28,6 +28,8 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
+- **Braces from behind.** Every brace (the horn line of each land) grows its horn again over the hips from tier III: one, then two,
+  then three (`troop_rump_3..5` on the `hips` seat), so that it can be told from behind. The art is the same for every species.
 - **Grown, not stuck on.** A part of a troop's line is settled on the body it is drawn on (`CreatureLook.settle`): the middle of its
   root is moved into the skin of that species, and if the part hides an eye from ahead, from the side or from between the two, it is
   moved a little on the body and only then drawn smaller, until the eye shows. It is worked out once for a look and kept. `TroopSeats`

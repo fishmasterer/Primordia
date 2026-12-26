@@ -23,7 +23,7 @@ public final class TroopParts {
     public static final List<String> STYLES = List.of("horned", "crested", "spined");
 
     /** The parts that are the same for every species: hair and hide have no bone to take a style, and tusks have one shape so far. */
-    private static final List<String> SOFT = List.of("man", "sac", "tube", "gland", "stack", "crest", "tusk", "hump", "pincer", "hackle");
+    private static final List<String> SOFT = List.of("man", "sac", "tube", "gland", "stack", "crest", "tusk", "hump", "pincer", "hackle", "rump");
 
     public static boolean is(String partId) {
         return partId != null && partId.startsWith(PREFIX);
