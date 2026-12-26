@@ -187,7 +187,7 @@ public final class JournalGuide {
                     "Walk over the hearts within 5 minutes to bank them. From level 2 the bell needs Cheer as well as goods. At the Town Hall, hover the Cheer line under the bell, or a good on the Goods page, to see where it comes from.",
                     "The Hall's Towns button lists every city and town you have met. There you invite a city to your next festival, open a trade route and set a held city's governor.")),
             new Page("mood", "Your citizens' mood", List.of(
-                    "Your citizens have a mood from 0 to 100. The Hall's Mood page lists all that moves it. Each dawn that one of you has been on, it goes a fifth of the way to where life in your town puts it.",
+                    "Your citizens' mood shows as a face at the Hall and runs from 0 to 100. The Mood page lists all that moves it. Each dawn after one of you was on, it goes a fifth of the way to where life in your town puts it.",
                     "Food for three days, a bed for everyone and work to do lift it. So do a Playhouse or Temple for every 10 citizens, a Fountain, Statue or Garden for every 5, a town wall, a raid beaten off and a good festival.",
                     "From 80 your town is Joyful: it earns a fifth more and works faster. Under 50 both slip. Below 20 it is Angry: it earns half as much and works a quarter slower.",
                     "Left Angry for a day, or Weary for three, some citizens stop work and stand round the Hall with signs from noon to dusk. Use one to hear what they want. The leader can sneak-use one to promise it, but must keep it within 2 days.",
@@ -608,7 +608,7 @@ public final class JournalGuide {
                     "Use a compass on a sign and it becomes a Way Sign: how far and which way your Nest, Totem and town lie, then rival camps and cities you have met. Use the compass again to bring it up to date.",
                     "Craft a Seam Pick from an iron ingot, a stick and any planet mineral. Tap stone with it to learn where the nearest mineral seam lies within 32 blocks. Hold a map in your other hand to mark it there.",
                     "A Dispenser can set a creature egg down, feed a hurt tame creature in front of it, or blow a Bone Whistle to call your pack to it.",
-                    "Craft a Fossil Bench from a bone block, a brush and planks and place it near a villager with no job. It becomes a Paleontologist, who buys bones and sells Species Cards, a Seam Pick and, in time, a rumour of the apex's lair.",
+                    "Craft a Fossil Bench from a bone block, a brush and planks and place it in a village. Someone there with no job becomes a Paleontologist, who buys bones and sells Species Cards, a Seam Pick and, in time, a rumour of the apex's lair.",
                     "Brush a Fossil instead of mining it: it takes longer, but gives you a part more often.",
                     "Put a recorded Species Card in an item frame or on an armour stand to show its creature. Craft it with blank cards to copy it.")),
             new Page("eggs", "Eggs", List.of(

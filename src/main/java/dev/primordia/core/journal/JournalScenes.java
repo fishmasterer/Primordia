@@ -503,7 +503,7 @@ public final class JournalScenes {
             new Scene("handy", List.of(
                     step("Compass on a sign.", "It points to your home and more.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), item("minecraft:oak_sign", Spot.RIGHT)),
                     step("Brush a Fossil.", "Slower, but better odds of a part.", you(Spot.LEFT), item("minecraft:brush", Spot.ABOVE_LEFT), item("primordia:fossil", Spot.RIGHT)),
-                    step("Place a Fossil Bench.", "A villager becomes a Paleontologist.", you(Spot.LEFT), item("primordia:fossil_bench", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
+                    step("Place a Fossil Bench in a village.", "A Paleontologist sets up shop there.", you(Spot.LEFT), item("primordia:fossil_bench", Spot.MID), item("minecraft:emerald", Spot.ABOVE_MID)))),
             new Scene("eggs", List.of(
                     step("Crouch-feed two of a kind.", "Adults of the same species.", wild(Spot.LEFT), item("minecraft:apple", Spot.ABOVE_MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)),
                     step("They lay an egg.", "Sometimes two or three.", wild(Spot.LEFT), item("primordia:creature_egg", Spot.MID)),
