@@ -73,7 +73,7 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Your own species** is dressed like any other as troops. The player and their citizens keep the design.
 - **Looks.** A cloth in the town's colour and the banner on one member (`core/anim/SquadMarks`). Land troops also grow the parts of
   their line (`core/look/TroopParts`, art only, `parts/troop_<name>`): shield, horn, jaws or tail club, in one of three bone styles
-  by species, or a spitter's throat sac or trunk, which are hide and the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
+  by species, or a spitter's throat sac or trunk and the glands or stack on its shoulders, which are hide and the same for all, and a mantle with shoulder horns on elites. `TroopLook` and `TroopBody` draw the body younger or older and bigger
   with the tier, 0.8 to 1.35 of its species' size; the hitbox stays the same.
 
 Tests: `GarrisonGameTests`.
