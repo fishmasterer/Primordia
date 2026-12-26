@@ -65,7 +65,7 @@ public final class CityWards {
 
     /** What a look puts in a ward at a size (town or city; a village has no wards). */
     public static Kind kindOf(CityKit.Look look, CitySize size, CityGrid.Ward w) {
-        Kind[] row = LAYOUT.get(look + "/" + (size == CitySize.CITY ? "CITY" : "TOWN"));
+        Kind[] row = LAYOUT.get(look + "/" + (size.atLeast(CitySize.CITY) ? "CITY" : "TOWN"));
         int q = 0;
         while (ORDER[q] != w.quarter()) q++;
         return row[q * 3 + (w.kind() - 'A')];
@@ -79,7 +79,7 @@ public final class CityWards {
 
     /** The storeys a ward's buildings get (city.py: the corner ward one lower; a town's wards one lower; Hermit lower still). */
     public static int level(CityKit.Look look, CitySize size, CityGrid.Ward w) {
-        int lvl = (size == CitySize.CITY ? 3 : 2) - (look == CityKit.Look.HERMIT ? 1 : 0);
+        int lvl = (size.atLeast(CitySize.CITY) ? 3 : 2) - (look == CityKit.Look.HERMIT ? 1 : 0);
         return Math.max(1, w.kind() == 'C' ? lvl - 1 : lvl - (size == CitySize.TOWN ? 1 : 0));
     }
 

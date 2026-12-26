@@ -49,7 +49,7 @@ public record CityLight(double[] way, double size, Who who) {
         double built = switch (c.size()) {
             case VILLAGE -> 0.1;
             case TOWN -> 0.35;
-            case CITY -> 0.65;
+            case CITY, GREAT_CITY -> 0.65;
         };
         return at(c.x(), c.z(), SystemLayout.half(edge), built + 0.3 * c.wealth() / CityRules.MOST_WEALTH, who);
     }

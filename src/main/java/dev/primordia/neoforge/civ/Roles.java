@@ -132,7 +132,7 @@ public final class Roles {
     /** Moves the town's (and its tribe's and settlement's) leadership to {@code next}. Public for tests. */
     public static void transfer(MinecraftServer server, Town t, UUID next) {
         UUID old = t.leader();
-        TownSavedData.get(server).put(new Town(t.id(), next, t.name(), t.hall(), t.style(), t.citizensAtFounding(), t.foundedDay(), t.level()));
+        TownSavedData.get(server).put(t.withLeader(next));
         TribeSavedData tribes = TribeSavedData.get(server);
         tribes.get(t.id()).ifPresent(tr -> tribes.put(new Tribe(tr.id(), next, tr.name(), tr.totem(), tr.copy(), tr.food(), tr.members(), tr.dens(),
                 tr.larders(), tr.finishedHuts(), tr.freeHatched(), tr.nextFreeHatch(), tr.starvingDays(), tr.foundedDay(), tr.joinCounter(), tr.peak())));
