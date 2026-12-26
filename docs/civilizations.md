@@ -8,9 +8,10 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 
 - The 7 cities round a first town make civilizations of 3, 2 and 2; 9 make 3, 2, 2 and 2. Neighbours stand together: the
   grouping makes the ways between the cities of each as short as it can. Ties go by city id, so one ring always gives one result.
-- Cities that are added later, for a player who joins or a second town, make civilizations of their own. A city left over
-  stands alone.
-- **Capital**: the highest level, then the most citizens. Its chief is the ruler ("Ruler of Aurmark"); the others keep "Chief of".
+- Cities that are added later, for a player who joins or a second town, make civilizations of their own. A city with
+  no other within 1,500 blocks stands alone until one comes.
+- **Capital**: the highest level, then the most citizens; a Hermit city only if there is no other, as its chief
+  keeps out of all dealings. Its chief is the ruler ("Ruler of Aurmark"); the others keep "Chief of".
 - Each civilization has a name, a colour that no other in its world has while there are colours left, and the look of its capital.
 - Free cities between two towns and Charter cities are in none.
 
@@ -32,7 +33,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 - A city that a town wins leaves its civilization. If it was the capital, the largest city left rules, one that another
   city took in only if there is no other. Treaties, pacts, tribute and the nemesis go on under the new ruler.
 - A city that is free again goes back to its civilization while that stands. Otherwise it stands alone.
-- A city that another rival city takes in changes to that city's civilization.
+- A city that another rival city takes in changes to that city's civilization. What it had agreed by itself is over.
 - With no cities left, a civilization has fallen. Its record stays, with the cities it had.
 
 ## In code
@@ -41,7 +42,7 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
   own seat, so callers need no special case. An id that was written down earlier (whom a pact is against, a nemesis)
   goes through `standIn`, as its city may have been won since.
 - What the ruler agreed with a town is in that town's standing with the capital. `Dealings.inherit` moves it with the seat.
-- Kept in `primordia_civilizations`: the civilizations, the cities each has lost, and the cities that are apart. It is written once for
+- Kept in `primordia_civilizations`: the civilizations, the cities each has lost, and the cities that are apart because a town held them when they came to be grouped. It is written once for
   each city and never worked out again. The rival city save is unchanged.
 - **Old worlds** are grouped at the first start or the next town: cities nobody holds, by the same rules. Those a town holds stay
   as they are, in none. A treaty one city had is then its ruler's.

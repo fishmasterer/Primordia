@@ -85,12 +85,22 @@ public final class Dealings {
     }
 
     static boolean may(ServerPlayer p, Town t) {
-        return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.FUND);
+        return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.DEAL);
     }
 
     /** Whether a treaty stands between a town and a city, which its ruler made for every city of its civilization. */
     public static boolean treaty(MinecraftServer server, UUID city, UUID town) {
         return RivalCityData.get(server).existing(Civilizations.seat(server, city), town).map(CityStanding::treaty).orElse(false);
+    }
+
+    /** Whether the player may break the town's word to a city: a deed every city judges the town by. */
+    static boolean mayBreakWord(ServerPlayer p, Town t) {
+        return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.BREAK_WORD);
+    }
+
+    /** What anyone else is told who tries to. */
+    static Component wordRank(Town t) {
+        return Notify.text("civ.offices.word_rank", t.name());
     }
 
     /** Whether a city leaves a town be: a treaty stands between them, or the town paid it tribute lately. */
@@ -308,11 +318,11 @@ public final class Dealings {
         return dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(CityDealings.pactPays());
     }
 
-    /** The leader or a steward breaks the pact: the town pays, and the city remembers a broken deal. */
+    /** The leader or the Envoy breaks the pact: the town pays, and the city remembers a broken deal. */
     public static Optional<ChiefTalk.Reply> breakPact(ServerPlayer p, RivalCity c, Town t) {
         var server = p.server;
         if (!open(server, c, t) || pact(server, c.id(), t.id()).isEmpty() || !Civilizations.isSeat(server, c.id())) return Optional.empty();
-        if (!may(p, t)) return notAllowed(p, t);
+        if (!mayBreakWord(p, t)) return refuse(p, "civ.offices.word_rank", t.name());
         if (!Money.payForTown(p, t.id(), CityDealings.breakCost(), MoneyRules.PACT)) return refuse(p, "civ.dealings.no_money", Money.text(CityDealings.breakCost()));
         broke(server, c.id(), t.id());
         news(p, t, Notify.Tone.DANGER, "civ.dealings.broke_pact", c.name(), Money.text(CityDealings.breakCost()), -RivalCityRules.BROKE_TREATY);
@@ -357,13 +367,23 @@ public final class Dealings {
             if (!s.equals(was)) data.put(s);
             for (CityStanding h : had) {
                 if (h.city().equals(to)) continue;
-                CityStanding clear = h.withTreaty(false);
-                for (String key : List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED, CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
-                    if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
-                for (String k : h.progress().getOrDefault(CityDealings.PACT, Map.of()).keySet()) clear = clear.withProgress(CityDealings.PACT, k, 0);
-                if (!clear.equals(h)) data.put(clear);
+                lapse(data, h);
             }
         }
+    }
+
+    /** Nobody keeps what towns had agreed with this city any more: it answers to another ruler, or its civilization has fallen. */
+    static void lapse(MinecraftServer server, UUID city) {
+        RivalCityData data = RivalCityData.get(server);
+        for (CityStanding s : List.copyOf(data.standingsOf(city))) lapse(data, s);
+    }
+
+    private static void lapse(RivalCityData data, CityStanding h) {
+        CityStanding clear = h.withTreaty(false);
+        for (String key : List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED, CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
+            if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
+        for (String k : h.progress().getOrDefault(CityDealings.PACT, Map.of()).keySet()) clear = clear.withProgress(CityDealings.PACT, k, 0);
+        if (!clear.equals(h)) data.put(clear);
     }
 
     // ---- a paid raid --------------------------------------------------------------------------------------------
@@ -447,6 +467,13 @@ public final class Dealings {
         return enabled() && (sworn(server, a, b) || sworn(server, b, a));
     }
 
+    /** Whether a pact has set a city against any other. */
+    static boolean atWar(MinecraftServer server, RivalCity c) {
+        if (!enabled()) return false;
+        for (RivalCity o : RivalCityData.get(server).all()) if (!o.id().equals(c.id()) && atWar(server, c, o)) return true;
+        return false;
+    }
+
     /** Whether a town's pact sets {@code a} against {@code b}. */
     private static boolean sworn(MinecraftServer server, RivalCity a, RivalCity b) {
         UUID other = Civilizations.seat(server, b.id());
@@ -471,7 +498,7 @@ public final class Dealings {
     }
 
     private static boolean someoneMayAnswer(MinecraftServer server, Town t) {
-        return RivalCities.members(server, t).stream().anyMatch(id -> server.getPlayerList().getPlayer(id) != null && Roles.may(server, t, id, TownRoles.Act.FUND));
+        return RivalCities.members(server, t).stream().anyMatch(id -> server.getPlayerList().getPlayer(id) != null && Roles.may(server, t, id, TownRoles.Act.DEAL));
     }
 
     /** A town's dawn: an open demand loses a day, or a hostile city makes one. Only while someone who may answer is on. */
@@ -592,6 +619,7 @@ public final class Dealings {
         var server = p.server;
         if (!open(server, c, t) || !TradeRoutes.isOpen(server, c.id(), t.id()) || paused(server, c.id(), t.id()) == stop) return Optional.empty();
         if (!may(p, t)) return notAllowed(p, t);
+        if (!stop && Offers.promised(server, c, t).isPresent() && !mayBreakWord(p, t)) return refuse(p, "civ.offices.word_rank", t.name());
         put(server, c.id(), t.id(), CityDealings.PAUSED, stop ? (int) online(server, t.id()) + 1 : 0);
         news(p, t, Notify.Tone.NEWS, stop ? "civ.dealings.stopped" : "civ.dealings.resumed", c.name());
         if (!stop) Offers.resumed(server, c, t);

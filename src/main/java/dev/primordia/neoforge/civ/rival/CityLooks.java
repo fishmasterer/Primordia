@@ -7,6 +7,7 @@ import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Land;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
@@ -96,7 +97,7 @@ public final class CityLooks {
             return KIND.get(server);
         }
 
-        /** What a city has changed; empty for one still in its own look, or a save with another number of pieces. */
+        /** What a city stands in; empty for one in its founders' look and wood ({@link CityLooks#plain}), or a save with another number of pieces. */
         Optional<Dressed> of(UUID city) {
             return Optional.ofNullable(get().get(city)).filter(d -> d.pieces().size() == CityDress.PIECES);
         }
@@ -120,9 +121,27 @@ public final class CityLooks {
 
     // ---- what a city stands in ----------------------------------------------------------------------------------
 
-    /** A city's own palette: its founders' look in its biome's wood and the colour nearest its species' paint. */
+    /** A city's own palette: its founders' look in its land's style and the colour nearest its species' paint. */
     public static String own(ServerLevel level, RivalCity c) {
+        return palette(biome(level, c), CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
+    }
+
+    /** What a city with nothing saved stands in, whatever has shipped since: its founders' look in its biome's wood alone. */
+    static String plain(ServerLevel level, RivalCity c) {
         return TownForms.paletteIn(biome(level, c), CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
+    }
+
+    /** A look in a biome: in its land's style, or in its wood alone where the land has none. */
+    private static String palette(String biome, CityKit.Look look, String colour) {
+        String land = Land.at(biome);
+        return land.isEmpty() ? TownForms.paletteIn(biome, look, colour) : TownForms.paletteOn(land, look, colour);
+    }
+
+    /** A city is laid: it goes up in its land's style. Saved, because a city with nothing saved is one from before that. */
+    static void founded(ServerLevel level, RivalCity c) {
+        String own = own(level, c);
+        if (!own.equals(plain(level, c)))
+            Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false));
     }
 
     private static String biome(ServerLevel level, RivalCity c) {
@@ -131,7 +150,7 @@ public final class CityLooks {
 
     /** Each piece's palette as it stands. */
     public static List<String> pieces(ServerLevel level, RivalCity c) {
-        return Data.get(level.getServer()).of(c.id()).map(Dressed::pieces).orElseGet(() -> CityDress.whole(own(level, c)));
+        return Data.get(level.getServer()).of(c.id()).map(Dressed::pieces).orElseGet(() -> CityDress.whole(plain(level, c)));
     }
 
     /** The look one piece stands in; what its citizens work at goes by it. */
@@ -183,10 +202,10 @@ public final class CityLooks {
         return holder(server, city).map(Holder::town);
     }
 
-    /** A town's palette as a city wears it: the town's look and colour in the wood of the city's biome. */
+    /** A town's palette as a city wears it: the town's look and colour in the style of the city's own land, whatever the town builds in. */
     private static String palette(ServerLevel level, RivalCity c, Town t) {
         TownDress.Choice choice = TownLooks.now(level.getServer(), t);
-        return TownForms.paletteIn(biome(level, c), choice.look(), choice.colour());
+        return palette(biome(level, c), choice.look(), choice.colour());
     }
 
     private static long day(MinecraftServer server, Optional<Holder> h) {
@@ -199,8 +218,12 @@ public final class CityLooks {
         for (RivalCity c : RivalCityData.get(server).all()) {
             if (!c.placed()) continue;
             Optional<Dressed> d = Data.get(server).of(c.id());
-            if (!CityPlanning.waiting(server, c.id()) && (on() ? holder(server, c.id()).isEmpty() && d.isEmpty() : d.filter(x -> !x.ruins().isEmpty() || !x.shown().isEmpty()).isEmpty())) continue; // whole, and in its own look
-            for (ServerLevel level : server.getAllLevels()) if (level.dimension().location().toString().equals(c.dim())) dress(level, c);
+            boolean waiting = CityPlanning.waiting(server, c.id());
+            if (!waiting && !on() && d.filter(x -> !x.ruins().isEmpty() || !x.shown().isEmpty()).isEmpty()) continue; // whole
+            ServerLevel level = level(server, c).orElse(null);
+            if (level == null || !level.hasChunkAt(new BlockPos(c.x(), 0, c.z()))) continue;
+            if (!waiting && d.isEmpty() && holder(server, c.id()).isEmpty() && own(level, c).equals(plain(level, c))) continue; // whole, and in its own look
+            dress(level, c);
         }
     }
 
@@ -246,7 +269,8 @@ public final class CityLooks {
         boolean placed = !stood.equals(stand), moved = !next.equals(now) || !ruins.equals(was.shown());
         if (moved || placed) change(level, c, CityRuins.ruined(CityDress.plan(now, size, seed(c), stood), was.shown(), seed(c)), CityRuins.ruined(CityDress.plan(next, size, seed(c), stand), ruins, seed(c)));
         if (placed) CityPlanning.show(server, c.id());
-        if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own))) data.remove(c.id());
+        // Nothing saved means plain, so a city in its land's style keeps its entry.
+        if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own)) && own.equals(plain(level, c))) data.remove(c.id());
         else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep, ruins, ruins));
         if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
         return moved || placed;

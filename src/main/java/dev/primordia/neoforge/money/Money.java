@@ -117,8 +117,12 @@ public final class Money {
         return n <= 0 || settle(server, bank(server).charge(town, WorldClock.day(server), "", n, reason), reason, null, town);
     }
 
+    /** The rank a player acts with where the town's money is concerned: its Treasurer spends the fund as a steward does. */
     private static TownRoles.Rank rank(ServerPlayer p, UUID town) {
-        return TownSavedData.get(p.server).get(town).filter(t -> RivalCities.members(p.server, t).contains(p.getUUID())).map(t -> Roles.acting(p.server, t, p.getUUID())).orElse(TownRoles.Rank.CITIZEN);
+        return TownSavedData.get(p.server).get(town).filter(t -> RivalCities.members(p.server, t).contains(p.getUUID())).map(t -> {
+            TownRoles.Rank r = Roles.acting(p.server, t, p.getUUID());
+            return r == TownRoles.Rank.CITIZEN && Roles.may(p.server, t, p.getUUID(), TownRoles.Act.FUND) ? TownRoles.Rank.STEWARD : r;
+        }).orElse(TownRoles.Rank.CITIZEN);
     }
 
     /** Who would pay for something this member buys for their town, or empty if neither the fund nor they can. */

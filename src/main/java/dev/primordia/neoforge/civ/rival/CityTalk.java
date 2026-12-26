@@ -41,7 +41,7 @@ public final class CityTalk {
     private CityTalk() {}
 
     public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
-            GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume",
+            GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
@@ -84,7 +84,7 @@ public final class CityTalk {
                 no.map(r -> Favours.words(r, server, c, t)).orElseGet(() -> Favours.effect(server, c, t)), no.isEmpty()));
         boolean hostile = !held && Favours.mood(server, c, t) == ChiefTalk.Mood.HOSTILE;
         acts.add(new CityTalkPayload.Action(NEWS, "Ask for news", hostile ? c.name() + " tells a town it is hostile to nothing."
-                : "Who has your town in its sights, raids on their way, and the weakest city near you.", !hostile));
+                : "Who has your town in its sights, raids on their way, the weakest city near you, and where a crate sells well.", !hostile));
         governed(server, c, t).ifPresent(s -> {
             var next = Governors.focus(s).next();
             acts.add(new CityTalkPayload.Action(FOCUS, "Governor: " + next.displayName, "Now " + Governors.focus(s).displayName + ". " + next.displayName + ": " + next.does + ".", true));
@@ -196,14 +196,16 @@ public final class CityTalk {
             int relation = RivalCities.relation(server, c, t);
             Optional<RivalCity> on = Dealings.pact(server, c.id(), t.id());
             if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + Civilizations.label(server, on.get()) + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".",
-                    rank.or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
+                    (Dealings.mayBreakWord(p, t) ? Optional.<Component>empty() : Optional.of(Dealings.wordRank(t)))
+                            .or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
             else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. " + CityDealings.pactWord(CityDealings.pactChance(relation)),
                     Dealings.pactRefusal(p, c, t)));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
         if (TradeRoutes.isOpen(server, c.id(), t.id()))
             acts.add(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Relation with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
-                            .orElse("Your caravans go back to " + c.name() + "."), rank)
+                            .orElse("Your caravans go back to " + c.name() + "."),
+                            rank.isEmpty() && Offers.promised(server, c, t).isPresent() && !Dealings.mayBreakWord(p, t) ? Optional.of(Dealings.wordRank(t)) : rank)
                     : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
         return acts;
     }
@@ -447,7 +449,16 @@ public final class CityTalk {
                 }
             }
             case STOP -> r = Dealings.trade(p, c, t, true);
-            case RESUME -> r = Dealings.trade(p, c, t, false);
+            case RESUME -> {
+                Optional<String> promised = Offers.promised(p.server, c, t);
+                if (promised.isPresent() && Dealings.mayBreakWord(p, t) && Dealings.paused(p.server, c.id(), t.id())) {
+                    page(p, c, e, "You promised " + promised.get() + " to stay away. Shall we trade all the same?", promised.get() + " thinks "
+                            + -dev.primordia.core.civ.rival.CityOffers.broken() + " less of " + t.name() + ".", List.of(new CityTalkPayload.Action(RESUMED, "Break the promise", "There is no taking this back.", true)));
+                    return;
+                }
+                r = Dealings.trade(p, c, t, false);
+            }
+            case RESUMED -> r = Dealings.trade(p, c, t, false);
             case PAY -> r = Dealings.payTribute(p, c, t);
             case REFUSE -> r = Dealings.refuseTribute(p, c, t);
             case YES, NO, MORE -> {
@@ -486,7 +497,11 @@ public final class CityTalk {
         String sells = RivalCityWorld.itemName(c.speciality());
         List<Component> notes = new ArrayList<>();
         List<CityTalkPayload.Action> acts = new ArrayList<>();
-        notes.add(Component.literal((wants.isEmpty() ? "" : "Wants " + String.join(", ", wants) + ". ") + "Sells " + sells + "."));
+        if (town.isEmpty()) notes.add(Component.literal((wants.isEmpty() ? "" : "Wants " + String.join(", ", wants) + ". ") + "Sells " + sells + "."));
+        else {
+            String board = CityMarket.of(server, c, town.get().id()).board();
+            if (!board.isEmpty()) notes.add(Component.literal(board));
+        }
         Component said;
         if (town.isEmpty()) {
             said = Component.literal("Welcome to " + c.name() + "'s market. I deal with towns: found one and come back, and we can talk routes.");
@@ -498,7 +513,7 @@ public final class CityTalk {
                 said = Component.literal(pick(p, "Back again from " + t.name() + "? Bring me a crate and I'll make it worth the walk.",
                         "The road from " + t.name() + " is well worn by now. What have you brought?"));
                 notes.add(Component.literal("Your route: " + TradeRoute.describe(TradeRoutes.grade(server, c.id(), t), TradeRoutes.doneToday(server, c.id(), t.id())) + "."));
-                notes.add(Component.literal("Deliver a crate of " + TradeRoute.CRATE + " of one item; wanted goods count double."));
+                notes.add(Component.literal("A crate is " + TradeRoute.CRATE + " of one item. The less we have of it the more it pays, and each one you sell lowers its price for a while."));
                 TradeDeals.status(server, c, t).ifPresent(st -> notes.add(Component.literal(st)));
                 acts.add(deliver(p, c, t));
                 Optional<TradeContracts.Contract> cur = TradeDeals.current(server, c.id(), t.id());
@@ -574,7 +589,7 @@ public final class CityTalk {
 
     private static CityTalkPayload.Action buy(ServerPlayer p, RivalCity c, Town t) {
         OptionalInt price = KeeperMarket.price(p.server, c, t);
-        String lot = dev.primordia.core.civ.rival.MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
+        String lot = dev.primordia.core.civ.rival.MarketRules.LOT + " " + RivalCityWorld.itemName(c.speciality());
         if (price.isEmpty()) return new CityTalkPayload.Action(BUY, "Buy " + lot, "It won't sell to " + t.name() + ".", false);
         int left = KeeperMarket.left(p.server, c, t);
         String label = "Buy " + lot + " (" + Money.number(price.getAsInt()) + ")", costs = "Costs " + Money.number(price.getAsInt()) + " [money]. ";
@@ -597,7 +612,13 @@ public final class CityTalk {
         if (TradeRoute.left(TradeRoutes.grade(p.server, c.id(), t), TradeRoutes.doneToday(p.server, c.id(), t.id())) <= 0)
             return new CityTalkPayload.Action(DELIVER, "Hand over a crate", "Your route has carried all it can today.", false);
         return new CityTalkPayload.Action(DELIVER, "Hand over " + TradeRoute.CRATE + " " + crate.getHoverName().getString(),
-                c.wants().contains(BuiltInRegistries.ITEM.getKey(crate.getItem()).toString()) ? "It wants this: counts double." : "Not one of its wants.", true);
+                worth(p, c, t, BuiltInRegistries.ITEM.getKey(crate.getItem()).toString()), true);
+    }
+
+    /** What the keeper says to a crate of a good, and what it pays. */
+    private static String worth(ServerPlayer p, RivalCity c, Town t, String item) {
+        CityMarket m = CityMarket.of(p.server, c, t.id());
+        return "\"" + m.band(item).says + "\" Pays your town " + Money.number(m.pays(item)) + " [money]." + (item.equals(c.speciality()) ? " It wins you nothing here: the city makes its own." : "");
     }
 
     /** The stack a crate comes from: the one in hand if it is big enough, else the first stack of a wanted good. */

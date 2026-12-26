@@ -35,10 +35,34 @@ public final class CivilizationRules {
         return out;
     }
 
-    /** Shares out cities of one world between civilizations so that neighbours stand together. */
+    /** How far, in blocks, a city may be from the nearest other of its civilization. */
+    public static final int FARTHEST = 1500;
+
+    /**
+     * Shares out cities of one world between civilizations so that neighbours stand together. A city with none within
+     * {@link #FARTHEST} is in no group.
+     */
     public static List<List<RivalCity>> group(Collection<RivalCity> cities) {
-        List<RivalCity> left = new ArrayList<>(cities);
-        left.sort(Comparator.comparing(RivalCity::id));
+        List<RivalCity> rest = new ArrayList<>(cities);
+        rest.sort(Comparator.comparing(RivalCity::id));
+        List<List<RivalCity>> out = new ArrayList<>();
+        while (!rest.isEmpty()) {
+            // Cities that can be reached from one another in steps that are short enough: rings far apart are shared out each by itself.
+            List<RivalCity> near = new ArrayList<>(List.of(rest.remove(0)));
+            for (int i = 0; i < near.size(); i++) {
+                RivalCity from = near.get(i);
+                for (RivalCity c : List.copyOf(rest)) if (between(from, c) <= FARTHEST && rest.remove(c)) near.add(c);
+            }
+            near.sort(Comparator.comparing(RivalCity::id));
+            for (List<RivalCity> g : share(near)) {
+                List<RivalCity> close = g.stream().filter(c -> g.stream().anyMatch(o -> o != c && between(o, c) <= FARTHEST)).toList();
+                if (close.size() >= LEAST) out.add(close);
+            }
+        }
+        return out;
+    }
+
+    private static List<List<RivalCity>> share(List<RivalCity> left) {
         List<List<RivalCity>> out = new ArrayList<>();
         // The city farthest from the rest picks its nearest neighbours first, so that nobody is left with a far one.
         for (int size : sizes(left.size())) {
@@ -93,9 +117,9 @@ public final class CivilizationRules {
         return Math.hypot(a.x() - b.x(), a.z() - b.z());
     }
 
-    /** The largest city: by level, then citizens. */
+    /** The city to rule: the largest, by level, then citizens. A Hermit only if there is no other, as its chief keeps out of all dealings. */
     public static Optional<RivalCity> largest(Collection<RivalCity> cities) {
-        return cities.stream().max(Comparator.comparingInt(RivalCity::level).thenComparingInt(RivalCity::citizens).thenComparing(RivalCity::id, Comparator.reverseOrder()));
+        return cities.stream().max(Comparator.comparing((RivalCity c) -> c.trait() != RivalTrait.HERMIT).thenComparingInt(RivalCity::level).thenComparingInt(RivalCity::citizens).thenComparing(RivalCity::id, Comparator.reverseOrder()));
     }
 
     /** A new civilization of these cities, unlike those there already in name and, as far as there are colours, in colour. */

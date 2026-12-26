@@ -160,7 +160,8 @@ public final class JournalGuide {
             new Page("town", "Founding a town", List.of(
                     "When your tribe has won every rival and has 14 members, the chief crafts a Town Hall. Teammates may share a town or each found their own, and their towns are allied.",
                     "Place it beside your Totem and use it (see the next page). Your kin become citizens and keep their jobs, and your land grows to 7x7 chunks. From then on the Totem, a Job Board and the bell all open the Hall's screen.",
-                    "The Hall has seven tabs. Town lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same screen, and every tab works anywhere inside.")),
+                    "The Hall has seven tabs. Town lists what needs you next: click a line to go there. When citizens raise the Hall building north of the square, its Hall Desk opens the same screen, and every tab works anywhere inside.",
+                    "Paint wards on the Planner. Four plots that all hold what suits the ward, or a decoration, make it complete: it gets a name, a sign and a help of its own, such as a show at dusk or a market every 3 days. Two of each kind count.")),
             new Page("town_hall", "Building your Town Hall", List.of(
                     "Craft it from 4 iron ingots, a bell, any banner and 3 stone bricks. Your first Hall goes beside your Totem, within 2 blocks and on the same ground, so where your Totem stands decides where your city will.",
                     "Pick flat, dry land. A full city reaches 40 blocks out from the Hall on every side, on plots of 7 by 7 blocks. Hills, steep slopes and water cost you plots.",
@@ -219,7 +220,8 @@ public final class JournalGuide {
                     "Win each city your own way. Trade: run routes, then make its market keeper an offer for the city (Partner). Influence: build a Temple, hold feasts and songs, and impress its visitors (Befriended). Force: lay siege (Occupied).",
                     "Hold three quarters of your Atlas and the cities you never attacked surrender, unless another town stands by them. Each city's card on the Atlas shows what it likes and how far along you are.",
                     "A city that joins you flies your colour at once. Its citizens then rebuild it in your town's look, one building a day. The Hall's Towns page can tell it to keep its own look.",
-                    "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.")),
+                    "Rival cities act on their own: some raid, some send preachers to turn cities against you, some trade. They like you a little less for each city you hold, and leave you be while nobody from your town is on.",
+                    "Its people talk. Use a citizen with an empty hand to hear one true thing about the city. Ask three in a day and its numbers stay on your Atlas for 10 days. Where life is bad a family may ask to come home with you: sneak-use it to agree.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -227,7 +229,7 @@ public final class JournalGuide {
                     "Every rival city has a tune too, slow and low in a Martial city, quick and bright in a Merchant one. The Hall's Towns page can turn off the tune of any town or city, for you alone, and the volume is on the anthem's own page.")),
             new Page("dealings", "Dealing with a chief", List.of(
                     "A rival city's chief deals with your town. Any member may give one gift a day from their own purse. A larger gift does more for the relation.",
-                    "Your leader or a steward may say a kind word or a hard one, once a day, and may stop trade with the city and start it again. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
+                    "Your leader, a steward or the Envoy may say a kind word or a hard one, once a day, and may stop or restart trade. Once you have met a city, gifts, words and tribute can go by letter from the Atlas. The rest takes a visit.",
                     "Stand together: a city that likes you may go to war with another beside you, and pays your town's fund for it. The other city takes that as your war too. Breaking the pact costs money and a lot of relation.",
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
@@ -247,7 +249,7 @@ public final class JournalGuide {
             new Page("winning", "Winning a city", List.of(
                     "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so read its Atlas card first.",
                     "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
-                    "With the bar full by Trade, your leader or a steward names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
+                    "With the bar full by Trade, your leader, a steward or the Treasurer names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
                     "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
                     "Force: plant a War Banner by day within 64 blocks of the city's gate, build engines there and sound the assault. A city taken so is wrecked but for its Hall, and its people rebuild a building a day.",
                     "Mind its face too, from Hostile to Allied. Hover it to see why it feels that way. A Hostile city's bar stops at half until gifts and deliveries mend it.")),
@@ -559,7 +561,7 @@ public final class JournalGuide {
             new Page("money", "Your purse", List.of(
                     "Cities and empires price things in [money]. They are a number in your purse, not an item: they take no room, and you can't drop them or lose them when you die. Open your purse from the journal's You page, your Town Hall or any envoy.",
                     "You earn them by selling spice and by doing jobs. You spend them on market goods, spice, licences, ships, embassies and stars.",
-                    "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader and stewards spend it on stars and embassies, and its leader can pay some out to a member. You can also pay a player near you.",
+                    "Your town has a fund that lists every move. Anyone in town, spice routes and Fair sales pay in. Its leader, stewards and Treasurer spend it on stars and embassies, and its leader can pay members from it. You can also pay a player near you.",
                     "These used to be paid for in emeralds. The ones you own weren't changed: a Trade Post or a city's market keeper changes them for 50 [money] each, up to a limit each day. They never change back.")),
             new Page("deeds", "Philosophy, badges and ranks", List.of(
                     "Entering Voyage settles your philosophy, from the paths you took in the four stages before it. Civilization's path is how your town won most of its cities. It's in the journal's Deeds tab.",

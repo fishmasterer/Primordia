@@ -342,6 +342,7 @@ public final class Primordia {
         dev.primordia.neoforge.civ.TownBuildings.register(modBus);
         dev.primordia.neoforge.civ.ClaimPosts.register(modBus);
         dev.primordia.neoforge.civ.rival.RivalCityWorld.register(modBus);
+        dev.primordia.neoforge.civ.rival.CityCrowd.register();
         dev.primordia.neoforge.civ.rival.Atlas.register(modBus);
         dev.primordia.neoforge.civ.vehicle.Vehicles.register(modBus);
         dev.primordia.neoforge.civ.war.GuardPosts.register(modBus);

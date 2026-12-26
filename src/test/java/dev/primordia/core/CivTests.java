@@ -202,6 +202,7 @@ public final class CivTests {
         voices();
         atlasLand();
         tradeRoute();
+        cityPrices();
         cityPrice();
         cityDealings();
         cityOffers();
@@ -332,6 +333,17 @@ public final class CivTests {
             same &= names.apply(spread).equals(first);
         }
         check("civilizations: the same cities make the same ones in any order", same);
+
+        var two = new java.util.ArrayList<RivalCity>();
+        for (int i = 1; i <= 6; i++) two.add(cityAt(i, i * 300, (i % 2) * 300, 1, 5, 0));
+        two.add(cityAt(7, 9000, 0, 1, 5, 0));
+        check("civilizations: a city far from every other joins none, now or beside a far ring", names.apply(two).stream().mapToInt(java.util.Set::size).sum() == 6
+                && names.apply(two).stream().noneMatch(g -> g.contains("City 7")));
+        two.add(cityAt(8, 9000, 900, 1, 5, 0));
+        check("civilizations: until it has a neighbour", names.apply(two).contains(java.util.Set.of("City 7", "City 8")));
+        var hermit = cityAt(1, 0, 0, 4, 90, 0).withTrait(RivalTrait.HERMIT);
+        check("civilizations: a Hermit city rules only where there is no other", CivilizationRules.largest(java.util.List.of(hermit, cityAt(2, 0, 0, 1, 5, 0).withTrait(RivalTrait.MARTIAL))).orElseThrow() != hermit
+                && CivilizationRules.largest(java.util.List.of(hermit)).orElseThrow() == hermit);
 
         var made = new java.util.ArrayList<Civilization>();
         for (var g : CivilizationRules.group(ring)) made.add(CivilizationRules.found(g, made));
@@ -711,9 +723,27 @@ public final class CivTests {
         for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
             ok &= dev.primordia.core.civ.TownRoles.may(Ld, a);
             ok &= !dev.primordia.core.civ.TownRoles.may(Ct, a);
-            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a != dev.primordia.core.civ.TownRoles.Act.LEAD);
+            ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a.needs == St);
         }
         check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
+        var none = java.util.Set.<dev.primordia.core.civ.TownRoles.Office>of();
+        boolean one = true;
+        for (var o : dev.primordia.core.civ.TownRoles.Office.values())
+            for (var a : dev.primordia.core.civ.TownRoles.Act.values()) {
+                one &= dev.primordia.core.civ.TownRoles.may(Ct, java.util.Set.of(o), a) == (a.office == o);
+                one &= dev.primordia.core.civ.TownRoles.may(St, none, a) == (a.needs == St);
+            }
+        check("offices: a citizen's office opens its own area and nothing else", one);
+        check("offices: a deed that marks the name is the leader's or that officer's", !dev.primordia.core.civ.TownRoles.may(St, none, dev.primordia.core.civ.TownRoles.Act.BREAK_WORD)
+                && dev.primordia.core.civ.TownRoles.may(St, java.util.Set.of(dev.primordia.core.civ.TownRoles.Office.ENVOY), dev.primordia.core.civ.TownRoles.Act.BREAK_WORD)
+                && !dev.primordia.core.civ.TownRoles.may(St, java.util.Set.of(dev.primordia.core.civ.TownRoles.Office.ENVOY), dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND));
+        check("offices: a pair holds them all, three don't", dev.primordia.core.civ.TownRoles.acting(none, 2).size() == 3 && dev.primordia.core.civ.TownRoles.acting(none, 3).isEmpty());
+        check("offices: who may, in words", dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.LEAD).equals("leader")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.BUILD).equals("leader or a steward")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.FUND).equals("leader, a steward or its Treasurer")
+                && dev.primordia.core.civ.TownRoles.who(dev.primordia.core.civ.TownRoles.Act.BREAK_WORD).equals("leader or its Envoy"));
+        check("offices: only a member who doesn't lead", dev.primordia.core.civ.TownRoles.officeRefusal(true, false).isEmpty()
+                && dev.primordia.core.civ.TownRoles.officeRefusal(false, false).isPresent() && dev.primordia.core.civ.TownRoles.officeRefusal(true, true).isPresent());
         check("roles: one steward per 3 members, at least one", dev.primordia.core.civ.TownRoles.stewardCap(2) == 1
                 && dev.primordia.core.civ.TownRoles.stewardCap(6) == 2 && dev.primordia.core.civ.TownRoles.stewardCap(10) == 3);
         check("roles: appoint within the cap", dev.primordia.core.civ.TownRoles.appointRefusal(true, false, false, 0, 4).isEmpty()
@@ -785,6 +815,7 @@ public final class CivTests {
         Family settled = f.dawn(2).dawn(0).dawn(2);
         check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
         Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
+        check("in a complete Homes ward each step takes a day less", f.dawn(2, 1).step() == Step.SETTLED && f.dawn(1, 1) == f && f.dawn(2, 1).thanked().dawn(3, 1).dawn(3, 1).step() == Step.ROOTED);
         check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
         Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
         var later = asks.ask().get().dawn();
@@ -1633,6 +1664,21 @@ public final class CivTests {
         check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, 0).lines()
                 .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        check("three talks make them known for ten days", CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 14)
+                && !CitySheet.known(s.withProgress(dev.primordia.core.civ.rival.CrowdTalk.ROUTE, dev.primordia.core.civ.rival.CrowdTalk.UNTIL, 15), 0, 15));
+        check("people leave a hungry or a weary city, not one that only grumbles", dev.primordia.core.civ.rival.CrowdTalk.needy(empty)
+                && dev.primordia.core.civ.rival.CrowdTalk.needy(new CitySheet(9, 20, 5, 0, 0, 0)) && !dev.primordia.core.civ.rival.CrowdTalk.needy(new CitySheet(9, 45, 5, 0, 0, 0)));
+        try {
+            String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+            boolean words = true, differ = true;
+            for (RivalTrait trait : RivalTrait.values()) for (int food : new int[]{0, 1, 2, 9}) for (int order : new int[]{-1, 5, 25, 45, 65, 95}) for (int guards : new int[]{2, 8, 12}) for (int rel : new int[]{-90, 0, 60}) {
+                var lines = dev.primordia.core.civ.rival.CrowdTalk.lines(city(2, trait), new CitySheet(food * 0.5, order, guards, 1, 0, 1), rel);
+                for (var l : lines) words &= lang.contains("\"primordia.msg.civ.crowd." + l.key() + "\"");
+                for (int i = 0; i < 6; i++) differ &= !dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i, 4).equals(dev.primordia.core.civ.rival.CrowdTalk.pick(lines, i + 1, 4));
+            }
+            check("everything a citizen can say has its words", words);
+            check("and the next one says something else", differ);
+        } catch (java.io.IOException e) { check("the lang file reads: " + e, false); }
         check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
                 && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
                 && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
@@ -1737,6 +1783,9 @@ public final class CivTests {
                 new ChiefFavours.Rumour(ChiefFavours.Topic.RAID_COMING, "Ash")), 3);
         check("news comes most urgent first, three at most: " + news, news.size() == 3 && news.get(0).startsWith("Ash has Oakmere") && news.get(1).startsWith("Raiders from Ash")
                 && news.get(2).startsWith("Ash has its eye on Fen"));
+        check("price news comes last, and is news enough by itself", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3, java.util.Optional.of("Grain is dear.")).equals(List.of("Grain is dear."))
+                && ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3, java.util.Optional.empty()).equals(List.of("Nothing. Good."))
+                && ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(new ChiefFavours.Rumour(ChiefFavours.Topic.WEAKEST, "Ash")), 1, java.util.Optional.of("Grain is dear.")).size() == 2);
         check("a chief with nothing to tell says so in its own voice", ChiefFavours.news(RivalTrait.HERMIT, "Oakmere", List.of(), 3).equals(List.of("Nothing. Good.")));
         check("every trait has its words", java.util.Arrays.stream(RivalTrait.values()).allMatch(t -> !ChiefFavours.granted(t, "Ash", "Oakmere").contains("{")
                 && !ChiefFavours.resting(t, "Ash", "Oakmere").isEmpty() && !ChiefFavours.newsOpening(t).isEmpty()));
@@ -1903,13 +1952,11 @@ public final class CivTests {
         check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
         check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
         var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
-        check("a wanted crate counts double", TradeRoute.worth("minecraft:wheat", wants, "", 0).loyalty() == 6
-                && TradeRoute.worth("minecraft:string", wants, "", 0).loyalty() == 3);
-        check("the third in a row counts half", TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 1).loyalty() == 6
-                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).loyalty() == 3
-                && TradeRoute.worth("minecraft:wheat", wants, "minecraft:wheat", 2).full());
-        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", wants, "", 0).source() == LoyaltySource.TRADE_BULK
-                && TradeRoute.worth("minecraft:wheat", wants, "", 0).source() == LoyaltySource.TRADE);
+        check("the dearer a crate the more it wins, and a wanted one counts double", java.util.Arrays.stream(PriceBand.values())
+                .map(b -> TradeRoute.worth("minecraft:wheat", b, "").loyalty()).toList().equals(List.of(1, 2, 3, 6, 8)));
+        check("a city's own speciality wins nothing", TradeRoute.worth("minecraft:wheat", PriceBand.SCARCE, "minecraft:wheat").loyalty() == 0);
+        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR, "").source() == LoyaltySource.TRADE_BULK
+                && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR, "").source() == LoyaltySource.TRADE);
         check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
         check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
         check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
@@ -1917,19 +1964,48 @@ public final class CivTests {
         check("on rails makes a rail; rails count as road too", TradeRoute.graded(100, 0, 90).orElseThrow() == TradeRoute.Grade.RAIL
                 && TradeRoute.graded(100, 50, 40).orElseThrow() == TradeRoute.Grade.ROAD);
         // Pacing: a road delivering wanted goods, against a neutral trait, reaches 100 in about two weeks of play
-        // (6 a crate x 2 a day, less 3rd-in-a-row halving if one good is used): fast enough to feel, slow enough to plan.
-        int loyalty = 0, days = 0;
-        String last = ""; int streak = 0;
-        while (loyalty < 100 && days < 60) {
-            days++;
-            for (int k = 0; k < 2; k++) {
-                String item = wants.get((days * 2 + k) % 3);
-                loyalty += TradeRoute.worth(item, wants, last, streak).loyalty();
-                streak = item.equals(last) ? streak + 1 : 1;
-                last = item;
+        // (6 a crate x 2 a day, less if one good is used over and over): fast enough to feel, slow enough to plan.
+        check("a well-run road wins a neutral city in 7 to 12 days", TradePriceSim.daysToFill(2, 2, 3) >= 7 && TradePriceSim.daysToFill(2, 2, 3) <= 12);
+        check("one good alone takes longer, and longest at a rail", TradePriceSim.daysToFill(2, 2, 1) > TradePriceSim.daysToFill(2, 2, 3)
+                && TradePriceSim.lastPay(2, 3, 1) < TradePriceSim.lastPay(2, 2, 1));
+    }
+
+    static void cityPrices() {
+        var K = CityPrices.Kind.OTHER;
+        Set<CityPrices.Event> calm = Set.of();
+        RivalCity c = city(1, RivalTrait.BUILDER).withWants(List.of("minecraft:wheat", "minecraft:sand", "minecraft:leather"), "minecraft:clay_ball", 0);
+        check("a city is short of what it wants, has plenty of what it sells, and its share of the rest",
+                CityPrices.rest(c, "minecraft:leather", K, calm) == PriceBand.SHORT && CityPrices.rest(c, "minecraft:clay_ball", K, calm) == PriceBand.PLENTY
+                        && CityPrices.rest(c, "minecraft:string", K, calm) == PriceBand.FAIR);
+        check("each two crates sold are a band cheaper, and each two bought a band dearer", CityPrices.band(c, "minecraft:leather", K, calm, 1) == PriceBand.SHORT
+                && CityPrices.band(c, "minecraft:leather", K, calm, 2) == PriceBand.FAIR && CityPrices.band(c, "minecraft:leather", K, calm, 5) == PriceBand.PLENTY
+                && CityPrices.band(c, "minecraft:leather", K, calm, 6) == PriceBand.GLUT && CityPrices.band(c, "minecraft:clay_ball", K, calm, -2) == PriceBand.FAIR);
+        check("a stone city takes three", CityPrices.width(3) == 2 && CityPrices.width(4) == 3);
+        check("a market can only be pushed so far", CityPrices.hold(40, 1) == 6 && CityPrices.hold(-40, 4) == -9);
+        check("it evens out by itself, and makes its speciality twice as fast", CityPrices.after(5, 2, false) == 3 && CityPrices.after(1, 9, false) == 0
+                && CityPrices.after(-4, 1, false) == -3 && CityPrices.after(-4, 1, true) == -2 && CityPrices.after(3, 1, true) == 2 && CityPrices.after(3, -1, false) == 3);
+        var F = CityPrices.Kind.FOOD;
+        check("a raid, a festival or hunger makes food dearer, once", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SHORT
+                && CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.RAIDED, CityPrices.Event.HUNGRY, CityPrices.Event.FESTIVAL)) == PriceBand.SHORT
+                && CityPrices.rest(c, "minecraft:wheat", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SCARCE && CityPrices.rest(c, "minecraft:string", K, Set.of(CityPrices.Event.RAIDED)) == PriceBand.FAIR);
+        check("a starving city names no price for food", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.STARVING)) == PriceBand.SCARCE);
+        check("a war makes materials dearer", CityPrices.rest(c, "minecraft:oak_log", CityPrices.Kind.MATERIALS, Set.of(CityPrices.Event.WAR)) == PriceBand.SHORT);
+        check("a siege makes everything dear, until enough of it gets in", CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 1) == PriceBand.SCARCE
+                && CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 6) == PriceBand.PLENTY);
+        check("kinds", CityPrices.kind("minecraft:wheat", false) == F && CityPrices.kind("minecraft:bread", true) == F
+                && CityPrices.kind("minecraft:iron_ingot", false) == CityPrices.Kind.MATERIALS && CityPrices.kind("minecraft:string", false) == K);
+        check("hunger", CityPrices.hunger(0).orElseThrow() == CityPrices.Event.STARVING && CityPrices.hunger(1.9).orElseThrow() == CityPrices.Event.HUNGRY && CityPrices.hunger(2).isEmpty());
+        // A lot bought and sold straight back never makes money, wherever the price stands, whoever buys and however hard the stage is.
+        boolean fair = true;
+        for (int level : new int[]{1, 4}) for (CivDifficulty d : CivDifficulty.values()) for (int over = -9; over <= 9; over++)
+            for (var held : List.of(java.util.Optional.<HeldKind>empty(), java.util.Optional.of(HeldKind.OCCUPIED), java.util.Optional.of(HeldKind.PARTNER))) {
+                RivalCity at = level == 1 ? c : city(4, RivalTrait.BUILDER).withWants(c.wants(), c.speciality(), 0);
+                int then = CityPrices.hold(over - 1, level);
+                int pays = d.pays(dev.primordia.core.civ.TownIncome.crate(CityPrices.band(at, c.speciality(), K, calm, then)));
+                fair &= MarketRules.price(pays, 0.2, 0, held).getAsInt() >= pays;
             }
-        }
-        check("a well-run road wins a neutral city in 7 to 12 days", days >= 7 && days <= 12);
+        check("no lot sells back to its own city for more than it cost", fair);
+        check("a lot from a city with plenty is worth carrying to one that is short of it", MarketRules.price(75, 0.2, 0, java.util.Optional.empty()).getAsInt() == 90);
     }
 
     static void tradeContracts() {
@@ -2403,7 +2479,6 @@ public final class CivTests {
                 && !RivalActRules.canAbsorb(20, 11, 200) && !RivalActRules.canAbsorb(20, 5, 300));
         check("the nearest absorbable city", RivalActRules.absorbTarget(java.util.List.of(new RivalActRules.Partner<>("a", false, true, 10),
                 new RivalActRules.Partner<>("b", false, false, 90), new RivalActRules.Partner<>("c", false, false, 50))).orElse("").equals("c"));
-        check("a want pays double only for the first crate of the day", RivalActRules.wantPays(4, 5) && !RivalActRules.wantPays(5, 5));
     }
 
     static void governorRules() {
@@ -2474,17 +2549,16 @@ public final class CivTests {
     }
 
     static void livingCities() {
-        var MR = dev.primordia.core.civ.rival.MarketRules.class;
         java.util.Optional<dev.primordia.core.civ.rival.HeldKind> none = java.util.Optional.empty();
-        check("a keeper sells a free city's lot for 200, a held city's for 150, a Partner's for 100",
-                dev.primordia.core.civ.rival.MarketRules.price(0, none).getAsInt() == 200
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.OCCUPIED)).getAsInt() == 150
-                        && dev.primordia.core.civ.rival.MarketRules.price(0, java.util.Optional.of(dev.primordia.core.civ.rival.HeldKind.PARTNER)).getAsInt() == 100);
-        check("a hostile city won't sell", dev.primordia.core.civ.rival.MarketRules.price(-50, none).isEmpty()
-                && dev.primordia.core.civ.rival.MarketRules.price(-49, none).isPresent());
-        check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1
-                && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 5) == 0 && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 6) == 4);
-        check("a lot is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
+        check("a keeper adds a fifth to what its city pays, half that in a city you hold, and nothing in a Partner",
+                MarketRules.price(100, 0.2, 0, none).getAsInt() == 120
+                        && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.OCCUPIED)).getAsInt() == 110
+                        && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.PARTNER)).getAsInt() == 100);
+        check("a hostile city won't sell", MarketRules.price(100, 0.2, -50, none).isEmpty() && MarketRules.price(100, 0.2, -49, none).isPresent());
+        check("4 lots a day, refilled the next day", MarketRules.left("minecraft:sand", 5, 3, 5) == 1
+                && MarketRules.left("minecraft:sand", 5, 4, 5) == 0 && MarketRules.left("minecraft:sand", 5, 4, 6) == 4);
+        check("a worked good comes 2 lots a day", MarketRules.left("minecraft:iron_ingot", 5, 1, 5) == 1 && MarketRules.left("minecraft:iron_ingot", 5, 4, 6) == 2);
+        check("a gift is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
                 && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);
         // Every working citizen stands somewhere clear inside their own building, on a floor.
         boolean clear = true;
@@ -2741,6 +2815,70 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(dev.primordia.core.civ.TownWall.kit("hermit:oak")), lands)).isEmpty() && dev.primordia.core.civ.TownWall.outgrown(now, dev.primordia.core.civ.TownWall.before(martial, T, java.util.List.of(), lands)).isEmpty());
     }
 
+    /** A land's style rides on the wood, has ids of its own, and leaves every form from before it as it was. */
+    static void landForms() {
+        var M = CityKit.Look.MARTIAL;
+        var H = CityKit.Look.HEARTH;
+        String cyan = TownForms.paletteOn("desert", M, "cyan");
+        check("A land rides on the wood", cyan.equals("martial:birch@desert:cyan") && TownForms.paletteOn("desert", H, null).equals("birch@desert")
+                && TownForms.paletteOn("desert", H, "cyan").equals("hearth:birch@desert:cyan") && TownForms.paletteOn("desert", M, "red").equals("martial:birch@desert"));
+        check("and reads back", TownForms.look(cyan) == M && TownForms.woodOf(cyan).equals("birch") && TownForms.landOf(cyan).equals("desert")
+                && "cyan".equals(TownForms.colourOf(cyan)) && TownForms.landOf("martial:birch:cyan").isEmpty() && TownForms.landOf("birch@nowhere").isEmpty()
+                && TownForms.landOf(TownForms.recoloured(cyan, "lime")).equals("desert") && TownForms.woodOf("birch@desert").equals("birch"));
+        check("A building in a land's style has one more word in its id",
+                new TownForms.Form(dev.primordia.core.civ.TownBuilding.HOUSE, cyan, false, 1, TownForms.STOREYS).id().equals("primordia:town_form/house_martial_birch/desert/cyan/v1"));
+        boolean back = true, sized = true;
+        for (var land : dev.primordia.core.civ.Land.ALL) for (var look : CityKit.Look.values()) for (String colour : new String[] {null, "cyan"})
+            for (var kind : dev.primordia.core.civ.TownBuilding.values()) for (boolean ward : new boolean[] {false, true}) {
+                if (ward ? !TownForms.wardSized(kind) : !TownForms.plotForm(kind)) continue;
+                var form = new TownForms.Form(kind, TownForms.paletteOn(land.name(), look, colour), ward, 0, TownForms.STOREYS);
+                back &= TownForms.parse(form.id()).filter(form::equals).isPresent();
+                var bp = form.blueprint();
+                sized &= bp.sizeX() == (ward ? TownForms.WARD : TownForms.LOT) && bp.sizeZ() == bp.sizeX();
+            }
+        check("Every form on every land reads back and keeps to its ground", back && sized);
+        check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
+        check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
+        check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
+        var choice = new dev.primordia.core.civ.TownDress.Choice(M, "cyan", true);
+        check("A choice carries the land's style, which costs nothing", dev.primordia.core.civ.TownDress.Choice.read(choice.write()).filter(choice::equals).isPresent()
+                && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan").filter(choice.withLand(false)::equals).isPresent()
+                && dev.primordia.core.civ.TownDress.Choice.read("martial:cyan:sea").isEmpty() && choice.cost(choice.withLand(false)) == 0
+                && choice.cost(choice.withLook(M, "red")) > 0);
+        var level = (dev.primordia.core.civ.TownRampart.Land) (x, z) -> 0;
+        var T = dev.primordia.core.civ.CitySize.TOWN;
+        check("A wall in the land's style may go up over the same look's without it", !dev.primordia.core.civ.TownWall.before(TownForms.kit("martial:birch@desert"), T,
+                java.util.List.of(TownForms.kit("martial:birch")), java.util.Map.of(T, level)).isEmpty());
+        check("Every building a town could stand in before the land styles is still built block for block the same", LAND_FREE.equals(landFree()));
+    }
+
+    /** What {@link #landFree} was before there were land styles. An id names one blueprint for good, so this never changes. */
+    private static final String LAND_FREE = "db04c6ac238eb51a9bc981a861a36270757f8da53c6a574b2cb50412ae66ed5a";
+
+    /** A digest of every form without a land: each look, wood, colour, kind, sort and height, by id and block. */
+    private static String landFree() {
+        try {
+            var sum = java.security.MessageDigest.getInstance("SHA-256");
+            java.util.List<String> colours = new java.util.ArrayList<>(TownForms.COLOURS);
+            colours.add(null);
+            for (var look : CityKit.Look.values()) for (String wood : TownForms.WOODS) for (String colour : colours)
+                for (var kind : dev.primordia.core.civ.TownBuilding.values()) {
+                    String palette = TownForms.palette(look, wood, colour);
+                    java.util.List<TownForms.Form> forms = new java.util.ArrayList<>();
+                    if (TownForms.wardSized(kind)) forms.add(new TownForms.Form(kind, palette, true, 0, TownForms.STOREYS));
+                    if (TownForms.plotForm(kind)) for (int v = 0; v < TownForms.VARIANTS; v++)
+                        for (int s = TownForms.STOREYS; s <= TownForms.TALL; s++) forms.add(new TownForms.Form(kind, palette, false, v, s));
+                    for (var form : forms) {
+                        var bp = TownForms.parse(form.id()).orElseThrow().blueprint();
+                        sum.update((form.id() + "\n" + bp.name() + bp.cells() + java.util.Arrays.toString(bp.anchor())).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    }
+                }
+            return java.util.HexFormat.of().formatHex(sum.digest());
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** A look and a colour make a palette, and every form in it has an id of its own that reads back. */
     static void townPalettes() {
         var B = dev.primordia.core.civ.TownBuilding.HOUSE;
@@ -2765,6 +2903,7 @@ public final class CivTests {
         check("Every kind of House keeps to its plot", sized);
         for (String id : TownForms.all().keySet()) back &= TownForms.parse(id).filter(f -> f.id().equals(id)).isPresent();
         check("The forms towns already stand in read back too", back);
+        landForms();
         check("What isn't a form doesn't read", TownForms.parse("primordia:town_form/house_oak/v9").isEmpty() && TownForms.parse("primordia:town_form/house_cherry").isEmpty()
                 && TownForms.parse("primordia:town_form/house_oak/v0").isEmpty() && TownForms.parse("primordia:town_form/granary_ward_oak/s3").isEmpty()
                 && TownForms.parse("primordia:town_house").isEmpty() && TownForms.parse(null).isEmpty());

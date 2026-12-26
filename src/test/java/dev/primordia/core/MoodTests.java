@@ -4,8 +4,6 @@ import dev.primordia.core.social.Feeling;
 import dev.primordia.core.civ.IncomeTuning;
 import dev.primordia.core.civ.TownIncome;
 import dev.primordia.core.civ.rival.HeldKind;
-import dev.primordia.core.civ.rival.LoyaltySource;
-import dev.primordia.core.civ.rival.TradeRoute;
 import com.google.gson.JsonParser;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.TownBuilding;
@@ -254,6 +252,33 @@ public final class MoodTests {
         t.clear();
         var next = homes.next(t, homes.wards().keySet().iterator().next().ward().orElseThrow().subList(0, 3), 4, 20);
         check("a plot spoken for is left free", next.isPresent() && next.get().plot().equals(at.apply(3, 1)));
+        // Complete wards.
+        CityPlan.Plot home = at.apply(2, 0);
+        List<CityPlan.Plot> four = home.ward().orElseThrow();
+        WardPlan rowPlan = none.with(home, new WardPlan.Ward(WardPlan.Purpose.HOMES, false));
+        java.util.function.BiFunction<TownBuilding, Integer, TownBuilding.Placed> on = (k, i) -> new TownBuilding.Placed(k, four.get(i), new java.util.UUID(7, i), true);
+        List<TownBuilding.Placed> row = List.of(on.apply(TownBuilding.HOUSE, 0), on.apply(TownBuilding.HOUSE, 1), on.apply(TownBuilding.HOUSE, 2), on.apply(TownBuilding.GARDEN, 3));
+        check("four plots that suit it, or a decoration, complete a ward", rowPlan.complete(home, row) && rowPlan.helped(four.get(3), WardPlan.Purpose.HOMES, row));
+        check("three don't", !rowPlan.complete(home, row.subList(0, 3)));
+        check("nor something else among them", !rowPlan.complete(home, List.of(row.get(0), row.get(1), row.get(2), on.apply(TownBuilding.WATCHTOWER, 3))));
+        check("nor one still going up", !rowPlan.complete(home, List.of(row.get(0), row.get(1), row.get(2), new TownBuilding.Placed(TownBuilding.HOUSE, four.get(3), new java.util.UUID(7, 9), false))));
+        check("nor decorations alone", !rowPlan.complete(home, java.util.stream.IntStream.range(0, 4).mapToObj(i -> on.apply(TownBuilding.GARDEN, i)).toList()));
+        WardPlan yardPlan = WardPlan.NONE;
+        List<TownBuilding.Placed> yards = new java.util.ArrayList<>();
+        for (CityPlan.Plot k : List.of(at.apply(2, 0), at.apply(0, 2), at.apply(2, 2))) {
+            yardPlan = yardPlan.with(k, new WardPlan.Ward(WardPlan.Purpose.CRAFT, true));
+            yards.add(new TownBuilding.Placed(TownBuilding.WORKS, k, new java.util.UUID(8, yards.size()), true, true));
+        }
+        check("one big building completes a ward, and only two of a kind help", yardPlan.helping(WardPlan.Purpose.CRAFT, yards).size() == 2
+                && !yardPlan.helping(WardPlan.Purpose.CRAFT, yards).contains(at.apply(2, 2)) && yardPlan.complete(at.apply(2, 2), yards));
+        check("their Works need a hand less each", dev.primordia.core.civ.TownEffects.jobs(yards, yardPlan) == dev.primordia.core.civ.TownEffects.jobs(yards) - 2);
+        java.util.Set<String> words = new java.util.HashSet<>();
+        int all = 0;
+        for (CityPlan.Plot p : CityPlan.plots(CityPlan.MAX_RINGS)) if (WardPlan.key(p).filter(p::equals).isPresent()) {
+            all++;
+            words.add(WardPlan.word(p));
+        }
+        check("every ward of the greatest city has a name of its own", all == 32 && words.size() == all);
         check("only a ward left to them is filled", none.with(at.apply(2, 0), new WardPlan.Ward(WardPlan.Purpose.HOMES, false)).next(t, List.of(), 4, 20).isEmpty());
         var craft = none.with(at.apply(2, 0), fill.apply(WardPlan.Purpose.CRAFT));
         check("a Works takes the whole ward", craft.next(t, List.of(), 4, 20).filter(e -> e.kind() == TownBuilding.WORKS && e.ward()).isPresent());
@@ -298,7 +323,7 @@ public final class MoodTests {
         JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/civ_tuning.json"))).getAsJsonObject()
                 .getAsJsonObject("income").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
         List<String> problems = new ArrayList<>();
-        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 11);
+        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 15);
         IncomeTuning bad = IncomeTuning.read(Map.of("gold", 3.0, "start", Double.NaN, "crate", -5.0), problems);
         check("an unknown name is reported, a number that is none left out, and none is below 0", problems.size() == 1 && bad.start() == 1000 && bad.crate() == 0);
 
@@ -320,8 +345,7 @@ public final class MoodTests {
         check("a held city pays by its level and how it joined", TownIncome.city(HeldKind.KINDRED, 2, 9, 0) == 400 && TownIncome.city(HeldKind.PARTNER, 2, 9, 0) == 1200
                 && TownIncome.city(HeldKind.OCCUPIED, 2, 0, 0) == 400 && TownIncome.city(HeldKind.OCCUPIED, 2, 9, 0) == 800);
         check("and less for each city over the cap, never below nothing", TownIncome.city(HeldKind.OCCUPIED, 1, 9, 2) == 320 && TownIncome.city(HeldKind.OCCUPIED, 1, 9, 30) == 0);
-        check("a wanted crate pays more, one the city has plenty of half", TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], false, false)) == 100
-                && TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], true, false)) == 150 && TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], false, true)) == 50);
+        check("a crate pays by how much of it the city has", java.util.Arrays.stream(dev.primordia.core.civ.rival.PriceBand.values()).map(TownIncome::crate).toList().equals(List.of(50, 75, 100, 150, 200)));
         check("a full harvest brings Spore's 1,000, the smallest 100", TownIncome.goods(20) == 1000 && TownIncome.goods(2) == 100);
     }
 

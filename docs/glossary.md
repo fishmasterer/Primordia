@@ -77,6 +77,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Resident | A creature living around one of your Nests, roaming its radius | |
 | Job | What a creature works at: a Nest resident's (Guard, Hauler, Gatherer, Hunter, Builder, Scout or Healer, opened by the Nest's level) or a tribe member's and citizen's (the Jobs tab). Players have ranks, never jobs | role, profession, task |
 | Rank | What a player may do in a town: Leader, Steward or Citizen | role, title |
+| Office, officer | A steward's power over one area, which the leader gives to one member: Marshal (sieges), Envoy (words and pacts with cities) or Treasurer (the fund). An empire's envoy is another thing, and is written small | minister, general, ambassador |
 | Nest store | The Nest's own item slots on its Stores tab; the food store beside it is a gauge | inventory, warehouse |
 | Needs | A Nest's Food, Beds and Safety | mood, happiness |
 | Thriving | A Nest whose three needs were all met at dawn: its residents work a quarter faster that day | bonus, buff |
@@ -368,7 +369,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Territory | The stars an empire or a town holds, tinted and bordered on the galaxy map | borders, space |
 | Credits | The money of Civilization and Voyage: a number, never an item. Screens and messages take the word from `primordia.ui.money.name`, never write it (name is a placeholder) | coins, gold, emeralds |
 | Purse | The credits a player has | wallet, account, bank |
-| Town fund | The credits a town has. Anyone pays in, the leader and stewards spend | treasury, vault, wealth, town wealth |
+| Town fund | The credits a town has. Anyone pays in; the leader, stewards and Treasurer spend | treasury, vault, wealth, town wealth |
 | Job | Work an empire or your home town offers a pilot, for credits and standing. It waits until it is done | quest, mission, favour |
 | Hunt; clue | A job that names no star: the empire gives clues (a distance from a landmark, a star's kind, which world out) and you work out on the galaxy map where they lead | riddle, puzzle, treasure map |
 | Landmark | A star a clue is measured from: the centre, a black hole, a young star, a blue or red giant | beacon, waypoint |
@@ -408,6 +409,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Shaper's Hall | The town building (Town size and up) that orders earthworks on the town's land: Level, Smooth, Raise, Lower; and road tunnels | terraformer |
 | Shaper's Stake | The item that marks a site's two corners and gives the Shaper's Hall its order | wand |
 | Road Marker | Where the crew stopped: a bridge site, a cutting or a hill too big to cut | |
+| Crate | 16 of one item, what a city's market keeper takes or sells at a time. A city is "short of" a good or "has plenty"; it "pays" for a crate | lot (at a keeper), bundle, shipment |
 | Rest stop, Road outpost | A Waystation grown by the crates passing it; an outpost has a palisade, guards and a stall. | fort, camp |
 | Home find, Find | A place on the home world with something for each player once: a bone field, an empty nest, a crashed ship, a giant's bone heap, an old camp (docs/home-finds.md) | landmark, point of interest, dungeon |
 | Bone field | A home find: a herd guards old bones; dig four ribs, then the skull holds a fossil part | fossil site, excavation |

@@ -363,7 +363,7 @@ public final class Errands {
                 int n = 0;
                 List<Container> hold = List.of(v.hold());
                 while (!Dealings.paused(server, c.id(), town.id())) {
-                    Optional<String> item = TradeRoutes.pick(hold, c.wants());
+                    Optional<String> item = TradeRoutes.pick(server, hold, c.id(), town);
                     if (item.isEmpty() || TradeRoutes.deliver(server, c.id(), town, item.get(), Caravans.extra(v)).isEmpty()) break;
                     TradeRoutes.take(hold, item.get(), TradeRoute.CRATE);
                     n++;
@@ -698,7 +698,7 @@ public final class Errands {
             }
             case TRADE -> !TradeRoutes.isOpen(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.errands.route_first", c.name()))
                     : Dealings.paused(server, c.id(), t.id()) ? Optional.of(Notify.text("civ.dealings.is_stopped", c.name()))
-                    : TradeRoutes.pick(List.of(v.hold()), c.wants()).isEmpty() ? Optional.of(Notify.text("civ.errands.no_crate", TradeRoute.CRATE)) : Optional.empty();
+                    : TradeRoutes.pick(server, List.of(v.hold()), c.id(), t).isEmpty() ? Optional.of(Notify.text("civ.errands.no_crate", TradeRoute.CRATE)) : Optional.empty();
             case ROUTE -> TradeRoutes.refusal(server, c, t).map(Component::literal);
             case GIFT -> !Dealings.takesGifts(server, c, t) ? Optional.of(Notify.text("civ.errands.no_gifts", c.name()))
                     : Dealings.hadGift(server, c, t) ? Optional.of(Notify.text("civ.dealings.gave_today", c.name())) : Optional.empty();

@@ -36,7 +36,7 @@ import java.util.UUID;
 public final class Civilizations {
     private Civilizations() {}
 
-    /** @param apart cities that have been dealt with and are in none: a town held them when civilizations began, or they had no neighbour */
+    /** @param apart cities that are in none for good, as a town held them when they came to be grouped */
     public record Kept(List<Civilization> all, List<UUID> apart) {
         static final Kept NONE = new Kept(List.of(), List.of());
 
@@ -161,7 +161,10 @@ public final class Civilizations {
 
     // ---- keeping ----------------------------------------------------------------------------------------------------
 
-    /** Puts every city that isn't in a civilization yet into one, once for each city, and brings the rest up to date. */
+    /**
+     * Puts every city that isn't in a civilization yet into one, once for each city, and brings the rest up to date. A city with no
+     * neighbour stands alone until one comes.
+     */
     public static void ensure(MinecraftServer server) {
         ensure(server, RivalCityData.get(server).all());
     }
@@ -185,7 +188,6 @@ public final class Civilizations {
         List<Civilization> all = new ArrayList<>(k.all()), made = new ArrayList<>();
         fresh.forEach((dim, list) -> {
             List<List<RivalCity>> groups = CivilizationRules.group(list);
-            if (groups.isEmpty()) list.forEach(c -> apart.add(c.id()));
             for (List<RivalCity> g : groups) {
                 Civilization c = CivilizationRules.found(g, all);
                 all.add(c);
@@ -213,7 +215,7 @@ public final class Civilizations {
         RivalCityData data = RivalCityData.get(server);
         RivalActs.Data acts = RivalActs.Data.get(server);
         List<Civilization> all = new ArrayList<>(k.all());
-        Set<UUID> absorbed = new LinkedHashSet<>();
+        Set<UUID> absorbed = new LinkedHashSet<>(), moved = new LinkedHashSet<>(), fell = new LinkedHashSet<>();
         for (RivalCity c : data.all()) {
             UUID id = c.id();
             if (!counts(server, id)) continue;
@@ -221,7 +223,10 @@ public final class Civilizations {
             if (by.isPresent()) absorbed.add(id);
             int at = in(all, id);
             if (RivalActs.holder(server, id).isPresent()) {
-                if (at >= 0) all.set(at, all.get(at).without(id, true));
+                if (at >= 0) {
+                    all.set(at, all.get(at).without(id, true));
+                    if (all.get(at).fallen()) fell.add(all.get(at).capital());
+                }
             } else if (by.isPresent()) {
                 if (RivalActs.holder(server, by.get()).isPresent()) continue; // it comes to the town with the city that took it in
                 int to = in(all, by.get());
@@ -232,6 +237,7 @@ public final class Civilizations {
                 if (to == at) continue;
                 for (int i = 0; i < all.size(); i++) all.set(i, all.get(i).without(id, false));
                 all.set(to, all.get(to).with(id));
+                moved.add(id);
             } else if (at < 0) {
                 for (int i = 0; i < all.size(); i++) if (!all.get(i).fallen() && all.get(i).lost().contains(id)) { all.set(i, all.get(i).with(id)); break; }
             }
@@ -252,6 +258,8 @@ public final class Civilizations {
             RivalCityWorld.titleChief(server, c.capital());
             if (!c.alone()) told(server, c, "civ.civilizations.new_ruler", c.name(), String.join("", names(server, List.of(c.capital()))));
         });
+        moved.stream().filter(id -> !isSeat(server, id)).forEach(id -> Dealings.lapse(server, id)); // its new ruler never agreed to what it had
+        fell.forEach(id -> Dealings.lapse(server, id)); // nobody is left to keep it
     }
 
     private static int in(List<Civilization> all, UUID city) {
