@@ -53,6 +53,11 @@ neoForge {
                 systemProperty 'primordia.planetSamples', project.property('planetSamples')
                 systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
             }
+            // ./gradlew runGameTestServer -PfieldSamples=1 makes a battlefield of every kind of land and saves its ground to build/field-samples/ (FieldSampler).
+            if (project.hasProperty('fieldSamples')) {
+                systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
+                systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
+            }
             // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
             if (project.hasProperty('fieldBench')) {
                 jvmArgument '-Xmx4G'
@@ -248,6 +253,13 @@ tasks.register('locomotionSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
+tasks.register('fieldTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free battlefield tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FieldTests'
+}
+tasks.named('check') { dependsOn 'fieldTests' }
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the finds on the home world.'

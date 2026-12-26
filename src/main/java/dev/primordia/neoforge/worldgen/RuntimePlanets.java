@@ -479,7 +479,8 @@ public final class RuntimePlanets {
         if (id.isPresent() && open(p.server, id.get()) == null) stranded.get().add(p.getUUID());
     }
 
-    private static String savedDimension(ServerPlayer p, File players) {
+    /** The dimension a player's file says they are in, as the game is about to read it. Empty for a new player. */
+    public static String savedDimension(ServerPlayer p, File players) {
         CompoundTag own = p.server.getWorldData().getLoadedPlayerTag();
         if (own != null && p.server.isSingleplayerOwner(p.getGameProfile())) return own.getString("Dimension");
         for (String end : List.of(".dat", ".dat_old")) {

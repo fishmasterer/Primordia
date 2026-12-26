@@ -77,7 +77,8 @@ public record Land(long seed, double low, double mid, double high, int scale, do
         return noise(seed, channel, x, z);
     }
 
-    static double noise(long seed, int channel, double x, double z) {
+    /** The same noise for any seed: the battlefields use it too. */
+    public static double noise(long seed, int channel, double x, double z) {
         int x0 = (int) Math.floor(x), z0 = (int) Math.floor(z);
         double fx = x - x0, fz = z - z0;
         double u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fz * fz * fz * (fz * (fz * 6 - 15) + 10);

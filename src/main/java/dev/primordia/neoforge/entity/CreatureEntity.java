@@ -2785,6 +2785,13 @@ public class CreatureEntity extends TamableAnimal {
         else teleportTo(owner.serverLevel(), at.getX() + 0.5, at.getY(), at.getZ() + 0.5, java.util.Set.of(), getYRot(), getXRot());
     }
 
+    /** No creature follows its owner onto a battlefield: only what a battle brings there itself is on it. */
+    @Override
+    public boolean teleportTo(ServerLevel level, double x, double y, double z, java.util.Set<net.minecraft.world.entity.RelativeMovement> relative, float turn, float tilt) {
+        if (level != level() && level instanceof dev.primordia.neoforge.civ.field.FieldLevel) return false;
+        return super.teleportTo(level, x, y, z, relative, turn, tilt);
+    }
+
     /** Moves to solid ground near a point, in any world, as it is: a downed creature stays downed. */
     public void carryTo(ServerLevel level, net.minecraft.world.phys.Vec3 near) {
         setTarget(null);
