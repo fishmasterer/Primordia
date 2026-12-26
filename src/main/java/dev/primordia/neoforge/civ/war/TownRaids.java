@@ -541,6 +541,12 @@ public final class TownRaids {
         return String.join(", ", parts);
     }
 
+    /** The same line, if a raid is announced or under way. */
+    public static Optional<String> due(MinecraftServer server, Town t) {
+        Plan p = Data.get(server).plans.get(t.id());
+        return active.get().containsKey(t.id()) || p != null && p.raider != null ? Optional.of(line(server, t) + ".") : Optional.empty();
+    }
+
     /** The raid on a town as one line, for the Hall and the Atlas. */
     public static String line(MinecraftServer server, Town t) {
         Raid r = active.get().get(t.id());
