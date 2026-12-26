@@ -7,6 +7,7 @@ import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.field.FieldBook;
+import dev.primordia.neoforge.civ.field.FieldForce;
 import dev.primordia.neoforge.civ.field.FieldLevel;
 import dev.primordia.neoforge.civ.field.FieldTrip;
 import dev.primordia.neoforge.civ.field.FieldWorlds;
@@ -110,7 +111,7 @@ public final class FieldGameTests {
             p.setPos(Fields.forTestsMiddle(p), p.getY(), 0);
         }).thenExecuteAfter(2, () -> {
             helper.assertTrue(inZone(p, FieldSide.NORTH), "They are kept on their side until the horn");
-            Fields.forTestsHorn(p);
+            Fields.soundHorn(p);
         }).thenExecuteAfter(2, () -> {
             FieldLevel field = (FieldLevel) p.level();
             helper.assertTrue(Fields.phase(p).orElseThrow() == Fields.Phase.FOUGHT, "The horn has sounded");
@@ -141,6 +142,37 @@ public final class FieldGameTests {
             helper.assertTrue(server.getLevel(FieldLevel.key(FieldLand.MEADOW)) == null, "and is gone from the server");
             helper.assertTrue(!hasFiles(ground(server, FieldLand.MEADOW)), "with its files");
         }).thenSucceed();
+    }
+
+    /** Two armies form up, fight till one is gone, and everyone goes home. */
+    @GameTest(template = "floor", batch = "battlefields_fight", timeoutTicks = PATIENCE)
+    public static void twoArmiesFight(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        var bodies = new java.util.ArrayList<CreatureEntity>();
+        int side = 16;
+        helper.assertTrue(Fields.fight(p, FieldLand.DESERT, army("starter", side), army("starter", side)) == Fields.Answer.COMING, "They may go");
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecuteAfter(30, () -> {
+            FieldLevel field = (FieldLevel) p.level();
+            for (var e : field.getAllEntities()) if (e instanceof CreatureEntity c) bodies.add(c);
+            helper.assertTrue(bodies.size() == 2 * side, "Everyone stands on the field: " + bodies.size());
+            CreatureEntity stray = Primordia.CREATURE.get().create(field);
+            stray.moveTo(p.position());
+            helper.assertTrue(!field.addFreshEntity(stray), "and nobody else can come");
+            CreatureEntity one = bodies.getFirst();
+            helper.assertTrue(!one.hurt(one.damageSources().playerAttack(p), 5), "Nobody is hurt before the horn");
+            p.getInventory().clearContent();
+            helper.assertTrue(Fields.soundHorn(p), "The one who leads may sound it early");
+        }).thenWaitUntil(() -> {
+            long left = bodies.stream().filter(c -> !c.isRemoved() && c.isAlive()).count();
+            helper.assertTrue(left < 2 * side, "Somebody falls");
+        }).thenExecute(() -> helper.assertTrue(p.getInventory().isEmpty(), "and drops nothing: " + p.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()))
+        .thenWaitUntil(() -> helper.assertTrue(p.level() == helper.getLevel(), "The battle ends and everyone goes home"))
+        .thenExecute(() -> helper.assertTrue(bodies.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved), "The armies are gone"))
+        .thenSucceed();
+    }
+
+    private static FieldForce army(String body, int count) {
+        return FieldForce.sample(Presets.ALL.get(body).apply(java.util.UUID.randomUUID()), 0x3F6FD8, dev.primordia.core.battle.Plan.Nature.city(3, 0.8), count, 2);
     }
 
     /** A square's own land is read once and kept, a file left by a crash is cleared, and whoever logged out there logs in where they came from. */

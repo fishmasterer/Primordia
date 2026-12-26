@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.field;
 
 import com.mojang.logging.LogUtils;
+import dev.primordia.core.battle.Ground;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
@@ -18,6 +19,7 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.ChunkPos;
@@ -30,6 +32,7 @@ import org.slf4j.Logger;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -43,7 +46,7 @@ import java.util.function.Predicate;
 /**
  * Battles standing on a battlefield (docs/battlefields.md): the ground is made while everyone waits where they are, then they
  * are brought there, form up on their own side until the horn, and go back where they came from when they leave.
- * The fighting is not here yet. All of it is for the server thread.
+ * {@link FieldBattle} does the fighting, where there is any. All of it is for the server thread.
  */
 public final class Fields {
     private Fields() {}
@@ -51,6 +54,8 @@ public final class Fields {
     private static final Logger LOG = LogUtils.getLogger();
     /** Chunks kept loaded round the middle, and how many of them must be there before anyone arrives: the largest field and a little past it. */
     private static final int HELD = 13, NEEDED = 11;
+    /** Ticks everyone stays once a battle is decided. */
+    private static final int AFTER = 200;
     private static final TicketType<UUID> TICKET = TicketType.create("primordia_battlefield", UUID::compareTo);
 
     public enum Phase { MAKING, LOADING, FORMING, FOUGHT }
@@ -80,6 +85,13 @@ public final class Fields {
         @Nullable FieldWorlds.Spot spot;
         @Nullable FieldPlan plan;
         int formed;
+        /** The two armies; empty when someone only came to look. */
+        final Map<FieldSide, FieldForce> forces = new EnumMap<>(FieldSide.class);
+        @Nullable CompletableFuture<Ground> ground;
+        @Nullable FieldBattle battle;
+        /** How each side's army holds, for the other to see too. */
+        final Map<FieldSide, ServerBossEvent> nerves = new EnumMap<>(FieldSide.class);
+        int decided;
         private final long asked = Util.getMillis();
 
         Stand(String dim, int x, int z, FieldSize size, CompletableFuture<FieldPlan> making) {
@@ -111,6 +123,18 @@ public final class Fields {
     private static final ServerScoped<List<Stand>> stands = ServerScoped.of(ArrayList::new); // memory-only: a battle ends with the server; FieldTrip takes its people home
     private static final ServerScoped<Set<UUID>> moving = ServerScoped.perPlayer(HashSet::new); // memory-only: those being brought to a battlefield this instant
 
+    /** Whether two in a battle are on different sides; empty when they aren't both in one. */
+    public static Optional<Boolean> foes(Entity a, Entity b) {
+        if (!(a.level() instanceof FieldLevel)) return Optional.empty();
+        return battle(a).flatMap(f -> f.foes(a, b));
+    }
+
+    /** The battle somebody, player or troop, is fighting in. */
+    static Optional<FieldBattle> battle(Entity e) {
+        for (Stand s : stands.get()) if (s.battle != null && s.battle.has(e)) return Optional.of(s.battle);
+        return Optional.empty();
+    }
+
     // ---- asking -----------------------------------------------------------------------------------------------
 
     /**
@@ -120,22 +144,33 @@ public final class Fields {
      * @param land the kind of land to make instead of what is there, for looking at it; null for the ground's own
      */
     public static Answer visit(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land) {
+        return ask(p, land, Map.of());
+    }
+
+    /** The same for a battle between two armies, the player leading the one that attacks. Only they may come. */
+    public static Answer fight(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land, FieldForce own, FieldForce enemy) {
+        return ask(p, land, Map.of(FieldSide.NORTH, own, FieldSide.SOUTH, enemy));
+    }
+
+    private static Answer ask(ServerPlayer p, @Nullable dev.primordia.core.field.FieldLand land, Map<FieldSide, FieldForce> forces) {
         if (stand(p.getUUID()) != null) return Answer.ALREADY;
         if (p.level().dimension() != Level.OVERWORLD || !p.isAlive()) return Answer.NOT_HERE;
         ServerLevel level = p.serverLevel();
         int x = FieldRules.square(p.getBlockX()), z = FieldRules.square(p.getBlockZ());
         String dim = level.dimension().location() + (land == null ? "" : "/" + land.id());
         Stand here = stands.get().stream().filter(s -> s.x == x && s.z == z && s.dim.equals(dim)).findFirst().orElse(null);
-        if (here != null && here.phase == Phase.FOUGHT) return Answer.STARTED;
+        if (here != null && (here.phase == Phase.FOUGHT || !forces.isEmpty() || !here.forces.isEmpty())) return Answer.STARTED;
         if (here == null) {
             if (stands.get().size() >= FieldRules.WORLDS) return Answer.NO_ROOM;
             FieldBook book = FieldBook.get(p.server);
             Optional<FieldBook.Field> known = land == null ? book.find(dim, x, z) : Optional.empty();
             // Reading the land and judging plans take a good part of a second, so neither is done on the server thread.
-            here = new Stand(dim, x, z, FieldSize.SMALL, CompletableFuture.supplyAsync(() -> FieldPlan.of(known.map(FieldBook.Field::place).orElseGet(() -> {
+            FieldSize size = forces.isEmpty() ? FieldSize.SMALL : FieldSize.of(forces.values().stream().mapToInt(FieldForce::count).sum());
+            here = new Stand(dim, x, z, size, CompletableFuture.supplyAsync(() -> FieldPlan.of(known.map(FieldBook.Field::place).orElseGet(() -> {
                 var there = FieldReader.read(level, x, z);
                 return land == null ? there : new dev.primordia.core.field.FieldPlace(land, there.hills(), there.water(), there.woods(), there.seed());
             })), Util.backgroundExecutor()));
+            here.forces.putAll(forces);
             stands.get().add(here);
         }
         Stand s = here;
@@ -184,6 +219,7 @@ public final class Fields {
         s.arrived.remove(p.getUUID());
         s.outside.remove(p.getUUID());
         s.bar.removePlayer(p);
+        s.nerves.values().forEach(b -> b.removePlayer(p));
     }
 
     /** What is theirs and would be lost with the ground: a trident still lying there, and an animal that was on their shoulder. */
@@ -198,7 +234,7 @@ public final class Fields {
             a.teleportTo(to, trip.x(), trip.y(), trip.z(), Set.of(), a.getYRot(), a.getXRot());
     }
 
-    private static <T extends net.minecraft.world.entity.Entity> List<T> own(ServerLevel level, Class<T> type, Predicate<T> which) {
+    private static <T extends Entity> List<T> own(ServerLevel level, Class<T> type, Predicate<T> which) {
         List<T> out = new ArrayList<>();
         for (var e : level.getAllEntities()) if (type.isInstance(e) && which.test(type.cast(e))) out.add(type.cast(e));
         return out;
@@ -235,21 +271,56 @@ public final class Fields {
                 if (s.spot == null) return false;
                 if (!s.dim.contains("/")) FieldBook.get(server).keep(new FieldBook.Field(s.dim, s.x, s.z, s.plan.place()));
                 s.spot.level().getChunkSource().addRegionTicket(TICKET, s.centre(), HELD, s.id);
+                if (!s.forces.isEmpty()) {
+                    FieldPlan plan = s.plan;
+                    s.ground = CompletableFuture.supplyAsync(() -> Ground.of(plan, s.size), Util.backgroundExecutor());
+                }
                 s.phase = Phase.LOADING;
             }
             case LOADING -> {
-                if (!loaded(s)) return s.mayWait();
+                if (!loaded(s) || s.ground != null && !s.ground.isDone()) return s.mayWait();
                 banners(s);
+                if (s.ground != null) muster(server, s);
                 s.phase = Phase.FORMING;
                 arrive(server, s);
             }
             case FORMING -> {
                 arrive(server, s);
                 form(server, s);
+                if (s.battle != null) s.battle.place();
                 if (++s.formed >= FieldRules.DEPLOY) horn(server, s);
             }
             case FOUGHT -> {
                 if (server.getTickCount() % 20 == 0) edges(server, s);
+                if (s.battle != null) return fought(server, s);
+            }
+        }
+        return true;
+    }
+
+    /** Draws up both armies, each led by the first player on its side. Their creatures come while everyone forms up. */
+    private static void muster(MinecraftServer server, Stand s) {
+        Map<FieldSide, ServerPlayer> leaders = new EnumMap<>(FieldSide.class);
+        s.sides.forEach((id, side) -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(id);
+            if (p != null) leaders.putIfAbsent(side, p);
+        });
+        s.battle = new FieldBattle(s.spot.level(), s.plan, s.middle(), s.size, s.ground.join(), s.forces, leaders);
+    }
+
+    /** A tick of the fighting, and a while after it to look round. False when it is time to go home. */
+    private static boolean fought(MinecraftServer server, Stand s) {
+        if (s.decided > 0) return ++s.decided < AFTER;
+        s.battle.tick();
+        if (server.getTickCount() % 10 == 0) s.nerves.forEach((side, bar) -> bar.setProgress(s.battle.nerve(side)));
+        if (s.battle.over()) {
+            s.decided = 1;
+            Optional<FieldSide> won = s.battle.won();
+            for (UUID id : s.arrived) {
+                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                if (p == null) continue;
+                String how = won.isEmpty() ? "drawn" : won.get() == s.sides.get(id) ? "won" : "lost";
+                Notify.toast(p, "civ.battlefield." + how);
             }
         }
         return true;
@@ -273,6 +344,8 @@ public final class Fields {
             else if (!made) Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.failed");
         }
         s.bar.removeAllPlayers();
+        s.nerves.values().forEach(ServerBossEvent::removeAllPlayers);
+        if (s.battle != null) s.battle.clear();
         if (s.spot == null) return;
         s.spot.level().getChunkSource().removeRegionTicket(TICKET, s.centre(), HELD, s.id);
         FieldWorlds.done(s.spot);
@@ -369,12 +442,26 @@ public final class Fields {
         s.phase = Phase.FOUGHT;
         s.bar.removeAllPlayers();
         s.sides.keySet().retainAll(s.arrived); // whoever still hasn't come is too late
+        if (s.battle != null) {
+            s.battle.begin();
+            for (FieldSide side : s.forces.keySet()) s.nerves.put(side, new ServerBossEvent(Notify.text(side == FieldSide.NORTH ? "civ.battlefield.own_army" : "civ.battlefield.enemy_army"),
+                    side == FieldSide.NORTH ? BossEvent.BossBarColor.BLUE : BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_10));
+        }
         for (UUID id : s.arrived) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 64, 1);
             Notify.bar(p, Notify.Tone.NEWS, "civ.battlefield.horn");
+            s.nerves.values().forEach(b -> b.addPlayer(p));
         }
+    }
+
+    /** Has the horn sound now, for the one who leads and needn't wait. False unless they are forming up. */
+    public static boolean soundHorn(ServerPlayer p) {
+        Stand s = stand(p.getUUID());
+        if (s == null || s.phase != Phase.FORMING) return false;
+        s.formed = FieldRules.DEPLOY;
+        return true;
     }
 
     // ---- the edges --------------------------------------------------------------------------------------------
@@ -422,12 +509,6 @@ public final class Fields {
     }
 
     // ---- for tests --------------------------------------------------------------------------------------------
-
-    /** Sounds the horn of the battle a player is in now. */
-    public static void forTestsHorn(ServerPlayer p) {
-        Stand s = stand(p.getUUID());
-        if (s != null && s.phase == Phase.FORMING) s.formed = FieldRules.DEPLOY;
-    }
 
     /** The middle of the battlefield a player is on, along x. */
     public static int forTestsMiddle(ServerPlayer p) {

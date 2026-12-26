@@ -2,7 +2,8 @@
 
 Where field battles are fought: worlds apart from home, made from the land where two parties met. The design is
 "Field battles in Civilization" (https://claude.ai/artifact/KjBs5akL6wt41fKrqgrQiQ). This page covers the ground,
-and going there and back. The fighting is not in yet, and only operators can go: `/primordia battlefield visit [land]` and `leave`.
+going there and back, and the fighting. Only operators can go so far: `/primordia battlefield visit [land]` to look, `fight [troops] [tier] [land]` to
+try a battle against another species, `horn` to begin it early, and `leave`.
 
 ```
 land, hills, water, woods, seed ── FieldPlan ──> FieldScore ── fit ──> FieldChunks ──> the world
@@ -81,3 +82,17 @@ counts as leaving.
 The first makes one battlefield of every land in a real level and saves its blocks (`FieldSampler`); the number picks which. The
 second draws each from above, through a soldier's eyes from both sides, and as a map. It is a stand-in for the game's own picture.
 `<textures>` is the game's `textures/block` folder, unpacked.
+
+## The fighting
+
+`FieldForce` is a side before it is on the field: a species' body, a colour, a commander's nature and its groups. `Fields.fight` brings a player there
+to lead one against another. While everyone forms up, `FieldBattle` makes a creature for each fighter, four a tick, where `core.battle.Battle` puts it
+(docs/battle-ai.md). `FieldLevel.place` is the only way a creature gets onto a battlefield.
+
+Each tick after the horn it tells the battle where every body is, which way it faces and what health it has, lets it think, and has each one strike or
+throw. The bodies have no goals but keeping afloat: their move control (`Legs`) walks them where their fighter wants to go, sideways or backwards if need
+be, so walls, water and trees stop them as they would anyone. Every blow is the game's own damage, multiplied by `Blows`, and the battle hears of it from
+the damage events, players' and stray shots' too. What a troop loses its last health to is cancelled as a death, so it drops nothing and pays nobody.
+
+A player's blows land on the other side only. Falling costs their army nerve once, and they may fight on from behind their line. The battle ends when
+nobody of one side is left standing on the field, and everyone goes home ten seconds later.

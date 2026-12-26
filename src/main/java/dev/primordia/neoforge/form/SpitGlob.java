@@ -219,6 +219,9 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
 
     /** Whether a shot, or the pool it leaves, may touch {@code e}: never its owner's own side. */
     static boolean mayHit(@Nullable Entity by, Entity e) {
+        // On a battlefield it is a matter of sides: two armies may well be of one species.
+        var foes = by == null ? java.util.Optional.<Boolean>empty() : dev.primordia.neoforge.civ.field.Fields.foes(by, e);
+        if (foes.isPresent()) return foes.get();
         if (by instanceof CreatureEntity spitter) {
             // A creature never spits its own pack, team or herd.
             if (e == spitter || spitter.isAlliedTo(e) || e.isAlliedTo(spitter)) return false;

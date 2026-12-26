@@ -1505,6 +1505,9 @@ public class CreatureEntity extends TamableAnimal {
         return crowd = new dev.primordia.neoforge.crowd.CrowdMind(this);
     }
 
+    /** Has something else walk it: a battle does ({@code civ.field.FieldBattle}). Until its body changes. */
+    public void setMoveControl(net.minecraft.world.entity.ai.control.MoveControl legs) { moveControl = legs; }
+
     /** Gives it its whole mind back. */
     public void leaveCrowd() {
         if (crowd == null) return;
