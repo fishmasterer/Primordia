@@ -63,7 +63,7 @@ The pool fills up as a Spawnling grows, so the extra length brings something new
 Hunters chase whatever is nearest, you or a fish. A kill no Spawnling made leaves one meat scrap that lasts 10
 seconds and pays nothing, and a hunter that has eaten leaves fish alone for 30 seconds.
 
-Each new kind is announced when you reach its step. 6 micro-swimmers live around a hatchling, one more per step,
+New kinds are not announced: you meet them (see "What a Spawnling sees and hears"). 6 micro-swimmers live around a hatchling, one more per step,
 and one more again at steps 2 and 4 so the new kinds don't crowd out the old ones (`MicroSwimmers.maxNearby`).
 
 **Every Spore cell mind has a swimmer** (decomp `eCellAI.h`): straight swimmer and eater (Glimmerfry), slow seeker
@@ -167,6 +167,30 @@ matter beyond the diet. A bitten Glimmerfry that survives **darts** away from th
 **Micro-flora and plankton.** For Spawnlings only, the seabed within 10 blocks grows fronds, anemones, coral twigs
 and tube sponges (drawn, never blocks, the same for everyone from the block position), with the odd bubbling vent.
 Plankton specks drift around your eyes, and motes glow in dark water.
+
+## What a Spawnling sees and hears
+
+The stage has to feel tiny, not only have tiny numbers. All of this is on the Spawnling's own client: no rule reads it
+and nothing is saved. Numbers: `core/tidepool/PoolSenses`.
+
+- **A view that grows** (`client/PoolView`). A hatchling sees 12 blocks into green murk, at 78% of the player's field of
+  view. Each step pushes the murk back (15, 19, 26, 38, 60 blocks) and widens the view, over 2.5 seconds, until full size
+  has the player's own. Better eyes add 2 to 5 blocks. The feeding spot of a hatchling is always inside its murk; most
+  swimmers start at its edge. The field of view follows the game's FOV Effects slider, and the client setting
+  `spawnlingView` turns the whole view off.
+- **Meeting, not announcing** (`client/PoolMeetings`). A kind you don't know calls once, in its own voice, as it
+  reaches the edge of the murk, and is drawn as a dark shape. After a second in clear sight (45% of the murk) or right
+  beside you it lights up, and the Journal's News page names it and says what it does. Like the News page, this starts
+  over when you leave the world.
+- **Sound** (`client/PoolSound`). Under water, sounds made in the air are quieter and lower (not truly filtered). Your
+  pulse beats while a kind that chases your size swims straight at you within 10 blocks, faster as it closes; a Lurkjaw
+  lying still gives no warning. Anything 1.8 times your length gets one deep note as it comes out of the murk, lower the
+  bigger it is.
+- **Music** (`client/PoolMusic`, `tools/sounds/pool.py`). Six loops that start together: one for a hatchling, one more
+  each step. It plays about a minute and a half, rests for a little over a minute, and always comes back on a new step.
+- **Crawling out.** From step 3 the surface shines when you look up from the shallows, stronger to full size, and breaking it
+  full grown opens the sound. Crawling ashore, the eyes rise to land height in dazzling light while the first breath is
+  held for 2 seconds; then come the title, its music and the Journal's lines, and the recap card after them.
 
 ## Crawling out
 
