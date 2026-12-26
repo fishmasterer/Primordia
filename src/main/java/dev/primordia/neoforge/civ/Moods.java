@@ -151,7 +151,7 @@ public final class Moods {
         }
         boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings, TownWards.of(server, t.id()))),
-                tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population(), TribeRules.UPKEEP_PER_MEMBER)).orElse(0.0),
+                tribe.map(tr -> AutoCounts.foodDays(tr.food(), tr.population())).orElse(0.0),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
                 dev.primordia.neoforge.vanilla.TownTies.golems(server, t));

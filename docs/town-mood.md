@@ -16,9 +16,9 @@ on, the mood moves a fifth of the way to it.
 | --- | --- |
 | Building links | 3 for each point, -20 to +20 |
 | Food | none -15, under a day -8, 3 days or more +8 |
-| Homes | -3 for each citizen without a bed, +2 for each spare one, -20 to +20. Six sleep at the camp without minding |
+| Homes | -3 for each citizen without a bed, +2 for each spare one, +1 for every 4 citizens past 14 while all have a bed, -20 to +20. Six sleep at the camp without minding |
 | Work | -2 for each idle citizen (a finished Works takes on 5 of them), -3 while something is planned and nobody builds, -10 at most |
-| Entertainment | One needed for every 10 citizens. Playhouses, Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
+| Entertainment | One needed for every 10 citizens (past 40 citizens, here and for lamps, each counts half). Playhouses, Temples, Drum Circles and one Crier: +5 each, or -5 for each missing, -20 to +20 |
 | Lamps and decorations | Each finished Fountain, Statue, Garden or Bone Arch, and block tags `primordia:civic/*` within 24 blocks of the Hall. One needed for every 5 citizens, then +1 each, 5 of a kind, +20 at most |
 | Safety | A town wall +3, a raid beaten +5 for 2 days, a raid lost -10 for 3 days |
 | Festivals | +2 a star for 3 days |

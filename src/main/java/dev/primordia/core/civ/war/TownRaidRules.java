@@ -21,6 +21,8 @@ public final class TownRaidRules {
     public static final double BEATEN = 0.8, RECOVERY = 0.1;
     /** Raiders a raid brings at least and at most. */
     public static final int MIN_RAIDERS = 2, MAX_RAIDERS = 10;
+    /** Against a big town, one more for every so much strength past {@link #MAX_RAIDERS}, up to this many in all. */
+    public static final int STRENGTH_EACH = 5, MOST_RAIDERS = 18;
     /** Ticks raiders must hold your square with no defender in it. */
     public static final int HOLD = 2 * 60 * 20;
     /** The share of the stockpile a lost raid takes. */
@@ -42,7 +44,8 @@ public final class TownRaidRules {
     }
 
     public static int raiders(double strength) {
-        return (int) Math.max(MIN_RAIDERS, Math.min(MAX_RAIDERS, Math.round(strength)));
+        if (strength > MAX_RAIDERS) return (int) Math.min(MOST_RAIDERS, MAX_RAIDERS + (strength - MAX_RAIDERS) / STRENGTH_EACH);
+        return (int) Math.max(MIN_RAIDERS, Math.round(strength));
     }
 
     /** The online day of the next raid after one on {@code day}; {@code roll} in [0, 1). */

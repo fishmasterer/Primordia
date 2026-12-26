@@ -149,7 +149,7 @@ public final class Journals {
             var t = tribe.get();
             java.util.Map<String, Integer> roles = new java.util.HashMap<>();
             for (var m : t.members()) roles.merge(m.role(), 1, Integer::sum);
-            int perDay = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER * Math.max(1, t.population());
+            int perDay = dev.primordia.core.tribe.TribeRules.upkeep(Math.max(1, t.population()));
             int days = t.food() / perDay;
             var raid = dev.primordia.neoforge.tribe.RivalRaids.raidOn(t.id());
             String today = raid.isPresent() ? "Raid: rivals are at your Totem"
@@ -494,7 +494,7 @@ public final class Journals {
                             + (r.members() > 0 ? (r.route().isPresent() ? ", " : "") + r.members() + " members" : "")));
         java.util.Map<String, Integer> roles = new java.util.HashMap<>();
         for (var m : t.members()) roles.merge(m.role(), 1, Integer::sum);
-        int perDay = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER * Math.max(1, t.population());
+        int perDay = dev.primordia.core.tribe.TribeRules.upkeep(Math.max(1, t.population()));
         return new dev.primordia.core.journal.HomePage("tribe", t.name(), "chief", List.of(
                 new dev.primordia.core.journal.HomePage.Fact("kin", t.population() + " / " + t.cap(dev.primordia.neoforge.tribe.Tribes.maxMembers(p.server, t.id()))),
                 new dev.primordia.core.journal.HomePage.Fact("food", t.food() + " / " + t.foodCap()),
