@@ -1489,6 +1489,12 @@ public class CreatureEntity extends TamableAnimal {
         return crowd == null && super.onClimbable();
     }
 
+    /** One that hops up through a scaffold's plate falls back through it: whoever descends does, and that is all this decides for a creature. */
+    @Override
+    public boolean isDescending() {
+        return crowd != null || super.isDescending();
+    }
+
     /** A crowd brushes past itself: its members look for others to push only now and then. */
     @Override
     protected void pushEntities() {
