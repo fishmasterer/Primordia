@@ -24,6 +24,10 @@ final class NestFrame {
     static final int W = 400, H = 230;
     /** Where a tab's content starts, below the frame's top. */
     static final int TOP = 38;
+    /** In a town the frame is the Town Hall's, so nothing jumps between tabs, and the content starts under its two rows. */
+    private static final int TOWN_H = 226;
+    /** How much shorter the content is in a town: each tab gives this up somewhere. */
+    static final int TOWN_CUT = 19;
     static final int CARD_TITLE = 0xFF4A2616, RUST = 0xFFB83248, GOOD = 0xFF3E7A34, HEALTH = 0xFFD0553F, FAINT = 0xFF56707A,
             MOSS = 0xFF7BB661, BERRY = 0xFFE0566E, ALERT_TEXT = 0xFFF4B6C0, SOFT = 0xFFB9CBCD;
     static final int TAB_NEST = 0, TAB_WORK = 1, TAB_CREATURES = 2, TAB_STORES = 3, TAB_NESTS = 4, TAB_TRIBE = 5;
@@ -38,13 +42,45 @@ final class NestFrame {
      */
     static boolean camp;
 
-    /** The skin for the frame, title plate and tabs: the Totem's at a camp. The cards inside keep the Nest's eggshell. */
+    /** The skin for the frame, title plate and tabs: the town's from its Hall, the Totem's at a camp. */
     static Theme frameTheme() {
-        // From a Hall tab too: the Nest's cards and wells are made for a dark frame, and the town's is pale paper.
-        return camp ? Theme.TRIBE : T;
+        return town() ? TownTabs.T : camp ? Theme.TRIBE : T;
     }
 
-    /** Opened from a Town Hall's tab: the town's frame and tab row (Town, Members, Jobs, Nest, Creatures, Stores, Nests). */
+    /** The skin of what stands in the frame: the Nest's eggshell cards on dark, or the town's own on its pale stone. */
+    static Theme skin() {
+        return town() ? TownTabs.T : T;
+    }
+
+    /** A Nest button face, or the town's in a town. */
+    static Theme face(Theme nest) {
+        return town() ? TownTabs.T : nest;
+    }
+
+    // Colours of what is written on the panel itself, for the dark frames and for the town's pale one.
+
+    static int soft() {
+        return town() ? TownTabs.T.muted() : SOFT;
+    }
+
+    static int faint() {
+        return town() ? 0xFF8C7D61 : FAINT;
+    }
+
+    static int alertText() {
+        return town() ? RUST : ALERT_TEXT;
+    }
+
+    static int cardTitle() {
+        return town() ? TownTabs.T.cardHead() : CARD_TITLE;
+    }
+
+    /** The empty part of a bar or pips on the panel. */
+    static int trough() {
+        return town() ? 0xFFB5A684 : 0xFF24404B;
+    }
+
+    /** Opened from a Town Hall's tab: the town's frame, tabs and pages. */
     static boolean town() {
         return camp && TownTabs.on();
     }
@@ -59,19 +95,14 @@ final class NestFrame {
         };
     }
 
-    /** The town's row is longer than the Nest's, so its tabs are padded less (and stop short of Make Home). */
-    private static final int TOWN_PAD = 4;
+    /** The town's tabs and pages, for a Nest tab opened from the Hall; none otherwise. */
+    static List<dev.primordia.neoforge.client.ui.TidepoolButton> townButtons(Font font, Tidepool.Rect f, int selected) {
+        return town() ? TownTabs.buttons(font, f.x() + 12, f.y(), f.w() - 24, townKey(selected), k -> false) : List.of();
+    }
 
-    /** The town's tabs in one row, with Creatures' pages in its place: the frame has no room for a second row. */
-    private static java.util.List<Tidepool.Rect> townTabs(Font font, Tidepool.Rect f, java.util.List<String[]> row) {
-        java.util.List<Tidepool.Rect> out = new java.util.ArrayList<>();
-        int x = f.x() + 10;
-        for (String[] e : row) {
-            int w = font.width(e[0]) + TOWN_PAD * 2;
-            out.add(new Tidepool.Rect(x, f.y() + 18, w, 15));
-            x += w + 2;
-        }
-        return out;
+    /** Where a tab's content starts, below the frame's top. */
+    static int top() {
+        return town() ? TownTabs.TOP_PAGED : TOP;
     }
 
     private static int[] tabs() {
@@ -82,7 +113,7 @@ final class NestFrame {
     static final int MAKE_HOME_W = 60, MAKE_HOME_H = 16;
 
     static Tidepool.Rect frame(int screenW, int screenH) {
-        return Tidepool.frame(screenW, screenH, W, H);
+        return Tidepool.frame(screenW, screenH, W, town() ? TOWN_H : H);
     }
 
     static String title(String owner) {
@@ -104,16 +135,7 @@ final class NestFrame {
 
     /** Opens the tab under the mouse, if there is one other than {@code selected}. True if a tab was clicked. */
     static boolean clickTab(Font font, Tidepool.Rect f, double mx, double my, int selected, BlockPos nest) {
-        if (town()) {
-            var row = TownTabs.inline(townKey(selected));
-            var rects = townTabs(font, f, row);
-            for (int i = 0; i < row.size(); i++) {
-                if (row.get(i)[1].equals(townKey(selected)) || !rects.get(i).contains(mx, my)) continue;
-                TownTabs.go(row.get(i)[1]);
-                return true;
-            }
-            return false;
-        }
+        if (town()) return false; // the town's tabs are buttons
         for (int t : tabs()) {
             if (t == selected || !tab(font, f, t).contains(mx, my)) continue;
             Tidepool.click();
@@ -124,12 +146,13 @@ final class NestFrame {
     }
 
     static Tidepool.Rect makeHome(Tidepool.Rect f) {
+        if (town()) return new Tidepool.Rect(f.right() - 12 - MAKE_HOME_W, f.y() + TownTabs.PAGE_Y - 1, MAKE_HOME_W, TownTabs.PAGE_H + 2); // beside the pages
         return new Tidepool.Rect(f.right() - 10 - MAKE_HOME_W, f.y() + 17, MAKE_HOME_W, MAKE_HOME_H);
     }
 
     /** What Make Home does, under the mouse: the same words on every tab. */
     static void makeHomeTip(GuiGraphics g, Font font, int mouseX, int mouseY, int width, int height) {
-        T.tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
+        skin().tooltip(g, font, List.of(Tidepool.tr("nest.make_home"), Tidepool.tr("nest.make_home.tip"), Tidepool.tr("nest.make_home.tip2")), mouseX, mouseY, width, height);
     }
 
     /** The panel, title plate, tabs and (on your home) the home marker. The Make Home button is a widget. */
@@ -137,17 +160,7 @@ final class NestFrame {
         Theme F = frameTheme();
         shadow(g, f.x() + 1, f.y() + 1, f.w(), f.h());
         F.panel(g, f);
-        F.titlePlate(g, font, Tidepool.fitTitle(font, title(owner), 150), f.cx(), f.y() + 3);
-        if (town()) {
-            var row = TownTabs.inline(townKey(selected));
-            var rects = townTabs(font, f, row);
-            for (int i = 0; i < row.size(); i++) {
-                Tidepool.Rect r = rects.get(i);
-                boolean lit = row.get(i)[1].equals(townKey(selected)) || r.contains(mouseX, mouseY);
-                F.tab(g, r.x(), r.y(), r.w(), r.h(), lit);
-                Tidepool.centred(g, font, row.get(i)[0], r.cx(), r.y() + 4, lit ? F.cardText() : F.text(), false);
-            }
-        }
+        F.titlePlate(g, font, Tidepool.fitTitle(font, town() && !TownTabs.name().isEmpty() ? TownTabs.name() : title(owner), 150), f.cx(), f.y() + (town() ? 4 : 3));
         for (int t : town() ? new int[0] : tabs()) {
             Tidepool.Rect r = tab(font, f, t);
             boolean on = t == selected, lit = on || r.contains(mouseX, mouseY);
@@ -156,9 +169,9 @@ final class NestFrame {
         }
         if (home) {
             String s = Tidepool.tr("nest.is_home");
-            int x = f.right() - 12 - font.width(s);
-            Tidepool.glyph(g, "nest_home", x - 19, f.y() + 17);
-            g.drawString(font, s, x, f.y() + 22, T.head(), false);
+            int x = f.right() - 12 - font.width(s), y = f.y() + (town() ? TownTabs.PAGE_Y - 3 : 17);
+            Tidepool.glyph(g, "nest_home", x - 19, y);
+            g.drawString(font, s, x, y + 5, F.head(), false);
         }
     }
 
@@ -181,18 +194,35 @@ final class NestFrame {
     /** An eggshell card. */
     static void card(GuiGraphics g, int x, int y, int w, int h, boolean selected) {
         shadow(g, x, y, w, h);
-        if (selected) T.cardSelected(g, x, y, w, h);
-        else T.card(g, x, y, w, h);
+        if (selected) skin().cardSelected(g, x, y, w, h);
+        else skin().card(g, x, y, w, h);
     }
 
     /** A dark hollow: an empty place, or a reading on the night panel. */
     static void well(GuiGraphics g, int x, int y, int w, int h, boolean alert) {
+        if (town()) {
+            pressed(g, x, y, w, h, alert ? 0xFFB4705E : 0xFFA8986F, alert ? 0xFFE9C9B4 : 0xFFD2C5A4);
+            return;
+        }
         sprite(g, alert ? "well_alert" : "well", x, y, w, h);
     }
 
     /** A raised slate on the night panel: a list row or a small cell. */
     static void slate(GuiGraphics g, int x, int y, int w, int h, boolean selected, boolean dim) {
+        if (town()) {
+            if (dim) pressed(g, x, y, w, h, 0xFFA8986F, 0xFFDDD1B4);
+            else if (selected) TownTabs.T.cardSelected(g, x, y, w, h);
+            else TownTabs.T.card(g, x, y, w, h);
+            return;
+        }
         sprite(g, selected ? "slate_selected" : dim ? "slate_dim" : "slate", x, y, w, h);
+    }
+
+    /** A hollow in the town's pale stone, with cut corners like its cards. */
+    private static void pressed(GuiGraphics g, int x, int y, int w, int h, int edge, int fill) {
+        g.fill(x + 1, y, x + w - 1, y + h, edge);
+        g.fill(x, y + 1, x + w, y + h - 1, edge);
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, fill);
     }
 
     /** A role's mark on a round badge of its colour, 15x15. */
@@ -209,15 +239,15 @@ final class NestFrame {
 
     /** A dotted hairline. */
     static void rule(GuiGraphics g, int x, int y, int w, boolean onCard) {
-        for (int i = x; i < x + w; i += 3) g.fill(i, y, Math.min(i + 2, x + w), y + 1, onCard ? T.rule() : 0xFF2E4C58);
+        for (int i = x; i < x + w; i += 3) g.fill(i, y, Math.min(i + 2, x + w), y + 1, onCard || town() ? skin().rule() : 0xFF2E4C58);
     }
 
     /** A heading in the title face, a dotted hairline, and a note at the right end. */
     static void heading(GuiGraphics g, Font font, String s, String note, int x, int y, int w) {
         Component c = Tidepool.title(s);
-        g.drawString(font, c, x, y, T.head(), false);
+        g.drawString(font, c, x, y, skin().head(), false);
         int nx = x + w - font.width(note);
-        if (!note.isEmpty()) g.drawString(font, note, nx, y, T.muted(), false);
+        if (!note.isEmpty()) g.drawString(font, note, nx, y, skin().muted(), false);
         int from = x + font.width(c) + 5, to = note.isEmpty() ? x + w : nx - 5;
         if (to > from) rule(g, from, y + 4, to - from, false);
     }

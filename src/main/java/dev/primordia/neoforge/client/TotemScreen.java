@@ -78,6 +78,7 @@ public class TotemScreen extends Screen {
         this.town = TownTabs.on() && totem.founded();
         T = town ? TownTabs.T : Theme.TRIBE;
         if (town) {
+            TownTabs.named(totem.name());
             String asked = TownTabs.takeAsked();
             tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
         }
