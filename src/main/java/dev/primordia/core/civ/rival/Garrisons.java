@@ -46,7 +46,7 @@ public final class Garrisons {
                 out.add(new Squad(s.id(), raised ? least : s.rank(), Optional.of(s.kind().orElse(kind(city, i))), n, back, s.species(), s.home(),
                         raised ? 0 : s.wins(), raised ? 0 : s.drill(), s.unpaid()));
             } else {
-                Squad s = Squad.trained(id(city, i), least, kind(city, i), n, species, new Claimant(Claimant.CITY, city));
+                Squad s = Squad.trained(newId(city, out, have), least, kind(city, i), n, species, new Claimant(Claimant.CITY, city));
                 out.add(new Squad(s.id(), s.rank(), s.kind(), n, back, s.species(), s.home(), 0, 0, 0));
             }
             left -= n;
@@ -59,6 +59,14 @@ public final class Garrisons {
     private static GuardRules.Kit kind(UUID city, int nth) {
         GuardRules.Kit[] kinds = GuardRules.Kit.values();
         return kinds[Math.floorMod(city.hashCode() + nth, kinds.length)];
+    }
+
+    /** The first of the city's ids that none of these squads has. */
+    private static UUID newId(UUID city, List<Squad> out, List<Squad> have) {
+        for (int n = 0; ; n++) {
+            UUID id = id(city, n);
+            if (out.stream().noneMatch(s -> s.id().equals(id)) && have.stream().noneMatch(s -> s.id().equals(id))) return id;
+        }
     }
 
     /** The same squad has the same id however often a city from before there were squads is loaded. */

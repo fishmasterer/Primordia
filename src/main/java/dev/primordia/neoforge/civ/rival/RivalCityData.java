@@ -415,9 +415,10 @@ public final class RivalCityData extends SavedData {
                 p[0], p[1], p[2], t.getInt("RingLevel"), t.getInt("Level"), t.getInt("Citizens"), b, Stockpile.of(s, Stockpile.DEFAULT_CAP),
                 t.getInt("GuardBonus"), t.getLong("GuardsDownUntil"), t.getInt("GuardsDown"), t.getLong("LastDefeat"),
                 w, t.getString("Speciality"), t.getLong("WantsDay"), t.getLong("LastDay"), t.getBoolean("Met"), founded, null);
-        // A city saved before it had a garrison or voices keeps those it is given above, the same each time.
+        // A city saved before it had a garrison or voices keeps those it is given above, the same each time. A garrison
+        // that lost a squad to a bad tag, or whose squads were a different size, is brought back in line.
         return c.withRoster(new CityRoster(t.contains("Garrison") ? SquadNbt.readAll(t, "Garrison") : c.roster().garrison(),
-                Voice.complete(readVoices(t), c.id().getMostSignificantBits())));
+                Voice.complete(readVoices(t), c.id().getMostSignificantBits()))).mustered();
     }
 
     static CompoundTag write(CityStanding s) {

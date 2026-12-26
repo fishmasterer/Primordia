@@ -316,8 +316,8 @@ public final class SaveGameTests {
         var c = data.all().get(0);
         var s = c.roster().garrison().get(0);
         var squad = new dev.primordia.core.civ.war.Squad(s.id(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.of(dev.primordia.core.civ.war.GuardRules.Kit.WATCHER),
-                3, java.util.List.of(9L), s.species(), s.home(), 2, 1, 0);
-        var captain = new dev.primordia.core.civ.rival.Voice(dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, java.util.List.of(dev.primordia.core.civ.rival.Voice.Temper.SLY), -30);
+                s.size(), java.util.List.of(), s.species(), s.home(), 2, 1, 0);
+        var captain = new dev.primordia.core.civ.rival.Voice(dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, java.util.List.of(dev.primordia.core.civ.rival.Voice.Temper.SLY, dev.primordia.core.civ.rival.Voice.Temper.GENTLE), -30);
         var voices = new java.util.ArrayList<>(c.roster().voices());
         voices.set(captain.role().ordinal(), captain);
         var changed = c.withRoster(new dev.primordia.core.civ.rival.CityRoster(java.util.List.of(squad), voices));
@@ -328,6 +328,12 @@ public final class SaveGameTests {
         CompoundTag odd = dev.primordia.neoforge.civ.rival.RivalCityData.write(changed);
         odd.getList("Voices", Tag.TAG_COMPOUND).getCompound(0).putString("Role", "jester");
         helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.readCity(odd).roster().voices().equals(changed.roster().voices()), "A missing voice is found again");
+        var big = data.all().get(2);
+        CompoundTag torn = dev.primordia.neoforge.civ.rival.RivalCityData.write(big);
+        torn.getList("Garrison", Tag.TAG_COMPOUND).getCompound(0).putString("Home", "?");
+        var mended = dev.primordia.neoforge.civ.rival.RivalCityData.readCity(torn).roster().garrison();
+        helper.assertTrue(big.roster().garrison().size() > 1 && dev.primordia.core.civ.war.SquadRules.fit(mended, 40) == big.guards(40)
+                && mended.stream().map(dev.primordia.core.civ.war.Squad::id).distinct().count() == mended.size(), "A squad that can't be read is raised again: " + mended);
         helper.succeed();
     }
 

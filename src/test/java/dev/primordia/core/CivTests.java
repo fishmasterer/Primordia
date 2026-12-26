@@ -1498,6 +1498,8 @@ public final class CivTests {
         RivalCity veteran = big.withRoster(big.roster().withGarrison(List.of(hardened, big.roster().garrison().get(1)))).withGuards(1, 9, 3, 4);
         check("fights won are kept through a defeat", veteran.roster().garrison().get(0).wins() == 5 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
                 && veteran.roster().garrison().get(0).fit(9) == own.size());
+        check("a city that turns Martial trains its guards, and fitting twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL)).equals(List.of(V))
+                && veteran.mustered().equals(veteran) && grown.mustered().equals(grown));
         var moved = big.withSpecies(java.util.UUID.randomUUID());
         check("a city given its own people has guards of them", moved.roster().garrison().stream().allMatch(s -> s.species().equals(moved.species())) && moved.roster().voices().equals(big.roster().voices()));
     }

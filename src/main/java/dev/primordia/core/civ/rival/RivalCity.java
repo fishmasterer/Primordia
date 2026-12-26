@@ -139,8 +139,8 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
                 guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, r);
     }
 
-    /** With its garrison brought in line with its size and its losses. */
-    private RivalCity mustered() {
+    /** With its garrison brought in line with its size, its ways and its losses; the same again if it already is. */
+    public RivalCity mustered() {
         return withRoster(roster.withGarrison(Garrisons.fit(roster.garrison(), id, species, trait, level, guardsAtMost(), guardsDown, guardsDownUntil)));
     }
 
@@ -156,7 +156,7 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
      */
     public RivalCity withTrait(RivalTrait t) {
         return new RivalCity(id, name, species, colour, t, dim, x, y, z, ringLevel, level, citizens, buildings, stock,
-                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster);
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster).mustered();
     }
 
     public RivalCity withStock(Stockpile s) {

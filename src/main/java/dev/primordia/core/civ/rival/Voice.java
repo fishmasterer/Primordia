@@ -79,10 +79,11 @@ public record Voice(Role role, List<Temper> tempers, int ofChief) {
         return List.copyOf(out);
     }
 
-    /** {@code saved} with anyone missing taken from {@link #cast}, one of each role in order. */
+    /** {@code saved} with anyone missing, or short of two tempers, taken from {@link #cast}, one of each role in order. */
     public static List<Voice> complete(List<Voice> saved, long seed) {
         List<Voice> out = new ArrayList<>();
-        for (Voice fresh : cast(seed)) out.add(saved.stream().filter(v -> v.role() == fresh.role()).findFirst().orElse(fresh));
+        for (Voice fresh : cast(seed)) out.add(saved.stream().filter(v -> v.role() == fresh.role()).findFirst()
+                .map(v -> v.tempers().size() == fresh.tempers().size() ? v : new Voice(v.role(), fresh.tempers(), v.ofChief())).orElse(fresh));
         return List.copyOf(out);
     }
 
