@@ -420,6 +420,11 @@ public class AtlasScreen extends Screen {
     }
 
     private void small(List<String> tip, int mouseX, int mouseY) {
+        if (over(atlas.hallX(), atlas.hallZ(), 6, mouseX, mouseY)) {
+            tip.add(Tidepool.tr("atlas.at", atlas.town(), atlas.hallX(), atlas.hallZ()));
+            tip.addAll(atlas.sheet());
+            return;
+        }
         for (var t : atlas.towns()) if (over(t.x(), t.z(), 6, mouseX, mouseY)) {
             tip(tip, t.name(), t.x(), t.z(), Tidepool.tr("atlas.town." + (t.stance().equals("war") || t.stance().equals("allied") ? t.stance() : "neutral")));
             return;

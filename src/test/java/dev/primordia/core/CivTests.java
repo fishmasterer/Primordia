@@ -174,6 +174,8 @@ public final class CivTests {
         rivalCities();
         rivalCityLayout();
         atlasView();
+        citySheet();
+        voices();
         atlasLand();
         tradeRoute();
         cityPrice();
@@ -1417,7 +1419,8 @@ public final class CivTests {
         var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0).withBar(Bar.SWAY, 30).logged(1, 12, "a Feast", false)
                 .withProgress("trade", "deliveries", 2).withProgress("trade", "lastDelivery", 5);
         var standing = RivalCityRules.standing(RivalTrait.MARTIAL, true);
-        var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"));
+        var card = AtlasView.card(c, s, 0, 0, -13, false, java.util.Map.of("minecraft:sand", "Sand"), CitySheet.of(c, 0).lines());
+        check("the card shows the city's sheet: " + card, card.contains("Food: 3 days") && card.contains("Garrison: 5 guards") && card.contains("Militia: 2 citizens"));
         check("the card names the trait and what it means", card.get(0).startsWith("Martial: Respects strength"));
         check("distance and direction", card.stream().anyMatch(l -> l.equals("500 blocks east of your Hall")));
         var feeling = AtlasView.feeling(-13, 7, standing);
@@ -1436,6 +1439,56 @@ public final class CivTests {
                 && Bars.NONE.behind().isEmpty() && new Bars(20, 20, 20).behind().equals(List.of(Bar.SWAY, Bar.FORCE)));
         check("each way has its path's colour", Bar.TRADE.colour() != Bar.SWAY.colour() && Bar.SWAY.colour() != Bar.FORCE.colour());
         check("a line per route", card.contains("Trade: no route yet (talk to its market keeper to open one)") && card.stream().anyMatch(l -> l.startsWith("Force: no siege")));
+    }
+
+    /** The city sheet: what a siege would meet, told roughly until the town knows the city. */
+    static void citySheet() {
+        RivalCity c = city(4, RivalTrait.DEVOUT);
+        var sheet = CitySheet.of(c, 0);
+        check("the sheet counts the guards and militia a siege does", sheet.garrison() == c.guards(0) && sheet.hurt() == 0
+                && sheet.militia() == dev.primordia.core.civ.war.GuardRules.militia(c.guards(0)));
+        var beaten = CitySheet.of(c.withGuards(0, 10, 4, 5), 6);
+        check("guards laid up are told apart", beaten.garrison() == c.guards(0) - 4 && beaten.hurt() == 4 && beaten.lines().contains("Garrison: " + beaten.garrison() + " guards, 4 hurt"));
+        check("a beaten city's Order is lower, and it is the mood preaching reads", beaten.order() < sheet.order()
+                && sheet.order() == Math.round(dev.primordia.core.civ.vehicle.PreachRules.mood(c, 0)));
+        var empty = CitySheet.of(c.withStock(Stockpile.EMPTY), 0);
+        check("no food reads as none left, and starving from outside", empty.lines().get(0).equals("Food: none left") && empty.rough().get(0).startsWith("Looks starving"));
+        check("from outside: " + sheet.rough(), sheet.rough().get(0).startsWith("Looks well fed and ") && sheet.rough().get(0).endsWith("with a strong garrison")
+                && CitySheet.of(city(2, RivalTrait.DEVOUT), 0).rough().get(0).endsWith("a fair garrison") && CitySheet.of(city(1, RivalTrait.DEVOUT), 0).rough().get(0).endsWith("a weak garrison"));
+        check("a town with moods off and no militia leaves those lines out", new CitySheet(0.5, CitySheet.NONE, 1, 0, CitySheet.NONE, List.of()).lines()
+                .equals(List.of("Food: less than a day", "Garrison: 1 guard")));
+        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        check("true numbers need a visit, a friend or a hold", !CitySheet.known(s, 0, 0) && !CitySheet.known(s, 29, 50) && CitySheet.known(s, 30, 50)
+                && CitySheet.known(s.visited(5), 0, 5 + CitySheet.SEEN_DAYS) && !CitySheet.known(s.visited(5), 0, 6 + CitySheet.SEEN_DAYS)
+                && CitySheet.known(s.won(new CityStanding.Held(HeldKind.OCCUPIED, 0, false, true), 50), -80, 50));
+    }
+
+    /** The four voices saved with every city. */
+    static void voices() {
+        boolean four = true, differ = true;
+        java.util.Set<List<Voice>> casts = new java.util.HashSet<>();
+        for (long seed = 0; seed < 200; seed++) {
+            var v = Voice.cast(seed * 0x9E3779B97F4A7C15L);
+            casts.add(v);
+            for (Voice.Role r : Voice.Role.values()) four &= v.size() == 4 && v.get(r.ordinal()).role() == r;
+            for (Voice x : v) differ &= x.tempers().size() == 2 && x.tempers().get(0).mark != x.tempers().get(1).mark;
+        }
+        check("every city has its four voices, with tempers on two different marks", four && differ);
+        check("cities' voices differ: " + casts.size(), casts.size() > 150);
+        RivalCity c = city(1, RivalTrait.MARTIAL);
+        long seed = c.id().getMostSignificantBits();
+        check("a city's voices are the same every time", c.roster().equals(CityRoster.of(List.of(), seed)));
+        var captain = new Voice(Voice.Role.CAPTAIN, List.of(Voice.Temper.SLY, Voice.Temper.GENTLE), -40);
+        var mended = CityRoster.of(List.of(captain), seed);
+        check("a saved voice is kept and the missing found again", mended.voice(Voice.Role.CAPTAIN).equals(captain)
+                && mended.voice(Voice.Role.KEEPER).equals(c.roster().voice(Voice.Role.KEEPER)));
+        check("nobody thinks ill of themselves", new Voice(Voice.Role.CHIEF, List.of(), -90).ofChief() == 0);
+        var s = CityStanding.fresh(c.id(), java.util.UUID.randomUUID(), 0);
+        check("a voice thinks as its city until it leans", Voice.opinion(s, Voice.Role.KEEPER, 35) == 35
+                && Voice.opinion(s.withProgress(Voice.ROUTE, "keeper", -20), Voice.Role.KEEPER, 35) == 15
+                && Voice.opinion(s.withProgress(Voice.ROUTE, "keeper", 90), Voice.Role.KEEPER, 35) == 100);
+        RivalCity changed = c.withTrait(RivalTrait.HERMIT).metNow();
+        check("meeting a city keeps the trait whose look it stands in", changed.founded() == RivalTrait.MARTIAL && changed.trait() == RivalTrait.HERMIT);
     }
 
     /** A chief's favours and news (playtest 24 Dec: chiefs did nothing but greet). */
