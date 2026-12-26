@@ -223,7 +223,7 @@ public final class JournalGuide {
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. An empty House needs a family (see Families).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. In desert or snow the town takes the land's own style, unless you turn that off on the Look page.")),
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. In desert, snow or swamp it takes the land's style, unless you turn that off on the Look page.")),
             new Page("town_planner", "The town planner", List.of(
                     "Press Planner at the Hall for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
                     "Click a building that stands to change it. Raise costs what the Blueprint says. Move and Turn are free, but the builders put it up again first. Take down pays you back.",
@@ -301,6 +301,12 @@ public final class JournalGuide {
                     "Pay for a raid: a city raids a weaker one at dawn and carries off a fifth of its stores. It never raids a city that a town holds.",
                     "A hostile city stronger than your town may demand tribute. Pay, and it leaves you be for three days. Refuse, and it thinks less of you.",
                     "Cities come to you too: to stand together against an enemy, or to ask you to stop trading with one. Accept, refuse or bargain at its chief or by letter. Leave it for three dawns and that is a no.")),
+            new Page("demands", "Demands on a ruler", List.of(
+                    "What rival cities do to your town, it can do back. Visit a chief: when you can make a demand, the hard word becomes Be hard on it, with whatever you can ask of them now.",
+                    "Demand tribute of a ruler whose cities are much weaker than yours. The wider the gap, the more likely they pay. If they pay, you must leave them be for 3 days. If they refuse, they may set themselves against you.",
+                    "Ask a city that doesn't dislike you to stop trading with your enemy. It does so for 5 days, for 2,000 [money], and now and then for nothing.",
+                    "Your leader can name a ruler your town's enemy for 6 days. Their cities think less of you and their enemies think more. It can't be taken back, so you are asked twice.",
+                    "None of this works on another player's town or a city it holds. Try this: before you name an enemy, find out who dislikes them. They may agree to fight beside you.")),
             new Page("favours", "A chief's favours", List.of(
                     "A rival city's chief that thinks well of your town, relation 40 or more, grants a favour in its city's own way. Any member may ask. It costs a little relation, and the same chief grants one every three days.",
                     "A Martial chief lends soldiers who meet your next raid on the road. A Merchant lends coin to your town's fund. A Devout chief blesses everyone in your town who is on: they heal, and traders give them better prices.",
@@ -750,7 +756,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "squad_upgrades", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "squads", "squad_upgrades", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

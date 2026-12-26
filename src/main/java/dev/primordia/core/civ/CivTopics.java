@@ -37,6 +37,8 @@ public enum CivTopics {
     SQUAD_UPGRADES("squad_upgrades", Facts::squadReady),
     /** Town size: the wards round the first plots open. */
     WARDS("wards", f -> f.size().atLeast(CitySize.TOWN)),
+    /** Some ruler is weak enough to ask tribute of. */
+    DEMANDS("demands", Facts::canDemand),
     /** More players than act as one: the leader may share out the leading. */
     OFFICES("offices", f -> f.players() > TownRoles.SMALL_TEAM),
     /** City size: what is left to grow into. */
@@ -59,9 +61,10 @@ public enum CivTopics {
      * @param favourAsked a family waits for a favour
      * @param barracks    a Barracks is finished
      * @param squadReady  a squad is ready for better parts
+     * @param canDemand   the town could demand tribute of a city it has met
      * @param players     how many players live in the town
      */
-    public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean warDue, boolean crewLeader, boolean favourAsked, boolean barracks, boolean squadReady,
+    public record Facts(int level, int standing, boolean emptyHouse, int citiesMet, boolean routeOpen, boolean warDue, boolean crewLeader, boolean favourAsked, boolean barracks, boolean squadReady, boolean canDemand,
                         int players, CitySize size) {}
 
     /** Its Journal page, and the id of its hint ({@code primordia.msg.civ.hints.<page>}). */

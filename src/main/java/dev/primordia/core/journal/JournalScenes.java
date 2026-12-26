@@ -173,6 +173,10 @@ public final class JournalScenes {
                     step("Talk to its chief.", "By the bell in its square.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), wild(Spot.RIGHT)),
                     step("Give a gift.", "One a day for your town.", you(Spot.LEFT), item("minecraft:gold_ingot", Spot.MID), wild(Spot.RIGHT)),
                     step("Stand together.", "It goes to war beside you.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.MID), wild(Spot.RIGHT)))),
+            new Scene("demands", List.of(
+                    step("Visit a chief.", "Be hard on it shows what you can ask.", you(Spot.LEFT), item("minecraft:writable_book", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Demand tribute.", "The weaker they are, the sooner they pay.", wild(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Name an enemy.", "Their enemies like you more for it.", you(Spot.LEFT), item("minecraft:iron_sword", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("scenes", List.of(
                     step("Watch your citizens.", "What they act shows how they feel.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
                     step("Stand in a circle.", "Three seconds, and you have joined.", kin(Spot.LEFT), you(Spot.MID), kin(Spot.RIGHT)),
