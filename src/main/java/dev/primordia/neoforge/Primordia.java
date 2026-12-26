@@ -330,6 +330,8 @@ public final class Primordia {
         dev.primordia.neoforge.tribe.Tribes.register();
         dev.primordia.neoforge.tribe.Rivals.register();
         dev.primordia.neoforge.tribe.TribeRoles.register();
+        dev.primordia.neoforge.tribe.CrewOrders.register();
+        dev.primordia.neoforge.tribe.TownPeople.register();
         dev.primordia.neoforge.tribe.TribeGoals.register();
         dev.primordia.neoforge.progress.FoundingSteps.register();
         dev.primordia.neoforge.civ.CivHints.register();
@@ -556,6 +558,10 @@ public final class Primordia {
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.tribeHud(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.TotemActionPayload.TYPE, dev.primordia.neoforge.network.TotemActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.TotemActionPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.TownCrewsPayload.TYPE, dev.primordia.neoforge.network.TownCrewsPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townCrews(msg, ctx));
+        r.playToClient(dev.primordia.neoforge.network.TownPeoplePayload.TYPE, dev.primordia.neoforge.network.TownPeoplePayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.townPeople(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.TotemTabsPayload.TYPE, dev.primordia.neoforge.network.TotemTabsPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.totemTabs(msg, ctx));
         r.playToServer(dev.primordia.neoforge.network.RerollInstinctPayload.TYPE, dev.primordia.neoforge.network.RerollInstinctPayload.STREAM_CODEC,

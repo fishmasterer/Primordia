@@ -53,7 +53,7 @@ public final class HelpOut {
     }
 
     static boolean working(CreatureEntity c, Tribe t) {
-        return !c.isBaby() && TribeGoals.order(c, t) == TribeOrder.WORK && !TribeGoals.follows(c);
+        return !c.isBaby() && TribeGoals.order(c, t) == TribeOrder.WORK && !TribeGoals.away(c);
     }
 
     static Optional<ItemEntity> nearestDrop(CreatureEntity c, Tribe t, int age, java.util.function.Predicate<BlockPos> avoided) {

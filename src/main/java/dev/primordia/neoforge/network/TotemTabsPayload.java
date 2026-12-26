@@ -140,7 +140,7 @@ public record TotemTabsPayload(boolean command, String order, String orderHint, 
     }
 
     private static <T> List<T> list(FriendlyByteBuf b, Function<Void, T> r) {
-        int n = Math.min(b.readVarInt(), 256);
+        int n = Math.min(b.readVarInt(), 1024);
         List<T> out = new ArrayList<>(n);
         for (int i = 0; i < n; i++) out.add(r.apply(null));
         return out;

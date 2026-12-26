@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * The order wheel (whistle-orders-design.md; cohesion step 7): held open by the Orders key with the Bone Whistle in
  * hand, the order under the mouse is given when the key is let go (or on a click). Letting go in the middle gives
  * nothing. The game doesn't pause. Its wedges follow the stage ({@link OrderWheel#now}): the pack, then the
- * tribe, then the town's guards. In a fight your pack's fight commands come first, no whistle needed, and a tap of the
+ * tribe; a town has a wheel of its own ({@link TownWheelScreen}). In a fight your pack's fight commands come first, no whistle needed, and a tap of the
  * key is Focus.
  */
 public class WhistleOrdersScreen extends Screen implements PadWheel {
@@ -61,7 +61,12 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
     static String glyph(OrderWheel.Entry e) {
         return switch (e) {
             case WORK -> "order_work";
-            case RALLY -> "order_rally";
+            case BACK_TO_WORK -> "order_work";
+            case RALLY, GATHER_ROUND -> "order_rally";
+            case GO_HOME -> "order_defend";
+            case WORK_HERE -> "wheel_move";
+            case COME_ALONG -> "wheel_guard_follow";
+            case CREW_LATE -> "wheel_work_late";
             case DEFEND -> "order_defend";
             case CALL_TEAM -> "team";
             case CHARGE -> "stance_combat";
@@ -96,7 +101,7 @@ public class WhistleOrdersScreen extends Screen implements PadWheel {
             case TEAM -> Tidepool.SAND;
             case TRIBE -> Tidepool.GOOD;
             case CHIEF -> Tidepool.GILT;
-            case GUARDS -> 0xFFC9D4E6;
+            case GUARDS, CREW -> 0xFFC9D4E6;
             case FIGHT -> Tidepool.COMBAT;
         };
     }

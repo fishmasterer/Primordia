@@ -2457,11 +2457,20 @@ public final class CoreTests {
         check("wheel: the tide pool still has a wheel", !dev.primordia.core.companion.OrderWheel.forStage("tide_pool").isEmpty());
         check("wheel: a wedge from another stage is refused", !dev.primordia.core.companion.OrderWheel.offered("creature", dev.primordia.core.companion.OrderWheel.Entry.CHARGE)
                 && !dev.primordia.core.companion.OrderWheel.offered("creature", null));
+        check("wheel: a town's wheel picks who first, and each has orders of its own", dev.primordia.core.companion.OrderWheel.CREWS.stream().allMatch(c -> !c.orders().isEmpty()
+                && c.orders().stream().allMatch(e -> dev.primordia.core.companion.OrderWheel.offered("civilization", e)))
+                && !dev.primordia.core.companion.OrderWheel.offered("tribe", dev.primordia.core.companion.OrderWheel.Entry.WORK_HERE));
+        var food = dev.primordia.core.companion.OrderWheel.crew("food").orElseThrow();
+        var friends = dev.primordia.core.companion.OrderWheel.crew("friends").orElseThrow();
+        check("wheel: a crew is its jobs, friends are the befriended", food.has("fisher", false) && !food.has("guard", true) && friends.has("guard", true) && !friends.has("fisher", false));
+        check("wheel: a fight puts its commands on the inner ring first", dev.primordia.core.companion.OrderWheel.crews(true).get(0).id().equals("fight")
+                && dev.primordia.core.companion.OrderWheel.crews(false).size() == dev.primordia.core.companion.OrderWheel.CREWS.size());
         check("wheel: bad index is null", dev.primordia.core.companion.OrderWheel.Entry.byIndex(99) == null && W != null);
         try {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
             boolean labels = true;
             for (var e : dev.primordia.core.companion.OrderWheel.Entry.values()) labels &= lang.contains("\"primordia.ui." + e.key() + "\"");
+            for (var c : dev.primordia.core.companion.OrderWheel.crews(true)) labels &= lang.contains("\"primordia.ui." + c.key() + "\"");
             check("wheel: every wedge has a label", labels);
             check("keys: B is gone", !lang.contains("\"key.primordia.status\"") && !lang.contains("[key:status]"));
             check("keys: K opens the team menu again", lang.contains("\"key.primordia.team\""));
