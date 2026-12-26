@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'people', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd', 'try'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -173,6 +173,23 @@ tasks.register('shotTests', JavaExec) {
     if (project.hasProperty('spread')) args 'spread'
 }
 tasks.named('check') { dependsOn 'shotTests' }
+
+tasks.register('testGuideTests', JavaExec) {
+    description = 'Checks the systems on the Test menu, and that docs/test-checklist.md is written from them.'
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TestGuideTests'
+}
+
+tasks.named('check') { dependsOn 'testGuideTests' }
+
+tasks.register('testChecklist', JavaExec) {
+    description = 'Writes docs/test-checklist.md from core/debug/TestGuides.'
+    group = 'documentation'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.TestGuideTests'
+    args 'write'
+}
 tasks.register('foundationSystemsTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the shared systems: tick cadence, stuck ladder, eased HUD values.'

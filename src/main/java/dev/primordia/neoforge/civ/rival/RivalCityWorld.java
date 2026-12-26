@@ -655,6 +655,47 @@ public final class RivalCityWorld {
                 || e instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null;
     }
 
+    /**
+     * Debug: a city laid and built whole at once, its ground made on the way, instead of over the first minute somebody is
+     * near. Empty if no spot near its own takes it.
+     */
+    public static Optional<RivalCity> buildNow(ServerLevel level, UUID id) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        var land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
+        for (int tried = 0, looked = 0; tried < 4 && looked < 60; looked++) {
+            RivalCity c = data.get(id).orElseThrow();
+            if (!c.placed() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
+                resite(level.getServer(), level, c, looked + 1);
+                continue;
+            }
+            for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 16)) level.getChunk(ch.x(), ch.z());
+            if (!c.placed()) {
+                // Steep ground is taken from the start: this city is for looking at, not for the best view.
+                RivalCityLayout.Site site = lay(level, c, 100);
+                if (site == null) return Optional.empty();
+                if (!RivalCityLayout.accepts(site, 100)) {
+                    resite(level.getServer(), level, c, looked + 1);
+                    tried++;
+                    continue;
+                }
+            }
+            RivalCity laid = data.get(id).orElseThrow();
+            for (int pass = 0; pass < 60 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
+            return Optional.of(laid);
+        }
+        return Optional.empty();
+    }
+
+    private static boolean wet(dev.primordia.core.civ.rival.CoastRules.Land land, RivalCity c) {
+        int half = RivalCityLayout.footprint(c.size()), step = Math.max(4, half / 4);
+        List<RivalCityLayout.Sample> samples = new ArrayList<>();
+        for (int dx = -half; dx <= half; dx += step) for (int dz = -half; dz <= half; dz += step) {
+            int y = land.ground(c.x() + dx, c.z() + dz);
+            samples.add(new RivalCityLayout.Sample(dx, dz, y, y < land.seaLevel()));
+        }
+        return RivalCityLayout.judge(samples) == RivalCityLayout.Site.WET;
+    }
+
     // ---- the city folk ----------------------------------------------------------------------------------------
 
     static void display(ServerLevel level, RivalCity city) {
