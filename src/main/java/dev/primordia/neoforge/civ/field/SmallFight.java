@@ -29,8 +29,8 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * A fight too small for a battlefield (docs/battlefields.md, "Where they stand"): up to eight a side step out of their armies'
- * records at the two banners and fight there with their own minds, beside the player and their companions. Who falls is written down at once.
+ * A fight too small for a battlefield (docs/battlefields.md, "Where they stand"): eight a side step out of their armies'
+ * records at the two banners, and the next when one falls. They fight with their own minds, beside the player and their companions. Who falls is written down at once.
  */
 final class SmallFight {
     /** Ticks between looks, and how many step out on each side at one. */
@@ -62,7 +62,8 @@ final class SmallFight {
     private final List<Fighter> fighters = new ArrayList<>();
     private final Map<UUID, Fighter> bodies = new HashMap<>();
     private final Map<UUID, Double> lessons = new HashMap<>();
-    private int ticks, over;
+    /** Ticks since anybody fell, and since it was over. */
+    private int quiet, over;
 
     SmallFight(ServerPlayer p, FieldForce own, Vec3 ownBanner, FieldForce foes, Vec3 foesBanner) {
         player = p.getUUID();
@@ -74,12 +75,12 @@ final class SmallFight {
         forces.forEach((side, force) -> fighters.addAll(pick(side, force)));
     }
 
-    /** The best of each squad in turn. */
+    /** All of them in the order they step out: one of each squad in turn, the best squads first. */
     private static List<Fighter> pick(FieldSide side, FieldForce force) {
         List<FieldForce.Unit> units = force.units().stream().sorted(Comparator.comparingInt((FieldForce.Unit u) -> -u.troop().tier())).toList();
         List<Fighter> out = new ArrayList<>();
-        for (int i = 0; out.size() < MeetingRules.STEP_OUT && i < force.count(); i++) for (FieldForce.Unit u : units)
-            if (i < u.count() && out.size() < MeetingRules.STEP_OUT) out.add(new Fighter(side, u, i < u.members().size() ? u.members().get(i) : null));
+        for (int i = 0; out.size() < force.count(); i++) for (FieldForce.Unit u : units)
+            if (i < u.count()) out.add(new Fighter(side, u, i < u.members().size() ? u.members().get(i) : null));
         return out;
     }
 
@@ -89,7 +90,7 @@ final class SmallFight {
 
     /** Every {@link #LOOK} ticks. False once everything is put away. */
     boolean tick() {
-        ticks += LOOK;
+        quiet += LOOK;
         if (over > 0) {
             over += LOOK;
             if (over < MeetingRules.AFTER) return true;
@@ -100,21 +101,22 @@ final class SmallFight {
         for (Fighter f : List.copyOf(fighters)) if (f.body != null && !f.down && (f.body.isRemoved() || !f.body.isAlive())) down(f, false); // gone some other way
         ServerPlayer p = level.getServer().getPlayerList().getPlayer(player);
         boolean here = p != null && p.level() == level && p.position().distanceTo(banners.get(FieldSide.NORTH)) <= MeetingRules.LEFT;
-        boolean own = stands(FieldSide.NORTH), foes = stands(FieldSide.SOUTH);
-        if (!own || !foes) end(own == foes ? null : own ? FieldSide.NORTH : FieldSide.SOUTH);
-        else if (!here || ticks >= MeetingRules.LONGEST) end(null);
+        boolean own = beaten(FieldSide.NORTH), foes = beaten(FieldSide.SOUTH);
+        if (own || foes) end(own && foes ? null : own ? FieldSide.SOUTH : FieldSide.NORTH);
+        else if (!here) end(FieldSide.SOUTH); // whoever leaves their own in the middle of a fight has lost it
+        else if (quiet >= MeetingRules.QUIET) end(null);
         else for (Fighter f : fighters) aim(f, p);
         return true;
     }
 
-    private boolean stands(FieldSide side) {
-        return fighters.stream().anyMatch(f -> f.side == side && !f.down);
+    private boolean beaten(FieldSide side) {
+        return MeetingRules.beaten(forces.get(side).count(), (int) fighters.stream().filter(f -> f.side == side && f.down).count());
     }
 
     private void stepOut(FieldSide side) {
-        int left = A_LOOK;
+        int left = Math.min(A_LOOK, MeetingRules.STEP_OUT - (int) fighters.stream().filter(f -> f.side == side && f.body != null && !f.down).count());
         for (Fighter f : fighters) {
-            if (left == 0) return;
+            if (left <= 0) return;
             if (f.side != side || f.body != null || f.down) continue;
             left--;
             FieldForce force = forces.get(side);
@@ -197,6 +199,7 @@ final class SmallFight {
 
     private void down(Fighter f, boolean killed) {
         f.down = true;
+        quiet = 0;
         forces.get(f.side).fell(level.getServer(), f.unit, f.member, killed);
     }
 

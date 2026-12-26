@@ -11,6 +11,7 @@ import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.TroopTypes;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.clock.WorldCalendar;
+import dev.primordia.core.field.MeetingRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.rival.Civilizations;
@@ -72,6 +73,7 @@ public final class RivalArmies {
 
     private static final ServerScoped<Set<UUID>> HELD = ServerScoped.of(HashSet::new); // memory-only: whatever held it ended with the server
     private static final ServerScoped<Map<UUID, Long>> CHASES = ServerScoped.of(HashMap::new); // memory-only: when each began its last chase; it may begin another after a restart
+    private static final ServerScoped<Map<UUID, Long>> PEACE = ServerScoped.of(HashMap::new); // memory-only: until when each goes for nobody after a talk or a battle; a restart forgets both
     private static final ServerScoped<Map<UUID, Bearer>> BEARERS = ServerScoped.of(HashMap::new); // memory-only: put back from the army's place
     private static final ServerScoped<Set<UUID>> SENT_BY_TESTS = ServerScoped.of(HashSet::new); // memory-only: these march in a world without raids
 
@@ -231,7 +233,12 @@ public final class RivalArmies {
     /** While somebody talks to it or fights it, it stays where it is and nothing else becomes of it. */
     public static void hold(MinecraftServer server, UUID army, boolean on) {
         if (on && city(server, army).isPresent()) HELD.get().add(army);
-        else HELD.get().remove(army);
+        else letGo(server, army);
+    }
+
+    /** It is free to go on, and for a while it goes straight for nobody. */
+    private static void letGo(MinecraftServer server, UUID army) {
+        if (HELD.get().remove(army)) PEACE.get().put(army, WorldClock.now(server) + MeetingRules.PARTED);
     }
 
     public static boolean held(UUID army) {
@@ -245,14 +252,21 @@ public final class RivalArmies {
                 RivalCityData.get(server).put(c.withWound(squad, today + (killed ? REPLACED : HEALED), today)));
     }
 
-    /** A battle with it is over. Unless it won it goes home, and its raid is off; if it won it goes on. */
+    /** A battle with it is over. Beaten, it goes home and its raid is off; if not it goes on. */
     public static void fought(MinecraftServer server, UUID army, Armies.Outcome outcome) {
-        HELD.get().remove(army);
-        CHASES.get().put(army, WorldClock.now(server)); // it doesn't go straight for them again
-        RivalCity c = city(server, army).orElse(null);
-        if (c == null || outcome == Armies.Outcome.WON) return;
+        letGo(server, army);
+        if (outcome != Armies.Outcome.LOST) return;
+        city(server, army).ifPresent(c -> goesBack(server, c.withGuards(c.guardBonus(), c.guardsDownUntil(), c.guardsDown(), WorldClock.day(server))));
+    }
+
+    /** It goes home without a fight, and its raid is off. */
+    public static void giveWay(MinecraftServer server, UUID army) {
+        letGo(server, army);
+        city(server, army).ifPresent(c -> goesBack(server, c));
+    }
+
+    private static void goesBack(MinecraftServer server, RivalCity c) {
         CityArmy a = c.roster().army().orElseThrow();
-        if (outcome == Armies.Outcome.LOST) c = c.withGuards(c.guardBonus(), c.guardsDownUntil(), c.guardsDown(), WorldClock.day(server));
         RivalCityData.get(server).put(c.withArmy(a.homeward(true)));
         if (!a.home()) TownRaids.turnedBack(server, a.town(), c, "army_beaten");
     }
@@ -272,6 +286,7 @@ public final class RivalArmies {
         for (UUID id : List.copyOf(BEARERS.get().keySet())) if (!out.contains(id)) putAway(id);
         HELD.get().retainAll(out);
         CHASES.get().keySet().retainAll(out);
+        PEACE.get().keySet().retainAll(out);
     }
 
     /** One step of an army; false once it is none any more. */
@@ -341,7 +356,7 @@ public final class RivalArmies {
     /** Someone from the town it is after, out in the open on nobody's land and with no more behind them than it has. */
     private static Optional<ServerPlayer> prey(MinecraftServer server, ServerLevel level, RivalCity c, CityArmy a, Town t) {
         long now = WorldClock.now(server), since = now - CHASES.get().getOrDefault(a.id(), Long.MIN_VALUE / 2);
-        if (since > CHASE && since < CHASE + REST) return Optional.empty();
+        if (now < PEACE.get().getOrDefault(a.id(), Long.MIN_VALUE) || since > CHASE && since < CHASE + REST) return Optional.empty();
         List<UUID> members = RivalCities.members(server, t);
         int number = c.roster().away(WorldClock.day(server));
         Optional<ServerPlayer> seen = level.players().stream()

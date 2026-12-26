@@ -16,14 +16,14 @@ public final class MeetingRules {
     public static final int PARTED = 5 * 60 * 20;
     /** The fewest on each side, and in all, for whom a battlefield is made. */
     public static final int SIDE = 6, BOTH = 16;
-    /** How many of a side step out for a fight where they stand. */
+    /** How many of a side stand in a fight where they met; the next steps out when one falls. */
     public static final int STEP_OUT = 8;
     /** How much stronger one has to be for the other to give way at a word. */
     public static final double YIELDS = 3;
-    /** An army weaker than this share of the other doesn't start the fight itself. */
-    public static final double WANTS = 0.75;
-    /** The longest a fight where they stand goes on, and how long its winners stay about afterwards. */
-    public static final int LONGEST = 3 * 60 * 20, AFTER = 10 * 20;
+    /** An army weaker than this share of the other doesn't start the fight itself; a martial city's is bolder. */
+    public static final double WANTS = 1, WANTS_MARTIAL = 0.75;
+    /** How long a fight where they stand goes on with nobody falling, and how long its winners stay about afterwards. */
+    public static final int QUIET = 3 * 60 * 20, AFTER = 10 * 20;
     /** Whoever leads and goes this far from a fight where they stand has left it. */
     public static final int LEFT = 80;
     /** What a skirmish teaches, beside a battle. */
@@ -34,19 +34,24 @@ public final class MeetingRules {
         return Math.min(own, foes) >= SIDE && own + foes >= BOTH;
     }
 
-    /** Whether the other side gives way when told to. */
-    public static boolean yields(double own, double foes) {
-        return own >= foes * YIELDS;
+    /** Whether a side that came with so many has lost a fight where they stand: a handful fights to the last, more give up when half have fallen. */
+    public static boolean beaten(int came, int fallen) {
+        return fallen >= came || came > STEP_OUT && fallen >= Math.max(STEP_OUT, (came + 1) / 2);
+    }
+
+    /** Whether the other side gives way when told to: a martial city's never does. */
+    public static boolean yields(double own, double foes, boolean martial) {
+        return !martial && own >= foes * YIELDS;
     }
 
     /** Whether the other side attacks if it gets no answer. */
-    public static boolean wants(double own, double foes) {
-        return foes >= own * WANTS;
+    public static boolean wants(double own, double foes, boolean martial) {
+        return foes >= own * (martial ? WANTS_MARTIAL : WANTS);
     }
 
     /** Whether an army gets away from another by turning round: if it is faster, or nobody would follow. */
-    public static boolean getsAway(double pace, double foesPace, double own, double foes) {
-        return pace > foesPace || !wants(own, foes);
+    public static boolean getsAway(double pace, double foesPace, double own, double foes, boolean martial) {
+        return pace > foesPace || !wants(own, foes, martial);
     }
 
     /** One soldier's worth, a Guard being 1. */

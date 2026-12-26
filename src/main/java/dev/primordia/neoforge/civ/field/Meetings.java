@@ -61,8 +61,12 @@ public final class Meetings {
     /** Two armies facing each other. Once the fight is on, {@code battle} is where it got to. */
     private static final class Meeting {
         final UUID player, army;
-        final long since;
-        boolean told, fighting, formed;
+        /** When the talk began, or while it hasn't, when they met. */
+        long since;
+        /** {@code formed} once the ground was made, {@code fought} once the fighting began. */
+        boolean told, fighting, formed, fought;
+        /** The player's own army, once they fight. */
+        @Nullable Party own;
         /** The talk's speaker, as the client names it. */
         int speaker = -1;
 
@@ -186,10 +190,14 @@ public final class Meetings {
         }
         if (!m.told) {
             CreatureEntity bearer = RivalArmies.bearer(a.id()).orElse(null);
-            if (bearer != null) talk(p, own, a, m, bearer);
+            if (bearer != null) {
+                m.since = now;
+                talk(p, own, a, m, bearer);
+            }
         }
         if (now - m.since < MeetingRules.ANSWER) return;
-        if (MeetingRules.wants(strength(server, own), strength(server, a))) {
+        if (!m.told) part(server, m); // nobody came to speak
+        else if (MeetingRules.wants(strength(server, own), strength(server, a), martial(server, a))) {
             Notify.news(p, Notify.Tone.DANGER, "civ.meeting.they_attack", city(server, a).map(RivalCity::name).orElse(""));
             p.closeContainer(); // the talk, if it is still open
             start(p, own, a, m);
@@ -215,7 +223,7 @@ public final class Meetings {
         m.speaker = bearer.getId();
         double us = strength(p.server, own), them = strength(p.server, a);
         int here = Armies.number(p.server, own), there = number(p.server, a);
-        boolean faster = away(p.server, own, a), yields = MeetingRules.yields(us, them), wants = MeetingRules.wants(us, them);
+        boolean faster = away(p.server, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us, them, martial(p.server, a));
         List<Component> notes = new ArrayList<>();
         notes.add(Notify.text("civ.meeting.numbers", here, there));
         notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
@@ -250,10 +258,10 @@ public final class Meetings {
                 part(p.server, m);
             }
             case YIELD -> {
-                if (!MeetingRules.yields(strength(p.server, own), strength(p.server, a))) return true;
+                if (!MeetingRules.yields(strength(p.server, own), strength(p.server, a), martial(p.server, a))) return true;
                 Notify.news(p, Notify.Tone.NEWS, "civ.meeting.yielded", city);
                 part(p.server, m);
-                RivalArmies.fought(p.server, a.id(), Armies.Outcome.DRAWN); // it goes home
+                RivalArmies.giveWay(p.server, a.id());
             }
             default -> {}
         }
@@ -272,11 +280,12 @@ public final class Meetings {
             return;
         }
         m.fighting = true;
+        m.own = party;
         if (MeetingRules.battlefield(own.count(), foes.count()) && Fields.fight(p, null, own, foes) == Fields.Answer.COMING) {
             Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
             return;
         }
-        m.formed = true; // they fight once
+        m.formed = m.fought = true; // they fight once
         here(p, party, a, own, foes);
     }
 
@@ -298,14 +307,20 @@ public final class Meetings {
         Fields.Phase phase = p == null ? null : Fields.phase(p).orElse(null);
         if (phase != null) {
             m.formed |= phase == Fields.Phase.FORMING || phase == Fields.Phase.FOUGHT;
+            m.fought |= phase == Fields.Phase.FOUGHT;
             return;
+        }
+        if (m.formed && !m.fought) { // they left before the horn, and have lost all the same
+            m.fought = true;
+            Armies.fought(server, m.own, Armies.Outcome.LOST);
+            RivalArmies.fought(server, m.army, Armies.Outcome.WON);
         }
         // The battlefield could not be made: they fight it out where they are.
         Party own = m.formed || p == null ? null : ready(p).orElse(null);
         RivalArmies.Army a = own == null ? null : RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.AWAY).stream().filter(x -> x.id().equals(m.army)).findFirst().orElse(null);
         FieldForce foes = a == null ? null : foes(server, a).orElse(null);
         FieldForce ours = foes == null ? null : FieldForce.of(p, foes.body(), RivalCities.townOf(server, p.getUUID()).map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8)).orElse(null);
-        m.formed = true;
+        m.formed = m.fought = true;
         if (ours != null) here(p, own, a, ours, foes);
         else part(server, m);
     }
@@ -326,7 +341,11 @@ public final class Meetings {
 
     private static boolean away(MinecraftServer server, Party own, RivalArmies.Army a) {
         return MeetingRules.getsAway(PartyRules.pace(Armies.units(server, own).stream().map(Armies.Unit::squad).toList()),
-                PartyRules.pace(RivalArmies.units(server, a.id()).stream().map(RivalArmies.Unit::squad).toList()), strength(server, own), strength(server, a));
+                PartyRules.pace(RivalArmies.units(server, a.id()).stream().map(RivalArmies.Unit::squad).toList()), strength(server, own), strength(server, a), martial(server, a));
+    }
+
+    private static boolean martial(MinecraftServer server, RivalArmies.Army a) {
+        return city(server, a).filter(c -> c.trait() == RivalTrait.MARTIAL).isPresent();
     }
 
     /** A rival city's army as a side of a battle. */

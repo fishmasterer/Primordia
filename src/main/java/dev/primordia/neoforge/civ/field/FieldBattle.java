@@ -91,6 +91,8 @@ final class FieldBattle {
     private final RandomSource luck = RandomSource.create();
     private int placed;
     private boolean fighting, settled;
+    /** The sides a player leads. */
+    private final Set<Army> led = new HashSet<>();
 
     /** @param member who they are in their army, or null for nobody in particular */
     private record Soldier(FieldForce.Unit unit, @Nullable UUID member) {}
@@ -123,6 +125,7 @@ final class FieldBattle {
             }
             ServerPlayer leader = leaders.get(side);
             if (leader != null) {
+                led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
@@ -492,7 +495,14 @@ final class FieldBattle {
         if (settled || !fighting) return;
         settled = true;
         writeDown();
-        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), battle.over() && battle.won() == null ? Outcome.DRAWN : battle.won() == e.getKey() ? Outcome.WON : Outcome.LOST);
+        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+    }
+
+    /** Whoever leaves in the middle of a battle has lost it, and the others hold the field. */
+    private Outcome outcome(Army army) {
+        if (battle.won() != null) return battle.won() == army ? Outcome.WON : Outcome.LOST;
+        if (battle.over()) return Outcome.DRAWN;
+        return led.contains(army) ? Outcome.LOST : Outcome.WON;
     }
 
     @Nullable

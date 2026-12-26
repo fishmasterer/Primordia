@@ -105,17 +105,18 @@ rival army (`civ/war/RivalArmies`) within 96 blocks: how strong, how far, which 
 Within 40 blocks it stops and its bearer talks (the chiefs' talk screen): both sides' numbers, where it would be fought, and
 
 - **Fight.**
-- **Tell them to go home:** with three times their strength.
+- **Tell them to go home:** with three times their strength. A martial city's army never does. It turns back and its raid is off.
 - **Turn away:** if you are the faster, or they don't want the fight. They leave each other alone for 5 minutes. So does walking 72 blocks away.
 
-With no answer in 30 seconds they attack, unless they have less than three quarters of your strength. A player with no army with them is let be.
+With no answer in 30 seconds they attack if they are as strong as you; a martial city's with three quarters of your strength. A player with no army with them is let be.
 
 Six or more a side and sixteen in all go to the battlefield of that square, and the player comes back to where they met. Losses are written down at
-once on both sides (`FieldLedger`). Afterwards a beaten army goes home; so does a rival's after a draw.
+once on both sides (`FieldLedger`). Afterwards a beaten army goes home, and a rival's raid is off only then: after a draw it marches on. Leaving the
+field, even before the horn, is losing.
 
-**Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, up to eight a side step out at the two banners, the best of
-each squad in turn, two every half second. They fight with a creature's own mind beside the player and their companions. The side with nobody up has
-lost. After 3 minutes, or when the player is 80 blocks away, nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
+**Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, eight a side step out at the two banners, the best of
+each squad in turn, two every half second, and the next when one falls. They fight with a creature's own mind beside the player and their companions. A side of up to eight has lost when
+all have fallen, a larger one when half have. A leader who goes 80 blocks away has lost. After 3 minutes with nobody falling nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
 
 A player's captains never leave the field by themselves.
 

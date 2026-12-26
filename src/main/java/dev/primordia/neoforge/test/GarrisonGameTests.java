@@ -393,6 +393,24 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** Whoever walks away from their own in a fight has lost it, and the raid they stood in the way of goes on. */
+    @GameTest(template = "floor", batch = "meeting_left", timeoutTicks = 1200)
+    public static void whoLeavesASmallFightLosesIt(GameTestHelper helper) {
+        Place at = place(helper, "Leavewall", 0, 0);
+        UUID foes = meet(helper, at, 5, 4, 14);
+        var server = at.p.server;
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
+                .thenExecute(() -> {
+                    dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!");
+                    at.p.moveTo(at.p.getX(), at.p.getY(), at.p.getZ() + 100);
+                }).thenWaitUntil(() -> helper.assertTrue(!dev.primordia.neoforge.civ.field.Meetings.forTestsFightsHere(at.p) && !dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "It ends"))
+                .thenExecute(() -> {
+                    helper.assertTrue(Armies.of(at.p).map(a -> a.state() == Party.State.HOME).orElse(true), "The player's army goes home");
+                    helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.get(server).all().stream().flatMap(c -> c.roster().army().stream()).anyMatch(a -> a.id().equals(foes) && !a.home()), "Theirs marches on");
+                    unmeet(helper, at);
+                }).thenSucceed();
+    }
+
     /** Two armies large enough go to a battlefield, and the leader comes back to where they met. */
     @GameTest(template = "floor", batch = "meeting_field", timeoutTicks = 9000)
     public static void armiesMeetAndGoToABattlefield(GameTestHelper helper) {

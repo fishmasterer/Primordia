@@ -58,9 +58,10 @@ public final class FieldTests {
     private static void meetings() {
         check(MeetingRules.battlefield(8, 8) && MeetingRules.battlefield(6, 10), "sixteen in all go to a battlefield");
         check(!MeetingRules.battlefield(5, 24) && !MeetingRules.battlefield(7, 8), "a handful fights where it stands");
-        check(MeetingRules.yields(9, 3) && !MeetingRules.yields(8, 3), "three to one gives way");
-        check(MeetingRules.wants(10, 8) && !MeetingRules.wants(10, 7), "a much weaker army doesn't attack");
-        check(MeetingRules.getsAway(1.2, 1, 1, 9) && !MeetingRules.getsAway(1, 1, 1, 9) && MeetingRules.getsAway(0.8, 1, 10, 5), "the faster gets away, and whoever nobody follows");
+        check(MeetingRules.yields(9, 3, false) && !MeetingRules.yields(8, 3, false) && !MeetingRules.yields(90, 3, true), "three to one gives way, but for a martial city");
+        check(MeetingRules.wants(10, 10, false) && !MeetingRules.wants(10, 9, false) && MeetingRules.wants(10, 8, true) && !MeetingRules.wants(10, 7, true), "a weaker army doesn't attack, and a martial city is bolder");
+        check(MeetingRules.getsAway(1.2, 1, 1, 9, false) && !MeetingRules.getsAway(1, 1, 1, 9, false) && MeetingRules.getsAway(0.8, 1, 10, 5, false), "the faster gets away, and whoever nobody follows");
+        check(!MeetingRules.beaten(5, 4) && MeetingRules.beaten(5, 5) && !MeetingRules.beaten(9, 7) && MeetingRules.beaten(9, 8) && !MeetingRules.beaten(40, 19) && MeetingRules.beaten(40, 20), "a handful fights to the last, more until half have fallen");
         check(!Plan.Nature.player().knows().contains(Plan.LEAVE_TOGETHER), "a player's army leaves when the player says so");
     }
 
