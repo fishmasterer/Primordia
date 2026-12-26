@@ -219,7 +219,7 @@ public final class TownWall {
     }
 
     /** What a palette's colour is worn by. */
-    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle");
+    private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle", "concrete");
 
     /** A plan's block as a full id, without its states: the plans leave out "minecraft:", the world never does. */
     public static String id(String block) {

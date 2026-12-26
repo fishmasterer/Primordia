@@ -253,9 +253,9 @@ public final class TownBuildings {
         return level.getBiome(hall).unwrapKey().map(k -> k.location().toString()).orElse("minecraft:plains");
     }
 
-    /** The land whose style a town with its Hall here may build in, or "" where there is none. */
-    static String landAt(net.minecraft.world.level.Level level, BlockPos hall) {
-        return dev.primordia.core.civ.Land.at(biome(level, hall));
+    /** The land whose style a town or city here may build in, or "" where there is none. Only the home world has them, whatever a planet calls its biomes. */
+    public static String landAt(net.minecraft.world.level.Level level, BlockPos hall) {
+        return level.dimension() != net.minecraft.world.level.Level.OVERWORLD ? "" : dev.primordia.core.civ.Land.at(biome(level, hall));
     }
 
     /** A town's own palette: the look and colour its leader picked (the timber look until then), in its land's style if it builds in one, else in its biome's wood. */

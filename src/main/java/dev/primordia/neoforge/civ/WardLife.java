@@ -129,7 +129,7 @@ public final class WardLife {
         BlockPos hall = Towns.hallOf(t);
         Claimant land = new Claimant(Claimant.SETTLEMENT, t.id());
         Set<Long> lamps = new HashSet<>(); // the citizens' lamps and trees keep their places
-        for (TownDress.Ornament o : TownDressLayer.ornamentsOf(TownBuildings.palette(server, t, level, hall), TownDressLayer.looks(level, hall), Towns.size(server, t)).now())
+        for (TownDress.Ornament o : TownDressLayer.ornamentsOf(TownBuildings.palette(server, t, level, hall), TownDressLayer.looks(level, t, hall), Towns.size(server, t)).now())
             lamps.add(BlockPos.asLong(hall.getX() + o.x(), 0, hall.getZ() + o.z()));
         for (BlockPos p : front(level, t, key)) {
             if (lamps.contains(BlockPos.asLong(p.getX(), 0, p.getZ())) || !level.getBlockState(p).isAir() || !sign.canSurvive(level, p) || !TownDressLayer.ours(server, level, p, land)) continue;
