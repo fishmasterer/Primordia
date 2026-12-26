@@ -167,7 +167,11 @@ public final class RivalCities {
             // Generate the shortfall.
             for (int k = 0; have < quota[b] && k < 48; k++) {
                 long seed = level.getSeed() ^ town.id().getMostSignificantBits() * 31 + b * 1_000_003L + k * 0x9E3779B97F4A7C15L;
-                if (data.get(idOf(seed)).isPresent()) continue; // it stands already, wherever it had to move to
+                Optional<RivalCity> made = data.get(idOf(seed));
+                if (made.isPresent()) { // never made over; one that stands outside the band it was made for still fills its place there
+                    if (data.atlas(town.id()).contains(made.get().id()) && EarlyCities.band(server, made.get(), hx, hz).filter(band::equals).isEmpty()) have++;
+                    continue;
+                }
                 Optional<int[]> site = site(server, level, town, seed, band, k);
                 if (site.isEmpty()) continue;
                 RivalCity c = create(level, seed, site.get(), band.level(), today);
