@@ -183,6 +183,7 @@ public final class TownScenes {
     /** A city that has just been taken: its people give themselves up, a few groups of them, while this lasts. */
     private static final class Capture {
         final long until;
+        /** Groups called that got there, or are still on their way. */
         int shown;
 
         Capture(long until) {
@@ -232,7 +233,7 @@ public final class TownScenes {
             l.removeIf(f -> f.out() || now >= f.until);
             return l.isEmpty();
         });
-        captures.get().values().removeIf(c -> now >= c.until || c.shown >= Scenes.AT_ONCE);
+        captures.get().values().removeIf(c -> now >= c.until);
         for (Site s : sites(server)) {
             SceneStands.look(server, s.level, s.id);
             if (!danger(s)) urgent(s, now);
@@ -273,7 +274,8 @@ public final class TownScenes {
 
     /** Whether a city's people are called to its square to give themselves up. */
     public static boolean surrendering(UUID city) {
-        return captures.get().containsKey(city);
+        Capture c = captures.get().get(city);
+        return c != null && c.shown < Scenes.AT_ONCE;
     }
 
     private static void urgent(Site s, long now) {
@@ -729,6 +731,8 @@ public final class TownScenes {
             if (l.isEmpty()) playing.get().remove(p.site.id);
         }
         if (p.prop != null) p.prop.discard();
+        Capture capture = p.begun() || !p.scene.when().after().equals("captured") ? null : captures.get().get(p.site.id);
+        if (capture != null) capture.shown--; // they never got to their places: others are called instead
         if (p.fire != null && p.tick >= p.scene.lasts()) for (Entity e : List.copyOf(p.fire.embers)) if (!e.isRemoved()) quench(p, e); // called away, they leave it for others
         for (int i = 0; i < p.cast.size(); i++) {
             CreatureEntity c = p.cast.get(i);
