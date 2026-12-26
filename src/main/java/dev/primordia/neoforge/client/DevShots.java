@@ -146,6 +146,7 @@ public final class DevShots {
             deeds(mc);
             return;
         }
+        if (BATTLE && BattleShots.tick(mc)) return;
         if (!worldRequested && mc.screen instanceof TitleScreen) {
             worldRequested = true;
             GameRules rules = new GameRules();
@@ -173,10 +174,6 @@ public final class DevShots {
         var c = mc.player.connection;
         if (TRY) {
             TryShots.tick(mc, tick);
-            return;
-        }
-        if (BATTLE) {
-            BattleShots.tick(mc, tick);
             return;
         }
         if (CROWD) {

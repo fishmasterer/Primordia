@@ -1,0 +1,53 @@
+{
+    DataVersion: 1,
+    Fields: [
+        {
+            Dim: "minecraft:overworld",
+            Place: {
+                Hills: 0.0d,
+                Land: "MEADOW",
+                Seed: -4216124396508929219L,
+                Water: 0b,
+                Woods: 0.0d
+            },
+            X: -30069,
+            Z: 30308
+        },
+        {
+            Dim: "minecraft:overworld",
+            Place: {
+                Hills: 0.0d,
+                Land: "MEADOW",
+                Seed: -9147543959315319877L,
+                Water: 0b,
+                Woods: 0.0d
+            },
+            X: -30069,
+            Z: 30309
+        },
+        {
+            Dim: "minecraft:overworld",
+            Place: {
+                Hills: 0.0d,
+                Land: "MEADOW",
+                Seed: 7053784940240207740L,
+                Water: 0b,
+                Woods: 0.0d
+            },
+            X: -30069,
+            Z: 30311
+        },
+        {
+            Dim: "minecraft:overworld",
+            Place: {
+                Hills: 0.0d,
+                Land: "MEADOW",
+                Seed: -4335636488581538093L,
+                Water: 0b,
+                Woods: 0.0d
+            },
+            X: -30069,
+            Z: 30316
+        }
+    ]
+}

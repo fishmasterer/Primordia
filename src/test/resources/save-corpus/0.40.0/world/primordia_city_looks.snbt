@@ -1,0 +1,69 @@
+{
+    DataVersion: 1,
+    Cities: {
+        87b9f009-9737-a22a-105b-9585e9f5858b: {
+            Day: 0L,
+            Pieces: [
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange",
+                "martial:spruce:orange"
+            ],
+            Ruins: [],
+            Shown: []
+        },
+        e9827650-17fc-6858-08dc-8c1de5640f51: {
+            Day: 0L,
+            Pieces: [
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple",
+                "merchant:dark_oak:purple"
+            ],
+            Ruins: [],
+            Shown: []
+        }
+    }
+}
