@@ -121,7 +121,7 @@ public final class CityEngines {
     /** Where an engine stands in the world. */
     static BlockPos spot(ServerLevel level, RivalCity c, Sieges.Geo g, CityKit kit, EngineRules.Place p) {
         if (p.kind() == EngineRules.Kind.WALL_CATAPULT || p.onDocks()) return CityGuards.ground(level, new Vec3(g.x() + p.dx() + 0.5, g.y(), g.z() + p.dz() + 0.5));
-        return new BlockPos(g.x() + p.dx(), g.y() + CityBuilder.perch(kit.look(), kit.wallHeight(), g.size(), p.onGatehouse()), g.z() + p.dz());
+        return new BlockPos(g.x() + p.dx(), g.y() + CityBuilder.perch(kit, g.size(), p.onGatehouse()), g.z() + p.dz());
     }
 
     /** Takes the night's engines out of the world. */

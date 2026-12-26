@@ -215,6 +215,7 @@ public final class TownWallLayer {
         lands.remove(CitySize.GREAT_CITY);
         int[] done = {0};
         List<CityKit> kits = TownDressLayer.looks(level, town, hall).stream().map(TownWall::kit).toList();
+        CityKit own = TownWall.kit(TownBuildings.palette(server, town, level, hall));
         for (Map.Entry<CitySize, TownWall.Ground> e : lands.entrySet()) if (e.getKey() != CitySize.VILLAGE) for (CityKit kit : kits)
             TownWall.plan(kit, e.getKey(), e.getValue()).forEach((x, y, z, b) -> {
                 if (Math.max(Math.abs(x), Math.abs(z)) < CityGrid.WALL_STREET) return; // a Builder's inner wall stays
@@ -223,7 +224,7 @@ public final class TownWallLayer {
                 if (mend == TownWall.Mend.LEAVE || !ours(server, level, at, land) || TownRefits.holdsSomething(level, at)) return;
                 BlockState have = level.getBlockState(at);
                 if (mend == TownWall.Mend.FILL ? !have.canBeReplaced() || !have.getFluidState().isEmpty() : !TownWall.sameButColour(id(have), TownWall.id(b))) return;
-                level.setBlock(at, (mend == TownWall.Mend.AIR ? Blocks.AIR : Blocks.GRASS_BLOCK).defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(at, mend == TownWall.Mend.AIR ? Blocks.AIR.defaultBlockState() : Building.stateOf(own.earth(x, z)).orElseThrow(), Block.UPDATE_CLIENTS);
                 done[0]++;
             });
         Survey next = survey.only(CitySize.GREAT_CITY);
@@ -349,7 +350,7 @@ public final class TownWallLayer {
             BlockPos at = hall.offset(x, y - 1, z);
             if (Math.max(Math.abs(x), Math.abs(z)) <= TownWall.ring(size) + 2 || !TownWall.isAir(b) || !level.hasChunkAt(at) || !ours(server, level, at, land)
                     || w.now().containsKey(CityBuilder.Plan.keyOf(x, y, z))) return;
-            if (level.getBlockState(at).canBeReplaced()) level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (level.getBlockState(at).canBeReplaced()) level.setBlock(at, Building.stateOf(TownWall.kit(TownBuildings.palette(server, town, level, hall)).earth(x, z)).orElseThrow(), Block.UPDATE_CLIENTS);
         });
     }
 

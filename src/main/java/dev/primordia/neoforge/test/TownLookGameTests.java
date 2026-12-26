@@ -454,7 +454,7 @@ public final class TownLookGameTests {
     @GameTest(template = "floor", batch = "town_look_land_blocks", timeoutTicks = 400)
     public static void everythingBuiltInALandsStyleIsMadeOfRealBlocks(GameTestHelper helper) {
         java.util.Set<String> blocks = new java.util.TreeSet<>();
-        for (var land : dev.primordia.core.civ.Land.ALL) for (CityKit.Look look : CityKit.Look.values()) {
+        for (var land : dev.primordia.core.civ.Land.ALL) if (dev.primordia.core.civ.Land.SHIPPED.contains(land.name())) for (CityKit.Look look : CityKit.Look.values()) {
             String palette = TownForms.paletteOn(land.name(), look, null);
             CityKit kit = TownForms.kit(palette);
             for (CitySize size : CitySize.values()) {
@@ -523,6 +523,86 @@ public final class TownLookGameTests {
         helper.assertTrue(stands.equals(o.blueprint()), "The House is as it was: " + stands);
         helper.assertTrue(at.level.getBlockEntity(chest) instanceof ChestBlockEntity c && c.getItem(0).is(net.minecraft.world.item.Items.DIAMOND)
                 && at.level.getBlockState(mine).is(Blocks.GOLD_BLOCK), "Your things are where you left them");
+
+        // The land's style ships after the town was founded: nothing about the town changes until its leader says so.
+        biome(at.level, at.hall, net.minecraft.world.level.biome.Biomes.DESERT);
+        redress(at);
+        helper.assertTrue(!TownBuildings.palette(server, at.town, at.level, at.hall).contains("@") && data.dress(id).land().isEmpty(), "A town with no land saved keeps its look's own materials");
+        helper.assertTrue(TownLooks.choose(at.leader, TownLooks.now(server, at.town).withLand(true)) && data.dress(id).land().equals("desert")
+                && TownBuildings.palette(server, at.town, at.level, at.hall).equals("birch@desert"), "until its leader picks the land's style");
+        biome(at.level, at.hall, net.minecraft.world.level.biome.Biomes.PLAINS);
+        done(helper, at);
+    }
+
+    /** Gives the ground round a place a biome. */
+    private static void biome(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome) {
+        net.minecraft.server.commands.FillBiomeCommand.fill(level, at.offset(-8, -8, -8), at.offset(8, 8, 8),
+                level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.BIOME).getHolderOrThrow(biome));
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_city", timeoutTicks = 200)
+    public static void aCityIsLaidInItsLandsStyleAndAnOlderOneTakesItABuildingADay(GameTestHelper helper) {
+        landCity(helper, 19400, net.minecraft.world.level.biome.Biomes.DESERT, "desert");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_snow", timeoutTicks = 200)
+    public static void aCityInTheSnowDoesToo(GameTestHelper helper) {
+        landCity(helper, 20600, net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS, "snow");
+    }
+
+    private static void landCity(GameTestHelper helper, int far, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome, String land) {
+        Place at = place(helper, far);
+        MinecraftServer server = at.server();
+        ServerLevel level = at.level;
+        TownSavedData towns = TownSavedData.get(server);
+        UUID town = at.town.id();
+        RivalCityData cities = RivalCityData.get(server);
+        BlockPos c = at.hall.offset(400, 0, 0);
+        int max = RivalCityLayout.maxFootprint() + 8;
+        for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
+            for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
+                level.getChunk(x, z);
+                ChunkRef ref = new ChunkRef(level.dimension().location().toString(), x, z);
+                Claims.map(server).ownerAt(ref).ifPresent(o -> Claims.unclaim(server, ref, o));
+            }
+        biome(level, c, biome);
+        var s = RivalCityRules.start(1);
+        RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MARTIAL, level.dimension().location().toString(),
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 1, 1, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        cities.put(record);
+        UUID id = record.id();
+        helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
+        RivalCity laid = cities.get(id).orElseThrow();
+        List<String> own = CityLooks.pieces(level, laid);
+        helper.assertTrue(CityLooks.forTestsSaved(server, id) && own.stream().allMatch(p -> TownForms.landOf(p).equals(land)), "A new city is saved in its land's style: " + own.get(0));
+
+        // One from before the style shipped: nothing saved, and it stands in the wood alone.
+        CityLooks.forTestsOld(server, id);
+        List<String> now = CityLooks.pieces(level, laid);
+        helper.assertTrue(now.stream().allMatch(p -> TownForms.landOf(p).isEmpty()), "An older city stands as it was built: " + now.get(0));
+        for (int i = 0; i < 40 && RivalCityWorld.builtSize(cities.shown(id)).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        helper.assertTrue(CityLooks.pieces(level, laid).equals(now) && matches(level, laid, now) > 0.97, "and grows by its old plan: " + matches(level, laid, now));
+        cities.put(CityStanding.fresh(id, town, 0).withLoyalty(100).withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, 0, true, true))));
+        CityLooks.dress(level, laid);
+        helper.assertTrue(CityLooks.pieces(level, laid).stream().allMatch(p -> TownForms.landOf(p).isEmpty()), "Nothing is rebuilt the first day");
+        towns.tickOnlineDay(town);
+        helper.assertTrue(CityLooks.dress(level, laid), "The next day one building is");
+        now = CityLooks.pieces(level, laid);
+        long done = now.stream().filter(p -> TownForms.landOf(p).equals(land)).count();
+        helper.assertTrue(done >= 1 && done < now.size() && matches(level, laid, now) > 0.97, "in its land's style: " + done + ", " + matches(level, laid, now) + " " + wrong(level, laid, now));
+        for (int i = 0; i < 40; i++) { towns.tickOnlineDay(town); CityLooks.dress(level, laid); }
+        now = CityLooks.pieces(level, laid);
+        helper.assertTrue(now.stream().allMatch(p -> TownForms.landOf(p).equals(land)) && matches(level, laid, now) > 0.97, "In the end all of it: " + matches(level, laid, now) + " " + wrong(level, laid, now));
+        int[] floating = {0};
+        for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) for (int y = 1; y < 24; y++) {
+            BlockPos p = c.atY(laid.y()).offset(x, y, z);
+            if (level.getBlockState(p).is(Blocks.SNOW) && level.getBlockState(p.below()).isAir()) floating[0]++;
+        }
+        helper.assertTrue(floating[0] == 0, "No snow hangs in the air: " + floating[0]);
+
+        RivalCityWorld.forTestsHide(server, id);
+        RivalCityWorld.forget(server, id);
+        biome(level, c, net.minecraft.world.level.biome.Biomes.PLAINS);
         done(helper, at);
     }
 

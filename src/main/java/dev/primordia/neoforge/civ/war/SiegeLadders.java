@@ -159,7 +159,7 @@ public final class SiegeLadders {
         if (!g.walled()) return Optional.of(Notify.text("civ.siege_ladder.not_the_wall"));
         BlockPos at = clicked.relative(face);
         int dx = at.getX() - g.x(), dz = at.getZ() - g.z();
-        boolean stone = CityBuilder.stoneWall(RivalCityWorld.kit(level, c).look(), g.size());
+        boolean stone = CityBuilder.stoneWall(RivalCityWorld.kit(level, c), g.size());
         Optional<AssaultRules.NoLadder> no = AssaultRules.ladderAt(dx, dz, g.ring(), stone);
         if (no.isPresent()) return Optional.of(Notify.text(switch (no.get()) {
             case NOT_THE_WALL -> "civ.siege_ladder.not_the_wall";
