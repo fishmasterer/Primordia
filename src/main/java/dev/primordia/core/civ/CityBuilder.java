@@ -124,6 +124,8 @@ public final class CityBuilder {
             for (LandShapes.Cloth c : LandShapes.cloths(k, half)) c.plan().forEach((x, y, z, b) -> { if (p.get(x, y, z) == null) p.set(x, y, z, b); });
         posterns(p, size);
         LandShapes.settle(p, k);
+        LandShapes.cover(p, k);
+        if (k.land() != null && k.land().growth() == Land.Growth.JUNGLE) LandShapes.bamboo(p, k, size);
         if (k.land() != null && k.land().marsh()) {
             LandShapes.pools(p, k, size);
             LandShapes.canals(p, k, size);
@@ -282,7 +284,7 @@ public final class CityBuilder {
         tree(p, k, x, y, z, height, seed, 3);
     }
 
-    /** @param reach how far out a palm's fronds may go */
+    /** @param reach how far out the widest trees may go */
     static void tree(Plan p, CityKit k, int x, int y, int z, int height, int seed, int reach) {
         String log = k.log() + "[axis=y]", leaf = k.leaf() + "[persistent=true]";
         Land.Growth growth = k.land() == null ? Land.Growth.LEAFY : k.land().growth();
@@ -292,7 +294,9 @@ public final class CityBuilder {
             for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (p.get(x + d[0], y + 1, z + d[1]) == null) p.set(x + d[0], y + 1, z + d[1], "mangrove_roots");
             y++;
         }
-        if (growth == Land.Growth.FIRS) { LandShapes.fir(p, x, y, z, height, log, leaf); return; }
+        if (growth == Land.Growth.THATCH) { LandShapes.acacia(p, x, y, z, height, log, leaf, reach); return; }
+        if (growth == Land.Growth.JUNGLE) { LandShapes.giant(p, x, y, z, height, log, leaf, reach); return; }
+        if (growth == Land.Growth.FIRS || growth == Land.Growth.SOD) { LandShapes.fir(p, x, y, z, height, log, leaf); return; }
         for (int r = -2; r <= 2; r++)
             for (int s = -2; s <= 2; s++)
                 for (int dy = height - 2; dy <= height + 1; dy++) {
@@ -458,6 +462,7 @@ public final class CityBuilder {
         LandShapes.Put at = (x, yy, z, b) -> f.set(p, x, yy, z, b);
         if (k.roofShape() == CityKit.RoofShape.FLAT) { LandShapes.flat(at, k, a, n, a, n, y, true); return; }
         if (k.roofShape() == CityKit.RoofShape.STEEP) { LandShapes.steep(at, k, a, n, a, n, y, k.wall(), true); return; }
+        if (k.land() != null && k.land().growth() == Land.Growth.THATCH) LandShapes.eaves(p, f, a, n, y - 1);
         if (k.roofShape() == CityKit.RoofShape.HIP) {
             for (int i = 0; a + i <= n - i; i++) {
                 int lo = a + i, hi = n - i;
@@ -511,11 +516,11 @@ public final class CityBuilder {
                 }
                 if (lz == n / 2) { f.set(p, lx, 0, lz, "water"); continue; }
                 if (lx == n / 2 && ward) { f.set(p, lx, 0, lz, "dirt_path"); continue; }
-                if (!ward && k.land() != null && k.land().growth() != Land.Growth.LEAFY) continue;
+                if (!ward && LandShapes.ownGarden(k)) continue;
                 f.set(p, lx, 0, lz, "farmland[moisture=7]");
                 f.set(p, lx, 1, lz, crops[Math.floorMod(seed + (lz < n / 2 ? 0 : 1) + (lx < n / 2 ? 0 : 2), crops.length)]);
             }
-        if (!ward && k.land() != null && k.land().growth() != Land.Growth.LEAFY) LandShapes.garden(p, f, k, n, seed);
+        if (!ward && LandShapes.ownGarden(k)) LandShapes.garden(p, f, k, n, seed);
         if (ward) {
             f.set(p, 1, 0, 1, "grass_block");
             tree(p, k, f.wx(1, 1), 1, f.wz(1, 1), 4, seed);

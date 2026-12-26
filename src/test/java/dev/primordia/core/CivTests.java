@@ -2987,6 +2987,27 @@ public final class CivTests {
             steps &= one;
         }
         check("A House in the marsh has a stair up to a door that opens onto clear floor", steps);
+        boolean thatched = true, walks = true, clear = true;
+        for (var look : CityKit.Look.values()) for (var size : dev.primordia.core.civ.CitySize.values()) {
+            int[] straw = new int[2];
+            CityBuilder.build(kit(look, "savanna"), size, 7).forEach((x, y, z, b) -> { if (b.startsWith("hay_block")) straw[0]++; if (b.contains("waterlogged=false")) straw[1]++; });
+            thatched &= straw[0] > 200 && straw[1] == 0;
+            if (size == dev.primordia.core.civ.CitySize.VILLAGE) continue;
+            for (String land : List.of("taiga", "savanna", "jungle")) {
+                CityBuilder.Plan wall = dev.primordia.core.civ.TownRampart.flat(kit(look, land), size);
+                for (int along = CityGrid.AVENUE + 6; along < CityGrid.AVENUE + 9; along++)
+                    for (int in = 0; in < 6; in++) for (int y = 3; y < 8; y++) {
+                        String b = wall.get(along, y, -wall.half + in);
+                        walks &= b == null || !b.startsWith("moss_block") && !b.startsWith("hay_block");
+                    }
+            }
+            CityBuilder.Plan jungle = CityBuilder.build(kit(look, "jungle"), size, 7);
+            for (int a = -CityGrid.AVENUE; a <= CityGrid.AVENUE; a++) for (int d = CityGrid.SQUARE + 1; d < CityGrid.WARDS_OUT; d++) for (int y = 1; y <= 4; y++)
+                clear &= jungle.get(a, y, d) == null || !jungle.get(a, y, d).contains("jungle") && !jungle.get(a, y, d).startsWith("bamboo");
+        }
+        check("In the savanna every roof is thatch", thatched);
+        check("Nothing grows on a wall's walk", walks);
+        check("The jungle's bridges leave the avenues open under them", clear);
         check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
         check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
         check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));
@@ -3020,7 +3041,10 @@ public final class CivTests {
 
     /** What {@link #landBuilt} was when each land came into use. Its ids name what they built then for good, so these never change. */
     private static final java.util.Map<String, String> LAND_BUILT = java.util.Map.of("desert", "d1361be716c03383073d263cb777ce7970cfd2fa32f6a74db687bf554768137f",
-            "snow", "da93c78c2ddc9bcd6b0f6aef8519192424340b3b1147202a61c146e59f1f0a9a", "swamp", "a8172e66576756be38fd1dfe2b32da5f80b3f8adbb4d6c16652b8311ecdaafc2");
+            "snow", "da93c78c2ddc9bcd6b0f6aef8519192424340b3b1147202a61c146e59f1f0a9a", "swamp", "a8172e66576756be38fd1dfe2b32da5f80b3f8adbb4d6c16652b8311ecdaafc2",
+            "taiga", "8050c444d06ae0b416f8b9bec5e6449ce629b01695b8dcd8356df51bae19f1cd",
+            "savanna", "cd6fcdf5cd347d803236639f75d713b52afaa97dafb4a2b96eb3dd67d847f328",
+            "jungle", "3fee456c33e0a36a43f773aba498407ce9a3627bf80b2d63f31ac138ebb657c1");
 
     /** A digest of every form in a land's style. */
     private static String landBuilt(String land) {
@@ -3029,7 +3053,10 @@ public final class CivTests {
 
     /** The same at levels 2 and 3. */
     private static final java.util.Map<String, String> LAND_RAISED = java.util.Map.of("desert", "9113e067e605bf5fc0b7c6e6917de456e0ad695ba6b7c98deeba056a5ce5633e",
-            "snow", "4f46d6758117e43480f4ee898f6eff4d99fb7cfbe44b8a0cac0718dc48fe942b", "swamp", "41413d264254ba9414078e398b20db5a81059d4189dc5d2f8113c3e9f1b4ebf8");
+            "snow", "4f46d6758117e43480f4ee898f6eff4d99fb7cfbe44b8a0cac0718dc48fe942b", "swamp", "41413d264254ba9414078e398b20db5a81059d4189dc5d2f8113c3e9f1b4ebf8",
+            "taiga", "701d3c4572306ab6a1bfd353a1f1512364295f0d34b6bb4a3b6901a9c1e7aa16",
+            "savanna", "bd67397494ad97a0a4a4213df2544b29fd1bfef3504a56c6259c499b81b39f10",
+            "jungle", "9f1be429ea2a6b95a9530d425da9a9610ef91eaf81e2efd74decff1e7fdc39d1");
 
     private static String landRaised(String land) {
         return built(java.util.Arrays.stream(CityKit.Look.values()).map(l -> TownForms.paletteOn(land, l, null)).toList(), 2, 3);

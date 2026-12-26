@@ -61,19 +61,24 @@ public final class LandShapes {
     /** One bay of cloth across an avenue: where its first post stands, and its blocks. */
     record Cloth(int x, int z, CityBuilder.Plan plan) {}
 
-    /** Cloth over the avenues beside the square, high enough for a cart: on three sides, as the Hall stands on the fourth. */
+    /** Cloth over the avenues (in the jungle, bridges of bamboo) beside the square, high enough for a cart: on three sides, as the Hall stands on the fourth. */
     static List<Cloth> cloths(CityKit k, int half) {
         List<Cloth> out = new ArrayList<>();
-        if (k.land() == null || k.land().growth() != Land.Growth.PALMS) return out;
+        if (k.land() == null || k.land().growth() != Land.Growth.PALMS && k.land().growth() != Land.Growth.JUNGLE) return out;
+        boolean bridge = k.land().growth() == Land.Growth.JUNGLE;
         for (int dir : new int[] {0, 1, 3}) {
             int[] o = CityBuilder.out(dir);
             for (int[] bay : BAYS) {
                 CityBuilder.Plan p = new CityBuilder.Plan(half);
                 int post = bay == BAYS[0] ? bay[1] : bay[0];
                 for (int side : new int[] {-CityGrid.VERGE, CityGrid.VERGE})
-                    for (int y = 1; y <= 5; y++) p.set(o[0] * post + o[1] * side, y, o[1] * post + o[0] * side, k.fence());
+                    for (int y = 1; y <= 5; y++) p.set(o[0] * post + o[1] * side, y, o[1] * post + o[0] * side, bridge ? "jungle_log[axis=y]" : k.fence());
                 for (int d : bay)
-                    for (int a = -CityGrid.VERGE; a <= CityGrid.VERGE; a++) p.set(o[0] * d + o[1] * a, 6, o[1] * d + o[0] * a, d % 2 == 0 ? k.wool() : "white_wool");
+                    for (int a = -CityGrid.VERGE; a <= CityGrid.VERGE; a++) {
+                        int x = o[0] * d + o[1] * a, z = o[1] * d + o[0] * a;
+                        p.set(x, 6, z, bridge ? "bamboo_planks" : d % 2 == 0 ? k.wool() : "white_wool");
+                        if (bridge) p.set(x, 7, z, "bamboo_fence");
+                    }
                 out.add(new Cloth(o[0] * post - o[1] * CityGrid.VERGE, o[1] * post - o[0] * CityGrid.VERGE, p));
             }
         }
@@ -178,6 +183,10 @@ public final class LandShapes {
     static void garden(CityBuilder.Plan p, CityBuilder.Frame f, CityKit k, int n, int seed) {
         if (k.land().marsh()) {
             pond(p, f, k, n, seed);
+            return;
+        }
+        if (k.land().growth() == Land.Growth.SOD) {
+            berries(p, f, k, n, seed);
             return;
         }
         boolean palms = k.land().growth() == Land.Growth.PALMS;
@@ -293,6 +302,97 @@ public final class LandShapes {
             } else if (p.get(x, 0, 0) != null && (low == null || low.equals("air")) && (high == null || high.equals("air"))) out.set(x, 1, 0, stair);
         }
         return out;
+    }
+
+    // ---- taiga, savanna, jungle ---------------------------------------------------------------------------------
+
+    /** Whether a land has gardens of its own, not kitchen gardens. */
+    static boolean ownGarden(CityKit k) {
+        return k.land() != null && switch (k.land().growth()) {
+            case PALMS, FIRS, MARSH, SOD -> true;
+            case LEAFY, THATCH, JUNGLE -> false;
+        };
+    }
+
+    /** A fir, a boulder and berry bushes: behind the garden's fence, where nobody walks into them. */
+    private static void berries(CityBuilder.Plan p, CityBuilder.Frame f, CityKit k, int n, int seed) {
+        for (int lx = 1; lx < n; lx++)
+            for (int lz = 1; lz < n; lz++) {
+                f.set(p, lx, 0, lz, "grass_block");
+                double h = CampPlan.h(f.wx(lx, lz), 0, f.wz(lx, lz), seed + 14);
+                if (h < 0.3) f.set(p, lx, 1, lz, h < 0.18 ? "sweet_berry_bush[age=3]" : "fern");
+            }
+        for (int[] at : new int[][] {{n - 2, 1, 1}, {n - 1, 1, 1}, {n - 2, 1, 2}, {n - 2, 2, 1}}) f.set(p, at[0], at[1], at[2], at[1] == 1 && at[0] == n - 2 ? "mossy_cobblestone" : "cobblestone");
+        CityBuilder.tree(p, k, f.wx(1, 1), 1, f.wz(1, 1), 3, seed);
+    }
+
+    /** An acacia: a bare trunk under a flat crown. */
+    static void acacia(CityBuilder.Plan p, int x, int y, int z, int height, String log, String leaf, int reach) {
+        int h = height + 1;
+        for (int dy = 0; dy < h; dy++) p.set(x, y + dy, z, log);
+        for (int dx = -reach; dx <= reach; dx++)
+            for (int dz = -reach; dz <= reach; dz++) {
+                int far = Math.abs(dx) + Math.abs(dz);
+                if (far <= reach + 1) leaf(p, x + dx, y + h, z + dz, leaf);
+                if (far <= 2) leaf(p, x + dx, y + h + 1, z + dz, leaf);
+            }
+    }
+
+    /** A forest giant, its crown over the roofs. */
+    static void giant(CityBuilder.Plan p, int x, int y, int z, int height, String log, String leaf, int reach) {
+        int h = height + 6;
+        for (int dy = 0; dy < h; dy++) p.set(x, y + dy, z, log);
+        for (int dy = h - 3; dy <= h + 1; dy++) {
+            int r = dy == h + 1 ? 1 : dy == h - 3 ? 2 : reach;
+            for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) if (Math.abs(dx) + Math.abs(dz) <= r + 1) leaf(p, x + dx, y + dy, z + dz, leaf);
+        }
+    }
+
+    /** Straw hanging out one block past the walls under a thatched roof, wherever there is room for it. */
+    static void eaves(CityBuilder.Plan p, CityBuilder.Frame f, int a, int n, int y) {
+        for (int lx = a - 1; lx <= n + 1; lx++)
+            for (int lz = a - 1; lz <= n + 1; lz++) {
+                boolean x = lx < a || lx > n, z = lz < a || lz > n;
+                if (x != z && p.get(f.wx(lx, lz), y + 1, f.wz(lx, lz)) == null) f.set(p, lx, y + 1, lz, "hay_block");
+            }
+    }
+
+    /** Clumps of bamboo on the open ground of the green wards, clear of where their citizens work. */
+    static void bamboo(CityBuilder.Plan p, CityKit k, CitySize size) {
+        if (size == CitySize.VILLAGE) return;
+        for (CityGrid.Ward w : CityGrid.WARDS) {
+            var job = CityWards.job(k.look(), size, w, java.util.Map.of());
+            for (int x = w.x0() + 1; x < w.x0() + CityGrid.WARD - 1; x++)
+                for (int z = w.z0() + 1; z < w.z0() + CityGrid.WARD - 1; z++) {
+                    if (CampPlan.h(x, 0, z, 21) > 0.07 || !SOIL.contains(id(p.get(x, 0, z)))) continue;
+                    if (job.isPresent() && Math.abs(job.get().dx() - x) <= 1 && Math.abs(job.get().dz() - z) <= 1) continue;
+                    boolean open = true;
+                    for (int y = 1; y <= 5; y++) open &= p.get(x, y, z) == null;
+                    if (open) for (int y = 1; y <= 5; y++) p.set(x, y, z, "bamboo_block[axis=y]");
+                }
+        }
+    }
+
+    private static final Set<String> SOIL = Set.of("grass_block", "podzol", "moss_block");
+
+    /** Puts a land's cover on every roof the sky sees: sod in the taiga, thatch in the savanna, moss and leaves in the jungle. */
+    static void cover(CityBuilder.Plan p, CityKit k) {
+        if (k.land() == null || !k.land().covered()) return;
+        Land.Growth growth = k.land().growth();
+        java.util.Map<Long, Integer> top = new java.util.HashMap<>();
+        p.forEach((x, y, z, b) -> { if (!TownWall.isAir(b)) top.merge(TownWall.key(x, z), y, Math::max); });
+        List<Object[]> to = new ArrayList<>();
+        p.forEach((x, y, z, b) -> {
+            if (!b.contains(CityKit.OPEN)) return;
+            boolean sky = top.get(TownWall.key(x, z)) == y;
+            double h = CampPlan.h(x, y, z, 21);
+            if (growth == Land.Growth.THATCH) to.add(new Object[] {x, y, z, "hay_block"});
+            else if (sky && h < (growth == Land.Growth.SOD ? 0.85 : 0.4)) {
+                to.add(new Object[] {x, y, z, "moss_block"});
+                if (growth == Land.Growth.JUNGLE && h < 0.1) to.add(new Object[] {x, y + 1, z, k.leaf() + "[persistent=true]"});
+            }
+        });
+        for (Object[] c : to) p.set((Integer) c[0], (Integer) c[1], (Integer) c[2], (String) c[3]);
     }
 
     /** Five logs in two rows. */

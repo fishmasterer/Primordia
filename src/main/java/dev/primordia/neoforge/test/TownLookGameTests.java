@@ -555,6 +555,21 @@ public final class TownLookGameTests {
         landCity(helper, 25200, net.minecraft.world.level.biome.Biomes.SWAMP, "swamp");
     }
 
+    @GameTest(template = "floor", batch = "town_look_land_taiga", timeoutTicks = 200)
+    public static void aCityInTheTaigaDoesTooUnderSod(GameTestHelper helper) {
+        landCity(helper, 27600, net.minecraft.world.level.biome.Biomes.TAIGA, "taiga");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_savanna", timeoutTicks = 200)
+    public static void aCityInTheSavannaDoesTooUnderThatch(GameTestHelper helper) {
+        landCity(helper, 28800, net.minecraft.world.level.biome.Biomes.SAVANNA, "savanna");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_jungle", timeoutTicks = 200)
+    public static void aCityInTheJungleDoesTooUnderMoss(GameTestHelper helper) {
+        landCity(helper, 30000, net.minecraft.world.level.biome.Biomes.JUNGLE, "jungle");
+    }
+
     @GameTest(template = "floor", batch = "town_look_land_deck", timeoutTicks = 200)
     public static void aNewCityInTheMarshStandsOnPilesWithStepsAtItsGates(GameTestHelper helper) {
         Place at = place(helper, 26400);
