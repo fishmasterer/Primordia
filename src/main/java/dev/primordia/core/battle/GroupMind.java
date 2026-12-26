@@ -74,7 +74,7 @@ final class GroupMind {
         for (Group e : army.enemy.groups) {
             if (!army.sight.knows(e, now)) continue;
             Sight.Seen s = army.sight.of(e);
-            double d = Math.max(0, Math.hypot(s.x - g.x, s.z - g.z) - 3);
+            double d = Math.max(0, Math.hypot(s.x() - g.x, s.z() - g.z) - 3);
             if (e.broken) {
                 if (d < runs) {
                     runs = d;
@@ -82,7 +82,7 @@ final class GroupMind {
                 }
                 continue;
             }
-            if (d < (g.fast() ? 36 : 26)) them += e.strength();
+            if (d < (g.fast() ? 36 : 26)) them += s.strength;
             if (d < gap) {
                 gap = d;
                 near = e;
@@ -117,14 +117,27 @@ final class GroupMind {
         if (g.has(Troop.Trait.SHOCK)) w += e.has(Troop.Trait.SHIELDED) || e.has(Troop.Trait.BRACED) ? 0.5 : 0;
         if (g.has(Troop.Trait.BRACED)) w += e.fast() ? 0.5 : 0;
         if (g.shooters()) w += e.has(Troop.Trait.SHIELDED) ? -0.5 : 0.3;
-        if (e.engaged(battle.now())) w += 0.3;
-        return w + 0.4 * (1 - e.nerve / 100);
+        return army.sight.of(e).now && e.engaged(battle.now()) ? w + 0.3 : w;
+    }
+
+    private double x(Group e) {
+        return army.sight.of(e).x();
+    }
+
+    private double z(Group e) {
+        return army.sight.of(e).z();
+    }
+
+    /** How far one of its own groups is from an enemy's, as far as is known. */
+    private double away(Group own, Group e) {
+        return own.off(x(e), z(e));
     }
 
     /** Whether it stands beside or behind a group. */
     private boolean behind(Group e) {
-        double dx = g.x - e.x, dz = g.z - e.z, d = Math.max(1e-6, Math.hypot(dx, dz));
-        return e.shape != Shape.RING && (dx * e.faceX + dz * e.faceZ) / d < 0.1;
+        Sight.Seen s = army.sight.of(e);
+        double dx = g.x - s.x(), dz = g.z - s.z(), d = Math.max(1e-6, Math.hypot(dx, dz));
+        return e.shape != Shape.RING && (dx * s.faceX() + dz * s.faceZ()) / d < 0.1;
     }
 
     private int others(Group e) {
@@ -172,8 +185,8 @@ final class GroupMind {
     /** Its side's strength beside theirs round an enemy group, were it there too: riders who go into the thick of them alone don't come back. */
     private double oddsAt(Group e, double reach) {
         double us = g.strength(), them = 0;
-        for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && o.off(e) < reach + 8) us += o.strength();
-        for (Group o : army.enemy.groups) if (o.fights() && army.sight.knows(o, battle.now()) && o.off(e) < reach) them += o.strength() * (o.shooters() ? 0.6 : 1);
+        for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && away(o, e) < reach + 8) us += o.strength();
+        for (Group o : army.enemy.groups) if (o.fights() && army.sight.knows(o, battle.now()) && away(o, e) < reach) them += o.strength() * (o.shooters() ? 0.6 : 1);
         return us / Math.max(0.1, them);
     }
 
@@ -187,12 +200,12 @@ final class GroupMind {
     /** How far the middle of its own line is from an enemy. */
     private double lineTo(Group e) {
         Group m = army.commander.middle();
-        return m == null || m == g ? 0 : m.off(e);
+        return m == null || m == g ? 0 : away(m, e);
     }
 
     private double charge(boolean waits, boolean leaving, Plan plan, boolean reserve, boolean shoots, int now) {
         if (prey == null) return 0;
-        double d = prey.off(g);
+        double d = away(g, prey);
         boolean open = behind(prey) || busy(prey) || prey.shooters() && prey.type != Troop.Group.RUNNING_SHOTS;
         if (shoots) // cornered, or no use where they are: they have teeth too
             return gap < 5 && !friendsBehind() || met && gap < 24 && now - Math.max(g.lastLoosed, battle.metAt()) > 100 && !(prey.fast() && g.fast()) ? 1.4 : 0;
@@ -201,7 +214,7 @@ final class GroupMind {
             // First, but not alone: when the line is near enough to come in behind them.
             if (plan == Plan.RIDERS_FIRST && lineTo(prey) < 48 || plan == Plan.ALL_FORWARD && (met || lineTo(prey) < 45)) return 1.1;
             // Riders of theirs that come for the side it guards, or an opening within a gallop.
-            if (nearFast != null && fastGap < 42 && nearFast.job != Job.HARRY && Math.hypot(nearFast.x - g.postX, nearFast.z - g.postZ) < 48 && oddsAt(nearFast, 24) > 0.9) {
+            if (nearFast != null && fastGap < 42 && nearFast.type != Troop.Group.RUNNING_SHOTS && Math.hypot(x(nearFast) - g.postX, z(nearFast) - g.postZ) < 48 && oddsAt(nearFast, 24) > 0.9) {
                 prey = g.foe = nearFast;
                 return g.job == Job.GO_ROUND && fastGap > 20 ? 0 : 1.15;
             }
@@ -232,9 +245,9 @@ final class GroupMind {
         double most = 0;
         for (Group o : army.groups) {
             if (o == g || !o.fights() || o.fast() || !o.engaged(now) || o.off(g) > far) continue;
-            for (Group e : army.enemy.groups) if (e.fights() && e.off(o) < 12 && army.sight.knows(e, now)) {
+            for (Group e : army.enemy.groups) if (e.fights() && away(o, e) < 12 && army.sight.knows(e, now)) {
                 if (near != e && gap < 12 && near.fights()) continue;
-                double w = 1.2 + 0.5 * (1 - o.nerve / 100) - e.off(g) / 60 + (e == g.foe ? 0.2 : 0);
+                double w = 1.2 + 0.5 * (1 - o.nerve / 100) - away(g, e) / 60 + (e == g.foe ? 0.2 : 0);
                 if (w > most) {
                     most = w;
                     best = e;
@@ -253,7 +266,7 @@ final class GroupMind {
     }
 
     private boolean friendsBehind() {
-        for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && o.off(g) < 45 && (near == null || o.off(near) > gap - 6)) return true;
+        for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && o.off(g) < 45 && (near == null || away(o, near) > gap - 6)) return true;
         return false;
     }
 
@@ -276,22 +289,22 @@ final class GroupMind {
                 yield Order.goTo(g.postX + c.faceX * (ahead - back), g.postZ + c.faceZ * (ahead - back), c.faceX, c.faceZ, Shape.LOOSE);
             }
             case SHOOT_BEHIND -> met && near != null && gap > g.range() * 0.75 // the fight has moved off: after it, no nearer than they have to be
-                    ? Order.goTo(near.x + (g.postX - near.x) / Math.max(1, near.off(g.postX, g.postZ)) * g.range() * 0.7, near.z + (g.postZ - near.z) / Math.max(1, near.off(g.postX, g.postZ)) * g.range() * 0.7, near.x - g.x, near.z - g.z, Shape.LINE)
+                    ? Order.goTo(x(near) + (g.postX - x(near)) / Math.max(1, near.off(g.postX, g.postZ)) * g.range() * 0.7, z(near) + (g.postZ - z(near)) / Math.max(1, near.off(g.postX, g.postZ)) * g.range() * 0.7, x(near) - g.x, z(near) - g.z, Shape.LINE)
                     : gap < 13 && !line // beside the line while they can see past it, behind it when someone comes for them
                     ? Order.goTo(g.postX - c.faceX * 8, g.postZ - c.faceZ * 8, g.postFaceX, g.postFaceZ, Shape.LINE) : Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
             case SKIRMISH -> {
                 if (near == null) yield Order.goTo(c.frontX + c.faceX * 24, c.frontZ + c.faceZ * 24, c.faceX, c.faceZ, Shape.LOOSE);
-                double keep = g.range() * 0.82, dx = g.x - near.x, dz = g.z - near.z, d = Math.max(1, Math.hypot(dx, dz));
+                double keep = g.range() * 0.82, dx = g.x - x(near), dz = g.z - z(near), d = Math.max(1, Math.hypot(dx, dz));
                 // Backward means toward the line, not into a corner.
-                double bx = dx / d * 0.6 + (c.frontX - near.x) / Math.max(1, c.off(near)) * 0.4, bz = dz / d * 0.6 + (c.frontZ - near.z) / Math.max(1, c.off(near)) * 0.4, b = Math.max(0.1, Math.hypot(bx, bz));
-                yield Order.goTo(near.x + bx / b * (keep + 3), near.z + bz / b * (keep + 3), -bx / b, -bz / b, Shape.LOOSE);
+                double bx = dx / d * 0.6 + (c.frontX - x(near)) / Math.max(1, Math.hypot(c.frontX - x(near), c.frontZ - z(near))) * 0.4, bz = dz / d * 0.6 + (c.frontZ - z(near)) / Math.max(1, Math.hypot(c.frontX - x(near), c.frontZ - z(near))) * 0.4, b = Math.max(0.1, Math.hypot(bx, bz));
+                yield Order.goTo(x(near) + bx / b * (keep + 3), z(near) + bz / b * (keep + 3), -bx / b, -bz / b, Shape.LOOSE);
             }
             case HARRY -> {
                 if (prey == null) yield Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LOOSE);
-                double w = Math.atan2(g.z - prey.z, g.x - prey.x) + (g.side >= 0 ? 0.55 : -0.55), r = 13 + (gap < 7 ? 6 : 0);
-                double x = prey.x + Math.cos(w) * r, z = prey.z + Math.sin(w) * r, most = battle.size.half() - 6;
+                double w = Math.atan2(g.z - z(prey), g.x - x(prey)) + (g.side >= 0 ? 0.55 : -0.55), r = 13 + (gap < 7 ? 6 : 0);
+                double x = x(prey) + Math.cos(w) * r, z = z(prey) + Math.sin(w) * r, most = battle.size.half() - 6;
                 if (Math.max(Math.abs(x), Math.abs(z)) > most || battle.ground.deep(x, z)) g.side = g.side >= 0 ? -1 : 1;
-                yield Order.goTo(Math.max(-most, Math.min(most, x)), Math.max(-most, Math.min(most, z)), prey.x - x, prey.z - z, Shape.LOOSE);
+                yield Order.goTo(Math.max(-most, Math.min(most, x)), Math.max(-most, Math.min(most, z)), x(prey) - x, z(prey) - z, Shape.LOOSE);
             }
             case GUARD_SIDE -> Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
             case GO_ROUND -> Order.of(g.side >= 0 ? Order.Kind.GO_ROUND_LEFT : Order.Kind.GO_ROUND_RIGHT, Shape.WEDGE, roundFor());

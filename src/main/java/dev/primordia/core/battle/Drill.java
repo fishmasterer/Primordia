@@ -83,22 +83,22 @@ final class Drill {
             }
             case ADVANCE -> {
                 if (t != null) {
-                    double d = Math.max(0.1, g.off(t));
-                    fx = (t.x - g.x) / d;
-                    fz = (t.z - g.z) / d;
+                    double d = Math.max(0.1, g.off(x(t), z(t)));
+                    fx = (x(t) - g.x) / d;
+                    fz = (z(t) - g.z) / d;
                     double range = g.range(), touch = touching();
                     if (range > 0 && d < range * 0.85 || touch < 2.6) aim(g.markX, g.markZ);
-                    else aim(t.x, t.z);
+                    else aim(x(t), z(t));
                 }
                 g.stance = Group.Stance.WALK;
             }
             case CHARGE -> {
                 if (t != null) {
-                    double d = Math.max(0.1, g.off(t));
-                    fx = (t.x - g.x) / d;
-                    fz = (t.z - g.z) / d;
+                    double d = Math.max(0.1, g.off(x(t), z(t)));
+                    fx = (x(t) - g.x) / d;
+                    fz = (z(t) - g.z) / d;
                     free = clear(now, t, d);
-                    if (!free && now >= g.clearUntil) aim(t.x, t.z);
+                    if (!free && now >= g.clearUntil) aim(x(t), z(t));
                     pace = d < 40 || g.fast() ? RUN : 1.2;
                 }
                 g.stance = now < g.clearUntil ? Group.Stance.HOLD : Group.Stance.CHARGE;
@@ -111,11 +111,11 @@ final class Drill {
                     g.roundSince = now;
                 }
                 round(now, t, hand);
-                double d = Math.max(0.1, g.off(t));
-                fx = (t.x - g.x) / d;
-                fz = (t.z - g.z) / d;
+                double d = Math.max(0.1, g.off(x(t), z(t)));
+                fx = (x(t) - g.x) / d;
+                fz = (z(t) - g.z) / d;
                 free = g.round == 2 && clear(now, t, d);
-                if (g.round == 2 && !free && now >= g.clearUntil) aim(t.x, t.z);
+                if (g.round == 2 && !free && now >= g.clearUntil) aim(x(t), z(t));
                 g.stance = g.round == 2 && now >= g.clearUntil ? Group.Stance.CHARGE : Group.Stance.HOLD;
                 pace = g.round == 1 ? 1 : g.round == 0 && !g.army.commander.met ? 1.35 : RUN;
             }
@@ -123,12 +123,12 @@ final class Drill {
                 if (fresh) aim(g.x + g.army.home.x * 26, g.z + g.army.home.z * 26);
                 Group near = t != null ? t : g.foe;
                 if (near != null) {
-                    double d = Math.max(0.1, g.off(near));
-                    fx = (near.x - g.x) / d;
-                    fz = (near.z - g.z) / d;
+                    double d = Math.max(0.1, g.off(x(near), z(near)));
+                    fx = (x(near) - g.x) / d;
+                    fz = (z(near) - g.z) / d;
                 }
                 g.stance = Group.Stance.WALK;
-                pace = near != null && g.off(near) < 14 ? BACK : 1.1;
+                pace = near != null && g.off(x(near), z(near)) < 14 ? BACK : 1.1;
             }
             case RETREAT -> {
                 double out = battle.size.half() + 3;
@@ -164,13 +164,13 @@ final class Drill {
             if (g.chargedAt > 0 && now - g.chargedAt > 50 && !t.broken && t.count() > 2 && !t.shooters()) {
                 g.chargedAt = -1;
                 g.clearUntil = now + 90;
-                double ox = g.x - t.x, oz = g.z - t.z, o = Math.max(0.1, Math.hypot(ox, oz));
+                double ox = g.x - x(t), oz = g.z - z(t), o = Math.max(0.1, Math.hypot(ox, oz));
                 if (o < 3) { // through them and out on the other side
                     ox = g.faceX;
                     oz = g.faceZ;
                     o = 1;
                 }
-                aim(t.x + ox / o * 20, t.z + oz / o * 20);
+                aim(x(t) + ox / o * 20, z(t) + oz / o * 20);
                 return false;
             }
         }
@@ -182,7 +182,7 @@ final class Drill {
         Army a = g.army;
         double fx = a.commander.faceX, fz = a.commander.faceZ;
         // Beside and a little behind the one it is after, as its own army looks at it.
-        double far = 28, x = t.x + fz * hand * far + fx * 16, z = t.z - fx * hand * far + fz * 16, most = battle.size.half() - 5;
+        double far = 28, x = x(t) + fz * hand * far + fx * 16, z = z(t) - fx * hand * far + fz * 16, most = battle.size.half() - 5;
         x = Math.max(-most, Math.min(most, x));
         z = Math.max(-most, Math.min(most, z));
         if (g.round == 0) {
@@ -193,16 +193,25 @@ final class Drill {
             }
             // Those who are met on the way, or see their backs early, don't walk on past.
             // Nor do they ride on while the line they left is dying for want of them.
-            if (a.commander.met && now - battle.metAt() > 80 && t.off(g) < 70) g.round = 2;
-            if (t.off(g) < (a.commander.met ? 46 : 26) && (t.engaged(now) || t.shooters())) g.round = 2;
+            if (a.commander.met && now - battle.metAt() > 80 && g.off(x(t), z(t)) < 70) g.round = 2;
+            if (g.off(x(t), z(t)) < (a.commander.met ? 46 : 26) && (t.engaged(now) || t.shooters())) g.round = 2;
         } else if (g.round == 1) {
             aim(x, z);
             boolean held = t.engaged(now) || a.commander.met && now - battle.metAt() > 60;
-            if (held || t.shooters() && a.commander.met || now - g.roundSince > 700 || t.off(g) < 24) {
+            if (held || t.shooters() && a.commander.met || now - g.roundSince > 700 || g.off(x(t), z(t)) < 24) {
                 g.round = 2;
                 g.roundSince = now;
             }
         }
+    }
+
+    /** Where an enemy group is, as far as its side knows. */
+    private double x(Group e) {
+        return g.army.sight.of(e).x();
+    }
+
+    private double z(Group e) {
+        return g.army.sight.of(e).z();
     }
 
     private void aim(double x, double z) {
@@ -233,9 +242,9 @@ final class Drill {
             double n = 0;
             for (Group e : g.army.enemy.groups) if (e.fights() && g.army.sight.knows(e, now)) {
                 Sight.Seen s = g.army.sight.of(e);
-                double d = Math.hypot(s.x - x, s.z - z), from = hide ? 48 : 20;
+                double d = Math.hypot(s.x() - x, s.z() - z), from = hide ? 48 : 20;
                 if (e != g.order.target() && d < from || d < 30 && hide) n += 5 * (1 - d / from);
-                else if (hide && d < Sight.OPEN && !battle.ground.wooded(x, z) && battle.ground.over(s.x, s.z, x, z)) n += 0.35;
+                else if (hide && d < Sight.OPEN && !battle.ground.wooded(x, z) && battle.ground.over(s.x(), s.z(), x, z)) n += 0.35;
             }
             return n;
         });

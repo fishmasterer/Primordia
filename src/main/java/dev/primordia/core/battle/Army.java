@@ -92,10 +92,6 @@ public final class Army {
         return share(Group::fast);
     }
 
-    double braceShare() {
-        return share(g -> g.has(Troop.Trait.BRACED));
-    }
-
     /** Groups that make the line: shock troops do where there is nobody else for it, and so on down. */
     boolean line(Group g) {
         if (g.type == Troop.Group.LINE) return true;

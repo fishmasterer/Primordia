@@ -17,6 +17,8 @@ public final class Commander {
     /** Ticks between two looks at the plan, how long one is kept, and by how much a new one must be better. */
     static final int LOOK = 100, KEEP = 1800;
     static final double BETTER = 1.2;
+    /** The score of a plan that can't be done here, and below which none is worth doing. */
+    private static final double CANNOT = -9, LEAST = -5;
     /** Blocks between the line and the shooters behind it, and the reserve. */
     private static final double BEHIND = 6, RESERVE = 24;
 
@@ -81,8 +83,8 @@ public final class Commander {
         for (Group e : army.enemy.groups) if (army.sight.knows(e, battle.now()) && !e.broken) {
             Sight.Seen s = army.sight.of(e);
             double w = e.count() * (e.fast() ? 0.4 : 1);
-            sx += s.x * w;
-            sz += s.z * w;
+            sx += s.x() * w;
+            sz += s.z() * w;
             n += w;
         }
         if (n > 0) {
@@ -103,9 +105,9 @@ public final class Commander {
     private void decide(int now) {
         rate(now);
         Plan best = null;
-        for (var e : scores.entrySet()) if (best == null || e.getValue() > scores.get(best)) best = e.getKey();
+        for (var e : scores.entrySet()) if (e.getValue() > LEAST && (best == null || e.getValue() > scores.get(best))) best = e.getKey();
         if (plan == null) {
-            take(best);
+            take(best == null ? standFast() : best);
             return;
         }
         if (best == plan || best == null) return;
@@ -120,6 +122,12 @@ public final class Commander {
         turned |= side;
         double old = scores.getOrDefault(plan, 0.0);
         if (scores.get(best) > old + Math.abs(old) * (BETTER - 1)) take(best);
+    }
+
+    /** When nothing it knows can be done, such as a herd too small for a ring: they stand where they are, close together. */
+    private Plan standFast() {
+        for (Plan p : army.nature.knows()) if (p.waits()) return p;
+        return Plan.WALL_AND_SHOOT;
     }
 
     private void take(Plan p) {
@@ -156,8 +164,8 @@ public final class Commander {
 
     private void rate(int now) {
         scores.clear();
-        double mine = army.strength(), theirs = Math.max(0.1, army.enemy.strength()), ratio = mine / theirs, weak = Math.max(0, 1 - ratio), strong = Math.max(0, ratio - 1);
-        double shoot = army.shootShare(), shot = army.enemy.shootShare(), fast = army.fastShare(), chased = army.enemy.fastShare(), braced = army.enemy.braceShare(), bold = army.nature.boldness();
+        double mine = army.strength(), theirs = Math.max(0.1, army.sight.strength()), ratio = mine / theirs, weak = Math.max(0, 1 - ratio), strong = Math.max(0, ratio - 1);
+        double shoot = army.shootShare(), shot = army.sight.share(Group::shooters), fast = army.fastShare(), chased = army.sight.share(Group::fast), braced = army.sight.share(g -> g.has(Troop.Trait.BRACED)), bold = army.nature.boldness();
         double line = army.share(g -> g.type == Troop.Group.LINE), wait = army.attacks ? -0.25 : 0.25;
         // Two armies that both wait would wait for ever: the longer nothing happens, the more the one that came to fight wants to.
         noBlow = battle.lastBlow() > now - 200 ? 0 : noBlow + LOOK;
@@ -167,22 +175,22 @@ public final class Commander {
                 case WALL_AND_SHOOT -> 0.5 + wait + 0.9 * (shoot - shot) + 0.5 * weak + 0.3 * line - 0.35 * bold - itch - 0.5 * strong;
                 case TAKE_THE_HILL -> {
                     double[] h = hill();
-                    yield h == null ? -9 : 0.3 + wait * 0.6 + h[2] - 0.7 * Math.max(0, shot - shoot) + 0.3 * shoot + 0.3 * weak + 0.2 * line - 0.1 * bold - itch - 0.5 * strong;
+                    yield h == null ? CANNOT : 0.3 + wait * 0.6 + h[2] - 0.7 * Math.max(0, shot - shoot) + 0.3 * shoot + 0.3 * weak + 0.2 * line - 0.1 * bold - itch - 0.5 * strong;
                 }
                 case HOLD_THE_CROSSING -> {
                     double[] c = crossing();
-                    yield c == null ? -9 : 0.75 + wait + 0.5 * weak + 0.4 * shoot + 0.3 * chased - 0.35 * bold - itch - 0.5 * strong - (met ? 0.6 : 0);
+                    yield c == null ? CANNOT : 0.75 + wait + 0.5 * weak + 0.4 * shoot + 0.3 * chased - 0.35 * bold - itch - 0.5 * strong - (met ? 0.6 : 0);
                 }
-                case RING -> ringers() < Shape.RING_LEAST ? -9 : 0.1 + 1.5 * (chased - fast) + 0.5 * weak - 1.4 * shot - itch;
+                case RING -> ringers() < Shape.RING_LEAST ? CANNOT : 0.1 + 1.5 * (chased - fast) + 0.5 * weak - 1.4 * shot - itch;
                 case PUSH_TOGETHER -> 0.6 + 0.5 * Math.max(0, shot - shoot) - wait * 0.6 + 0.3 * line + 0.25 * shoot + 0.25 * bold + 0.5 * Math.min(1, strong) - 0.7 * weak + itch;
-                case HAMMER_AND_ANVIL -> fast < 0.1 || line + army.share(g -> g.type == Troop.Group.SHOCK) < 0.3 ? -9
+                case HAMMER_AND_ANVIL -> fast < 0.1 || line + army.share(g -> g.type == Troop.Group.SHOCK) < 0.3 ? CANNOT
                         : 0.62 - 1.2 * Math.max(0, 0.5 - line - army.share(g -> g.type == Troop.Group.SHOCK)) + 0.5 * Math.max(0, shot - shoot) - wait * 0.5 + Math.min(0.5, 1.4 * fast) - 0.4 * chased + 0.2 * bold - 0.5 * weak + itch;
-                case RIDERS_FIRST -> fast < 0.3 ? -9 : 0.25 - wait * 0.4 + 0.8 * fast + 0.7 * shot - 0.8 * braced + 0.25 * bold - 0.4 * weak + itch;
-                case WEAR_THEM_DOWN -> shoot < 0.15 ? -9 : 0.4 + 1.5 * (shoot - shot) - 0.7 * chased - 0.2 * bold + 0.2 * weak + (met ? -0.4 : 0);
+                case RIDERS_FIRST -> fast < 0.3 ? CANNOT : 0.25 - wait * 0.4 + 0.8 * fast + 0.7 * shot - 0.8 * braced + 0.25 * bold - 0.4 * weak + itch;
+                case WEAR_THEM_DOWN -> shoot < 0.15 ? CANNOT : 0.4 + 1.5 * (shoot - shot) - 0.7 * chased - 0.2 * bold + 0.2 * weak + (met ? -0.4 : 0);
                 case ALL_FORWARD -> 0.05 + 0.65 * bold + Math.min(0.8, 0.9 * strong) + (shoot < 0.05 ? 0.8 * shot : 0) - wait * 0.4 - 0.5 * weak + itch;
-                case LEAVE_TOGETHER -> now < 1200 ? -9 : (ratio < 0.45 ? 0.9 + 1.2 * (0.45 - ratio) : -0.4) - 0.5 * bold + (army.nerve() < 30 ? 0.3 : 0);
+                case LEAVE_TOGETHER -> now < 1200 || ratio >= 0.45 && army.nerve() >= 30 ? CANNOT : (ratio < 0.45 ? 0.9 + 1.2 * (0.45 - ratio) : -0.4) - 0.5 * bold + (army.nerve() < 30 ? 0.3 : 0);
             };
-            scores.put(p, s + (s > -5 ? quirks.get(p) : 0));
+            scores.put(p, s + (s > LEAST ? quirks.get(p) : 0));
         }
     }
 
@@ -380,7 +388,7 @@ public final class Commander {
         double least = 1e9;
         for (Group e : army.enemy.groups) if (e.fights() && army.sight.knows(e, battle.now())) {
             Sight.Seen s = army.sight.of(e);
-            least = Math.min(least, Math.hypot(s.x - g.x, s.z - g.z) - 4);
+            least = Math.min(least, Math.hypot(s.x() - g.x, s.z() - g.z) - 4);
         }
         return least;
     }

@@ -37,12 +37,15 @@ Commander ── a Plan ──> GroupMind ── a Job, as an Order ──> Dril
 
 A plan is looked at every 5 seconds and kept for 90, unless a group breaks, a side is turned or Nerve is low. A new one must be
 a fifth better. The longer nobody strikes, the more an attacker wants to go forward. A commander's skill (`Plan.Nature`) is which plans it
-knows and how well it judges them. Its troops are never better for it.
+knows and how well it judges them. Its troops are never better for it. If nothing it knows can be done,
+such as a herd too small for a ring, they stand close where they are.
+
+**Known:** Take the hill is the weakest plan when tried against a crowd, and is scored a little lower for it.
 
 ## Nerve
 
 A group has 0 to 100. It loses as much of it as it loses health, twice that when struck from the side or behind, 15 when its captain falls, 20 when the
-leader does, and 10 when a group breaks near by. At 0 it runs, and can stand again once. An army breaks when groups that held half of
+leader does, and 10 when a group breaks near by. At 0 it runs, with about half of it still standing (`battleTests` measures it), and can stand again once. An army breaks when groups that held half of
 the fighters who came are broken. (The design counts groups; this way a big line isn't lost for two small ones.) Someone knocked out is out of
 the fight as someone dead is.
 
@@ -65,7 +68,7 @@ the wants. `over`, `won` and `notes` tell how it went.
 ## Testing it
 
 - `./gradlew battleTests` fights about eighty battles in `BattleSim`, which stands in for the game. The same troops, led this way, must beat as many who
-  each run at the nearest. When this was written they won 72% of 84 battles over seven grounds.
+  each run at the nearest. When this was written they won 24 of its 32 battles.
 - `./gradlew battleReplay -Pout=battle.mp4` films three of them from above (needs ffmpeg).
 - The minds cost about 0.05 ms a tick for 48 a side on a cloud build machine, against the 8 ms a battle may take ([field-bench.md](field-bench.md)).
   Moving the bodies is the game's cost and not in this number.

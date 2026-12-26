@@ -21,6 +21,8 @@ public final class Battle {
     /** What the leader's fall costs every group, a captain's its own, a group broken near by, and what the other side gains by it. */
     private static final double LEADER = 20, CAPTAIN = 15, FEAR = 10, HEART = 10;
     private static final double NEAR = 24;
+    /** Nerve lost for each hundredth of its health a group loses (at 1, half of those who came still stand when it breaks: BattleTests measures it), and by how much more when struck where it isn't looking. */
+    private static final double HURT = 1, BEHIND = 2;
     /** Nerve a broken group has to be back at to stand again, once. */
     private static final double RALLY = 30;
 
@@ -170,8 +172,8 @@ public final class Battle {
         if (g == null) return;
         g.lastStruck = now;
         if (shot) shotAt.put(g, now);
-        // Half its health gone is half its nerve, and twice that when it is hit where it isn't looking.
-        lose(g, 100 * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : 2));
+        // A group breaks with about half of it still standing, and sooner when it is hit where it isn't looking.
+        lose(g, 100 * HURT * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : BEHIND));
     }
 
     private final java.util.Map<Group, Integer> shotAt = new java.util.HashMap<>();

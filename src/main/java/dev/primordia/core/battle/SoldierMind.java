@@ -202,6 +202,10 @@ final class SoldierMind {
     }
 
     private void go(Fighter f, double x, double z, double pace) {
+        // Nobody leaves the field but over their own edge.
+        double most = battle.size.half() - 1, hx = f.army.home.x * most, hz = f.army.home.z * most;
+        if (hx == 0 || x * hx < 0) x = Math.max(-most, Math.min(most, x));
+        if (hz == 0 || z * hz < 0) z = Math.max(-most, Math.min(most, z));
         double[] s = battle.ground.step(f.x, f.z, x, z, f.hand);
         f.goX = s[0];
         f.goZ = s[1];

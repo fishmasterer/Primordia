@@ -13,12 +13,39 @@ final class Sight {
     /** Where an enemy group is, as far as this side knows. */
     static final class Seen {
         final Group group;
-        double x, z;
+        private double x, z, faceX, faceZ;
+        /** How strong it was when last seen; at first, what is known to have come. */
+        double strength;
         int at = -100_000;
         boolean now;
 
         Seen(Group group) {
             this.group = group;
+            strength = group.strengthAtStart;
+            saw();
+        }
+
+        private void saw() {
+            x = group.x;
+            z = group.z;
+            faceX = group.faceX;
+            faceZ = group.faceZ;
+        }
+
+        double x() {
+            return now ? group.x : x;
+        }
+
+        double z() {
+            return now ? group.z : z;
+        }
+
+        double faceX() {
+            return now ? group.faceX : faceX;
+        }
+
+        double faceZ() {
+            return now ? group.faceZ : faceZ;
         }
 
         boolean known(int tick) {
@@ -49,8 +76,8 @@ final class Sight {
             if (!s.now && army.leader != null && army.leader.up()) s.now = sees(army.leader, a);
             if (s.now) {
                 s.at = tick;
-                s.x = e.x;
-                s.z = e.z;
+                s.saw();
+                s.strength = e.strength() * (0.5 + e.nerve / 200);
             }
         }
     }
@@ -75,6 +102,22 @@ final class Sight {
 
     Seen of(Group enemy) {
         return seen.computeIfAbsent(enemy, Seen::new);
+    }
+
+    /** The enemy's strength as far as this side can tell. That a group has broken is heard by all. */
+    double strength() {
+        return strength(g -> true);
+    }
+
+    double share(java.util.function.Predicate<Group> sort) {
+        double all = strength();
+        return all == 0 ? 0 : strength(sort) / all;
+    }
+
+    private double strength(java.util.function.Predicate<Group> sort) {
+        double n = 0;
+        for (Group e : army.enemy.groups) if (e.fights() && sort.test(e)) n += of(e).strength;
+        return n;
     }
 
     /** Whether this side can do anything about a group: it is standing, and it is known where. */

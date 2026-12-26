@@ -22,6 +22,8 @@ public final class BattleTests {
         fallen();
         nerve();
         fog();
+        herds();
+        shots();
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
@@ -133,6 +135,45 @@ public final class BattleTests {
         check("seen when near", seen);
     }
 
+    /** A herd too small for a ring stands close where it is, and doesn't walk off from a fight it is winning. */
+    private static void herds() {
+        Battle b = new Battle(LEVEL, FieldSize.LARGE, 8);
+        Army herd = b.army(FieldSide.SOUTH, false, Plan.Nature.GRAZERS);
+        Fights.bring(b, herd, "platebearers:7");
+        Fights.bring(b, side("sharpeyes:3", true), FieldSide.NORTH);
+        b.deploy();
+        BattleSim s = new BattleSim(b, 8);
+        boolean stays = true;
+        while (!b.over() && b.now() < 3600) {
+            s.tick();
+            stays &= herd.plan() != Plan.LEAVE_TOGETHER;
+        }
+        check("a small herd that isn't losing stays", stays);
+        Battle none = new Battle(LEVEL, FieldSize.LARGE, 8);
+        Army lost = none.army(FieldSide.SOUTH, false, new Plan.Nature(0.5, 0, java.util.Set.of()));
+        Fights.bring(none, lost, Fights.WALL);
+        Fights.bring(none, side(Fights.WALL, true), FieldSide.NORTH);
+        none.deploy();
+        none.tick();
+        check("a commander who knows nothing still has a plan", lost.plan() != null);
+    }
+
+    /** A blow or shot gets the largest edge it has a right to, so nobody is safer with their back turned. */
+    private static void shots() {
+        Battle b = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.MIXED, true), 1).battle;
+        Fighter by = b.armies().get(0).fighters().getFirst();
+        by.x = 0;
+        by.z = 10;
+        for (Group g : b.armies().get(1).groups()) {
+            Fighter to = g.members().getFirst();
+            to.x = to.z = to.faceX = 0;
+            to.faceZ = 1;
+            double front = Blows.shot(by, to, LEVEL);
+            to.faceZ = -1;
+            check("a shot into the back of " + g.type + " does no less", Blows.shot(by, to, LEVEL) >= front);
+        }
+    }
+
     /** Every plan can be fought on every ground: it ends, everyone stays on the field, and no sum goes wrong. */
     private static void plans(List<Ground> grounds) {
         int many = Plan.values().length;
@@ -158,11 +199,20 @@ public final class BattleTests {
     private static void betterThanAMob(List<Ground> grounds) {
         AtomicInteger won = new AtomicInteger();
         long[] time = new long[2];
+        double[] stood = new double[2];
         int n = grounds.size() * MIXES.length * 2;
         IntStream.range(0, n).parallel().forEach(i -> {
             String mix = MIXES[i % 4];
             BattleSim s = Fights.of(grounds.get(i / 8), side(mix, true), new Fights.Side("b", mix, 1, 0.5, true, true), 40 + i);
-            while (!s.battle.over()) s.tick();
+            java.util.Set<Group> broke = new java.util.HashSet<>();
+            while (!s.battle.over()) {
+                s.tick();
+                // Of its own accord, not because the whole army ran.
+                for (Army a : s.battle.armies()) for (Group g : a.groups()) if (g.broken() && broke.add(g) && !a.broken()) synchronized (stood) {
+                    stood[0] += g.count() / (double) g.came();
+                    stood[1]++;
+                }
+            }
             if (s.battle.won() != null && s.battle.won().id == 0) won.incrementAndGet();
             synchronized (time) {
                 time[0] += s.minds;
@@ -170,6 +220,8 @@ public final class BattleTests {
             }
         });
         System.out.printf("  beat a mob in %d of %d, %.3f ms a tick for 48 a side%n", won.get(), n, time[0] / 1e6 / time[1]);
+        System.out.printf("  a group that breaks has %.0f%% of it standing%n", 100 * stood[0] / stood[1]);
+        check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);
     }
