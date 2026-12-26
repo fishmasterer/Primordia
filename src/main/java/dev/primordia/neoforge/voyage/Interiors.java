@@ -983,6 +983,11 @@ public final class Interiors {
         leave(p, false);
     }
 
+    /** Goes through the bay door from outside, with the time that takes. */
+    public static void forTestsGoIn(ServerPlayer p, ShipEntity ship) {
+        door(p, ship);
+    }
+
     public static boolean forTestsDoor(ServerPlayer p, ShipEntity ship, Vec3 clicked) {
         return ship.onDoor(p, clicked);
     }

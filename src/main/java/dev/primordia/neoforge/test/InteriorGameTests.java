@@ -1123,6 +1123,39 @@ public class InteriorGameTests {
         helper.succeed();
     }
 
+    /** Each cargo hall alone on a class C ship: its owner and an ally, who both joined somebody else's game, go in by the door and are still inside seconds later. */
+    @GameTest(template = "floor", batch = "inside_halls", timeoutTicks = 600, skyAccess = true)
+    public static void everyCargoHallLetsAnOwnerAndAnAllyStay(GameTestHelper helper) {
+        Pair w = new Pair(helper);
+        w.befriend(helper);
+        w.p.stopRiding();
+        w.friend.stopRiding();
+        ShipLayout bare = ShipyardGameTests.HAVEN;
+        for (ModuleKind k : new ModuleKind[]{ModuleKind.HOLD, ModuleKind.PEN}) for (var m : bare.of(k)) bare = bare.remove(m);
+        String[] halls = {"iron_cargo_hall", "dome_cargo_hall", "parlour_cargo_hall", "lantern_cargo_hall", "works_cargo_hall"};
+        for (int i = 0; i < halls.length; i++) {
+            String id = halls[i];
+            ShipLayout l = with(bare, id, Rooms.Piece.BAY);
+            helper.runAfterDelay(1 + i * 80, () -> {
+                Voyage.Data.get(w.p.server).putShip(record(w.p).withDesign(l));
+                for (ServerPlayer who : new ServerPlayer[]{w.p, w.friend}) {
+                    helper.assertTrue(who.level() == w.y.level, "Outside before " + id);
+                    Interiors.forTestsGoIn(who, w.a);
+                }
+            });
+            helper.runAfterDelay(70 + i * 80, () -> {
+                for (ServerPlayer who : new ServerPlayer[]{w.p, w.friend}) {
+                    helper.assertTrue(inside(who, record(w.p).plot()) && rooms(who).noCollision(who), (who == w.p ? "The owner" : "An ally") + " stays inside with " + id);
+                    Interiors.leave(who, true);
+                }
+            });
+        }
+        helper.runAfterDelay(5 + halls.length * 80, () -> {
+            w.cleanUp();
+            helper.succeed();
+        });
+    }
+
     /** Off a big ship you land beside it or on top, never in the middle of it, and whoever is in there already is brought out. */
     @GameTest(template = "floor", batch = "inside_hull", timeoutTicks = 200, skyAccess = true)
     public static void nobodyGetsOffIntoTheHull(GameTestHelper helper) {
