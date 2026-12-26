@@ -80,6 +80,7 @@ public final class Rivals {
     public static void register() {
         WorldClock.every(CHECK, Rivals::check);
         RivalCamps.register();
+        EarlyPeoples.register();
         NetherCamps.register();
         RivalRaids.register();
         FoodThieves.register();
@@ -130,7 +131,7 @@ public final class Rivals {
 
     /** A member, chief or raider of an unwon rival as it appears: stronger for every tribe the player has already won. */
     static void toughen(MinecraftServer server, RivalTribe r, dev.primordia.neoforge.entity.CreatureEntity c) {
-        double bonus = r.won() ? 0 : RivalRules.tougher(wonCount(server, r.tribe()));
+        double bonus = r.won() || r.isFree() ? 0 : RivalRules.tougher(wonCount(server, r.tribe()));
         if (bonus <= 0) return;
         var health = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
         if (health != null) health.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(TOUGHER_HEALTH, bonus,
@@ -139,6 +140,11 @@ public final class Rivals {
         if (damage != null) damage.addOrReplacePermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(TOUGHER_DAMAGE, bonus,
                 net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         c.setHealth(c.getMaxHealth());
+    }
+
+    /** For tests: {@link #dusk}. */
+    public static void forTestsDusk(MinecraftServer server) {
+        dusk(server);
     }
 
     /** For tests: {@link #toughen}. */
@@ -156,6 +162,7 @@ public final class Rivals {
     }
 
     public static int meter(MinecraftServer server, RivalTribe r) {
+        if (r.isFree()) return 0; // it has no feelings about anyone yet
         return Relations.get(server, Side.tribe(r.tribe()), Side.tribe(r.id())).meter();
     }
 
@@ -239,6 +246,13 @@ public final class Rivals {
         // Nether rivals (NetherCamps) are extra: they never fill a place the Overworld rivals are due.
         long here = have.stream().filter(r -> !r.nether()).count();
         while (here < due) {
+            // A free tribe that lives near takes the place before a new one is made (early peoples).
+            Optional<RivalTribe> neighbour = EarlyPeoples.neighbour(server, t);
+            if (neighbour.isPresent()) {
+                have.add(EarlyPeoples.adopt(server, t, neighbour.get(), have.size()));
+                here++;
+                continue;
+            }
             RivalTribe r = create(level, t, have.size());
             data.put(r);
             have.add(r);
@@ -357,15 +371,18 @@ public final class Rivals {
      * spot wins; otherwise the first not yet loaded that isn't sea, to be checked when someone comes near.
      */
     static Optional<int[]> betterSite(MinecraftServer server, ServerLevel level, RivalTribe r) {
-        Optional<Tribe> t = TribeSavedData.get(server).get(r.tribe());
-        if (t.isEmpty()) return Optional.empty();
-        double cx = t.get().totem().x(), cz = t.get().totem().z();
+        // A free tribe's ring is the one round the world's spawn.
+        Optional<int[]> middle = r.isFree() ? Optional.of(new int[]{level.getSharedSpawnPos().getX(), level.getSharedSpawnPos().getZ()})
+                : TribeSavedData.get(server).get(r.tribe()).map(t -> new int[]{t.totem().x(), t.totem().z()});
+        if (middle.isEmpty()) return Optional.empty();
+        RivalsConfig ring = r.isFree() ? dev.primordia.core.tribe.EarlyPeoplesRules.TRIBES : config;
+        int cx = middle.get()[0], cz = middle.get()[1];
         double d = Math.hypot(r.camp().x() - cx, r.camp().z() - cz), a0 = Math.atan2(r.camp().z() - cz, r.camp().x() - cx);
         int[] unknown = null;
         for (int k = 1; k <= 12; k++)
             for (int sign = -1; sign <= 1; sign += 2) {
                 double a = a0 + sign * k * Math.PI / 18;
-                RivalRules.Spot spot = RivalRules.ringPoint(config, t.get().totem().x(), t.get().totem().z(), a, d);
+                RivalRules.Spot spot = RivalRules.ringPoint(ring, cx, cz, a, d);
                 int x = spot.x(), z = spot.z();
                 Site s = site(server, level, r, x, z);
                 if (s == Site.GOOD) return Optional.of(new int[]{x, z});
@@ -528,6 +545,11 @@ public final class Rivals {
         RivalSavedData data = RivalSavedData.get(server);
         long day = WorldClock.day(server);
         for (RivalTribe r : data.all()) {
+            if (r.isFree()) {
+                RivalTribe next = r.freeDusk();
+                if (next != r) data.put(next);
+                continue;
+            }
             if (TribeSavedData.get(server).get(r.tribe()).isEmpty()) continue;
             if (r.won()) {
                 if (r.routeFoodPerDay() > 0) Tribes.storeFood(server, r.tribe(), r.routeFoodPerDay());
@@ -930,6 +952,10 @@ public final class Rivals {
         String dim = level.dimension().location().toString();
         RivalSavedData.get(level.getServer()).at(dim, pos.getX(), pos.getY(), pos.getZ()).ifPresent(r -> {
             RivalCamps.endTruce(r.id());
+            if (r.isFree()) {
+                RivalSavedData.get(level.getServer()).put(r.freeTotemLost());
+                return;
+            }
             apply(level.getServer(), r, r.totemBroken(level.getGameTime()), "The " + r.name() + " is conquered. Their carving joins your Totem.");
         });
     }
@@ -1060,6 +1086,7 @@ public final class Rivals {
 
     /** Why this rival won't deal with {@code p}: it faces another tribe, {@code p} is a Spawnling, or isn't the chief. */
     public static net.minecraft.network.chat.Component whyNoDeal(ServerPlayer p, RivalTribe r) {
+        if (r.isFree()) return Notify.text("tribe.rivals.keep_to_themselves", r.name());
         if (TribeSavedData.get(p.server).get(r.tribe()).isEmpty()) return Notify.text("tribe.rivals.ignores", r.name());
         if (!ourSide(p, r)) return notYours(p.server, r, Tried.DEAL);
         if (Stages.isSpawnling(p)) return Notify.text("tribe.rivals.ignores_spawnling", r.name());
@@ -1259,6 +1286,7 @@ public final class Rivals {
 
     /** As above; {@code warm} raises a deed's warmth by the chief's Charisma ({@link Outfits#warmth}). */
     static void apply(MinecraftServer server, RivalTribe before, RivalTribe.Outcome o, String winLine, boolean deliberate, boolean warm) {
+        if (before.isFree()) return; // it faces nobody: no route moves, no feeling changes
         RivalSavedData data = RivalSavedData.get(server);
         if (o.rival() != before) data.put(o.rival());
         int delta = warm ? Outfits.warmth(server, before.tribe(), o.meterDelta()) : o.meterDelta();

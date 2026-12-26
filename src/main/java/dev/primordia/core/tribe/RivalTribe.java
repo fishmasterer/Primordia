@@ -15,7 +15,7 @@ import java.util.UUID;
  * hostile) is not stored here: it is the relations-ledger meter between the two tribes, read through
  * {@link RivalRules#mood}.
  *
- * @param tribe       the player's tribe this rival belongs to
+ * @param tribe       the player's tribe this rival faces, or {@link #NOBODY} for a free tribe (see {@link #isFree})
  * @param index       0, 1 or 2: which wave it came in
  * @param seed        rotation seed for the daily asks and trials
  * @param species     the wild species it is made of (the founder genome's id), for the ledger and member bodies
@@ -96,6 +96,50 @@ public record RivalTribe(UUID id, UUID tribe, int index, String name, long seed,
                                     int colour, Tribe.Totem camp, int size) {
         return new RivalTribe(id, tribe, index, name, seed, species, diet, colour, camp, size, size, RivalRules.REGROW_FOOD,
                 true, 0, 0, Raid.NONE, Trade.NONE, Trials.NONE, Optional.empty());
+    }
+
+    /** The owner id of a free tribe. No player, team or tribe has it: theirs are random ids. */
+    public static final UUID NOBODY = new UUID(0, 0);
+
+    /**
+     * A free tribe: an early people that stood before any player had a tribe, and faces nobody yet
+     * ({@link EarlyPeoplesRules}). It is asleep: it defends its camp and mends its losses, and does nothing else.
+     */
+    public static RivalTribe free(UUID id, String name, long seed, UUID species, Diet diet, int colour, Tribe.Totem camp, int size) {
+        return appear(id, NOBODY, 0, name, seed, species, diet, colour, camp, size);
+    }
+
+    public boolean isFree() { return NOBODY.equals(tribe); }
+
+    /**
+     * A free tribe becomes rival number {@code place} of a player's tribe. It starts clean, with its chief home, and
+     * keeps who it is, where it stands and how many it is; it grows to {@code fullSize} at a rival's usual pace, so the
+     * place it takes is as hard to win as ever.
+     */
+    public RivalTribe adoptedBy(UUID byTribe, int place, int fullSize) {
+        if (!isFree() || NOBODY.equals(byTribe)) return this;
+        return new RivalTribe(id, byTribe, place, name, seed, species, diet, colour, camp, members, Math.max(size, fullSize), food, totemStanding, 0, 0,
+                Raid.NONE, Trade.NONE, Trials.NONE, Optional.empty());
+    }
+
+    /** A free tribe lost a member at its camp. It counts toward no raid: only a rival can be won. */
+    public RivalTribe freeMemberLost() {
+        return isFree() ? withMembers(members - 1) : this;
+    }
+
+    /** A free tribe's chief fell: another stands up a day later. */
+    public RivalTribe freeChiefLost(long now) {
+        return isFree() ? with(members, food, totemStanding, Math.max(1, now + EarlyPeoplesRules.CHIEF_BACK_TICKS), goodwill, raid, trade, trials, wonBy) : this;
+    }
+
+    /** A free tribe's Totem is gone, however that came about. */
+    public RivalTribe freeTotemLost() {
+        return isFree() ? with(members, food, false, chiefDownUntil, goodwill, raid, trade, trials, wonBy) : this;
+    }
+
+    /** A free tribe's dusk: one lost member is made good, never more, whatever food it has. */
+    public RivalTribe freeDusk() {
+        return isFree() && members < size ? withMembers(members + 1) : this;
     }
 
     public boolean won() { return wonBy.isPresent(); }

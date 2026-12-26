@@ -1,0 +1,169 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.core.faction.Side;
+import dev.primordia.core.tribe.RivalTribe;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.faction.Relations;
+import dev.primordia.neoforge.tribe.EarlyPeoples;
+import dev.primordia.neoforge.tribe.RivalCamps;
+import dev.primordia.neoforge.tribe.RivalSavedData;
+import dev.primordia.neoforge.tribe.Rivals;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.DataOutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * The peoples a world starts with (docs/early-peoples.md). Each test has a batch to itself and takes its free tribes
+ * away again: a tribe in another test would take them on as rivals.
+ */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class EarlyPeopleGameTests {
+    private EarlyPeopleGameTests() {}
+
+    /** A free tribe with its Totem standing at {@code camp}. */
+    private static RivalTribe free(GameTestHelper helper, BlockPos camp, int size) {
+        BlockPos at = helper.absolutePos(camp);
+        RivalTribe r = EarlyPeoples.forTests(helper.getLevel(), at, size).placedAt(at.getY());
+        RivalSavedData.get(helper.getLevel().getServer()).put(r);
+        helper.setBlock(camp, Primordia.RIVAL_TOTEM.get());
+        return r;
+    }
+
+    private static List<CreatureEntity> folk(GameTestHelper helper, UUID tribe) {
+        return helper.getLevel().getEntitiesOfClass(CreatureEntity.class, new AABB(helper.absolutePos(new BlockPos(3, 1, 3))).inflate(32),
+                c -> c.isAlive() && RivalCamps.rivalOf(c).filter(tribe::equals).isPresent());
+    }
+
+    private static RivalTribe now(MinecraftServer server, RivalTribe r) {
+        return RivalSavedData.get(server).get(r.id()).orElseThrow();
+    }
+
+    /** It holds no route and no feeling, loses who falls, makes one good a dusk, and is saved as it is. */
+    @GameTest(template = "floor", batch = "early_free")
+    public static void aFreeTribeKeepsToItself(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = free(helper, new BlockPos(3, 1, 3), 4);
+        var p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(1, 1, 1)));
+        RivalCamps.forTestsShow(server, r);
+        List<CreatureEntity> folk = folk(helper, r.id());
+        CreatureEntity chief = folk.stream().filter(RivalCamps::isChief).findFirst().orElseThrow();
+        helper.assertTrue(folk.size() == 5 && folk.stream().allMatch(RivalCamps::isFree), "A chief and four, saw " + folk.size());
+        helper.assertTrue(chief.getMaxHealth() < 200, "Its chief is no champion: " + chief.getMaxHealth());
+        helper.assertFalse(Rivals.mayDeal(p, r) || Rivals.mayConquer(p, r), "Nobody deals with it or conquers it");
+
+        CreatureEntity guard = folk.stream().filter(c -> !RivalCamps.isChief(c)).findFirst().orElseThrow();
+        guard.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
+        RivalTribe after = now(server, r);
+        helper.assertTrue(after.members() == 3 && after.raid().equals(RivalTribe.Raid.NONE), "One fewer, and no raid begun: " + after);
+        RivalCamps.forTestsShow(server, after);
+        helper.assertTrue(folk(helper, r.id()).size() == 4, "Nobody takes the place of the fallen at once");
+        helper.assertTrue(Rivals.meter(server, after) == 0 && Relations.saved(server, Side.tribe(RivalTribe.NOBODY), Side.tribe(r.id())).meter() == 0, "It holds nothing on a ledger");
+        chief.hurt(helper.getLevel().damageSources().playerAttack(p), 10_000);
+        RivalCamps.forTestsShow(server, now(server, r));
+        helper.assertTrue(folk(helper, r.id()).stream().noneMatch(RivalCamps::isChief), "Nor of the chief");
+
+        RivalSavedData again = RivalSavedData.load(RivalSavedData.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(again.get(r.id()).orElseThrow().equals(now(server, r)) && again.free().size() == 1, "It is saved as it is");
+        Rivals.forTestsDusk(server);
+        helper.assertTrue(now(server, r).members() == 4, "One is made good at dusk");
+        RivalSavedData.get(server).forgetTribe(RivalTribe.NOBODY);
+        helper.assertTrue(RivalSavedData.get(server).of(RivalTribe.NOBODY).isEmpty() && RivalSavedData.get(server).get(r.id()).isPresent(), "Nobody's rivals are nobody's to list or forget");
+        folk(helper, r.id()).forEach(CreatureEntity::discard);
+        RivalSavedData.get(server).remove(r.id());
+        helper.succeed();
+    }
+
+    /** It lets go of whoever is far from the camp, and calls it even. */
+    @GameTest(template = "floor", batch = "early_chase")
+    public static void aFreeCampChasesNobodyFar(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe r = free(helper, new BlockPos(3, 1, 3), 2);
+        var p = TestPlayers.mock(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(1, 1, 1)));
+        RivalCamps.forTestsShow(server, r);
+        CreatureEntity guard = folk(helper, r.id()).stream().filter(c -> !RivalCamps.isChief(c)).findFirst().orElseThrow();
+        guard.hurt(helper.getLevel().damageSources().playerAttack(p), 0.5f);
+        RivalCamps.forTestsDefend(server, r);
+        helper.assertTrue(guard.getTarget() == p, "It fights whoever struck it");
+        p.moveTo(helper.absoluteVec(new Vec3(1 + 60, 1, 1)));
+        RivalCamps.forTestsDefend(server, r);
+        helper.assertTrue(guard.getTarget() == null, "and lets them go past 48 blocks");
+        p.moveTo(helper.absoluteVec(new Vec3(1, 1, 1)));
+        RivalCamps.forTestsDefend(server, r);
+        helper.assertTrue(guard.getTarget() == null, "for good");
+        folk(helper, r.id()).forEach(CreatureEntity::discard);
+        RivalSavedData.get(server).remove(r.id());
+        helper.succeed();
+    }
+
+    /** A free tribe near a new Totem takes the first place that is due; the rest are made as ever. */
+    @GameTest(template = "floor", batch = "early_adopt")
+    public static void aNewTribeTakesOnItsNeighbours(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        RivalTribe near = free(helper, new BlockPos(5, 1, 5), 4);
+        RivalTribe far = EarlyPeoples.forTests(helper.getLevel(), helper.absolutePos(new BlockPos(1 + 600, 1, 1)), 5);
+        Tribe nobody = RivalGameTests.tribe(helper, 0);
+        helper.assertTrue(Rivals.appear(server, nobody).isEmpty() && now(server, near).isFree(), "It waits until a place is due");
+        Tribe t = RivalGameTests.tribe(helper, 3);
+        List<RivalTribe> rivals = Rivals.appear(server, t);
+        helper.assertTrue(rivals.size() == 5 && rivals.get(0).id().equals(near.id()), "Five rivals, the neighbour first");
+        RivalTribe r = now(server, near);
+        helper.assertTrue(r.tribe().equals(t.id()) && r.index() == 0 && r.members() == 4 && r.size() == 6, "It keeps its people and grows to a first rival's size: " + r);
+        helper.assertTrue(rivals.get(1).size() == 8 && rivals.get(4).size() == 12, "The others are the sizes they always were");
+        int first = r.startMeter(0);
+        helper.assertTrue(Rivals.meter(server, r) >= first && Rivals.meter(server, r) <= first + 30, "It feels as a first rival does: " + Rivals.meter(server, r));
+        helper.assertTrue(now(server, far).isFree(), "One 600 blocks off sleeps on");
+        helper.assertTrue(Rivals.appear(server, t).size() == 5, "And nothing more on a second look");
+        RivalSavedData.get(server).forgetTribe(t.id());
+        RivalSavedData.get(server).remove(far.id());
+        TribeSavedData.get(server).remove(t.id());
+        TribeSavedData.get(server).remove(nobody.id());
+        helper.succeed();
+    }
+
+    /** Placed once, by the seed, as records only; ground that was made before is passed over. */
+    @GameTest(template = "floor", batch = "early_place")
+    public static void aWorldGetsItsPeoplesOnce(GameTestHelper helper) throws Exception {
+        var server = helper.getLevel().getServer();
+        RivalSavedData data = RivalSavedData.get(server);
+        EarlyPeoples.forTestsUnplace(server);
+        EarlyPeoples.place(server);
+        List<RivalTribe> placed = data.free();
+        helper.assertTrue(placed.size() == 3, "Three tribes, got " + placed.size());
+        BlockPos spawn = server.overworld().getSharedSpawnPos();
+        for (RivalTribe r : placed) {
+            double d = Math.hypot(r.camp().x() - spawn.getX(), r.camp().z() - spawn.getZ());
+            helper.assertTrue(d >= 300 && d <= 2400 && !r.placed() && r.members() >= 4 && r.members() <= 6, "Out in the world, not built yet: " + r);
+        }
+        placed.forEach(r -> data.remove(r.id()));
+        EarlyPeoples.place(server);
+        helper.assertTrue(data.free().isEmpty(), "Never a second time");
+
+        Path file = Files.createTempFile("primordia", ".mca");
+        try (var out = new DataOutputStream(Files.newOutputStream(file))) {
+            for (int i = 0; i < 2048; i++) out.writeInt(i == 5 + 3 * 32 ? 0x201 : 0);
+        }
+        int[] made = EarlyPeoples.forTestsMade(file);
+        Files.delete(file);
+        helper.assertTrue(made[5 + 3 * 32] != 0 && java.util.Arrays.stream(made).filter(i -> i != 0).count() == 1, "One chunk made in that region");
+        helper.assertTrue(java.util.Arrays.stream(EarlyPeoples.forTestsMade(file)).allMatch(i -> i == 0), "None where there is no file");
+        helper.succeed();
+    }
+}

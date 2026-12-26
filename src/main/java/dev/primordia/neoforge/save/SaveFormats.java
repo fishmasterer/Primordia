@@ -158,6 +158,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_early_peoples} (EarlyPeoples.Data): whether this world's early peoples were placed, and its early cities. */
+    public static final Migrations<CompoundTag> EARLY_PEOPLES = Versioned.nbt("early_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
             .step(0, Versioned.introduced())
@@ -1125,10 +1130,15 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_rivals} (RivalSavedData). */
+    /**
+     * World data {@code primordia_rivals} (RivalSavedData).
+     * v3 (early peoples, {@code docs/early-peoples.md}): a rival's {@code Tribe} may be all zeroes, a free tribe that
+     * faces nobody yet. Older files have none, so the step changes nothing.
+     */
     public static final Migrations<CompoundTag> RIVALS = Versioned.nbt("rivals")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalTradePoints)
+            .step(2, tag -> tag)
             .build();
 
     /**

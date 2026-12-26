@@ -752,6 +752,20 @@ public final class Primordia {
                     c.getSource().sendSuccess(() -> Component.literal(n + " rival tribes have settled"), false);
                     return n;
                 })))
+                // Test shortcuts: a free tribe's camp just ahead of you, and where the world's free tribes are.
+                .then(Commands.literal("early").then(Commands.literal("tribe").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var ahead = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(40));
+                    var r = dev.primordia.neoforge.tribe.EarlyPeoples.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5);
+                    c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
+                    return 1;
+                })).then(Commands.literal("list").executes(c -> {
+                    var free = dev.primordia.neoforge.tribe.RivalSavedData.get(c.getSource().getServer()).free();
+                    for (var r : free) c.getSource().sendSuccess(() -> Component.literal(r.name() + ", " + r.members() + " members, at "
+                            + dev.primordia.core.text.Coords.of(r.camp().x(), r.camp().y(), r.camp().z())), false);
+                    if (free.isEmpty()) c.getSource().sendFailure(Component.literal("No free tribes in this world"));
+                    return free.size();
+                })))
                 .then(Commands.literal("devolve").executes(c -> {
                     dev.primordia.neoforge.form.Forms.set(c.getSource().getPlayerOrException(), java.util.Optional.empty());
                     c.getSource().sendSuccess(() -> Component.literal("You're a normal player again"), false);

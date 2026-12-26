@@ -690,7 +690,7 @@ public final class Alliances {
     /** A won ally whose meter is back to 70 stands with the tribe again (the stance cooldown still applies). */
     static void reform(MinecraftServer server) {
         for (RivalTribe r : RivalSavedData.get(server).all()) {
-            if (!RivalBonds.reforms(r, stance(server, r), Rivals.meter(server, r))) continue;
+            if (r.isFree() || !RivalBonds.reforms(r, stance(server, r), Rivals.meter(server, r))) continue;
             if (Relations.setStance(server, Side.tribe(r.tribe()), side(r), Stance.ALLIED) == RelationLedger.StanceResult.CHANGED)
                 tellChief(server, r.tribe(), Notify.text("tribe.alliances.stand_with_again", r.name()).withStyle(ChatFormatting.GREEN));
         }

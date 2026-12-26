@@ -5,6 +5,7 @@ import dev.primordia.neoforge.util.Notify;
 import dev.primordia.core.companion.ChampionRules;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.RivalRaidRules;
 import dev.primordia.core.tribe.RivalRules;
 import dev.primordia.core.tribe.RivalTribe;
@@ -240,6 +241,11 @@ public final class RivalCamps {
         show(Rivals.levelOf(server, r.camp().dim()), r, server.overworld().getGameTime());
     }
 
+    /** For tests: {@link #defend} for one camp, now. */
+    public static void forTestsDefend(MinecraftServer server, RivalTribe r) {
+        defend(server, Rivals.levelOf(server, r.camp().dim()), r, Vec3.atBottomCenterOf(campPos(r)));
+    }
+
     /** Spawns the chief (if home) and up to {@link #DISPLAY_CAP} guards, topping up to the record's count. */
     static void show(ServerLevel level, RivalTribe r, long now) {
         List<UUID> list = shown.get().computeIfAbsent(r.id(), k -> new ArrayList<>());
@@ -249,7 +255,7 @@ public final class RivalCamps {
         for (UUID id : list) {
             if (find(level.getServer(), id) instanceof CreatureEntity c && isChief(c)) {
                 chief = true;
-                strengthen(c, r.won()); // won since it came out: an ordinary chief again
+                strengthen(c, r.won() || r.isFree()); // won since it came out: an ordinary chief again
             } else guards++;
         }
         if (!chief && r.chiefHome(now)) spawn(level, r, true);
@@ -302,7 +308,7 @@ public final class RivalCamps {
         if (chief) {
             c.getPersistentData().putBoolean(TAG_CHIEF, true);
             c.setCustomName(Component.literal("Chief of the " + r.name()).withStyle(ChatFormatting.GOLD));
-            strengthen(c, r.won());
+            strengthen(c, r.won() || r.isFree()); // a free tribe's chief is no champion
             c.setHealth(c.getMaxHealth());
             RivalLife.dressChief(r, c); // taller, a headdress in its colour, the staff, its name shown from afar
         } else RivalLife.assign(level, r, c, guards(level.getServer(), r.id())); // a role from its camp's land
@@ -333,6 +339,7 @@ public final class RivalCamps {
         boolean hostile = !r.won() && RivalRules.raids(Rivals.meter(server, r)); // a won ally never turns on the tribe by itself
         if (RivalMusic.performing(r.id())) return; // nobody starts a fight in the middle of a performance
         if (holdsOff(server, r.id())) return; // nor just after being fed
+        if (r.isFree()) callOff(server, r, camp);
         if (routed(server, r.id()) || besideChampion(server, r)) return;
         Optional<Tribe> tribe = TribeSavedData.get(server).get(r.tribe());
         Set<UUID> struck = struckBy.get().getOrDefault(r.id(), Set.of());
@@ -351,6 +358,31 @@ public final class RivalCamps {
         if (target == null) return;
         for (UUID id : shown.get().getOrDefault(r.id(), List.of()))
             if (find(server, id) instanceof CreatureEntity c && c.isAlive() && c.getTarget() == null) c.setTarget(target);
+    }
+
+    /** A free camp defends itself and no more: it lets go of whoever is past {@link EarlyPeoplesRules#CHASE} blocks, and calls it even. */
+    private static void callOff(MinecraftServer server, RivalTribe r, Vec3 camp) {
+        double far = (double) EarlyPeoplesRules.CHASE * EarlyPeoplesRules.CHASE;
+        for (UUID id : shown.get().getOrDefault(r.id(), List.of())) {
+            if (!(find(server, id) instanceof CreatureEntity c) || c.getTarget() == null) continue;
+            if (c.getTarget().position().distanceToSqr(camp) <= far && c.position().distanceToSqr(camp) <= far) continue;
+            Set<UUID> struck = struckBy.get().get(r.id());
+            if (struck != null) struck.remove(c.getTarget().getUUID());
+            c.setTarget(null);
+        }
+    }
+
+    /** Whether this creature belongs to a free tribe, one that faces nobody yet. */
+    public static boolean isFree(Entity e) {
+        Optional<UUID> id = rivalOf(e);
+        return id.isPresent() && e.getServer() != null && RivalSavedData.get(e.getServer()).get(id.get()).map(RivalTribe::isFree).orElse(false);
+    }
+
+    /** A free tribe has become somebody's rival: its folk come out afresh as that, and old blows are forgotten. */
+    static void adopted(MinecraftServer server, UUID rival) {
+        hide(server, rival);
+        struckBy.get().remove(rival);
+        fedUntil.get().remove(rival);
     }
 
     // ---- the chief as a champion --------------------------------------------------------------------------------
@@ -445,6 +477,11 @@ public final class RivalCamps {
         MinecraftServer server = c.getServer();
         if (server == null) return;
         if (RivalRaids.isRaider(c)) { RivalRaids.raiderDied(server, c); return; }
+        Optional<RivalTribe> free = RivalSavedData.get(server).get(rival.get()).filter(RivalTribe::isFree);
+        if (free.isPresent()) { // whoever did it, the camp is one fewer until dusk, or a day without a chief
+            RivalSavedData.get(server).put(isChief(c) ? free.get().freeChiefLost(server.overworld().getGameTime()) : free.get().freeMemberLost());
+            return;
+        }
         // Only the tribe's own side conquers: a guard or chief killed by an outside player (or their pet) doesn't count.
         var killer = e.getSource().getEntity();
         net.minecraft.server.level.ServerPlayer by = killer instanceof net.minecraft.server.level.ServerPlayer sp ? sp

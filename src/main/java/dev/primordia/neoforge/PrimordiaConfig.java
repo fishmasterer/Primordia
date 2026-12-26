@@ -23,6 +23,7 @@ public final class PrimordiaConfig {
     public static final ModConfigSpec.BooleanValue BOARDING;
     public static final ModConfigSpec.IntValue BOARDINGS;
     public static final ModConfigSpec.BooleanValue RIVALS;
+    public static final ModConfigSpec.BooleanValue EARLY_PEOPLES;
     public static final ModConfigSpec.BooleanValue ALLIANCES;
     public static final ModConfigSpec.BooleanValue RIVAL_CITY_BUILDS;
     public static final ModConfigSpec.BooleanValue CITY_DEALINGS, CITY_OFFERS;
@@ -126,6 +127,9 @@ public final class PrimordiaConfig {
                 "FIERCE: one in two, two raiders more. The world's difficulty still adds or takes one raider.")
                 .defineEnum("tribeRaidLevel", dev.primordia.core.tribe.RivalRaidRules.Level.NORMAL);
         RIVALS = b.comment("Rival tribes settle near a founded tribe. Off: no new rivals or camps appear.").define("rivals", true);
+        EARLY_PEOPLES = b.comment("A world starts with a few peoples of its own: three small tribes that keep to themselves until a player's tribe",
+                "settles near them. Placed once, when the server starts, and only on land nobody has explored. Off: none are placed. Needs rivals.")
+                .define("earlyPeoples", true);
         ALLIANCES = b.comment("Allied rival tribes send fighters when you are raided, join your raids when you call your team with the Bone Whistle, and call for help.")
                 .define("rivalAlliances", true);
         CHIEF_POWERS = b.comment("A tribe's chief has two powers from how they ate in the Tide Pool and played the Creature stage, each once a day",

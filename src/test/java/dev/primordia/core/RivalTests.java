@@ -1,6 +1,7 @@
 package dev.primordia.core;
 
 import dev.primordia.core.progress.Diet;
+import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.RivalBonds;
 import dev.primordia.core.tribe.RivalPersonality;
 import dev.primordia.core.tribe.RivalRules;
@@ -50,8 +51,53 @@ public final class RivalTests {
         netherCamps();
         playtestDec22();
         routines();
+        earlyPeoples();
         System.out.println("Rival tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    /** The young world: three free tribes round spawn, asleep until a tribe settles near one. */
+    static void earlyPeoples() {
+        boolean near = true, far = true, same = true, apart = true;
+        for (long seed = 1; seed <= 200; seed++) {
+            RivalRules.Spot[] first = new RivalRules.Spot[3];
+            for (int i = 0; i < 3; i++)
+                for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES; n++) {
+                    RivalRules.Spot s = EarlyPeoplesRules.tribeSpot(seed, i, n, 100, -60);
+                    double d = Math.hypot(s.x() - 100, s.z() + 60);
+                    if (n < EarlyPeoplesRules.TRIES) near &= d >= 300 && d <= 700;
+                    else far &= d >= 700 && d <= EarlyPeoplesRules.FAR;
+                    same &= s.equals(EarlyPeoplesRules.tribeSpot(seed, i, n, 100, -60));
+                    if (n == 0) first[i] = s;
+                }
+            for (int i = 0; i < 3; i++) apart &= !first[i].equals(first[(i + 1) % 3]);
+        }
+        check("early tribes are looked for 300 to 700 blocks from spawn", near);
+        check("then as far as 2,400 in an explored world", far);
+        check("the same seed gives the same places", same && apart);
+        check("three tribes of 4 to 6", EarlyPeoplesRules.TRIBES.count() == 3 && EarlyPeoplesRules.TRIBES.sizes().equals(List.of(4, 5, 6)));
+        check("nothing within 1,200 blocks of a player's place", !EarlyPeoplesRules.clearOf(0, 0, List.of(new int[]{1000, 600}), 1200)
+                && EarlyPeoplesRules.clearOf(0, 0, List.of(new int[]{1000, 700}), 1200) && EarlyPeoplesRules.clearOf(0, 0, List.of(), 1200));
+        check("a camp within a rival's distance is a neighbour, nearer ones too", EarlyPeoplesRules.neighbour(C, 60) && EarlyPeoplesRules.neighbour(C, 400)
+                && !EarlyPeoplesRules.neighbour(C, 401));
+
+        RivalTribe free = RivalTribe.free(UUID.randomUUID(), "Strider Tribe", 7, UUID.randomUUID(), Diet.HERBIVORE, 0,
+                new Tribe.Totem("minecraft:overworld", 10, 64, 20), 4);
+        check("a free tribe faces nobody and is not won", free.isFree() && !free.won() && free.members() == 4);
+        RivalTribe hurt = free.freeMemberLost().freeMemberLost();
+        check("it loses members but no raid is counted", hurt.members() == 2 && hurt.raid().equals(RivalTribe.Raid.NONE));
+        check("it makes good one a dusk, up to its size", hurt.freeDusk().members() == 3 && hurt.freeDusk().freeDusk().freeDusk().members() == 4);
+        RivalTribe headless = hurt.freeChiefLost(1000);
+        check("its chief is back after a day", !headless.chiefHome(1000 + 23_999) && headless.chiefHome(1000 + 24_000));
+        UUID tribe = UUID.randomUUID();
+        RivalTribe rival = headless.gift().rival().adoptedBy(tribe, 2, 8);
+        check("adopted, it takes the place it was given and grows to that place's size", !rival.isFree() && rival.tribe().equals(tribe)
+                && rival.index() == 2 && rival.size() == 8 && rival.members() == 2);
+        check("it starts clean, chief home, and is the same people in the same camp", rival.goodwill() == 0 && rival.chiefHome(1000)
+                && rival.id().equals(free.id()) && rival.camp().equals(free.camp()) && rival.species().equals(free.species()));
+        check("nobody else's rival is adopted", rival.adoptedBy(UUID.randomUUID(), 0, 6) == rival && free.adoptedBy(RivalTribe.NOBODY, 0, 6) == free);
+        check("a rival's losses are never a free tribe's", rival.freeMemberLost() == rival && rival.freeDusk() == rival && rival.freeChiefLost(5) == rival);
+        check("a big free tribe never shrinks", RivalTribe.free(free.id(), "A", 7, free.species(), Diet.NONE, 0, free.camp(), 9).adoptedBy(tribe, 0, 6).size() == 9);
     }
 
     /** Playtest, 22 Dec 2026: camp coordinates, whose a rival's creature is, and Nests on a rival's land. */
