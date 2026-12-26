@@ -122,10 +122,10 @@ strengths and what weak foes teach are ours. None is playtested.
 - **The city misses them.** Those who are out don't count in `RivalCity.guards`. With two squads or more, one stays. A hurt soldier serves
   again after 2 days, and a dead one's place is filled after 6 (`CityRoster.wounds`).
 - **On its way** it goes as fast as a troop walks, round the land of every town but the one it is after. For 40 seconds at most it goes
-  for someone of that town within 48 blocks who is on nobody's land and leads no bigger army. Then it leaves them alone for 2 minutes.
-- **It turns back** when it is beaten or the battle is a draw, when the raid is barred (a truce, a treaty, a siege of its city), when nobody
-  from the town is on, and when raids are switched off. Beaten or drawn, there is no raid.
+  for someone of that town within 48 blocks who is on nobody's land and leads no bigger army. Then it leaves them alone for 2 minutes, and after a talk or a battle for 5.
+- **It turns back** when it is beaten or gives way (`docs/battlefields.md`), when the raid is barred (a truce, a treaty, a siege of its city), when nobody
+  from the town is on, and when raids are switched off. Beaten, there is no raid. After a draw it goes on.
 - **One banner bearer** in its city's colour carries the number, as with a player's army.
-- **For a meeting or a battle:** `near`, `units`, `bearer`, `hold`, `fell`, `fought`.
+- **For a meeting or a battle:** `near`, `units`, `bearer`, `hold`, `fell`, `fought`, `giveWay`.
 
 Tests: `GarrisonGameTests`, `CivTests`.
