@@ -52,7 +52,7 @@ public final class TroopParts {
 
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */
     static double trim(String partId) {
-        return partId.startsWith("jaws_5", PREFIX.length()) || partId.startsWith("pincer_4", PREFIX.length()) ? 0.85 : partId.startsWith("pincer_5", PREFIX.length()) ? 0.75 : 1;
+        return partId.startsWith("jaws_5", PREFIX.length()) ? 0.85 : 1;
     }
 
     /** How wide and how high a shield is at least, in widths and heights of the head it frames. The first is only a flap. */
@@ -68,6 +68,11 @@ public final class TroopParts {
     /** Whether a mantle's horn begins at this bone: {@code up1_0} or {@code up-1_0}, and the rest of it is numbered on from there. */
     static boolean hornRoot(String bone) {
         return bone.equals("up1_0") || bone.equals("up-1_0");
+    }
+
+    /** Whether a part is part of the jaw, and so keeps its place whatever it hides: it may only be drawn smaller. */
+    static boolean onJaw(String partId) {
+        return onMouth(partId) && !partId.startsWith("horn", PREFIX.length());
     }
 
     /** How big a part is at least, in sizes of the chest: tusks on a small head must still say what the troop is. */

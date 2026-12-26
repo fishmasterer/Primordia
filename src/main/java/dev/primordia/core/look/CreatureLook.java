@@ -1023,7 +1023,7 @@ public final class CreatureLook {
                 Vec3 c = root.center(), move = Vec3.ZERO;
                 double size = SIZES[SIZES.length - 1];
                 int fewest = Integer.MAX_VALUE;
-                Vec3[] ways = {Vec3.ZERO, ahead, Vec3.UP, ahead.scale(-1)};
+                Vec3[] ways = TroopParts.onJaw(e.getKey()) ? new Vec3[]{Vec3.ZERO} : new Vec3[]{Vec3.ZERO, ahead, Vec3.UP, ahead.scale(-1)};
                 search:
                 for (double k : SIZES) for (int step = 0; step <= 3; step++) for (Vec3 way : ways) {
                     if (step == 0 != (way == Vec3.ZERO)) continue;
