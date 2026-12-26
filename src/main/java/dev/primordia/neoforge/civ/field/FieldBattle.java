@@ -316,6 +316,8 @@ final class FieldBattle {
 
     // ---- a player's orders --------------------------------------------------------------------------------------
 
+    /** How far off a leader can point out an enemy that none of their side has reported yet. */
+    private static final double POINTS = 64;
     /** How far behind its front a side's reserve waits. */
     private static final double RESERVE = 22;
     /** The plan each player picked for their captains, of {@link FieldCommand#PLANS}. */
@@ -348,9 +350,11 @@ final class FieldBattle {
                 for (int i = 0; i < to.size(); i++) give(to.get(i), Order.goTo(spots.get(i).x(), spots.get(i).z(), fx, fz, null).withWidth(spots.get(i).width()));
             }
             case ATTACK -> {
-                Fighter foe = by(level.getEntity(o.target()));
+                Entity at = level.getEntity(o.target());
+                Fighter foe = by(at);
                 Group g = foe == null || foe.army == to.getFirst().army ? null : foe.group();
-                if (g != null) for (Group t : to) charge(t, g);
+                // A group their side knows of, or one the leader points at with nothing between.
+                if (g != null && (battle.lastSeen(to.getFirst().army, g).isPresent() || p.distanceToSqr(at) < POINTS * POINTS && p.hasLineOfSight(at))) for (Group t : to) charge(t, g);
             }
             case ATTACK_GROUP -> {
                 Army own = to.getFirst().army;
@@ -481,7 +485,7 @@ final class FieldBattle {
     private List<FieldGroupsPayload.Foe> seen(Army a) {
         List<FieldGroupsPayload.Foe> out = new ArrayList<>();
         for (Army b : battle.armies()) if (b != a) for (Group g : b.groups()) if (g.count() > 0) battle.lastSeen(a, g).ifPresent(at ->
-                out.add(new FieldGroupsPayload.Foe(g.id, g.type, g.count(), (float) at[0], (float) at[1], g.broken(), battle.sees(a, g))));
+                out.add(new FieldGroupsPayload.Foe(g.id, g.type, at.count(), (float) at.x(), (float) at.z(), g.broken(), battle.sees(a, g))));
         return out;
     }
 

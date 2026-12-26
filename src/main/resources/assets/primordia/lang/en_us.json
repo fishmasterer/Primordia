@@ -369,7 +369,7 @@
   "primordia.ui.battle.wheel.plans": "Plans",
   "primordia.ui.battle.wheel.picked": "Picked",
   "primordia.ui.battle.wheel.hint": "Inside: who. Outside: what they do.",
-  "primordia.ui.battle.wheel.hint_plans": "All your captains follow the plan until you give an order.",
+  "primordia.ui.battle.wheel.hint_plans": "Every group leaves its place and follows this plan until you give an order.",
   "primordia.ui.battle.order.go": "Go there",
   "primordia.ui.battle.order.attack": "Attack, or face there",
   "primordia.ui.battle.order.advance": "Advance",

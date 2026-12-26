@@ -335,9 +335,13 @@ public final class Battle {
         return a.sight.of(enemy).now;
     }
 
-    /** Where one side last saw a group of the other's, from the field's middle, for a player's map. Empty if it never did, or too long ago. */
-    public Optional<double[]> lastSeen(Army a, Group enemy) {
-        return a.sight.knows(enemy, now) ? Optional.of(new double[]{a.sight.of(enemy).x(), a.sight.of(enemy).z()}) : Optional.empty();
+    /** Where a group was last seen, from the field's middle, and how many stood then. */
+    public record LastSeen(double x, double z, int count) {}
+
+    /** What one side last saw of a group of the other's, for a player's map. Empty if it never saw it, or too long ago. */
+    public Optional<LastSeen> lastSeen(Army a, Group enemy) {
+        Sight.Seen s = a.sight.of(enemy);
+        return a.sight.knows(enemy, now) ? Optional.of(new LastSeen(s.x(), s.z(), s.count())) : Optional.empty();
     }
 
     public boolean over() {
