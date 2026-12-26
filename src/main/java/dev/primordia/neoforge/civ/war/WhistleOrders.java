@@ -95,8 +95,13 @@ public final class WhistleOrders {
         return out;
     }
 
-    /** Gives an order. Returns how many guards heard it. */
+    /** Gives an order to all the guards in reach. Returns how many heard it. */
     public static int give(ServerPlayer p, Order order) {
+        return give(p, order, 0);
+    }
+
+    /** Gives an order to the town's squad with this number, counted from 1, and its leader; 0 is every guard. Returns how many heard it. */
+    public static int give(ServerPlayer p, Order order, int squad) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.whistle_orders.have_no_town_guards");
@@ -104,7 +109,13 @@ public final class WhistleOrders {
         }
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return 0;
         List<CreatureEntity> near = guardsNear(p, t.get());
-        int n = WhistleRules.reaches(order, near.size(), t.get().style() == TownStyle.MARTIAL);
+        if (squad > 0) {
+            java.util.Set<UUID> who = Garrisons.ordered(p.server, t.get().id(), squad);
+            near.removeIf(c -> !who.contains(c.getUUID()));
+        }
+        // At home a whole squad obeys; past the town's land only a war party goes, whatever it is made of.
+        int n = squad > 0 && home(p, t.get(), order == Order.MOVE || order == Order.CHARGE ? lookedAt(p) : p.blockPosition()) ? near.size()
+                : WhistleRules.reaches(order, near.size(), t.get().style() == TownStyle.MARTIAL);
         if (n == 0) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.whistle_orders.none_guards_can_hear", WhistleRules.RANGE);
             return 0;
@@ -113,11 +124,13 @@ public final class WhistleOrders {
             case MOVE, CHARGE -> lookedAt(p);
             default -> p.blockPosition();
         };
+        if (order == Order.CLOSE_UP || order == Order.SPREAD_OUT) at = middle(near.subList(0, n));
         long now = p.server.overworld().getGameTime();
         for (int i = 0; i < n; i++) {
             CreatureEntity c = near.get(i);
+            int[] off = order == Order.SPREAD_OUT ? WhistleRules.spread(i) : new int[2];
             if (order == Order.POSTS) commands.get().remove(c.getUUID());
-            else commands.get().put(c.getUUID(), new Command(order, order == Order.HOLD ? c.blockPosition() : at, p.getUUID(), now));
+            else commands.get().put(c.getUUID(), new Command(order, order == Order.HOLD ? c.blockPosition() : at.offset(off[0], 0, off[1]), p.getUUID(), now));
             c.setTarget(null);
             c.getNavigation().stop();
         }
@@ -128,14 +141,28 @@ public final class WhistleOrders {
             case CHARGE -> "charge";
             case HOLD -> "hold where they stand";
             case POSTS -> "back to their posts";
+            case CLOSE_UP -> "close up";
+            case SPREAD_OUT -> "spread out";
         };
         String capped = n < near.size() ? " (a war party is " + n + ")" : "";
         Notify.bar(p, Notify.Tone.NEWS, "civ.whistle_orders.order_taken", who, what, capped);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_FLUTE.get(), SoundSource.PLAYERS, 1f,
-                switch (order) { case MOVE -> 1.0f; case FOLLOW -> 1.2f; case CHARGE -> 1.5f; case HOLD -> 0.7f; case POSTS -> 0.55f; });
+                switch (order) { case MOVE -> 1.0f; case FOLLOW -> 1.2f; case CHARGE -> 1.5f; case HOLD -> 0.7f; case POSTS -> 0.55f; case CLOSE_UP -> 0.8f; case SPREAD_OUT -> 0.9f; });
         dev.primordia.neoforge.progress.Prompts.done(p, dev.primordia.core.journal.InstinctPrompts.Prompt.ORDERS);
         dev.primordia.neoforge.progress.Prompts.meet(p, "orders");
         return n;
+    }
+
+    /** Whether a spot is on the town's own land. */
+    private static boolean home(ServerPlayer p, Town t, BlockPos at) {
+        return dev.primordia.neoforge.claim.Claims.ownerAt(p.server, p.level().dimension(), at)
+                .filter(new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, t.id())::equals).isPresent();
+    }
+
+    private static BlockPos middle(List<CreatureEntity> guards) {
+        Vec3 sum = Vec3.ZERO;
+        for (CreatureEntity c : guards) sum = sum.add(c.position());
+        return guards.isEmpty() ? BlockPos.ZERO : BlockPos.containing(sum.scale(1.0 / guards.size()));
     }
 
     /** The block the player looks at, up to the order's reach, or where they stand. */
@@ -157,6 +184,19 @@ public final class WhistleOrders {
         commands.get().entrySet().removeIf(e -> {
             ServerPlayer p = server.getPlayerList().getPlayer(e.getValue().giver());
             return !WhistleRules.stands(e.getValue().issued(), now, p != null);
+        });
+        // A squad that followed its player off the town's land goes on as a war party; the rest turn back.
+        Map<UUID, List<UUID>> following = new HashMap<>();
+        commands.get().forEach((guard, c) -> { if (c.order() == Order.FOLLOW) following.computeIfAbsent(c.giver(), k -> new ArrayList<>()).add(guard); });
+        following.forEach((giver, guards) -> {
+            ServerPlayer p = server.getPlayerList().getPlayer(giver);
+            Optional<Town> t = p == null ? Optional.empty() : RivalCities.townOf(server, giver);
+            if (t.isEmpty()) return;
+            int most = WhistleRules.reaches(Order.FOLLOW, guards.size(), t.get().style() == TownStyle.MARTIAL);
+            if (most == guards.size() || home(p, t.get(), p.blockPosition())) return;
+            guards.sort(Comparator.naturalOrder());
+            for (UUID g : guards.subList(most, guards.size())) commands.get().remove(g);
+            Notify.bar(p, Notify.Tone.NOTE, "civ.garrison.war_party", most);
         });
     }
 

@@ -27,6 +27,8 @@ public final class OrderWheel {
         /** Work, and tonight skip the fire and work until midnight, then sleep in (core.job.DayRoutine). */
         WORK_LATE(Group.TRIBE),
         MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS),
+        /** For one squad: stand close together, or well apart. */
+        CLOSE_UP(Group.GUARDS), SPREAD_OUT(Group.GUARDS),
         /** What the pack does in this fight ({@link PackPlays.Command}): only while there is one, and without a whistle too. */
         FOCUS(Group.FIGHT), ALL_IN(Group.FIGHT), FALL_BACK(Group.FIGHT),
         /** The chief's two powers ({@link dev.primordia.core.tribe.ChiefPower}), once a day each. */
@@ -57,7 +59,7 @@ public final class OrderWheel {
      */
     public record Crew(String id, Who who, Set<String> jobs, String icon, List<Entry> orders) {
         /** The lang key of its name, under {@code primordia.ui.}. */
-        public String key() { return "wheel.crew." + id; }
+        public String key() { return squadNumber(id) > 0 ? "wheel.crew.squad." + id.substring(id.lastIndexOf('/') + 1) : "wheel.crew." + id; }
 
         /** Whether a citizen with this job belongs to it. */
         public boolean has(String job, boolean friend) {
@@ -83,12 +85,39 @@ public final class OrderWheel {
             new Crew("friends", Who.FRIENDS, Set.of(), "icon_heart_social", PEOPLE),
             new Crew("pack", Who.OTHERS, Set.of(), "wheel_call_back", List.of(Entry.CALL_BACK, Entry.CALL_TEAM)));
 
-    /** The inner ring now: in a fight its commands come first. */
-    public static List<Crew> crews(boolean fighting) {
-        if (!fighting) return CREWS;
+    /** Squads the inner ring has room for. */
+    public static final int MOST_SQUADS = 4;
+    private static final String SQUAD = "squad/";
+
+    /** A town's squad on the wheel: its place in the town's list from 1, and its kind, or "levy" or "guard" while it has none. */
+    public static Crew squad(int number, String kind) {
+        String icon = switch (kind) {
+            case "warden" -> "order_defend";
+            case "watcher" -> "wheel_hunt";
+            case "brawler" -> "stance_combat";
+            default -> "wheel_hold";
+        };
+        return new Crew(SQUAD + number + "/" + kind, Who.OTHERS, Set.of(), icon, List.of(Entry.MOVE, Entry.CHARGE, Entry.HOLD, Entry.GUARD_FOLLOW, Entry.CLOSE_UP, Entry.SPREAD_OUT, Entry.POSTS));
+    }
+
+    /** The number of the squad a crew's id names, or 0 for any other crew. */
+    public static int squadNumber(String id) {
+        if (!id.startsWith(SQUAD)) return 0;
+        try {
+            return Integer.parseInt(id.substring(SQUAD.length()).split("/", 2)[0]);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** The inner ring now: in a fight its commands come first. {@code ids} are the crews the server counted, the town's squads among them. */
+    public static List<Crew> crews(boolean fighting, java.util.Collection<String> ids) {
         List<Crew> out = new ArrayList<>();
-        out.add(FIGHT);
+        if (fighting) out.add(FIGHT);
         out.addAll(CREWS);
+        List<Crew> squads = ids.stream().filter(id -> squadNumber(id) > 0).sorted(java.util.Comparator.comparingInt(OrderWheel::squadNumber))
+                .map(id -> squad(squadNumber(id), id.substring(id.lastIndexOf('/') + 1))).toList();
+        out.addAll(fighting ? 2 : 1, squads); // beside all the guards
         return out;
     }
 
@@ -100,7 +129,7 @@ public final class OrderWheel {
     public static List<Entry> forStage(String stage) {
         List<Entry> out = new ArrayList<>();
         if (Stage.CIVILIZATION.equals(stage)) {
-            for (Entry e : Entry.values()) if (e.group == Group.GUARDS) out.add(e);
+            for (Entry e : Entry.values()) if (e.group == Group.GUARDS && e != Entry.CLOSE_UP && e != Entry.SPREAD_OUT) out.add(e);
             out.add(Entry.CALL_BACK);
             out.add(Entry.CALL_TEAM);
             return out;
@@ -122,6 +151,6 @@ public final class OrderWheel {
     /** Whether a wedge belongs on a stage's wheel (the server checks what the client sent). */
     public static boolean offered(String stage, Entry e) {
         if (e == null) return false;
-        return forStage(stage).contains(e) || Stage.CIVILIZATION.equals(stage) && CREWS.stream().anyMatch(c -> c.orders().contains(e));
+        return forStage(stage).contains(e) || Stage.CIVILIZATION.equals(stage) && (e.group == Group.GUARDS || CREWS.stream().anyMatch(c -> c.orders().contains(e)));
     }
 }

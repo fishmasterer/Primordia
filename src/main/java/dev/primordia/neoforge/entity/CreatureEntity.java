@@ -275,6 +275,8 @@ public class CreatureEntity extends TamableAnimal {
     /** A kin's training tier (0 untrained), synced so the renderer draws its marks: crest, war paint ({@code TrainingMarks}). */
     private static final EntityDataAccessor<Integer> TRAINING =
             SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
+    /** The marks of the town squad it serves in ({@link dev.primordia.core.anim.SquadMarks}), 0 for none. Not saved: the town sets them. */
+    private static final EntityDataAccessor<Integer> SQUAD_MARKS = SynchedEntityData.defineId(CreatureEntity.class, EntityDataSerializers.INT);
     /**
      * The creature's own name ("" until it has one), synced so the client shows it (playtest 0.25.10: kin, citizens and
      * companions each get a name; the species goes on the line below). The custom name carries whichever is shown.
@@ -328,6 +330,7 @@ public class CreatureEntity extends TamableAnimal {
         builder.define(GLIDING, false);
         builder.define(COLOUR_VARIANT, dev.primordia.core.genome.ColourMorph.NONE);
         builder.define(TRAINING, 0);
+        builder.define(SQUAD_MARKS, 0);
         builder.define(GIVEN_NAME, "");
         builder.define(BELONGS, (byte) 0);
     }
@@ -391,6 +394,12 @@ public class CreatureEntity extends TamableAnimal {
 
     public void setTraining(int tier) {
         if (tier != training()) entityData.set(TRAINING, Math.max(0, tier));
+    }
+
+    public int squadMarks() { return entityData.get(SQUAD_MARKS); }
+
+    public void setSquadMarks(int marks) {
+        if (marks != squadMarks()) entityData.set(SQUAD_MARKS, marks);
     }
 
     public void setTribeTool(String tool) {
@@ -1298,6 +1307,9 @@ public class CreatureEntity extends TamableAnimal {
 
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
     public void parried(int ticks) { combat.parry(ticks); }
+
+    /** A blow knocked it off its feet: it does nothing for so many ticks. */
+    public void knockDown(int ticks) { combat.stun(ticks); }
 
     /** Server: the tell, strike and recovery of its current move. */
     CombatState combat() { return combat; }

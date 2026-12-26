@@ -573,7 +573,12 @@ public final class TribeGoals {
 
     /** Whether an order has this member off its work: it follows a player, or its crew was called or sent home. */
     public static boolean away(CreatureEntity c) {
-        return follows(c) || CrewOrders.called(c);
+        return follows(c) || CrewOrders.called(c) || armed(c);
+    }
+
+    /** Whether the alarm has it under arms: a citizen of the militia leaves its work, not its job. */
+    private static boolean armed(CreatureEntity c) {
+        return c.work.job() == dev.primordia.core.work.Job.GUARD && c.groupOwner().map(o -> dev.primordia.neoforge.civ.war.Garrisons.militia(o.id(), c.getUUID())).orElse(false);
     }
 
     /** The Work order calls everyone home: picked followers go back to their roles. */

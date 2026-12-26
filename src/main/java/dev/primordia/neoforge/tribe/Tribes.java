@@ -88,6 +88,16 @@ public final class Tribes {
         data.withMember(member).ifPresent(t -> data.put(t.leave(member)));
     }
 
+    /** A member is gone for good though nobody saw it fall. */
+    public static void lost(MinecraftServer server, UUID member) {
+        memberGone(server, member);
+    }
+
+    /** The level a tribe or town lives in. */
+    public static Optional<ServerLevel> level(MinecraftServer server, UUID tribe) {
+        return TribeSavedData.get(server).get(tribe).map(t -> levelOf(server, t));
+    }
+
     /**
      * A creature owned by a tribe that no longer lists it (it left from hunger while unloaded, or the tribe is gone)
      * turns wild when it loads.
@@ -672,6 +682,7 @@ public final class Tribes {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
         dev.primordia.neoforge.civ.Crews.forget(server, t.id());
+        dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
         if (chief != null) Notify.event(chief, "tribe", "tribe.tribes.has_disbanded_totem_stands", t.name(), TribeRules.FOUNDING_DNA);
@@ -842,6 +853,7 @@ public final class Tribes {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
+                if (town) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, dev.primordia.neoforge.civ.war.Garrisons.view(p.server, tribe.get()));
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
@@ -1023,6 +1035,7 @@ public final class Tribes {
                 try { TribeRoles.setLeader(p, id, text.substring(0, bar), bar + 1 == text.length() ? null : UUID.fromString(text.substring(bar + 1))); }
                 catch (IllegalArgumentException ignored) {}
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.ARMY -> totem.tribe().ifPresent(id -> dev.primordia.neoforge.civ.war.Garrisons.act(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
             case dev.primordia.neoforge.network.TotemActionPayload.CALL -> totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.UPGRADE -> totem.tribe().flatMap(id -> TribeSavedData.get(p.server).get(id))

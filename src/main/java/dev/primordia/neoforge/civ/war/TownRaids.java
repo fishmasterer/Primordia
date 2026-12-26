@@ -366,7 +366,7 @@ public final class TownRaids {
         if (alive.isEmpty()) { end(server, r, Outcome.DEFENDED); return; }
         if (home(server, level.get(), t.get()).isEmpty()) {
             // Everyone left: the guards settle it.
-            end(server, r, TownRaidRules.heldAway(guards(server, t.get()), alive.size()) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
+            end(server, r, Garrisons.unseen(server, t.get(), alive.size()) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
             return;
         }
         Town town = t.get();
@@ -388,14 +388,14 @@ public final class TownRaids {
         bar(level.get(), town, r);
     }
 
-    /** Who a raider may fight: a member player (never a Spawnling), a member's companion, or one of the town's posted guards. */
+    /** Who a raider may fight: a member player (never a Spawnling), a member's companion, or one of the town's guards or militia. */
     public static boolean foe(MinecraftServer server, Town t, LivingEntity e) {
         if (!e.isAlive()) return false;
         List<UUID> members = RivalCities.members(server, t);
         if (e instanceof ServerPlayer p) return members.contains(p.getUUID()) && !p.isCreative() && !p.isSpectator() && !Stages.isSpawnling(p);
         if (e instanceof CreatureEntity c && c.isDowned()) return false;
         if (e instanceof TamableAnimal a && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())) return true;
-        return e instanceof CreatureEntity c && GuardPosts.townOfPost(c).filter(t.id()::equals).isPresent();
+        return e instanceof CreatureEntity c && GuardPosts.townOf(c).filter(t.id()::equals).isPresent();
     }
 
     static List<LivingEntity> defenders(MinecraftServer server, ServerLevel level, Town t, AABB box) {
@@ -417,10 +417,6 @@ public final class TownRaids {
         for (ServerPlayer p : level.players())
             if (members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && p.position().distanceTo(h) <= TownRaidRules.PRESENT) out.add(p);
         return out;
-    }
-
-    static int guards(MinecraftServer server, Town t) {
-        return TribeSavedData.get(server).get(t.id()).map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(Roles.GUARD)).count()).orElse(0);
     }
 
     static boolean inSquare(Town t, Entity e) {
@@ -450,7 +446,7 @@ public final class TownRaids {
 
     /** Nobody home at dusk: the town's guards meet the raid. */
     static void settleAway(MinecraftServer server, Town t, Raid r) {
-        Outcome o = TownRaidRules.heldAway(guards(server, t), r.count) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY;
+        Outcome o = Garrisons.unseen(server, t, r.count) ? Outcome.HELD_AWAY : Outcome.LOST_AWAY;
         finish(server, t, r, o);
     }
 
@@ -473,8 +469,8 @@ public final class TownRaids {
         int killed = 0;
         for (CreatureEntity c : r.raiders) if (!c.isAlive()) killed++;
         switch (outcome) {
-            case DEFENDED, HELD_AWAY -> dev.primordia.neoforge.civ.Moods.raid(server, t, true);
-            case LOST, LOST_AWAY -> dev.primordia.neoforge.civ.Moods.raid(server, t, false);
+            case DEFENDED, HELD_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, true); Garrisons.fought(server, t, true); }
+            case LOST, LOST_AWAY -> { dev.primordia.neoforge.civ.Moods.raid(server, t, false); Garrisons.fought(server, t, false); }
             default -> {}
         }
         switch (outcome) {
@@ -559,7 +555,7 @@ public final class TownRaids {
             Optional<Town> t = TownSavedData.get(server).get(r.town);
             if (t.isEmpty()) { end(server, r, Outcome.CALLED_OFF); continue; }
             int alive = (int) r.raiders.stream().filter(c -> c.isAlive() && !c.isRemoved()).count();
-            boolean held = alive == 0 || TownRaidRules.heldAway(guards(server, t.get()), alive);
+            boolean held = alive == 0 || Garrisons.unseen(server, t.get(), alive);
             end(server, r, held ? Outcome.HELD_AWAY : Outcome.LOST_AWAY);
             dev.primordia.neoforge.util.Notices.later(server, RivalCities.members(server, t.get()),
                     Notify.text(held ? Notify.Tone.NEWS : Notify.Tone.DANGER, held ? "civ.town_raids.closed_world_held" : "civ.town_raids.closed_world_lost",

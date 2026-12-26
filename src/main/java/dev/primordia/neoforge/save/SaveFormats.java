@@ -1075,6 +1075,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_garrisons} (Garrisons): each town's squads and who is in them. A town it doesn't list had plain guards, which become squads. */
+    public static final Migrations<CompoundTag> GARRISONS = Versioned.nbt("garrisons")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())

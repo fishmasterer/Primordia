@@ -374,6 +374,7 @@ public final class TribeRoles {
         Optional<Tribe> t = commandable(p, town, job);
         if (t.isEmpty() || who != null && !Crews.mayLead(p.server, t.get(), job, who)) return false;
         TribeWorkData data = TribeWorkData.get(p.server);
+        if (group.startsWith(dev.primordia.core.civ.crew.CrewShares.SQUAD) && dev.primordia.neoforge.civ.war.Garrisons.of(p.server, town).squads().stream().noneMatch(s -> dev.primordia.core.civ.crew.CrewShares.squad(s.id()).equals(group))) return false;
         if (who != null) data.put(data.of(t.get()).withPin(who, "")); // it goes where it leads
         Crews.leader(p.server, town, group, who);
         applyNow(p, t.get());
@@ -538,7 +539,7 @@ public final class TribeRoles {
         }
         if (cleaned != w) data.put(cleaned);
         w = cleaned;
-        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), Crews.pins(server, t, w.pins()), w.jobOrder(), u);
+        Map<UUID, String> jobs = Allocation.assign(members, w.targets(), dev.primordia.neoforge.civ.war.Garrisons.pins(server, t.id(), Crews.pins(server, t, w.pins())), w.jobOrder(), u);
         Crews.lead(server, t, members.stream().filter(m -> !loaded.get(m.id()).isDowned())
                 .collect(java.util.stream.Collectors.toMap(RoleAssignment.Member::id, RoleAssignment.Member::skills)));
         Map<dev.primordia.core.tribe.Weapon, BlockPos> racks = TribeTools.racks(server, t, w);
@@ -552,7 +553,8 @@ public final class TribeRoles {
             CreatureEntity c = loaded.get(m.id());
             practise(c, role, level.getGameTime());
             serve(server, t, c, role, WorldClock.day(server));
-            String job = w.order() == TribeOrder.WORK && !TribeGoals.away(c) ? role : Roles.IDLE;
+            boolean armed = dev.primordia.neoforge.civ.war.Garrisons.militia(t.id(), m.id());
+            String job = armed ? Roles.GUARD : w.order() == TribeOrder.WORK && !TribeGoals.away(c) && !dev.primordia.neoforge.civ.war.Garrisons.hurt(server, t.id(), m.id()) ? role : Roles.IDLE;
             // Guards hold the foot of a Watch Post (spread over the posts); everyone else is based at the Totem.
             applyJob(c, job, job.equals(Roles.GUARD) ? HutLife.guardPost(level, t, c.getUUID()) : Tribes.totemPos(t));
             // Hunters and guards take a weapon from a rack (brief T1; everyone does under the alarm), else show their tool.
@@ -602,8 +604,8 @@ public final class TribeRoles {
     public static void applyJob(CreatureEntity c, String role, BlockPos totem) {
         Job want = Job.forRole(role);
         if (c.work.job() == want && (want != Job.GUARD || c.work.post().map(totem::equals).orElse(false))) return;
-        // A guard on one of its town's guard posts stays there (civilization guards).
-        if (want == Job.GUARD && dev.primordia.neoforge.civ.war.GuardPosts.townOfPost(c).isPresent()) return;
+        // A town's guard stays where GuardPosts put it: on a post, or by the Hall in an alarm.
+        if (want == Job.GUARD && dev.primordia.neoforge.civ.war.GuardPosts.townOf(c).isPresent() && c.work.job() == Job.GUARD) return;
         c.work.set(c, want, totem);
         if (c.getServer() != null) dev.primordia.neoforge.work.WorkData.get(c.getServer()).board().release(c.getUUID());
     }

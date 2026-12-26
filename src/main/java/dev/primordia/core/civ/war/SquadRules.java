@@ -89,6 +89,13 @@ public final class SquadRules {
         };
     }
 
+    // ---- what Veterans can do -----------------------------------------------------------------------------------------
+
+    /** Wardens this near to one another lock shields, and arrows do this much of their damage. */
+    public static final double LOCK_RANGE = 3, LOCKED_ARROWS = 0.5;
+    /** Ticks a Brawler's first blow leaves its foe down, and ticks without a blow before it can rush again. */
+    public static final int KNOCKED_DOWN = 30, RUSH_REST = 200;
+
     // ---- wounds and losses ------------------------------------------------------------------------------------------
 
     /** Of {@code fallen}, how many are gone for good: none when their side won. A single loss rounds down, so a skirmish costs nobody. */
@@ -96,12 +103,32 @@ public final class SquadRules {
         return won ? 0 : (int) Math.floor(Math.max(0, fallen) * SquadTuning.now().lostShare());
     }
 
+    /** The online or server day on which someone hurt on {@code day} is well again. */
+    public static long back(long day, boolean healer) {
+        return day + (healer ? SquadTuning.now().healedDays() : SquadTuning.now().hurtDays());
+    }
+
+    /** At a raid nobody sees, the share of a town's own who fall when its strength only just suffices. */
+    public static final double FALLEN_UNSEEN = 0.5;
+
+    /** Whether a town whose players are away holds against so many raiders: it takes half a Guard for each. */
+    public static boolean holdsUnseen(double strength, int raiders) {
+        return strength * 2 >= raiders;
+    }
+
+    /** How many of its fit members fall in that fight: fewer the stronger the town is. */
+    public static int fallenUnseen(double strength, int raiders, int fit) {
+        if (fit <= 0 || raiders <= 0) return 0;
+        double odds = strength <= 0 ? 1 : raiders / 2.0 / strength;
+        return (int) Math.floor(fit * Math.min(1, FALLEN_UNSEEN * odds));
+    }
+
     /** After a fight on {@code day} in which so many fell, {@code gone} of them for good: the rest are hurt for days. */
     public static Squad after(Squad s, int fallen, int gone, long day, boolean healer) {
         List<Long> hurt = new ArrayList<>(s.stillHurt(day));
         int down = Math.max(0, Math.min(fallen, s.size() - hurt.size()));
         int dead = Math.max(0, Math.min(gone, down));
-        long back = day + (healer ? SquadTuning.now().healedDays() : SquadTuning.now().hurtDays());
+        long back = back(day, healer);
         for (int i = dead; i < down; i++) hurt.add(back);
         return s.withSize(s.size() - dead).withHurt(hurt);
     }

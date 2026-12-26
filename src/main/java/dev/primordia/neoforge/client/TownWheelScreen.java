@@ -41,7 +41,7 @@ public class TownWheelScreen extends Screen implements PadWheel {
     public TownWheelScreen() {
         super(Component.translatable("key.primordia.orders"));
         fighting = ClientState.packFight.fighting();
-        crews = OrderWheel.crews(fighting);
+        crews = OrderWheel.crews(fighting, ClientState.townPeople.crews().keySet());
         if (!fighting) for (int i = 0; i < crews.size(); i++) if (crews.get(i).id().equals(last)) crew = i;
     }
 
@@ -138,7 +138,7 @@ public class TownWheelScreen extends Screen implements PadWheel {
         for (int i = 0; i < orders.size(); i++) order(g, orders.get(i), angle(i, orders.size()), cx, cy, i == order);
 
         Integer count = ClientState.townPeople.crews().get(who.id());
-        String name = Tidepool.fit(font, Tidepool.tr(who.key()), 2 * INNER - 16);
+        String name = Tidepool.fit(font, Tidepool.tr(who.key(), OrderWheel.squadNumber(who.id())), 2 * INNER - 16);
         Tidepool.centred(g, font, name, cx, cy - (count == null ? 4 : 9), Tidepool.GILT, true);
         if (count != null) Tidepool.centred(g, font, String.valueOf(count), cx, cy + 2, count == 0 ? Tidepool.MUTED : Tidepool.TEXT, true);
         Tidepool.centred(g, font, Tidepool.tr(fighting ? "wheel.town_hint_fight" : "wheel.town_hint"), cx, Math.min(height - 12, cy + DISC + 14), Tidepool.TEXT, true);

@@ -2077,6 +2077,7 @@ public final class CivTests {
         check("militia follow citizens and Order", SquadRules.militia(40, 50) == 4 && SquadRules.militia(130, 50) == 13 && SquadRules.militia(130, 100) == 26 && SquadRules.militia(130, 0) == 0);
         check("no saved name is refused", Squad.Rank.byId("nonsense") == Squad.Rank.LEVY && Squad.Rank.byId("VETERAN") == Squad.Rank.VETERAN);
 
+        townSquads();
         var problems = new java.util.ArrayList<String>();
         try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
             var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("squads");
@@ -2087,6 +2088,26 @@ public final class CivTests {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    static void townSquads() {
+        var ids = java.util.stream.LongStream.range(0, 10).mapToObj(i -> new java.util.UUID(7, i)).toList();
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(1, 1));
+        var s = dev.primordia.core.civ.war.TownSquad.of(Squad.levies(new java.util.UUID(1, 2), 0, new java.util.UUID(1, 1), home), "plot", ids);
+        check("a town's squad has eight places", s.members().size() == 8 && s.squad().size() == 8 && s.join(ids.get(9)) == s);
+        var hurt = s.hurt(java.util.Set.of(ids.get(0), ids.get(1), ids.get(9)), 12);
+        check("its hurt are its own members and are out until their day", hurt.squad().fit(11) == 6 && !hurt.fit(ids.get(0), 11) && hurt.fit(ids.get(0), 12) && hurt.fit(11).size() == 6
+                && hurt.healed(12).squad().hurt().isEmpty() && hurt.healed(11).squad().hurt().size() == 2);
+        check("whoever leaves leaves a place", hurt.without(java.util.List.of(ids.get(0))).squad().size() == 7 && hurt.without(java.util.List.of(ids.get(0))).squad().hurt().size() == 1);
+
+        check("a stronger town loses fewer in a raid nobody sees", SquadRules.fallenUnseen(5, 10, 8) == 4 && SquadRules.fallenUnseen(20, 10, 8) == 1 && SquadRules.fallenUnseen(1, 18, 8) == 8
+                && SquadRules.fallenUnseen(0, 5, 0) == 0);
+        var W = GuardRules.Kit.WARDEN;
+        var A = GuardRules.Kit.WATCHER;
+        var B = GuardRules.Kit.BRAWLER;
+        check("posts take the kind they ask for, then whoever is next", GuardRules.places(java.util.List.of(A, W, B),
+                java.util.List.of(java.util.Optional.of(W), java.util.Optional.empty(), java.util.Optional.of(A), java.util.Optional.empty())).equals(java.util.List.of(1, 2, 0, -1)));
+        check("no post stays empty while there are guards", GuardRules.places(java.util.List.of(A, A), java.util.List.of(java.util.Optional.of(W), java.util.Optional.of(W))).equals(java.util.List.of(0, 1)));
     }
 
     static void campWork() {
@@ -2122,7 +2143,7 @@ public final class CivTests {
                 TownRaidRules.raider(java.util.List.of(a, b, c, d)).orElse("").equals("D"));
         check("nobody raids a town no one dislikes",
                 TownRaidRules.raider(java.util.List.of(new TownRaidRules.Candidate<>("E", 0, 100, false))).isEmpty());
-        check("away, guards hold if they are half the raiders", TownRaidRules.heldAway(3, 6) && !TownRaidRules.heldAway(2, 5));
+        check("away, a town holds if it is worth half the raiders", dev.primordia.core.civ.war.SquadRules.holdsUnseen(3, 6) && !dev.primordia.core.civ.war.SquadRules.holdsUnseen(2, 5));
         check("a lost raid takes a fifth", TownRaidRules.taken(103) == 20 && TownRaidRules.taken(-5) == 0);
         double m = TownRaidRules.meterTick(0, true, false, 20);
         check("the square fills only with no defender in it",
@@ -2989,7 +3010,7 @@ public final class CivTests {
         check("the radial: up is the first order, clockwise after, nothing in the middle",
                 dev.primordia.core.civ.war.WhistleRules.wedge(0, -50, 5, 10) == 0 && dev.primordia.core.civ.war.WhistleRules.wedge(50, -10, 5, 10) == 1
                         && dev.primordia.core.civ.war.WhistleRules.wedge(-50, -10, 5, 10) == 4 && dev.primordia.core.civ.war.WhistleRules.wedge(3, 3, 5, 10) == -1);
-        check("five orders, Back to posts last", dev.primordia.core.civ.war.WhistleRules.Order.values().length == 5
+        check("five orders for all guards, then a squad's own two", dev.primordia.core.civ.war.WhistleRules.Order.values().length == 7
                 && dev.primordia.core.civ.war.WhistleRules.Order.byIndex(4) == dev.primordia.core.civ.war.WhistleRules.Order.POSTS);
     }
 

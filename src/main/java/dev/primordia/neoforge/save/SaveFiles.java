@@ -113,6 +113,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.TownWars.Data.NAME, SaveFormats.TOWN_WARS, dev.primordia.neoforge.civ.war.TownWars.Data.FACTORY);
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Data.NAME, SaveFormats.PLAYER_SIEGES, dev.primordia.neoforge.civ.war.PlayerSieges.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownTrade.Data.NAME, SaveFormats.TOWN_TRADE, dev.primordia.neoforge.civ.TownTrade.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.war.Garrisons.Data.NAME, SaveFormats.GARRISONS, dev.primordia.neoforge.civ.war.Garrisons.Data.FACTORY);
         world("primordia_guard_posts", SaveFormats.GUARD_POSTS, dev.primordia.neoforge.civ.war.GuardPosts.Data.FACTORY);
         world("primordia_sieges", SaveFormats.SIEGES, dev.primordia.neoforge.civ.war.Sieges.Data.FACTORY);
         world("primordia_town_raids", SaveFormats.TOWN_RAIDS, dev.primordia.neoforge.civ.war.TownRaids.Data.FACTORY);

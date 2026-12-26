@@ -2463,14 +2463,14 @@ public final class CoreTests {
         var food = dev.primordia.core.companion.OrderWheel.crew("food").orElseThrow();
         var friends = dev.primordia.core.companion.OrderWheel.crew("friends").orElseThrow();
         check("wheel: a crew is its jobs, friends are the befriended", food.has("fisher", false) && !food.has("guard", true) && friends.has("guard", true) && !friends.has("fisher", false));
-        check("wheel: a fight puts its commands on the inner ring first", dev.primordia.core.companion.OrderWheel.crews(true).get(0).id().equals("fight")
-                && dev.primordia.core.companion.OrderWheel.crews(false).size() == dev.primordia.core.companion.OrderWheel.CREWS.size());
+        check("wheel: a fight puts its commands on the inner ring first", dev.primordia.core.companion.OrderWheel.crews(true, List.of()).get(0).id().equals("fight")
+                && dev.primordia.core.companion.OrderWheel.crews(false, List.of("builders")).size() == dev.primordia.core.companion.OrderWheel.CREWS.size());
         check("wheel: bad index is null", dev.primordia.core.companion.OrderWheel.Entry.byIndex(99) == null && W != null);
         try {
             String lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
             boolean labels = true;
             for (var e : dev.primordia.core.companion.OrderWheel.Entry.values()) labels &= lang.contains("\"primordia.ui." + e.key() + "\"");
-            for (var c : dev.primordia.core.companion.OrderWheel.crews(true)) labels &= lang.contains("\"primordia.ui." + c.key() + "\"");
+            for (var c : dev.primordia.core.companion.OrderWheel.crews(true, List.of("squad/2/warden", "squad/1/levy", "squad/3/watcher", "squad/4/brawler", "squad/5/guard"))) labels &= lang.contains("\"primordia.ui." + c.key() + "\"");
             check("wheel: every wedge has a label", labels);
             check("keys: B is gone", !lang.contains("\"key.primordia.status\"") && !lang.contains("[key:status]"));
             check("keys: K opens the team menu again", lang.contains("\"key.primordia.team\""));

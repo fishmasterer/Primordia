@@ -47,6 +47,23 @@ public final class GuardRules {
         };
     }
 
+    /**
+     * Which post each guard takes, or -1 for none: first the guards whose own kind is what a post asks for, then whoever is
+     * next, so that every post has a guard while there are any. {@code own} is a guard's kind, empty if it fights as its post says.
+     */
+    public static List<Integer> places(List<Kit> posts, List<Optional<Kit>> own) {
+        List<Integer> out = new ArrayList<>(java.util.Collections.nCopies(own.size(), -1));
+        List<Integer> open = new ArrayList<>();
+        for (int p = 0; p < posts.size(); p++) {
+            int who = -1;
+            for (int g = 0; g < own.size() && who < 0; g++) if (out.get(g) < 0 && own.get(g).filter(posts.get(p)::equals).isPresent()) who = g;
+            if (who < 0) open.add(p);
+            else out.set(who, p);
+        }
+        for (int g = 0, next = 0; g < own.size() && next < open.size(); g++) if (out.get(g) < 0) out.set(g, open.get(next++));
+        return out;
+    }
+
     /** A guard's states (5.2). */
     public enum State { POST, ALARM, ENGAGE, FALL_BACK, DOWNED, RECOVER }
 

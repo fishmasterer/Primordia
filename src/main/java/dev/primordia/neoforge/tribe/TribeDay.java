@@ -51,6 +51,10 @@ public final class TribeDay {
         String job = TribeRoles.roleOf(t, c.getUUID());
         Optional<RivalRaids.Raid> raid = RivalRaids.raidOn(t.id());
         boolean alarm = raid.isPresent() && raid.get().spawned();
+        // The bell wakes the guards and the militia; those out with a wound rest.
+        boolean guards = job.equals(Roles.GUARD), hurt = guards && dev.primordia.neoforge.civ.war.Garrisons.hurt(c.getServer(), t.id(), c.getUUID());
+        if (hurt) job = Roles.IDLE;
+        else if ((guards || dev.primordia.neoforge.civ.war.Garrisons.militia(t.id(), c.getUUID())) && dev.primordia.neoforge.civ.war.GuardPosts.alarmed(c.getServer(), t.id())) alarm = true;
         if (!alarm) {
             var square = dev.primordia.neoforge.civ.Moods.square(t.id(), c.getUUID());
             if (square.isPresent()) return square.get();

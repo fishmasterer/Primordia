@@ -56,6 +56,9 @@ public final class TownPeople {
             for (OrderWheel.Crew c : OrderWheel.CREWS) if (c.has(m.role(), !m.kin())) crews.merge(c.id(), 1, Integer::sum);
             if (!m.kin() && p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && c.distanceToSqr(p) <= TAG_RANGE * TAG_RANGE) near.add(c);
         }
+        var squads = dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.get().id()).squads();
+        for (int i = 0; i < Math.min(OrderWheel.MOST_SQUADS, squads.size()); i++)
+            crews.put(OrderWheel.squad(i + 1, squads.get(i).squad().kind().map(k -> k.name().toLowerCase(java.util.Locale.ROOT)).orElse(squads.get(i).squad().rank() == dev.primordia.core.civ.war.Squad.Rank.LEVY ? "levy" : "guard")).id(), squads.get(i).members().size());
         near.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));
         return new TownPeoplePayload(crews, near.stream().limit(MOST_TAGS).sorted(Comparator.comparingInt(CreatureEntity::getId))
                 .map(c -> new TownPeoplePayload.Tag(c.getId(), TribeRoles.roleOf(t.get(), c.getUUID()))).toList());

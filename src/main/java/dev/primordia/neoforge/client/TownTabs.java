@@ -36,7 +36,7 @@ public final class TownTabs {
 
     static final List<Tab> TABS = List.of(
             new Tab("town", List.of(HallDoors.OVERVIEW, HallDoors.MOOD, HallDoors.LOOK)),
-            new Tab("people", List.of(HallDoors.CITIZENS, HallDoors.TRIBE, HallDoors.PLAYERS)),
+            new Tab("people", List.of(HallDoors.CITIZENS, HallDoors.ARMY, HallDoors.TRIBE, HallDoors.PLAYERS)),
             new Tab("jobs", List.of(HallDoors.JOBS)),
             new Tab("plan", List.of(HallDoors.PLANNER)),
             new Tab("stores", List.of(HallDoors.GOODS, HallDoors.ITEMS)),

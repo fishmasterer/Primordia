@@ -34,10 +34,12 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int SHARE = 18, LEAD = 19, PUT_TO_WORK = 20;
     /** Calls some of a town's people to the player: a job, for its whole crew, or a member's uuid. */
     public static final int CALL = 21;
+    /** A town's squads ({@code Garrisons#act}): "kind|squad-uuid|WARDEN", "stand_down|squad-uuid|" or "raise||plot". */
+    public static final int ARMY = 22;
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
-    /** Other text (a member's id and a job) can be longer than a name. */
-    public static final int MAX_TEXT = 64;
+    /** Other text (a squad's id and a member's) can be longer than a name. */
+    public static final int MAX_TEXT = 96;
     public static final Type<TotemActionPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "totem_action"));
     public static final StreamCodec<ByteBuf, TotemActionPayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, TotemActionPayload::pos,

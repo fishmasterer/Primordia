@@ -503,7 +503,7 @@ final class CityGuards {
             taken.get().remove(id);
             gettingUp.get().remove(id);
             recovered.get().remove(id);
-            GuardPosts.kits.get().remove(id);
+            GuardPosts.forgetKit(id);
             if (level.getEntity(id) instanceof CreatureEntity e) e.discard();
         }
         if (n.chief != null) {

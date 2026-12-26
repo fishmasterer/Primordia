@@ -252,6 +252,12 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             for (OrientedBox box : dev.primordia.core.anim.TrainingMarks.boxes(c.training(), rig, pose))
                 drawBox(marks, last, box, colour(genome, box.paint()), packedLight, overlay);
         }
+        if (entity instanceof dev.primordia.neoforge.entity.CreatureEntity c && c.squadMarks() != 0) {
+            VertexConsumer marks = buffers.getBuffer(RenderType.entityCutoutNoCull(SKIN));
+            int cloth = 0xFF000000 | dev.primordia.core.anim.SquadMarks.rgb(c.squadMarks());
+            for (OrientedBox box : dev.primordia.core.anim.SquadMarks.boxes(c.squadMarks(), rig, pose))
+                drawBox(marks, last, box, box.paint() == OrientedBox.Paint.BASE ? cloth : 0xFF6B4A2B, packedLight, overlay);
+        }
         if (entity instanceof net.minecraft.world.entity.LivingEntity living) {
             ArmourRenderer.render(living, rig, pose, boxes, posed.bodyBoxes(), last, buffers, packedLight, overlay);
             if (living instanceof net.minecraft.world.entity.player.Player pl) GearClient.render(pl, rig, pose, last, buffers, SKIN, packedLight, overlay);
