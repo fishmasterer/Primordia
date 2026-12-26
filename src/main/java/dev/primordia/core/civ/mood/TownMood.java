@@ -146,10 +146,11 @@ public final class TownMood {
         int net = n.links.happy - n.links.unhappy, most = LINKS_MOST.whole();
         out.add(new Row(Source.LINKS, clamp(net * FACE.get(), -most, most), n.links.happy, n.links.unhappy));
         out.add(food(n.foodDays, n.citizens));
-        out.add(homes(n.citizens, n.beds));
+        out.add(townHomes(n.citizens, n.beds));
         out.add(new Row(Source.WORK, clamp(n.idle * WORK_IDLE.get() + (n.noBuilder ? WORK_NO_BUILDER.get() : 0), WORK_LEAST.whole(), 0), n.idle, n.noBuilder ? 1 : 0));
-        out.add(leisure(n.leisure, n.citizens));
-        int wanted = (int) Math.ceil(n.citizens / CIVIC_CITIZENS.get());
+        int counted = dev.primordia.core.civ.TownScale.counted(n.citizens);
+        out.add(leisure(n.leisure, counted));
+        int wanted = (int) Math.ceil(counted / CIVIC_CITIZENS.get());
         out.add(new Row(Source.CIVIC, n.civic.all < wanted ? 0 : clamp(n.civic.count * CIVIC_EACH.get(), 0, CIVIC_MOST.whole()), n.civic.all, wanted));
         MoodState.Timed t = s.timed();
         double safe = (n.walls ? WALLS.get() : 0) + golemSafety(n.golems) + (t.raidDay() < 0 ? 0
@@ -187,6 +188,14 @@ public final class TownMood {
     private static Row food(double days, int citizens) {
         double v = citizens == 0 ? 0 : days <= 0 ? FOOD_NONE.get() : days < FOOD_LOW_DAYS.get() ? FOOD_LOW.get() : days >= FOOD_GOOD_DAYS.get() ? FOOD_GOOD.get() : 0;
         return new Row(Source.FOOD, (int) Math.round(v), (int) Math.min(999, Math.max(0, days)), FOOD_GOOD_DAYS.whole());
+    }
+
+    /** A town's homes: as {@link #homes}, and a town that houses many well is proud of it, so filling its Houses doesn't sour it. */
+    private static Row townHomes(int citizens, int beds) {
+        Row r = homes(citizens, beds);
+        if (r.value() < 0) return r;
+        double housed = Math.max(0, citizens - HOMES_HOUSED_FROM.get()) * HOMES_HOUSED.get();
+        return new Row(Source.HOMES, clamp(r.value() + housed, HOMES_LEAST.whole(), HOMES_MOST.whole()), r.have(), r.need());
     }
 
     private static Row homes(int citizens, int beds) {

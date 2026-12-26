@@ -123,11 +123,8 @@ public final class HelpOut {
             }
             walk.reset();
             long now = c.level().getGameTime();
-            BlockPos totem = Tribes.totemPos(t.get());
             ServerLevel level = (ServerLevel) c.level();
-            forage = BlockPos.findClosestMatch(c.blockPosition(), TribeWorkRules.FORAGE_RANGE, 6,
-                    p -> p.closerThan(totem, TribeWorkRules.FORAGE_RANGE + 8) && !avoid.containsKey(p.asLong()) && TribeGoals.forageValue(level, p) > 0 && TribeGoals.rested(t.get(), p, now))
-                    .map(BlockPos::immutable).orElse(null);
+            forage = FoodSpots.of(level, t.get()).wild(level, c.blockPosition(), p -> !avoid.containsKey(p) && TribeGoals.rested(t.get(), p, now));
             if (forage == null && TribeRoles.roleOf(t.get(), c.getUUID()).equals(Roles.IDLE))
                 Activities.blocked(c, Roles.IDLE, "", Reason.NO_JOB);
             return forage != null;

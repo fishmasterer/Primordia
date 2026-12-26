@@ -47,6 +47,11 @@ public final class CityPlan {
      * {@link #minX}/{@link #minZ} are its north-west corner as an offset from the Hall.
      */
     public record Plot(Quarter quarter, int ex, int ez) {
+        /** Its name in a save: the quarter and the cell. */
+        public String key() {
+            return quarter.name() + ":" + ex + ":" + ez;
+        }
+
         public int ring() {
             return Math.max(ex, ez);
         }

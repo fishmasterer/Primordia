@@ -127,7 +127,7 @@ public final class FoundingSteps {
         Tribe t = led.get();
         var board = dev.primordia.neoforge.tribe.Rivals.board(p.server, t.id());
         List<CreatureGoals.Goal> goals = new java.util.ArrayList<>(FoundingGoals.tribeGoals(new FoundingGoals.TribeState(t.kinCount(), t.population(), t.food(),
-                TribeRules.UPKEEP_PER_MEMBER * t.population(), t.starving(),
+                TribeRules.upkeep(t.population()), t.starving(),
                 t.freeHatched() < TribeRules.FREE_KIN && t.population() < t.cap(Tribes.maxMembers(p.server, t.id())),
                 t.cap(Tribes.maxMembers(p.server, t.id())), t.dens(), t.peak(), board.won(), board.needed(),
                 dev.primordia.neoforge.tribe.Rivals.nextRivalWords(p.server, t),

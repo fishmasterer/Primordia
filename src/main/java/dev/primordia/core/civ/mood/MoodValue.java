@@ -39,6 +39,8 @@ public enum MoodValue {
     FOOD_NONE(-15), FOOD_LOW(-8), FOOD_GOOD(8), FOOD_LOW_DAYS(1), FOOD_GOOD_DAYS(3),
     /** Citizens who sleep round the Totem without minding, as in the camp the town grew from. */
     HOMES_CAMP(6), HOMES_SHORT(-3), HOMES_SPARE(2), HOMES_LEAST(-20), HOMES_MOST(20),
+    /** For each citizen past {@link #HOMES_HOUSED_FROM} while everyone in a town has a bed. */
+    HOMES_HOUSED(0.25), HOMES_HOUSED_FROM(14),
     WORK_IDLE(-2), WORK_NO_BUILDER(-3), WORK_LEAST(-10),
     /** Citizens a Works gives a job, so they don't count as idle. */
     WORKS_WORKERS(5),

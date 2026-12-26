@@ -558,6 +558,20 @@ public final class Tribes {
         return true;
     }
 
+    /** One of a family moving into a town's House ({@code Families}): grown, at the door of the House on plot {@code home}. Returns whether there was room for it. */
+    public static boolean moveIn(MinecraftServer server, UUID tribeId, String home, BlockPos door) {
+        TribeSavedData data = TribeSavedData.get(server);
+        Optional<Tribe> t = data.get(tribeId).map(x -> refreshed(server, x));
+        if (t.isEmpty() || t.get().copy().body() == null || t.get().population() >= t.get().cap(maxMembers(server, tribeId))) return false;
+        ServerLevel level = levelOf(server, t.get());
+        if (level == null || !level.isLoaded(door)) return false;
+        CreatureEntity c = spawnKin(level, t.get(), door, 4);
+        if (c == null) return false;
+        c.setAge(0);
+        data.put(t.get().moveIn(c.getUUID(), home, maxMembers(server, tribeId)));
+        return true;
+    }
+
     /** Whether this tribe's carved Totem still stands where the tribe thinks it does. */
     static boolean totemStands(ServerLevel level, Tribe t) {
         return level.getBlockEntity(totemPos(t)) instanceof TotemBlockEntity be && be.tribe().filter(t.id()::equals).isPresent();
@@ -565,9 +579,15 @@ public final class Tribes {
 
     /** A kin hatches at the Totem's foot with the tribe's copy of the chief's body, and belongs to the tribe. */
     static CreatureEntity spawnKin(ServerLevel level, Tribe t) {
+        CreatureEntity c = spawnKin(level, t, totemPos(t), 0);
+        if (c != null) level.playSound(null, totemPos(t), PrimordiaSounds.EGG_HATCH.get(), SoundSource.NEUTRAL, 1.0f, 1.0f);
+        return c;
+    }
+
+    /** The same beside another spot, on ground up to {@code upDown} blocks over or under it. */
+    private static CreatureEntity spawnKin(ServerLevel level, Tribe t, BlockPos at, int upDown) {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return null;
-        BlockPos at = totemPos(t);
         c.setGenome(t.copy().body());
         // Kin hatch as hatchlings and grow up over a day, as eggs from breeding do (0.16.0 playtest: they came out
         // fully grown). Feeding speeds it up; hatchlings don't take a role until grown (TribeRoles.recheck).
@@ -578,13 +598,14 @@ public final class Tribes {
             int r = 1 + tries / 8;
             c.moveTo(at.getX() + 0.5 + level.random.nextInt(2 * r + 1) - r, at.getY(), at.getZ() + 0.5 + level.random.nextInt(2 * r + 1) - r,
                     level.random.nextFloat() * 360, 0);
-            placed = level.noCollision(c) && !level.getBlockState(c.blockPosition()).liquid();
+            for (int d = 1; d <= 2 * upDown && !CampGround.standable(level, c.blockPosition()); d++)
+                c.setPos(c.getX(), at.getY() + (d % 2 == 0 ? -d / 2 : (d + 1) / 2), c.getZ());
+            placed = level.noCollision(c) && !level.getBlockState(c.blockPosition()).liquid() && (upDown == 0 || CampGround.standable(level, c.blockPosition()));
         }
         if (!placed) return null;
         level.addFreshEntity(c);
         Ownership.assign(c, Owner.settlement(t.id()));
         TribeUpgradeData.applyKin(c, TribeUpgradeData.of(level.getServer(), t.id())); // kin training (0.17)
-        level.playSound(null, at, PrimordiaSounds.EGG_HATCH.get(), SoundSource.NEUTRAL, 1.0f, 1.0f);
         c.celebrate();
         return c;
     }

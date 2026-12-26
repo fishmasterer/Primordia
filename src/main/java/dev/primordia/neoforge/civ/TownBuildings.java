@@ -189,6 +189,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownGardenLayer::plant);
         WorldClock.every(100, TownDressLayer::lay);
         WorldClock.every(100, TownRefits::tick);
+        Families.register();
         TownLooks.register();
         OwnPlans.register();
         HandBuilts.register();
