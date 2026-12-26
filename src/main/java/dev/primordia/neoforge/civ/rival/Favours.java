@@ -192,9 +192,9 @@ public final class Favours {
     /** What the chief has heard: who has the town in its sights, a raid on its way, quarrels between cities, and the weakest city near it. */
     public static List<String> news(MinecraftServer server, RivalCity c, Town t) {
         RivalCityData data = RivalCityData.get(server);
-        RivalActs.Data acts = RivalActs.Data.get(server);
         List<ChiefFavours.Rumour> heard = new ArrayList<>();
-        if (acts.nemesis(c.id()).filter(t.id()::equals).isPresent()) heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.US_AGAINST_YOU, c.name()));
+        if (RivalMinds.nemesis(server, c.id()).filter(t.id()::equals).isPresent()) heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.US_AGAINST_YOU, Civilizations.label(server, c)));
+        java.util.Set<UUID> sides = new java.util.HashSet<>(List.of(Civilizations.seat(server, c.id()))); // a civilization's quarrel is told once
         dev.primordia.neoforge.civ.war.TownRaids.Data.get(server).of(t.id()).announced().flatMap(data::get)
                 .ifPresent(o -> heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.RAID_COMING, o.name())));
         RivalCity weakest = null;
@@ -202,9 +202,9 @@ public final class Favours {
             if (id.equals(c.id())) continue;
             Optional<RivalCity> o = data.get(id);
             if (o.isEmpty() || !o.get().placed() || data.existing(id, t.id()).filter(CityStanding::met).isEmpty()) continue;
-            Optional<UUID> aim = acts.nemesis(id);
-            if (aim.filter(t.id()::equals).isPresent()) heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.AGAINST_YOU, o.get().name()));
-            else aim.flatMap(data::get).ifPresent(b -> heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.AT_ODDS, o.get().name(), b.name())));
+            Optional<UUID> aim = sides.add(Civilizations.seat(server, id)) ? RivalMinds.nemesis(server, id) : Optional.empty();
+            if (aim.filter(t.id()::equals).isPresent()) heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.AGAINST_YOU, Civilizations.label(server, o.get())));
+            else aim.flatMap(data::get).ifPresent(b -> heard.add(new ChiefFavours.Rumour(ChiefFavours.Topic.AT_ODDS, Civilizations.label(server, o.get()), Civilizations.label(server, b))));
             boolean free = RivalActs.holder(server, id).isEmpty() && !FreeCities.is(server, id) && !data.isCharter(id);
             if (free && (weakest == null || o.get().strength() < weakest.strength())) weakest = o.get();
         }

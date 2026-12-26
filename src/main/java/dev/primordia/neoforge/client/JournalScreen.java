@@ -1030,7 +1030,12 @@ public class JournalScreen extends Screen {
     /** A lesson of your stage's chapter that you haven't done or opened yet. */
     private boolean isNewLesson(String id) {
         return JournalGuide.chapterOf(id).equals(currentChapter()) && !snap.lessonsDone().contains(id) && !seenLessons.contains(id)
-                && JournalGuide.open(id, snap.lessonsDone());
+                && JournalGuide.open(id, snap.lessonsDone()) && !lessonLater(id);
+    }
+
+    /** A page of a town system the player hasn't been brought to yet: marked "later", but it can be read ahead. */
+    private boolean lessonLater(String id) {
+        return dev.primordia.core.civ.CivTopics.later(id, snap.lessonsDone());
     }
 
     /** A chapter heading with its state, or a lesson with its mark: a tick, the gem of your goal, or a new-dot. */
@@ -1057,12 +1062,15 @@ public class JournalScreen extends Screen {
         }
         boolean done = snap.lessonsDone().contains(id);
         boolean goal = id.equals(snap.goal().lesson());
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.guide." + id + ".title"), listW() - 22), x, y + 2, done ? T.muted() : rowText(sel), false);
+        boolean later = lessonLater(id);
+        String mark = Tidepool.tr("journal.guide.later");
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("journal.guide." + id + ".title"), listW() - (later ? font.width(mark) + 14 : 22)), x, y + 2, done || later && !sel ? T.muted() : rowText(sel), false);
         if (goal) {
             Tidepool.gem(g, "dna", x, y + 12);
             g.drawString(font, Tidepool.tr("journal.guide.your_goal"), x + 9, y + 11, T.dna(), false);
         }
         if (done) tick(g, listX() + listW() - 8, y + 2, GOOD_INK);
+        else if (later) Tidepool.right(g, font, mark, listX() + listW(), y + 2, T.muted(), false);
         else if (isNewLesson(id)) {
             g.fill(listX() + listW() - 6, y + 3, listX() + listW() - 1, y + 8, 0xFF5A1A10);
             g.fill(listX() + listW() - 5, y + 4, listX() + listW() - 2, y + 7, EMBER_INK);
@@ -1150,6 +1158,7 @@ public class JournalScreen extends Screen {
             String title = Tidepool.tr("journal.guide." + p + ".title");
             link(g, title + " >", pageX() + 12, y, false, () -> showLesson(p));
             if (p.equals(snap.goal().lesson())) Tidepool.right(g, font, Tidepool.tr("journal.guide.your_goal"), pageX() + pageW(), y, T.dna(), false);
+            else if (lessonLater(p)) Tidepool.right(g, font, Tidepool.tr("journal.guide.later"), pageX() + pageW(), y, T.muted(), false);
             y += 12;
         }
     }

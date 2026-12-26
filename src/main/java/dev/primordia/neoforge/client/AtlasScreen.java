@@ -9,14 +9,17 @@ import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
 import dev.primordia.neoforge.network.OpenAtlasPayload;
+import dev.primordia.neoforge.network.WarMapPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FastColor;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -29,7 +32,7 @@ import java.util.List;
  */
 public class AtlasScreen extends Screen {
     private static final Theme T = Theme.CIV;
-    private static final int W = 400, H = 226, CARD_W = 134, KEY_W = 124;
+    private static final int W = 400, H = 226, CARD_W = 134, KEY_W = 124, TAB_W = 34;
     private static final int GOLD = 0xFFC9A227, WAR = 0xFFB03A3A, ALLIED = 0xFF3E8E4E, NEUTRAL = 0xFF6B6B6B, INK = AtlasPainter.INK,
             CREAM = AtlasPainter.CREAM, PALE = 0xFFB9AC8C, RUMOUR = 0xFF6E604A;
     /** The closest zoom, blocks to a pixel, and how much one step of the wheel changes it. */
@@ -38,7 +41,16 @@ public class AtlasScreen extends Screen {
 
     private OpenAtlasPayload atlas;
     private int selected = -1;
-    private boolean trade, key;
+    private boolean trade, key, war;
+    /** A plan being pinned: choosing its place, then writing it at (pinX, pinZ). */
+    private boolean placing, writing;
+    private int pinX, pinZ;
+    private EditBox plan;
+    private TidepoolButton pinIt, notNow;
+    private String draft = "";
+    /** The rows of the war list as they were drawn: where each is on the map, and the plan its cross takes down (-1: none). */
+    private record Row(Tidepool.Rect at, int x, int z, int unpin) {}
+    private final List<Row> rows = new ArrayList<>();
     private int scroll, contentH, cardScroll, cardH;
     /** What is on show; fitted to the marks when the Atlas opens. */
     private double scale, viewX, viewZ, widest;
@@ -54,6 +66,7 @@ public class AtlasScreen extends Screen {
         super(Component.literal("Atlas"));
         this.atlas = atlas;
         fit();
+        if (atlas.onWar()) war(true);
     }
 
     static void open(OpenAtlasPayload msg) {
@@ -62,6 +75,7 @@ public class AtlasScreen extends Screen {
             s.atlas = msg;
             if (s.selected >= msg.cities().size()) s.selected = -1;
             s.dirty = true;
+            if (msg.onWar()) s.war(true);
         } else mc.setScreen(new AtlasScreen(msg));
     }
 
@@ -93,7 +107,7 @@ public class AtlasScreen extends Screen {
 
     /** The map's right edge that nothing covers. */
     private int clearRight() {
-        return picked() ? card().x() : key ? keyCard().x() : map().right();
+        return picked() || war && !key ? card().x() : key ? keyCard().x() : map().right();
     }
 
     /** Shows every city, town and the Hall; your own spot doesn't stretch it. */
@@ -109,9 +123,23 @@ public class AtlasScreen extends Screen {
             z1 = Math.max(z1, p[1]);
         }
         scale = Math.max(CLOSEST, Math.max((x1 - x0) / (MAP_W - 70), (z1 - z0) / (MAP_H - 50)));
-        widest = scale * STEP;
+        widest = scale * 1.6; // room for a card beside everything
         viewX = (x0 + x1) / 2;
         viewZ = (z0 + z1) / 2;
+    }
+
+    /** Turns the War page on or off, and moves the map clear of its list. */
+    private void war(boolean on) {
+        if (war == on) return;
+        war = on;
+        key = placing = writing = false;
+        cardScroll = 0;
+        fit();
+        if (on) {
+            scale = widest;
+            viewX += (CARD_W + 4) / 2.0 * scale;
+        }
+        dirty = true;
     }
 
     private AtlasPainter.View view() {
@@ -154,7 +182,43 @@ public class AtlasScreen extends Screen {
                     dev.primordia.neoforge.civ.rival.CityTalk.LETTER, dev.primordia.neoforge.civ.rival.CityTalk.to(c.x(), c.z())));
         }, s.x() + 6, s.bottom() - 24, s.w() - 12).theme(T));
         write.visible = false;
+        plan = addRenderableWidget(new EditBox(font, s.x() + 6, s.y() + 34, s.w() - 12, 14, Component.literal(Tidepool.tr("atlas.war.plan"))));
+        plan.setMaxLength(dev.primordia.core.civ.rival.WarMap.TEXT);
+        plan.setHint(Component.literal(Tidepool.tr("atlas.war.hint")));
+        plan.setValue(draft);
+        plan.setResponder(t -> draft = t);
+        pinIt = addRenderableWidget(TidepoolButton.of(Tidepool.tr("atlas.war.pin"), b -> pin(), s.x() + 6, s.y() + 54, 58).theme(T));
+        notNow = addRenderableWidget(TidepoolButton.of(Tidepool.tr("atlas.war.cancel"), b -> writing(false), s.x() + 68, s.y() + 54, 58).theme(T));
+        writing(writing);
         dirty = true;
+    }
+
+    private void writing(boolean on) {
+        writing = on;
+        plan.visible = plan.active = pinIt.visible = pinIt.active = notNow.visible = notNow.active = on;
+        plan.setFocused(on);
+        setFocused(on ? plan : null);
+        if (!on) plan.setValue("");
+    }
+
+    private void pin() {
+        if (plan.getValue().isBlank()) return;
+        PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.PIN, pinX, pinZ, plan.getValue()));
+        writing(false);
+    }
+
+    @Override
+    public boolean keyPressed(int code, int scan, int mods) {
+        if (writing && (code == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || code == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)) {
+            pin();
+            return true;
+        }
+        if (code == org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE && (writing || placing)) {
+            placing = false;
+            writing(false);
+            return true;
+        }
+        return super.keyPressed(code, scan, mods);
     }
 
     @Override
@@ -198,19 +262,29 @@ public class AtlasScreen extends Screen {
     /** Every picture on the map, the ones that matter most last, so they lie on top. */
     private List<AtlasPainter.Mark> marks() {
         List<AtlasPainter.Mark> out = new ArrayList<>();
-        for (var n : atlas.nodes()) out.add(new AtlasPainter.Mark("node", n.x(), n.z(), 0, CREAM));
-        for (var p : atlas.posts()) out.add(new AtlasPainter.Mark("post", p.x(), p.z(), p.daysLeft() > 0 ? 0xE6BC3C : 0x9A9A92, CREAM));
-        for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
-        for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
-                switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
-        for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
+        if (!war) lesser(out);
         for (var t : atlas.towns()) out.add(new AtlasPainter.Mark("hall", t.x(), t.z(), 0, stance(t.stance())));
         for (var c : atlas.cities()) {
             if (!c.met()) out.add(new AtlasPainter.Mark("rumour", c.x(), c.z(), onPaper(c.colour()), CREAM));
             else out.add(new AtlasPainter.Mark(picture(c.size()), c.x(), c.z(), c.colour(), edge(c)));
         }
         out.add(new AtlasPainter.Mark("hall", atlas.hallX(), atlas.hallZ(), 0, CREAM));
+        if (war) {
+            for (var d : atlas.war().due()) out.add(new AtlasPainter.Mark("due", d.x() + (int) (9 * scale), d.z() - (int) (7 * scale), WAR, CREAM));
+            for (var f : atlas.war().members()) out.add(new AtlasPainter.Mark("member", f.x(), f.z(), ALLIED, CREAM));
+            for (var p : atlas.war().pins()) out.add(new AtlasPainter.Mark("pin", p.x(), p.z(), GOLD, CREAM));
+        }
         return out;
+    }
+
+    /** What the War page leaves out. */
+    private void lesser(List<AtlasPainter.Mark> out) {
+        for (var n : atlas.nodes()) out.add(new AtlasPainter.Mark("node", n.x(), n.z(), 0, CREAM));
+        for (var p : atlas.posts()) out.add(new AtlasPainter.Mark("post", p.x(), p.z(), p.daysLeft() > 0 ? 0xE6BC3C : 0x9A9A92, CREAM));
+        for (var r : atlas.roads()) if (r.stopped()) out.add(new AtlasPainter.Mark("stop", r.stopX(), r.stopZ(), WAR, CREAM));
+        for (var w : atlas.springs()) out.add(new AtlasPainter.Mark(w.cave().isEmpty() ? "spring" : "spring_" + w.cave(), w.x(), w.z(),
+                switch (w.state()) { case "yours" -> 0x58B068; case "free" -> 0xBFE6E8; case "eyed" -> 0xE0B030; default -> 0xC84848; }, CREAM));
+        for (var t : atlas.tribes()) out.add(new AtlasPainter.Mark("tent", t.x(), t.z(), t.colour(), tribeEdge(t.kind())));
     }
 
     private static String picture(String size) {
@@ -243,7 +317,7 @@ public class AtlasScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g, mouseX, mouseY, partialTick);
         Tidepool.Rect f = frame(), m = map();
-        write.visible = !trade && picked() && atlas.cities().get(selected).met() && atlas.cities().get(selected).held().isEmpty();
+        write.visible = !trade && !writing && picked() && atlas.cities().get(selected).met() && atlas.cities().get(selected).held().isEmpty();
         T.panel(g, f);
         T.titlePlate(g, font, Tidepool.tr("atlas.title", atlas.town()), f.cx(), f.y() + 4);
         tabs(g, mouseX, mouseY);
@@ -268,32 +342,40 @@ public class AtlasScreen extends Screen {
         you(g, m);
         compass(g, m);
         g.disableScissor();
-        if (picked()) renderCard(g, card());
+        if (writing) renderPlan(g, card());
+        else if (picked()) renderCard(g, card());
         else if (key) renderKey(g, keyCard());
-        for (int i = 0; i < 3; i++) {
+        else if (war) renderWar(g, card(), mouseX, mouseY);
+        for (int i = 0; i < tools(); i++) {
             Tidepool.Rect b = tool(i);
-            boolean on = b.contains(mouseX, mouseY) || i == 2 && key && !picked();
+            boolean on = b.contains(mouseX, mouseY) || i == 2 && key && !picked() || i == 3 && placing;
             g.fill(b.x(), b.y(), b.right(), b.bottom(), INK);
             g.fill(b.x() + 1, b.y() + 1, b.right() - 1, b.bottom() - 1, on ? GOLD : 0xFFF3E3B8);
             String s = TOOLS[i];
             g.drawString(font, s, b.cx() - font.width(s) / 2, b.y() + 3, INK, false);
         }
         write.render(g, mouseX, mouseY, partialTick);
+        for (var w : List.of(plan, pinIt, notNow)) w.render(g, mouseX, mouseY, partialTick);
         if (!dragged) tooltip(g, m, mouseX, mouseY);
     }
 
-    private static final String[] TOOLS = {"+", "-", "?"};
+    private static final String[] TOOLS = {"+", "-", "?", "!"};
+
+    /** The War page has one more: pin a plan. */
+    private int tools() { return war ? 4 : 3; }
 
     /** Zoom in, zoom out and the key, down the map's clear right edge. */
     private Tidepool.Rect tool(int i) {
-        return new Tidepool.Rect(clearRight() - 17, map().bottom() - 47 + i * 15, 13, 13);
+        return new Tidepool.Rect(clearRight() - 17, map().bottom() - 2 - (tools() - i) * 15, 13, 13);
     }
 
     /** Names in ink with a paper edge, so they read on any land; each finds a row clear of the others and of the small marks. */
     private void names(GuiGraphics g, Tidepool.Rect m) {
         List<int[]> taken = new ArrayList<>();
-        for (var t : atlas.tribes()) taken.add(box(t.x(), t.z(), 4));
-        for (var w : atlas.springs()) taken.add(box(w.x(), w.z(), 4));
+        if (!war) {
+            for (var t : atlas.tribes()) taken.add(box(t.x(), t.z(), 4));
+            for (var w : atlas.springs()) taken.add(box(w.x(), w.z(), 4));
+        }
         for (var c : atlas.cities()) taken.add(box(c.x(), c.z(), 5));
         taken.add(box(atlas.hallX(), atlas.hallZ(), 6));
         name(g, m, taken, atlas.town(), atlas.hallX(), atlas.hallZ(), 7, T.cardHead());
@@ -306,6 +388,9 @@ public class AtlasScreen extends Screen {
             if (i != selected) name(g, m, taken, c.name(), c.x(), c.z(), c.met() ? 7 : ring(c) + 1, c.met() ? INK : RUMOUR);
         }
         for (var t : atlas.towns()) name(g, m, taken, t.name(), t.x(), t.z(), 7, stance(t.stance()));
+        if (!war) return;
+        for (var p : atlas.war().pins()) name(g, m, taken, font.plainSubstrByWidth(p.text(), 90), p.x(), p.z(), 5, T.cardHead());
+        for (var f : atlas.war().members()) name(g, m, taken, f.name(), f.x(), f.z(), 5, ALLIED);
     }
 
     private int[] box(int x, int z, int r) {
@@ -390,7 +475,7 @@ public class AtlasScreen extends Screen {
     /** Whether a spot is bare map: inside it, and not under a card or a tool. */
     private boolean onMap(double mx, double my) {
         if (!map().contains(mx, my) || mx >= clearRight()) return false;
-        for (int i = 0; i < 3; i++) if (tool(i).contains(mx, my)) return false;
+        for (int i = 0; i < tools(); i++) if (tool(i).contains(mx, my)) return false;
         return true;
     }
 
@@ -404,6 +489,15 @@ public class AtlasScreen extends Screen {
         else if (picked() && barAt != null && barAt.contains(mouseX, mouseY)) tip.addAll(atlas.cities().get(selected).progress());
         for (int i = 0; i < 2; i++) if (tool(i).contains(mouseX, mouseY)) tip.add(Tidepool.tr(i == 0 ? "atlas.zoom_in" : "atlas.zoom_out"));
         if (tool(2).contains(mouseX, mouseY)) tip.add(Tidepool.tr("atlas.key"));
+        if (war && tool(3).contains(mouseX, mouseY)) tip.add(Tidepool.tr("atlas.war.pin_tool"));
+        if (placing && onMap(mouseX, mouseY)) {
+            T.tooltip(g, font, List.of(Tidepool.tr("atlas.war.place")), mouseX, mouseY, width, height);
+            return;
+        }
+        if (war && tip.isEmpty() && onMap(mouseX, mouseY)) {
+            for (var p : atlas.war().pins()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) tip(tip, p.text(), p.x(), p.z(), Tidepool.tr("atlas.war.by", p.by()));
+            for (var f : atlas.war().members()) if (over(f.x(), f.z(), 4, mouseX, mouseY)) tip(tip, f.name(), f.x(), f.z(), "");
+        }
         if (tip.isEmpty() && onMap(mouseX, mouseY)) {
             int city = cityAt(mouseX, mouseY);
             if (city >= 0) {
@@ -429,6 +523,7 @@ public class AtlasScreen extends Screen {
             tip(tip, t.name(), t.x(), t.z(), Tidepool.tr("atlas.town." + (t.stance().equals("war") || t.stance().equals("allied") ? t.stance() : "neutral")));
             return;
         }
+        if (war) return;
         for (var t : atlas.tribes()) if (over(t.x(), t.z(), 4, mouseX, mouseY)) { tip(tip, t.name(), t.x(), t.z(), t.line()); return; }
         for (var w : atlas.springs()) if (over(w.x(), w.z(), 4, mouseX, mouseY)) { tip(tip, w.name(), w.x(), w.z(), w.line()); return; }
         for (var p : atlas.posts()) if (over(p.x(), p.z(), 4, mouseX, mouseY)) {
@@ -498,6 +593,84 @@ public class AtlasScreen extends Screen {
         }
     }
 
+    /** The War page's list: what is due, the plans, and the civilizations. A row shows its place on the map when clicked. */
+    private void renderWar(GuiGraphics g, Tidepool.Rect s, int mouseX, int mouseY) {
+        T.card(g, s.x(), s.y(), s.w(), s.h());
+        rows.clear();
+        int x = s.x() + 6, w = s.w() - 14, top = s.y() + 5, bottom = s.bottom() - 6, room = bottom - top;
+        cardScroll = Math.max(0, Math.min(cardScroll, Math.max(0, cardH - room)));
+        int y = top - cardScroll;
+        g.enableScissor(s.x(), top, s.right(), bottom);
+        var in = atlas.war();
+        T.heading(g, font, Tidepool.tr("atlas.war.due"), x, y, w);
+        y += 13;
+        if (in.due().isEmpty()) y = wrap(g, Tidepool.tr("atlas.war.due.none"), x, y, w, T.cardMuted());
+        for (var d : in.due()) {
+            int at = y;
+            y = wrap(g, d.line(), x, y, w, WAR);
+            rows.add(new Row(new Tidepool.Rect(x, at, w, y - at), d.x(), d.z(), -1));
+        }
+        y += 5;
+        T.heading(g, font, Tidepool.tr("atlas.war.plans"), x, y, w);
+        y += 13;
+        if (in.pins().isEmpty()) y = wrap(g, Tidepool.tr("atlas.war.plans.none"), x, y, w, T.cardMuted());
+        for (var p : in.pins()) {
+            int at = y;
+            y = wrap(g, p.text(), x, y, w - 12, T.cardText());
+            y = wrap(g, Tidepool.tr("atlas.war.by", p.by()), x + 5, y, w - 17, T.cardMuted());
+            rows.add(new Row(new Tidepool.Rect(x, at, w - 12, y - at), p.x(), p.z(), -1));
+            if (!p.yours()) continue;
+            Tidepool.Rect cross = new Tidepool.Rect(x + w - 10, at - 1, 10, 10);
+            boolean on = cross.contains(mouseX, mouseY) && mouseY < bottom;
+            g.drawString(font, "x", cross.x() + 2, cross.y() + 1, on ? WAR : T.cardMuted(), false);
+            rows.add(new Row(cross, p.x(), p.z(), p.id()));
+        }
+        y += 5;
+        T.heading(g, font, Tidepool.tr("atlas.war.civilizations"), x, y, w);
+        y += 13;
+        if (in.nations().isEmpty()) y = wrap(g, Tidepool.tr("atlas.war.civilizations.none"), x, y, w, T.cardMuted());
+        for (var n : in.nations()) {
+            int at = y;
+            g.fill(x, y, x + 8, y + 8, INK);
+            g.fill(x + 1, y + 1, x + 7, y + 7, 0xFF000000 | n.colour());
+            g.drawString(font, n.name(), x + 12, y, T.cardHead(), false);
+            y += 11;
+            for (String line : n.lines()) y = wrap(g, line, x + 5, y, w - 5, T.cardText());
+            rows.add(new Row(new Tidepool.Rect(x, at, w, y - at), n.x(), n.z(), -1));
+            y += 4;
+        }
+        g.disableScissor();
+        cardH = y + cardScroll - top;
+        if (cardH > room) {
+            int bar = Math.max(10, room * room / cardH), at = top + (room - bar) * cardScroll / (cardH - room);
+            g.fill(s.right() - 6, top, s.right() - 4, bottom, 0x20000000);
+            g.fill(s.right() - 6, at, s.right() - 4, at + bar, 0x90000000);
+        }
+    }
+
+    /** The slip a plan is written on. */
+    private void renderPlan(GuiGraphics g, Tidepool.Rect s) {
+        T.card(g, s.x(), s.y(), s.w(), 80);
+        T.heading(g, font, Tidepool.tr("atlas.war.plan"), s.x() + 6, s.y() + 5, s.w() - 12);
+        g.drawString(font, Tidepool.tr("atlas.war.where", pinX, pinZ), s.x() + 6, s.y() + 20, T.cardMuted(), false);
+    }
+
+    /** A click on the war list: takes a plan down, or shows a row's place. */
+    private void row(double mx, double my) {
+        Tidepool.Rect s = card();
+        if (my < s.y() + 5 || my > s.bottom() - 6) return;
+        for (Row r : rows) if (r.at().contains(mx, my)) {
+            if (r.unpin() >= 0) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.UNPIN, r.unpin(), 0, ""));
+            else {
+                scale = Math.min(scale, 4);
+                viewX = r.x() + (CARD_W + 4) / 2.0 * scale;
+                viewZ = r.z();
+                keepNear();
+            }
+            return;
+        }
+    }
+
     private static String cap(String s) {
         return s.isEmpty() ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1);
     }
@@ -518,15 +691,23 @@ public class AtlasScreen extends Screen {
         g.drawString(font, Tidepool.tr("atlas.key.free2"), x + 22, y - 12, T.cardText(), false);
         y += 6;
         y = keyRow(g, "rumour", RUMOUR, CREAM, "rumour", x, y);
+        if (war) {
+            y = keyRow(g, "due", WAR, CREAM, "due", x, y);
+            y = keyRow(g, "pin", GOLD, CREAM, "pin", x, y);
+            y = keyRow(g, "member", ALLIED, CREAM, "member", x, y);
+        } else y = lesserKey(g, x, y);
+        g.fill(x + 1, y - 4, x + 17, y + 4, 0xFF38608C);
+        g.fill(x + 2, y - 3, x + 16, y + 3, 0xFFA9B890);
+        g.drawString(font, Tidepool.tr("atlas.key.border"), x + 22, y - 4, T.cardText(), false);
+    }
+
+    private int lesserKey(GuiGraphics g, int x, int y) {
         y = keyRow(g, "tent", 0x3FA79A, GOLD, "tribe", x, y);
         y = keyRow(g, "spring_open", 0xBFE6E8, CREAM, "spring", x, y);
         g.drawString(font, Tidepool.tr("atlas.key.spring2"), x + 22, y - 12, T.cardText(), false);
         y += 5;
         y = keyRow(g, "post", 0xE6BC3C, CREAM, "post", x, y);
-        y = keyRow(g, "node", 0, CREAM, "node", x, y);
-        g.fill(x + 1, y - 4, x + 17, y + 4, 0xFF38608C);
-        g.fill(x + 2, y - 3, x + 16, y + 3, 0xFFA9B890);
-        g.drawString(font, Tidepool.tr("atlas.key.border"), x + 22, y - 4, T.cardText(), false);
+        return keyRow(g, "node", 0, CREAM, "node", x, y);
     }
 
     private int keyRow(GuiGraphics g, String icon, int colour, int edge, String text, int x, int y) {
@@ -535,17 +716,17 @@ public class AtlasScreen extends Screen {
         return y + 16;
     }
 
-    /** The Map and Trade tabs at the frame's top right. */
+    /** The Map, Trade and War tabs at the frame's top right. */
     private Tidepool.Rect tab(int i) {
         Tidepool.Rect f = frame();
-        return new Tidepool.Rect(f.right() - 8 - (2 - i) * 42, f.y() + 6, 40, 13);
+        return new Tidepool.Rect(f.right() - 8 - (3 - i) * (TAB_W + 2), f.y() + 6, TAB_W, 13);
     }
 
     private void tabs(GuiGraphics g, int mouseX, int mouseY) {
-        String[] names = {Tidepool.tr("atlas.tab.map"), Tidepool.tr("atlas.tab.trade")};
-        for (int i = 0; i < 2; i++) {
+        String[] names = {Tidepool.tr("atlas.tab.map"), Tidepool.tr("atlas.tab.trade"), Tidepool.tr("atlas.tab.war")};
+        for (int i = 0; i < 3; i++) {
             Tidepool.Rect r = tab(i);
-            boolean on = (i == 1) == trade;
+            boolean on = i == (trade ? 1 : war ? 2 : 0);
             g.fill(r.x(), r.y(), r.right(), r.bottom(), on ? GOLD : r.contains(mouseX, mouseY) ? 0xFF8A7A5A : 0xFF5A4A36);
             g.fill(r.x() + 1, r.y() + 1, r.right() - 1, r.bottom() - 1, on ? 0xFFF3E3B8 : 0xFF3A2E20);
             g.drawString(font, names[i], r.cx() - font.width(names[i]) / 2, r.y() + 3, on ? INK : 0xFFE8D8B0, false);
@@ -614,7 +795,7 @@ public class AtlasScreen extends Screen {
             scroll = (int) Math.max(0, Math.min(Math.max(0, contentH - page().h()), scroll - sy * 20));
             return true;
         }
-        if (picked() && card().contains(mx, my)) {
+        if ((picked() || war && !key && !writing) && card().contains(mx, my)) {
             cardScroll = (int) Math.max(0, cardScroll - sy * 20);
             return true;
         }
@@ -627,16 +808,22 @@ public class AtlasScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mx, double my, int button) {
-        for (int i = 0; i < 2; i++)
+        for (int i = 0; i < 3; i++)
             if (tab(i).contains(mx, my)) {
                 trade = i == 1;
                 scroll = 0;
+                writing(false);
+                if (i != 1) selected = -1;
+                war(i == 2);
+                if (war) PacketDistributor.sendToServer(new WarMapPayload(WarMapPayload.LOOK, 0, 0, ""));
                 return true;
             }
         if (trade || button != 0) return super.mouseClicked(mx, my, button);
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < tools(); i++)
             if (tool(i).contains(mx, my)) {
-                if (i == 2) {
+                writing(false);
+                if (i == 3) placing = !placing;
+                else if (i == 2) {
                     key = picked() || !key;
                     selected = -1;
                 } else {
@@ -645,6 +832,10 @@ public class AtlasScreen extends Screen {
                 }
                 return true;
             }
+        if (war && !picked() && !key && !writing && card().contains(mx, my)) {
+            row(mx, my);
+            return true;
+        }
         if (onMap(mx, my)) {
             pressed = true;
             dragged = false;
@@ -674,7 +865,18 @@ public class AtlasScreen extends Screen {
     @Override
     public boolean mouseReleased(double mx, double my, int button) {
         if (!pressed) return super.mouseReleased(mx, my, button);
-        if (!dragged) pick(cityAt(pressX, pressY));
+        if (!dragged && placing) {
+            Tidepool.Rect m = map();
+            pinX = (int) Math.round(view().bx(pressX - m.x()));
+            pinZ = (int) Math.round(view().bz(pressY - m.y()));
+            placing = false;
+            selected = -1;
+            key = false;
+            writing(true);
+        } else if (!dragged) {
+            writing(false);
+            pick(cityAt(pressX, pressY));
+        }
         pressed = dragged = false;
         return true;
     }
