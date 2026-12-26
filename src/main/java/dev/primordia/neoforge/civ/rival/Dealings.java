@@ -362,9 +362,8 @@ public final class Dealings {
         }
     }
 
-    /** A city answers to another ruler now: whatever towns had agreed with it alone is over. */
+    /** Nobody keeps what towns had agreed with this city any more: it answers to another ruler, or its civilization has fallen. */
     static void lapse(MinecraftServer server, UUID city) {
-        if (Civilizations.isSeat(server, city)) return;
         RivalCityData data = RivalCityData.get(server);
         for (CityStanding s : List.copyOf(data.standingsOf(city))) lapse(data, s);
     }
