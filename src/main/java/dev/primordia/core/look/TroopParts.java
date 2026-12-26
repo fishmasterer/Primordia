@@ -1,0 +1,79 @@
+package dev.primordia.core.look;
+
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.part.PartDefinition;
+import dev.primordia.core.part.PartLookup;
+import dev.primordia.core.part.PartSlot;
+import dev.primordia.core.part.Stats;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/**
+ * The parts only a troop grows (docs/squads.md): the shield, horn, jaws or club of its line. They are art and nothing else. No
+ * creature can be made with one, so they are in no list of parts: only what draws troops looks them up, through {@link #with}.
+ * Their art is in {@code assets/primordia/parts/troop_<name>}, the best of it in each of the {@link #STYLES}.
+ */
+public final class TroopParts {
+    private TroopParts() {}
+
+    public static final String PREFIX = "primordia:troop_";
+    /** The shapes a species' bone takes, the same for all its troops. */
+    public static final List<String> STYLES = List.of("horned", "crested", "spined");
+
+    public static boolean is(String partId) {
+        return partId != null && partId.startsWith(PREFIX);
+    }
+
+    /** The part of a name in the list of troops, as a species of a style grows it: the plain ones are the same for all. */
+    public static String id(String name, String style) {
+        int tier = name.charAt(name.length() - 1) - '0';
+        return PREFIX + name + (tier < 4 || name.startsWith("mane") ? "" : "_" + style);
+    }
+
+    /** A species' style: the one its own parts are of, or else any, always the same. */
+    public static String style(Genome species) {
+        for (var p : species.parts()) {
+            if (p.partId().contains("horn") || p.partId().contains("antler") || p.partId().contains("tusk")) return "horned";
+            if (p.partId().contains("crest") || p.partId().contains("frill") || p.partId().contains("sail")) return "crested";
+            if (p.partId().contains("spike") || p.partId().contains("quill") || p.partId().contains("spine")) return "spined";
+        }
+        return STYLES.get(Math.floorMod(species.id().hashCode(), STYLES.size()));
+    }
+
+    /** Whether it is drawn as part of the mouth, so that blades on the jaw open with the bite. */
+    static boolean onMouth(String partId) {
+        return is(partId) && (partId.startsWith("horn", PREFIX.length()) || partId.startsWith("jaws", PREFIX.length()));
+    }
+
+    /** The same parts, and the troops' as well. */
+    public static PartLookup with(PartLookup parts) {
+        return id -> is(id) ? Optional.of(new PartDefinition(id, PartSlot.DETAIL, 0, 0, new Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.5)) : parts.get(id);
+    }
+
+    /** The colour their tips are painted in the art, light to darkest: whoever's the troop is has its own there. */
+    private static final int LIGHT = 0x8CE3BC, PLAIN = 0x3CBF92, DARK = 0x1F9C78, DARKEST = 0x166F61;
+
+    /** The art with a side's colour on its tips. */
+    static PartArt side(PartArt art, int rgb) {
+        Img t = new Img(art.texture().w(), art.texture().h(), art.texture().argb().clone());
+        for (int i = 0; i < t.argb().length; i++) {
+            int c = t.argb()[i], to = switch (c & 0xFFFFFF) {
+                case LIGHT -> mix(rgb, 0xFFFFFF, 0.4);
+                case PLAIN -> rgb;
+                case DARK -> mix(rgb, 0, 0.25);
+                case DARKEST -> mix(rgb, 0, 0.45);
+                default -> -1;
+            };
+            if (to >= 0) t.argb()[i] = c & 0xFF000000 | to;
+        }
+        return new PartArt(art.partId(), art.geo(), t, art.mask(), art.glow(), art.anim());
+    }
+
+    private static int mix(int a, int b, double share) {
+        int out = 0;
+        for (int s = 0; s <= 16; s += 8) out |= (int) Math.round((a >> s & 255) * (1 - share) + (b >> s & 255) * share) << s;
+        return out;
+    }
+}

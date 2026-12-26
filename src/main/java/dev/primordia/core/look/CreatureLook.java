@@ -287,6 +287,9 @@ public final class CreatureLook {
                     .ifPresent(a -> used.putIfAbsent(id, a));
         }
 
+        if (troop.side() >= 0) used.replaceAll((id, a) -> TroopParts.is(id) ? TroopParts.side(a, troop.side()) : a);
+        Set<String> joined = joinMuzzle(g, parts, used);
+
         // Pack: body blocks, coats, then part sheets, tallest first on shelves.
         record Item(String key, int w, int h) {}
         List<Item> items = new ArrayList<>();
@@ -375,8 +378,29 @@ public final class CreatureLook {
         }
         look.kit = BodyKit.of(g, parts, look.arts, seed, troop);
         look.troop = troop;
+        look.joined = joined;
         look.fitWorn();
         return look;
+    }
+
+    /**
+     * Makes what a troop grows on its snout ({@link TroopParts#onMouth}) one piece with its mouth, so that it follows the head
+     * as the mouth does and what is on the jaw opens with it. Takes the joined parts' own sheets out of {@code used} and
+     * returns their ids. A sculpted head with a mouth of its own has no mouth part to join: there they stay parts by themselves.
+     */
+    private static Set<String> joinMuzzle(Genome g, PartLookup parts, Map<String, PartArt> used) {
+        String mouth = null;
+        for (PartPlacement p : g.parts()) {
+            if (BodyKit.is(p.partId()) && used.containsKey(p.partId()) && used.get(p.partId()).geo().bone("at_mouth").isEmpty()) return Set.of();
+            if (mouth == null && p.seg() >= 0.8 && used.containsKey(p.partId()) && parts.get(p.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent()) mouth = p.partId();
+        }
+        if (mouth == null) return Set.of();
+        Set<String> on = new java.util.HashSet<>();
+        for (String id : List.copyOf(used.keySet())) if (TroopParts.onMouth(id)) {
+            used.put(mouth, used.get(mouth).joined(used.remove(id), id.substring(TroopParts.PREFIX.length()) + "_"));
+            on.add(id);
+        }
+        return Set.copyOf(on);
     }
 
     /**
@@ -403,6 +427,8 @@ public final class CreatureLook {
     private boolean anyGlowParts;
     private BodyKit kit;
     private TroopBody troop = TroopBody.NONE;
+    /** Parts drawn as part of the mouth ({@link #joinMuzzle}). */
+    private Set<String> joined = Set.of();
     /** How big each part of a troop's line is drawn on this body ({@link #fitWorn}). */
     private final Map<String, Double> fits = new HashMap<>();
     /** Where the sculpted body's boxes sit in the last posed frame. */
@@ -625,6 +651,7 @@ public final class CreatureLook {
         Map<Integer, List<Mount>> mounts = new HashMap<>();
 
         Set<Integer> drawn = new java.util.HashSet<>();
+        for (int i = 0; i < genome.parts().size(); i++) if (joined.contains(genome.parts().get(i).partId())) drawn.add(i); // with the mouth
         double hw = head.w * PX / 2, hh = head.h * PX / 2, hl = head.d * PX / 2;
 
         // Hand-built parts.
@@ -800,6 +827,15 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (TroopParts.onMouth(p.partId())) { // on a sculpted head whose mouth is its own: at the front of it, moving with its bite
+                Vec3 nose = kit == null ? new Vec3(0, -head.h / 2.0, -head.d / 2.0) : new Vec3(0, -2, kit.reach("head")[0] + 3).scale(kit.headSize());
+                double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn);
+                pose(out, art, new Frame(headFrame.at(nose.x(), nose.y(), nose.z()), hRight, hy, hz), Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 0, 0, b -> true,
+                        ONE.scale(0.85 * (kit == null ? 1 : kit.headSize())));
+                own(owners, out, i);
+                drawn.add(i);
+                continue;
+            }
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
             if (flare != null) {
@@ -917,8 +953,8 @@ public final class CreatureLook {
 
     /** How much wider than the body behind it a troop's shield is, and the least and the most any part of its line is scaled to fit. */
     private static final double SHIELD_WIDE = 1.2, FIT_LEAST = 0.5, FIT_MOST = 2;
-    /** The hips a tail part and a back piece are drawn for at their own size, in blocks across. */
-    private static final double HIPS = 0.8;
+    /** The hips a club is drawn for at its own size, in blocks across. */
+    private static final double HIPS = 1;
 
     /** Sizes the parts of a troop's line to the body that wears them ({@link TroopBody.Fit}), whatever size their tier is on a creature. */
     private void fitWorn() {
@@ -929,8 +965,8 @@ public final class CreatureLook {
             if (art == null) return;
             fits.put(id, clamp(switch (to) {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
-                case TAIL, BACK -> hips / HIPS;
-                case HEAD -> kit == null ? 1 : kit.headSize();
+                case TAIL -> hips / HIPS;
+                case HEAD, NOSE -> kit == null ? 1 : kit.headSize();
             }, FIT_LEAST, FIT_MOST));
         });
     }

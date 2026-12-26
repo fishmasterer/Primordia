@@ -36,6 +36,7 @@ public final class TroopSheet {
             }
         }
         ArtLookup art = RealParts.art();
+        var parts = dev.primordia.core.look.TroopParts.with(RealParts.PARTS);
         int cw = 360, ch = 290;
         LookPreview r = new LookPreview(cw * 7, ch * picks.size());
         for (int row = 0; row < picks.size(); row++) {
@@ -52,13 +53,13 @@ public final class TroopSheet {
                 else if (t > 1) troop = troop.next().get(t - 2 < way.length && !way[t - 2].isEmpty() ? Math.min(troop.next().size(), Integer.parseInt(way[t - 2])) - 1 : 0);
                 TroopLook.Look of = t == 0 ? new TroopLook.Look(g, TroopBody.NONE) : TroopLook.of(g, troop, RealParts.PARTS);
                 Genome b = of.genome();
-                CreatureRig rig = new CreatureRig(b, RealParts.PARTS);
-                CreatureLook look = CreatureLook.build(b, RealParts.PARTS, rig, art, of.body());
+                CreatureRig rig = new CreatureRig(b, parts);
+                CreatureLook look = CreatureLook.build(b, parts, rig, art, t == 0 ? of.body() : of.body().of(0x3C6FB5));
                 LookPreview.Cam c = LookPreview.Cam.orbit(new Vec3(0, 0.86, 0.0), 145, 12, 6.8, t * cw, row * ch, cw, ch);
                 r.clear(0x9CC7F0, 0xD7E8F7, c);
                 r.ground(c);
                 CreatureRig.Motion still = new CreatureRig.Motion(0, 1, 0, 0);
-                r.creature(c, b, RealParts.PARTS, look, still, 0, FaceInput.NONE);
+                r.creature(c, b, parts, look, still, 0, FaceInput.NONE);
                 int marks = t == 0 ? 0 : SquadMarks.of(0xB5473C, false, troop);
                 if (t > 0) for (OrientedBox box : SquadMarks.boxes(marks, rig, rig.pose(still, CreatureRig.FLAT))) r.box(c, box, null, SquadMarks.colour(marks, box.paint()), false);
             }

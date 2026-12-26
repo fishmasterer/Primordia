@@ -2288,7 +2288,9 @@ public final class CivTests {
         for (Troop t : Troop.all()) {
             check(t.id() + " is found by its id and its place", Troop.byId(t.id()).orElseThrow() == t && Troop.at(t.index()).orElseThrow() == t);
             check(t.id() + ": only a line's first troop is of tier I, or II for those born to it", t.first() == (t.tier() == (t.elite() ? 2 : 1)));
-            check(t.id() + " grows parts there are", t.parts().keySet().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + " grows parts that are drawn", t.parts().keySet().stream().allMatch(p -> dev.primordia.core.look.TroopParts.STYLES.stream().allMatch(s ->
+                    CivTests.class.getResource("/assets/primordia/parts/" + dev.primordia.core.look.TroopParts.id(p, s).substring(10) + "/geo.json") != null)));
+            check(t.id() + " is like parts there are", t.like().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
             check(t.id() + ": what of its body differs has a name the look knows", java.util.Set.of("head", "eyes", "radii", "front", "rear", "spine", "legs", "thick", "colour", "droop", "level").containsAll(t.build().keySet()));
             check(t.id() + " wears parts there are", t.gains().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
             check(t.id() + " takes bodies by parts there are", t.body().stream().flatMap(b -> b.parts().stream()).allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
@@ -2301,7 +2303,7 @@ public final class CivTests {
             var look = dev.primordia.core.look.TroopLook.of(RealParts.species(at[0], at[1], at[2]), t, RealParts.PARTS);
             var g = look.genome();
             if (!look.body().worn().keySet().stream().allMatch(id -> g.parts().stream().anyMatch(x -> x.partId().equals(id))) || look.body().worn().size() != t.parts().size()) check(t.id() + " wears the parts of its line", false);
-            if (g.parts().stream().filter(x -> RealParts.PARTS.get(x.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.MOUTH)).count() > 1) check(t.id() + " has one mouth", false);
+            if (g.parts().stream().filter(x -> dev.primordia.core.look.TroopParts.with(RealParts.PARTS).get(x.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.MOUTH)).count() > 1) check(t.id() + " has one mouth", false);
         }
         for (Troop.Role r : Troop.roles()) check(r.id() + " is somebody's role, and has a range if it shoots", Troop.all().stream().anyMatch(t -> t.role() == r)
                 && r.range() > 0 == (r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER)));

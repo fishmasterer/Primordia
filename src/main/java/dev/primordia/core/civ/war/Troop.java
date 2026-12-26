@@ -34,11 +34,12 @@ import java.util.Set;
  * @param body   the bodies it takes: any one of these, or anybody if there are none
  * @param lands  the biomes whose species it is for; every one if it names none
  * @param elite  whether it belongs to one of the rare lines
- * @param parts  the parts its line grows, by the name of their first tier, and what each is sized to: it wears these and no other extras. Empty for a line that wears its species' own
+ * @param parts  the parts its line grows, by their names in {@link dev.primordia.core.look.TroopParts}, and what each is sized to: it wears these and no other extras. Empty for a line that wears its species' own
+ * @param like   the parts of creatures that are of the same sort, by the name of their first tier, besides those its role fights with
  * @param build  how its body differs from others of its tier, by the names {@link dev.primordia.core.look.TroopLook} has
  */
 public record Troop(int index, String id, Role role, int tier, double health, double damage, List<String> gains, List<String> into, List<Body> body, Set<String> lands, boolean elite,
-                    Map<String, TroopBody.Fit> parts, Map<String, Double> build) {
+                    Map<String, TroopBody.Fit> parts, Set<String> like, Map<String, Double> build) {
     /** Who is ordered about together, as formations are in Bannerlord. */
     public enum Group { LINE, SHOCK, SKIRMISHERS, SHOTS, RIDERS, HEAVY_RIDERS, RUNNING_SHOTS }
 
@@ -175,7 +176,7 @@ public record Troop(int index, String id, Role role, int tier, double health, do
             if (t.has("body")) for (JsonElement b : t.getAsJsonArray("body")) body.add(body(b.getAsJsonObject()));
             Troop troop = new Troop(all.size(), id, role, t.get("tier").getAsInt(), t.get("health").getAsDouble() / 100, t.get("damage").getAsDouble() / 100,
                     strings(t, "gains"), strings(t, "into"), List.copyOf(body), Set.copyOf(strings(t, "lands")), is(t, "elite"),
-                    fits(t), t.has("build") ? numbers(t.getAsJsonObject("build"), "") : Map.of());
+                    fits(t), Set.copyOf(strings(t, "like")), t.has("build") ? numbers(t.getAsJsonObject("build"), "") : Map.of());
             all.add(troop);
             if (byId.put(id, troop) != null) throw new IllegalStateException(id + " is listed twice");
         }

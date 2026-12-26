@@ -16,6 +16,9 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
  * a species shares one set of keyframes.
  */
 public final class CreatureMeshes {
+    /** What bodies are drawn with: every part, and those only troops grow. */
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE);
+
     private CreatureMeshes() {}
 
     public static final class Species {
@@ -32,7 +35,7 @@ public final class CreatureMeshes {
             this.rig = rig;
             this.keyframes = new MeshLod.Keyframes(m -> {
                 CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
-                return new MeshLod.Posed(pose, BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, m, 0, look().look(), FaceInput.NONE));
+                return new MeshLod.Posed(pose, BodyMesher.build(genome, PARTS, rig, pose, m, 0, look().look(), FaceInput.NONE));
             });
         }
 

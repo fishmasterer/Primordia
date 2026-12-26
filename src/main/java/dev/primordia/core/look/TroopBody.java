@@ -14,10 +14,16 @@ import java.util.Map;
  * @param level how much of the head's own tilt is taken out, 0 to 1: at 1 the face looks straight ahead however the neck rises
  * @param droop degrees the head hangs
  * @param worn  the parts of its line, by part id, and what each is sized to
+ * @param side  the colour of whoever it serves, on the tips of those parts; -1 for the colour they were painted in
  */
-public record TroopBody(double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn) {
+public record TroopBody(double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn, int side) {
     /** Any creature that is no troop: as it was made. */
-    public static final TroopBody NONE = new TroopBody(1, 1, 1, 1, 0, 0, Map.of());
+    public static final TroopBody NONE = new TroopBody(1, 1, 1, 1, 0, 0, Map.of(), -1);
+
+    /** The same, serving someone with this colour. */
+    public TroopBody of(int rgb) {
+        return new TroopBody(head, eyes, front, rear, level, droop, worn, rgb & 0xFFFFFF);
+    }
 
     /** What a part of a troop's line is sized to. */
     public enum Fit {
@@ -27,8 +33,8 @@ public record TroopBody(double head, double eyes, double front, double rear, dou
         HEAD,
         /** By the hips its tail grows from. */
         TAIL,
-        /** By how thick the back under it is. */
-        BACK
+        /** By the snout, as part of the mouth. */
+        NOSE
     }
 
     /** How thick a piece of the body is drawn ({@link BodyKit}'s groups). */

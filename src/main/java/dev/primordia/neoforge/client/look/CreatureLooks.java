@@ -22,6 +22,9 @@ import java.util.Map;
  * released past {@link #MAX}.
  */
 public final class CreatureLooks {
+    /** What bodies are drawn with: every part, and those only troops grow. */
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE);
+
     private CreatureLooks() {}
 
     static final int MAX = 64;
@@ -46,7 +49,7 @@ public final class CreatureLooks {
         Key key = new Key(genome, troop);
         Entry e = CACHE.get(key);
         if (e != null) return e;
-        CreatureLook look = CreatureLook.build(genome, PartDataLoader.INSTANCE, rig, PartArtLoader.INSTANCE.lookup(), troop);
+        CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop);
         int id = counter++;
         ResourceLocation atlas = register("creature_look/" + id, look.atlas());
         ResourceLocation glow = look.glows() ? register("creature_look/" + id + "_glow", look.glow()) : null;

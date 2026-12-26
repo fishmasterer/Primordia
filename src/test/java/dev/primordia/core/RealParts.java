@@ -89,6 +89,8 @@ final class RealParts {
             if (a == null) for (int t = PartTiers.tierOf(id) - 1; t >= 1 && a == null; t--) a = art(id, PartTiers.id(PartTiers.baseOf(id), t));
             if (a != null) map.put(id, a);
         }
+        for (var t : dev.primordia.core.civ.war.Troop.all()) for (String name : t.parts().keySet()) for (String style : dev.primordia.core.look.TroopParts.STYLES)
+            map.computeIfAbsent(dev.primordia.core.look.TroopParts.id(name, style), id -> art(id, id));
         return ArtLookup.of(map);
     }
 

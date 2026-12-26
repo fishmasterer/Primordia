@@ -119,7 +119,7 @@ public final class TroopTypes {
 
     /** Whether any of these parts is of a troop's sort, or one its line grows, and of as high a tier as it wears. */
     public static boolean found(Troop troop, Iterable<String> ids, PartLookup parts) {
-        for (String id : ids) if (PartTiers.tierOf(id) >= troop.partTier() && parts.get(id).filter(d -> troop.parts().containsKey(name(id)) || counts(troop.role(), d)).isPresent()) return true;
+        for (String id : ids) if (PartTiers.tierOf(id) >= troop.partTier() && parts.get(id).filter(d -> troop.like().contains(name(id)) || counts(troop.role(), d)).isPresent()) return true;
         return false;
     }
 

@@ -1,5 +1,6 @@
 package dev.primordia.core.look;
 
+import dev.primordia.core.anim.Vec3;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.genome.BodyBuild;
@@ -31,7 +32,7 @@ public final class TroopLook {
     /**
      * What to draw.
      *
-     * @param genome the body with its parts
+     * @param genome the body with its parts, some of them {@link TroopParts}
      * @param body   what a sculpted body's art is to be drawn with besides
      */
     public record Look(Genome genome, TroopBody body) {}
@@ -73,8 +74,8 @@ public final class TroopLook {
 
     /** A body this thick wears what it gains at full size, and a smaller one a smaller one. */
     private static final double FULL_GROWN = 0.42;
-    /** How big a line's own parts are at each of their tiers, once they fit the body. */
-    private static final double[] GROWN = {0, 0.85, 1, 1.1, 1.2};
+    /** Where along the spine a line's own parts sit. */
+    private static final Map<TroopBody.Fit, Double> SEAT = Map.of(TroopBody.Fit.SHIELD, 0.84, TroopBody.Fit.HEAD, 0.86, TroopBody.Fit.TAIL, 0.0, TroopBody.Fit.NOSE, 1.0);
 
     /**
      * @param species the species' whole body
@@ -98,16 +99,20 @@ public final class TroopLook {
         Age age = troop == null ? CITIZEN : AGES.get(Math.min(AGES.size(), tier) - 1).with(troop.build());
         Genome g = aged(species.withParts(on), age, parts);
         Map<String, TroopBody.Fit> worn = new LinkedHashMap<>();
-        if (line) for (var e : troop.parts().entrySet()) {
-            Genome more = wearing(g, "primordia:" + e.getKey(), GROWN[troop.partTier()], troop.partTier(), parts);
-            if (more == g) continue;
-            g = more;
-            worn.put(g.parts().get(g.parts().size() - 1).partId(), e.getValue());
+        if (line) {
+            List<PartPlacement> grown = new ArrayList<>(g.parts());
+            String style = TroopParts.style(species);
+            troop.parts().forEach((name, fit) -> {
+                String id = TroopParts.id(name, style);
+                grown.add(new PartPlacement(id, SEAT.get(fit), 0, Vec3.ZERO, 1, false));
+                worn.put(id, fit);
+            });
+            g = g.withParts(grown);
         }
         else if (t == 2 && !shows) g = gain(g, troop.gains(), 1, t, parts);
         else if (t >= 3) g = gain(g, troop.gains(), t - 2, t, parts);
         // The art of a sculpted body is drawn at the spine's size, and its pieces beside that.
-        return new Look(g, new TroopBody(age.head / age.spine, age.eyes, age.radii * age.front / age.spine, age.radii * age.rear / age.spine, age.level, age.droop, worn));
+        return new Look(g, new TroopBody(age.head / age.spine, age.eyes, age.radii * age.front / age.spine, age.radii * age.rear / age.spine, age.level, age.droop, worn, -1));
     }
 
     private static Genome aged(Genome g, Age a, PartLookup parts) {
