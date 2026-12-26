@@ -314,7 +314,10 @@ public final class BossUnstick {
 
     /** Whether it could strike the target standing here. */
     private boolean atTarget(BlockPos at, LivingEntity t) {
-        return Unstick.boxAt(boss, at).inflate(1, 0, 1).intersects(t.getBoundingBox());
+        AABB body = t.getBoundingBox();
+        // A rider counts down to the ground it rides on: a charge from there catches them, however small the boss is under their seat.
+        if (t.isPassenger()) body = body.setMinY(Math.min(body.minY, t.getRootVehicle().getY()));
+        return Unstick.boxAt(boss, at).inflate(1, 0, 1).intersects(body);
     }
 
     /**
