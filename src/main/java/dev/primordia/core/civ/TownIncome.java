@@ -1,8 +1,8 @@
 package dev.primordia.core.civ;
 
 import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.civ.rival.TradeRoute;
 
 import java.util.List;
 
@@ -24,14 +24,22 @@ public final class TownIncome {
 
     /** The share of a town's Works that its citizens can staff, 0 to 1. */
     public static double staffed(List<TownBuilding.Placed> placed, int citizens) {
-        int jobs = TownEffects.jobs(placed);
+        return staffed(placed, citizens, WardPlan.NONE);
+    }
+
+    public static double staffed(List<TownBuilding.Placed> placed, int citizens, WardPlan wards) {
+        int jobs = TownEffects.jobs(placed, wards);
         return jobs == 0 ? 0 : Math.min(1, Math.max(0, citizens) / (double) jobs);
     }
 
     /** What the town's finished Works earn a day, before its mood: for each House beside them and the Hall, as far as there are citizens to work them. */
     public static int works(List<TownBuilding.Placed> placed, int rings, int citizens) {
+        return works(placed, rings, citizens, WardPlan.NONE);
+    }
+
+    public static int works(List<TownBuilding.Placed> placed, int rings, int citizens, WardPlan wards) {
         double links = TownEffects.links(placed, rings).stream().mapToDouble(TownEffects.Link::credits).sum();
-        return money(links * staffed(placed, citizens));
+        return money(links * staffed(placed, citizens, wards));
     }
 
     /** What the town's Markets and Workshops earn a day by who they stand beside, and by themselves when raised. */
@@ -68,10 +76,16 @@ public final class TownIncome {
         return 1 + (merchant ? t.merchant() - 1 : 0) + (trade ? t.trade() - 1 : 0);
     }
 
-    /** What a city pays for a crate: more for one it wants, half when it has had plenty of the same. */
-    public static int crate(TradeRoute.Worth w) {
+    /** What a city pays for a crate of a good, by how much of it it has. */
+    public static int crate(PriceBand band) {
         IncomeTuning t = IncomeTuning.now();
-        return money((w.wanted() ? t.crateWanted() : t.crate()) * (w.full() ? 0.5 : 1));
+        return money(switch (band) {
+            case GLUT -> t.crateGlut();
+            case PLENTY -> t.cratePlenty();
+            case FAIR -> t.crate();
+            case SHORT -> t.crateWanted();
+            case SCARCE -> t.crateScarce();
+        });
     }
 
     /** What {@code n} goods brought home from a wellspring bring besides themselves. */

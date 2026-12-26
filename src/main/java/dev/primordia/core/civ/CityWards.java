@@ -216,7 +216,8 @@ public final class CityWards {
         }
 
         void tree(int x, int y, int z, int h, int seed) {
-            CityBuilder.tree(p, k, wx(x, z), y, wz(x, z), h, seed);
+            boolean edge = Math.min(x, z) < 2 || Math.max(x, z) > 11; // a palm there keeps its fronds in
+            CityBuilder.tree(p, k, wx(x, z), y, wz(x, z), h, seed, edge ? 2 : 3);
         }
 
         void bed(int x, int y, int z, String facing) {
@@ -238,6 +239,11 @@ public final class CityWards {
 
         /** Ridge along x; zf the front eave row, zb the back one (drawn only if back0). Fills the gable ends. Returns the top. */
         int gableX(int x0, int x1, int zb, int zf, int y, CityKit.Mix wall, boolean back0) {
+            if (k.roofShape() == CityKit.RoofShape.FLAT) return flat(x0, x1, zb, zf, y);
+            if (k.roofShape() == CityKit.RoofShape.STEEP) {
+                LandShapes.steep(this::set, k, x0, x1, zb, zf, y, wall, true);
+                return y + LandShapes.steepRise(zf - zb);
+            }
             int i = 0;
             for (; zf - i >= zb + i; i++) {
                 int lo = zb + i, hi = zf - i;
@@ -255,6 +261,11 @@ public final class CityWards {
 
         /** Ridge along z, gable to the front (z1); step gives a stepped parapet (Merchant). Returns the top. */
         int gableZ(int x0, int x1, int z0, int z1, int y, CityKit.Mix wall, boolean step) {
+            if (k.roofShape() == CityKit.RoofShape.FLAT) return flat(x0, x1, z0, z1, y);
+            if (k.roofShape() == CityKit.RoofShape.STEEP) {
+                LandShapes.steep(this::set, k, z0, z1, x0, x1, y, wall, false);
+                return y + LandShapes.steepRise(x1 - x0);
+            }
             int i = 0;
             for (; x0 + i <= x1 - i; i++) {
                 int lo = x0 + i, hi = x1 - i;
@@ -276,14 +287,23 @@ public final class CityWards {
             return y + i;
         }
 
+        /** A flat roof where the land has them; returns the height over its deck. */
+        private int flat(int x0, int x1, int z0, int z1, int y) {
+            LandShapes.flat(this::set, k, x0, x1, z0, z1, y, x1 - x0 >= 8 && z1 - z0 >= 8);
+            return y + 1;
+        }
+
         int hip(int x0, int x1, int z0, int z1, int y, String top) {
-            int i = 0;
+            if (k.roofShape() == CityKit.RoofShape.FLAT) return flat(x0, x1, z0, z1, y);
+            boolean snowy = k.roofShape() == CityKit.RoofShape.STEEP;
+            int i = 0, white = Math.min(x1 - x0, z1 - z0) / 4 + 1;
             for (; x0 + i <= x1 - i && z0 + i <= z1 - i; i++) {
                 int lx = x0 + i, hx = x1 - i, lz = z0 + i, hz = z1 - i;
                 boolean flat = lx == hx || lz == hz;
                 for (int x = lx; x <= hx; x++)
                     for (int z = lz; z <= hz; z++) {
                         if (x != lx && x != hx && z != lz && z != hz) continue;
+                        if (snowy && (flat || i >= white)) { set(x, y + i, z, "snow_block"); continue; }
                         set(x, y + i, z, flat ? k.roofSlab() : z == hz ? rs("north") : z == lz ? rs("south") : x == lx ? rs("east") : rs("west"));
                     }
             }
@@ -393,6 +413,9 @@ public final class CityWards {
                     b.set(x, 1, z, crops[Math.floorMod(x / 6 + seed + z / 5, 4)]);
                 } else if (CampPlan.h(x, seed, z, 0) < .08) b.set(x, 1, z, k.flowers().get((int) (CampPlan.h(x, 9, z, 0) * k.flowers().size())));
             }
+        if (k.land() != null && k.land().growth() == Land.Growth.FIRS && !houses) // woodpiles where the beds would be; the ponds are ice
+            for (int[] at : new int[][] {{9, 1}, {2, 10}, {9, 10}}) for (int dx = 0; dx < 3; dx++) for (int dz = 0; dz < 2; dz++)
+                for (int y = 1; y <= 2 - dz; y++) b.set(at[0] + dx, y, at[1] + dz, "spruce_log[axis=x]");
         b.set(3, 0, 2, "water");
         b.set(3, 1, 2, "air");
         b.set(10, 0, 2, "water");
@@ -527,12 +550,14 @@ public final class CityWards {
         b.set(12, 6, 11, "cartography_table");
         for (int y = 1; y <= 6; y++) b.set(1, y, 10, "ladder[facing=east]");
         int top = b.hip(-1, 14, -1, 14, 10, null);
-        b.fill(5, top - 3, 5, 8, top - 1, 8, "air");
-        for (int x : new int[] {5, 8}) for (int z : new int[] {5, 8}) for (int y = top - 3; y <= top; y++) b.set(x, y, z, k.post());
-        b.hip(4, 9, 4, 9, top + 1, "lightning_rod");
-        b.set(6, top + 2, 6, "chain");
-        b.set(6, top + 1, 6, "chain");
-        b.set(6, top, 6, "lantern[hanging=true]");
+        if (k.roofShape() != CityKit.RoofShape.FLAT) {
+            b.fill(5, top - 3, 5, 8, top - 1, 8, "air");
+            for (int x : new int[] {5, 8}) for (int z : new int[] {5, 8}) for (int y = top - 3; y <= top; y++) b.set(x, y, z, k.post());
+            b.hip(4, 9, 4, 9, top + 1, "lightning_rod");
+            b.set(6, top + 2, 6, "chain");
+            b.set(6, top + 1, 6, "chain");
+            b.set(6, top, 6, "lantern[hanging=true]");
+        }
         for (int x : new int[] {3, 10}) b.set(x, 9, 14, hi + "_wall_banner[facing=south]");
         for (int z : new int[] {3, 10}) b.set(14, 9, z, hi + "_wall_banner[facing=east]");
     }
@@ -636,7 +661,10 @@ public final class CityWards {
         c.set(2, 1, 1, CANDLE);
         c.set(4, 1, 1, CANDLE);
         for (int z : new int[] {4, 6, 8}) for (int x : new int[] {1, 2, 4, 5}) c.set(x, 1, z, st(k.wood(), "south", false));
-        if (k.roofShape() == CityKit.RoofShape.HIP) {
+        if (k.roofShape() == CityKit.RoofShape.FLAT) {
+            c.hip(0, 6, 0, 11, 7, null);
+            LandShapes.dome(c::set, k, 3, 4, 2.8, 8);
+        } else if (k.roofShape() == CityKit.RoofShape.HIP) {
             for (int x = 0; x < 7; x++)
                 for (int z = 0; z < 12; z++) if (x == 0 || x == 6 || z == 0 || z == 11) c.set(x, 7, z, k.trim() + "_slab[type=bottom]");
             c.hip(0, 6, 0, 11, 7, null);
@@ -706,7 +734,8 @@ public final class CityWards {
         }
         b.set(6, 5, x1, st(k.trim(), "west", true));
         b.set(7, 5, x1, st(k.trim(), "east", true));
-        b.hip(x0, x1, x0, x1, 9, null);
+        if (k.roofShape() == CityKit.RoofShape.FLAT) LandShapes.flat(b::set, k, x0, x1, x0, x1, 9, false); // it has its own dome
+        else b.hip(x0, x1, x0, x1, 9, null);
         b.fill(4, 9, 4, 9, 12, 9, "air");
         for (int x = 4; x < 10; x++)
             for (int z = 4; z < 10; z++)
@@ -715,7 +744,7 @@ public final class CityWards {
                         if (y == 11 && (x + z) % 2 == 0) b.set(x, y, z, hi + "_stained_glass_pane");
                         else b.set(x, y, z, S);
                     }
-        b.dome(6.5, 6.5, 3.6, 13, "oxidized_cut_copper");
+        b.dome(6.5, 6.5, 3.6, 13, k.dome("oxidized_cut_copper"));
         b.set(6, 17, 6, "gold_block");
         b.set(6, 18, 6, "lightning_rod");
         // Inside: the altar on a runner, benches, candles in the corners, a lamp under the dome.
@@ -827,7 +856,7 @@ public final class CityWards {
                         if (edge(x, z)) {
                             b.set(x, h + 1, z, W);
                             if ((x + z) % 2 == 0) b.set(x, h + 2, z, W);
-                        } else b.set(x, h + 1, z, "deepslate_tile_slab[type=bottom]");
+                        } else b.set(x, h + 1, z, k.cap("deepslate_tile") + "_slab[type=bottom]");
                     }
         } else {
             b.gableX(0, 13, -1, 4, h + 1, k.wall(), false);
@@ -960,7 +989,7 @@ public final class CityWards {
         for (int x : new int[] {3, 6, 9}) b.set(x, 3, 0, "glass_pane");
         b.gableX(-1, 14, -1, 9, h, k.wall(), true);
         // The forge end.
-        String brick = is(k, CityKit.Look.MARTIAL) ? "cobbled_deepslate" : "bricks";
+        String brick = k.land() != null ? k.chimney() : is(k, CityKit.Look.MARTIAL) ? "cobbled_deepslate" : "bricks";
         for (int y = 1; y < 14; y++) b.set(12, y, 1, brick);
         b.set(12, 14, 1, "campfire");
         b.set(11, 1, 1, "blast_furnace[facing=south]");
@@ -990,7 +1019,7 @@ public final class CityWards {
         b.set(6, 2, 4, hi + "_wool");
         b.set(7, 2, 4, "barrel[facing=up]");
         for (int x : new int[] {6, 7}) {
-            for (int y = 5; y <= 11; y++) b.set(x, y, 4, "chain");
+            for (int y = 5; y <= (k.roofShape() == CityKit.RoofShape.FLAT ? h - 1 : 11); y++) b.set(x, y, 4, "chain");
             b.set(x, 4, 4, "lantern[hanging=true]");
         }
         // The yard: stacked timber and stone, the crane.

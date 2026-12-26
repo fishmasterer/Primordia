@@ -124,6 +124,7 @@ public final class Sieges {
         Storm.register();
         WorldClock.every(SECOND, Sieges::tick);
         NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, Sieges::chiefYields);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CityGuards::softenBlow);
         NeoForge.EVENT_BUS.addListener(Sieges::breakBanner);
         // The vehicles: a crewed ram at a gate, a catapult stone on a wall post.
         NeoForge.EVENT_BUS.addListener((dev.primordia.api.event.VehicleEvent.RamAtGate e) -> {
@@ -651,6 +652,10 @@ public final class Sieges {
         if (safe.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", safe.get());
             return false;
+        }
+        if (dev.primordia.neoforge.civ.rival.Dealings.treaty(server, c.id(), t.id())) { // besieging it breaks the town's word
+            if (!dev.primordia.neoforge.civ.Roles.check(p, t, dev.primordia.core.civ.TownRoles.Act.BESIEGE_FRIEND)) return false;
+            if (!dev.primordia.neoforge.civ.Roles.sure(p, "siege:" + c.id(), Notify.text("civ.offices.sure_siege", c.name(), t.name()))) return false;
         }
         Siege siege = new Siege(c.id(), t.id(), dim, pos);
         siege.declaredDay = WorldClock.day(server);
@@ -1257,6 +1262,26 @@ public final class Sieges {
     /** Whether a city folk is on tonight's siege duty (its city's day-and-night routine leaves it be). */
     public static boolean onDuty(net.minecraft.world.entity.Entity e) {
         return CityGuards.onDuty(e);
+    }
+
+    /** Whether a besieged city's defender may hit {@code e} with a blow that sweeps wide: only the besiegers. */
+    public static boolean defendsAgainst(CreatureEntity guard, LivingEntity e) {
+        return CityGuards.fights(guard, e);
+    }
+
+    /** Whether a defender holds a post now, and so makes no move that carries it off. */
+    public static boolean keepsPost(CreatureEntity guard) {
+        return CityGuards.holds(guard);
+    }
+
+    /** Whether it is a defender on its feet on the ground, who can dodge or brace: not one up on the wall or at an engine. */
+    public static boolean watchesMoves(CreatureEntity e) {
+        return CityGuards.watches(e);
+    }
+
+    /** Two defenders of one city. */
+    public static boolean together(CreatureEntity a, CreatureEntity b) {
+        return CityGuards.together(a, b);
     }
 
     /** Whether a city's folk may be hurt by {@code by}: only its fighters, only by the besiegers, only at night. */

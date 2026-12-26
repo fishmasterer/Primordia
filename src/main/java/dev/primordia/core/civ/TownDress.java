@@ -118,6 +118,7 @@ public final class TownDress {
             CityBuilder.verge(p, k, v[0], v[1], 0);
             add(out, v[0], v[1], p);
         }
+        if (size != CitySize.VILLAGE) for (LandShapes.Cloth c : LandShapes.cloths(k, CityPlan.edge(size.rings) + 3)) add(out, c.x(), c.z(), c.plan());
         List<Ornament> list = new ArrayList<>(out.values());
         list.sort(Comparator.comparingInt(o -> Math.max(Math.abs(o.x()), Math.abs(o.z()))));
         return List.copyOf(list);
@@ -153,24 +154,37 @@ public final class TownDress {
 
     // ---- choosing a palette --------------------------------------------------------------------------------------
 
-    /** A look and a colour, as the Hall's screen sends them. */
-    public record Choice(CityKit.Look look, String colour) {
+    /** A look, a colour, and whether the town builds in its land's style ({@link Land}), as the Hall's screen sends them. */
+    public record Choice(CityKit.Look look, String colour, boolean land) {
         public static final Choice USUAL = new Choice(CityKit.Look.HEARTH, CityKit.Look.HEARTH.defaultColour);
 
+        public Choice(CityKit.Look look, String colour) {
+            this(look, colour, false);
+        }
+
+        public Choice withLook(CityKit.Look l, String c) {
+            return new Choice(l, c, land);
+        }
+
+        public Choice withLand(boolean on) {
+            return new Choice(look, colour, on);
+        }
+
         public String write() {
-            return look.name().toLowerCase(java.util.Locale.ROOT) + ":" + colour;
+            return look.name().toLowerCase(java.util.Locale.ROOT) + ":" + colour + (land ? ":land" : "");
         }
 
         /** Reads what {@link #write} wrote; empty for a look or colour there is none of. */
         public static Optional<Choice> read(String text) {
             String[] p = text == null ? new String[0] : text.split(":", -1);
-            if (p.length != 2 || !TownForms.COLOURS.contains(p[1])) return Optional.empty();
-            return TownForms.lookNamed(p[0]).map(l -> new Choice(l, p[1]));
+            boolean land = p.length == 3 && p[2].equals("land");
+            if (p.length != 2 && !land || !TownForms.COLOURS.contains(p[1])) return Optional.empty();
+            return TownForms.lookNamed(p[0]).map(l -> new Choice(l, p[1], land));
         }
 
-        /** What changing to {@code to} costs the town in money: nothing for no change, little for a colour alone. */
+        /** What changing to {@code to} costs the town in money: nothing for no change or for the land's style alone, little for a colour. */
         public int cost(Choice to) {
-            if (equals(to)) return 0;
+            if (look == to.look && colour.equals(to.colour)) return 0;
             return CivTuning.money(look == to.look ? LookTuning.now().changeColour() : LookTuning.now().changeLook());
         }
     }

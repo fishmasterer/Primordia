@@ -8,6 +8,7 @@ import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownRampart;
 import dev.primordia.core.civ.TownStreets;
 import dev.primordia.core.civ.TownWall;
@@ -148,7 +149,7 @@ public final class TownWallLayer {
         Survey survey = Data.get(server).of(town.id(), hall);
         if (survey.of(size).isEmpty()) return Optional.empty();
         String palette = TownBuildings.palette(server, town, level, hall);
-        List<String> others = TownDressLayer.looks(level, hall);
+        List<String> others = TownDressLayer.looks(level, town, hall);
         return Optional.of(WORK.get().computeIfAbsent(new WorkKey(town.id(), survey, palette, others, size), k -> {
             Map<CitySize, TownWall.Ground> lands = lands(survey);
             CityKit kit = TownWall.kit(palette);
@@ -213,7 +214,8 @@ public final class TownWallLayer {
         Map<CitySize, TownWall.Ground> lands = lands(survey);
         lands.remove(CitySize.GREAT_CITY);
         int[] done = {0};
-        List<CityKit> kits = TownDressLayer.looks(level, hall).stream().map(TownWall::kit).toList();
+        List<CityKit> kits = TownDressLayer.looks(level, town, hall).stream().map(TownWall::kit).toList();
+        CityKit own = TownWall.kit(TownBuildings.palette(server, town, level, hall));
         for (Map.Entry<CitySize, TownWall.Ground> e : lands.entrySet()) if (e.getKey() != CitySize.VILLAGE) for (CityKit kit : kits)
             TownWall.plan(kit, e.getKey(), e.getValue()).forEach((x, y, z, b) -> {
                 if (Math.max(Math.abs(x), Math.abs(z)) < CityGrid.WALL_STREET) return; // a Builder's inner wall stays
@@ -222,7 +224,7 @@ public final class TownWallLayer {
                 if (mend == TownWall.Mend.LEAVE || !ours(server, level, at, land) || TownRefits.holdsSomething(level, at)) return;
                 BlockState have = level.getBlockState(at);
                 if (mend == TownWall.Mend.FILL ? !have.canBeReplaced() || !have.getFluidState().isEmpty() : !TownWall.sameButColour(id(have), TownWall.id(b))) return;
-                level.setBlock(at, (mend == TownWall.Mend.AIR ? Blocks.AIR : Blocks.GRASS_BLOCK).defaultBlockState(), Block.UPDATE_CLIENTS);
+                level.setBlock(at, mend == TownWall.Mend.AIR ? Blocks.AIR.defaultBlockState() : Building.stateOf(own.earth(x, z)).orElseThrow(), Block.UPDATE_CLIENTS);
                 done[0]++;
             });
         Survey next = survey.only(CitySize.GREAT_CITY);
@@ -252,7 +254,7 @@ public final class TownWallLayer {
         // What walls of the town's may stand here now, by spot: the old level ones, and those on land measured before.
         List<CityBuilder.Plan> level0 = new ArrayList<>(), standing = new ArrayList<>();
         Map<CitySize, TownWall.Ground> lands = lands(survey);
-        for (String look : TownDressLayer.looks(level, hall)) for (CitySize s : CitySize.values()) {
+        for (String look : TownDressLayer.looks(level, town, hall)) for (CitySize s : CitySize.values()) {
             if (s.ordinal() > size.ordinal()) continue;
             CityKit kit = TownWall.kit(look);
             if (lands.isEmpty()) level0.add(TownWall.level(kit, s));
@@ -319,8 +321,8 @@ public final class TownWallLayer {
         return -TownWall.REACH;
     }
 
-    /** The town's palette changed: what stands of its wall is put in the new one at once, and a Martial city's old ditch is filled. */
-    static void redress(MinecraftServer server, Town town, CityKit.Look was) {
+    /** The town's palette changed from {@code was}: what stands of its wall is put in the new one at once, and a Martial city's old ditch is filled. */
+    static void redress(MinecraftServer server, Town town, String was) {
         ServerLevel level = Towns.levelOf(server, town);
         BlockPos hall = Towns.hallOf(town);
         if (level == null || !level.hasChunkAt(hall)) return;
@@ -330,7 +332,7 @@ public final class TownWallLayer {
         Claimant land = new Claimant(Claimant.SETTLEMENT, town.id());
         // Which columns the old wall stood in, read before anything of it comes down.
         Set<Long> stood = new HashSet<>();
-        CityBuilder.Plan old = TownWall.plan(TownWall.kit(TownBuildings.palette(level, hall, was)), size, w.land());
+        CityBuilder.Plan old = TownWall.plan(TownWall.kit(was), size, w.land());
         old.forEach((x, y, z, b) -> {
             BlockPos at = hall.offset(x, y - 1, z);
             if (!TownWall.isAir(b) && level.hasChunkAt(at) && TownWall.sameButColour(id(level.getBlockState(at)), TownWall.id(b))) stood.add(TownWall.key(x, z));
@@ -344,11 +346,11 @@ public final class TownWallLayer {
             for (int dx = -2; dx <= 2 && !beside; dx++) for (int dz = -2; dz <= 2 && !beside; dz++) beside = stood.contains(TownWall.key(c.x() + dx, c.z() + dz));
             if (beside && level.hasChunkAt(base) && ours(server, level, base, land)) layColumn(level, base, c, w, town);
         }
-        if (was == CityKit.Look.MARTIAL) old.forEach((x, y, z, b) -> {
+        if (TownForms.look(was) == CityKit.Look.MARTIAL) old.forEach((x, y, z, b) -> {
             BlockPos at = hall.offset(x, y - 1, z);
             if (Math.max(Math.abs(x), Math.abs(z)) <= TownWall.ring(size) + 2 || !TownWall.isAir(b) || !level.hasChunkAt(at) || !ours(server, level, at, land)
                     || w.now().containsKey(CityBuilder.Plan.keyOf(x, y, z))) return;
-            if (level.getBlockState(at).canBeReplaced()) level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            if (level.getBlockState(at).canBeReplaced()) level.setBlock(at, Building.stateOf(TownWall.kit(TownBuildings.palette(server, town, level, hall)).earth(x, z)).orElseThrow(), Block.UPDATE_CLIENTS);
         });
     }
 

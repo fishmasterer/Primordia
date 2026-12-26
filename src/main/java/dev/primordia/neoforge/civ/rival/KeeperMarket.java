@@ -24,7 +24,7 @@ import java.util.OptionalInt;
 
 /**
  * The market keeper sells its city's speciality for money (living-won-cities-design.md part 1): a few lots a day
- * to each town, at a price set by how the town stands with the city. Kept in the town's standing under "market".
+ * to each town, at a price set by how much the city has of it ({@link CityMarket}) and how the town stands with it. Kept in the town's standing under "market".
  */
 public final class KeeperMarket {
     private KeeperMarket() {}
@@ -35,7 +35,7 @@ public final class KeeperMarket {
     public static int left(MinecraftServer server, RivalCity c, Town t) {
         long online = TownSavedData.get(server).onlineDays(t.id());
         CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), online);
-        return MarketRules.left(s.progress(ROUTE, DAY), s.progress(ROUTE, SOLD), online);
+        return MarketRules.left(c.speciality(), s.progress(ROUTE, DAY), s.progress(ROUTE, SOLD), online);
     }
 
     /** The keeper's line on what it sells you and for how much. */
@@ -43,15 +43,13 @@ public final class KeeperMarket {
         OptionalInt price = price(server, c, t);
         if (price.isEmpty()) return "It won't sell to " + t.name() + ".";
         int left = left(server, c, t);
-        String lot = MarketRules.lotSize(c.speciality()) + " " + RivalCityWorld.itemName(c.speciality());
+        String lot = MarketRules.LOT + " " + RivalCityWorld.itemName(c.speciality());
         return left == 0 ? "Sold out of " + RivalCityWorld.itemName(c.speciality()) + " for you today."
                 : lot + " for " + Money.text(price.getAsInt()).getString() + " (" + left + " left today).";
     }
 
     static OptionalInt price(MinecraftServer server, RivalCity c, Town t) {
-        long online = TownSavedData.get(server).onlineDays(t.id());
-        CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), online);
-        return MarketRules.price(RivalCities.relation(server, c, t), s.held().map(CityStanding.Held::kind));
+        return CityMarket.of(server, c, t.id()).asks(t);
     }
 
     /** Buys one lot from the player's purse, if the keeper sells and has a lot left. */
@@ -72,15 +70,16 @@ public final class KeeperMarket {
             Notify.bar(p, Notify.Tone.NOTE, "voyage.empire.no_money", Money.text(price.getAsInt()));
             return false;
         }
-        ItemStack goods = new ItemStack(item, MarketRules.lotSize(c.speciality()));
+        ItemStack goods = new ItemStack(item, MarketRules.LOT);
         if (!p.getInventory().add(goods)) p.drop(goods, false);
         long online = TownSavedData.get(server).onlineDays(t.id());
         RivalCityData data = RivalCityData.get(server);
         CityStanding s = data.standing(c.id(), t.id(), online);
         int sold = s.progress(ROUTE, DAY) == online ? s.progress(ROUTE, SOLD) : 0;
         data.put(s.withProgress(ROUTE, DAY, (int) online).withProgress(ROUTE, SOLD, sold + 1));
+        CityMarket.of(server, c, t.id()).moved(c.speciality(), -1);
         p.level().playSound(null, p.blockPosition(), dev.primordia.neoforge.sound.PrimordiaSounds.CITY_AGREES.get(), SoundSource.NEUTRAL, 0.6f, 1.2f);
-        Notify.news(p, Notify.Tone.HINT, "civ.keeper_market.bought_left", MarketRules.lotSize(c.speciality()), RivalCityWorld.itemName(c.speciality()), Money.text(price.getAsInt()), left(server, c, t));
+        Notify.news(p, Notify.Tone.HINT, "civ.keeper_market.bought_left", MarketRules.LOT, RivalCityWorld.itemName(c.speciality()), Money.text(price.getAsInt()), left(server, c, t));
         return true;
     }
 }

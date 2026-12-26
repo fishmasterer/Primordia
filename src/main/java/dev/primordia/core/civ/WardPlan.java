@@ -53,8 +53,26 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         }
     }
 
-    /** {@code fill} when the citizens build there by themselves. */
-    public record Ward(Purpose purpose, boolean fill) {}
+    /** {@code fill} when the citizens build there by themselves; {@code named} once it was complete and got its name and its sign. */
+    public record Ward(Purpose purpose, boolean fill, boolean named) {
+        public Ward(Purpose purpose, boolean fill) {
+            this(purpose, fill, false);
+        }
+
+        public Ward withName() {
+            return new Ward(purpose, fill, true);
+        }
+
+        /** The same ward, left to somebody else to fill. */
+        public Ward fill(boolean on) {
+            return new Ward(purpose, on, named);
+        }
+    }
+
+    /** Only this many complete wards of one purpose give their help: the ones nearest the Hall. */
+    public static final int COUNTED = 2;
+    /** What a complete ward gives: days less for its families, guard posts, Cheer for watching the show, and days between market days. */
+    public static final int FAMILY_DAYS = 1, POSTS = 2, SHOW = 2, MARKET_DAYS = 3;
 
     public WardPlan {
         wards = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(wards));
@@ -95,14 +113,56 @@ public record WardPlan(Map<CityPlan.Plot, Ward> wards, int reserve) {
         return Math.max(used.size(), TownEffects.namedDistricts(placed));
     }
 
+    private List<CityPlan.Plot> nearestFirst() {
+        List<CityPlan.Plot> keys = new ArrayList<>(wards.keySet());
+        keys.sort(java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez())).thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex));
+        return keys;
+    }
+
+    /**
+     * Whether the ward with this first plot is complete: a finished building on each of its plots, all of them suited to it or
+     * decorations, and at least one of them suited.
+     */
+    public boolean complete(CityPlan.Plot key, Collection<TownBuilding.Placed> placed) {
+        Ward w = wards.get(key);
+        if (w == null) return false;
+        Set<CityPlan.Plot> left = new HashSet<>(key.ward().orElseThrow());
+        boolean suited = false;
+        for (TownBuilding.Placed b : placed) {
+            if (java.util.Collections.disjoint(left, b.plots())) continue;
+            if (!b.done() || !w.purpose().suits(b.kind()) && !b.kind().civic()) return false;
+            suited |= w.purpose().suits(b.kind());
+            left.removeAll(b.plots());
+        }
+        return suited && left.isEmpty();
+    }
+
+    /** The complete wards of a purpose that give the town their help, by their first plots. */
+    public List<CityPlan.Plot> helping(Purpose purpose, Collection<TownBuilding.Placed> placed) {
+        return nearestFirst().stream().filter(k -> wards.get(k).purpose() == purpose && complete(k, placed)).limit(COUNTED).toList();
+    }
+
+    /** Whether a plot is in a ward that gives this help. */
+    public boolean helped(CityPlan.Plot p, Purpose purpose, Collection<TownBuilding.Placed> placed) {
+        return at(p).filter(w -> w.purpose() == purpose).isPresent() && helping(purpose, placed).contains(key(p).orElseThrow());
+    }
+
+    /**
+     * The word in a ward's name, one of {@link dev.primordia.core.civ.crew.HouseNames#WORDS}: each of the city plan's wards has
+     * its own, so no two in a town are alike.
+     */
+    public static String word(CityPlan.Plot key) {
+        int cell = key.ez() / 2 * (CityPlan.MAX_RINGS / 2) + key.ex() / 2 - 1; // the one at the square is no ward
+        List<String> words = dev.primordia.core.civ.crew.HouseNames.WORDS;
+        return words.get(Math.floorMod((key.quarter().ordinal() * 8 + cell) * 13 + 5, words.size()));
+    }
+
     /**
      * What the citizens put up next: the first painted ward left to them, nearest the Hall first, that has room for something it
      * needs. {@code taken} are plots that are spoken for besides {@code placed}; {@code citizens} staff the Works.
      */
     public Optional<TownDraft.Entry> next(Collection<TownBuilding.Placed> placed, Collection<CityPlan.Plot> taken, int rings, int citizens) {
-        List<CityPlan.Plot> keys = new ArrayList<>(wards.keySet());
-        keys.sort(java.util.Comparator.<CityPlan.Plot>comparingInt(p -> Math.max(p.ex(), p.ez())).thenComparingInt(p -> p.ex() + p.ez()).thenComparing(CityPlan.Plot::quarter).thenComparingInt(CityPlan.Plot::ex));
-        for (CityPlan.Plot k : keys) {
+        for (CityPlan.Plot k : nearestFirst()) {
             if (!wards.get(k).fill()) continue;
             Optional<TownDraft.Entry> e = next(k, placed, taken, rings, citizens);
             if (e.isPresent()) return e;

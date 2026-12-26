@@ -708,6 +708,13 @@ public final class SaveFormats {
             // and is given both from its id and size as it is read, the same every time, so the step changes nothing: the
             // version is there so that a release from before them warns before it saves a v3 file and drops them.
             .step(2, tag -> tag)
+            // v4 (city prices): what a city has more or less of than usual ({@code Shelves}) says what it pays. The day each
+            // want was first filled goes: it only kept the old double pay to once a day, so every good starts even.
+            .step(3, tag -> {
+                tag.remove("WantFilled");
+                tag.put("Shelves", new CompoundTag());
+                return tag;
+            })
             .build();
 
     /**
@@ -999,6 +1006,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_civilizations} (Civilizations): which rival cities stand under which ruler. */
+    public static final Migrations<CompoundTag> CIVILIZATIONS = Versioned.nbt("civilizations")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_walls} (TownWallLayer): the land each town's wall was fitted to. */
     public static final Migrations<CompoundTag> TOWN_WALLS = Versioned.nbt("town_walls")
             .step(0, Versioned.introduced())
@@ -1049,13 +1061,18 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_town_roles} (Roles): stewards and when each leader was last seen. */
+    /** World data {@code primordia_town_roles} (Roles): stewards, offices, saved homes and when each leader was last seen. */
     public static final Migrations<CompoundTag> TOWN_ROLES = Versioned.nbt("town_roles")
             .step(0, Versioned.introduced())
             // Version 2: each town's saved member list (civ.Residents). Nobody has a saved home in an older world: everyone
             // lives where the old rule puts them (the team's oldest town) until they pick a town or their team changes.
             .step(1, t -> {
                 if (!t.contains("Residents")) t.put("Residents", new net.minecraft.nbt.ListTag());
+                return t;
+            })
+            // Version 3: the three offices (TownRoles.Office). Nobody holds one in an older world.
+            .step(2, t -> {
+                if (!t.contains("Offices")) t.put("Offices", new net.minecraft.nbt.ListTag());
                 return t;
             })
             .build();

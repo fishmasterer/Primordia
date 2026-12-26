@@ -5,6 +5,8 @@ and `RivalActRules`, tested by `./gradlew civTests`. World side: `neoforge/civ/r
 (when). Numbers: the `rivals` section of `civ_tuning.json`. Game tests: `RivalAimGameTests` and `TownGameTests.rivalsActOnTheirOwn`.
 
 A **side** is a city with those that answer to it, or a town with the cities it holds. The town itself counts as one of its cities.
+Cities of one civilization never go for each other, and share the nemesis their ruler chooses from every side any of them can reach
+(`docs/civilizations.md`).
 
 ## Whom it goes for
 

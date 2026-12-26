@@ -655,6 +655,14 @@ tasks.register('townPreview', JavaExec) {
     mainClass = 'dev.primordia.core.TownPreviewExport'
 }
 
+// ./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms > /tmp/blocks.txt   (the same for the lands' styles)
+tasks.register('landPreview', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.LandPreview'
+    args = (project.findProperty('cities') ?: 'martial:desert:town').split(',').toList()
+}
+
 // ./gradlew tribeLifePreview -Pout=/tmp/tribe-life   (a tribe camp before and after camp life, software rasteriser)
 tasks.register('tribeLifePreview', JavaExec) {
     group = 'verification'
