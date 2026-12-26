@@ -7,6 +7,7 @@ import java.util.Map;
  * parts of its line sized to it. A sculpted body's art takes no notice of the spine's radii, so the factors are applied to
  * its pieces as they are drawn.
  *
+ * @param size  how big the whole animal is drawn beside its species. Past 1 the parts of its line stay as big as they were made, so that the body grows under them
  * @param head  how big the head is, with all that sits on it
  * @param eyes  how big the eyes are, on top of that
  * @param front how thick the chest is; the neck takes half of it
@@ -16,13 +17,13 @@ import java.util.Map;
  * @param worn  the parts of its line, by part id, and what each is sized to
  * @param side  the colour of whoever it serves, on the tips of those parts; -1 for the colour they were painted in
  */
-public record TroopBody(double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn, int side) {
+public record TroopBody(double size, double head, double eyes, double front, double rear, double level, double droop, Map<String, Fit> worn, int side) {
     /** Any creature that is no troop: as it was made. */
-    public static final TroopBody NONE = new TroopBody(1, 1, 1, 1, 0, 0, Map.of(), -1);
+    public static final TroopBody NONE = new TroopBody(1, 1, 1, 1, 1, 0, 0, Map.of(), -1);
 
     /** The same, serving someone with this colour. */
     public TroopBody of(int rgb) {
-        return new TroopBody(head, eyes, front, rear, level, droop, worn, rgb & 0xFFFFFF);
+        return new TroopBody(size, head, eyes, front, rear, level, droop, worn, rgb & 0xFFFFFF);
     }
 
     /** What a part of a troop's line is sized to. */

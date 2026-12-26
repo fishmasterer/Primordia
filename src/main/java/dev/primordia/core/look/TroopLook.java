@@ -40,6 +40,7 @@ public final class TroopLook {
     /**
      * How old a body of a tier looks, each number beside its species' grown one.
      *
+     * @param size   the whole animal's, on top of all the rest
      * @param eyes   on top of the head's
      * @param radii  how thick the body is, and {@code front} and {@code rear} its two halves on top of that
      * @param spine  how long it is, which everything but the head and the legs goes by
@@ -47,22 +48,22 @@ public final class TroopLook {
      * @param colour how much of its coat's second and third colours shows, or past 1 how much stronger all of them are
      * @param droop  degrees the head hangs, and {@code level} how much of its own tilt is taken out
      */
-    private record Age(double head, double eyes, double radii, double front, double rear, double spine, double legs, double thick, double colour, double droop, double level) {
+    private record Age(double size, double head, double eyes, double radii, double front, double rear, double spine, double legs, double thick, double colour, double droop, double level) {
         Age with(Map<String, Double> o) {
-            return new Age(o.getOrDefault("head", head), o.getOrDefault("eyes", eyes), o.getOrDefault("radii", radii), o.getOrDefault("front", front), o.getOrDefault("rear", rear), o.getOrDefault("spine", spine),
+            return new Age(size, o.getOrDefault("head", head), o.getOrDefault("eyes", eyes), o.getOrDefault("radii", radii), o.getOrDefault("front", front), o.getOrDefault("rear", rear), o.getOrDefault("spine", spine),
                     o.getOrDefault("legs", legs), o.getOrDefault("thick", thick), o.getOrDefault("colour", colour), o.getOrDefault("droop", droop), o.getOrDefault("level", level));
         }
     }
 
     private static final List<Age> AGES = List.of(
-            new Age(1.2, 1.3, 0.85, 1, 1, 0.9, 0.85, 0.9, 0.6, 10, 0),
-            new Age(1.1, 1.15, 0.92, 1, 1, 0.95, 0.92, 0.95, 0.8, 0, 0),
-            new Age(1, 1, 1, 1.05, 1, 1, 1, 1, 1, 0, 0),
-            new Age(1, 0.95, 1.05, 1.15, 1, 1.02, 1, 1.12, 1.1, 0, 0),
-            new Age(1, 0.9, 1.1, 1.25, 1, 1.05, 1, 1.25, 1.2, 0, 0),
-            new Age(1, 0.9, 1.05, 1.15, 1, 1.05, 1.1, 1.1, 1.2, 0, 0));
+            new Age(0.8, 1.2, 1.3, 0.85, 1, 1, 0.9, 0.85, 0.9, 0.6, 10, 0),
+            new Age(0.9, 1.1, 1.15, 0.92, 1, 1, 0.95, 0.92, 0.95, 0.8, 0, 0),
+            new Age(1, 1, 1, 1, 1.05, 1, 1, 1, 1, 1, 0, 0),
+            new Age(1.12, 1, 0.95, 1.05, 1.15, 1, 1.02, 1, 1.12, 1.1, 0, 0),
+            new Age(1.25, 1, 0.9, 1.1, 1.25, 1, 1.05, 1, 1.25, 1.2, 0, 0),
+            new Age(1.35, 1, 0.9, 1.05, 1.15, 1, 1.05, 1.1, 1.1, 1.2, 0, 0));
     /** A citizen in no squad: grown, but as plain as a foot soldier. */
-    private static final Age CITIZEN = new Age(0.92, 1, 0.92, 1, 1, 0.92, 0.92, 0.92, 0.45, 0, 0);
+    private static final Age CITIZEN = new Age(0.9, 0.92, 1, 0.92, 1, 1, 0.92, 0.92, 0.92, 0.45, 0, 0);
     /** Where along the spine the front half begins. */
     private static final double FRONT = 0.42;
 
@@ -112,7 +113,7 @@ public final class TroopLook {
         else if (t == 2 && !shows) g = gain(g, troop.gains(), 1, t, parts);
         else if (t >= 3) g = gain(g, troop.gains(), t - 2, t, parts);
         // The art of a sculpted body is drawn at the spine's size, and its pieces beside that.
-        return new Look(g, new TroopBody(age.head / age.spine, age.eyes, age.radii * age.front / age.spine, age.radii * age.rear / age.spine, age.level, age.droop, worn, -1));
+        return new Look(g, new TroopBody(age.size, age.head / age.spine, age.eyes, age.radii * age.front / age.spine, age.radii * age.rear / age.spine, age.level, age.droop, worn, -1));
     }
 
     private static Genome aged(Genome g, Age a, PartLookup parts) {

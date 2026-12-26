@@ -71,7 +71,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
         renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
-                entity.isDowned(), entity.getScale() * entity.getAgeScale(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
+                entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, entity.paleness(partialTick)));
         poseStack.popPose();
         if (entity.rapport() >= 0) renderWish(entity, poseStack, buffers, packedLight);

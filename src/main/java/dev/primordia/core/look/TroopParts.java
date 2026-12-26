@@ -47,6 +47,17 @@ public final class TroopParts {
         return is(partId) && (partId.startsWith("horn", PREFIX.length()) || partId.startsWith("jaws", PREFIX.length()));
     }
 
+    /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */
+    static double trim(String partId) {
+        return partId.startsWith("jaws_5", PREFIX.length()) ? 0.85 : 1;
+    }
+
+    /** How far over the back a part may rise, in heights of the shoulder: more for a better one, and so that the body still carries it. */
+    static double rise(String partId) {
+        if (partId.startsWith("club", PREFIX.length())) return 0.3;
+        return partId.endsWith("_6") ? 1 : partId.endsWith("_5") ? 0.8 : 0.5;
+    }
+
     /** The same parts, and the troops' as well. */
     public static PartLookup with(PartLookup parts) {
         return id -> is(id) ? Optional.of(new PartDefinition(id, PartSlot.DETAIL, 0, 0, new Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.5)) : parts.get(id);

@@ -288,7 +288,7 @@ public final class CreatureLook {
         }
 
         if (troop.side() >= 0) used.replaceAll((id, a) -> TroopParts.is(id) ? TroopParts.side(a, troop.side()) : a);
-        Set<String> joined = joinMuzzle(g, parts, used);
+        Map<String, PartArt> joined = joinMuzzle(g, parts, used);
 
         // Pack: body blocks, coats, then part sheets, tallest first on shelves.
         record Item(String key, int w, int h) {}
@@ -379,28 +379,34 @@ public final class CreatureLook {
         look.kit = BodyKit.of(g, parts, look.arts, seed, troop);
         look.troop = troop;
         look.joined = joined;
-        look.fitWorn();
+        look.fitWorn((rig.spinePoint(SHOULDER).y() + rig.radiusAt(SHOULDER)));
         return look;
     }
 
     /**
      * Makes what a troop grows on its snout ({@link TroopParts#onMouth}) one piece with its mouth, so that it follows the head
      * as the mouth does and what is on the jaw opens with it. Takes the joined parts' own sheets out of {@code used} and
-     * returns their ids. A sculpted head with a mouth of its own has no mouth part to join: there they stay parts by themselves.
+     * returns them by their ids. A sculpted head with a mouth of its own has no mouth part to join: there they stay parts by themselves.
      */
-    private static Set<String> joinMuzzle(Genome g, PartLookup parts, Map<String, PartArt> used) {
+    private static Map<String, PartArt> joinMuzzle(Genome g, PartLookup parts, Map<String, PartArt> used) {
         String mouth = null;
         for (PartPlacement p : g.parts()) {
-            if (BodyKit.is(p.partId()) && used.containsKey(p.partId()) && used.get(p.partId()).geo().bone("at_mouth").isEmpty()) return Set.of();
+            if (BodyKit.is(p.partId()) && used.containsKey(p.partId()) && used.get(p.partId()).geo().bone("at_mouth").isEmpty()) return Map.of();
             if (mouth == null && p.seg() >= 0.8 && used.containsKey(p.partId()) && parts.get(p.partId()).filter(d -> d.slot().is(PartSlot.MOUTH)).isPresent()) mouth = p.partId();
         }
-        if (mouth == null) return Set.of();
-        Set<String> on = new java.util.HashSet<>();
+        if (mouth == null) return Map.of();
+        Map<String, PartArt> on = new HashMap<>();
         for (String id : List.copyOf(used.keySet())) if (TroopParts.onMouth(id)) {
-            used.put(mouth, used.get(mouth).joined(used.remove(id), id.substring(TroopParts.PREFIX.length()) + "_"));
-            on.add(id);
+            PartArt art = used.remove(id);
+            used.put(mouth, used.get(mouth).joined(art, joint(id)));
+            on.put(id, art);
         }
-        return Set.copyOf(on);
+        return on;
+    }
+
+    /** What the bones of a part that is one with the mouth begin with. */
+    private static String joint(String partId) {
+        return partId.substring(TroopParts.PREFIX.length()) + "_";
     }
 
     /**
@@ -428,7 +434,12 @@ public final class CreatureLook {
     private BodyKit kit;
     private TroopBody troop = TroopBody.NONE;
     /** Parts drawn as part of the mouth ({@link #joinMuzzle}). */
-    private Set<String> joined = Set.of();
+    private Map<String, PartArt> joined = Map.of();
+    /** Of those that are drawn smaller than the mouth is: what their bones begin with, by how much, and the point that stays where it is. */
+    private record Shrunk(String bones, double by, Vec3 at) {}
+    private final List<Shrunk> shrunk = new ArrayList<>();
+    /** Where along the spine the shoulder is. */
+    private static final double SHOULDER = 0.62;
     /** How big each part of a troop's line is drawn on this body ({@link #fitWorn}). */
     private final Map<String, Double> fits = new HashMap<>();
     /** Where the sculpted body's boxes sit in the last posed frame. */
@@ -651,7 +662,7 @@ public final class CreatureLook {
         Map<Integer, List<Mount>> mounts = new HashMap<>();
 
         Set<Integer> drawn = new java.util.HashSet<>();
-        for (int i = 0; i < genome.parts().size(); i++) if (joined.contains(genome.parts().get(i).partId())) drawn.add(i); // with the mouth
+        for (int i = 0; i < genome.parts().size(); i++) if (joined.containsKey(genome.parts().get(i).partId())) drawn.add(i); // with the mouth
         double hw = head.w * PX / 2, hh = head.h * PX / 2, hl = head.d * PX / 2;
 
         // Hand-built parts.
@@ -952,25 +963,32 @@ public final class CreatureLook {
     }
 
     /** How much wider than the body behind it a troop's shield is, and the least and the most any part of its line is scaled to fit. */
-    private static final double SHIELD_WIDE = 1.2, FIT_LEAST = 0.5, FIT_MOST = 2;
+    private static final double SHIELD_WIDE = 1.2, FIT_LEAST = 0.4, FIT_MOST = 2;
     /** The hips a club is drawn for at its own size, in blocks across. */
     private static final double HIPS = 1;
     /** The width of the chest a mantle was drawn for, in blocks. */
     private static final double CHEST = 17 * PX;
 
     /** Sizes the parts of a troop's line to the body that wears them ({@link TroopBody.Fit}), whatever size their tier is on a creature. */
-    private void fitWorn() {
+    private void fitWorn(double shoulder) {
         if (troop.worn().isEmpty()) return;
-        double chest = across("chest"), hips = across("hips");
+        double chest = across("chest"), hips = across("hips"), grown = 1 / Math.max(1, troop.size());
+        joined.forEach((id, art) -> {
+            double by = grown * TroopParts.trim(id);
+            if (by < 1) shrunk.add(new Shrunk(joint(id), by, behind(art)));
+        });
         troop.worn().forEach((id, to) -> {
             PartArt art = arts.get(id);
             if (art == null) return;
-            fits.put(id, clamp(switch (to) {
+            double fit = (to == TroopBody.Fit.SHIELD ? 1 : grown) * TroopParts.trim(id) * switch (to) {
                 case SHIELD -> SHIELD_WIDE * Math.max(chest, hips) / width(art);
                 case TAIL -> hips / HIPS;
                 case CHEST -> chest / CHEST;
                 case HEAD, NOSE -> kit == null ? 1 : kit.headSize();
-            }, FIT_LEAST, FIT_MOST));
+            };
+            // A squat body would vanish under what a tall one carries well.
+            if (to == TroopBody.Fit.CHEST || to == TroopBody.Fit.TAIL) fit *= clamp(TroopParts.rise(id) * shoulder / (fit * reach(art, true)), to == TroopBody.Fit.TAIL ? 0.85 : 0.65, 1);
+            fits.put(id, clamp(fit, FIT_LEAST, FIT_MOST));
         });
     }
 
@@ -991,10 +1009,24 @@ public final class CreatureLook {
 
     /** How wide a part is at its own size, in blocks. */
     private double width(PartArt art) {
+        return reach(art, false);
+    }
+
+    /** The back of a part, where it meets what it grows on, in its model's pixels. */
+    private static Vec3 behind(PartArt art) {
+        GeoModel.Cube back = null;
+        for (GeoModel.Bone b : art.geo().bones()) for (GeoModel.Cube c : b.cubes())
+            if (back == null || c.origin().z() + c.size().z() > back.origin().z() + back.size().z()) back = c;
+        return back == null ? Vec3.ZERO : new Vec3(0, back.centre().y(), back.origin().z() + back.size().z());
+    }
+
+    /** How far a part goes at its own size, in blocks: from side to side, or up from where it is held. */
+    private double reach(PartArt art, boolean up) {
         List<OrientedBox> own = new ArrayList<>();
         pose(own, art, new Frame(Vec3.ZERO, new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1)), Map.of(), 0, 0, b -> true, ONE);
         double w = PX;
-        for (OrientedBox b : own) w = Math.max(w, 2 * (Math.abs(b.center().x()) + Math.abs(b.ax().x()) * b.hx() + Math.abs(b.ay().x()) * b.hy() + Math.abs(b.az().x()) * b.hz()));
+        if (up) for (OrientedBox b : own) for (int k = 0; k < 8; k++) w = Math.max(w, b.corner(k).y());
+        else for (OrientedBox b : own) w = Math.max(w, 2 * (Math.abs(b.center().x()) + Math.abs(b.ax().x()) * b.hx() + Math.abs(b.ay().x()) * b.hy() + Math.abs(b.az().x()) * b.hz()));
         return w;
     }
 
@@ -1296,6 +1328,8 @@ public final class CreatureLook {
         GeoModel geo = art.geo();
         for (GeoModel.Bone b : geo.bones()) {
             if (!which.test(b)) continue;
+            Shrunk less = null;
+            for (Shrunk s : shrunk) if (b.name().startsWith(s.bones)) less = s;
             boolean framed = (du != 0 || dv != 0) && geo.under(b, "eye");
             for (GeoModel.Cube c : b.cubes()) {
                 Vec3 size = c.size();
@@ -1309,11 +1343,13 @@ public final class CreatureLook {
                     ey = turn(ey, r);
                     en = turn(en, r);
                 }
+                if (less != null) mc = mc.sub(less.at).scale(less.by).add(less.at);
                 // Then each bone from this one up to the root turns it about its pivot.
                 for (GeoModel.Bone k = b; k != null; k = k.parent() == null ? null : geo.bone(k.parent()).orElse(null)) {
                     Vec3 r = k.rotation().add(pose.getOrDefault(k.name(), Vec3.ZERO));
                     if (r.length() < 1e-9) continue;
-                    mc = k.pivot().add(turn(mc.sub(k.pivot()), r));
+                    Vec3 pivot = less != null && k.name().startsWith(less.bones) ? k.pivot().sub(less.at).scale(less.by).add(less.at) : k.pivot();
+                    mc = pivot.add(turn(mc.sub(pivot), r));
                     ex = turn(ex, r);
                     ey = turn(ey, r);
                     en = turn(en, r);
@@ -1326,7 +1362,7 @@ public final class CreatureLook {
                 if (framed) skin = skin.shifted(du, dv);
                 // Flat parts are zero-thickness planes; keep a hair of depth so the box stays well formed.
                 // A cube's own axes are turned by its pose; stretch its sizes by how much each lines up with a model axis.
-                double kx = axisScale(ex, st), ky = axisScale(ey, st), kz = axisScale(en, st);
+                double by = less == null ? 1 : less.by, kx = by * axisScale(ex, st), ky = by * axisScale(ey, st), kz = by * axisScale(en, st);
                 out.add(OrientedBox.skinned(centre, ax, ay, az, Math.max(size.x() * PX / 2 * kx + inf, PLANE),
                         Math.max(size.y() * PX / 2 * ky + inf, PLANE), Math.max(size.z() * PX / 2 * kz + inf, PLANE), skin));
             }
