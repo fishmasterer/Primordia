@@ -13,6 +13,7 @@ import dev.primordia.core.galaxy.people.CityRoads;
 import dev.primordia.core.galaxy.people.CityRules;
 import dev.primordia.core.galaxy.people.CitySim;
 import dev.primordia.core.galaxy.people.PlanetPeople;
+import dev.primordia.neoforge.civ.vehicle.RoadDriver;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -52,8 +53,6 @@ import java.util.UUID;
 public final class PlanetRoads {
     private PlanetRoads() {}
 
-    /** In blocks: how far behind its place on the road a vehicle may fall before it is put there, and how far ahead it is driven. */
-    private static final double BEHIND = 20, AHEAD = 10;
     /** In blocks: a player this near a war party or the gate it is at sees the assault fought. */
     private static final int SEES = 128;
     /** In blocks: a wall engine's reach along the ground, and how near the gate a ram works it. */
@@ -65,6 +64,7 @@ public final class PlanetRoads {
     private static final class Group {
         final List<UUID> vehicles = new ArrayList<>();
         final Set<UUID> crew = new HashSet<>();
+        final Map<UUID, RoadDriver> drivers = new HashMap<>();
         int owner;
         double gate;
         boolean fought;
@@ -152,8 +152,9 @@ public final class PlanetRoads {
         Group g = groups.get().get(key);
         int range = war ? SEES : g == null ? CityRules.SHOW : CityRules.HIDE;
         boolean near = level.players().stream().anyMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range);
-        if (!near || !level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z())) || wet(level, at.x(), at.z())) return null;
-        if (g != null) return g;
+        if (!near || !level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z())) ) return null;
+        if (g != null) return g; // at water it looks for a way round, until it can be over there unseen
+        if (wet(level, at.x(), at.z())) return null;
         g = new Group();
         g.owner = from.index();
         groups.get().put(key, g);
@@ -195,7 +196,7 @@ public final class PlanetRoads {
         return new Vec3(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z)), z);
     }
 
-    /** Drives each vehicle that still works to its place on the road, and puts one that is stuck there. Returns how many work. */
+    /** Drives each vehicle that still works to its place on the road. Returns how many work. */
     private static int drive(ServerLevel level, Group g, CityRoads.Spot at) {
         int work = 0;
         for (int i = 0; i < g.vehicles.size(); i++) {
@@ -203,11 +204,7 @@ public final class PlanetRoads {
             if (v == null) continue;
             work++;
             Vec3 to = place(level, at, i);
-            double dx = to.x - v.getX(), dz = to.z - v.getZ();
-            if (dx * dx + dz * dz > BEHIND * BEHIND) v.teleportTo(to.x, to.y, to.z);
-            // A little ahead of its place while it is behind it, so it keeps rolling; stopped when it is there or past.
-            boolean behind = dx * at.dx() + dz * at.dz() > 1;
-            v.driveAt(behind ? to.add(at.dx() * AHEAD, 0, at.dz() * AHEAD) : null);
+            g.drivers.computeIfAbsent(v.getUUID(), k -> new RoadDriver()).drive(level, v, to, at.dx(), at.dz());
         }
         return work;
     }

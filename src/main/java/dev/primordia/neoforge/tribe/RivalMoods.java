@@ -39,7 +39,7 @@ public final class RivalMoods {
 
     /**
      * The marks {@code p} should see now: the mood of each rival their team's tribe faces, and over anyone else's
-     * rival, whose it is.
+     * rival, whose it is and how the two get on.
      */
     public static RivalMoodsPayload build(ServerPlayer p) {
         Optional<Tribe> tribe = Tribes.teamTribe(p);
@@ -53,7 +53,7 @@ public final class RivalMoods {
                 out.add(new RivalMoodsPayload.Mark(at, RivalRules.mood(Rivals.meter(p.server, r)), r.won()));
             else if (Rivals.keptOut(p, r)) {
                 String owner = Rivals.ownerName(p.server, r);
-                out.add(new RivalMoodsPayload.Mark(at, RivalRules.Mood.WARY, false, owner.isEmpty() ? RivalMoodsPayload.Mark.SOMEONE : owner));
+                out.add(new RivalMoodsPayload.Mark(at, RivalRules.mood(Rivals.meter(p.server, r)), Rivals.sidesWith(p.server, r), owner.isEmpty() ? RivalMoodsPayload.Mark.SOMEONE : owner));
             }
         }
         return out.isEmpty() ? RivalMoodsPayload.EMPTY : new RivalMoodsPayload(List.copyOf(out));

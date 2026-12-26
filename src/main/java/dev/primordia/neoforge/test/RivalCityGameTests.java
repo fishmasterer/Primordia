@@ -233,6 +233,57 @@ public final class RivalCityGameTests {
         helper.succeed();
     }
 
+    /** 0.39.0 playtest: on somebody's land a blow was turned away, but an arrow or spit was not. */
+    @GameTest(template = "floor", batch = "shots_on_claims")
+    public static void aShotObeysTheLandAsABlowDoes(GameTestHelper helper) {
+        net.minecraft.server.level.ServerPlayer owner = TestPlayers.mock(helper), stranger = TestPlayers.mock(helper);
+        ServerLevel level = helper.getLevel();
+        var cow = helper.spawn(net.minecraft.world.entity.EntityType.COW, new BlockPos(3, 1, 3));
+        var at = dev.primordia.neoforge.claim.Claims.chunk(level.dimension(), cow.blockPosition());
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.PLAYER, owner.getUUID());
+        dev.primordia.neoforge.claim.Claims.claim(level.getServer(), at, land, 100, null);
+        try {
+            float full = cow.getHealth();
+            var arrow = new net.minecraft.world.entity.projectile.Arrow(level, stranger, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
+            cow.hurt(level.damageSources().arrow(arrow, stranger), 2);
+            helper.assertTrue(cow.getHealth() == full, "A stranger's arrow does nothing there");
+            helper.assertTrue(!dev.primordia.neoforge.form.SpitGlob.mayHitFor(stranger, cow) && dev.primordia.neoforge.form.SpitGlob.mayHitFor(owner, cow), "nor do spit and spears, but the owner's do");
+            cow.setTarget(stranger);
+            helper.assertTrue(dev.primordia.neoforge.form.SpitGlob.mayHitFor(stranger, cow), "One that has turned on them may be shot");
+            cow.setTarget(null);
+            cow.hurt(level.damageSources().arrow(arrow, owner), 2);
+            helper.assertTrue(cow.getHealth() < full, "The owner's arrow lands");
+        } finally {
+            dev.primordia.neoforge.claim.Claims.unclaim(level.getServer(), at, land);
+        }
+        cow.discard();
+        helper.succeed();
+    }
+
+    /** 0.39.0 playtest: "the chief of a town should be way more obvious". */
+    @GameTest(template = "floor", batch = "rival_city_chief_look")
+    public static void aCitysChiefStandsOut(GameTestHelper helper) {
+        UUID folk = UUID.randomUUID();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(folk);
+        dev.primordia.neoforge.species.SpeciesRegistry.get(helper.getLevel().getServer()).player(UUID.randomUUID(), folk, body, body, body.name(), "TRIBAL");
+        RivalCity c = city(helper, 12000, folk);
+        ServerLevel level = helper.getLevel();
+        var chief = RivalCityWorld.spawn(level, c, "chief", helper.absolutePos(new BlockPos(2, 1, 2)));
+        var keeper = RivalCityWorld.spawn(level, c, "keeper", helper.absolutePos(new BlockPos(5, 1, 5)));
+        helper.startSequence().thenIdle(3).thenExecute(() -> { // its size is worked out as it ticks
+            try {
+                helper.assertTrue(chief.getBbHeight() > keeper.getBbHeight() * 1.4, "Taller than its people: " + chief.getBbHeight() + " to " + keeper.getBbHeight());
+                helper.assertTrue(chief.isCustomNameVisible() && chief.isCurrentlyGlowing() && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).isEmpty()
+                        && !chief.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).isEmpty(), "Named, lit and dressed");
+                helper.assertTrue(!keeper.isCurrentlyGlowing(), "Its people are not");
+            } finally {
+                chief.discard();
+                keeper.discard();
+                RivalCityWorld.forget(level.getServer(), c.id());
+            }
+        }).thenSucceed();
+    }
+
     /** 0.24 playtest ("but i can just befriend them"): a city's creatures are won with their city, never one by one. */
     @GameTest(template = "floor", batch = "rival_city_folk")
     public static void aCitysCreaturesCantBeBefriended(GameTestHelper helper) {
@@ -244,6 +295,16 @@ public final class RivalCityGameTests {
             helper.assertTrue(dev.primordia.neoforge.civ.CityFolk.is(c), "city folk: " + tag);
             c.befriendBy(p);
             helper.assertFalse(c.isTame(), "won't join the player one by one: " + tag);
+            c.discard();
+        }
+        // Nor whoever is on the road for a city or a town (0.39.0 playtest).
+        for (String tag : List.of("PrimordiaCaravan", "PrimordiaRoadCrew", "PrimordiaOutpostGuard", "PrimordiaWellspringGuard", "PrimordiaTrader")) {
+            var c = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(2, 1, 2));
+            c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID()));
+            c.addTag(tag);
+            c.getPersistentData().putBoolean(tag, true);
+            c.befriendBy(p);
+            helper.assertFalse(c.isTame(), "Won't leave the road for the player: " + tag);
             c.discard();
         }
         var wild = helper.spawn(dev.primordia.neoforge.Primordia.CREATURE.get(), new BlockPos(4, 1, 4));

@@ -82,12 +82,17 @@ public final class RivalLife {
 
     /** Dresses a rival chief to stand out: taller, a headdress in its tribe's colour, the staff, and its name shown. */
     static void dressChief(RivalTribe r, CreatureEntity c) {
+        DyeColor dye = DyeColor.byName(CampPlan.colour(r.index()), DyeColor.YELLOW);
+        dressChief(c, dye.getTextureDiffuseColor(), RivalRoutineRules.CHIEF_SCALE);
+    }
+
+    /** The same for any chief, a city's too: this much taller than its people, dressed in {@code colour}. */
+    public static void dressChief(CreatureEntity c, int colour, double taller) {
         var scale = c.getAttribute(Attributes.SCALE);
         if (scale != null && !scale.hasModifier(CHIEF_SCALE.id()))
-            scale.addPermanentModifier(new AttributeModifier(CHIEF_SCALE.id(), RivalRoutineRules.CHIEF_SCALE, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+            scale.addPermanentModifier(new AttributeModifier(CHIEF_SCALE.id(), taller, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
         ItemStack hat = new ItemStack(Outfits.HEADDRESS.get());
-        DyeColor dye = DyeColor.byName(CampPlan.colour(r.index()), DyeColor.YELLOW);
-        hat.set(DataComponents.DYED_COLOR, new DyedItemColor(dye.getTextureDiffuseColor(), false));
+        hat.set(DataComponents.DYED_COLOR, new DyedItemColor(colour & 0xFFFFFF, false));
         c.setItemSlot(EquipmentSlot.HEAD, hat);
         c.setDropChance(EquipmentSlot.HEAD, 0f); // nobody farms chiefs for hats
         c.setTribeTool(CHIEF_STAFF);

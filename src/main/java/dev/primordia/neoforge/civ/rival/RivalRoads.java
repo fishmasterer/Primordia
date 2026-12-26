@@ -8,6 +8,7 @@ import dev.primordia.core.civ.rival.RoadParties.Kind;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.neoforge.PrimordiaConfig;
 import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.vehicle.RoadDriver;
 import dev.primordia.neoforge.civ.vehicle.VehicleEntity;
 import dev.primordia.neoforge.civ.vehicle.Vehicles;
 import dev.primordia.neoforge.civ.war.Sieges;
@@ -48,8 +49,6 @@ public final class RivalRoads {
 
     /** In blocks: how near a player must be for a party to be shown, and how far away it is taken off again. */
     private static final int SHOW = 80, HIDE = 104;
-    /** In blocks: how far behind its place a vehicle may fall before it is put there, and how far ahead it is driven. */
-    private static final double BEHIND = 20, AHEAD = 10;
     /** In blocks: how far out from a city's walls a way begins and ends. */
     private static final int OUT = 8;
     private static final int CREW = 2;
@@ -60,8 +59,10 @@ public final class RivalRoads {
         final UUID from, to;
         /** The town that held the city it goes to when it was sent. */
         @Nullable final UUID town;
-        final long leaves;
+        /** Later by every second it is held up, seen: it gets there when it gets there. */
+        long leaves;
         @Nullable VehicleEntity vehicle;
+        RoadDriver driver = new RoadDriver();
         final List<CreatureEntity> crew = new ArrayList<>();
         /** The towns whose people have struck it. */
         final Set<UUID> struckBy = new HashSet<>();
@@ -222,8 +223,8 @@ public final class RivalRoads {
         if (level.players().stream().noneMatch(pl -> !pl.isSpectator() && Math.hypot(pl.getX() - at.x(), pl.getZ() - at.z()) <= range)) return false;
         if (!level.isPositionEntityTicking(BlockPos.containing(at.x(), 64, at.z()))) return false;
         Vec3 stand = ground(level, at);
+        if (p.vehicle != null) return true; // at water it looks for a way round, until it can be over there unseen
         if (!level.getFluidState(BlockPos.containing(stand.x, stand.y - 1, stand.z)).isEmpty()) return false;
-        if (p.vehicle != null) return true;
         VehicleEntity v = Vehicles.VEHICLE.get().create(level);
         if (v == null) return false;
         float yaw = CrewOrders.yawTowards(at.dx(), at.dz());
@@ -231,6 +232,7 @@ public final class RivalRoads {
         v.moveTo(stand.x, stand.y, stand.z, yaw, 0);
         v.setYBodyRot(yaw);
         v.setYHeadRot(yaw);
+        p.driver = new RoadDriver();
         p.vehicle = v; // before it joins, so it is known as ours from its first tick
         v.sendOut(c.id());
         if (!level.addFreshEntity(v)) {
@@ -253,7 +255,7 @@ public final class RivalRoads {
         return new Vec3(at.x(), level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(at.x()), (int) Math.floor(at.z())), at.z());
     }
 
-    /** Drives it to its place on the way, and puts one that is stuck there. Returns false once it is beaten: knocked out, or its crew down. */
+    /** Drives it to its place on the way. Returns false once it is beaten: knocked out, or its crew down. */
     private static boolean drive(ServerLevel level, Party p, RoadParties.Spot at) {
         VehicleEntity v = p.vehicle;
         for (Entity e : List.copyOf(v.getPassengers())) if (e instanceof CreatureEntity c && c.isDowned()) c.stopRiding();
@@ -263,10 +265,8 @@ public final class RivalRoads {
         }
         if (!v.isAlive() || v.knockedOut() || p.crew.stream().noneMatch(c -> c.isAlive() && !c.isDowned())) return false;
         Vec3 to = ground(level, at);
-        double dx = to.x - v.getX(), dz = to.z - v.getZ();
-        if (dx * dx + dz * dz > BEHIND * BEHIND) v.teleportTo(to.x, to.y, to.z);
-        // A little ahead of its place while it is behind it, so it keeps rolling; stopped when it is there or past.
-        v.driveAt(dx * at.dx() + dz * at.dz() > 1 ? to.add(at.dx() * AHEAD, 0, at.dz() * AHEAD) : null);
+        // Its place waits for it on dry land, so it never has to jump to keep up.
+        if (p.driver.drive(level, v, to, at.dx(), at.dz()) && level.getFluidState(BlockPos.containing(to.x, to.y - 1, to.z)).isEmpty()) p.leaves += 20;
         return true;
     }
 

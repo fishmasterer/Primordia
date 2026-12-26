@@ -1022,7 +1022,24 @@ public final class RivalCityWorld {
         if (c == null) return;
         for (UUID id : shown.get().getOrDefault(city, List.of()))
             if (find(server, id) instanceof CreatureEntity e && CHIEF.equals(e.getPersistentData().getString(TAG_ROLE)))
-                e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(server, c)).withStyle(ChatFormatting.GOLD));
+                e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(server, c)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+    }
+
+    /** How much taller a city's chief stands than its citizens. */
+    static final double CHIEF_TALLER = 0.5;
+
+    /**
+     * A chief is picked out of a crowd from across the square (0.39.0 playtest: "the chief of a town should be way more
+     * obvious"): half as tall again as its people, in a headdress and mantle of the city's colour with a staff in hand,
+     * its name always up and a light round it.
+     */
+    static void dressChief(CreatureEntity e, int colour) {
+        dev.primordia.neoforge.tribe.RivalLife.dressChief(e, colour, CHIEF_TALLER);
+        var mantle = new net.minecraft.world.item.ItemStack(dev.primordia.neoforge.tribe.Outfits.MANTLE.get());
+        mantle.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(colour & 0xFFFFFF, false));
+        e.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, mantle);
+        e.setDropChance(net.minecraft.world.entity.EquipmentSlot.CHEST, 0f);
+        e.setGlowingTag(true);
     }
 
     public static CreatureEntity spawn(ServerLevel level, RivalCity c, String role, BlockPos at) {
@@ -1038,7 +1055,10 @@ public final class RivalCityWorld {
         e.getPersistentData().putUUID(TAG_CITY, c.id());
         e.getPersistentData().putString(TAG_ROLE, role);
         switch (role) {
-            case CHIEF -> e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(level.getServer(), c)).withStyle(ChatFormatting.GOLD));
+            case CHIEF -> {
+                e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(level.getServer(), c)).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+                dressChief(e, Civilizations.colour(level.getServer(), c));
+            }
             case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
             default -> {}
         }

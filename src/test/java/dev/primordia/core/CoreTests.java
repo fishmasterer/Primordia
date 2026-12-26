@@ -3459,6 +3459,7 @@ public final class CoreTests {
                 && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(4).isEmpty() && dev.primordia.core.tribe.TribeUpgrades.KinMark.of(0).isEmpty()
                 && dev.primordia.core.tribe.TribeUpgrades.KinMark.CREST.worn(5) && !dev.primordia.core.tribe.TribeUpgrades.KinMark.WAR_PAINT.worn(1));
         check("not enough DNA is refused", dev.primordia.core.tribe.TribeUpgrades.kinRefusal(s, 149, false).orElse(null) == dev.primordia.core.tribe.TribeUpgrades.Refusal.NO_DNA);
+        check("every job the menus list can be mastered", dev.primordia.core.tribe.RoleSkills.JOBS.stream().allMatch(j -> dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, j, 60, false).isEmpty()));
         check("an unknown role can't be mastered", dev.primordia.core.tribe.TribeUpgrades.masteryRefusal(s, "dancer", 999, true).isPresent());
         var m = s.master("hunter").master("hunter");
         check("two mastery ranks in the tribe", m.rank("hunter") == 2 && m.masteryNeedsTown("hunter") && m.nextMasteryDna("guard") == 60
