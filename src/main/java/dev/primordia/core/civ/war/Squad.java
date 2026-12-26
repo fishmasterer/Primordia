@@ -13,7 +13,7 @@ import java.util.UUID;
  * creature is which keeps that beside it.
  *
  * @param rank    what it has learnt
- * @param kind    how its members fight, which their body decides and nobody picks; empty while it hasn't been worked out
+ * @param troop   what its members are, which their body decides; empty while it hasn't been worked out. Its tier is the rank's
  * @param size    its members, the hurt among them
  * @param hurt    for each hurt member, the day it is back
  * @param species the species its members are of
@@ -21,10 +21,9 @@ import java.util.UUID;
  * @param wins    fights won at this rank, against foes worth the name
  * @param drill   days drilled at this rank
  * @param unpaid  days since it was last paid
- * @param branch  which of its kind's two branches it took when it became Veterans, 1 or 2; 0 while it has none
  */
-public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size, List<Long> hurt, UUID species, Claimant home,
-                    int wins, int drill, int unpaid, int branch) {
+public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Long> hurt, UUID species, Claimant home,
+                    int wins, int drill, int unpaid) {
     /** What a squad has learnt, worst first. */
     public enum Rank {
         LEVY("Levy"), GUARD("Guard"), VETERAN("Veteran"), ELITE("Elite");
@@ -70,6 +69,11 @@ public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size,
             return values()[Math.min(values().length - 1, ordinal() + 1)];
         }
 
+        /** The rank of a tier; past the last one, that. */
+        public static Rank at(int tier) {
+            return values()[Math.max(0, Math.min(values().length - 1, tier - 1))];
+        }
+
         /** The rank a saved id names; a name nobody knows is a Levy. */
         public static Rank byId(String id) {
             for (Rank r : values()) if (r.name().equalsIgnoreCase(id)) return r;
@@ -83,22 +87,16 @@ public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size,
         wins = Math.max(0, wins);
         drill = Math.max(0, drill);
         unpaid = Math.max(0, unpaid);
-        branch = rank.compareTo(Rank.VETERAN) < 0 ? 0 : Math.max(0, Math.min(2, branch));
-    }
-
-    /** A squad with no branch, or none chosen yet. */
-    public Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size, List<Long> hurt, UUID species, Claimant home, int wins, int drill, int unpaid) {
-        this(id, rank, kind, size, hurt, species, home, wins, drill, unpaid, 0);
     }
 
     /** A new squad of Levies. */
     public static Squad levies(UUID id, int size, UUID species, Claimant home) {
-        return new Squad(id, Rank.LEVY, Optional.empty(), size, List.of(), species, home, 0, 0, 0, 0);
+        return new Squad(id, Rank.LEVY, Optional.empty(), size, List.of(), species, home, 0, 0, 0);
     }
 
     /** A squad that is trained already: a rival's at the start, or guards from before there were squads. */
-    public static Squad trained(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size, UUID species, Claimant home) {
-        return new Squad(id, rank, kind, size, List.of(), species, home, 0, 0, 0, 0);
+    public static Squad trained(UUID id, Rank rank, Optional<Troop> troop, int size, UUID species, Claimant home) {
+        return new Squad(id, rank, troop, size, List.of(), species, home, 0, 0, 0);
     }
 
     /** Members who can fight on {@code day}. */
@@ -110,39 +108,25 @@ public record Squad(UUID id, Rank rank, Optional<GuardRules.Kit> kind, int size,
         return size >= SquadTuning.now().size();
     }
 
-    /** How it fights now: as its kind, and as Brawlers, who need nothing, while that hasn't been worked out. */
-    public GuardRules.Kit kit() {
-        return kind.orElse(GuardRules.Kit.BRAWLER);
-    }
-
-    /** The same squad, its kind worked out from its members' body. */
-    public Squad withKind(GuardRules.Kit k) {
-        return new Squad(id, rank, Optional.of(k), size, hurt, species, home, wins, drill, unpaid, branch);
-    }
-
-    public Squad withBranch(int b) {
-        return new Squad(id, rank, kind, size, hurt, species, home, wins, drill, unpaid, b);
-    }
-
-    /** What its members are called and how they fight at its tier; as {@link #kit} while its kind hasn't been worked out. */
-    public Troop troop() {
-        return Troop.of(kit(), rank.tier(), branch);
+    /** The same squad, its members these: a troop's tier is its squad's rank. */
+    public Squad withTroop(Troop t) {
+        return new Squad(id, Rank.at(t.tier()), Optional.of(t), size, hurt, species, home, wins, drill, unpaid);
     }
 
     public Squad withSize(int n) {
-        return new Squad(id, rank, kind, n, hurt, species, home, wins, drill, unpaid, branch);
+        return new Squad(id, rank, troop, n, hurt, species, home, wins, drill, unpaid);
     }
 
     Squad withHurt(List<Long> h) {
-        return new Squad(id, rank, kind, size, h, species, home, wins, drill, unpaid, branch);
+        return new Squad(id, rank, troop, size, h, species, home, wins, drill, unpaid);
     }
 
     Squad withTraining(Rank r, int w, int d) {
-        return new Squad(id, r, kind, size, hurt, species, home, w, d, unpaid, branch);
+        return new Squad(id, r, troop, size, hurt, species, home, w, d, unpaid);
     }
 
     Squad withUnpaid(int days) {
-        return new Squad(id, rank, kind, size, hurt, species, home, wins, drill, days, branch);
+        return new Squad(id, rank, troop, size, hurt, species, home, wins, drill, days);
     }
 
     /** Those still hurt on {@code day}. */

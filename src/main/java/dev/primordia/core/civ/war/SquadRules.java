@@ -100,21 +100,15 @@ public final class SquadRules {
         };
     }
 
-    /** Whether it has learnt enough to be upgraded. Nothing happens until its town does it. */
+    /** Whether it has learnt enough to be upgraded, and there is something to become. Nothing happens until its town does it. */
     public static boolean ready(Squad s) {
-        return s.size() > 0 && s.rank() != Rank.ELITE && s.kind().isPresent()
+        return s.size() > 0 && s.troop().filter(t -> !t.into().isEmpty()).isPresent()
                 && (s.wins() >= winsNeeded(s.rank()) || s.rank() == Rank.LEVY && s.drill() >= SquadTuning.now().drillDays());
     }
 
-    /** Whether going up from this rank means choosing a branch, for good. */
-    public static boolean branches(Rank r) {
-        return r == Rank.GUARD;
-    }
-
-    /** The squad one rank up. {@code branch} is 1 or 2 where it {@link #branches}, and changes nothing after that. */
-    public static Squad upgraded(Squad s, int branch) {
-        Squad up = s.withTraining(s.rank().next(), 0, 0);
-        return branches(s.rank()) ? up.withBranch(Math.max(1, branch)) : up;
+    /** The squad as one of the troops its own can become, for good. */
+    public static Squad upgraded(Squad s, Troop to) {
+        return s.withTraining(s.rank(), 0, 0).withTroop(to);
     }
 
     /** What one member's better parts cost to go up to {@code r}, before the money scale. */
@@ -126,11 +120,6 @@ public final class SquadRules {
             case VETERAN -> n.veteranCost();
             case ELITE -> n.eliteCost();
         };
-    }
-
-    /** What a whole squad's next upgrade costs. */
-    public static int upgradeCost(Squad s) {
-        return s.rank() == Rank.ELITE ? 0 : s.size() * cost(s.rank().next());
     }
 
     /** What a newcomer to a squad of this rank costs, who catches up on everything the others were given. */
@@ -152,25 +141,21 @@ public final class SquadRules {
 
     // ---- who beats whom ---------------------------------------------------------------------------------------------
 
-    /** The kind this one is good against. */
-    public static GuardRules.Kit beats(GuardRules.Kit k) {
-        return switch (k) {
-            case WARDEN -> GuardRules.Kit.RUNNER;
-            case BRAWLER -> GuardRules.Kit.WARDEN;
-            case WATCHER -> GuardRules.Kit.BRAWLER;
-            case RUNNER -> GuardRules.Kit.WATCHER;
-        };
+    /** Shots from the front do this much of their damage to the shielded. */
+    public static final double SHIELDED_SHOTS = 0.5;
+
+    /** How much of its damage a troop's blow or shot does to another: by their traits from the front, and a little more to anyone from the side or behind. */
+    public static double edge(Troop.Role by, Troop.Role to, boolean front) {
+        double edge = SquadTuning.now().edge();
+        if (!front) return SquadTuning.now().flank();
+        boolean shot = shoots(by);
+        if (shot) return to.has(Troop.Trait.SHIELDED) ? SHIELDED_SHOTS : edge;
+        if (by.has(Troop.Trait.SHOCK) && (to.has(Troop.Trait.SHIELDED) || to.has(Troop.Trait.BRACED))) return edge;
+        return by.has(Troop.Trait.FAST) && shoots(to) ? edge : 1;
     }
 
-    /** The kind that is good against this one. */
-    public static GuardRules.Kit losesTo(GuardRules.Kit k) {
-        for (GuardRules.Kit x : GuardRules.Kit.values()) if (beats(x) == k) return x;
-        throw new IllegalStateException();
-    }
-
-    /** How much of its damage a troop's blow does to another: more to the kind it is good against from the front, and a little more to anyone from the side or behind. */
-    public static double edge(GuardRules.Kit by, GuardRules.Kit to, boolean front) {
-        return !front ? SquadTuning.now().flank() : beats(by) == to ? SquadTuning.now().edge() : 1;
+    private static boolean shoots(Troop.Role r) {
+        return r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER);
     }
 
     // ---- what the branches can do --------------------------------------------------------------------------------------

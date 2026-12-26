@@ -10,7 +10,7 @@ import dev.primordia.neoforge.entity.CreatureEntity;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The bodies a town's people and troops are drawn with ({@link TroopLook}), one for each species, kind, tier and branch about. */
+/** The bodies a town's people and troops are drawn with ({@link TroopLook}), one for each species and troop about. */
 final class TroopLooks {
     private TroopLooks() {}
 
@@ -36,7 +36,7 @@ final class TroopLooks {
         if (was != null && was.of == g) return was;
         int tier = SquadMarks.tier(body);
         Genome looks = SquadMarks.isOwn(body) ? TroopLook.own(g, tier, PartDataLoader.INSTANCE)
-                : TroopLook.of(g, SquadMarks.kind(body), tier, SquadMarks.branch(body), PartDataLoader.INSTANCE);
+                : TroopLook.of(g, SquadMarks.troop(body).orElse(null), PartDataLoader.INSTANCE);
         Look now = new Look(g, looks, new CreatureRig(looks, PartDataLoader.INSTANCE), mixed);
         SEEN.put(mixed, now);
         return now;

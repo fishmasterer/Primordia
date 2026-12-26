@@ -1,92 +1,204 @@
 package dev.primordia.core.civ.war;
 
-import dev.primordia.core.civ.war.GuardRules.Kit;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 
 /**
- * Every troop there is (docs/squads.md): four kinds of four tiers, and from tier III on two branches of each. A name is
- * translated by {@code primordia.troop.<id>}. Health and damage are a share of the species' own body, and the {@code troops}
- * section of {@code civ_tuning.json} can change them ({@code "chargers_damage": 137}); speed goes by the kind.
+ * One troop of the list in {@code data/primordia/troops.json} (docs/squads.md). A first troop says which bodies it takes, and
+ * each troop says which ones it can be upgraded to, so that trees of any shape are only a matter of the file. Its name is
+ * {@code primordia.troop.<id>}. The file is part of the mod and no data pack changes it: both sides know every troop by its place in it.
+ *
+ * @param role   what it does in a fight, which it shares with the rest of its line
+ * @param tier   1 for a foot soldier, and up from there
+ * @param health what its species' health is multiplied by, and {@code damage} its damage
+ * @param gains  parts it wears besides its own, by the name of their first tier, the best first
+ * @param into   the troops it can be upgraded to
+ * @param body   the bodies it takes: any one of these, or anybody if there are none
+ * @param lands  the biomes whose species it is for; every one if it names none
+ * @param elite  whether it belongs to one of the rare lines
  */
-public enum Troop {
-    SHELLBACKS(Kit.WARDEN, 1, 0, 115, 62), PLATEBEARERS(Kit.WARDEN, 2, 0, 150, 80),
-    SHIELDBACKS(Kit.WARDEN, 3, 1, 208, 88), BULWARKS(Kit.WARDEN, 4, 1, 285, 95),
-    SHOVERS(Kit.WARDEN, 3, 2, 164, 110), GATEKEEPERS(Kit.WARDEN, 4, 2, 208, 130),
+public record Troop(int index, String id, Role role, int tier, double health, double damage, List<String> gains, List<String> into, List<Body> body, Set<String> lands, boolean elite) {
+    /** Who is ordered about together, as formations are in Bannerlord. */
+    public enum Group { LINE, SHOCK, SKIRMISHERS, SHOTS, RIDERS, HEAVY_RIDERS, RUNNING_SHOTS }
 
-    SCRAPPERS(Kit.BRAWLER, 1, 0, 79, 79), MAULERS(Kit.BRAWLER, 2, 0, 100, 100),
-    CHARGERS(Kit.BRAWLER, 3, 1, 110, 137), RAVAGERS(Kit.BRAWLER, 4, 1, 130, 172),
-    CLIMBERS(Kit.BRAWLER, 3, 2, 137, 110), WALLBREAKERS(Kit.BRAWLER, 4, 2, 172, 130),
-
-    SLINGERS(Kit.WATCHER, 1, 0, 65, 74), SHARPEYES(Kit.WATCHER, 2, 0, 80, 100),
-    FIREBRANDS(Kit.WATCHER, 3, 1, 88, 137), FIRESTORMS(Kit.WATCHER, 4, 1, 107, 166),
-    FARSHOTS(Kit.WATCHER, 3, 2, 99, 120), LONGWATCHES(Kit.WATCHER, 4, 2, 119, 154),
-
-    SPRINTERS(Kit.RUNNER, 1, 0, 65, 74), HARRIERS(Kit.RUNNER, 2, 0, 85, 95),
-    SLASHERS(Kit.RUNNER, 3, 1, 93, 131), WHIRLWINDS(Kit.RUNNER, 4, 1, 107, 166),
-    CHASERS(Kit.RUNNER, 3, 2, 110, 110), OUTRUNNERS(Kit.RUNNER, 4, 2, 142, 125);
-
-    public final Kit kind;
-    /** 1 to 4. */
-    public final int tier;
-    /** 1 or 2 from tier III on, 0 below it. */
-    public final int branch;
-    private final int usualHealth, usualDamage;
-    private static volatile Map<String, Double> changed = Map.of();
-
-    Troop(Kit kind, int tier, int branch, int health, int damage) {
-        this.kind = kind;
-        this.tier = tier;
-        this.branch = branch;
-        this.usualHealth = health;
-        this.usualDamage = damage;
+    /** What makes a troop good against some and weak to others ({@link SquadRules#edge}). */
+    public enum Trait {
+        /** Shots from the front do half. */
+        SHIELDED,
+        /** Standing still, it stops a charge from the front. */
+        BRACED,
+        /** Good against the shielded and the braced. */
+        SHOCK,
+        /** Shoots, and is good against whoever isn't shielded. */
+        SHOOTER,
+        /** The same nearer by. */
+        THROWER,
+        /** Good against those who shoot, and its first blow after a run knocks its foe down. */
+        FAST,
+        /** Only the braced stop its charge. */
+        HEAVY
     }
 
-    /** The troop of a kind at a tier; one from tier III on that chose no branch is of the first. */
-    public static Troop of(Kit kind, int tier, int branch) {
-        int t = Math.max(1, Math.min(4, tier)), b = t < 3 ? 0 : branch == 2 ? 2 : 1;
-        for (Troop x : values()) if (x.kind == kind && x.tier == t && x.branch == b) return x;
-        throw new IllegalStateException(kind + " " + tier + " " + branch);
+    /**
+     * What a line of troops does in a fight.
+     *
+     * @param speed  what its species' speed is multiplied by
+     * @param range  blocks it shoots or throws; 0 for one that fights up close
+     * @param weapon the item one with hands holds
+     * @param good   what makes a body good at it, and how much of that is good
+     * @param wears  the parts it fights with
+     */
+    public record Role(String id, Group group, Set<Trait> traits, double speed, int range, String weapon, Map<String, Double> good, Wears wears) {
+        public boolean has(Trait t) {
+            return traits.contains(t);
+        }
+
+        /** The guard post token it stands best at, in the terms the posts have. */
+        public GuardRules.Kit kit() {
+            return has(Trait.SHIELDED) || has(Trait.BRACED) ? GuardRules.Kit.WARDEN : range > 0 ? GuardRules.Kit.WATCHER : GuardRules.Kit.BRAWLER;
+        }
     }
 
-    public String id() {
-        return name().toLowerCase(Locale.ROOT);
+    /** The parts a role fights with: those of these names, and any that shoots, holds or gives at least this much. */
+    public record Wears(Set<String> parts, boolean shoots, boolean hands, Map<String, Double> stats) {}
+
+    /** What a body must be like, all of it: one of these parts, these numbers at least or below, and whether it shoots, has hands or is quick. */
+    public record Body(Set<String> parts, boolean shoots, boolean hands, boolean quick, Map<String, Double> least, Map<String, Double> below) {}
+
+    private static final String FILE = "/data/primordia/troops.json";
+    private static volatile Listed list;
+
+    private record Listed(List<Troop> all, Map<String, Troop> byId, Map<String, List<Troop>> from, Map<String, Role> roles) {}
+
+    private static Listed list() {
+        Listed l = list;
+        if (l == null) {
+            try (InputStream in = Troop.class.getResourceAsStream(FILE)) {
+                if (in == null) throw new IllegalStateException(FILE + " is missing");
+                list = l = read(JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject());
+            } catch (IOException e) {
+                throw new IllegalStateException(FILE, e);
+            }
+        }
+        return l;
     }
 
-    /** What its species' health, damage and speed are multiplied by. */
-    public double health() {
-        return changed.getOrDefault(id() + "_health", (double) usualHealth) / 100;
+    /** Every troop, in the file's order: of two first troops that would take a body, the one before gets it. */
+    public static List<Troop> all() {
+        return list().all;
     }
 
-    public double damage() {
-        return changed.getOrDefault(id() + "_damage", (double) usualDamage) / 100;
+    public static Optional<Troop> byId(String id) {
+        return Optional.ofNullable(list().byId.get(id));
     }
 
-    public double speed() {
-        return kind.speed;
+    /** The troop at a place in the list, or nothing past its end. */
+    public static Optional<Troop> at(int index) {
+        return index < 0 || index >= all().size() ? Optional.empty() : Optional.of(all().get(index));
     }
 
-    /** Whether it has what the first or second branch of its kind can do, which tier IV keeps. */
-    public boolean has(Kit k, int b) {
-        return kind == k && branch == b;
+    /** Every role, in the file's order. */
+    public static List<Role> roles() {
+        return List.copyOf(list().roles.values());
     }
 
-    /** Reads the section: only names of a troop with {@code _health} or {@code _damage} after it; others go into {@code problems}. */
-    public static Map<String, Double> read(Map<String, Double> section, List<String> problems) {
-        Map<String, Double> out = new LinkedHashMap<>();
-        section.forEach((name, n) -> {
-            boolean known = false;
-            for (Troop t : values()) known |= name.equals(t.id() + "_health") || name.equals(t.id() + "_damage");
-            if (!known) problems.add("unknown troops number " + name);
-            else if (Double.isFinite(n)) out.put(name, Math.max(5, Math.min(1000, n)));
+    public static Optional<Role> role(String id) {
+        return Optional.ofNullable(list().roles.get(id));
+    }
+
+    /** Whether nobody becomes this one by an upgrade: its line begins with it. */
+    public boolean first() {
+        return from().isEmpty();
+    }
+
+    /** The troops that can be upgraded to this one. */
+    public List<Troop> from() {
+        return list().from.getOrDefault(id, List.of());
+    }
+
+    /** The troops this one can be upgraded to. */
+    public List<Troop> next() {
+        return into.stream().map(list().byId::get).toList();
+    }
+
+    /** The troop a line begins with. */
+    public Troop root() {
+        Troop t = this;
+        while (!t.first()) t = t.from().get(0);
+        return t;
+    }
+
+    // ---- reading ----------------------------------------------------------------------------------------------------
+
+    private static Listed read(JsonObject root) {
+        Map<String, Role> roles = new LinkedHashMap<>();
+        root.getAsJsonObject("roles").entrySet().forEach(e -> {
+            JsonObject r = e.getValue().getAsJsonObject(), w = r.getAsJsonObject("wears");
+            Set<Trait> traits = EnumSet.noneOf(Trait.class);
+            for (String t : strings(r, "traits")) traits.add(Trait.valueOf(t.toUpperCase(Locale.ROOT)));
+            roles.put(e.getKey(), new Role(e.getKey(), Group.valueOf(r.get("group").getAsString().toUpperCase(Locale.ROOT)), Set.copyOf(traits), r.get("speed").getAsDouble() / 100,
+                    r.get("range").getAsInt(), r.get("weapon").getAsString(), numbers(r.getAsJsonObject("good"), ""), new Wears(Set.copyOf(strings(w, "parts")), is(w, "shoots"), is(w, "hands"), numbers(w, ""))));
         });
-        return out;
+        List<Troop> all = new ArrayList<>();
+        Map<String, Troop> byId = new HashMap<>();
+        for (JsonElement x : root.getAsJsonArray("troops")) {
+            JsonObject t = x.getAsJsonObject();
+            String id = t.get("id").getAsString();
+            Role role = roles.get(t.get("role").getAsString());
+            if (role == null) throw new IllegalStateException(id + " has a role nobody knows: " + t.get("role"));
+            List<Body> body = new ArrayList<>();
+            if (t.has("body")) for (JsonElement b : t.getAsJsonArray("body")) body.add(body(b.getAsJsonObject()));
+            Troop troop = new Troop(all.size(), id, role, t.get("tier").getAsInt(), t.get("health").getAsDouble() / 100, t.get("damage").getAsDouble() / 100,
+                    strings(t, "gains"), strings(t, "into"), List.copyOf(body), Set.copyOf(strings(t, "lands")), is(t, "elite"));
+            all.add(troop);
+            if (byId.put(id, troop) != null) throw new IllegalStateException(id + " is listed twice");
+        }
+        Map<String, List<Troop>> from = new HashMap<>();
+        for (Troop t : all) for (String to : t.into) {
+            if (!byId.containsKey(to) || byId.get(to).tier <= t.tier) throw new IllegalStateException(t.id + " can't become " + to);
+            from.computeIfAbsent(to, k -> new ArrayList<>()).add(t);
+        }
+        return new Listed(List.copyOf(all), byId, from, roles);
     }
 
-    public static void use(Map<String, Double> numbers) {
-        changed = Map.copyOf(numbers);
+    private static Body body(JsonObject b) {
+        return new Body(Set.copyOf(strings(b, "parts")), is(b, "shoots"), is(b, "hands"), is(b, "quick"), numbers(b, "_from"), numbers(b, "_below"));
+    }
+
+    private static boolean is(JsonObject o, String key) {
+        return o.has(key) && o.get(key).getAsBoolean();
+    }
+
+    private static List<String> strings(JsonObject o, String key) {
+        JsonArray a = o.has(key) ? o.getAsJsonArray(key) : new JsonArray();
+        List<String> out = new ArrayList<>();
+        for (JsonElement x : a) out.add(x.getAsString());
+        return List.copyOf(out);
+    }
+
+    /** The numbers whose names end so, by the rest of their name. */
+    private static Map<String, Double> numbers(JsonObject o, String end) {
+        Map<String, Double> out = new LinkedHashMap<>();
+        o.entrySet().forEach(e -> {
+            if (e.getKey().endsWith(end) && e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber())
+                out.put(e.getKey().substring(0, e.getKey().length() - end.length()), e.getValue().getAsDouble());
+        });
+        return Map.copyOf(out);
     }
 }

@@ -6,6 +6,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
@@ -359,18 +360,18 @@ public final class GuardPosts {
         BlockPos rest = alarmed(server, t.id()) ? TownRaids.hall(t) : new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
         List<GuardRules.Kit> asked = new ArrayList<>();
         for (Post p : here) asked.add(kitAt(level, p.pos(), t.id()));
-        List<Integer> where = GuardRules.places(asked, guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().kind())).toList());
+        List<Integer> where = GuardRules.places(asked, guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c)).map(x -> x.role().kit())).toList());
         int colour = Garrisons.colour(server, t);
         for (int i = 0; i < guards.size(); i++) {
             CreatureEntity c = guards.get(i);
             Post at = where.get(i) < 0 ? null : here.get(where.get(i));
             post(c, at == null ? rest : at.pos());
             Optional<dev.primordia.core.civ.war.Squad> squad = Garrisons.squadOf(server, t.id(), c.getUUID()).map(dev.primordia.core.civ.war.TownSquad::squad);
+            // At an engine it serves the engine; anywhere else it fights as what it is, wherever its post.
             boolean engine = at != null && level.getBlockState(at.pos()).getValue(GuardPostBlock.HUNG).engine().isPresent();
-            GuardRules.Kit byPost = at == null ? null : asked.get(where.get(i));
-            kit(c, engine ? byPost : squad.flatMap(dev.primordia.core.civ.war.Squad::kind).orElse(byPost != null || squad.isEmpty() ? byPost : GuardRules.Kit.BRAWLER),
-                    squad.map(s -> s.rank().body()).orElse(1.0));
-            c.setSquadMarks(Garrisons.marks(server, t, c.getUUID(), colour));
+            Optional<Troop> troop = squad.isPresent() ? squad.get().troop() : plain(c);
+            if (engine || troop.isEmpty()) kit(c, at == null ? GuardRules.Kit.BRAWLER : asked.get(where.get(i)), squad.map(s -> s.rank().body()).orElse(1.0));
+            else kit(c, troop.get(), squad.isPresent() ? 1 : 1 / dev.primordia.core.civ.war.Squad.Rank.LEVY.body());
             tend(server, t, c, squad.isPresent());
             if (at != null) TownEngines.work(level, t, at, c);
         }
@@ -379,6 +380,11 @@ public final class GuardPosts {
             kit(c, GuardRules.Kit.BRAWLER, Math.sqrt(dev.primordia.core.civ.war.SquadRules.militiaStrength(1)));
             if (c.isDowned()) c.holdDown(PERIOD * 2); // it gets up when the alarm ends
         }
+    }
+
+    /** What a guard in no squad fights as: a foot soldier of its body's line, as strong as a Guard. */
+    private static Optional<Troop> plain(CreatureEntity c) {
+        return c.genome().flatMap(g -> Garrisons.fit(g).first());
     }
 
     private static void post(CreatureEntity c, BlockPos want) {
@@ -397,8 +403,7 @@ public final class GuardPosts {
 
     /** It lays down its arms: a citizen again, or out with a wound. */
     static void disarm(CreatureEntity c) {
-        kit(c, null, 1);
-        c.setSquadMarks(0);
+        kit(c, (GuardRules.Kit) null, 1);
         gettingUp.get().remove(c.getUUID());
         if (c.work.job() == Job.GUARD) c.work.set(c, Job.NONE, c.blockPosition());
     }
@@ -409,14 +414,19 @@ public final class GuardPosts {
             KIT_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "guard_kit_damage"),
             KIT_SPEED = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "guard_kit_speed");
 
-    /** How a guard fights: its kit, and what its rank multiplies its health and its damage by. */
-    private record Fit(GuardRules.Kit kit, double body) {}
+    /** How a guard fights: its kit, its troop if it is one, and what its health, damage and speed are multiplied by. */
+    private record Fit(GuardRules.Kit kit, Troop troop, double health, double damage, double speed) {}
 
     private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Fit>> kits = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of each guard's kit, read again from its post
 
     /** The kit a creature fights with now, if it holds a town post. */
     public static Optional<GuardRules.Kit> kitOf(CreatureEntity c) {
         return Optional.ofNullable(kits.get().get(c.getUUID())).map(Fit::kit);
+    }
+
+    /** The troop a guard fights as now. */
+    static Optional<Troop> troopOf(net.minecraft.world.entity.Entity c) {
+        return Optional.ofNullable(kits.get().get(c.getUUID())).map(Fit::troop);
     }
 
     /** Sets a rival city guard's kit. */
@@ -431,13 +441,21 @@ public final class GuardPosts {
 
     /** Sets a guard's kit: the species' own stats, scaled (5.1), and by its rank. A null kit is the species' own body. */
     static void kit(CreatureEntity c, GuardRules.Kit kit, double body) {
-        Fit fit = kit == null && body == 1 ? null : new Fit(kit, body);
+        kit(c, kit == null && body == 1 ? null : new Fit(kit, null, body * (kit == null ? 1 : kit.health), body * (kit == null ? 1 : kit.damage), kit == null ? 1 : kit.speed));
+    }
+
+    /** Makes a guard fight as a troop, its health and damage {@code body} times that. */
+    static void kit(CreatureEntity c, Troop troop, double body) {
+        kit(c, new Fit(troop.role().kit(), troop, body * troop.health(), body * troop.damage(), troop.role().speed()));
+    }
+
+    private static void kit(CreatureEntity c, Fit fit) {
         boolean had = kits.get().containsKey(c.getUUID()) || c.getAttribute(Attributes.MAX_HEALTH) != null && c.getAttribute(Attributes.MAX_HEALTH).hasModifier(KIT_HEALTH);
         if (fit == null ? !had : fit.equals(kits.get().get(c.getUUID()))) return;
         if (fit == null) kits.get().remove(c.getUUID()); else kits.get().put(c.getUUID(), fit);
-        scale(c.getAttribute(Attributes.MAX_HEALTH), KIT_HEALTH, body * (kit == null ? 1 : kit.health));
-        scale(c.getAttribute(Attributes.ATTACK_DAMAGE), KIT_DAMAGE, body * (kit == null ? 1 : kit.damage));
-        scale(c.getAttribute(Attributes.MOVEMENT_SPEED), KIT_SPEED, kit == null ? 1 : kit.speed);
+        scale(c.getAttribute(Attributes.MAX_HEALTH), KIT_HEALTH, fit == null ? 1 : fit.health);
+        scale(c.getAttribute(Attributes.ATTACK_DAMAGE), KIT_DAMAGE, fit == null ? 1 : fit.damage);
+        scale(c.getAttribute(Attributes.MOVEMENT_SPEED), KIT_SPEED, fit == null ? 1 : fit.speed);
         if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
     }
 

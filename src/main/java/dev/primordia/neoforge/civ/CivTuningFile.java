@@ -24,7 +24,7 @@ import java.util.Map;
  * section goes to the pure class that holds it ({@code mood}: {@link MoodTuning}; {@code vehicles}: {@link dev.primordia.core.civ.vehicle.FleetTuning};
  * {@code acts}: {@link dev.primordia.core.civ.act.GrandActTuning};
  * {@code missions}: {@link dev.primordia.core.civ.rival.CityMissions};
- * {@code difficulty}: {@link dev.primordia.core.civ.CivDifficulty}; {@code wellsprings}: {@link dev.primordia.core.civ.WellspringTuning}; {@code rivals}: {@link dev.primordia.core.civ.rival.AimTuning}; {@code income}: {@link dev.primordia.core.civ.IncomeTuning}; {@code sieges}: {@link dev.primordia.core.civ.war.SiegeTuning}; {@code squads}: {@link dev.primordia.core.civ.war.SquadTuning}; {@code troops}: {@link dev.primordia.core.civ.war.Troop}; {@code money_scale}, {@code bars} and {@code dealings}: {@link CivTuning}). A data pack replaces the whole file;
+ * {@code difficulty}: {@link dev.primordia.core.civ.CivDifficulty}; {@code wellsprings}: {@link dev.primordia.core.civ.WellspringTuning}; {@code rivals}: {@link dev.primordia.core.civ.rival.AimTuning}; {@code income}: {@link dev.primordia.core.civ.IncomeTuning}; {@code sieges}: {@link dev.primordia.core.civ.war.SiegeTuning}; {@code squads}: {@link dev.primordia.core.civ.war.SquadTuning}; {@code money_scale}, {@code bars} and {@code dealings}: {@link CivTuning}). A data pack replaces the whole file;
  * a number it leaves out keeps its usual value.
  */
 public final class CivTuningFile extends SimplePreparableReloadListener<String> {
@@ -53,7 +53,7 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
     /** Puts a file's numbers to use: the server's own, and on a client what its server sent. */
     public static void use(String json) {
         List<String> problems = new ArrayList<>();
-        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), income = new LinkedHashMap<>(), sieges = new LinkedHashMap<>(), squads = new LinkedHashMap<>(), troops = new LinkedHashMap<>();
+        Map<String, Double> mood = new LinkedHashMap<>(), look = new LinkedHashMap<>(), levels = new LinkedHashMap<>(), vehicles = new LinkedHashMap<>(), springs = new LinkedHashMap<>(), acts = new LinkedHashMap<>(), difficulty = new LinkedHashMap<>(), missions = new LinkedHashMap<>(), rivals = new LinkedHashMap<>(), offers = new LinkedHashMap<>(), income = new LinkedHashMap<>(), sieges = new LinkedHashMap<>(), squads = new LinkedHashMap<>();
         try {
             JsonObject root = JsonParser.parseString(json).getAsJsonObject();
             section(root, "mood", mood, problems);
@@ -69,7 +69,6 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
             section(root, "income", income, problems);
             section(root, "sieges", sieges, problems);
             section(root, "squads", squads, problems);
-            section(root, "troops", troops, problems);
         } catch (RuntimeException e) {
             problems.add("not a JSON object of sections");
         }
@@ -86,7 +85,6 @@ public final class CivTuningFile extends SimplePreparableReloadListener<String> 
         dev.primordia.core.civ.rival.OfferTuning.use(dev.primordia.core.civ.rival.OfferTuning.read(offers, problems));
         dev.primordia.core.civ.war.SiegeTuning.use(dev.primordia.core.civ.war.SiegeTuning.read(sieges, problems));
         dev.primordia.core.civ.war.SquadTuning.use(dev.primordia.core.civ.war.SquadTuning.read(squads, problems));
-        dev.primordia.core.civ.war.Troop.use(dev.primordia.core.civ.war.Troop.read(troops, problems));
         try {
             CivTuning.use(JsonParser.parseString(json));
         } catch (RuntimeException e) {

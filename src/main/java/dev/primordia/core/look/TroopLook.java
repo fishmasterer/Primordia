@@ -1,6 +1,6 @@
 package dev.primordia.core.look;
 
-import dev.primordia.core.civ.war.GuardRules.Kit;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.companion.Shot;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.genome.GenomeEdits;
@@ -13,7 +13,6 @@ import dev.primordia.core.part.PartTiers;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -38,27 +37,12 @@ public final class TroopLook {
     /** A body this thick wears what it gains at full size, and a smaller one a smaller one. */
     private static final double FULL_GROWN = 0.42;
 
-    /** What troops of each kind gain at tier II, and with each branch at tiers III and IV: the first two of these that aren't on the body yet. */
-    private static final Map<String, List<String>> GAINS = Map.ofEntries(
-            Map.entry("WARDEN", List.of("back_ridge", "brow_ridges")),
-            Map.entry("WARDEN1", List.of("shoulder_spurs", "spikes_back", "back_ridge", "head_casque")),
-            Map.entry("WARDEN2", List.of("horns_ram", "shoulder_spurs", "back_ridge", "horn_single")),
-            Map.entry("BRAWLER", List.of("shoulder_spurs", "cheek_spines")),
-            Map.entry("BRAWLER1", List.of("detail_horns", "detail_tail_club", "horn_single", "spikes_back")),
-            Map.entry("BRAWLER2", List.of("tail_blade", "detail_quills", "cheek_spines", "spikes_back")),
-            Map.entry("WATCHER", List.of("ear_plates", "detail_crest")),
-            Map.entry("WATCHER1", List.of("detail_frill", "detail_quills", "detail_crest", "ear_plates")),
-            Map.entry("WATCHER2", List.of("antennae", "detail_quills", "detail_crest", "ear_plates")),
-            Map.entry("RUNNER", List.of("back_ridge", "ear_plates")),
-            Map.entry("RUNNER1", List.of("tail_blade", "spikes_back", "back_ridge", "cheek_spines")),
-            Map.entry("RUNNER2", List.of("detail_antlers", "back_ridge", "detail_crest", "ear_plates")));
-
     /**
      * @param species the species' whole body
-     * @param tier    1 to 4
-     * @param branch  1 or 2 from tier III on, 0 below it
+     * @param troop   which it is; null for a citizen, who looks like a foot soldier
      */
-    public static Genome of(Genome species, Kit kind, int tier, int branch, PartLookup parts) {
+    public static Genome of(Genome species, Troop troop, PartLookup parts) {
+        int tier = troop == null ? 1 : troop.tier();
         int t = Math.max(1, Math.min(PartTiers.MAX, tier));
         List<PartPlacement> on = new ArrayList<>();
         int own = 0;
@@ -73,8 +57,8 @@ public final class TroopLook {
             on.add(tiered(p, t, parts));
         }
         Genome g = species.withParts(on);
-        if (t == 2 && !shows) g = gain(g, kind.name(), 1, t, parts);
-        if (t >= 3) g = gain(g, kind.name() + Math.max(1, Math.min(2, branch)), t - 2, t, parts);
+        if (t == 2 && !shows) g = gain(g, troop.gains(), 1, t, parts);
+        if (t >= 3) g = gain(g, troop.gains(), t - 2, t, parts);
         return sized(g, t);
     }
 
@@ -110,8 +94,8 @@ public final class TroopLook {
         return p;
     }
 
-    private static Genome gain(Genome g, String who, int n, int tier, PartLookup parts) {
-        for (String name : GAINS.get(who)) {
+    private static Genome gain(Genome g, List<String> from, int n, int tier, PartLookup parts) {
+        for (String name : from) {
             String id = "primordia:" + name;
             PartDefinition d = parts.get(id).orElse(null);
             if (n == 0) break;

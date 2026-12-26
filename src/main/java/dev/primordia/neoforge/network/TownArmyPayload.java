@@ -30,24 +30,28 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
      * One squad.
      *
      * @param rank   0 for Levies, 1 Guards, 2 Veterans, 3 Elites
-     * @param kind   its kind's name, "" while it has none, and {@code branch} which of the kind's two it took, 0 for none
+     * @param troop  what its members are, "" while nobody has joined
      * @param back   days until the first of its {@code hurt} is back
      * @param auto   whether it fills by itself at dawn
-     * @param price  what its next upgrade costs the town
-     * @param stops  what is missing for that but money: {@code learn}, {@code part} or {@code barracks}, "" for nothing
+     * @param next   what it can become
      */
-    public record Squad(UUID id, int rank, String kind, int branch, int size, int hurt, int back, int wins, int drill, int unpaid, int wage, boolean auto, int price, String stops, Optional<UUID> leader) {}
+    public record Squad(UUID id, int rank, String troop, int size, int hurt, int back, int wins, int drill, int unpaid, int wage, boolean auto, List<Next> next, Optional<UUID> leader) {}
+
+    /**
+     * One troop a squad can become, what that costs the town, and what is missing but money: {@code learn}, {@code body}, {@code part}
+     * or {@code barracks}, "" for nothing.
+     */
+    public record Next(String troop, int price, String stops) {}
 
     /**
      * A species some of whose members could be called up.
      *
      * @param one     one of them, whose face is shown
-     * @param kind    what its body is best at, and {@code quality} how good, 1 to 3
-     * @param watches whether it can stand with the Watchers
+     * @param lines   the first troops its body can be, the one it is best as before the rest, and {@code quality} how good at that, 1 to 3
      */
-    public record Species(UUID id, UUID one, String name, String kind, int quality, boolean watches, int count) {
+    public record Species(UUID id, UUID one, String name, List<String> lines, int quality, int count) {
         public Species more() {
-            return new Species(id, one, name, kind, quality, watches, count + 1);
+            return new Species(id, one, name, lines, quality, count + 1);
         }
     }
 
@@ -57,19 +61,22 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
     private static void write(FriendlyByteBuf b, TownArmyPayload m) {
         b.writeCollection(m.squads, (o, s) -> {
             o.writeUUID(s.id);
-            for (int n : new int[] {s.rank, s.branch, s.size, s.hurt, s.back, s.wins, s.drill, s.unpaid, s.wage, s.price}) o.writeVarInt(n);
-            o.writeUtf(s.kind);
+            for (int n : new int[] {s.rank, s.size, s.hurt, s.back, s.wins, s.drill, s.unpaid, s.wage}) o.writeVarInt(n);
+            o.writeUtf(s.troop);
             o.writeBoolean(s.auto);
-            o.writeUtf(s.stops);
+            o.writeCollection(s.next, (x, n) -> {
+                x.writeUtf(n.troop);
+                x.writeVarInt(n.price);
+                x.writeUtf(n.stops);
+            });
             o.writeOptional(s.leader, (x, id) -> x.writeUUID(id));
         });
         b.writeCollection(m.able, (o, s) -> {
             o.writeUUID(s.id);
             o.writeUUID(s.one);
             o.writeUtf(s.name);
-            o.writeUtf(s.kind);
+            o.writeCollection(s.lines, FriendlyByteBuf::writeUtf);
             o.writeVarInt(s.quality);
-            o.writeBoolean(s.watches);
             o.writeVarInt(s.count);
         });
         b.writeCollection(m.empty, FriendlyByteBuf::writeUtf);
@@ -79,11 +86,12 @@ public record TownArmyPayload(List<Squad> squads, List<Species> able, List<Strin
     private static TownArmyPayload read(FriendlyByteBuf b) {
         List<Squad> squads = b.readList(i -> {
             UUID id = i.readUUID();
-            int[] n = new int[10];
+            int[] n = new int[8];
             for (int k = 0; k < n.length; k++) n[k] = i.readVarInt();
-            return new Squad(id, n[0], i.readUtf(), n[1], n[2], n[3], n[4], n[5], n[6], n[7], n[8], i.readBoolean(), n[9], i.readUtf(), i.readOptional(x -> x.readUUID()));
+            return new Squad(id, n[0], i.readUtf(), n[1], n[2], n[3], n[4], n[5], n[6], n[7], i.readBoolean(),
+                    i.readList(x -> new Next(x.readUtf(), x.readVarInt(), x.readUtf())), i.readOptional(x -> x.readUUID()));
         });
-        List<Species> able = b.readList(i -> new Species(i.readUUID(), i.readUUID(), i.readUtf(), i.readUtf(), i.readVarInt(), i.readBoolean(), i.readVarInt()));
+        List<Species> able = b.readList(i -> new Species(i.readUUID(), i.readUUID(), i.readUtf(), i.readList(FriendlyByteBuf::readUtf), i.readVarInt(), i.readVarInt()));
         List<String> empty = b.readList(FriendlyByteBuf::readUtf);
         return new TownArmyPayload(squads, able, empty, b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt());
     }

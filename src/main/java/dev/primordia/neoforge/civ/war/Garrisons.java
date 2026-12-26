@@ -10,6 +10,7 @@ import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.TownSquad;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.TroopTypes;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.money.MoneyRules;
@@ -262,12 +263,12 @@ public final class Garrisons {
         return false;
     }
 
-    /** Those an order to a town's troops of a kind reaches: the members of its squads and their leaders. */
-    static Set<UUID> ordered(MinecraftServer server, UUID town, GuardRules.Kit kind) {
+    /** Those an order to a town's troops of a group reaches: the members of its squads and their leaders. */
+    static Set<UUID> ordered(MinecraftServer server, UUID town, Troop.Group group) {
         Set<UUID> out = new HashSet<>();
         Map<String, UUID> leaders = Crews.of(server, town).leaders();
         for (TownSquad s : of(server, town).squads()) {
-            if (s.squad().kit() != kind) continue;
+            if (s.squad().troop().filter(x -> x.role().group() == group).isEmpty()) continue;
             out.addAll(s.members().keySet());
             UUID leader = leaders.get(CrewShares.squad(s.id()));
             if (leader != null) out.add(leader);
@@ -289,10 +290,9 @@ public final class Garrisons {
         if (!m.kin()) return 0;
         boolean own = own(tribe, c.genome().orElse(null));
         Optional<TownSquad> in = squadOf(server, t.id(), m.id()).filter(s -> s.fit(m.id(), day(server, t.id())));
-        if (in.isEmpty()) return own ? 0 : dev.primordia.core.anim.SquadMarks.PLAIN;
-        Squad s = in.get().squad();
-        int marks = dev.primordia.core.anim.SquadMarks.of(colour, in.get().fit(day(server, t.id())).stream().findFirst().filter(m.id()::equals).isPresent(),
-                s.kit(), s.rank().tier(), s.branch());
+        Optional<Troop> troop = in.flatMap(s -> s.squad().troop());
+        if (troop.isEmpty()) return own ? 0 : dev.primordia.core.anim.SquadMarks.PLAIN;
+        int marks = dev.primordia.core.anim.SquadMarks.of(colour, in.get().fit(day(server, t.id())).stream().findFirst().filter(m.id()::equals).isPresent(), troop.get());
         return own ? dev.primordia.core.anim.SquadMarks.own(marks) : marks;
     }
 
@@ -307,7 +307,7 @@ public final class Garrisons {
     private static final ServerScoped<Map<dev.primordia.core.genome.Genome, TroopTypes.Fit>> FITS = ServerScoped.of(java.util.WeakHashMap::new); // memory-only: worked out from the design again
 
     static TroopTypes.Fit fit(dev.primordia.core.genome.Genome body) {
-        return FITS.get().computeIfAbsent(body, g -> TroopTypes.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE));
+        return FITS.get().computeIfAbsent(body, g -> TroopTypes.of(g, dev.primordia.neoforge.data.PartDataLoader.INSTANCE, ""));
     }
 
     /** A citizen's body: as it stands, or its people's own when it isn't there to see. Empty for a family's member who is away. */
@@ -334,16 +334,14 @@ public final class Garrisons {
         return out;
     }
 
-    /** Those who can serve as a kind, the best bodies first. */
-    private static List<Willing> best(List<Willing> all, GuardRules.Kit kind) {
-        return all.stream().filter(w -> w.fit().serves(kind)).sorted(Comparator.comparingInt(w -> -w.fit().quality(kind))).toList();
+    /** Those who can serve as a troop, the best bodies first. */
+    private static List<Willing> best(List<Willing> all, Troop troop) {
+        return all.stream().filter(w -> w.fit().serves(troop)).sorted(Comparator.comparingInt(w -> -w.fit().quality(troop))).toList();
     }
 
-    /** The kind most of these are, or nothing if there is nobody. */
-    private static Optional<GuardRules.Kit> commonest(List<Willing> all) {
-        Map<GuardRules.Kit, Integer> n = new java.util.EnumMap<>(GuardRules.Kit.class);
-        for (Willing w : all) n.merge(w.fit().kind(), 1, Integer::sum);
-        return n.entrySet().stream().max(Map.Entry.comparingByValue()).map(Map.Entry::getKey);
+    /** The troop most of these start as, or nothing if there is nobody. */
+    private static Optional<Troop> commonest(List<Willing> all) {
+        return TroopTypes.commonest(all.stream().map(Willing::fit).toList());
     }
 
     /** The colour a town flies. */
@@ -430,19 +428,24 @@ public final class Garrisons {
         data.put(t.id(), new Garrison(squads, empty, veteran, g.gone()));
     }
 
-    /** A Barracks' new squad, of the kind most of them are: the town's guards who serve in none, those from before there were squads first and as Guards. */
+    /** A Barracks' new squad, of the troops most of them start as: the town's guards who serve in none, those from before there were squads first and as Guards. */
     private static TownSquad raise(MinecraftServer server, Town t, Tribe tribe, String plot, List<UUID> guards, Set<UUID> veteran, int most) {
         List<UUID> old = guards.stream().filter(veteran::contains).toList();
         List<UUID> who = old.isEmpty() ? guards : old;
         List<Willing> bodies = new ArrayList<>();
         for (TribeMember m : tribe.members()) if (who.contains(m.id())) body(server, tribe, m).ifPresent(b -> bodies.add(new Willing(m, b, fit(b))));
-        Optional<GuardRules.Kit> kind = commonest(bodies);
-        if (kind.isPresent()) who = best(bodies, kind.get()).stream().map(w -> w.who().id()).toList();
+        Optional<Troop> first = commonest(bodies);
+        if (first.isPresent()) who = best(bodies, first.get()).stream().map(w -> w.who().id()).toList();
         UUID id = UUID.randomUUID(), species = OwnershipData.get(server).settlement(t.id()).map(s -> s.species()).orElse(t.id());
         Squad levies = Squad.levies(id, 0, species, new Claimant(Claimant.SETTLEMENT, t.id()));
         Squad s = old.isEmpty() ? levies : new Squad(id, Squad.Rank.GUARD, Optional.empty(), 0, List.of(), species, levies.home(), 0, 0, 0);
-        if (kind.isPresent()) s = s.withKind(kind.get());
+        if (first.isPresent()) s = s.withTroop(old.isEmpty() ? first.get() : trained(first.get(), bodies.stream().map(Willing::fit).toList()));
         return TownSquad.of(s, plot, who.subList(0, Math.max(0, Math.min(who.size(), most))));
+    }
+
+    /** What those who already serve as Guards are, of a line that begins so: its next troop that suits the most of them. */
+    private static Troop trained(Troop first, List<TroopTypes.Fit> bodies) {
+        return first.next().stream().max(Comparator.comparingLong(t -> bodies.stream().filter(f -> f.serves(t)).count())).orElse(first);
     }
 
     /** A squad's members go back to being citizens. Whoever keeps the list takes it off. */
@@ -514,7 +517,7 @@ public final class Garrisons {
     }
 
     /**
-     * Up to {@code n} of these join a squad, and are taken off the list. A squad with no kind yet takes the kind most of them are. Stops when the
+     * Up to {@code n} of these join a squad, and are taken off the list. A squad that is nothing yet becomes what most of them start as. Stops when the
      * town can't pay for the next one's parts.
      *
      * @param species only those of this one, or null for anybody
@@ -522,10 +525,12 @@ public final class Garrisons {
     private static TownSquad join(MinecraftServer server, Town t, Tribe tribe, TownSquad s, List<Willing> willing, int n, UUID species) {
         List<Willing> from = species == null ? willing : willing.stream().filter(w -> w.body().id().equals(species)).toList();
         if (n <= 0 || from.isEmpty()) return s;
-        if (s.squad().kind().isEmpty()) s = s.with(s.squad().withKind(commonest(from).orElseThrow()));
-        for (Willing w : best(from, s.squad().kit())) {
+        Troop troop = s.squad().troop().or(() -> commonest(from)).orElse(null);
+        if (troop == null) return s;
+        if (s.squad().troop().isEmpty()) s = s.with(s.squad().withTroop(troop));
+        for (Willing w : best(from, troop)) {
             if (n-- <= 0) break;
-            if (!pay(server, t, newcomer(tribe, s.squad(), w.body()))) break;
+            if (!pay(server, t, newcomer(tribe, troop, w.body()))) break;
             s = s.join(w.who().id());
             willing.remove(w);
         }
@@ -533,13 +538,13 @@ public final class Garrisons {
     }
 
     /** What a newcomer's parts cost a town, on the money scale. */
-    private static int newcomer(Tribe tribe, Squad s, dev.primordia.core.genome.Genome body) {
-        return wears(tribe, s.kit(), s.rank(), body) ? 0 : CivTuning.money(SquadRules.newcomerCost(s.rank()));
+    private static int newcomer(Tribe tribe, Troop as, dev.primordia.core.genome.Genome body) {
+        return wears(tribe, as, body) ? 0 : CivTuning.money(SquadRules.newcomerCost(Squad.Rank.at(as.tier())));
     }
 
-    /** Whether one of the player's own species was made with parts as good as a rank's already. */
-    private static boolean wears(Tribe tribe, GuardRules.Kit kind, Squad.Rank r, dev.primordia.core.genome.Genome body) {
-        return own(tribe, body) && body != null && TroopTypes.found(kind, r.tier(), body.parts().stream().map(p -> p.partId()).toList(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
+    /** Whether one of the player's own species was made with parts as good as a troop's already. */
+    private static boolean wears(Tribe tribe, Troop as, dev.primordia.core.genome.Genome body) {
+        return own(tribe, body) && body != null && TroopTypes.found(as.role(), as.tier(), body.parts().stream().map(p -> p.partId()).toList(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE);
     }
 
     private static boolean pay(MinecraftServer server, Town t, int n) {
@@ -548,7 +553,7 @@ public final class Garrisons {
 
     private static void tellReady(MinecraftServer server, Town t, Squad was, Squad now) {
         if (!SquadRules.ready(was) && SquadRules.ready(now))
-            Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.ready", t.name(), Notify.text("troop." + now.troop().id()));
+            Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.ready", t.name(), Notify.text("troop." + now.troop().orElseThrow().id()));
     }
 
     // ---- fights -----------------------------------------------------------------------------------------------------
@@ -660,12 +665,12 @@ public final class Garrisons {
     /**
      * What the Army pages ask for, as {@code what|squad|more}. The leader and stewards may.
      * <ul>
-     *   <li>{@code raise|KIND|plot}: a new squad in an empty Barracks, of any kind if it names none
-     *   <li>{@code kind|squad|KIND}: a squad with nobody in it becomes another kind
+     *   <li>{@code raise|troop|plot}: a new squad in an empty Barracks, of whoever there is if it names no first troop
+     *   <li>{@code line|squad|troop}: a squad with nobody in it takes another line
      *   <li>{@code add|squad|species}: calls up the best of a species; {@code remove|squad|}: one goes home
-     *   <li>{@code fill|squad|}: calls up whoever suits it best until it is full; {@code fill|KIND|}: for every squad of a kind
+     *   <li>{@code fill|squad|}: calls up whoever suits it best until it is full; {@code fill|role|}: for every squad of a role
      *   <li>{@code auto|squad|1}: whether it fills by itself at dawn
-     *   <li>{@code upgrade|squad|branch}: gives the whole squad the next tier's parts
+     *   <li>{@code upgrade|squad|troop}: makes the whole squad one of the troops it can become
      *   <li>{@code stand_down|squad|}
      * </ul>
      */
@@ -677,23 +682,22 @@ public final class Garrisons {
         if (a.length != 3 || t.isEmpty() || tribe.isEmpty() || !dev.primordia.neoforge.civ.Roles.check(p, t.get(), TownRoles.Act.WAR_BANNER)) return false;
         Garrison g = of(server, town);
         Optional<TownSquad> s = g.squads().stream().filter(x -> x.id().toString().equals(a[1])).findFirst();
-        Optional<GuardRules.Kit> kind = kind(a[1]);
+        Optional<Troop> to = Troop.byId(a[2]);
         boolean done = switch (a[0]) {
             case "raise" -> {
                 if (!g.empty().contains(a[2])) yield false;
                 Data.get(server).put(town, g.withEmpty(a[2], false));
                 keep(server, t.get(), tribe.get());
-                kind.ifPresent(k -> swap(server, town, x -> x.barracks().equals(a[2]) && x.members().isEmpty() ? x.with(x.squad().withKind(k)) : x));
+                Troop.byId(a[1]).filter(Troop::first).ifPresent(k -> swap(server, town, x -> x.barracks().equals(a[2]) && x.members().isEmpty() ? x.with(x.squad().withTroop(k)) : x));
                 yield true;
             }
-            case "kind" -> {
-                Optional<GuardRules.Kit> to = kind(a[2]);
-                if (s.isEmpty() || to.isEmpty() || !s.get().members().isEmpty()) yield false;
-                swap(server, town, x -> x.id().equals(s.get().id()) ? x.with(x.squad().withKind(to.get())) : x);
+            case "line" -> {
+                if (s.isEmpty() || to.filter(Troop::first).isEmpty() || !s.get().members().isEmpty()) yield false;
+                swap(server, town, x -> x.id().equals(s.get().id()) ? x.with(x.squad().withTroop(to.get())) : x);
                 yield true;
             }
             case "add" -> s.isPresent() && call(p, t.get(), tribe.get(), List.of(s.get()), 1, uuid(a[2]));
-            case "fill" -> call(p, t.get(), tribe.get(), s.map(List::of).orElseGet(() -> g.squads().stream().filter(x -> kind.isPresent() && x.squad().kind().equals(kind)).toList()),
+            case "fill" -> call(p, t.get(), tribe.get(), s.map(List::of).orElseGet(() -> g.squads().stream().filter(x -> x.squad().troop().filter(k -> k.role().id().equals(a[1])).isPresent()).toList()),
                     SquadTuning.now().size(), null);
             case "remove" -> {
                 if (s.isEmpty() || s.get().members().isEmpty() || busy(p, town)) yield false;
@@ -708,7 +712,7 @@ public final class Garrisons {
                 swap(server, town, x -> x.id().equals(s.get().id()) ? x.withAuto(a[2].equals("1")) : x);
                 yield true;
             }
-            case "upgrade" -> s.isPresent() && !busy(p, town) && upgrade(p, t.get(), tribe.get(), s.get(), a[2].equals("2") ? 2 : 1);
+            case "upgrade" -> s.isPresent() && to.isPresent() && !busy(p, town) && upgrade(p, t.get(), tribe.get(), s.get(), to.get());
             case "stand_down" -> {
                 if (s.isEmpty() || busy(p, town)) yield false;
                 release(server, t.get(), s.get(), "stood_down");
@@ -723,11 +727,6 @@ public final class Garrisons {
 
     private static void swap(MinecraftServer server, UUID town, UnaryOperator<TownSquad> f) {
         Data.get(server).put(town, of(server, town).each(f));
-    }
-
-    private static Optional<GuardRules.Kit> kind(String name) {
-        for (GuardRules.Kit k : GuardRules.Kit.values()) if (k.name().equals(name)) return Optional.of(k);
-        return Optional.empty();
     }
 
     private static UUID uuid(String s) {
@@ -759,7 +758,7 @@ public final class Garrisons {
         boolean suits = false;
         for (TownSquad s : to) {
             int places = Math.min(Math.min(n, room - came), SquadTuning.now().size() - s.members().size());
-            suits |= places > 0 && willing.stream().anyMatch(w -> (species == null || w.body().id().equals(species)) && (s.squad().kind().isEmpty() || w.fit().serves(s.squad().kit())));
+            suits |= places > 0 && willing.stream().anyMatch(w -> (species == null || w.body().id().equals(species)) && s.squad().troop().map(w.fit()::serves).orElse(w.fit().first().isPresent()));
             TownSquad now = join(server, t, tribe, s, willing, places, species);
             came += now.members().size() - s.members().size();
             swap(server, t.id(), x -> x.id().equals(s.id()) ? now : x);
@@ -768,12 +767,20 @@ public final class Garrisons {
         return came > 0;
     }
 
-    /** What stops a squad's upgrade: "" for nothing, else {@code learn}, {@code part} or {@code barracks}. Money is asked for last. */
-    private static String stops(ServerPlayer p, UUID town, Squad s, String barracks) {
-        if (s.rank() == Squad.Rank.ELITE || !SquadRules.ready(s)) return "learn";
-        Squad.Rank next = s.rank().next();
-        if (!TroopTypes.found(s.kit(), next.tier(), dev.primordia.neoforge.data.Evolution.get(p).unlockedParts(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE)) return "part";
-        return level(p.server, town, barracks) < SquadRules.barracksFor(next) ? "barracks" : "";
+    /**
+     * What stops a squad from becoming {@code to}: "" for nothing, else {@code learn}, {@code body} for a member whose body can't be one,
+     * {@code part} or {@code barracks}. Money is asked for last.
+     */
+    private static String stops(ServerPlayer p, Tribe tribe, TownSquad s, Troop to) {
+        if (!SquadRules.ready(s.squad())) return "learn";
+        if (bodies(p.server, tribe, s).anyMatch(b -> !fit(b).serves(to))) return "body";
+        if (!TroopTypes.found(to.role(), to.tier(), dev.primordia.neoforge.data.Evolution.get(p).unlockedParts(), dev.primordia.neoforge.data.PartDataLoader.INSTANCE)) return "part";
+        return level(p.server, tribe.id(), s.barracks()) < SquadRules.barracksFor(Squad.Rank.at(to.tier())) ? "barracks" : "";
+    }
+
+    /** The bodies of a squad's members, but for a family's who are away. */
+    private static java.util.stream.Stream<dev.primordia.core.genome.Genome> bodies(MinecraftServer server, Tribe tribe, TownSquad s) {
+        return s.members().keySet().stream().flatMap(id -> tribe.find(id).flatMap(m -> body(server, tribe, m)).stream());
     }
 
     private static int level(MinecraftServer server, UUID town, String barracks) {
@@ -781,24 +788,23 @@ public final class Garrisons {
                 .filter(b -> b.kind() == TownBuilding.BARRACKS && b.done() && b.plot().key().equals(barracks)).mapToInt(TownBuilding.Placed::level).max().orElse(1);
     }
 
-    /** What its next upgrade costs a town, on the money scale: nothing for those who were made with parts that good. */
-    private static int price(MinecraftServer server, Tribe tribe, TownSquad s) {
-        if (s.squad().rank() == Squad.Rank.ELITE) return 0;
-        Squad.Rank next = s.squad().rank().next();
-        int pay = (int) s.members().keySet().stream().filter(id -> tribe.find(id).flatMap(m -> body(server, tribe, m)).filter(b -> wears(tribe, s.squad().kit(), next, b)).isEmpty()).count();
-        return CivTuning.money(pay * SquadRules.cost(next));
+    /** What becoming {@code to} costs a town, on the money scale: nothing for those who were made with parts that good. */
+    private static int price(MinecraftServer server, Tribe tribe, TownSquad s, Troop to) {
+        int have = (int) bodies(server, tribe, s).filter(b -> wears(tribe, to, b)).count();
+        return CivTuning.money((s.members().size() - have) * SquadRules.cost(Squad.Rank.at(to.tier())));
     }
 
-    private static boolean upgrade(ServerPlayer p, Town t, Tribe tribe, TownSquad s, int branch) {
-        String stops = stops(p, t.id(), s.squad(), s.barracks());
-        if (stops.isEmpty() && !pay(p.server, t, price(p.server, tribe, s))) stops = "poor";
+    private static boolean upgrade(ServerPlayer p, Town t, Tribe tribe, TownSquad s, Troop to) {
+        Troop was = s.squad().troop().orElse(null);
+        if (was == null || !was.next().contains(to)) return false;
+        String stops = stops(p, tribe, s, to);
+        if (stops.isEmpty() && !pay(p.server, t, price(p.server, tribe, s, to))) stops = "poor";
         if (!stops.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.garrison." + (stops.equals("poor") ? stops : "needs_" + stops));
             return false;
         }
-        Squad up = SquadRules.upgraded(s.squad(), branch);
-        swap(p.server, t.id(), x -> x.id().equals(s.id()) ? x.with(up) : x);
-        Notify.eventAll(p.server, RivalCities.members(p.server, t), "town", "civ.garrison.upgraded", t.name(), Notify.text("troop." + s.squad().troop().id()), Notify.text("troop." + up.troop().id()));
+        swap(p.server, t.id(), x -> x.id().equals(s.id()) ? x.with(SquadRules.upgraded(x.squad(), to)) : x);
+        Notify.eventAll(p.server, RivalCities.members(p.server, t), "town", "civ.garrison.upgraded", t.name(), Notify.text("troop." + was.id()), Notify.text("troop." + to.id()));
         return true;
     }
 
@@ -818,13 +824,12 @@ public final class Garrisons {
             int wage = CivTuning.money(SquadRules.wage(s)), hurt = s.size() - s.fit(day);
             wages += wage;
             long back = s.hurt().stream().filter(b -> b > day).min(Long::compare).orElse(day) - day;
-            String stops = stops(p, tribe.id(), s, ts.barracks());
-            squads.add(new TownArmyPayload.Squad(s.id(), s.rank().ordinal(), s.kind().map(Enum::name).orElse(""), s.branch(), s.size(), hurt, (int) back, s.wins(),
-                    s.drill(), s.unpaid(), wage, ts.auto(), price(server, tribe, ts), stops, Optional.ofNullable(leaders.get(CrewShares.squad(s.id())))));
+            List<TownArmyPayload.Next> next = s.troop().map(Troop::next).orElse(List.of()).stream().map(to -> new TownArmyPayload.Next(to.id(), price(server, tribe, ts, to), stops(p, tribe, ts, to))).toList();
+            squads.add(new TownArmyPayload.Squad(s.id(), s.rank().ordinal(), s.troop().map(Troop::id).orElse(""), s.size(), hurt, (int) back, s.wins(),
+                    s.drill(), s.unpaid(), wage, ts.auto(), next, Optional.ofNullable(leaders.get(CrewShares.squad(s.id())))));
         }
         Map<UUID, TownArmyPayload.Species> species = new LinkedHashMap<>();
-        for (Willing w : willing(server, tribe)) species.merge(w.body().id(), new TownArmyPayload.Species(w.body().id(), w.who().id(), w.body().name(), w.fit().kind().name(), w.fit().quality(),
-                w.fit().serves(GuardRules.Kit.WATCHER), 1), (x, y) -> x.more());
+        for (Willing w : willing(server, tribe)) species.merge(w.body().id(), new TownArmyPayload.Species(w.body().id(), w.who().id(), w.body().name(), w.fit().lines().stream().map(Troop::id).toList(), w.fit().quality(), 1), (x, y) -> x.more());
         List<TownArmyPayload.Species> able = new ArrayList<>(species.values());
         able.sort(Comparator.comparingInt((TownArmyPayload.Species x) -> -x.count()).thenComparing(TownArmyPayload.Species::name));
         Defence d = defence(server, t.get());
