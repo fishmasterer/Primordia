@@ -517,7 +517,8 @@ public final class SaveGameTests {
 
     /**
      * Town roles v1 -> v2 (each town's saved member list): an older world gains an empty list, so everyone lives where
-     * the old rule puts them, and its stewards and leaders' last visits are untouched. A v2 file keeps its homes.
+     * the old rule puts them, and its stewards and leaders' last visits are untouched. v2 -> v3 adds the offices, with
+     * nobody in them. A file of today keeps its homes and officers.
      */
     @GameTest(template = "floor", batch = "save")
     public static void oldTownRolesGainAnEmptyMemberList(GameTestHelper helper) {
@@ -542,13 +543,19 @@ public final class SaveGameTests {
         CompoundTag up = Versioned.upgrade(v1.copy(), SaveFormats.TOWN_ROLES);
         helper.assertTrue(up.contains("Residents") && up.getList("Residents", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty(),
                 "An empty list for an old world: " + up);
+        helper.assertTrue(up.getList("Offices", net.minecraft.nbt.Tag.TAG_COMPOUND).isEmpty() && up.contains("Offices"), "And nobody holds an office");
         helper.assertTrue(up.get("Stewards").equals(v1.get("Stewards")) && up.get("LeaderSeen").equals(v1.get("LeaderSeen")), "Nothing else is touched");
         var old = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(v1.copy(), provider);
         helper.assertTrue(old.stewards(town).equals(java.util.Map.of(steward, 42L)) && old.leaderSeen(town) == 99L
                 && old.home(resident).isEmpty() && old.residents(town).isEmpty(), "The old file loads with nobody's home saved");
 
         CompoundTag v2 = up.copy();
-        v2.putInt(Versioned.TAG, 2); // as a save stamps it
+        v2.putInt(Versioned.TAG, 3); // as a save stamps it
+        CompoundTag held = new CompoundTag();
+        held.putUUID("Town", town);
+        held.putString("Office", "marshal");
+        held.putUUID("Player", resident);
+        v2.getList("Offices", net.minecraft.nbt.Tag.TAG_COMPOUND).add(held);
         CompoundTag home = new CompoundTag();
         home.putUUID("Player", resident);
         home.putUUID("Town", town);
@@ -556,8 +563,9 @@ public final class SaveGameTests {
         helper.assertTrue(Versioned.upgrade(v2.copy(), SaveFormats.TOWN_ROLES).equals(v2), "Once saved, nothing is raised twice");
         var now = dev.primordia.neoforge.civ.Roles.Data.FACTORY.deserializer().apply(v2.copy(), provider);
         helper.assertTrue(now.home(resident).equals(Optional.of(town)) && now.residents(town).equals(java.util.List.of(resident)), "A saved home loads");
+        helper.assertTrue(now.offices(town).equals(java.util.Map.of(dev.primordia.core.civ.TownRoles.Office.MARSHAL, resident)), "And an office");
         CompoundTag saved = now.save(new CompoundTag(), provider);
-        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.getInt(Versioned.TAG) == 2,
+        helper.assertTrue(saved.get("Residents").equals(v2.get("Residents")) && saved.get("Stewards").equals(v2.get("Stewards")) && saved.get("Offices").equals(v2.get("Offices")) && saved.getInt(Versioned.TAG) == 3,
                 "And is saved again as it was: " + saved);
         helper.succeed();
     }

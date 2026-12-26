@@ -85,10 +85,20 @@ public final class Dealings {
     }
 
     static boolean may(ServerPlayer p, Town t) {
-        return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.FUND);
+        return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.DEAL);
     }
 
-    static boolean treaty(MinecraftServer server, UUID city, UUID town) {
+    /** Whether the player may break the town's word to a city: a deed every city judges the town by. */
+    static boolean mayBreakWord(ServerPlayer p, Town t) {
+        return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.BREAK_WORD);
+    }
+
+    /** What anyone else is told who tries to. */
+    static Component wordRank(Town t) {
+        return Notify.text("civ.offices.word_rank", t.name());
+    }
+
+    public static boolean treaty(MinecraftServer server, UUID city, UUID town) {
         return RivalCityData.get(server).existing(city, town).map(CityStanding::treaty).orElse(false);
     }
 
@@ -292,11 +302,11 @@ public final class Dealings {
         return dev.primordia.neoforge.civ.SellBack.difficulty(server).pays(CityDealings.pactPays());
     }
 
-    /** The leader or a steward breaks the pact: the town pays, and the city remembers a broken deal. */
+    /** The leader or the Envoy breaks the pact: the town pays, and the city remembers a broken deal. */
     public static Optional<ChiefTalk.Reply> breakPact(ServerPlayer p, RivalCity c, Town t) {
         var server = p.server;
         if (!open(server, c, t) || pact(server, c.id(), t.id()).isEmpty()) return Optional.empty();
-        if (!may(p, t)) return notAllowed(p, t);
+        if (!mayBreakWord(p, t)) return refuse(p, "civ.offices.word_rank", t.name());
         if (!Money.payForTown(p, t.id(), CityDealings.breakCost(), MoneyRules.PACT)) return refuse(p, "civ.dealings.no_money", Money.text(CityDealings.breakCost()));
         broke(server, c.id(), t.id());
         news(p, t, Notify.Tone.DANGER, "civ.dealings.broke_pact", c.name(), Money.text(CityDealings.breakCost()), -RivalCityRules.BROKE_TREATY);
@@ -417,7 +427,7 @@ public final class Dealings {
     }
 
     private static boolean someoneMayAnswer(MinecraftServer server, Town t) {
-        return RivalCities.members(server, t).stream().anyMatch(id -> server.getPlayerList().getPlayer(id) != null && Roles.may(server, t, id, TownRoles.Act.FUND));
+        return RivalCities.members(server, t).stream().anyMatch(id -> server.getPlayerList().getPlayer(id) != null && Roles.may(server, t, id, TownRoles.Act.DEAL));
     }
 
     /** A town's dawn: an open demand loses a day, or a hostile city makes one. Only while someone who may answer is on. */
@@ -538,6 +548,7 @@ public final class Dealings {
         var server = p.server;
         if (!open(server, c, t) || !TradeRoutes.isOpen(server, c.id(), t.id()) || paused(server, c.id(), t.id()) == stop) return Optional.empty();
         if (!may(p, t)) return notAllowed(p, t);
+        if (!stop && Offers.promised(server, c, t).isPresent() && !mayBreakWord(p, t)) return refuse(p, "civ.offices.word_rank", t.name());
         put(server, c.id(), t.id(), CityDealings.PAUSED, stop ? (int) online(server, t.id()) + 1 : 0);
         news(p, t, Notify.Tone.NEWS, stop ? "civ.dealings.stopped" : "civ.dealings.resumed", c.name());
         if (!stop) Offers.resumed(server, c, t);

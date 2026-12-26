@@ -41,7 +41,7 @@ public final class CityTalk {
     private CityTalk() {}
 
     public static final String ROUTE = "route", SIGN = "sign", BUY = "buy", PRICE = "price", OFFER = "offer:", BACK = "back",
-            GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume",
+            GIFT = "gift", KIND = "kind", HARD = "hard", PACT = "pact", BREAK = "break", BROKEN = "broken", HIRE = "hire", STOP = "stop", RESUME = "resume", RESUMED = "resumed",
             PAY = "pay", REFUSE = "refuse", DELIVER = "deliver", CHANGE = "change",
             ASK = "ask", ASK_YES = "ask:yes", ASK_NO = "ask:no", ASK_GIVE = "ask:give",
             YES = "yes", NO = "no", MORE = "more",
@@ -195,14 +195,16 @@ public final class CityTalk {
         if (sum <= 0 && offer.isEmpty()) {
             int relation = RivalCities.relation(server, c, t);
             Optional<RivalCity> on = Dealings.pact(server, c.id(), t.id());
-            if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + on.get().name() + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".", rank));
+            if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + on.get().name() + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".",
+                    Dealings.mayBreakWord(p, t) ? Optional.empty() : Optional.of(Dealings.wordRank(t))));
             else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. " + CityDealings.pactWord(CityDealings.pactChance(relation)),
                     Dealings.pactRefusal(p, c, t)));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
         }
         if (TradeRoutes.isOpen(server, c.id(), t.id()))
             acts.add(Dealings.paused(server, c.id(), t.id()) ? action(RESUME, "Start trade again", Offers.promised(server, c, t).map(x -> "You promised " + x + " not to. Relation with it " + dev.primordia.core.civ.rival.CityOffers.broken() + ".")
-                            .orElse("Your caravans go back to " + c.name() + "."), rank)
+                            .orElse("Your caravans go back to " + c.name() + "."),
+                            rank.isEmpty() && Offers.promised(server, c, t).isPresent() && !Dealings.mayBreakWord(p, t) ? Optional.of(Dealings.wordRank(t)) : rank)
                     : action(STOP, "Stop trade", "Your caravans stay home. Your Trade bar holds for " + CityDealings.pauseDays() + " days, then falls.", rank));
         return acts;
     }
@@ -446,7 +448,16 @@ public final class CityTalk {
                 }
             }
             case STOP -> r = Dealings.trade(p, c, t, true);
-            case RESUME -> r = Dealings.trade(p, c, t, false);
+            case RESUME -> {
+                Optional<String> promised = Offers.promised(p.server, c, t);
+                if (promised.isPresent() && Dealings.mayBreakWord(p, t) && Dealings.paused(p.server, c.id(), t.id())) {
+                    page(p, c, e, "You promised " + promised.get() + " to stay away. Shall we trade all the same?", promised.get() + " thinks "
+                            + -dev.primordia.core.civ.rival.CityOffers.broken() + " less of " + t.name() + ".", List.of(new CityTalkPayload.Action(RESUMED, "Break the promise", "There is no taking this back.", true)));
+                    return;
+                }
+                r = Dealings.trade(p, c, t, false);
+            }
+            case RESUMED -> r = Dealings.trade(p, c, t, false);
             case PAY -> r = Dealings.payTribute(p, c, t);
             case REFUSE -> r = Dealings.refuseTribute(p, c, t);
             case YES, NO, MORE -> {
