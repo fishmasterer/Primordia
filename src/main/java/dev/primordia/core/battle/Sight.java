@@ -1,0 +1,127 @@
+package dev.primordia.core.battle;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/** What one side can see of the other. Its commander and groups know nothing else, so a wood or a ridge hides a march from them. */
+final class Sight {
+    /** How far a group is seen over open land, through a wood, and standing in one. */
+    static final double OPEN = 96, THROUGH = 48, INSIDE = 16;
+    /** Ticks a group is remembered where it was last seen. */
+    static final int REMEMBER = 400;
+
+    /** Where an enemy group is, as far as this side knows. */
+    static final class Seen {
+        final Group group;
+        private double x, z, faceX, faceZ;
+        /** How strong it was when last seen; at first, what is known to have come. */
+        double strength;
+        int at = -100_000;
+        boolean now;
+
+        Seen(Group group) {
+            this.group = group;
+            strength = group.strengthAtStart;
+            saw();
+        }
+
+        private void saw() {
+            x = group.x;
+            z = group.z;
+            faceX = group.faceX;
+            faceZ = group.faceZ;
+        }
+
+        double x() {
+            return now ? group.x : x;
+        }
+
+        double z() {
+            return now ? group.z : z;
+        }
+
+        double faceX() {
+            return now ? group.faceX : faceX;
+        }
+
+        double faceZ() {
+            return now ? group.faceZ : faceZ;
+        }
+
+        boolean known(int tick) {
+            return tick - at <= REMEMBER;
+        }
+    }
+
+    private final Army army;
+    private final Ground ground;
+    private final Map<Group, Seen> seen = new HashMap<>();
+
+    Sight(Army army, Ground ground) {
+        this.army = army;
+        this.ground = ground;
+    }
+
+    /** Looks round again. Any two members do: one near the middle of each group, and one more. */
+    void look(int tick) {
+        for (Group e : army.enemy.groups) {
+            Seen s = seen.computeIfAbsent(e, Seen::new);
+            s.now = false;
+            if (e.standing.isEmpty()) continue;
+            Fighter a = near(e), b = e.standing.get(tick / 10 % e.count());
+            for (Group g : army.groups) if (!g.standing.isEmpty() && (sees(near(g), a) || sees(g.standing.get(tick / 10 % g.count()), b))) {
+                s.now = true;
+                break;
+            }
+            if (!s.now && army.leader != null && army.leader.up()) s.now = sees(army.leader, a);
+            if (s.now) {
+                s.at = tick;
+                s.saw();
+                s.strength = e.strength() * (0.5 + e.nerve / 200);
+            }
+        }
+    }
+
+    private static Fighter near(Group g) {
+        Fighter best = null;
+        double least = Double.MAX_VALUE;
+        for (Fighter f : g.standing) if (f.off(g.x, g.z) < least) {
+            least = f.off(g.x, g.z);
+            best = f;
+        }
+        return best;
+    }
+
+    private boolean sees(Fighter by, Fighter to) {
+        double d = by.off(to);
+        if (d > OPEN) return false;
+        if (d <= INSIDE) return true;
+        if (ground.wooded(to.x, to.z)) return false;
+        return (d <= THROUGH || !ground.throughWood(by.x, by.z, to.x, to.z)) && ground.over(by.x, by.z, to.x, to.z);
+    }
+
+    Seen of(Group enemy) {
+        return seen.computeIfAbsent(enemy, Seen::new);
+    }
+
+    /** The enemy's strength as far as this side can tell. That a group has broken is heard by all. */
+    double strength() {
+        return strength(g -> true);
+    }
+
+    double share(java.util.function.Predicate<Group> sort) {
+        double all = strength();
+        return all == 0 ? 0 : strength(sort) / all;
+    }
+
+    private double strength(java.util.function.Predicate<Group> sort) {
+        double n = 0;
+        for (Group e : army.enemy.groups) if (e.fights() && sort.test(e)) n += of(e).strength;
+        return n;
+    }
+
+    /** Whether this side can do anything about a group: it is standing, and it is known where. */
+    boolean knows(Group enemy, int tick) {
+        return !enemy.standing.isEmpty() && of(enemy).known(tick);
+    }
+}
