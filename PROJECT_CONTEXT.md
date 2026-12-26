@@ -67,7 +67,7 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
-Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. The ground, the trip and a battle between two armies are built; only operators can go (`/primordia battlefield fight`).
+Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. A player's army that meets a hostile rival city's on the map (`neoforge/civ/field/Meetings`) goes there, or fights where it stands if either is small. Operators can also go with `/primordia battlefield fight`.
 Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.
 
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
