@@ -961,6 +961,11 @@ public final class Garrisons {
 
     // ---- for tests --------------------------------------------------------------------------------------------------
 
+    /** Tests: says which land a town is in, whatever biome the test's floor was built in ("" for the common troops). */
+    public static void forTestsLand(UUID town, String land) {
+        LANDS.get().put(town, land);
+    }
+
     public static void forTestsPut(MinecraftServer server, UUID town, Garrison g) {
         Data.get(server).put(town, g);
     }
