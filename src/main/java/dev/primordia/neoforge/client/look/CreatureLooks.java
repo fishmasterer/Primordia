@@ -27,7 +27,7 @@ public final class CreatureLooks {
 
     private CreatureLooks() {}
 
-    static final int MAX = 64;
+    static final int MAX = 160;
 
     public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height) {}
 

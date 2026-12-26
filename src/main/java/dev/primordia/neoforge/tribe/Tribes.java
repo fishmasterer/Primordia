@@ -116,6 +116,7 @@ public final class Tribes {
     static void turnWild(CreatureEntity c) {
         c.setGroupOwner(null);
         c.setTame(false, true);
+        c.setSquadMarks(0); // no troop of anybody's
     }
 
     public static int maxMembers() {
@@ -866,7 +867,7 @@ public final class Tribes {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
-                if (town) net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, dev.primordia.neoforge.civ.war.Garrisons.view(p, tribe.get()));
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.war.Garrisons.view(p, tribe.get()) : dev.primordia.neoforge.network.TownArmyPayload.NONE);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);

@@ -715,7 +715,7 @@ public final class SaveFormats {
                 tag.put("Shelves", new CompoundTag());
                 return tag;
             })
-            // v5 (experience): what a squad has learnt is one number, {@code Xp}, and no longer fights won and days drilled.
+            // v5 (experience): what a squad has learnt is one number, {@code Xp}, and no longer fights won and days drilled; what kind it is, its troop says.
             .step(4, SaveFormats::squadsLearn)
             .build();
 
@@ -731,6 +731,7 @@ public final class SaveFormats {
                 s.putInt("Xp", (int) Math.round(takes[rank] * Math.max(0, Math.min(1, way))));
                 s.remove("Wins");
                 s.remove("Drill");
+                s.remove("Kind"); // its troop, worked out from its people's body, says it now
             }
         return in;
     }

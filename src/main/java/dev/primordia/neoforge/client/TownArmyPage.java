@@ -60,6 +60,14 @@ final class TownArmyPage {
     private final ArmyCallUp callUp = new ArmyCallUp(this);
     private final ArmyUpgrade upgrade = new ArmyUpgrade(this);
 
+    /** Another world has another army. */
+    static void forget() {
+        view = TownArmyPayload.NONE;
+        shown = View.ARMY;
+        picked = null;
+        scroll = 0;
+    }
+
     TownArmyPage(TotemScreen screen) {
         this.screen = screen;
     }
