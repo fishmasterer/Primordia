@@ -48,6 +48,7 @@ public final class CompanionRecall {
      * (0: none lost, or the whistle is resting).
      */
     public static int recall(ServerPlayer p) {
+        if (p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel) return 0; // none can come to a battlefield
         if (!dev.primordia.neoforge.clock.WorldClock.tryCooldown(p.server, "companion_recall", p.getUUID(), COOLDOWN_TICKS)) {
             Notify.bar(p, Notify.Tone.NOTE, "entity.companion_recall.whistle_needs_moment_before");
             return -1;

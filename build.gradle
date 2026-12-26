@@ -53,6 +53,11 @@ neoForge {
                 systemProperty 'primordia.planetSamples', project.property('planetSamples')
                 systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
             }
+            // ./gradlew runGameTestServer -PfieldSamples=1 makes a battlefield of every kind of land and saves its ground to build/field-samples/ (FieldSampler).
+            if (project.hasProperty('fieldSamples')) {
+                systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
+                systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
+            }
             // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
             if (project.hasProperty('fieldBench')) {
                 jvmArgument '-Xmx4G'
@@ -247,6 +252,28 @@ tasks.register('locomotionSheet', JavaExec) {
     mainClass = 'dev.primordia.core.LocomotionSheet'
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
+}
+tasks.register('fieldTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free battlefield tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FieldTests'
+}
+tasks.named('check') { dependsOn 'fieldTests' }
+tasks.register('battleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free checks for how armies fight (docs/battle-ai.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleTests'
+}
+tasks.named('check') { dependsOn 'battleTests' }
+// ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=hammer]   (needs ffmpeg)
+tasks.register('battleReplay', JavaExec) {
+    group = 'verification'
+    description = 'Films simulated battles from above to an MP4 (a drawing, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleReplay'
+    args = [project.findProperty('out') ?: "${buildDir}/battle.mp4", project.findProperty('fight') ?: 'all']
 }
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'

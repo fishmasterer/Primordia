@@ -126,7 +126,8 @@ public final class ChampionGameTests {
 
     private static void peaceful(GameTestHelper helper, CreatureEntity chief, String after) {
         helper.assertTrue(!chief.champion().on() && !chief.isChampion() && !chief.fightsAsBoss() && !chief.staggers(), "Still an ordinary chief after " + after);
-        helper.assertTrue(chief.threat().scores().isEmpty() && !chief.recovery().fighting() && chief.getTarget() == null, "Nobody threatens it after " + after);
+        helper.assertTrue(chief.threat().scores().isEmpty() && !chief.recovery().fighting() && chief.getTarget() == null, "Nobody threatens it after " + after
+                + ": scores " + chief.threat().scores() + ", fighting " + chief.recovery().fighting() + ", target " + chief.getTarget());
     }
 
     /** Whatever is done to a won chief, it stays an ordinary one. */

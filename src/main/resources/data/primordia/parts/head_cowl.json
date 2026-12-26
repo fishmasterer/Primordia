@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/head_cowl",
  "slot": "detail",
+ "blunt": true,
  "socket": "surface",
  "complexity": 4,
  "cost": 30,

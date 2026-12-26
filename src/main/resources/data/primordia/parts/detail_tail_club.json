@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/detail_tail_club",
  "slot": "detail",
+ "blunt": true,
  "family": "quill",
  "socket": "surface",
  "complexity": 13,

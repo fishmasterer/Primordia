@@ -55,6 +55,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** Player attachment {@code primordia:battle_trip} (FieldTrip): where someone on a battlefield goes back to. */
+    public static final Migrations<Dynamic<?>> BATTLE_TRIP = Versioned.dynamic("battle_trip")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** Player attachment {@code primordia:nest_progress}: migration scents and raid days. */
     public static final Migrations<Dynamic<?>> NEST_PROGRESS = Versioned.dynamic("nest_progress")
             .step(0, Versioned.introduced())
@@ -1273,6 +1278,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_tribe_rivalry} (TribeRivalry): open challenges and friendship offers between tribes. */
     public static final Migrations<CompoundTag> TRIBE_RIVALRY = Versioned.nbt("tribe_rivalry")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_battlefields} (FieldBook): what each square of the map a battle was fought on is like. */
+    public static final Migrations<CompoundTag> BATTLEFIELDS = Versioned.nbt("battlefields")
             .step(0, Versioned.introduced())
             .build();
 

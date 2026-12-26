@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/horns_ram",
  "slot": "detail",
+ "blunt": true,
  "family": "horn",
  "socket": "surface",
  "complexity": 6,

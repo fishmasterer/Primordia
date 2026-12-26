@@ -11,6 +11,7 @@ import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -34,21 +35,37 @@ import java.util.UUID;
 public final class Stuns {
     private Stuns() {}
 
-    /** Damage from a Space weapon part. Otherwise it is the source it was made from. */
-    public static final class Weapon extends DamageSource {
-        final boolean stuns;
-        public Weapon(DamageSource s, boolean stuns) {
+    /** A player's blow with a part of their body. Otherwise it is the source it was made from. */
+    private static class Blow extends DamageSource {
+        /** The move it was; null for a shot. */
+        @org.jetbrains.annotations.Nullable final Kind kind;
+        Blow(DamageSource s, @org.jetbrains.annotations.Nullable Kind kind) {
             super(s.typeHolder(), s.getDirectEntity(), s.getEntity(), s.sourcePositionRaw());
+            this.kind = kind;
+        }
+    }
+
+    /** Damage from a Space weapon part. Otherwise it is the source it was made from. */
+    public static final class Weapon extends Blow {
+        final boolean stuns;
+        public Weapon(DamageSource s, boolean stuns) { this(s, null, stuns); }
+
+        private Weapon(DamageSource s, @org.jetbrains.annotations.Nullable Kind kind, boolean stuns) {
+            super(s, kind);
             this.stuns = stuns;
         }
     }
 
     /** {@code base}, as a blow of this kind deals it. */
     static DamageSource blow(DamageSource base, Kind k) {
-        return WeaponRules.MELEE.contains(k) ? new Weapon(base, k.stuns()) : base;
+        return WeaponRules.MELEE.contains(k) ? new Weapon(base, k, k.stuns()) : base;
     }
 
-    public static DamageSource playerBlow(ServerPlayer p, Kind k) { return blow(p.damageSources().playerAttack(p), k); }
+    /** A blow of this kind from a player's own body: it remembers the move, which decides whether it kills in a battle. */
+    public static DamageSource playerBlow(ServerPlayer p, Kind k) {
+        DamageSource base = p.damageSources().playerAttack(p);
+        return WeaponRules.MELEE.contains(k) ? blow(base, k) : new Blow(base, k);
+    }
 
     /** When each player or tame creature was last slowed by a stun. */
     private static final ServerScoped<Map<UUID, Long>> slowed = ServerScoped.of(HashMap::new); // memory-only: seconds long
@@ -72,6 +89,29 @@ public final class Stuns {
     }
 
     public static boolean stuns(DamageSource s) { return s instanceof Weapon w && w.stuns || heldBack(s); }
+
+    /**
+     * A player's own blow that knocks a battle's troop out for certain: a stunning one, or one from a blunt part of their
+     * body ({@link dev.primordia.core.companion.KnockoutRules}). With something in hand the plain blow is that thing's.
+     */
+    private static boolean knocksOut(DamageSource s) {
+        if (!(s.getEntity() instanceof ServerPlayer p)) return false;
+        if (stuns(s)) return true;
+        if (s.getDirectEntity() != p || !s.is(DamageTypes.PLAYER_ATTACK)) return false;
+        if (s instanceof Blow b && b.kind != null) return Forms.fight(p).blunt().contains(b.kind);
+        return p.getMainHandItem().isEmpty() && Forms.fight(p).blunt().contains(Kind.SNAP);
+    }
+
+    /** A blow that would kill a battle's troop: a player's blunt one knocks it out, and after any other it may live. */
+    private static void fells(LivingDamageEvent.Pre e, CreatureEntity c) {
+        DamageSource s = e.getSource();
+        float damage = e.getNewDamage(), health = c.getHealth(), extra = c.getAbsorptionAmount();
+        if (damage < health + extra || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;
+        if (!knocksOut(s) && c.getRandom().nextDouble() < c.diesInBattle()) return;
+        e.setNewDamage(WeaponRules.takes(damage, health, extra));
+        c.knockOut(null);
+        mark(s, ShotFeedbackPayload.KNOCKED_OUT);
+    }
 
     /** Any shot a player fired, from whatever part, and the pool it leaves: they all come fast, so what they do to other players is capped. */
     private static boolean shotByPlayer(DamageSource s) {
@@ -115,7 +155,12 @@ public final class Stuns {
     /** What reaches its health: a stun leaves the last point, and knocks out what it would have killed. */
     private static void lands(LivingDamageEvent.Pre e) {
         LivingEntity target = e.getEntity();
-        if (target.level().isClientSide || !stuns(e.getSource())) return;
+        if (target.level().isClientSide) return;
+        if (target instanceof CreatureEntity c && c.isBattling() && !boss(c)) {
+            fells(e, c);
+            return;
+        }
+        if (!stuns(e.getSource())) return;
         float damage = e.getNewDamage(), health = target.getHealth(), extra = target.getAbsorptionAmount();
         if (!WeaponRules.fells(damage, health, extra)) return;
         e.setNewDamage(WeaponRules.takes(damage, health, extra));
