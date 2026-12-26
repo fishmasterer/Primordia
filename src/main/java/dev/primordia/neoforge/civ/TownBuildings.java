@@ -191,6 +191,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownDressLayer::lay);
         WorldClock.every(100, TownRefits::tick);
         Families.register();
+        GreatCities.register();
         TownLooks.register();
         OwnPlans.register();
         TownDrafts.register();
@@ -402,7 +403,7 @@ public final class TownBuildings {
         if (!level.dimension().location().toString().equals(town.hall().dim())) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
         int rings = Towns.size(p.server, town).rings;
-        Optional<CityPlan.Plot> aimed = plotAt(hall, ground, CitySize.CITY.rings);
+        Optional<CityPlan.Plot> aimed = plotAt(hall, ground, CitySize.GREAT_CITY.rings);
         TownSavedData data = TownSavedData.get(p.server);
         var ledger = data.ledger(town.id());
         var built = data.buildings(town.id());
@@ -459,7 +460,7 @@ public final class TownBuildings {
         if (led.isEmpty() || !level.dimension().location().toString().equals(led.get().hall().dim())) return Optional.empty();
         Town town = led.get();
         BlockPos hall = new BlockPos(town.hall().x(), town.hall().y(), town.hall().z());
-        Optional<CityPlan.Plot> plot = plotAt(hall, ground, CitySize.CITY.rings);
+        Optional<CityPlan.Plot> plot = plotAt(hall, ground, CitySize.GREAT_CITY.rings);
         if (plot.isEmpty()) return Optional.empty();
         for (TownBuilding.Placed b : TownSavedData.get(p.server).buildings(town.id()))
             if (b.plots().contains(plot.get())) return Optional.of(Map.entry(town, b));
@@ -577,7 +578,7 @@ public final class TownBuildings {
         int rings = Towns.size(p.server, town).rings;
         var built = TownSavedData.get(p.server).buildings(town.id());
         var ledger = TownSavedData.get(p.server).ledger(town.id());
-        Optional<Site> site = plotAt(hall, ground, CitySize.CITY.rings).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
+        Optional<Site> site = plotAt(hall, ground, CitySize.GREAT_CITY.rings).map(pl -> site(hall, pl, kind, palette(p.server, town, level, hall), rings,
                 q -> built.stream().anyMatch(b -> b.plots().contains(q)), ground.getY(), 0, OwnPlans.of(p.server, town.id())));
         return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), Money.reach(p, town.id()))
                 .or(() -> noBone(p.server, town, kind))
