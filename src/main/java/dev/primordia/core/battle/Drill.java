@@ -182,7 +182,7 @@ final class Drill {
         Army a = g.army;
         double fx = a.commander.faceX, fz = a.commander.faceZ;
         // Beside and a little behind the one it is after, as its own army looks at it.
-        double far = 40, x = t.x + fz * hand * far + fx * 16, z = t.z - fx * hand * far + fz * 16, most = battle.size.half() - 5;
+        double far = 28, x = t.x + fz * hand * far + fx * 16, z = t.z - fx * hand * far + fz * 16, most = battle.size.half() - 5;
         x = Math.max(-most, Math.min(most, x));
         z = Math.max(-most, Math.min(most, z));
         if (g.round == 0) {
@@ -192,6 +192,8 @@ final class Drill {
                 g.roundSince = now;
             }
             // Those who are met on the way, or see their backs early, don't walk on past.
+            // Nor do they ride on while the line they left is dying for want of them.
+            if (a.commander.met && now - battle.metAt() > 80 && t.off(g) < 70) g.round = 2;
             if (t.off(g) < (a.commander.met ? 46 : 26) && (t.engaged(now) || t.shooters())) g.round = 2;
         } else if (g.round == 1) {
             aim(x, z);
@@ -220,6 +222,7 @@ final class Drill {
     }
 
     private void find(int now) {
+        if (g.way != null && !battle.mayFind()) return; // the next tick will do
         g.wayX = toX;
         g.wayZ = toZ;
         g.wayMade = now;

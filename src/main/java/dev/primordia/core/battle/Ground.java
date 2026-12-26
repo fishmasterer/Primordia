@@ -181,7 +181,15 @@ public final class Ground {
     }
 
     /** One way over the ground: spots to walk to in turn, the last where it ends. */
-    public double[][] way(double x, double z, double tx, double tz, Fear fear) {
+    public double[][] way(double x, double z, double tx, double tz, Fear fears) {
+        // What there is to fear is asked once for each square: it can mean looking over every ridge between.
+        float[] known = fears == null ? null : new float[cells * cells];
+        if (known != null) Arrays.fill(known, -1);
+        Fear fear = fears == null ? null : (fx, fz) -> {
+            int c = cell(fx, fz);
+            if (known[c] < 0) known[c] = (float) fears.at(mid(c % cells), mid(c / cells));
+            return known[c];
+        };
         int from = cell(x, z), to = cell(tx, tz);
         if (from == to) return new double[][]{{tx, tz}};
         float[] best = new float[cells * cells];

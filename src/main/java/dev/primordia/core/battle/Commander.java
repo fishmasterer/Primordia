@@ -34,6 +34,9 @@ public final class Commander {
     private double[][] way;
     private int wayAt, wayMade = -10_000, noBlow;
     private double[] hold;
+    private boolean caught;
+    /** How far the line is from the nearest enemy it knows of. */
+    double gap = 1e9;
     /** Whether the lines have met. */
     boolean met;
     /** Whose turn it is to hold while the others step back. */
@@ -125,6 +128,7 @@ public final class Commander {
         since = battle.now();
         way = null;
         hold = null;
+        caught = false;
         gather();
         battle.note(army, "plan", p.displayName);
     }
@@ -163,7 +167,7 @@ public final class Commander {
                 case WALL_AND_SHOOT -> 0.5 + wait + 0.9 * (shoot - shot) + 0.5 * weak + 0.3 * line - 0.35 * bold - itch - 0.5 * strong;
                 case TAKE_THE_HILL -> {
                     double[] h = hill();
-                    yield h == null ? -9 : 0.42 + wait * 0.6 + h[2] - 0.7 * Math.max(0, shot - shoot) + 0.3 * shoot + 0.3 * weak + 0.2 * line - 0.1 * bold - itch - 0.5 * strong;
+                    yield h == null ? -9 : 0.3 + wait * 0.6 + h[2] - 0.7 * Math.max(0, shot - shoot) + 0.3 * shoot + 0.3 * weak + 0.2 * line - 0.1 * bold - itch - 0.5 * strong;
                 }
                 case HOLD_THE_CROSSING -> {
                     double[] c = crossing();
@@ -172,7 +176,7 @@ public final class Commander {
                 case RING -> ringers() < Shape.RING_LEAST ? -9 : 0.1 + 1.5 * (chased - fast) + 0.5 * weak - 1.4 * shot - itch;
                 case PUSH_TOGETHER -> 0.6 + 0.5 * Math.max(0, shot - shoot) - wait * 0.6 + 0.3 * line + 0.25 * shoot + 0.25 * bold + 0.5 * Math.min(1, strong) - 0.7 * weak + itch;
                 case HAMMER_AND_ANVIL -> fast < 0.1 || line + army.share(g -> g.type == Troop.Group.SHOCK) < 0.3 ? -9
-                        : 0.62 + 0.5 * Math.max(0, shot - shoot) - wait * 0.5 + Math.min(0.5, 1.4 * fast) - 0.4 * chased + 0.2 * bold - 0.5 * weak + itch;
+                        : 0.62 - 1.2 * Math.max(0, 0.5 - line - army.share(g -> g.type == Troop.Group.SHOCK)) + 0.5 * Math.max(0, shot - shoot) - wait * 0.5 + Math.min(0.5, 1.4 * fast) - 0.4 * chased + 0.2 * bold - 0.5 * weak + itch;
                 case RIDERS_FIRST -> fast < 0.3 ? -9 : 0.25 - wait * 0.4 + 0.8 * fast + 0.7 * shot - 0.8 * braced + 0.25 * bold - 0.4 * weak + itch;
                 case WEAR_THEM_DOWN -> shoot < 0.15 ? -9 : 0.4 + 1.5 * (shoot - shot) - 0.7 * chased - 0.2 * bold + 0.2 * weak + (met ? -0.4 : 0);
                 case ALL_FORWARD -> 0.05 + 0.65 * bold + Math.min(0.8, 0.9 * strong) + (shoot < 0.05 ? 0.8 * shot : 0) - wait * 0.4 - 0.5 * weak + itch;
@@ -250,6 +254,7 @@ public final class Commander {
         if (mid == null) return;
         met = false;
         for (Group g : army.groups) if (g.fights() && army.line(g) && g.engaged(now)) met = true;
+        gap = nearest(mid);
         double dx = enemyX - frontX, dz = enemyZ - frontZ, d = Math.max(1e-6, Math.hypot(dx, dz));
         switch (plan) {
             case WALL_AND_SHOOT, RING, WEAR_THEM_DOWN -> {
@@ -260,6 +265,12 @@ public final class Commander {
                 if (hold == null) {
                     double[] h = hill();
                     hold = h == null ? stand(mid) : brow(h);
+                }
+                // Caught on the way there: a line where they are beats a column on the slope.
+                if (!caught && (met || gap < 26) && mid.off(hold[0], hold[1]) > 14) {
+                    caught = true;
+                    gather();
+                    hold = new double[]{frontX, frontZ};
                 }
                 go(hold[0], hold[1], dx / d, dz / d);
             }
@@ -325,7 +336,6 @@ public final class Commander {
 
     /** The whole line forward, no faster than it can keep together. */
     private void march(int now, Group mid, double fx, double fz) {
-        double gap = nearest(mid);
         if (met || gap < 12) { // they have met: the front is where the line fights
             gather();
             way = null;

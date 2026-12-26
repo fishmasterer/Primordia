@@ -145,7 +145,7 @@ final class GroupMind {
         return switch (j) {
             case HOLD -> line && (waits || leaving || plan == Plan.WEAR_THEM_DOWN) ? 1 : !g.fast() && !shoots && !reserve && (waits || leaving || plan == Plan.WEAR_THEM_DOWN) ? 0.9 : 0;
             case WALK_UP -> waits || leaving || g.fast() || shoots || reserve || plan == Plan.WEAR_THEM_DOWN ? 0 : plan == Plan.ALL_FORWARD && gap < 45 ? 0.6 : 0.95;
-            case HELP -> !line || plan == Plan.ALL_FORWARD || plan == Plan.RING || leaving || pressing(now, 34) == null ? 0 : 1.2;
+            case HELP -> !line || plan == Plan.ALL_FORWARD || plan == Plan.RING || leaving || pressing(now, waits ? 24 : 34) == null ? 0 : 1.2;
             case CHARGE -> charge(waits, leaving, plan, reserve, shoots, now);
             case SCREEN -> !shoots || g.fast() || plan == Plan.WEAR_THEM_DOWN ? 0 : gap < (g.type == Troop.Group.SKIRMISHERS ? 13 : 17) || met || plan == Plan.RING || leaving ? 0 : near == null || gap > 60 ? 0.6 : 0.95;
             case SHOOT_BEHIND -> !shoots || g.fast() ? 0 : plan == Plan.WEAR_THEM_DOWN ? gap < 13 ? 1.2 : 0 : gap < 15 && !met ? 1.3 : 0.8;
@@ -153,8 +153,8 @@ final class GroupMind {
             case HARRY -> shoots && g.fast() && prey != null && (met || gap > 9 && prey.off(army.commander.frontX, army.commander.frontZ) < 45) ? leaving ? 0.8 : 1 : 0;
             case GUARD_SIDE -> !g.fast() ? 0 : plan == Plan.TAKE_THE_HILL || waits || leaving ? 0.9 : 0.7;
             case GO_ROUND -> !g.fast() || shoots || prey == null || leaving ? 0 : g.job == Job.GO_ROUND && g.round < 3 ? 1.05
-                    : plan == Plan.HAMMER_AND_ANVIL ? 1 : plan == Plan.PUSH_TOGETHER && (met || led) ? 0.75 : waits && met && led ? 0.95 : 0;
-            case VANGUARD -> plan == Plan.TAKE_THE_HILL && g.fast() && !g.engaged(now) && lineOff() > 22 && !(near != null && gap < 25 && odds < 0.9) ? 1.1 : 0;
+                    : plan == Plan.HAMMER_AND_ANVIL && hammer() && (met || army.commander.gap < 34) ? 1 : plan == Plan.PUSH_TOGETHER && (met || led) ? 0.75 : waits && met && led ? 0.95 : 0;
+            case VANGUARD -> plan == Plan.TAKE_THE_HILL && g.fast() && !g.engaged(now) && lineOff() > 22 && army.commander.gap > 60 && !(near != null && gap < 25 && odds < 0.9) ? 1.1 : 0;
             case RESERVE -> reserve || spent && !line && gap > 14 ? 0.85 : 0;
             case PULL_BACK -> pullBack(shoots, now);
             case REGROUP -> now - g.lastStruck > 80 && gap > 20 && (g.nerve < 40 || g.job == Job.REGROUP && g.nerve < 62) ? 1.45 : 0;
@@ -175,6 +175,13 @@ final class GroupMind {
         for (Group o : army.groups) if (o != g && o.fights() && !o.shooters() && o.off(e) < reach + 8) us += o.strength();
         for (Group o : army.enemy.groups) if (o.fights() && army.sight.knows(o, battle.now()) && o.off(e) < reach) them += o.strength() * (o.shooters() ? 0.6 : 1);
         return us / Math.max(0.1, them);
+    }
+
+    /** Whether it is one of those that go round: no more than a third of the army, or the anvil is too thin to hold. */
+    private boolean hammer() {
+        double all = army.strength(), gone = g.strength();
+        for (Group o : army.groups) if (o != g && o.fights() && o.job == Job.GO_ROUND) gone += o.strength();
+        return gone <= all * 0.34;
     }
 
     /** How far the middle of its own line is from an enemy. */
@@ -216,7 +223,7 @@ final class GroupMind {
         if (reserve) return met && now - battle.metAt() > 500 || gap < 10 ? 1.2 : 0;
         if (g.has(Troop.Trait.SHOCK) && !line) return d < 20 && (met || gap < 9 || open) && (!waits || met && d < 14) ? 1.15 : 0;
         // The line leaves its shape only to finish what is as good as won.
-        return met && gap < 12 && (odds > 2.2 || g.has(Troop.Trait.SHOCK) && !waits) ? 1.3 : 0;
+        return met && gap < 12 && (odds > (waits ? 4 : 2.2) || g.has(Troop.Trait.SHOCK) && !waits) ? 1.3 : 0;
     }
 
     /** Whom to fall on because they press a friend near by, when nobody else is coming for these: no group is left to fight alone while its neighbours look on. */
@@ -268,7 +275,9 @@ final class GroupMind {
                 double back = (g.postX - c.frontX) * c.faceX + (g.postZ - c.frontZ) * c.faceZ;
                 yield Order.goTo(g.postX + c.faceX * (ahead - back), g.postZ + c.faceZ * (ahead - back), c.faceX, c.faceZ, Shape.LOOSE);
             }
-            case SHOOT_BEHIND -> gap < 13 && !line // beside the line while they can see past it, behind it when someone comes for them
+            case SHOOT_BEHIND -> met && near != null && gap > g.range() * 0.75 // the fight has moved off: after it, no nearer than they have to be
+                    ? Order.goTo(near.x + (g.postX - near.x) / Math.max(1, near.off(g.postX, g.postZ)) * g.range() * 0.7, near.z + (g.postZ - near.z) / Math.max(1, near.off(g.postX, g.postZ)) * g.range() * 0.7, near.x - g.x, near.z - g.z, Shape.LINE)
+                    : gap < 13 && !line // beside the line while they can see past it, behind it when someone comes for them
                     ? Order.goTo(g.postX - c.faceX * 8, g.postZ - c.faceZ * 8, g.postFaceX, g.postFaceZ, Shape.LINE) : Order.goTo(g.postX, g.postZ, g.postFaceX, g.postFaceZ, Shape.LINE);
             case SKIRMISH -> {
                 if (near == null) yield Order.goTo(c.frontX + c.faceX * 24, c.frontZ + c.faceZ * 24, c.faceX, c.faceZ, Shape.LOOSE);

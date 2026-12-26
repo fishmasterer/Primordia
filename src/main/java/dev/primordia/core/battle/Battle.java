@@ -32,7 +32,7 @@ public final class Battle {
     private final SoldierMind soldier = new SoldierMind(this);
     private final List<Note> notes = new ArrayList<>();
     private final SplittableRandom luck;
-    private int now, lastBlow, met = -1, nextFighter, nextGroup;
+    private int now, lastBlow, foundAt = -1, met = -1, nextFighter, nextGroup;
     private boolean begun, over;
     private Army won;
 
@@ -335,6 +335,13 @@ public final class Battle {
     /** Who won, or null for a draw or while it goes on. */
     public Army won() {
         return won;
+    }
+
+    /** One long way found a tick is enough: the rest wait their turn. */
+    boolean mayFind() {
+        if (foundAt == now) return false;
+        foundAt = now;
+        return true;
     }
 
     int lastBlow() {
