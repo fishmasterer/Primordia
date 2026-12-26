@@ -93,10 +93,15 @@ public final class CityDealings {
 
     /** The city's answer on this day of the town's: the same whichever city the pact is against, and however often it is asked. */
     public static boolean agrees(UUID town, UUID city, long onlineDay, int relation) {
+        return agrees(town, city, onlineDay, pactChance(relation));
+    }
+
+    /** The same, by how likely it is. */
+    public static boolean agrees(UUID town, UUID city, long onlineDay, double chance) {
         long seed = town.getMostSignificantBits() * 31 + town.getLeastSignificantBits();
         seed = seed * 31 + city.getMostSignificantBits();
         seed = seed * 31 + city.getLeastSignificantBits();
-        return new Random(seed * 37 + onlineDay * 0x9E3779B97F4A7C15L).nextDouble() < pactChance(relation);
+        return new Random(seed * 37 + onlineDay * 0x9E3779B97F4A7C15L).nextDouble() < chance;
     }
 
     // ---- raids for a pact or for pay ----------------------------------------------------------------------------

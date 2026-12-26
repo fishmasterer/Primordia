@@ -279,12 +279,14 @@ public final class RivalCityWorld {
 
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
+        int deck = CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
+        y += deck;
         levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
         placeHall(level, c.x(), y, c.z());
         RivalCityData data = RivalCityData.get(server);
         data.put(c.at(c.x(), y, c.z()));
         data.setShown(c.id(), 0, 0);
-        CityLooks.founded(level, data.get(c.id()).orElseThrow());
+        CityLooks.founded(level, data.get(c.id()).orElseThrow(), deck > 0);
         return site;
     }
 
@@ -322,6 +324,15 @@ public final class RivalCityWorld {
     /** The wall a city has standing now. */
     public static RivalCityLayout.Wall builtWall(int[] shown) {
         return builtSize(shown).map(RivalCityLayout.Wall::of).orElse(RivalCityLayout.Wall.NONE);
+    }
+
+    /** The same as a siege meets it: a town whose kit has a stone wall (a Hermit's, or one in the desert) counts as stone. */
+    public static RivalCityLayout.Wall wall(net.minecraft.server.MinecraftServer server, RivalCity c) {
+        int[] shown = RivalCityData.get(server).shown(c.id());
+        RivalCityLayout.Wall built = builtWall(shown);
+        if (built != RivalCityLayout.Wall.PALISADE) return built;
+        ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, net.minecraft.resources.ResourceLocation.parse(c.dim())));
+        return level != null && dev.primordia.core.civ.CityBuilder.stoneWall(kit(level, c), builtSize(shown).orElseThrow()) ? RivalCityLayout.Wall.STONE : built;
     }
 
     /** Plans by city and size, so a city being stamped over several passes isn't planned again each pass. */
@@ -368,7 +379,8 @@ public final class RivalCityWorld {
             // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest). It waits
             // for that ring of ground to load.
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) { data.setShown(c.id(), rows, s[1]); return; }
-            taper(level, ground(level, c), plan.half);
+            if (CityLooks.onDeck(level.getServer(), c.id())) Marsh.lay(level, ground(level, c), plan.half);
+            else taper(level, ground(level, c), plan.half);
             data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
             plans.get().remove(c.id());
             planned.get().remove(c.id());
@@ -641,6 +653,47 @@ public final class RivalCityWorld {
                 || e instanceof net.minecraft.world.level.block.entity.SculkCatalystBlockEntity
                 || e instanceof net.minecraft.world.level.block.entity.StructureBlockEntity // the test frame's, never a player's in survival
                 || e instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null;
+    }
+
+    /**
+     * Debug: a city laid and built whole at once, its ground made on the way, instead of over the first minute somebody is
+     * near. Empty if no spot near its own takes it.
+     */
+    public static Optional<RivalCity> buildNow(ServerLevel level, UUID id) {
+        RivalCityData data = RivalCityData.get(level.getServer());
+        var land = RivalCities.land(level.getChunkSource().getGenerator(), level.getChunkSource().randomState(), level);
+        for (int tried = 0, looked = 0; tried < 4 && looked < 60; looked++) {
+            RivalCity c = data.get(id).orElseThrow();
+            if (!c.placed() && wet(land, c)) { // as the noise makes it, so no ground is made for a spot in a lake
+                resite(level.getServer(), level, c, looked + 1);
+                continue;
+            }
+            for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 16)) level.getChunk(ch.x(), ch.z());
+            if (!c.placed()) {
+                // Steep ground is taken from the start: this city is for looking at, not for the best view.
+                RivalCityLayout.Site site = lay(level, c, 100);
+                if (site == null) return Optional.empty();
+                if (!RivalCityLayout.accepts(site, 100)) {
+                    resite(level.getServer(), level, c, looked + 1);
+                    tried++;
+                    continue;
+                }
+            }
+            RivalCity laid = data.get(id).orElseThrow();
+            for (int pass = 0; pass < 60 && builtSize(data.shown(id)).filter(s -> s.atLeast(laid.size())).isEmpty(); pass++) grow(level, laid);
+            return Optional.of(laid);
+        }
+        return Optional.empty();
+    }
+
+    private static boolean wet(dev.primordia.core.civ.rival.CoastRules.Land land, RivalCity c) {
+        int half = RivalCityLayout.footprint(c.size()), step = Math.max(4, half / 4);
+        List<RivalCityLayout.Sample> samples = new ArrayList<>();
+        for (int dx = -half; dx <= half; dx += step) for (int dz = -half; dz <= half; dz += step) {
+            int y = land.ground(c.x() + dx, c.z() + dz);
+            samples.add(new RivalCityLayout.Sample(dx, dz, y, y < land.seaLevel()));
+        }
+        return RivalCityLayout.judge(samples) == RivalCityLayout.Site.WET;
     }
 
     // ---- the city folk ----------------------------------------------------------------------------------------

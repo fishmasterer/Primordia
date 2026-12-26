@@ -63,6 +63,7 @@ public final class RivalCities {
         TradeRoutes.register();
         Dealings.register();
         CityAsks.register();
+        CityShoo.register();
     }
 
     public static boolean enabled() {
@@ -137,7 +138,7 @@ public final class RivalCities {
             int have = 0;
             for (UUID id : mine) {
                 var c = data.get(id);
-                if (c.isPresent() && !FreeCities.is(server, id) && RivalCityRules.bandAt(c.get().distanceTo(hx, hz)).filter(band::equals).isPresent()) have++;
+                if (c.isPresent() && !FreeCities.is(server, id) && EarlyCities.band(server, c.get(), hx, hz).filter(band::equals).isPresent()) have++;
             }
             if (have >= quota[b]) continue;
             // Reuse cities already in this band, nearest first.
@@ -145,10 +146,14 @@ public final class RivalCities {
             for (RivalCity c : data.all())
                 if (c.dim().equals(town.hall().dim()) && !mine.contains(c.id()) && !data.isCharter(c.id()) && !FreeCities.is(server, c.id())
                         && RivalCityRules.bandAt(c.distanceTo(hx, hz)).filter(band::equals).isPresent()) near.add(c);
-            near.sort((a, c) -> Double.compare(a.distanceTo(hx, hz), c.distanceTo(hx, hz)));
+            // The early villages first: they come together, so both must find their places free.
+            near.sort(java.util.Comparator.<RivalCity, Boolean>comparing(c -> !EarlyCities.is(server, c.id())).thenComparingDouble(c -> c.distanceTo(hx, hz)));
             for (RivalCity c : near) {
                 if (have >= quota[b]) break;
+                if (data.atlas(town.id()).contains(c.id())) { have++; continue; } // it came with the other early village
+                EarlyCities.adopted(server, c, band);
                 data.addToAtlas(town.id(), c.id());
+                EarlyCities.partner(server, town, c);
                 have++;
             }
             // Generate the shortfall.
@@ -336,7 +341,7 @@ public final class RivalCities {
         AtlasLands.Data.get(server).prune(server);
         long today = WorldClock.day(server);
         for (RivalCity c : data.all()) {
-            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
+            RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
                 Optional<ServerLevel> lvl = level(server, c.dim());
                 List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
@@ -475,6 +480,7 @@ public final class RivalCities {
             int springs = RivalMinds.springs(server, t);
             out.add(new RivalCityRules.Modifier("You hold " + (cities == 1 ? "a city" : cities + " cities") + (springs == 0 ? "" : springs == 1 ? " and a wellspring" : " and " + springs + " wellsprings"), resent));
         }
+        out.addAll(Demands.modifiers(server, c, t));
         int without = RivalCityRules.relation(Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter(), out);
         Offers.sharedEnemy(server, c, t, without).ifPresent(o -> out.add(RivalCityRules.sharedEnemy(o.name())));
         return out;

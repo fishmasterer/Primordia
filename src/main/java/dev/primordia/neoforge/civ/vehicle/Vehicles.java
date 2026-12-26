@@ -542,6 +542,11 @@ public final class Vehicles {
         ram(level, v);
     }
 
+    /** For tests: whether the sky at a spot is shut to a town's vehicles. */
+    public static boolean forTestsShut(ServerLevel level, UUID town, double x, double z) {
+        return dev.primordia.core.civ.vehicle.AirRules.shut(Skies.near(level, town, x, z), x, z);
+    }
+
     /** Placed rival cities in this level near a point (within their wall plus {@code margin}), not held by this town. */
     static List<RivalCity> citiesNear(ServerLevel level, double x, double z, int margin, @Nullable UUID town) {
         List<RivalCity> out = new ArrayList<>();
@@ -621,7 +626,7 @@ public final class Vehicles {
             int[] gate = SiegeHooks.gateTouched(size, box.minX - c.x(), box.minZ - c.z(), box.maxX - c.x(), box.maxZ - c.z());
             Optional<BlockPos> chain = gate != null ? Optional.empty() : dev.primordia.neoforge.civ.war.Harbours.chainTouched(level, c, box);
             if (gate == null && chain.isEmpty()) continue;
-            RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
+            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(level.getServer(), c);
             if (!dev.primordia.neoforge.civ.war.Sieges.inParty(level, v)) return false;
             BlockPos at = chain.isPresent() ? v.blockPosition().relative(v.getDirection()) : new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
             level.playSound(null, at, PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);

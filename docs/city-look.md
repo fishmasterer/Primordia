@@ -75,13 +75,19 @@ A biome can give a town or city its materials (`core/civ/Land`, laid over a look
 paving, masonry, trees and open ground; the look keeps its colour, lamps, wall height and special buildings. The lands are the
 camps' biome groups (`CampPlan.biome`). The plains have none: a town there has its look's own materials.
 
-- **A land counts only once it is in `Land.SHIPPED`.** Desert and snow are; the others wait for their own shapes. From
+- **A land counts only once it is in `Land.SHIPPED`.** Desert, snow and swamp are; the others wait for their own shapes. From
   then on what it builds never changes, because blueprint ids name it. Until then no palette or id can name it.
+  `civTests` holds a digest of every building in each land's style (`LAND_BUILT`); a new land adds its own.
 - **Home world only**, whatever a planet calls its biomes (`TownBuildings.landAt`).
 - **Its shapes** are in `LandShapes`, and every building takes them through its kit. Desert: flat roofs behind a parapet with a shade
   on them, domes in the city's colour, palms, round pools, cloth over the avenues, and a stone wall round towns too. Snow: roofs two up
   for one across, white over the upper half, firs, frozen ponds and woodpiles. A rival city also has snow on its tops; your own town
   leaves that to the weather.
+  Swamp: hipped mud-brick roofs, boardwalks, lily ponds, mangroves on their roots. A new rival city is laid 2 over the marsh on a
+  deck (`LandShapes.DECK`), so its own heights are as anywhere: a quay of boards round the wall, piles under its edge, pools beside
+  them and steps at the gates (`Marsh`). Its saved look says so (`Deck`), and one laid
+  before that stays on the ground however it grows. In your own town the streets stay on the ground
+  and each building stands 1 up on its own piles, with a stair at its front (`LandShapes.lifted`).
 - `./gradlew landPreview -q -Pcities=martial:desert:town,hearth:snow:forms` with `tools/town-preview/render.py` draws them.
 - **In a palette** it rides on the wood: `martial:birch@desert:cyan`, or `birch@desert` in the timber look. In a blueprint id it is one
   more word after the style: `primordia:town_form/house_martial_birch/desert/cyan/v1`. A palette or id without one means what it
@@ -94,6 +100,8 @@ camps' biome groups (`CampPlan.biome`). The plains have none: a town there has i
 ![Desert: a Martial town and a Devout city](city-land-desert.jpg)
 
 ![Snow: a Hearth town and a Martial city](city-land-snow.jpg)
+
+![Swamp: a Merchant town and a Martial city, water drawn as glass](city-land-swamp.jpg)
 
 ## A city that joins
 

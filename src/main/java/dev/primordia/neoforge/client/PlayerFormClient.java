@@ -244,6 +244,7 @@ public final class PlayerFormClient {
             ClientState.downed = dev.primordia.neoforge.network.DownedAlliesPayload.EMPTY;
             ClientState.rivalMoods = dev.primordia.neoforge.network.RivalMoodsPayload.EMPTY;
             dev.primordia.neoforge.form.Forms.localDowned = false;
+            dev.primordia.neoforge.form.Movement.localSiegeGround = false;
             dev.primordia.neoforge.species.ClientGenomes.clear();
             dev.primordia.neoforge.client.CreatureMeshes.clear();
             dev.primordia.neoforge.client.ui.HudAnim.clear();

@@ -283,9 +283,9 @@ public final class Battle {
         return false;
     }
 
-    /** Whoever runs off its own edge has got away. */
+    /** Whoever runs, or leaves with its army, over its own edge has got away. */
     private void edges() {
-        for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && (f.group == null ? a.broken : f.group.broken) && f.x * a.home.x + f.z * a.home.z > size.half()) {
+        for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && (a.commander.plan() == Plan.LEAVE_TOGETHER || (f.group == null ? a.broken : f.group.broken)) && f.x * a.home.x + f.z * a.home.z > size.half()) {
             f.away = true;
             f.foe = null;
             if (f.group != null) f.group.standing.remove(f);

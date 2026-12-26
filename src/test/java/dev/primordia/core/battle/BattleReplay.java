@@ -1,6 +1,8 @@
 package dev.primordia.core.battle;
 
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldLand;
+import dev.primordia.core.field.FieldPlace;
 import dev.primordia.core.field.FieldPlan;
 import dev.primordia.core.field.FieldSize;
 
@@ -134,8 +136,8 @@ public final class BattleReplay {
             lz = Math.min(lz, g.z);
             hz = Math.max(hz, g.z);
         }
-        if (lx > hx) return;
-        double half = Math.max(58, Math.min(battle.size.half(), Math.max(hx - lx, hz - lz) / 2 + 24)), k = first ? 1 : 0.02, most = battle.size.half();
+        if (lx > hx || !first && battle.armies().stream().anyMatch(Army::broken)) return; // the chase leaves the picture
+        double half = Math.max(40, Math.min(battle.size.half(), Math.max(hx - lx, hz - lz) / 2 + 17)), k = first ? 1 : 0.02, most = battle.size.half();
         viewHalf += (half - viewHalf) * k;
         viewX += ((lx + hx) / 2 - viewX) * k;
         viewZ += ((lz + hz) / 2 - viewZ) * k;
@@ -278,7 +280,7 @@ public final class BattleReplay {
             int x = a.id == 0 ? 24 : WIDE / 2 + 12, w = WIDE / 2 - 36;
             g.setFont(new Font("SansSerif", Font.BOLD, 26));
             g.setColor(SIDE[a.id]);
-            String plan = a.mob ? "No plan: each to the nearest" : a.broken ? "Broken, running" : a.plan() == null ? "" : a.plan().displayName;
+            String plan = a.broken ? "Broken, running" : a.mob ? "No plan: each to the nearest" : a.plan() == null ? "" : a.plan().displayName;
             g.drawString(names[a.id] + "  " + a.up(), x, 88);
             g.setColor(PAPER);
             g.setFont(new Font("SansSerif", Font.PLAIN, 26));
@@ -286,7 +288,7 @@ public final class BattleReplay {
             g.setColor(new Color(0x343A40));
             g.fillRect(x, 134, w, 12);
             g.setColor(SIDE[a.id]);
-            g.fillRect(x, 134, (int) (w * (a.mob ? a.up() / (double) a.fighters().size() : a.nerve() / 100)), 12);
+            g.fillRect(x, 134, (int) (w * a.nerve() / 100), 12);
         }
     }
 
@@ -300,7 +302,7 @@ public final class BattleReplay {
             last = n;
         }
         g.setFont(new Font("SansSerif", Font.PLAIN, 27));
-        int line = y + 40;
+        int line = y + 34;
         for (Battle.Note n : new Battle.Note[]{before, last}) if (n != null) {
             g.setColor(SIDE[n.army().id]);
             String s = names[n.army().id] + ": " + switch (n.kind()) {
@@ -311,7 +313,7 @@ public final class BattleReplay {
                 default -> "the army breaks and runs";
             };
             g.drawString(s, 24, line);
-            line += 34;
+            line += 32;
         }
         g.setColor(DIM);
         g.setFont(new Font("SansSerif", Font.PLAIN, 21));
@@ -329,11 +331,12 @@ public final class BattleReplay {
         BufferedImage img = new BufferedImage(WIDE, HIGH, BufferedImage.TYPE_3BYTE_BGR);
         Graphics2D g = img.createGraphics();
         byte[] data = ((DataBufferByte) img.getRaster().getDataBuffer()).getData(), rgb = new byte[data.length];
+        while (r.battle.now() < 300) r.sim.tick(); // the first steps are the same in every battle
         r.follow(true);
         int after = 0;
-        while (r.battle.now() < most && after < 45) {
+        while (r.battle.now() < most && after < 110) {
             for (int i = 0; i < every && !r.battle.over(); i++) r.sim.tick();
-            if (r.battle.over()) after++;
+            if (r.battle.over() || r.battle.armies().stream().anyMatch(Army::broken)) after++;
             r.follow(false);
             r.draw(g, clock(r.battle.now()));
             for (int i = 0; i < data.length; i += 3) {
@@ -363,5 +366,34 @@ public final class BattleReplay {
             a.drawImage(img, i % across * WIDE / 2, i / across * HIGH / 2, WIDE / 2, HIGH / 2, null);
         }
         ImageIO.write(all, "png", out);
+    }
+
+    // ---- the films ---------------------------------------------------------------------------------------------
+
+    /** A battle worth showing: where, who and with what plans; null leaves the plan to the commander. */
+    private record Film(String key, String title, FieldPlace place, String blue, String red, boolean mob, Plan bluePlan, Plan redPlan, long seed) {}
+
+    private static final Film[] FILMS = {
+            new Film("old", "Battle AI against the old way", Fights.place(FieldLand.SAVANNA, 0.2, false, 0.1, 14), Fights.MIXED, Fights.MIXED, true, Plan.HAMMER_AND_ANVIL, null, 2),
+            new Film("hammer", "Hammer and anvil meets Push together", Fights.place(FieldLand.SAVANNA, 0.2, false, 0.1, 14), Fights.MIXED, Fights.MIXED, false, Plan.HAMMER_AND_ANVIL, Plan.PUSH_TOGETHER, 100),
+            new Film("crossing", "Push together meets Hold the crossing", Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.MIXED, Fights.WALL, false, Plan.PUSH_TOGETHER, Plan.HOLD_THE_CROSSING, 1),
+    };
+
+    /** {@code out.mp4 all|key [stills.png]}: films to an MP4 a phone plays, or with a third argument makes stills only. */
+    public static void main(String[] args) throws Exception {
+        Process ffmpeg = args.length > 2 ? null : new ProcessBuilder("ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", WIDE + "x" + HIGH, "-r", "24", "-i", "-",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", args[0]).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        try (OutputStream to = ffmpeg == null ? OutputStream.nullOutputStream() : new BufferedOutputStream(ffmpeg.getOutputStream(), 1 << 20)) {
+            for (Film f : FILMS) if (args[1].equals("all") || args[1].equals(f.key)) {
+                BattleSim sim = Fights.of(f.place, new Fights.Side("a", f.blue, 5, 0.5, true, false), new Fights.Side("b", f.red, 5, 0.5, false, f.mob), f.seed);
+                if (f.bluePlan != null) sim.battle.plan(sim.battle.armies().get(0), f.bluePlan);
+                if (f.redPlan != null) sim.battle.plan(sim.battle.armies().get(1), f.redPlan);
+                BattleReplay r = new BattleReplay(sim, FieldPlan.of(f.place), f.title, "Blue", f.mob ? "Red, the old way" : "Red");
+                if (args.length > 2) sheet(r, new File(args[2]), 500, 180, 4, 12);
+                else film(r, to, 4, 3600);
+                System.out.println(f.title + ": " + Fights.run(sim, args.length > 2));
+            }
+        }
+        if (ffmpeg != null && ffmpeg.waitFor() != 0) throw new IOException("ffmpeg failed");
     }
 }

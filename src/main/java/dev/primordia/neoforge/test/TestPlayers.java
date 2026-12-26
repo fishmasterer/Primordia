@@ -30,13 +30,28 @@ public final class TestPlayers {
 
     @SuppressWarnings("removal")
     public static ServerPlayer mock(GameTestHelper helper) {
+        return leaves(helper, helper.makeMockServerPlayerInLevel());
+    }
+
+    private static ServerPlayer leaves(GameTestHelper helper, ServerPlayer p) {
         if (!listening) {
             listening = true;
             NeoForge.EVENT_BUS.addListener(TestPlayers::tick);
         }
-        ServerPlayer p = helper.makeMockServerPlayerInLevel();
         MADE.add(new Made(p, helper.testInfo));
         return p;
+    }
+
+    /** As {@link #mock}, but one the game treats as being in survival: a vanilla mock always says it is in creative, so nothing ever fights it. */
+    public static ServerPlayer survival(GameTestHelper helper) {
+        var server = helper.getLevel().getServer();
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "test-survivor"), false);
+        ServerPlayer p = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, p, cookie);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        return leaves(helper, p);
     }
 
     private static void tick(ServerTickEvent.Post e) {

@@ -109,7 +109,7 @@ public final class BattleSim {
             if (hit) hurt(f, to, f.damage * Blows.shot(f, to, battle.ground), true);
             return;
         }
-        if (d > SoldierMind.gap(f, to) + 0.15) return;
+        if (!f.reaches(to)) return;
         double run = f.run();
         ready[f.id] = now + BLOW + luck.nextInt(8);
         blows++;
@@ -117,13 +117,13 @@ public final class BattleSim {
         if (!front) flanks++;
         if (charge && Blows.stops(to, f)) { // it runs onto the spikes
             f.downUntil = now + 20;
-            f.run = 0;
+            f.spend();
             hurt(to, f, to.damage * 1.5, false);
             return;
         }
         if (front && now >= to.downUntil && luck.nextDouble() < 0.25 + 0.05 * to.tier + (to.group != null && to.group.stance == Group.Stance.HOLD ? 0.15 : to.group != null && to.group.stance == Group.Stance.WALK ? 0.1 : 0)) return; // dodged or braced for
         if (charge && Blows.knocks(f, run)) to.downUntil = now + 30;
-        f.run = 0;
+        f.spend();
         hurt(f, to, f.damage * Blows.blow(f, to, run) * (0.8 + 0.4 * luck.nextDouble()), false);
     }
 

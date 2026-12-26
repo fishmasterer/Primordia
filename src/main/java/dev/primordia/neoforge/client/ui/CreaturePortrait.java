@@ -61,7 +61,7 @@ public final class CreaturePortrait {
         var look = CreatureLooks.get(genome, rig, body);
         List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look.look(), face);
 
-        double size = Math.max(genome.spineLength() + 0.6, rig.bodyHeight() + genome.maxRadius() * 2 + 0.4);
+        double size = Math.max(genome.spineLength() + 0.6, Math.max(rig.bodyHeight() + genome.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
         float scale = (float) (Math.min(x1 - x0, y1 - y0) * 0.85 / size);
         int cx = (x0 + x1) / 2;
         // Stand the feet a little above the bottom edge so the floor disc shows.

@@ -26,6 +26,10 @@ public final class ChiefMemory {
         SEEN.get().put(rival, new Seen(deed, WorldClock.day(server)));
     }
 
+    static void forget(UUID rival) {
+        SEEN.get().remove(rival);
+    }
+
     /** What the chief still remembers, if anything. */
     public static Optional<Deed> recall(MinecraftServer server, UUID rival) {
         Seen s = SEEN.get().get(rival);

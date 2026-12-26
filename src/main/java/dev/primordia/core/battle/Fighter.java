@@ -96,6 +96,16 @@ public final class Fighter {
         return run;
     }
 
+    /** Its run is spent: call it once a charge has struck home or been stopped, or the next blow counts as a charge too. */
+    public void spend() {
+        run = 0;
+    }
+
+    /** Whether it can strike someone from where it stands. */
+    public boolean reaches(Fighter to) {
+        return off(to) <= SoldierMind.gap(this, to) + 0.15;
+    }
+
     double off(double ox, double oz) {
         return Math.hypot(x - ox, z - oz);
     }

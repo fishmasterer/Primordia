@@ -474,7 +474,7 @@ public final class CreatureLook {
     public Mesh mesh(PartLookup parts, CreatureRig rig, CreatureRig.Pose pose, CreatureRig.Motion motion, double attack, FaceInput face) {
         if (face == null) face = FaceInput.NONE;
         List<OrientedBox> out = new ArrayList<>();
-        BodyMesher.Spine spine = new BodyMesher.Spine(pose.spine());
+        BodyMesher.Spine body = new BodyMesher.Spine(pose.spine());
         double t = motion == null ? 0 : motion.timeSeconds();
         double moving = motion == null ? 0 : motion.moving();
         dev.primordia.core.anim.Life life = motion == null ? dev.primordia.core.anim.Life.NONE : motion.life();
@@ -501,7 +501,7 @@ public final class CreatureLook {
         // Spine pieces follow the posed spine.
         for (Piece p : pieces) {
             if (p.s0 < 0 || p.kind == Kind.HEAD || p.kind == Kind.NECK || p.kind == Kind.TAIL1 && tailless()) continue;
-            Vec3 a = spine.pointAt(p.s0), b = spine.pointAt(p.s1);
+            Vec3 a = body.pointAt(p.s0), b = body.pointAt(p.s1);
             int dropPx = p.kind == Kind.HIPS ? 0 : 0;
             if (kit != null) sculpted.add(new Sculpted(group(p.kind), pieceFrame(a, b), b.sub(a).length()));
             else spineBox(out, p, a, b, dropPx);
@@ -509,8 +509,8 @@ public final class CreatureLook {
 
         // Tail past the spine's end: rises, sways, and the tip lags (follow-through).
         Piece t1 = piece(Kind.TAIL1);
-        Vec3 back = spine.pointAt(0);
-        Vec3 dir = spine.tangentAt(0).scale(-1);
+        Vec3 back = body.pointAt(0);
+        Vec3 dir = body.tangentAt(0).scale(-1);
         double cyc = motion == null ? 0 : motion.cyclePhase();
         double bend = motion == null ? 0 : motion.bend();
         Vec3 joint = back.add(dir.scale(PX)); // overlap 1 px
@@ -556,8 +556,8 @@ public final class CreatureLook {
         // Head: raised above the back, turned toward where the creature looks, dipping on a sniff, lagging
         // the breath by 4 ticks.
         Piece head = piece(Kind.HEAD), neck = piece(Kind.NECK);
-        Vec3 neckBase = spine.pointAt(neck.s0);
-        Vec3 fwd = spine.tangentAt(1.0);
+        Vec3 neckBase = body.pointAt(neck.s0);
+        Vec3 fwd = body.tangentAt(1.0);
         Vec3 flatFwd = fwd.flatDir();
         double yaw = clamp(face.lookYaw(), -0.9, 0.9) * (face.downed() ? 0 : 1);
         double busy = life.busy();
@@ -572,6 +572,8 @@ public final class CreatureLook {
         double eatDip = Math.max(life.eat(), graze);
         // Work: a peck or chop in time with the body's dip.
         double chop = Math.pow(Math.max(0, Math.sin(2 * Math.PI * 1.1 * t)), 2) * life.work();
+        // From here on the neck and what rides it are placed along the posed neck; the body behind it is untouched.
+        BodyMesher.Spine spine = rig.longNeck() ? new BodyMesher.Spine(rig.neckPose(pose, motion, attack, eatDip, face.downed()).spine()) : body;
         // A flinch tosses the head up and aside; celebrating holds it high, bobbing; resting lays it down.
         double hurtToss = life.hurt() * Math.sin(Math.PI * Math.min(1, life.hurt() * 1.2));
         double cheer = life.celebrate() * (0.25 + 0.12 * Math.sin(2 * Math.PI * 1.8 * t));

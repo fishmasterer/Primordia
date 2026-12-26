@@ -289,6 +289,24 @@
     "stop_broken": -3,
     "fought_days": 5
   },
+  "demands": {
+    "stock_share": 0.2,
+    "tribute_least": 0.3,
+    "tribute_most": 0.9,
+    "tribute_sure": 0.25,
+    "martial": 0.6,
+    "spared_days": 3,
+    "rest_days": 6,
+    "tribute_steps": -1,
+    "friends": -5,
+    "embargo_days": 5,
+    "embargo_pays": 2000,
+    "embargo_free": 0.5,
+    "enemy_days": 6,
+    "enemy_thinks": -20,
+    "enemys_foes": 10,
+    "stand": 0.4
+  },
   "rivals": {
     "per_city": 2,
     "per_spring": 0.5,

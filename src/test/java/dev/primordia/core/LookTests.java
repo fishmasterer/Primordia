@@ -58,6 +58,58 @@ final class LookTests {
         extremeBends();
         tierFourWearsTierThree();
         alienHeadsMeetTheirNecks();
+        wildLongnecksHoldTheirHeadsUp();
+    }
+
+    /**
+     * Wild longnecks were drawn with their heads just in front of their chests: a spine turns only a quarter of its bends.
+     * Theirs stand up by the whole bend, saved ones too, and come down to eat, sleep and bite. The same body in a
+     * player's own design keeps its neck, and nothing but the neck and head moves.
+     */
+    static void wildLongnecksHoldTheirHeadsUp() {
+        int plan = 0;
+        while (!dev.primordia.core.wild.BodyPlan.ALL.get(plan).name().equals("longneck")) plan++;
+        Map<String, PartDefinition> kits = new java.util.HashMap<>();
+        Map<String, PartArt> arts = new java.util.HashMap<>();
+        for (String id : dev.primordia.core.wild.WildDesigns.kitsOf(dev.primordia.core.wild.BodyPlan.ALL.get(plan))) {
+            try (java.io.InputStream geo = LookTests.class.getResourceAsStream("/assets/primordia/parts/" + id.substring(id.indexOf(':') + 1) + "/geo.json")) {
+                GeoModel model = GeoModel.parse(new String(geo.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                kits.put(id, new PartDefinition(id, PartSlot.BODY, 0, 0, new dev.primordia.core.part.Stats(0, 0, 0, 0, 0, 0), Set.of(), 0.3));
+                arts.put(id, new PartArt(id, model, new Img(model.textureWidth(), model.textureHeight()), null, null, PartAnim.NONE));
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+        PartLookup parts = id -> kits.containsKey(id) ? java.util.Optional.of(kits.get(id)) : LookPreview.PARTS.get(id);
+        ArtLookup art = ArtLookup.of(arts);
+        List<PartDefinition> pool = List.of(LookPreview.PARTS.get("primordia:leg_stout").orElseThrow(),
+                LookPreview.PARTS.get("primordia:mouth_grazer").orElseThrow(), LookPreview.PARTS.get("primordia:eyes_basic").orElseThrow());
+        var still = new CreatureRig.Motion(0, 1, 0, 0);
+        for (int seed = 0; seed < 12; seed++) {
+            Genome wild = dev.primordia.core.wild.WildDesigns.generate(new java.util.Random(seed), plan, pool, List.of(), parts);
+            Genome own = new Genome(wild.format(), wild.id(), wild.name(), new java.util.UUID(1, 2), wild.segments(), wild.spineLength(), wild.parts(),
+                    wild.paint(), wild.generation(), 0, wild.build());
+            String who = "longneck #" + seed + ": ";
+            CreatureRig up = new CreatureRig(wild, parts), plain = new CreatureRig(own, parts);
+            check(who + "a wild one has a long neck, a player's design in its body does not", up.longNeck() && !plain.longNeck());
+            check(who + "its body stands as it did", up.bodyHeight() == plain.bodyHeight()
+                    && up.pose(still, CreatureRig.FLAT).legs().equals(plain.pose(still, CreatureRig.FLAT).legs())
+                    && up.pose(still, CreatureRig.FLAT).spine().subList(0, 7).equals(plain.pose(still, CreatureRig.FLAT).spine().subList(0, 7)));
+            CreatureLook look = CreatureLook.build(wild, parts, up, art);
+            var eat = still.withLife(new dev.primordia.core.anim.Life(0, 1, 0, 0, 0, 0, 1, 0, false));
+            var sleep = still.withLife(new dev.primordia.core.anim.Life(0, 0, 0, 0, 1, 0, 1, 0, false));
+            double raised = 0;
+            for (var pose : List.of(Map.entry(still, 0.0), Map.entry(eat, 0.0), Map.entry(still, 0.5), Map.entry(sleep, 0.0))) {
+                var mesh = look.mesh(parts, up, up.pose(pose.getKey(), CreatureRig.FLAT), pose.getKey(), pose.getValue(), FaceInput.NONE);
+                check(who + "every piece touches the rest", apart(mesh.boxes().subList(0, look.bodyBoxes())) == null);
+                double head = mesh.head().o().y(), back = up.bodyHeight() + wild.maxRadius();
+                if (pose.getKey() == still && pose.getValue() == 0) {
+                    raised = head;
+                    check(who + "the head stands well over the back (" + head + " over " + back + ")", head > back + 0.35);
+                } else check(who + "the head comes down to eat, bite and sleep (" + head + " from " + raised + ")", head < raised - 0.4);
+                if (pose.getKey() == eat) check(who + "the head reaches the ground to eat (" + head + ")", head < 0.65 && head > 0);
+            }
+        }
     }
 
     /**

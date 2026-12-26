@@ -34,7 +34,11 @@ public final class Fights {
 
     static void bring(Battle battle, Side s, FieldSide home) {
         Army a = s.mob ? battle.mob(home) : battle.army(home, s.attacks, Plan.Nature.city(s.level, s.bold));
-        for (String t : s.troops.split(" ")) {
+        bring(battle, a, s.troops);
+    }
+
+    static void bring(Battle battle, Army a, String troops) {
+        for (String t : troops.split(" ")) {
             Troop troop = Troop.byId(t.split(":")[0]).orElseThrow();
             Battle.Body b = BattleSim.BODY;
             double wide = troop.tier() >= 5 ? 1.7 : b.wide() + (troop.role().has(Troop.Trait.HEAVY) ? 0.3 : 0);
@@ -65,19 +69,4 @@ public final class Fights {
     public static final String RIDERS = "platebearers:8 maulers:8 harriers:8 harriers:8 rams:8 rovers:8";
     public static final String SHOTS = "platebearers:8 longhorns:8 sharpeyes:8 sharpeyes:8 heavers:8 darters:8";
     public static final String WALL = "platebearers:12 platebearers:12 longhorns:8 longhorns:8 maulers:8";
-
-    /** Many battles at once, to see who wins with what: {@code mix a, mix b, how many}. */
-    public static void main(String[] args) {
-        FieldPlace[] places = {place(FieldLand.MEADOW, 0.4, false, 0.4, 11), place(FieldLand.MEADOW, 0.3, true, 0.3, 21), place(FieldLand.SNOW, 0.6, false, 0.2, 3), place(FieldLand.FOREST, 0.5, false, 0.8, 5), place(FieldLand.SWAMP, 0.2, true, 0.4, 8), place(FieldLand.DESERT, 0.5, false, 0, 13)};
-        String[] mixes = {MIXED, RIDERS, SHOTS, WALL};
-        boolean tell = args.length > 0;
-        for (int p = 0; p < places.length; p++) {
-            Ground g = Ground.of(FieldPlan.of(places[p]), FieldSize.LARGE);
-            System.out.println("== " + places[p].land() + " " + FieldPlan.of(places[p]).form());
-            for (int m = 0; m < mixes.length; m++) for (int kind = 0; kind < 2; kind++) {
-                Side a = new Side("a", mixes[m], 5, 0.5, true, false), b = kind == 0 ? new Side("b", mixes[(m + 1) % 4], 5, 0.3, false, false) : new Side("b", mixes[m], 1, 0.5, true, true);
-                System.out.println((kind == 0 ? m + " v " + (m + 1) % 4 : m + " v mob") + ": " + run(of(g, a, b, 7 + p), tell));
-            }
-        }
-    }
 }

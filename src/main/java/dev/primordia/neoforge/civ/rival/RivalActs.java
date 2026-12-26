@@ -156,6 +156,11 @@ public final class RivalActs {
             return b.equals(partner.get(a)) || a.equals(partner.get(b));
         }
 
+        /** The route between these two cities ends, whoever runs it. */
+        void part(UUID a, UUID b) {
+            if (partner.remove(a, b) | partner.remove(b, a)) setDirty();
+        }
+
         /** Makes {@code merchant} run its route to {@code partner} (tests). */
         public void forTestsPartner(UUID merchant, UUID partner) {
             this.partner.put(merchant, partner);
@@ -296,9 +301,9 @@ public final class RivalActs {
         return Optional.empty();
     }
 
-    /** Neither held by a town nor absorbed by another city. */
+    /** Whether it acts for itself: neither held by a town, nor absorbed by another city, nor an early village still asleep. */
     public static boolean free(MinecraftServer server, UUID city) {
-        return holder(server, city).isEmpty() && Data.get(server).absorbedBy(city).isEmpty();
+        return !EarlyCities.asleep(server, city) && holder(server, city).isEmpty() && Data.get(server).absorbedBy(city).isEmpty();
     }
 
     /** The city answers to another city that this town doesn't hold: it can't join the town on its own. */
@@ -335,7 +340,7 @@ public final class RivalActs {
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
         for (RivalCity o : RivalCityData.get(server).all()) {
-            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id())) continue;
+            if (o.id().equals(c.id()) || !o.placed() || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id()) || Civilizations.together(server, c.id(), o.id()) || EarlyCities.asleep(server, o.id())) continue;
             if (!hostile && holder(server, o.id()).isPresent()) continue; // a player's cities are spared on Peaceful
             // Cities: a held city is disliked as its holder is; a free one only if it isn't Martial too.
             Optional<Town> h = holder(server, o.id());
@@ -391,11 +396,11 @@ public final class RivalActs {
         Data data = Data.get(server);
         RivalCityData cities = RivalCityData.get(server);
         Optional<RivalCity> partner = data.partner(c.id()).flatMap(cities::get)
-                .filter(p -> p.placed() && free(server, p.id()) && !Dealings.atWar(server, c, p));
+                .filter(p -> p.placed() && free(server, p.id()) && !Dealings.atWar(server, c, p) && !Demands.embargoed(server, c, p));
         if (partner.isEmpty()) {
             List<RivalActRules.Partner<RivalCity>> near = new ArrayList<>();
             for (RivalCity o : cities.all())
-                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o))
+                if (!o.id().equals(c.id()) && o.placed() && o.dim().equals(c.dim()) && !Dealings.atWar(server, c, o) && !Demands.embargoed(server, c, o))
                     near.add(new RivalActRules.Partner<>(o, o.trait() == RivalTrait.HERMIT, !free(server, o.id()), distance(c, o)));
             partner = RivalActRules.merchantPartner(near);
             if (partner.isEmpty()) { if (data.partner.remove(c.id()) != null) data.setDirty(); return; }
