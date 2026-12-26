@@ -149,6 +149,7 @@ public final class CivTests {
         handBuilt();
         roadParties();
         SceneTests.run();
+        families();
         townChestGoods();
         townRoles();
         townDiplomacy();
@@ -643,6 +644,23 @@ public final class CivTests {
                 && !dev.primordia.core.civ.TownRoles.leaderAbsent(day, 14 * day) && !dev.primordia.core.civ.TownRoles.leaderAbsent(0, 99 * day));
         check("roles: the longest-serving steward succeeds", dev.primordia.core.civ.TownRoles.successor(java.util.Map.of(stew, 50L, cit, 10L)).orElseThrow().equals(cit)
                 && dev.primordia.core.civ.TownRoles.successor(java.util.Map.of()).isEmpty());
+    }
+
+    static void families() {
+        check("a town without Houses gets no families", dev.primordia.core.civ.FamilyRules.room(10, 14, 0, 0, 200) == 0);
+        check("places won from rivals stay the players'", dev.primordia.core.civ.FamilyRules.room(14, 23, 5, 4, 200) == 4 && dev.primordia.core.civ.FamilyRules.room(18, 23, 5, 4, 200) == 0);
+        check("families stop at the server's most", dev.primordia.core.civ.FamilyRules.room(98, 200, 0, 186, 100) == 2);
+        check("no families without food, or in an unhappy town", dev.primordia.core.civ.FamilyRules.held(0, false) && dev.primordia.core.civ.FamilyRules.held(5, true) && !dev.primordia.core.civ.FamilyRules.held(1, false));
+        int wait = dev.primordia.core.civ.FamilyRules.WAIT, gap = dev.primordia.core.civ.FamilyRules.GAP;
+        var p = dev.primordia.core.civ.FamilyRules.Places.NONE.seen(6, 100);
+        check("free places wait for the players first", p.due(100) == 0 && p.due(100 + wait - 1) == 0 && p.due(100 + wait) == 4);
+        check("a creature the player brings takes one", p.seen(3, 200).due(100 + wait) == 3);
+        check("a new House waits for itself, and holds nobody else up", p.seen(10, 200).due(100 + wait) == 4 && p.seen(10, 200).arrived(4, 100 + wait).ready().size() == 6);
+        var after = p.arrived(4, 100 + wait);
+        check("the next family comes a while later", after.due(100 + wait + gap - 1) == 0 && after.due(100 + wait + gap) == 2);
+        check("a town counts in full to 40 citizens, by half after", dev.primordia.core.civ.TownScale.counted(40) == 40 && dev.primordia.core.civ.TownScale.counted(100) == 70 && dev.primordia.core.civ.TownScale.counted(-1) == 0);
+        check("a big town's caps grow slower", TownGoods.dailyCap(Resource.MATERIALS, 100) == 140 && dev.primordia.core.civ.ClaimNodes.cap(100) == 19);
+        check("a crowd eats half", dev.primordia.core.tribe.TribeRules.upkeep(20) == 120 && dev.primordia.core.tribe.TribeRules.upkeep(100) == 360);
     }
 
     static void townChestGoods() {
@@ -2189,7 +2207,8 @@ public final class CivTests {
         check("raid strength: 2 + citizens/4 + buildings/3", Math.abs(TownRaidRules.strength(8, 6, 10, 1) - 6) < 1e-9);
         check("the first 5 online days are weaker", Math.abs(TownRaidRules.strength(8, 6, 5, 1) - 4.2) < 1e-9);
         check("a beaten town gets weaker raids", Math.abs(TownRaidRules.strength(8, 6, 10, 0.8) - 4.8) < 1e-9);
-        check("2 to 10 raiders", TownRaidRules.raiders(0.5) == 2 && TownRaidRules.raiders(5.6) == 6 && TownRaidRules.raiders(40) == 10);
+        check("a big town draws more raiders, and never more than 18", TownRaidRules.raiders(17) == 11 && TownRaidRules.raiders(37) == 15 && TownRaidRules.raiders(400) == 18);
+        check("2 to 10 raiders", TownRaidRules.raiders(0.5) == 2 && TownRaidRules.raiders(5.6) == 6 && TownRaidRules.raiders(10) == 10);
         check("the next raid is 3 to 5 online days on", TownRaidRules.next(10, 0) == 13 && TownRaidRules.next(10, 0.5) == 14 && TownRaidRules.next(10, 0.99) == 15);
         check("a Watchtower warns a dusk earlier", TownRaidRules.warning(0) == 1 && TownRaidRules.warning(1) == 2);
         check("adaptation recovers a tenth a day", Math.abs(TownRaidRules.recover(0.8, 1) - 0.9) < 1e-9 && TownRaidRules.recover(0.8, 5) == 1);

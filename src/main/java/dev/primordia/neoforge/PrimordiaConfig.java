@@ -79,7 +79,8 @@ public final class PrimordiaConfig {
 
     public static final ModConfigSpec.BooleanValue TOWN_ANTHEMS;
     public static final ModConfigSpec.BooleanValue CITY_MISSIONS;
-    public static final ModConfigSpec.BooleanValue TOWN_SCENES;
+    public static final ModConfigSpec.BooleanValue TOWN_SCENES, TOWN_FAMILIES;
+    public static final ModConfigSpec.IntValue TOWN_FAMILIES_MOST;
     public static final ModConfigSpec.EnumValue<dev.primordia.core.civ.CivDifficulty.Setting> CIV_DIFFICULTY;
 
     static {
@@ -152,6 +153,9 @@ public final class PrimordiaConfig {
                 "Kept so older configs still work: prefer hostility. True here turns it on whatever hostility says.").define("townWar", false);
         TOWN_MOODS = b.comment("Player towns have a mood: what they lack or have sets their daily money and how fast citizens work, and an unhappy",
                 "town protests. Off: every town stays content, nothing changes its money or work, and nobody protests.").define("townMoods", true);
+        TOWN_FAMILIES = b.comment("Families move into a town's finished Houses by themselves, when the players leave their places free for a few minutes.",
+                "Off: a town only grows by the creatures its players bring and hatch.").define("townFamilies", true);
+        TOWN_FAMILIES_MOST = b.comment("Families stop moving in once a town has this many citizens. Lower it if a big town runs slowly.").defineInRange("townFamiliesMost", 200, 0, 500);
         TOWN_ANTHEMS = b.comment("Towns can write a tune of their own, which plays when the bell rings, a festival opens or a member comes home, and rival cities have theirs.",
                 "Off: none are played or written, and those written are kept.").define("townAnthems", true);
         CITY_MISSIONS = b.comment("Rival cities ask towns for deliveries, an escort, a festival or a war on a third city, and unhappy citizens ask for what they miss.",

@@ -160,7 +160,7 @@ public final class Moods {
     /** Days the town's food store lasts. */
     public static double foodDays(MinecraftServer server, Town t) {
         return TribeSavedData.get(server).get(t.id())
-                .map(tr -> AutoCounts.foodDays(tr.food(), tr.population(), TribeRules.UPKEEP_PER_MEMBER)).orElse(0.0);
+                .map(tr -> AutoCounts.foodDays(tr.food(), tr.population())).orElse(0.0);
     }
 
     private static TownMood.Needs needs(MinecraftServer server, Town t) {

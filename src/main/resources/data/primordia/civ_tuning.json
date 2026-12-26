@@ -66,6 +66,8 @@
     "homes_spare": 2,
     "homes_least": -20,
     "homes_most": 20,
+    "homes_housed": 0.25,
+    "homes_housed_from": 14,
     "work_idle": -2,
     "work_no_builder": -3,
     "work_least": -10,
