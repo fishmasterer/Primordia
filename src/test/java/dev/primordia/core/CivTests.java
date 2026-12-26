@@ -2155,6 +2155,7 @@ public final class CivTests {
                 GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
         check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
                 && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
+        check("a defender's harder blows stay under half a player's health each", GuardRules.SIEGE_BLOW > 1 && GuardRules.SIEGE_BLOW <= 1.5 && GuardRules.SIEGE_BLOW_MOST <= 10);
         check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
         check("wardens are tough and slow, brawlers fast",
                 GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
