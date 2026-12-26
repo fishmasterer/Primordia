@@ -70,7 +70,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         CreatureMeshes.Species species = key != 0 ? CreatureMeshes.get(key, genome, rig, look.body()) : null;
         poseStack.pushPose();
         VehicleFeel.sit(entity, poseStack, partialTick);
-        renderBody(entity, genome, rig, species, entity.lodCache(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
+        renderBody(entity, genome, rig, species, entity.lodCache(), entity.liesStill(), entity.motion(partialTick), stepOffset, entity.bodyPitch(partialTick), bodyYaw,
                 entity.isDowned(), entity.getScale() * entity.getAgeScale() * (float) look.body().size(), x, y, z, entityRenderDispatcher.camera.getPosition(), entityRenderDispatcher.shouldRenderHitBoxes(),
                 poseStack, buffers, packedLight, LivingEntityRenderer.getOverlayCoords(entity, entity.paleness(partialTick)));
         poseStack.popPose();
