@@ -550,6 +550,58 @@ public final class TownLookGameTests {
         landCity(helper, 20600, net.minecraft.world.level.biome.Biomes.SNOWY_PLAINS, "snow");
     }
 
+    @GameTest(template = "floor", batch = "town_look_land_swamp", timeoutTicks = 200)
+    public static void aCityInTheMarshDoesTooOnADeck(GameTestHelper helper) {
+        landCity(helper, 25200, net.minecraft.world.level.biome.Biomes.SWAMP, "swamp");
+    }
+
+    @GameTest(template = "floor", batch = "town_look_land_deck", timeoutTicks = 200)
+    public static void aNewCityInTheMarshStandsOnPilesWithStepsAtItsGates(GameTestHelper helper) {
+        Place at = place(helper, 26400);
+        ServerLevel level = at.level;
+        MinecraftServer server = at.server();
+        BlockPos c = at.hall.offset(400, 0, 0);
+        int max = RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 24;
+        for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
+            for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
+                level.getChunk(x, z);
+                ChunkRef ref = new ChunkRef(level.dimension().location().toString(), x, z);
+                Claims.map(server).ownerAt(ref).ifPresent(o -> Claims.unclaim(server, ref, o));
+            }
+        biome(level, c, net.minecraft.world.level.biome.Biomes.SWAMP);
+        var s = RivalCityRules.start(2);
+        RivalCity record = new RivalCity(UUID.randomUUID(), "Testholm", UUID.randomUUID(), 0, RivalTrait.MERCHANT, level.dimension().location().toString(),
+                c.getX(), RivalCity.UNPLACED, c.getZ(), 2, 2, s.citizens(), s.buildings(), s.stock(), 0, 0, 0, -1, List.of("minecraft:sand"), "minecraft:wheat", 0, 0, false);
+        RivalCityData cities = RivalCityData.get(server);
+        cities.put(record);
+        int land = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, c.getX(), c.getZ()) - 1;
+        helper.assertTrue(RivalCityWorld.lay(level, record) == RivalCityLayout.Site.GOOD, "Laid");
+        RivalCity laid = cities.get(record.id()).orElseThrow();
+        helper.assertTrue(laid.y() == land + 2, "Its square is two blocks over the land: " + (laid.y() - land));
+        for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(record.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        List<String> own = CityLooks.pieces(level, laid);
+        helper.assertTrue(matches(level, laid, own) > 0.97, "It stands as planned: " + matches(level, laid, own) + " " + wrong(level, laid, own));
+        int half = CityBuilder.WALLED_HALF, wet = 0, spilt = 0;
+        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            for (int side = -2; side <= 2; side++) for (int i = 0; i < 2; i++) {
+                BlockPos step = new BlockPos(laid.x(), laid.y() - i, laid.z()).relative(d, half + 1 + i).relative(d.getClockWise(), side);
+                helper.assertTrue(level.getBlockState(step).is(Blocks.MANGROVE_STAIRS) && level.getBlockState(step.above()).isAir() && level.getBlockState(step.above(2)).isAir(), "Steps down from every gate: " + d + " " + level.getBlockState(step));
+            }
+            BlockPos edge = new BlockPos(laid.x(), laid.y() - 1, laid.z()).relative(d, half).relative(d.getClockWise(), 10);
+            helper.assertTrue(level.getBlockState(edge).is(Blocks.MANGROVE_LOG) || level.getBlockState(edge).is(Blocks.MANGROVE_ROOTS), "Piles under its edge: " + level.getBlockState(edge));
+        }
+        for (int x = -half - 8; x <= half + 8; x++) for (int z = -half - 8; z <= half + 8; z++) {
+            if (Math.max(Math.abs(x), Math.abs(z)) <= half) continue;
+            var f = level.getFluidState(new BlockPos(laid.x() + x, land, laid.z() + z));
+            if (f.isSource()) wet++; else if (!f.isEmpty()) spilt++;
+        }
+        helper.assertTrue(wet > 100 && spilt == 0, "Pools lie round it and none runs off: " + wet + ", " + spilt);
+        RivalCityWorld.forTestsHide(server, record.id());
+        RivalCityWorld.forget(server, record.id());
+        biome(level, c, net.minecraft.world.level.biome.Biomes.PLAINS);
+        done(helper, at);
+    }
+
     private static void landCity(GameTestHelper helper, int far, net.minecraft.resources.ResourceKey<net.minecraft.world.level.biome.Biome> biome, String land) {
         Place at = place(helper, far);
         MinecraftServer server = at.server();
@@ -558,7 +610,7 @@ public final class TownLookGameTests {
         UUID town = at.town.id();
         RivalCityData cities = RivalCityData.get(server);
         BlockPos c = at.hall.offset(400, 0, 0);
-        int max = RivalCityLayout.maxFootprint() + 8;
+        int max = RivalCityLayout.maxFootprint() + RivalCityLayout.TAPER + 24; // a city finishes once the ground round it is loaded
         for (int x = (c.getX() - max) >> 4; x <= (c.getX() + max) >> 4; x++)
             for (int z = (c.getZ() - max) >> 4; z <= (c.getZ() + max) >> 4; z++) {
                 level.getChunk(x, z);
@@ -593,6 +645,24 @@ public final class TownLookGameTests {
         for (int i = 0; i < 40; i++) { towns.tickOnlineDay(town); CityLooks.dress(level, laid); }
         now = CityLooks.pieces(level, laid);
         helper.assertTrue(now.stream().allMatch(p -> TownForms.landOf(p).equals(land)) && matches(level, laid, now) > 0.97, "In the end all of it: " + matches(level, laid, now) + " " + wrong(level, laid, now));
+        helper.assertTrue(RivalCityWorld.wall(server, laid) == RivalCityLayout.Wall.NONE, "A village has no wall");
+        int[] village = cities.shown(id);
+        cities.setShown(id, 0, dev.primordia.core.civ.CitySize.TOWN.ordinal() + 1);
+        RivalCityLayout.Wall wall = RivalCityWorld.wall(server, laid);
+        helper.assertTrue(wall == (land.equals("desert") ? RivalCityLayout.Wall.STONE : RivalCityLayout.Wall.PALISADE), "A siege meets the wall that a town there has: " + wall);
+        cities.setShown(id, village[0], village[1]);
+        if (land.equals("swamp")) {
+            // It was laid on the ground, so it stays there as it grows, whatever its wall is built in now.
+            var bigger = RivalCityRules.start(2);
+            cities.put(laid.grown(2, bigger.citizens(), bigger.buildings(), bigger.stock()));
+            laid = cities.get(id).orElseThrow();
+            for (int i = 0; i < 120 && RivalCityWorld.builtSize(cities.shown(id)).filter(laid.size()::equals).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+            helper.assertTrue(laid.size() != dev.primordia.core.civ.CitySize.VILLAGE && RivalCityWorld.builtSize(cities.shown(id)).equals(Optional.of(laid.size())), "It grows: " + laid.size());
+            for (net.minecraft.core.Direction d : net.minecraft.core.Direction.Plane.HORIZONTAL) for (int side : new int[] {0, 10}) {
+                BlockPos by = new BlockPos(laid.x(), laid.y(), laid.z()).relative(d, CityBuilder.WALLED_HALF + 1).relative(d.getClockWise(), side);
+                helper.assertTrue(level.getBlockState(by).isSolidRender(level, by) && level.getBlockState(by.above()).isAir(), "The land round it is level with its streets: " + d + " " + level.getBlockState(by));
+            }
+        }
         int[] floating = {0};
         for (int x = -24; x <= 24; x++) for (int z = -24; z <= 24; z++) for (int y = 1; y < 24; y++) {
             BlockPos p = c.atY(laid.y()).offset(x, y, z);

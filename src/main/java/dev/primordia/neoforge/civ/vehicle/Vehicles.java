@@ -626,7 +626,7 @@ public final class Vehicles {
             int[] gate = SiegeHooks.gateTouched(size, box.minX - c.x(), box.minZ - c.z(), box.maxX - c.x(), box.maxZ - c.z());
             Optional<BlockPos> chain = gate != null ? Optional.empty() : dev.primordia.neoforge.civ.war.Harbours.chainTouched(level, c, box);
             if (gate == null && chain.isEmpty()) continue;
-            RivalCityLayout.Wall wall = RivalCityLayout.Wall.of(size);
+            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(level.getServer(), c);
             if (!dev.primordia.neoforge.civ.war.Sieges.inParty(level, v)) return false;
             BlockPos at = chain.isPresent() ? v.blockPosition().relative(v.getDirection()) : new BlockPos(c.x() + gate[0], (int) Math.floor(v.getY()), c.z() + gate[1]);
             level.playSound(null, at, PrimordiaSounds.RAM_HIT.get(), SoundSource.NEUTRAL, 1f, 0.8f);
