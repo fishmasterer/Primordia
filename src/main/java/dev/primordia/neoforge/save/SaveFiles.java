@@ -108,6 +108,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.rival.CityAsks.Data.NAME, SaveFormats.MISSIONS, dev.primordia.neoforge.civ.rival.CityAsks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.AtlasLands.Data.NAME, SaveFormats.ATLAS_LAND, dev.primordia.neoforge.civ.rival.AtlasLands.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.Civilizations.Data.NAME, SaveFormats.CIVILIZATIONS, dev.primordia.neoforge.civ.rival.Civilizations.Data.FACTORY);
+        world(dev.primordia.neoforge.civ.rival.WarMaps.Data.NAME, SaveFormats.WAR_MAPS, dev.primordia.neoforge.civ.rival.WarMaps.Data.FACTORY);
         world(dev.primordia.neoforge.civ.rival.CityLooks.Data.NAME, SaveFormats.CITY_LOOKS, dev.primordia.neoforge.civ.rival.CityLooks.Data.FACTORY);
         world(dev.primordia.neoforge.civ.TownWallLayer.Data.NAME, SaveFormats.TOWN_WALLS, dev.primordia.neoforge.civ.TownWallLayer.Data.FACTORY);
         world(dev.primordia.neoforge.civ.OwnPlans.Data.NAME, SaveFormats.OWN_PLANS, dev.primordia.neoforge.civ.OwnPlans.Data.FACTORY);

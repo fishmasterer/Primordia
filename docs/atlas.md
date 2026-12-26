@@ -10,12 +10,12 @@ A painted map of the town's home world. It shows everything and orders nothing.
 - **Older worlds**: land round the Hall, met cities, tribes, Claim Posts and roads that was never recorded is guessed from
   its biomes when the Atlas opens, without loading a chunk, and replaced once someone goes there.
 - **Borders**: each nation's land is washed in its colour. Yours is your town's colour and takes in every city that answers
-  to you; so do other towns' you have met, and cities that have absorbed others. A border reaches 120 blocks round a
+  to you; so do other towns' you have met. The cities of one civilization share a colour and a border (`docs/civilizations.md`). A border reaches 120 blocks round a
   village, 160 round a town and 200 round a city or a Hall. It only shows who answers to whom: no rule reads it. Rumoured
   cities have none, since a border would give away where they are.
 - **City sheets**: a met city's card shows its Food, Order, Garrison and Militia, or how it looks from outside; your Hall's
   tooltip shows your own (`docs/city-sheet.md`).
-- **Using it**: drag to move, scroll or + and - to zoom, ? for the key, click a city for its card.
+- **Using it**: drag to move, scroll or + and - to zoom, ? for the key, click a city for its card. The War tab is the town's war map (`docs/civilizations.md`).
 
 `AtlasLand` packs a chunk into 16 bytes (`Kind` is saved by its place in the list: add new ones at the end). `AtlasPainter`
 turns the land, borders, roads and pictures into pixels, with no Minecraft in it. The screen paints again only when the view
