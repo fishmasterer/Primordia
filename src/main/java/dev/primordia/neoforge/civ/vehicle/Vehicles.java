@@ -542,6 +542,11 @@ public final class Vehicles {
         ram(level, v);
     }
 
+    /** For tests: whether the sky at a spot is shut to a town's vehicles. */
+    public static boolean forTestsShut(ServerLevel level, UUID town, double x, double z) {
+        return dev.primordia.core.civ.vehicle.AirRules.shut(Skies.near(level, town, x, z), x, z);
+    }
+
     /** Placed rival cities in this level near a point (within their wall plus {@code margin}), not held by this town. */
     static List<RivalCity> citiesNear(ServerLevel level, double x, double z, int margin, @Nullable UUID town) {
         List<RivalCity> out = new ArrayList<>();

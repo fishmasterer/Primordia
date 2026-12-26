@@ -67,6 +67,7 @@ public final class Claims {
         NeoForge.EVENT_BUS.addListener(Claims::onBreak);
         NeoForge.EVENT_BUS.addListener(Claims::onPlace);
         NeoForge.EVENT_BUS.addListener(Claims::onUseBlock);
+        NeoForge.EVENT_BUS.addListener(Claims::onUseItem);
         NeoForge.EVENT_BUS.addListener(Claims::onAttack);
         NeoForge.EVENT_BUS.addListener(Claims::onExplosion);
         NeoForge.EVENT_BUS.addListener(Claims::onMobGrief);
@@ -376,6 +377,21 @@ public final class Claims {
             e.setCanceled(true);
             e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
         }
+    }
+
+    /**
+     * A bucket isn't used on the block but in the air, just after {@link #onUseBlock} has turned it down, and looks for its
+     * own spot: filling or emptying one on someone's land is the same as placing there.
+     */
+    private static void onUseItem(PlayerInteractEvent.RightClickItem e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getItemStack().getItem() instanceof net.minecraft.world.item.BucketItem)) return;
+        if (!(p.pick(p.blockInteractionRange(), 1, true) instanceof net.minecraft.world.phys.BlockHitResult hit) || hit.getType() == net.minecraft.world.phys.HitResult.Type.MISS) return;
+        // Using the block itself (a cauldron, a chest) comes first and is asked about there.
+        if (!denied(p, p.level().dimension(), hit.getBlockPos(), ClaimAction.PLACE)
+                && !denied(p, p.level().dimension(), hit.getBlockPos().relative(hit.getDirection()), ClaimAction.PLACE)) return;
+        e.setCanceled(true);
+        e.setCancellationResult(net.minecraft.world.InteractionResult.FAIL);
+        p.containerMenu.sendAllDataToRemote(); // their client has already poured it
     }
 
     /**

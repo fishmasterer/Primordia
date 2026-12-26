@@ -53,6 +53,12 @@ neoForge {
                 systemProperty 'primordia.planetSamples', project.property('planetSamples')
                 systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
             }
+            // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
+            if (project.hasProperty('fieldBench')) {
+                jvmArgument '-Xmx4G'
+                systemProperty 'primordia.fieldBench', project.property('fieldBench')
+                systemProperty 'primordia.fieldBench.to', file('build').absolutePath
+            }
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
             if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }

@@ -6,10 +6,11 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.vehicle.AirRules;
+import dev.primordia.core.civ.war.SiegeLock;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.civ.war.PlayerSieges;
-import dev.primordia.neoforge.civ.war.Sieges;
+import dev.primordia.neoforge.civ.war.SiegeGround;
 import dev.primordia.neoforge.util.Notify;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -44,7 +45,10 @@ final class Skies {
         MinecraftServer server = level.getServer();
         for (RivalCity c : Vehicles.citiesNear(level, x, z, AirRules.BY_WALL + AirRules.LOOK, town))
             if (RivalCityLayout.Wall.of(c.size()) != RivalCityLayout.Wall.NONE)
-                out.add(AirRules.over(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()), town != null && Sieges.besieges(server, town, c.id())));
+                out.add(AirRules.over(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()), false));
+        // While a city is under siege its locked ground is shut to everyone, those who hold it and those who besiege it too.
+        for (RivalCity c : SiegeGround.near(level, x, z, SiegeLock.MARGIN + AirRules.LOOK))
+            out.add(new AirRules.Shut(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()) + SiegeLock.MARGIN));
         String dim = level.dimension().location().toString();
         int far = reach(CitySize.GREAT_CITY) + AirRules.BY_WALL + AirRules.LOOK;
         for (Town t : TownSavedData.get(server).all()) {
