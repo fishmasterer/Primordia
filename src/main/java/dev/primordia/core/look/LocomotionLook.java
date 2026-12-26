@@ -79,7 +79,7 @@ final class LocomotionLook {
                 pose.put("tail_end", new Vec3(slam, lagWag - 25 * bend, 0));
                 double fanSway = (8 + 14 * swim) * Math.sin(2 * Math.PI * (0.5 + 0.7 * swim) * t - 2.4);
                 pose.put("fin", new Vec3(0, fanSway, 0));
-                pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * PartTiers.lookScale(p.partId(), false), CreatureLook.stretch(p.shape(), def.slot(), true));
+                pose(out, look, art, CreatureLook.turned(tailTip, p.shape()), pose, size(p.scale()) * look.size(p.partId(), true), CreatureLook.stretch(p.shape(), def.slot(), true));
                 mounts.put(i, List.of(new CreatureLook.Mount(CreatureLook.Hold.FIXED, tailTip, 1, 1, tailTip.o())));
                 CreatureLook.own(owners, out, i);
                 drawn.add(i);

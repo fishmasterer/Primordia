@@ -47,5 +47,5 @@ progress under `voices`. Nothing sets a lean yet, so every voice thinks as its c
 
 ## Saving
 
-`primordia_rival_cities` v3: each city has `Garrison` and `Voices`. A city from before is given both as it is read, from its id
+`primordia_rival_cities` v3: each city has `Garrison` and `Voices` (v5: a squad's `Xp` in place of fights won and days drilled). A city from before is given both as it is read, from its id
 and size, the same every time.

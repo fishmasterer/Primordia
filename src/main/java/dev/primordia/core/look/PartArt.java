@@ -1,5 +1,8 @@
 package dev.primordia.core.look;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * A hand-built part: geometry, a grey texture, a colour mask (red base, green accent, blue detail, black fixed)
  * an optional glow layer whose alpha sets brightness, and optional animation clips. All images share one size.
@@ -23,6 +26,27 @@ public record PartArt(String partId, GeoModel geo, Img texture, Img mask, Img gl
         if (g > 127) return 1;
         if (b > 127) return 2;
         return 3;
+    }
+
+    /**
+     * This part with another grown onto it, drawn in this one's space: one model, one sheet, this one's motion. The other's bones are
+     * renamed by {@code prefix}; those whose parent it doesn't have itself hang on this one's bone of that name (a jaw's).
+     */
+    public PartArt joined(PartArt other, String prefix) {
+        int down = texture.h(), w = Math.max(texture.w(), other.texture.w());
+        Img tex = new Img(w, down + other.texture.h()), masks = new Img(tex.w(), tex.h()), lit = glow == null ? null : new Img(tex.w(), tex.h());
+        tex.blit(texture, 0, 0);
+        tex.blit(other.texture, 0, down);
+        masks.blit(mask, 0, 0);
+        masks.blit(other.mask, 0, down);
+        if (lit != null) lit.blit(glow, 0, 0);
+        List<GeoModel.Bone> bones = new ArrayList<>(geo.bones());
+        for (GeoModel.Bone b : other.geo.bones()) {
+            List<GeoModel.Cube> cubes = b.cubes().stream().map(c -> new GeoModel.Cube(c.origin(), c.size(), c.u(), c.v() + down, c.inflate(), c.pivot(), c.rotation())).toList();
+            String parent = b.parent() == null ? "socket" : other.geo.bone(b.parent()).isEmpty() ? b.parent() : prefix + b.parent();
+            bones.add(new GeoModel.Bone(prefix + b.name(), parent, b.pivot(), b.rotation(), cubes));
+        }
+        return new PartArt(partId, new GeoModel(tex.w(), tex.h(), List.copyOf(bones), geo.frameU(), geo.frameV()), tex, masks, lit, anim);
     }
 
     /** This part's sheet in a creature's colours: each grey becomes a step on its channel's ramp. */

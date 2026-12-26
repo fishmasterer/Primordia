@@ -332,8 +332,8 @@ public final class SaveGameTests {
         // What has happened to them since is what comes back.
         var c = data.all().get(0);
         var s = c.roster().garrison().get(0);
-        var squad = new dev.primordia.core.civ.war.Squad(s.id(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.of(dev.primordia.core.civ.war.GuardRules.Kit.WATCHER),
-                s.size(), java.util.List.of(), s.species(), s.home(), 2, 1, 0);
+        var squad = new dev.primordia.core.civ.war.Squad(s.id(), dev.primordia.core.civ.war.Squad.Rank.VETERAN, java.util.Optional.of(dev.primordia.core.civ.war.Troop.all().stream().filter(t -> t.tier() == 3).findFirst().orElseThrow()),
+                s.size(), java.util.List.of(), s.species(), s.home(), 1250, 0);
         var captain = new dev.primordia.core.civ.rival.Voice(dev.primordia.core.civ.rival.Voice.Role.CAPTAIN, java.util.List.of(dev.primordia.core.civ.rival.Voice.Temper.SLY, dev.primordia.core.civ.rival.Voice.Temper.GENTLE), -30);
         var voices = new java.util.ArrayList<>(c.roster().voices());
         voices.set(captain.role().ordinal(), captain);
@@ -341,6 +341,14 @@ public final class SaveGameTests {
         data.put(changed);
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        // Saved before experience, a squad has learnt what it was on its way to.
+        CompoundTag wins = saved.copy(), first = wins.getList("Cities", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).filter(x -> x.getUUID("Id").equals(c.id()))
+                .findFirst().orElseThrow().getList("Garrison", Tag.TAG_COMPOUND).getCompound(0);
+        wins.putInt(Versioned.TAG, 4);
+        first.remove("Xp");
+        first.putInt("Wins", 2);
+        first.putInt("Drill", 1);
+        helper.assertTrue(loader.apply(wins, registries).get(c.id()).orElseThrow().roster().garrison().get(0).xp() == 2880, "Two of five fights won are two fifths of 7,200");
         // One this version can't make sense of loses nobody.
         CompoundTag odd = dev.primordia.neoforge.civ.rival.RivalCityData.write(changed);
         odd.getList("Voices", Tag.TAG_COMPOUND).getCompound(0).putString("Role", "jester");

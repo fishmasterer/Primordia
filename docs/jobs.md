@@ -71,7 +71,7 @@ tribe's list. A tribe without a town keeps the Jobs tab above and `AutoCounts`.
   good: Gatherers Planters or Foragers, Hunters Trackers or Trappers, Builders Masons or Raisers, Miners Deep or Broad,
   Haulers Porters or Runners. Trappers never kill: the animal is let go and rests for a quarter of a day.
 - `civ/Crews` keeps all this in `primordia_town_crews`. Leaders are stored by group id (`crew/<job>`), so groups that
-  aren't jobs, such as a Barracks' squad, can have a leader as well.
+  aren't jobs can have a leader as well: a Barracks' squad is `squad/<id>` ([squads](squads.md)).
 - `TownCrewsPayload` goes out just before `TotemTabsPayload`; `TotemActionPayload` adds SHARE, LEAD, PUT_TO_WORK, GOAL and SPECIALTY.
 - **Orders:** in a town the order wheel has two rings (`client/TownWheelScreen`). The inner one picks who and the outer
   one the order. The groups are `OrderWheel.CREWS`, an open list: each names its people and its own orders. Guards keep

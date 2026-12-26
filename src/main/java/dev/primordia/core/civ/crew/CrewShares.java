@@ -170,13 +170,21 @@ public final class CrewShares {
         return LEAD_LEAST + (LEAD_MOST - LEAD_LEAST) * Math.max(0, Math.min(1, part));
     }
 
-    /** The group id of the crew at a job. Groups of other kinds (a Barracks' squad) have their own prefix. */
+    /** The group id of the crew at a job. Groups of other kinds (a town's squad) have their own prefix. */
     public static String group(String job) {
         return "crew/" + job;
     }
 
-    /** The job of a crew's group id, or "" for a group of another kind. */
+    /** The group id of a town's squad. Its leader is a guard as its members are. */
+    public static String squad(java.util.UUID id) {
+        return SQUAD + id;
+    }
+
+    public static final String SQUAD = "squad/";
+
+    /** The job of a crew's group id (a squad's is guarding), or "" for a group of another kind. */
     public static String jobOf(String group) {
+        if (group.startsWith(SQUAD)) return Roles.GUARD;
         return group.startsWith("crew/") ? group.substring(5) : "";
     }
 }

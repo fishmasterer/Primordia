@@ -461,10 +461,14 @@ public final class LookPreview {
     }
 
     void creature(Cam c, Genome g, CreatureLook look, CreatureRig.Motion m, double attack, FaceInput face) {
-        CreatureRig rig = new CreatureRig(g, PARTS);
+        creature(c, g, PARTS, look, m, attack, face);
+    }
+
+    void creature(Cam c, Genome g, PartLookup parts, CreatureLook look, CreatureRig.Motion m, double attack, FaceInput face) {
+        CreatureRig rig = new CreatureRig(g, parts);
         CreatureRig.Pose pose = rig.pose(m, CreatureRig.FLAT);
-        List<OrientedBox> boxes = look == null ? BodyMesher.build(g, PARTS, rig, pose, m, attack)
-                : BodyMesher.build(g, PARTS, rig, pose, m, attack, look, face);
+        List<OrientedBox> boxes = look == null ? BodyMesher.build(g, parts, rig, pose, m, attack)
+                : BodyMesher.build(g, parts, rig, pose, m, attack, look, face);
         // Soft shadow blob.
         for (int i = 0; i < 24; i++) {
             double a0 = 2 * Math.PI * i / 24, a1 = 2 * Math.PI * (i + 1) / 24;
