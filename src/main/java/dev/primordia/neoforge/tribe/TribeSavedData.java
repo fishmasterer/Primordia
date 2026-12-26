@@ -116,7 +116,7 @@ public final class TribeSavedData extends SavedData {
         return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.TRIBES);
     }
 
-    static TribeSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
+    public static TribeSavedData load(CompoundTag saved, HolderLookup.Provider registries) {
         CompoundTag tag = dev.primordia.neoforge.save.Versioned.upgrade(saved, dev.primordia.neoforge.save.SaveFormats.TRIBES);
         TribeSavedData d = new TribeSavedData();
         for (Tag t : tag.getList("Tribes", Tag.TAG_COMPOUND)) {
@@ -167,6 +167,8 @@ public final class TribeSavedData extends SavedData {
             mt.putString("Kind", m.kind().name());
             mt.putString("Role", m.role());
             mt.putLong("Joined", m.joined());
+            if (!m.home().isEmpty()) mt.putString("Home", m.home());
+            if (m.family()) mt.putBoolean("Family", true);
             members.add(mt);
         }
         c.put("Members", members);
@@ -202,7 +204,7 @@ public final class TribeSavedData extends SavedData {
             CompoundTag mt = (CompoundTag) t;
             if (!mt.hasUUID("Id")) continue;
             TribeMember.Kind kind = "COMPANION".equals(mt.getString("Kind")) ? TribeMember.Kind.COMPANION : TribeMember.Kind.KIN;
-            members.add(new TribeMember(mt.getUUID("Id"), kind, mt.getString("Role"), mt.getLong("Joined")));
+            members.add(new TribeMember(mt.getUUID("Id"), kind, mt.getString("Role"), mt.getLong("Joined"), mt.getString("Home"), mt.getBoolean("Family")));
         }
         return new Tribe(c.getUUID("Id"), c.getUUID("Chief"), c.getString("Name"), new Tribe.Totem(c.getString("Dim"), pos[0], pos[1], pos[2]),
                 new ChiefCopy(body, diet, abilities, style), c.getInt("Food"), members, c.getInt("Dens"), c.getInt("Larders"),

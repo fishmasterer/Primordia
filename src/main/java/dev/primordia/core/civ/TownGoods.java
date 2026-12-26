@@ -56,7 +56,7 @@ public final class TownGoods {
 
     /** The most of {@code r} a town of {@code citizens} and {@code players} takes in at full value in one day. */
     public static int dailyCap(Resource r, int citizens, int players) {
-        int c = Math.max(0, citizens);
+        int c = TownScale.counted(citizens);
         int base = switch (r) {
             case MATERIALS -> Math.max(MIN_MATERIALS, MATERIALS_PER_CITIZEN * c);
             case WEALTH -> MONEY_PER_CITIZEN * c;
@@ -78,7 +78,7 @@ public final class TownGoods {
 
     /** How much more of {@code r} converts at a quarter of its value once the cap is full: one per citizen, or an emerald. */
     public static int overflowCap(Resource r, int citizens, int players) {
-        return chestGood(r) ? (int) Math.floor((r == Resource.WEALTH ? MONEY_PER_CITIZEN : 1) * Math.max(0, citizens) * coop(players)) : 0;
+        return chestGood(r) ? (int) Math.floor((r == Resource.WEALTH ? MONEY_PER_CITIZEN : 1) * TownScale.counted(citizens) * coop(players)) : 0;
     }
 
     /**

@@ -109,6 +109,8 @@ public final class MoodTests {
         check("food: none, under a day, some, plenty", foodAt(0) == -15 && foodAt(0.5) == -8 && foodAt(2) == 0 && foodAt(3) == 8);
         check("homes: each citizen without a bed counts, and spare room a little", value(people(8, 0, 1, Civic.NONE), Source.HOMES) == -6
                 && value(people(8, 4, 1, Civic.NONE), Source.HOMES) == 4 && value(people(30, 0, 9, Civic.NONE), Source.HOMES) == -20);
+        check("homes: a big town that houses everyone is proud of it", value(people(94, 88, 0, Civic.NONE), Source.HOMES) == 20 && value(people(14, 8, 1, Civic.NONE), Source.HOMES) == 0);
+        check("a big town needs entertainment for half of those past 40", value(people(100, 94, 7, Civic.NONE), Source.LEISURE) == 20 && value(people(100, 94, 6, Civic.NONE), Source.LEISURE) == -5);
         check("work: the idle, and plans with no builder", value(BLEAK, Source.WORK) == -7
                 && value(new Needs(new Faces(0, 0), 2, 14, 8, 14, false, 2, Civic.NONE, false), Source.WORK) == -10);
         check("entertainment: one for every ten citizens, or it only hurts", value(people(20, 14, 0, Civic.NONE), Source.LEISURE) == -10

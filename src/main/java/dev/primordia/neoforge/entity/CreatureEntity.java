@@ -3319,4 +3319,20 @@ public class CreatureEntity extends TamableAnimal {
             }
         }
     }
+
+    /** A city's people walk through the scaffolding of a building site: they neither climb it nor stand on it, or they end up on top. */
+    @Override
+    public boolean onClimbable() {
+        return super.onClimbable() && !(getInBlockState().is(net.minecraft.world.level.block.Blocks.SCAFFOLDING) && ofACity());
+    }
+
+    /** Whoever is descending falls through scaffolding, which is all this decides for a creature. */
+    @Override
+    public boolean isDescending() {
+        return super.isDescending() || ofACity();
+    }
+
+    private boolean ofACity() {
+        return dev.primordia.neoforge.civ.rival.RivalCityWorld.number(this) >= 0;
+    }
 }

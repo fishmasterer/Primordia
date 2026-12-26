@@ -103,12 +103,12 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
     public record Dusk(Tribe tribe, int eaten, Optional<UUID> left) {}
 
     /**
-     * Dusk: every member eats {@link TribeRules#UPKEEP_PER_MEMBER}. A tribe that can't eat in full empties its store
+     * Dusk: the members eat ({@link TribeRules#upkeep}). A tribe that can't eat in full empties its store
      * and counts a hungry day; after {@link TribeRules#STARVING_DAYS_TO_LEAVE} hungry days the newest kin leaves
      * and the count starts again. Companions are never lost to hunger.
      */
     public Dusk dusk() {
-        int need = TribeRules.UPKEEP_PER_MEMBER * population();
+        int need = TribeRules.upkeep(population());
         if (food >= need) return new Dusk(with(food - need, members, freeHatched, nextFreeHatch, 0), need, Optional.empty());
         int days = starvingDays + 1;
         if (days < TribeRules.STARVING_DAYS_TO_LEAVE) return new Dusk(with(0, members, freeHatched, nextFreeHatch, days), food, Optional.empty());
@@ -129,6 +129,28 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
         m.add(new TribeMember(member, kind, "idle", joinCounter + 1));
         return new Tribe(id, chief, name, totem, copy, food, m, dens, larders, finishedHuts, freeHatched, nextFreeHatch,
                 starvingDays, foundedDay, joinCounter + 1, peak);
+    }
+
+    /** Adds one of a family that moved into the House on {@code home}. */
+    public Tribe moveIn(UUID member, String home, int maxMembers) {
+        Tribe joined = join(member, TribeMember.Kind.KIN, maxMembers);
+        if (joined == this) return this;
+        List<TribeMember> m = new ArrayList<>(joined.members);
+        TribeMember last = m.remove(m.size() - 1);
+        m.add(new TribeMember(last.id(), last.kind(), last.role(), last.joined(), home, true));
+        return joined.with(joined.food, m, freeHatched, nextFreeHatch, starvingDays);
+    }
+
+    /** The member living in the House on {@code home}, or in none with "". Who may and whether there is room is the town's ({@code Homes}). */
+    public Tribe withHome(UUID member, String home) {
+        List<TribeMember> m = new ArrayList<>(members);
+        m.replaceAll(x -> x.id().equals(member) ? x.withHome(home) : x);
+        return m.equals(members) ? this : with(food, m, freeHatched, nextFreeHatch, starvingDays);
+    }
+
+    /** How many members live in the House on {@code home}. */
+    public int living(String home) {
+        return (int) members.stream().filter(m -> m.home().equals(home)).count();
     }
 
     public Tribe leave(UUID member) {

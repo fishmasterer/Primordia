@@ -304,7 +304,7 @@ public final class TribeRoles {
 
     public static Needs needs(MinecraftServer server, Tribe t, List<Worker> workers) {
         TribeWork w = work(server, t);
-        float days = (float) AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        float days = (float) AutoCounts.foodDays(t.food(), t.population());
         long waiting = workers.stream().filter(x -> dev.primordia.core.job.Reason.code(x.reason()).equals(dev.primordia.core.job.Reason.NO_MATERIALS)).count();
         long builders = workers.stream().filter(x -> x.job().equals(Roles.BUILDER)).count();
         float materials = builders == 0 ? 1 : 1 - (float) waiting / builders;
@@ -546,7 +546,7 @@ public final class TribeRoles {
         for (RoleAssignment.Member m : members) {
             String role = jobs.getOrDefault(m.id(), Roles.IDLE);
             if (!role.equals(m.role())) {
-                if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE)) announce(server, t, loaded.get(m.id()), role);
+                if (m.role().equals(Roles.IDLE) && !role.equals(Roles.IDLE) && t.find(m.id()).filter(TribeMember::family).isEmpty()) announce(server, t, loaded.get(m.id()), role);
                 updated = updated.withRole(m.id(), role);
             }
             CreatureEntity c = loaded.get(m.id());
@@ -568,7 +568,7 @@ public final class TribeRoles {
 
     /** What Auto reads: grown members, days of food, open hut plans and whether raiders are about. */
     static AutoCounts.Needs needs(MinecraftServer server, Tribe t, TribeWork w, int grown) {
-        double days = AutoCounts.foodDays(t.food(), t.population(), dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER);
+        double days = AutoCounts.foodDays(t.food(), t.population());
         boolean raid = RivalRaids.raidOn(t.id()).isPresent();
         // Fishing spots in reach, only once the Larder opens the Fisher: the count scans the camp's water (brief T3 extra).
         ServerLevel level = Tribes.levelOf(server, t);

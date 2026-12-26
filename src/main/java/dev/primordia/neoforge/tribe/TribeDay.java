@@ -55,7 +55,7 @@ public final class TribeDay {
             var square = dev.primordia.neoforge.civ.Moods.square(t.id(), c.getUUID());
             if (square.isPresent()) return square.get();
         }
-        double days = AutoCounts.foodDays(t.food(), t.population(), TribeRules.UPKEEP_PER_MEMBER);
+        double days = AutoCounts.foodDays(t.food(), t.population());
         boolean urgent = alarm || (!c.isBaby() && Needs.onFood(job, days));
         if (!alarm && dev.primordia.neoforge.civ.TownScenes.holds(c.getUUID())) return DayRoutine.Doing.SCENE; // food can wait the few seconds it lasts
         int i = TribeLife.indexOf(t, c.getUUID());

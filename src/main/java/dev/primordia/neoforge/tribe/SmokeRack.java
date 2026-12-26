@@ -44,7 +44,7 @@ public final class SmokeRack {
     static Tribe beforeMeal(MinecraftServer server, Tribe t) {
         TribeWorkData data = TribeWorkData.get(server);
         TribeWork w = data.of(t);
-        int need = dev.primordia.core.tribe.TribeRules.UPKEEP_PER_MEMBER * t.population();
+        int need = dev.primordia.core.tribe.TribeRules.upkeep(t.population());
         SmokeRules.Cover c = SmokeRules.cover(t.food(), need, w.gear().smoked());
         if (c.eaten() <= 0) return t;
         data.put(w.withGear(w.gear().withSmoked(w.gear().smoked() - c.eaten())));

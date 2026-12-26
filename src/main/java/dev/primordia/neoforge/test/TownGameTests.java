@@ -802,6 +802,57 @@ public final class TownGameTests {
         helper.succeed();
     }
 
+    /** A House's places wait for the players' creatures, then a family takes what is left, and is saved with its House. */
+    @GameTest(template = "floor", batch = "town_effects")
+    public static void familiesMoveIntoAHouse(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = chief(helper, p);
+        Stages.completeCurrent(p);
+        Town town = Towns.found(p, hall(helper, p), "Kinford").orElseThrow();
+        var server = p.server;
+        var tribes = dev.primordia.neoforge.tribe.TribeSavedData.get(server);
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, tribe.id(), 100);
+        while (tribes.get(tribe.id()).orElseThrow().population() < tribes.get(tribe.id()).orElseThrow().cap(TribeRules.MAX_MEMBERS))
+            tribes.put(tribes.get(tribe.id()).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.KIN, TribeRules.MAX_MEMBERS));
+        int full = tribes.get(tribe.id()).orElseThrow().population();
+        BlockPos ground = plotGround(helper);
+        var plot = dev.primordia.neoforge.civ.TownBuildings.plotAt(helper.absolutePos(HALL), ground, dev.primordia.core.civ.CitySize.CITY.rings).orElseThrow();
+        for (BlockPos b : BlockPos.betweenClosed(ground.offset(-9, -1, -9), ground.offset(9, 4, 9)))
+            helper.getLevel().setBlock(b, (b.getY() < ground.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2 | 16);
+        long now = server.overworld().getGameTime();
+        helper.assertTrue(dev.primordia.neoforge.civ.Families.tick(server, town, now) == 0, "No House, no families");
+        TownSavedData.get(server).addBuilding(tribe.id(), new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
+        dev.primordia.neoforge.civ.Families.tick(server, town, now);
+        int max = dev.primordia.neoforge.tribe.Tribes.maxMembers(server, tribe.id());
+        tribes.put(tribes.get(tribe.id()).orElseThrow().join(UUID.randomUUID(), dev.primordia.core.tribe.TribeMember.Kind.COMPANION, max));
+        long later = now + dev.primordia.core.civ.FamilyRules.WAIT;
+        helper.assertTrue(dev.primordia.neoforge.civ.Families.tick(server, town, later - 1) == 0, "The players come first");
+        int food = tribes.get(tribe.id()).orElseThrow().food();
+        dev.primordia.neoforge.tribe.Tribes.takeFood(server, tribe.id(), food);
+        helper.assertTrue(dev.primordia.neoforge.civ.Families.tick(server, town, later) == 0, "Nobody moves to a town with nothing to eat");
+        dev.primordia.neoforge.tribe.Tribes.storeFood(server, tribe.id(), food);
+        int came = dev.primordia.neoforge.civ.Families.tick(server, town, later);
+        helper.assertTrue(came == 3, "A family of three takes the places left beside the player's creature: " + came);
+        Tribe t = tribes.get(tribe.id()).orElseThrow();
+        helper.assertTrue(t.population() == full + 4 && t.living(plot.key()) == 3, "They live in that House: " + t.members());
+        for (var m : t.members()) if (m.family()) {
+            var e = helper.getLevel().getEntity(m.id());
+            helper.assertTrue(e instanceof dev.primordia.neoforge.entity.CreatureEntity c && !c.isBaby() && c.blockPosition().closerThan(ground, 9), "Grown, by the door: " + e);
+        }
+        var saved = dev.primordia.neoforge.tribe.TribeSavedData.load(tribes.save(new net.minecraft.nbt.CompoundTag(), server.registryAccess()), server.registryAccess());
+        helper.assertTrue(saved.get(tribe.id()).orElseThrow().living(plot.key()) == 3, "A save keeps their House");
+        helper.assertTrue(dev.primordia.neoforge.civ.Families.tick(server, town, later + dev.primordia.core.civ.FamilyRules.WAIT) == 0, "The town is full");
+        UUID friend = t.members().stream().filter(m -> !m.kin()).findFirst().orElseThrow().id(), hatched = t.members().get(0).id();
+        helper.assertTrue(dev.primordia.neoforge.civ.Homes.move(server, tribe.id(), friend, plot.key()), "The player's creature gets the last place");
+        helper.assertFalse(dev.primordia.neoforge.civ.Homes.move(server, tribe.id(), hatched, plot.key()), "Nobody fits after it");
+        var home = dev.primordia.neoforge.civ.Homes.of(server, tribe.id()).get(0);
+        helper.assertTrue(home.free() == 0 && home.living().stream().filter(dev.primordia.core.tribe.TribeMember::family).count() == 3, "Three of a family and a friend: " + home);
+        for (var m : t.members()) if (m.family()) helper.getLevel().getEntity(m.id()).discard();
+        TownSavedData.get(server).removeBuilding(tribe.id(), TownSavedData.get(server).buildings(tribe.id()).get(0).order());
+        cleanUp(helper, tribe);
+        helper.succeed();
+    }
+
     @GameTest(template = "floor", batch = "town_effects")
     public static void finishedBuildingsRaiseTheCapsAndStreetsAreLaid(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
