@@ -172,6 +172,7 @@ public final class RivalAimGameTests {
             TownSavedData.get(server).tickOnlineDay(off.id());
             TownRaids.forTestsPlan(server, off, true);
             helper.assertTrue(plan.announced().isPresent() && TownRaids.raidOn(off.id()).isEmpty(), "At dusk nobody is on, so it doesn't come");
+            helper.assertTrue(data.get(preacher.id()).orElseThrow().roster().army().isEmpty(), "and no army sets out for them");
 
             // A free city: every town's Influence there falls.
             var free = city(helper, t, "Fernhaven", RivalTrait.BUILDER, AWAY - 100, 80, 100);
