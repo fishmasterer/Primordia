@@ -183,7 +183,10 @@ public final class Outposts {
         if (!may.test(at)) return;
         BlockState s = level.getBlockState(at);
         String id = BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString();
-        if (free(level, at) || RoadLayer.wild(id)) level.setBlock(at, state, 3);
+        if (free(level, at) || RoadLayer.wild(id)) {
+            level.setBlock(at, state, 3);
+            CrewWork.mark(level, at, true);
+        }
     }
 
     // ---- the stall ----------------------------------------------------------------------------------------------

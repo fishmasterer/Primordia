@@ -210,6 +210,45 @@ public final class RivalAimGameTests {
         helper.succeed();
     }
 
+    /** 0.39.0 playtest: "ai vehicles keep teleporting rather than actually walking". A wall in its way is driven round. */
+    @GameTest(template = "floor", batch = "rival_roads_wall", timeoutTicks = 1400)
+    public static void aCartDrivesRoundAWallAndNeverJumps(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        var level = helper.getLevel();
+        Town t = town(helper, p.getUUID(), 0);
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID());
+        UUID folk = UUID.randomUUID();
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).player(p.getUUID(), folk, body, body, body.name(), "TRIBAL");
+        var hawk = city(helper, t, "Ironwatch", RivalTrait.MARTIAL, -250, 16, folk, 12, 100);
+        var free = city(helper, t, "Fernhaven", RivalTrait.BUILDER, 250, 16, folk, 12, 100);
+        BlockPos by = helper.absolutePos(new BlockPos(2, 1, 2));
+        p.teleportTo(level, by.getX() - 12.5, by.getY() + 6, by.getZ() + 8.5, -90, 10); // watching it from behind
+        RivalRoads.forTestsSend(server, RoadParties.Kind.RAID, hawk, free, RivalRoads.forTestsWay(hawk, free) / 2);
+        java.util.List<BlockPos> wall = new java.util.ArrayList<>();
+        double[] was = new double[3];
+        var run = helper.startSequence().thenExecute(() -> {
+            RivalRoads.forTestsTick(server);
+            VehicleEntity v = RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).orElseThrow();
+            for (int z = -2; z <= 2; z++) for (int y = 0; y < 4; y++) wall.add(v.blockPosition().offset(8, y, z));
+            wall.forEach(at -> level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.STONE.defaultBlockState()));
+            was[0] = v.getX();
+            was[1] = v.getZ();
+            was[2] = v.getX() + 14;
+        });
+        for (int i = 0; i < 200; i++) run = run.thenIdle(5).thenExecute(() -> RivalRoads.forTestsVehicle(RoadParties.Kind.RAID, hawk.id()).ifPresent(v -> {
+            helper.assertTrue(Math.hypot(v.getX() - was[0], v.getZ() - was[1]) < 5, "It never jumps: " + Math.hypot(v.getX() - was[0], v.getZ() - was[1]));
+            was[0] = v.getX();
+            was[1] = v.getZ();
+        }));
+        run.thenExecute(() -> {
+            wall.forEach(at -> level.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()));
+            helper.assertTrue(was[0] > was[2], "It got round the wall: " + was[0] + " of " + was[2]);
+            RivalRoads.recall(hawk.id());
+            cleanUp(helper, t);
+        }).thenSucceed();
+    }
+
     @GameTest(template = "floor", batch = "rival_roads", timeoutTicks = 400)
     public static void raidersOnTheRoadCanBeStopped(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);

@@ -44,7 +44,7 @@ public final class RoleSkills {
     /** The shipped weights, the same as the job files ({@code data/primordia/jobs}); see {@link dev.primordia.core.job.JobCatalogue}. */
     public static final Map<String, Weights> DEFAULTS = Map.copyOf(dev.primordia.core.job.JobCatalogue.weights());
 
-    /** The five first tribe roles, the ones with mastery ranks (TribeUpgrades). */
+    /** The five first tribe roles, the ones a tribe starts with. */
     public static final List<String> ROLES = List.of(Roles.GATHERER, Roles.BUILDER, Roles.HUNTER, Roles.GUARD, Roles.TRADER);
 
     /** Every tribe job, in default job order: the five roles, the Healer, the town's Miner and Crier, the Hauler, the Scout and the town's Earthworks crew. */

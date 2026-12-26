@@ -14,6 +14,7 @@ import dev.primordia.core.civ.rival.RivalCityLayout;
 import dev.primordia.core.civ.rival.TradeRoute;
 import dev.primordia.core.civ.vehicle.CrewOrders;
 import dev.primordia.core.civ.vehicle.Errand;
+import dev.primordia.core.civ.vehicle.Detour;
 import dev.primordia.core.civ.vehicle.ErrandRules;
 import dev.primordia.core.civ.vehicle.FleetRules;
 import dev.primordia.core.civ.vehicle.FrameStats;
@@ -99,7 +100,8 @@ public final class Errands {
         /** Back for another load, which is no news. */
         private boolean again;
         private boolean halted;
-        private int aside, side = 1, stuck;
+        private int stuck, held;
+        private final Detour round = new Detour();
         private double wasX, wasZ;
 
         Trip(Errand what, @Nullable UUID city, double x, double z, double fromX, double fromZ) {
@@ -186,13 +188,9 @@ public final class Errands {
             if (on != null) return on;
         }
         if (close) return stop;
-        if (t.aside > 0) t.aside--;
-        else if (blocked(v)) {
-            t.aside = ErrandRules.ASIDE_TICKS;
-            t.side = -t.side;
-        }
-        if (t.aside > 0) {
-            double a = Math.toRadians(ErrandRules.ASIDE * t.side), rx = dx * Math.cos(a) - dz * Math.sin(a);
+        double aside = t.round.turn(blocked(v), 1 / 20.0);
+        if (aside != 0) {
+            double a = Math.toRadians(aside), rx = dx * Math.cos(a) - dz * Math.sin(a);
             dz = dx * Math.sin(a) + dz * Math.cos(a);
             dx = rx;
         }
@@ -200,7 +198,7 @@ public final class Errands {
     }
 
     /** Whether something is in its way: a wall, water for wheels, or land for a boat. */
-    private static boolean blocked(VehicleEntity v) {
+    static boolean blocked(VehicleEntity v) {
         if (v.horizontalCollision) return true;
         Vec3 ahead = v.position().add(Vec3.directionFromRotation(0, v.getYRot()).scale(3));
         BlockPos at = BlockPos.containing(ahead.x, v.getY(), ahead.z);
@@ -267,11 +265,15 @@ public final class Errands {
         t.wasX = v.getX();
         t.wasZ = v.getZ();
         boolean rider = v.getPassengers().stream().anyMatch(e -> e instanceof ServerPlayer);
-        boolean seen = rider || level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ()) < ErrandRules.SEEN);
+        boolean seen = rider || level.players().stream().anyMatch(p -> !p.isSpectator() && Math.hypot(p.getX() - v.getX(), p.getZ() - v.getZ()) < ErrandRules.SEEN)
+                || RoadDriver.inSight(level, v.position());
         t.halted = !seen;
         if (seen && t.stuck < ErrandRules.STUCK) t.left = Math.min(t.left, seconds(level.getServer(), v, t, far));
         else t.left--;
         if (t.left > 0 || rider) return;
+        // Out of time where somebody is looking at it: it keeps trying the way it drives, and is moved on once they look away.
+        if (t.held++ < RoadDriver.SEEN_AFTER && RoadDriver.inSight(level, v.position())) return;
+        t.held = 0;
         t.halted = false;
         if (land(level, v, t)) arrive(level, v, t, town);
         else {
@@ -979,6 +981,7 @@ public final class Errands {
     public static void forTestsStep(ServerLevel level, VehicleEntity v, boolean hurry) {
         if (hurry && v.trip() != null && !v.trip().there) {
             v.trip().left = 0;
+            v.trip().held = RoadDriver.SEEN_AFTER; // in the test's own sight or not
             v.trip().stuck = ErrandRules.STUCK + 1;
         }
         step(level, v);
