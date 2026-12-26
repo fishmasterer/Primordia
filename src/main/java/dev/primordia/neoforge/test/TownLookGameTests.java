@@ -146,6 +146,65 @@ public final class TownLookGameTests {
         for (int i = 0; i < passes; i++) if (TownDressLayer.layFor(at.server(), t, 4000) == 0) return;
     }
 
+    /** Playtest 26 Dec: a camp hut north of the Hall block kept an old town from ever getting its Hall, and nobody said so. */
+    @GameTest(template = "floor", batch = "town_look_hall_hut", timeoutTicks = 200)
+    public static void citizensMoveAHutOffTheHallsGround(GameTestHelper helper) {
+        Place at = place(helper, 13000);
+        var server = at.server();
+        CityKit kit = TownForms.kit(TownBuildings.palette(server, at.town, at.level, at.hall));
+        var den = dev.primordia.core.tribe.HutKind.DEN;
+        BlockPos site = at.hall.offset(4, 0, -14);
+        var order = new WorkOrder(UUID.randomUUID(), dev.primordia.core.ownership.Owner.settlement(at.tribe.id()), den.blueprint(), at.town.hall().dim(), site.getX(), site.getY(), site.getZ(), 0, true);
+        WorkData.get(server).board().restore(order);
+        Building.placeAll(at.level, Blueprints.get(order.blueprint()).orElseThrow(), site, 0);
+        order.next(List.of(), step -> true);
+        var works = dev.primordia.neoforge.tribe.TribeWorkData.get(server);
+        var tribes = TribeSavedData.get(server);
+        works.put(works.of(tribes.get(at.tribe.id()).orElseThrow()).withHut(new dev.primordia.core.tribe.HutPlan(den, order.id(), true)));
+        // A hill nine high on one corner, and that corner's chunk nobody's: old towns have both.
+        for (int y = 0; y < 9; y++) for (int x = -10; x < -7; x++) at.level.setBlock(at.hall.offset(x, y, -18), Blocks.DIRT.defaultBlockState(), 2);
+        Claimant land = new Claimant(Claimant.SETTLEMENT, at.town.id());
+        BlockPos corner = at.hall.offset(-10, 0, -18);
+        Claims.unclaim(server, Claims.chunk(at.level.dimension(), corner), land);
+
+        work(at, 2);
+        helper.assertTrue(Claims.ownerAt(server, at.level.dimension(), corner).filter(land::equals).isPresent(), "The Hall's ground joins the town's land");
+        helper.assertTrue(order.status() == WorkOrder.Status.DONE
+                && works.of(at.tribe).huts().get(0).order().equals(order.id()), "With no builder the hut stays where it is");
+        var needs = needs(at);
+        helper.assertTrue(needs.contains("town.needs.hall_hut|Den "), "and the Town page says so: " + needs);
+
+        Tribe t = tribes.get(at.tribe.id()).orElseThrow();
+        tribes.put(t.withRole(t.members().get(0).id(), dev.primordia.core.sim.Roles.BUILDER));
+        // One more thing, of the player's own: nothing is moved for a Hall that couldn't go up anyway.
+        BlockPos torch = at.hall.offset(-6, 0, -12);
+        at.level.setBlock(torch, Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+        work(at, 2);
+        needs = needs(at);
+        helper.assertTrue(needs.contains("town.needs.hall_built|Crafting Table " + torch.getX() + " " + torch.getY() + " " + torch.getZ())
+                && works.of(at.tribe).huts().get(0).order().equals(order.id()), "It names what is in the way and where: " + needs);
+        at.level.removeBlock(torch, false);
+
+        work(at, 400);
+        var moved = works.of(at.tribe).huts();
+        helper.assertTrue(moved.size() == 1 && !moved.get(0).order().equals(order.id()) && moved.get(0).repairing(), "The Den is moved: " + moved);
+        WorkOrder now = WorkData.get(server).board().get(moved.get(0).order()).orElseThrow();
+        helper.assertTrue(now.status().open() && now.blueprint().equals(order.blueprint())
+                && Math.max(Math.abs(now.x() - at.hall.getX()), Math.abs(now.z() - at.hall.getZ())) > 20 && now.y() == at.hall.getY(), "to a free plot further out");
+        helper.assertTrue(share(at, kit, CitySize.VILLAGE) > 0.98, "and the Hall stands: " + share(at, kit, CitySize.VILLAGE));
+        helper.assertTrue(at.state(-10, 9, -18).isAir(), "The hill is cut");
+        helper.assertFalse(needs(at).contains("town.needs.hall"), "Nothing more to say");
+        now.retire();
+        works.put(works.of(at.tribe).withoutHut(now.id()));
+        done(helper, at);
+    }
+
+    /** The Town page's "Needs you" lines, as one text. */
+    private static String needs(Place at) {
+        Town t = TownSavedData.get(at.server()).get(at.town.id()).orElseThrow();
+        return String.join("; ", dev.primordia.neoforge.civ.HallNeeds.of(at.leader, t, List.of(), List.of(), 0, dev.primordia.neoforge.civ.Moods.view(at.leader, t)));
+    }
+
     @GameTest(template = "floor", batch = "town_look_hall", timeoutTicks = 200)
     public static void theHallRisesByItselfAndNeverOverYourBlocks(GameTestHelper helper) {
         Place at = place(helper, 9000);

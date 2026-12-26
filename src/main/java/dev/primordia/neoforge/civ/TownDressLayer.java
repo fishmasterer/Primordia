@@ -50,11 +50,12 @@ public final class TownDressLayer {
     /** With nothing left to do, a town is looked over again after this many ticks. */
     static final int REST = 1200;
 
-    /** What a town's last pass was for, when to look again, and whether its leader heard that the Hall's ground isn't clear. */
+    /** What a town's last pass was for, when to look again, and why the Hall can't go up, and what of that its leader has heard. */
     private static final class Pass {
         String key = "";
         long rest;
-        boolean told;
+        String told = "";
+        Optional<HallGround.Blocked> blocked = Optional.empty();
     }
 
     private static final ServerScoped<Map<UUID, Pass>> PASSES = ServerScoped.of(() -> new HashMap<>()); // memory-only: when each town is next looked over
@@ -144,7 +145,7 @@ public final class TownDressLayer {
         return out;
     }
 
-    private static boolean ours(MinecraftServer server, ServerLevel level, BlockPos at, Claimant land) {
+    static boolean ours(MinecraftServer server, ServerLevel level, BlockPos at, Claimant land) {
         return level.hasChunkAt(at) && Claims.ownerAt(server, level.dimension(), at).filter(land::equals).isPresent();
     }
 
@@ -179,30 +180,48 @@ public final class TownDressLayer {
         return h.crown().isEmpty() ? 0 : up / (double) h.crown().size();
     }
 
-    private static BlockPos at(BlockPos hall, TownWall.Spot s) {
+    static BlockPos at(BlockPos hall, TownWall.Spot s) {
         return new BlockPos(hall.getX() + s.x(), hall.getY() - 1 + s.y(), hall.getZ() + s.z());
+    }
+
+    /** Keeps why the Hall can't go up, for the Town page, and tells the leader when it is something new. Returns the blocks changed. */
+    private static int blocked(MinecraftServer server, Town town, Pass pass, Optional<HallGround.Blocked> why) {
+        pass.blocked = why;
+        if (why.isEmpty()) {
+            pass.told = "";
+            return 0;
+        }
+        HallGround.Blocked b = why.get();
+        ServerPlayer leader = server.getPlayerList().getPlayer(town.leader());
+        String key = b.why() + b.what() + b.at();
+        if (leader != null && !pass.told.equals(key)) {
+            pass.told = key;
+            Notify.event(leader, "town", "civ.town_dress.hall_" + b.why().id, town.name(), b.what(), b.at().getX(), b.at().getY(), b.at().getZ());
+        }
+        return b.why() == HallGround.Why.MOVING ? 1 : 0;
+    }
+
+    /** Why a town's Hall can't go up, as its citizens last found it; empty when it stands or they are at it. */
+    static Optional<HallGround.Blocked> blocked(UUID town) {
+        Pass pass = PASSES.get().get(town);
+        return pass == null ? Optional.empty() : pass.blocked;
     }
 
     private static int raiseHall(MinecraftServer server, ServerLevel level, Town town, BlockPos hall, String palette, List<String> looks, CitySize size,
                                  Claimant land, int budget) {
         for (int x : new int[] {CityGrid.HALL_X0 - 1, CityGrid.HALL_X1 + 1})
             for (int z : new int[] {CityGrid.HALL_Z0 - 1, CityGrid.HALL_Z1 + 1}) if (!level.hasChunkAt(hall.offset(x, 0, z))) return 0;
-        for (int x : new int[] {CityGrid.HALL_X0, CityGrid.HALL_X1})
-            for (int z : new int[] {CityGrid.HALL_Z0, CityGrid.HALL_Z1}) if (!ours(server, level, hall.offset(x, 0, z), land)) return 0;
+        Pass pass = PASSES.get().computeIfAbsent(town.id(), k -> new Pass());
+        Optional<HallGround.Blocked> off = HallGround.unclaimed(server, level, town, hall, land);
+        if (off.isPresent()) return blocked(server, town, pass, off);
         Hall h = standing(level, hall, palette, looks, size);
         int done = 0;
         if (share(level, hall, hallOf(palette, looks, CitySize.VILLAGE)) < 0.02) {
-            if (!clear(level, hall, h)) {
-                Pass pass = PASSES.get().computeIfAbsent(town.id(), k -> new Pass());
-                ServerPlayer leader = server.getPlayerList().getPlayer(town.leader());
-                if (!pass.told && leader != null) {
-                    pass.told = true;
-                    Notify.news(leader, Notify.Tone.NOTE, "civ.town_dress.hall_blocked", town.name());
-                }
-                return 0;
-            }
+            Optional<HallGround.Blocked> why = HallGround.blocked(server, level, town, hall, h);
+            if (why.isPresent()) return blocked(server, town, pass, why);
             clearTrees(level, hall);
         }
+        blocked(server, town, pass, Optional.empty());
         CityKit kit = TownWall.kit(palette);
         for (TownWall.Spot s : h.outgrown()) {
             BlockPos at = at(hall, s);
@@ -240,7 +259,7 @@ public final class TownDressLayer {
     }
 
     /** Whether the Hall may take a block: open or natural ground, its own turned wrong, an earlier Hall's, or the street through it. */
-    private static boolean may(ServerLevel level, BlockPos at, TownWall.Spot s, Map<Long, Set<String>> earlier) {
+    static boolean may(ServerLevel level, BlockPos at, TownWall.Spot s, Map<Long, Set<String>> earlier) {
         BlockState have = level.getBlockState(at);
         if (have.isAir() || have.canBeReplaced() || TribeHuts.clearable(have)) return true;
         String id = TownWallLayer.id(have);
@@ -248,22 +267,8 @@ public final class TownDressLayer {
         return (id.equals(TownWall.id(s.block())) || known(earlier.get(CityBuilder.Plan.keyOf(s.x(), s.y(), s.z())), id)) && !TownRefits.holdsSomething(level, at);
     }
 
-    /** Whether the Hall's ground is free to build on: near enough level, with nothing on it but plants, trees and the street. */
-    private static boolean clear(ServerLevel level, BlockPos hall, Hall h) {
-        for (int x = CityGrid.HALL_X0; x <= CityGrid.HALL_X1; x++)
-            for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++) {
-                int g = TownWallLayer.groundAt(level, hall.getX() + x, hall.getZ() + z, hall.getY() - 1);
-                if (g < -TownDress.MAX_DIP || g > TownDress.MAX_RISE) return false;
-            }
-        for (TownWall.Spot s : h.spots()) {
-            BlockPos at = at(hall, s);
-            if (!Building.matches(level, at, s.block()) && !may(level, at, s, h.earlier()) && !tree(level, at)) return false;
-        }
-        return true;
-    }
-
     /** Whether a log or leaves belong to a tree that grew there, not to something a player built. */
-    private static boolean tree(ServerLevel level, BlockPos at) {
+    static boolean tree(ServerLevel level, BlockPos at) {
         BlockState s = level.getBlockState(at);
         if (s.is(BlockTags.LEAVES)) return true;
         if (!Building.treePart(s)) return false;
@@ -357,7 +362,7 @@ public final class TownDressLayer {
             }
             if (ground == null) {
                 ground = top(server, level, hall, new int[] {o.x(), o.z()}, land);
-                if (ground == null || Math.abs(ground.getY() - hall.getY() + 1) > TownDress.MAX_DIP) continue;
+                if (ground == null || Math.abs(ground.getY() - hall.getY() + 1) > TownDress.ORNAMENT_REACH) continue;
             }
             if (!room(level, ground, o, old)) continue;
             int done = old == null ? 0 : takeDown(level, ground, old, Set.of());
@@ -384,7 +389,7 @@ public final class TownDressLayer {
         BlockPos column = hall.offset(foot.x(), 0, foot.z());
         if (!ours(server, level, column, land)) return Optional.empty();
         int g = hall.getY() - 1;
-        for (int y = g - TownDress.MAX_DIP; y <= g + TownDress.MAX_DIP; y++) {
+        for (int y = g - TownDress.ORNAMENT_REACH; y <= g + TownDress.ORNAMENT_REACH; y++) {
             BlockPos ground = hall.offset(o.x(), 0, o.z()).atY(y);
             if (!same(level, spot(ground, o, foot), foot)) continue;
             boolean whole = true;

@@ -11,14 +11,16 @@ Every 5 seconds, on loaded ground, for nothing. Towns founded before this get it
 
 | Piece | When | Notes |
 | --- | --- | --- |
-| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 8 blocks, a rise of up to 5 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
+| Hall | From the start, on the ground kept north of the square (21 by 9) | One storey for a village, two for a town, three for a city. A stone base fills a dip of up to 12 blocks, a rise of up to 10 is cut. The north avenue runs through it. The Town Hall block stays in the middle of the square |
 | Square | From the start | Paved, a stall, a lamp at each corner |
 | Avenues | Lamps and trees from a town, kerbs in a city | They follow the hills as the streets do. Doorsteps stay clear |
 | Houses | When placed | Four sorts by plot, some with a shopfront. A blueprint id ends in `/v1` to `/v3` for the sorts after the first |
 
 **Nothing replaces a player's blocks.** A block may go only over natural ground, or over what the citizens would have put
 there for another size or another look the town has had (`TownWall.mayReplace`). If the Hall's ground is built on or too
-steep, the town's players are told once and it waits. The citizens' own lamps and trees are not counted as civic objects
+steep, it waits, and the leader hears what is in the way and where; the Town page's "Needs you" list keeps saying it
+(`HallGround`). A camp hut in the way is moved to a free outer plot once nothing else is, if the tribe has a builder, no other
+hut is in work and its chests are empty. Ground nobody holds joins the town's land. The citizens' own lamps and trees are not counted as civic objects
 in the town's mood.
 
 **A third storey** goes on a standing House only when a player asks: use the Town Blueprint, set to House, on it twice,
