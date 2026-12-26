@@ -33,6 +33,7 @@ import dev.primordia.core.work.WorkOrder;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.TownBuildings;
 import dev.primordia.neoforge.civ.TownDressLayer;
+import dev.primordia.neoforge.civ.TownWallLayer;
 import dev.primordia.neoforge.civ.TownLooks;
 import dev.primordia.neoforge.civ.TownRefits;
 import dev.primordia.neoforge.civ.TownSavedData;
@@ -203,6 +204,56 @@ public final class TownLookGameTests {
     private static String needs(Place at) {
         Town t = TownSavedData.get(at.server()).get(at.town.id()).orElseThrow();
         return String.join("; ", dev.primordia.neoforge.civ.HallNeeds.of(at.leader, t, List.of(), List.of(), 0, dev.primordia.neoforge.civ.Moods.view(at.leader, t)));
+    }
+
+    /** The land the wall's test town stands on: level about the Hall, down to the east, up to the north, a pond in the west. */
+    private static int slope(int x, int z) {
+        int far = Math.max(Math.abs(x), Math.abs(z));
+        if (far < 12) return 0;
+        return x > 14 ? -Math.min(7, (x - 14) / 3) : z < -14 ? Math.min(6, (-z - 14) / 4) : 0;
+    }
+
+    /**
+     * A village's wall from before 0.39 stands level with the Hall, on dirt over the dips and in the hillside. It comes
+     * down, dirt and all, and the new one follows the land; then it stands, and nothing more is done.
+     */
+    @GameTest(template = "floor", batch = "town_look_wall", timeoutTicks = 200)
+    public static void anOldLevelWallGivesWayToOneThatFollowsTheLand(GameTestHelper helper) {
+        Place at = place(helper, 13800);
+        ServerLevel level = at.level;
+        int half = CityBuilder.WALLED_HALF + 2;
+        for (int x = -half; x <= half; x++) for (int z = -half; z <= half; z++) {
+            int g = slope(x, z);
+            for (int y = -10; y <= Math.max(0, g); y++)
+                level.setBlock(at.hall.offset(x, y - 1, z), (y > g ? Blocks.AIR : y == g ? Blocks.GRASS_BLOCK : Blocks.DIRT).defaultBlockState(), 2);
+        }
+        CityKit kit = dev.primordia.core.civ.TownWall.kit(TownBuildings.palette(at.server(), at.town, level, at.hall));
+        dev.primordia.core.civ.TownWall.level(kit, CitySize.VILLAGE).forEach((x, y, z, b) -> {
+            int g = slope(x, z);
+            if (g > 3) return; // it went round hills
+            for (int d = g; d <= 0; d++) level.setBlock(at.hall.offset(x, d - 1, z), Blocks.DIRT.defaultBlockState(), 2);
+            level.setBlock(at.hall.offset(x, y - 1, z), Building.stateOf(b).orElseThrow(), 2);
+        });
+        BlockPos bank = at.hall.offset(21, -1, 10), hill = at.hall.offset(10, 0, -21); // over a dip of 2; at the Hall's level, in a rise of 1
+        helper.assertTrue(level.getBlockState(bank).is(Blocks.DIRT) && !level.getBlockState(hill).isAir(), "The old wall stands on its bank");
+        BlockPos mine = at.hall.offset(-21, 0, 12);
+        level.setBlock(mine, Blocks.GOLD_BLOCK.defaultBlockState(), 2);
+
+        TownWallLayer.layFor(at.server(), at.town, 6);
+        int r = CityBuilder.VILLAGE_HALF, low = slope(r, 10), high = slope(10, -r);
+        String east = String.valueOf(level.getBlockState(at.hall.offset(r, low, 10))), north = String.valueOf(level.getBlockState(at.hall.offset(10, high, -r)));
+        helper.assertTrue(!level.getBlockState(bank).is(Blocks.DIRT), "No bank of dirt is left");
+        helper.assertTrue(low < 0 && !level.getBlockState(at.hall.offset(r, low, 10)).canBeReplaced(), "Down the slope it stands on the ground: " + east);
+        helper.assertTrue(high > 0 && !level.getBlockState(at.hall.offset(10, high, -r)).canBeReplaced(), "and up the rise: " + north);
+        helper.assertTrue(level.getBlockState(mine).is(Blocks.GOLD_BLOCK), "Your block is where it was");
+        helper.assertTrue(TownWallLayer.layFor(at.server(), at.town, 1000) == 0, "It went up whole, and is left alone");
+        // A tree grown in a gap, against the wall on both sides, is no reason to leave the gap.
+        for (int y = 0; y < 12; y++) level.setBlock(at.hall.offset(r, low + y, 10), (y < 5 ? Blocks.OAK_LOG : y == 5 ? Blocks.OAK_LEAVES : Blocks.AIR).defaultBlockState(), 2 | 16);
+        TownWallLayer.layFor(at.server(), at.town, 1000);
+        helper.assertFalse(level.getBlockState(at.hall.offset(r, low, 10)).is(net.minecraft.tags.BlockTags.LOGS), "It is felled and the wall closed");
+        // The next look goes up on the same line.
+        helper.assertTrue(dev.primordia.neoforge.civ.TownDressLayer.dressing(level, at.hall.offset(r, low, 10), level.getBlockState(at.hall.offset(r, low, 10))), "Its blocks drop nothing");
+        done(helper, at);
     }
 
     @GameTest(template = "floor", batch = "town_look_hall", timeoutTicks = 200)

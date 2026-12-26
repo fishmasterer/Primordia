@@ -447,16 +447,14 @@ public final class TownDressLayer {
             if (!near(level, t, hall, pos)) continue;
             if (dressing(level, t, hall, pos, state)) return true;
             int x = pos.getX() - hall.getX(), z = pos.getZ() - hall.getZ(), y = pos.getY() - hall.getY() + 1;
-            List<String> looks = looks(level, hall);
-            TownWallLayer.Work w = TownWallLayer.work(TownBuildings.palette(level.getServer(), t, level, hall), looks, Towns.size(level.getServer(), t));
-            if (w.has(x, y, z, TownWallLayer.id(state))) return true;
+            if (TownWallLayer.work(level.getServer(), level, t, Towns.size(level.getServer(), t)).filter(w -> w.has(x, y, z, TownWallLayer.id(state))).isPresent()) return true;
         }
         return false;
     }
 
     private static boolean near(ServerLevel level, Town t, BlockPos hall, BlockPos pos) {
         return t.hall().dim().equals(level.dimension().location().toString()) && level.hasChunkAt(hall)
-                && Math.max(Math.abs(pos.getX() - hall.getX()), Math.abs(pos.getZ() - hall.getZ())) <= CityBuilder.WALLED_HALF && Math.abs(pos.getY() - hall.getY()) <= 40;
+                && Math.max(Math.abs(pos.getX() - hall.getX()), Math.abs(pos.getZ() - hall.getZ())) <= TownWall.farthest(Towns.size(level.getServer(), t)) && Math.abs(pos.getY() - hall.getY()) <= TownWall.REACH + 24;
     }
 
     /** Whether a block is part of one town's Hall, paving or ornaments: they please nobody by themselves ({@link Moods}). */

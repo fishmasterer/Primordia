@@ -177,7 +177,7 @@ def corners(a, b, f):
 def full(b):
     qs = quads(*b)
     n = b[0]
-    if any(s in n for s in ('glass', 'leaves', 'slab', 'stairs')):
+    if any(s in n for s in ('glass', 'leaves', 'slab', 'stairs', '_fence')):
         return False
     return sum(1 for q in qs if q[5]) >= 6 and all(q[4] for q in qs)
 

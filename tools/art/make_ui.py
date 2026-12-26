@@ -469,6 +469,27 @@ def art_icons9():
         "ooooooooo",
         ".........",
     ], SANDR)
+    # The five faces of a feeling, coldest first, in the relation bands' colours (core/social/Feeling)
+    for name, ramp, mouth in (
+        ("furious", ["E98A7F", "C8463C", "9E322B", "6E1F1B"], ("o1k222k3o", "o2ok2ko3o", "o2222233o", "o22kkk33o", ".ok333ko.")),
+        ("upset", ["F0BC83", "D98C3A", "AD6B26", "754616"], ("o1122223o", "o1k222k3o", "o2222233o", "o22kkk33o", ".ok333ko.")),
+        ("calm", ["CBCFD2", "9FA4A8", "7B8084", "54585B"], ("o1122223o", "o1k222k3o", "o2222233o", "o2222233o", ".okkkkko.")),
+        ("pleased", ["C6E6B0", "8CC56A", "659A47", "42692C"], ("o1122223o", "o1k222k3o", "o2222233o", "o2k222k3o", ".o2kkk3o.")),
+        ("delighted", ["97D9B4", "4FB07A", "348659", "1F5A3A"], ("o1k222k3o", "o1k222k3o", "o2222233o", "o2kwwwk3o", ".o2kkk3o.")),
+    ):
+        art9("face_" + name, ["..ooooo..", ".o11122o.", *mouth, "..ooooo..", "........."], ramp)
+    # materials: cut timber and stone
+    art9("materials", [
+        ".........",
+        ".ooooooo.",
+        "o1222223o",
+        "ooooooooo",
+        "o12o1223o",
+        "o23o2233o",
+        "ooooooooo",
+        "o1223o12o",
+        "ooooooooo",
+    ], ORANGE)
     art9("coin", [
         "..ooooo..",
         ".o11122o.",
