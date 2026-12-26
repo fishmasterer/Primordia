@@ -537,6 +537,11 @@ public final class WildEventDirector {
             return l.scene instanceof VisitorsScene v ? v.target() : null;
         }
 
+        @Nullable
+        public static Entity visitorsShip(Live l) {
+            return l.scene instanceof VisitorsScene v ? v.ship() : null;
+        }
+
         public static boolean visitorsLifted(Live l) {
             return l.scene instanceof VisitorsScene v && v.lifted();
         }

@@ -175,7 +175,7 @@ public final class WellspringDeals {
         notes.add(Notify.text("civ.wellsprings.holds", s.holds(), s.most(), s.kind().good.name().toLowerCase()));
         if (t != null) {
             boolean trader = traderNear(p, t);
-            notes.add(Component.literal(AtlasView.bars(WellspringWorld.bars(p.server, s, t.id())) + ". Relation " + RivalCities.relation(p.server, c, t) + "."));
+            notes.add(Component.literal(AtlasView.leading(WellspringWorld.bars(p.server, s, t.id())) + "."));
             if (!trader) notes.add(Notify.text("civ.wellsprings.no_trader"));
             for (Deal d : Deal.values()) {
                 int price = price(p.server, s, t, d, !trader);
@@ -186,7 +186,8 @@ public final class WellspringDeals {
             }
         }
         Component said = first != null ? first : t == null ? Notify.text("civ.wellsprings.said.stranger", c.name()) : Notify.text("civ.wellsprings.said", c.name(), t.name());
-        Net.send(p, new CityTalkPayload(guard.getId(), "", Notify.text("civ.wellsprings.guard", c.name()), said, notes, acts));
+        Net.send(p, new CityTalkPayload(guard.getId(), "", Notify.text("civ.wellsprings.guard", c.name()), said, notes, acts,
+                t == null ? 0 : RivalCities.relation(p.server, c, t), t == null ? List.of() : RivalCities.feeling(p.server, c, t)));
     }
 
     /** A button on a guard's screen. Returns whether it was one. */

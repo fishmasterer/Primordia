@@ -25,7 +25,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
   To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
 - Each release looks at the real client once: `xvfb-run -a -s "-screen 0 1708x960x24" ./gradlew runClient -Pshots=release` goes
-  through the galaxy map (all of `-Pshots=galaxy`), the ready-made vehicles driven and stood on, the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows. Put last release's `primordia-client.toml`
+  through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
 - The creature editor's mouse has its own check: `-Pshots=drag` drags and resizes parts with the game's own mouse input on a plain and a sculpted
   body and logs what each did. What a drag does is `core/editor/PartDrag`, tested on every home body (`EditorDragTests`): new art or a new

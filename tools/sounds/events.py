@@ -19,6 +19,13 @@ EVENTS = {
     "EDITOR_MUSIC": ("music.editor", "Music plays", [("primordia:music/editor", 1, 1, 1)], {"stream": True}),
     "SPACE_MUSIC_1": ("music.space_1", "Music plays", [("primordia:music/space1", 1, 1, 1)], {"stream": True}),
     "SPACE_MUSIC_2": ("music.space_2", "Music plays", [("primordia:music/space2", 1, 1, 1)], {"stream": True}),
+    # The pool's six layers are rendered (tools/sounds/pool.py), and loaded whole so they start and loop together.
+    "POOL_MUSIC_1": ("music.pool_1", "Music plays", [("primordia:pool/music1", 1, 1, 1)], {}),
+    "POOL_MUSIC_2": ("music.pool_2", "Music plays", [("primordia:pool/music2", 1, 1, 1)], {}),
+    "POOL_MUSIC_3": ("music.pool_3", "Music plays", [("primordia:pool/music3", 1, 1, 1)], {}),
+    "POOL_MUSIC_4": ("music.pool_4", "Music plays", [("primordia:pool/music4", 1, 1, 1)], {}),
+    "POOL_MUSIC_5": ("music.pool_5", "Music plays", [("primordia:pool/music5", 1, 1, 1)], {}),
+    "POOL_MUSIC_6": ("music.pool_6", "Music plays", [("primordia:pool/music6", 1, 1, 1)], {}),
 
     # ---- progress, goals and rewards (the palette: tools/sounds/palette.py) -----------------------------
     "REWARD_CHIME": ("reward.chime", "Reward chimes", [("primordia:reward/chime", 1, 1, 1)], {}),
@@ -61,6 +68,10 @@ EVENTS = {
     "TIDE_SPLASH": ("tidepool.splash", "Spawnling splashes", [("entity.player.splash", 1, 1, 1)], {"spread": True}),
     "TIDE_MATE": ("tidepool.mate", "Mate calls", [("entity.axolotl.idle_water", 1, 1, 1)], {}),
     "TIDE_BITE": ("tidepool.bite", "Spawnling bites", [("entity.fox.bite", 1, 1, 1)], {"spread": True}),
+    "TIDE_PULSE": ("tidepool.pulse", "Your pulse quickens", [("primordia:pool/pulse", 1, 1, 1)], {}),
+    "TIDE_GIANT": ("tidepool.giant", "Something huge drifts near", [("primordia:pool/giant1", 1, 1, 1), ("primordia:pool/giant2", 1, 1, 1)], {"attenuation_distance": 32}),
+    "TIDE_SURFACE": ("tidepool.surface", "Water breaks into air", [("primordia:pool/surface", 1, 1, 1)], {}),
+    "TIDE_BREATH": ("tidepool.breath", "Spawnling takes its first breath", [("primordia:pool/breath", 1, 1, 1)], {}),
     "SPINES": ("defence.spines", "Spines prick", [("enchant.thorns.hit", 1, 1, 1)], {"spread": True}),
 
     # ---- combat and moves ------------------------------------------------------------------------------

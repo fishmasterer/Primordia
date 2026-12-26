@@ -149,6 +149,30 @@ public final class WildEventGameTests {
         });
     }
 
+    /** Striking the Visitors' ship as a creature earns the advancement: not for a bystander, nor for a player with no creature body. */
+    @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 200)
+    public static void drivingOffTheVisitorsIsAnAdvancement(GameTestHelper helper) {
+        String path = "discover/ship_driven_off";
+        ServerPlayer striker = creature(helper, 0.5, 0.5), bystander = creature(helper, 1.5, 0.5), human = TestPlayers.mock(helper);
+        human.moveTo(helper.absoluteVec(new Vec3(0.5, 1, 1.5)));
+        CreatureEntity first = wild(helper, 5.5, 5.5), second = wild(helper, 2.5, 5.5);
+        WildEventDirector.Live byCreature = WildEventDirector.ForTests.visitors(striker, first);
+        WildEventDirector.Live byHuman = WildEventDirector.ForTests.visitors(human, second);
+        helper.runAfterDelay(20, () -> {
+            helper.assertTrue(!dev.primordia.neoforge.stage.Transitions.has(striker, path), "Seeing the ship is not enough");
+            WildEventDirector.ForTests.visitorsShip(byCreature).hurt(helper.getLevel().damageSources().playerAttack(striker), 1);
+            WildEventDirector.ForTests.visitorsShip(byHuman).hurt(helper.getLevel().damageSources().playerAttack(human), 1);
+            helper.assertTrue(WildEventDirector.ForTests.visitorsTarget(byCreature) == null && first.isAlive(), "The ship lets go");
+            helper.assertTrue(WildEventDirector.ForTests.visitorsTarget(byHuman) == null, "It lets go for anyone");
+            helper.assertTrue(dev.primordia.neoforge.stage.Transitions.has(striker, path), "The creature that struck it has the advancement");
+            helper.assertTrue(!dev.primordia.neoforge.stage.Transitions.has(bystander, path), "A bystander does not");
+            helper.assertTrue(!dev.primordia.neoforge.stage.Transitions.has(human, path), "A player with no creature body does not");
+            WildEventDirector.ForTests.end(byCreature);
+            WildEventDirector.ForTests.end(byHuman);
+            helper.succeed();
+        });
+    }
+
     /** An event cut off by a crash ends on the next start: its creature never comes back, and its cooldown stands. */
     @GameTest(template = "floor", batch = "wild_events", timeoutTicks = 100)
     public static void eventInProgressEndsOnRestart(GameTestHelper helper) {

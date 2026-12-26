@@ -31,6 +31,8 @@ public final class DevShots {
     static final boolean HERD = "herd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crawl}: a sea start, crawling ashore and {@code /primordia skip ready_tribe}, with the HUD showing. */
     static final boolean CRAWL = "crawl".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=pool}: the Tide Pool at three sizes, a swimmer not yet met and met, and crawling out ({@link PoolShots}); also a part of the release ones. */
+    static final boolean POOL = "pool".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=huts}: a tribe's huts in its colours, repainted, the Hut Stake's spots, a site and the Huts tab. */
     static final boolean HUTS = "huts".equals(System.getProperty("primordia.shots"));
     static final boolean GOODS = "goods".equals(System.getProperty("primordia.shots"));
@@ -78,7 +80,7 @@ public final class DevShots {
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = CROWD || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = CROWD || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -166,6 +168,10 @@ public final class DevShots {
             herd(mc, c);
             return;
         }
+        if (POOL) {
+            if (PoolShots.run(mc, tick)) mc.stop();
+            return;
+        }
         if (CRAWL) {
             crawl(mc, c);
             return;
@@ -188,6 +194,7 @@ public final class DevShots {
                 case 10 -> { if (ReleaseShots.panels(mc, c, tick)) releaseNext(mc); }
                 case 12 -> { if (VehicleShots.vehicles(mc)) releaseNext(mc); }
                 case 13 -> { if (VehicleShots.city(mc)) releaseNext(mc); }
+                case 14 -> { if (PoolShots.run(mc, tick)) releaseNext(mc); }
                 case 11 -> {
                     if (!ReleaseShots.shooting(mc, c, tick)) break;
                     if (System.getenv("SHOT_NEW") != null) mc.stop(); // SHOT_NEW=1: what is new, and nothing else
@@ -605,8 +612,8 @@ public final class DevShots {
     }
 
     private static int releasePart;
-    /** The release scene's parts in the order they run: the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
-    private static final int[] RELEASE_ORDER = {12, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 8};
+    /** The release scene's parts in the order they run: the Tide Pool, the vehicles, ranged parts, the working rooms, the boss fights and the chief raid first, as the most wanted. */
+    private static final int[] RELEASE_ORDER = {14, 12, 11, 10, 7, 0, 1, 2, 3, 4, 5, 6, 13, 9, 8};
 
     /** The end of a scene that is also a part of the release one. */
     private static void done(Minecraft mc) {

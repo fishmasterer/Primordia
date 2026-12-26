@@ -43,7 +43,7 @@ public final class InfluenceRules {
         /** One line per part, for the ledger. */
         public List<String> lines() {
             List<String> out = new ArrayList<>();
-            out.add("Renown " + total());
+            out.add("Your town's pull " + total());
             if (landmarks > 0) out.add("  +" + landmarks * RENOWN_LANDMARK + " " + landmarks + (landmarks == 1 ? " landmark" : " landmarks"));
             if (districts > 0) out.add("  +" + districts * RENOWN_DISTRICT + " " + districts + (districts == 1 ? " district" : " districts"));
             if (buildings > 0) out.add("  +" + buildings * RENOWN_BUILDING + " " + buildings + " finished buildings");

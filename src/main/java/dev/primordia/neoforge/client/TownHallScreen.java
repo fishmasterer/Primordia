@@ -5,6 +5,8 @@ import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
 import dev.primordia.core.civ.TownRules;
+import dev.primordia.core.social.Feeling;
+import dev.primordia.neoforge.client.ui.CityBar;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -227,6 +229,9 @@ public class TownHallScreen extends Screen {
         for (var r : renderables) r.render(g, mouseX, mouseY, partialTick);
         if (feeling) {
             var tip = moodTip(f, mouseX, mouseY);
+            if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
+        } else if (hall.founded() && ledger) {
+            var tip = loyaltyTip(f, mouseX, mouseY);
             if (!tip.isEmpty()) T.tooltip(g, font, tip, mouseX, mouseY, width, height);
         } else if (goods) {
             String tip = goodAt(f, mouseX, mouseY);
@@ -491,6 +496,11 @@ public class TownHallScreen extends Screen {
             for (var c : hall.growth()) size.add("- " + c.label());
         }
         out.add(0, new Stat("level", hall.size() + " \u00B7 " + Tidepool.tr("town.citizens", hall.citizens()), size));
+        if (hall.mood().shown()) { // the citizens' face, with what makes it
+            java.util.List<String> why = new java.util.ArrayList<>(java.util.List.of(Tidepool.tr("town.mood.stat", band())));
+            for (var r : hall.mood().rows()) if (r.value() != 0) why.add((r.value() > 0 ? "+" : "") + r.value() + " " + Tidepool.tr("town.mood.row." + r.source()));
+            out.add(1, new Stat(face().icon, band(), why));
+        }
         return out;
     }
 
@@ -589,30 +599,26 @@ public class TownHallScreen extends Screen {
         return Tidepool.tr("town.mood.band." + hall.mood().band());
     }
 
+    private Feeling face() {
+        return Feeling.values()[Math.max(0, 4 - java.util.List.of("joyful", "content", "restless", "weary", "angry").indexOf(hall.mood().band()))];
+    }
+
     private static int moodColour(int v) {
         return v > 0 ? GOOD : v < 0 ? BAD : T.cardText();
     }
 
-    /** Left: the mood, where it is heading, its faces and what it does to the day's money. Right: what makes it, a line each. */
+    /** Left: the mood, where it is heading, its face and what it does to the day's money. Right: what makes it, a line each. */
     private void renderMood(GuiGraphics g, Tidepool.Rect f) {
         var m = hall.mood();
         int top = top(f), x = f.x() + 12, w = f.w() - 24, half = (w - 8) / 2, h = bodyH(f), tw = half - 12;
         T.card(g, x, top, half, h);
-        T.heading(g, font, Tidepool.tr("town.mood.title", band(), m.mood()), x + 6, top + 4, tw);
-        T.bar(g, x + 6, top + 20, tw, m.mood() / 100.0, m.mood() >= 50 ? GOOD : BAD);
-        g.fill(x + 6 + tw / 2, top + 17, x + 7 + tw / 2, top + 28, T.cardText()); // neutral
-        String going = m.target() == m.mood() ? Tidepool.tr("town.mood.heading_same")
-                : Tidepool.tr(m.target() > m.mood() ? "town.mood.heading_up" : "town.mood.heading_down", m.target());
-        g.drawString(font, going, x + 6, top + 32, moodColour(m.target() - m.mood()), false);
-        // Five pips: happy points minus unhappy ones.
-        int pips = new dev.primordia.core.civ.mood.TownMood.Faces(m.happy(), m.unhappy()).pips();
-        for (int i = 0; i < 5; i++) {
-            int px = x + 6 + i * 12, py = top + 47;
-            g.fill(px, py, px + 9, py + 9, 0xFF6E604A);
-            g.fill(px + 1, py + 1, px + 8, py + 8, i < Math.abs(pips) ? pips > 0 ? GOOD : BAD : 0xFFD9CBAA);
-        }
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("town.mood.faces", m.happy(), m.unhappy()), tw - 64), x + 6 + 64, top + 48, T.cardText(), false);
-        int y = wrap(g, Tidepool.tr("town.mood.pay", m.pay()), x + 6, top + 64, tw, moodColour(m.pay() - 100)) + 4;
+        T.heading(g, font, band(), x + 6, top + 4, tw);
+        // The mood is a face; its number and where it is heading are the tooltip.
+        g.blitSprite(Tidepool.sprite("icon_" + face().icon), x + 6, top + 17, 18, 18);
+        T.bar(g, x + 30, top + 18, tw - 24, m.mood() / 100.0, face().colour());
+        String going = Tidepool.tr(m.target() == m.mood() ? "town.mood.heading_same" : m.target() > m.mood() ? "town.mood.heading_up" : "town.mood.heading_down");
+        g.drawString(font, going, x + 30, top + 27, moodColour(m.target() - m.mood()), false);
+        int y = wrap(g, Tidepool.tr("town.mood.pay", m.pay()), x + 6, top + 42, tw, moodColour(m.pay() - 100)) + 4;
         if (m.partying()) y = wrap(g, Tidepool.tr("town.mood.partying"), x + 6, y, tw, GOOD) + 4;
         if (!m.unrest().isEmpty())
             wrap(g, Tidepool.tr("town.mood." + m.unrest(), Tidepool.tr("town.mood.want." + m.cause())), x + 6, y, tw, m.unrest().equals("promise") ? T.head() : BAD);
@@ -632,7 +638,9 @@ public class TownHallScreen extends Screen {
     /** What the mouse is over on the Mood tab, explained: a line's reason, or a button's price. */
     private java.util.List<String> moodTip(Tidepool.Rect f, int mx, int my) {
         var m = hall.mood();
-        int half = (f.w() - 24 - 8) / 2, rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (top(f) + 18), MOOD_ROW);
+        int half = (f.w() - 24 - 8) / 2, left = f.x() + 12;
+        if (mx >= left && mx < left + half && my >= top(f) && my < top(f) + 38) return lines(Tidepool.tr("town.mood.tip_now", band(), m.mood(), m.target()));
+        int rx = f.x() + 12 + half + 8, i = Math.floorDiv(my - (top(f) + 18), MOOD_ROW);
         if (mx >= rx && mx < rx + half && i >= 0 && i < m.rows().size()) {
             var r = m.rows().get(i);
             return lines(Tidepool.tr("town.mood.tip." + r.source(), r.have(), r.need()));
@@ -651,7 +659,17 @@ public class TownHallScreen extends Screen {
         return java.util.List.of(tip.split("\\|"));
     }
 
-    /** Every city the town holds: kind, level and size, loyalty, stock, and what needs attention; a button sets its governor's focus. */
+    /** How wide a held city's loyalty is drawn on the Cities page. */
+    private static final int LOYAL_W = 50;
+
+    /** The loyalty bar under the mouse on the Cities page, in words. */
+    private java.util.List<String> loyaltyTip(Tidepool.Rect f, int mx, int my) {
+        int right = f.x() + 12 + f.w() - 24 - 6 - 60, i = Math.floorDiv(my - top(f) - 16, ROW_H);
+        if (mx < right - LOYAL_W || mx >= right || i < 0 || i >= Math.min(ledgerRows(f), hall.held().size()) || Math.floorMod(my - top(f) - 16, ROW_H) >= 9) return java.util.List.of();
+        return java.util.List.of(Tidepool.tr("town.ledger_loyalty", hall.held().get(i).loyalty()));
+    }
+
+    /** Every city the town holds: kind, level and size, a bar for its loyalty, stock, and what needs attention; a button sets its governor's focus. */
     private void renderLedger(GuiGraphics g, Tidepool.Rect f) {
         int top = top(f), x = f.x() + 12, w = f.w() - 24, h = bodyH(f), rows = ledgerRows(f);
         T.card(g, x, top, w, h);
@@ -661,14 +679,15 @@ public class TownHallScreen extends Screen {
         for (int i = 0; i < Math.min(rows, hall.held().size()); i++) {
             var c = hall.held().get(i);
             int y = top + 16 + i * ROW_H;
-            String head = c.name() + " · " + c.kind() + " · " + c.size() + " " + c.level() + " · " + Tidepool.tr("town.ledger_loyalty", c.loyalty());
+            String head = c.name() + " · " + c.kind() + " · " + c.size() + " " + c.level();
             var path = dev.primordia.core.lineage.Path.ofName(c.kind());
             int hx = x + 6;
             if (path.hasIcon()) {
                 Tidepool.icon(g, path.icon, hx, y - 1);
                 hx += 11;
             }
-            g.drawString(font, Tidepool.fit(font, head, textW - (hx - x - 6)), hx, y, T.head(), false);
+            g.drawString(font, Tidepool.fit(font, head, textW - (hx - x - 6) - LOYAL_W - 6), hx, y, T.head(), false);
+            CityBar.held(g, T, x + 6 + textW - LOYAL_W, y + 1, LOYAL_W, c.loyalty(), path);
             String sub = Tidepool.tr("town.ledger_stock", c.materials(), Tidepool.number((int) c.money()))
                     + (c.focus().isEmpty() ? "" : " · " + Tidepool.tr("town.ledger_focus"));
             boolean bad = !c.note().isEmpty();
