@@ -1,0 +1,366 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldSide;
+import dev.primordia.core.field.FieldSize;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.SplittableRandom;
+
+/**
+ * Two armies on a battlefield and the three minds that fight it: a {@link Commander} with a plan, groups that find their own part in it
+ * ({@link GroupMind}), and soldiers who keep their place ({@link SoldierMind}). See docs/battle-ai.md.
+ *
+ * <p>It moves nobody and deals no blows. Whoever does (the game, or a simulation) sets each {@link Fighter}'s place, facing and health,
+ * calls {@link #tick}, has each do what it now wants, and says what came of it with {@link #struck} and {@link #fell}. Pure.
+ */
+public final class Battle {
+    /** Ticks a battle lasts at most. */
+    public static final int LONGEST = 14_400;
+    /** What the leader's fall costs every group, a captain's its own, a group broken near by, and what the other side gains by it. */
+    private static final double LEADER = 20, CAPTAIN = 15, FEAR = 10, HEART = 10;
+    private static final double NEAR = 24;
+    /** Nerve lost for each hundredth of its health a group loses (at 1, half of those who came still stand when it breaks: BattleTests measures it), and by how much more when struck where it isn't looking. */
+    private static final double HURT = 1, BEHIND = 2;
+    /** Nerve a broken group has to be back at to stand again, once. */
+    private static final double RALLY = 30;
+
+    public final Ground ground;
+    public final FieldSize size;
+    final List<Army> armies = new ArrayList<>();
+    private final List<Drill> drills = new ArrayList<>();
+    private final List<GroupMind> minds = new ArrayList<>();
+    private final SoldierMind soldier = new SoldierMind(this);
+    private final List<Note> notes = new ArrayList<>();
+    private final SplittableRandom luck;
+    private int now, lastBlow, foundAt = -1, met = -1, nextFighter, nextGroup;
+    private boolean begun, over;
+    private Army won;
+
+    /** Something worth telling: a plan changed, a group broke. */
+    public record Note(int tick, Army army, Group group, String kind, String text) {}
+
+    public Battle(Ground ground, FieldSize size, long seed) {
+        this.ground = ground;
+        this.size = size;
+        this.luck = new SplittableRandom(seed);
+    }
+
+    // ---- setting up --------------------------------------------------------------------------------------------
+
+    /** Brings a side. The first to come is side 0. */
+    public Army army(FieldSide home, boolean attacks, Plan.Nature nature) {
+        return army(home, attacks, nature, false);
+    }
+
+    /** A side whose creatures each go for whoever is nearest, with no groups or plan: how they fought before. For comparing. */
+    public Army mob(FieldSide home) {
+        return army(home, true, Plan.Nature.RAIDERS, true);
+    }
+
+    private Army army(FieldSide home, boolean attacks, Plan.Nature nature, boolean mob) {
+        if (armies.size() == 2) throw new IllegalStateException("A battle has two sides");
+        Army a = new Army(armies.size(), home, attacks, nature, mob);
+        a.commander = new Commander(this, a, luck.split());
+        a.sight = new Sight(a, ground);
+        armies.add(a);
+        if (armies.size() == 2) {
+            armies.get(0).enemy = a;
+            a.enemy = armies.get(0);
+        }
+        return a;
+    }
+
+    /** What a troop's body is on the field: its species' health, blow and pace a tick, how far it strikes and how wide it is. */
+    public record Body(double health, double damage, double speed, double reach, double wide) {}
+
+    /** A group of so many of a troop, the first of them its captain if it has one. */
+    public Group group(Army a, Troop troop, int count, Body body, boolean captain) {
+        Group g = new Group(nextGroup++, a, troop.role().group());
+        g.body = body.wide;
+        for (int i = 0; i < count; i++) {
+            boolean led = captain && i == 0;
+            Fighter f = new Fighter(nextFighter++, a, troop.role(), troop.tier(), body.health * troop.health() * (led ? 1.6 : 1), body.damage * troop.damage() * (led ? 1.3 : 1),
+                    body.speed * troop.role().speed(), body.reach, body.wide);
+            f.group = g;
+            f.captain = led;
+            g.all.add(f);
+            g.standing.add(f);
+            a.fighters.add(f);
+            g.wholeAtStart += f.whole;
+        }
+        g.strengthAtStart = g.strength();
+        if (a.mob) g.stance = Group.Stance.CHARGE;
+        a.groups.add(g);
+        minds.add(new GroupMind(this, g));
+        drills.add(new Drill(this, g));
+        return g;
+    }
+
+    /** The one who leads a side: a rival leader, or a player. */
+    public Fighter leader(Army a, Body body) {
+        Fighter f = new Fighter(nextFighter++, a, null, 5, body.health, body.damage, body.speed, body.reach, body.wide);
+        a.leader = f;
+        a.fighters.add(f);
+        return f;
+    }
+
+    /** Forms both sides up in their zones. Fighters' places say where to make their creatures. */
+    public void deploy() {
+        for (Army a : armies) {
+            double fx = -a.home.x, fz = -a.home.z, out = size.between / 2.0 + 8;
+            a.commander.frontX = a.home.x * out;
+            a.commander.frontZ = a.home.z * out;
+            // Line in the middle, shooters behind it, the rest behind and to the sides, all within the zone.
+            double[] across = new double[3];
+            List<List<Group>> rows = List.of(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
+            for (Group g : a.groups) rows.get(a.line(g) ? 0 : g.fast() ? 2 : 1).add(g);
+            for (int r = 0; r < 3; r++) {
+                for (Group g : rows.get(r)) across[r] += g.shape.width(g.count(), g.body) + 4;
+                double at = across[r] / 2;
+                for (Group g : rows.get(r)) {
+                    double w = g.shape.width(g.count(), g.body) + 4, left = at - w / 2, back = r * 8;
+                    if (r == 2) left += Math.signum(left) * 12;
+                    at -= w;
+                    drills.get(g.id).form(a.home.x * (out + back) + fz * left, a.home.z * (out + back) - fx * left, fx, fz);
+                }
+            }
+            if (a.leader != null) {
+                a.leader.x = a.leader.lastX = a.home.x * (out + 13);
+                a.leader.z = a.leader.lastZ = a.home.z * (out + 13);
+                a.leader.faceX = fx;
+                a.leader.faceZ = fz;
+            }
+        }
+    }
+
+    // ---- fighting ----------------------------------------------------------------------------------------------
+
+    /** One tick: afterwards every fighter who is up says what it wants. */
+    public void tick() {
+        if (over) return;
+        if (!begun) {
+            if (armies.size() != 2) throw new IllegalStateException("A battle has two sides");
+            begun = true;
+            for (Army a : armies) for (Group g : a.groups) g.middle();
+        }
+        now++;
+        if (now % 10 == 1) for (Army a : armies) a.sight.look(now);
+        for (Army a : armies) if (!a.mob) a.commander.tick(now);
+        for (Army a : armies) for (Group g : a.groups) {
+            g.middle();
+            if (a.mob) continue;
+            minds.get(g.id).tick(now);
+            drills.get(g.id).tick(now);
+        }
+        if (now % 5 == 0) {
+            for (Army a : armies) for (Fighter f : a.fighters) f.foes = 0;
+            for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && f.foe != null && !f.shoots) f.foe.foes++;
+        }
+        for (Army a : armies) for (Fighter f : a.fighters) if (f.up()) soldier.tick(f, now);
+        if (now % 20 == 0) nerves();
+        edges();
+    }
+
+    /** Someone was hit: for so much of its health, from the front or not. Its health is set by whoever moves the bodies. */
+    public void struck(Fighter by, Fighter to, double damage, boolean shot) {
+        lastBlow = now;
+        if (met < 0 && !shot) met = now;
+        if (by.group != null) by.group.lastBlow = shot ? by.group.lastBlow : now;
+        Group g = to.group;
+        if (g == null) return;
+        g.lastStruck = now;
+        if (shot) shotAt.put(g, now);
+        else g.lastHit = now;
+        // A group breaks with about half of it still standing, and sooner when it is hit where it isn't looking.
+        lose(g, 100 * HURT * Math.min(damage, to.whole) / g.wholeAtStart * (Blows.front(to, by.x, by.z) ? 1 : BEHIND));
+    }
+
+    private final java.util.Map<Group, Integer> shotAt = new java.util.HashMap<>();
+
+    boolean shotAt(Group g) {
+        return now - shotAt.getOrDefault(g, -10_000) < 160;
+    }
+
+    /** A shot was loosed, whether or not it hit. */
+    public void loosed(Fighter by) {
+        by.shots--;
+        if (by.group != null) by.group.lastLoosed = now;
+        lastBlow = now;
+    }
+
+    /** Someone is down, dead or knocked out: either way it is out of the fight. */
+    public void fell(Fighter f, boolean knockedOut) {
+        if (!f.up()) return;
+        f.fallen = true;
+        f.foe = null;
+        Army a = f.army;
+        if (f == a.leader) {
+            note(a, "leader", knockedOut ? "Leader knocked out" : "Leader down");
+            for (Group g : a.groups) lose(g, LEADER);
+            for (Group g : a.enemy.groups) gain(g, HEART);
+            return;
+        }
+        Group g = f.group;
+        g.standing.remove(f);
+        if (f.captain) {
+            notes.add(new Note(now, a, g, "captain", "Captain down"));
+            lose(g, CAPTAIN);
+        }
+        if (g.standing.isEmpty() && !g.broken) breaks(g);
+    }
+
+    private void lose(Group g, double n) {
+        g.nerve = Math.max(0, g.nerve - n);
+        if (g.nerve <= 0 && !g.broken && !g.standing.isEmpty()) breaks(g);
+    }
+
+    private static void gain(Group g, double n) {
+        if (!g.broken) g.nerve = Math.min(100, g.nerve + n);
+    }
+
+    private void breaks(Group g) {
+        g.broken = true;
+        g.brokeAt = now;
+        g.nerve = 0;
+        notes.add(new Note(now, g.army, g, "broke", g.standing.isEmpty() ? "Wiped out" : "Broken"));
+        for (Group o : g.army.groups) if (o != g && !o.broken && o.off(g) < NEAR) lose(o, FEAR);
+        for (Group e : g.army.enemy.groups) if (e.off(g) < NEAR) gain(e, HEART / 2);
+        int gone = 0;
+        int all = 0;
+        for (Group o : g.army.groups) {
+            all += o.came();
+            if (o.broken) gone += o.came();
+        }
+        // Half its groups, counted by how many came in each: a big line isn't lost for one small group.
+        if (gone * 2 >= all) routs(g.army);
+    }
+
+    private void routs(Army a) {
+        if (a.broken) return;
+        a.broken = true;
+        note(a, "rout", "The army breaks");
+        for (Group g : a.groups) if (!g.broken) {
+            g.broken = true;
+            g.brokeAt = now;
+            g.nerve = 0;
+        }
+    }
+
+    /** Once a second: heart comes back out of the fight, and goes where they are far outnumbered. */
+    private void nerves() {
+        for (Army a : armies) for (Group g : a.groups) {
+            if (g.standing.isEmpty()) continue;
+            if (g.broken) {
+                if (a.broken || g.rallied || now - g.brokeAt < 200) continue;
+                double near = 1e9;
+                for (Group e : a.enemy.groups) if (e.fights()) near = Math.min(near, e.off(g));
+                if (near > 40) g.nerve += 2;
+                if (g.nerve >= RALLY) { // once: a group that breaks twice is gone
+                    g.broken = false;
+                    g.rallied = true;
+                    g.job = Job.REGROUP;
+                    g.jobSince = now;
+                    notes.add(new Note(now, a, g, "rally", "Stands again"));
+                }
+                continue;
+            }
+            if (!g.engaged(now) && now - g.lastStruck > 100) gain(g, g.led() ? 0.8 : 0.4);
+            double us = 0, them = 0;
+            for (Group o : a.groups) if (o.fights() && o.off(g) < NEAR) us += o.count();
+            for (Group o : a.enemy.groups) if (o.fights() && o.off(g) < NEAR) them += o.count();
+            if (them > us * 2) lose(g, 0.1);
+        }
+        if (now > 100 && !over) {
+            boolean a = left(armies.get(0)), b = left(armies.get(1));
+            if (!a || !b) {
+                over = true;
+                won = a ? armies.get(0) : b ? armies.get(1) : null;
+            } else if (now >= LONGEST) over = true;
+        }
+    }
+
+    private static boolean left(Army a) {
+        for (Fighter f : a.fighters) if (f.up() && !f.leader()) return true;
+        return false;
+    }
+
+    /** Whoever runs, or leaves with its army, over its own edge has got away. */
+    private void edges() {
+        for (Army a : armies) for (Fighter f : a.fighters) if (f.up() && (a.commander.plan() == Plan.LEAVE_TOGETHER || (f.group == null ? a.broken : f.group.broken)) && f.x * a.home.x + f.z * a.home.z > size.half()) {
+            f.away = true;
+            f.foe = null;
+            if (f.group != null) f.group.standing.remove(f);
+        }
+    }
+
+    // ---- orders ------------------------------------------------------------------------------------------------
+
+    /** A player's order. It holds until {@link Order.Kind#YOUR_CALL}. A broken group hears nothing. */
+    public void give(Group g, Order o) {
+        if (g.broken) return;
+        g.told = o.kind() == Order.Kind.YOUR_CALL ? null : o.target() != null && o.target().army == g.army ? new Order(o.kind(), o.x(), o.z(), o.faceX(), o.faceZ(), o.width(), o.shape(), null, o.leader(), o.shoot()) : o;
+    }
+
+    /** A player picks their army's plan, or leaves it to the captains with null. */
+    public void plan(Army a, Plan p) {
+        a.commander.pick(p);
+    }
+
+    // ---- what it knows -----------------------------------------------------------------------------------------
+
+    public int now() {
+        return now;
+    }
+
+    public List<Army> armies() {
+        return armies;
+    }
+
+    public List<Note> notes() {
+        return notes;
+    }
+
+    public Commander commander(Army a) {
+        return a.commander;
+    }
+
+    /** Whether one side sees a group of the other's now, for a player's map. */
+    public boolean sees(Army a, Group enemy) {
+        return a.sight.of(enemy).now;
+    }
+
+    public boolean over() {
+        return over;
+    }
+
+    /** Who won, or null for a draw or while it goes on. */
+    public Army won() {
+        return won;
+    }
+
+    /** One long way found a tick is enough: the rest wait their turn. */
+    boolean mayFind() {
+        if (foundAt == now) return false;
+        foundAt = now;
+        return true;
+    }
+
+    int lastBlow() {
+        return lastBlow;
+    }
+
+    int metAt() {
+        return met < 0 ? Integer.MAX_VALUE / 2 : met;
+    }
+
+    boolean fightsFast(Army a) {
+        for (Group g : a.groups) if (g.fast() && g.engaged(now)) return true;
+        return false;
+    }
+
+    void note(Army a, String kind, String text) {
+        notes.add(new Note(now, a, null, kind, text));
+    }
+}

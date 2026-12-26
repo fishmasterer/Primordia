@@ -260,6 +260,21 @@ tasks.register('fieldTests', JavaExec) {
     mainClass = 'dev.primordia.core.FieldTests'
 }
 tasks.named('check') { dependsOn 'fieldTests' }
+tasks.register('battleTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free checks for how armies fight (docs/battle-ai.md).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleTests'
+}
+tasks.named('check') { dependsOn 'battleTests' }
+// ./gradlew battleReplay -Pout=battle.mp4 [-Pfight=hammer]   (needs ffmpeg)
+tasks.register('battleReplay', JavaExec) {
+    group = 'verification'
+    description = 'Films simulated battles from above to an MP4 (a drawing, no game needed).'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.battle.BattleReplay'
+    args = [project.findProperty('out') ?: "${buildDir}/battle.mp4", project.findProperty('fight') ?: 'all']
+}
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the finds on the home world.'

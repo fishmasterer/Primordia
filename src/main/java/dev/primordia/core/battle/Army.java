@@ -1,0 +1,110 @@
+package dev.primordia.core.battle;
+
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.FieldSide;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** One side of a battle. */
+public final class Army {
+    /** The one that chose the fight attacks; the one that was caught may wait. */
+    public final boolean attacks;
+    public final FieldSide home;
+    public final int id;
+    final Plan.Nature nature;
+    final List<Group> groups = new ArrayList<>();
+    final List<Fighter> fighters = new ArrayList<>();
+    Fighter leader;
+    Commander commander;
+    Sight sight;
+    Army enemy;
+    boolean broken;
+    /** A side with no groups in its mind: each goes for whoever is nearest, as creatures did before there was any of this. */
+    final boolean mob;
+
+    Army(int id, FieldSide home, boolean attacks, Plan.Nature nature, boolean mob) {
+        this.id = id;
+        this.home = home;
+        this.attacks = attacks;
+        this.nature = nature;
+        this.mob = mob;
+    }
+
+    public List<Group> groups() {
+        return groups;
+    }
+
+    public List<Fighter> fighters() {
+        return fighters;
+    }
+
+    public Fighter leader() {
+        return leader;
+    }
+
+    public boolean broken() {
+        return broken;
+    }
+
+    public Plan plan() {
+        return commander == null ? null : commander.plan();
+    }
+
+    /** What the side's bar shows: the nerve of its groups, by how many came in each. */
+    public double nerve() {
+        double n = 0, all = 0;
+        for (Group g : groups) {
+            n += (g.broken || g.standing.isEmpty() ? 0 : g.nerve) * g.came();
+            all += g.came();
+        }
+        return all == 0 ? 0 : n / all;
+    }
+
+    public int up() {
+        int n = 0;
+        for (Fighter f : fighters) if (f.up()) n++;
+        return n;
+    }
+
+    double strength() {
+        double n = 0;
+        for (Group g : groups) if (g.fights()) n += g.strength() * (0.5 + g.nerve / 200);
+        return n;
+    }
+
+    /** How much of its strength is of this sort. */
+    double share(java.util.function.Predicate<Group> sort) {
+        double n = 0, all = 0;
+        for (Group g : groups) if (g.fights()) {
+            double s = g.strength();
+            all += s;
+            if (sort.test(g)) n += s;
+        }
+        return all == 0 ? 0 : n / all;
+    }
+
+    double shootShare() {
+        return share(g -> g.range() > 0);
+    }
+
+    double fastShare() {
+        return share(Group::fast);
+    }
+
+    /** Groups that make the line: shock troops do where there is nobody else for it, and so on down. */
+    boolean line(Group g) {
+        if (g.type == Troop.Group.LINE) return true;
+        for (Group o : groups) if (o.type == Troop.Group.LINE && o.fights()) return false;
+        if (g.type == Troop.Group.SHOCK) return true;
+        for (Group o : groups) if (o.type == Troop.Group.SHOCK && o.fights()) return false;
+        return !g.fast();
+    }
+
+    /** Whether the fight is as good as won, and what is left of it is the chase. */
+    boolean enemyMostlyBroken() {
+        int stand = 0;
+        for (Group g : enemy.groups) if (g.fights()) stand += g.count();
+        return enemy.broken || stand * 4 < enemy.fighters.size();
+    }
+}
