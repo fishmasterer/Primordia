@@ -497,6 +497,137 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** From the planner a building is moved, turned, raised and taken down, and one that can't go where it is sent stays as it was. */
+    @GameTest(template = "floor", batch = "town_planner_changes", timeoutTicks = 200)
+    public static void aBuildingIsChangedFromThePlanner(GameTestHelper helper) {
+        Place at = place(helper, 14600);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 400));
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        act(at, "place", "house SOUTH_EAST 1 1");
+        WorkOrder o = WorkData.get(at.server()).board().get(data.buildings(id).get(0).order()).orElseThrow();
+        helper.assertTrue(o.y() == at.hall.getY(), "It goes on the ground, not into it: " + o.y() + " at " + at.hall.getY());
+        act(at, "change", "move SOUTH_EAST 1 1 SOUTH_WEST 1 1");
+        helper.assertTrue(data.buildings(id).get(0).order().equals(o.id()), "One still going up isn't moved");
+        finish(at, o.id());
+        helper.assertTrue(data.buildings(id).get(0).done(), "The House stands");
+        long stock = data.ledger(id).amount(Resource.MATERIALS);
+
+        // A chest in the way, a plot past the edge, somebody who isn't of the town: nothing is touched.
+        CityPlan.Plot to = new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 1, 1);
+        BlockPos chest = at.hall.offset(to.minX() + CityPlan.PLOT / 2, 0, to.minZ() + CityPlan.PLOT / 2 + 1);
+        at.level.setBlock(chest, Blocks.CHEST.defaultBlockState(), 3);
+        act(at, "change", "move SOUTH_EAST 1 1 SOUTH_WEST 1 1");
+        at.level.removeBlock(chest, false);
+        act(at, "change", "move SOUTH_EAST 1 1 SOUTH_WEST 5 5");
+        act(at, "change", "move SOUTH_EAST 1 1 SOUTH_EAST 1 1");
+        act(at, "change", "move SOUTH_EAST 1 1 NOWHERE 1 1");
+        helper.assertTrue(data.buildings(id).size() == 1 && data.buildings(id).get(0).order().equals(o.id()) && data.buildings(id).get(0).done() && stands(at, o) > 0.97, "It stays as it was: " + stands(at, o));
+
+        act(at, "change", "move SOUTH_EAST 1 1 SOUTH_WEST 1 1");
+        var b = data.buildings(id).get(0);
+        helper.assertTrue(data.buildings(id).size() == 1 && !b.done() && b.plot().equals(to) && stands(at, o) < 0.3, "Moved: " + b + ", " + stands(at, o));
+        helper.assertTrue(TownEffects.extraCitizens(data.buildings(id)) == 0, "It counts for nothing on the way");
+        finish(at, b.order());
+        WorkOrder moved = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(data.buildings(id).get(0).done() && stands(at, moved) > 0.97, "It stands on its new plot: " + stands(at, moved));
+
+        act(at, "change", "turn SOUTH_WEST 1 1");
+        b = data.buildings(id).get(0);
+        WorkOrder turned = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(!b.order().equals(moved.id()) && b.plot().equals(to) && turned.blueprint().equals(moved.blueprint()) && (turned.turns() - moved.turns() & 3) == 1, "A quarter turn: " + moved.turns() + " to " + turned.turns());
+        finish(at, b.order());
+        helper.assertTrue(stands(at, turned) > 0.97 && data.ledger(id).amount(Resource.MATERIALS) == stock, "Both are free");
+
+        var cost = BuildingLevels.next(TownBuilding.HOUSE, 1).orElseThrow();
+        at.at(cost.town());
+        act(at, "change", "raise SOUTH_WEST 1 1");
+        helper.assertTrue(data.buildings(id).get(0).order().equals(b.order()), "Not raised without iron");
+        at.leader.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_INGOT, cost.items()));
+        act(at, "change", "raise SOUTH_WEST 1 1");
+        b = data.buildings(id).get(0);
+        helper.assertTrue(b.refitting() && data.ledger(id).amount(Resource.MATERIALS) == stock - cost.materials(), "Raised in one click, for its price");
+        act(at, "change", "down SOUTH_WEST 1 1");
+        helper.assertTrue(data.buildings(id).size() == 1, "Not taken down while they work on it");
+        finish(at, b.order());
+        b = data.buildings(id).get(0);
+        WorkOrder raised = WorkData.get(at.server()).board().get(b.order()).orElseThrow();
+        helper.assertTrue(b.level() == 2 && (raised.turns() - turned.turns() & 3) == 0, "Level 2, still turned");
+        act(at, "change", "move SOUTH_WEST 1 1 SOUTH_EAST 1 1");
+        b = data.buildings(id).get(0);
+        finish(at, b.order());
+        helper.assertTrue(data.buildings(id).get(0).level() == 2, "It keeps its level when it moves");
+
+        stock = data.ledger(id).amount(Resource.MATERIALS);
+        int[] back = dev.primordia.neoforge.civ.SellBack.worth(TownBuilding.HOUSE, 2, dev.primordia.neoforge.civ.SellBack.difficulty(at.server()));
+        act(at, "change", "down SOUTH_EAST 1 1");
+        helper.assertTrue(data.buildings(id).isEmpty() && data.ledger(id).amount(Resource.MATERIALS) == stock + back[0], "Taken down, and paid for: " + back[0]);
+        at.level.removeBlock(at.hall, false);
+        done(helper, at);
+    }
+
+    /** A draft costs nothing; its queue pays for each building when it starts, in order, and waits when the stockpile is short. */
+    @GameTest(template = "floor", batch = "town_draft", timeoutTicks = 200)
+    public static void aDraftIsBuiltInOrderAsThePriceComesIn(GameTestHelper helper) {
+        Place at = place(helper, 14200);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        int house = TownBuilding.HOUSE.materials;
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 2 * house));
+        long stock = data.ledger(id).amount(Resource.MATERIALS);
+        data.putLedger(id, data.ledger(id).spend(java.util.Map.of(Resource.MATERIALS, stock - house)));
+        act(at, "draft", "add garden SOUTH_EAST 3 3");
+        act(at, "draft", "add house SOUTH_EAST 1 1");
+        act(at, "draft", "add house SOUTH_WEST 1 1");
+        act(at, "draft", "add house SOUTH_WEST 1 1");
+        act(at, "draft", "add house NOWHERE 1 1");
+        act(at, "draft", "add house");
+        act(at, "draft", "up SOUTH_WEST 1 1");
+        var draft = dev.primordia.neoforge.civ.TownDrafts.of(at.server(), id);
+        helper.assertTrue(draft.entries().size() == 3 && draft.entries().get(0).kind() == TownBuilding.HOUSE && data.buildings(id).isEmpty()
+                && data.ledger(id).amount(Resource.MATERIALS) == house, "Three pencilled in, for nothing: " + draft);
+        act(at, "draft", "start");
+        var b = data.buildings(id);
+        helper.assertTrue(b.size() == 1 && b.get(0).plot().equals(new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1)) && data.ledger(id).amount(Resource.MATERIALS) == 0, "The first is paid for and started: " + b);
+        helper.assertTrue(WorkData.get(at.server()).board().get(b.get(0).order()).orElseThrow().y() == at.hall.getY(), "on the ground");
+        dev.primordia.neoforge.civ.TownDrafts.tick(at.server());
+        var own = Planner.screen(at.leader, data.get(id).orElseThrow(), at.hall, "", null).getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        helper.assertTrue(data.buildings(id).size() == 1 && own.getBoolean("Drafting") && own.getString("Waits").contains("" + house), "The second waits, and the planner says for what: " + own.getString("Waits"));
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, house));
+        act(at, "draft", "pause");
+        dev.primordia.neoforge.civ.TownDrafts.tick(at.server());
+        helper.assertTrue(data.buildings(id).size() == 1, "Paused, it starts nothing");
+        act(at, "draft", "start");
+        dev.primordia.neoforge.civ.TownDrafts.tick(at.server());
+        draft = dev.primordia.neoforge.civ.TownDrafts.of(at.server(), id);
+        helper.assertTrue(data.buildings(id).size() == 2 && draft.entries().size() == 1 && draft.building(), "Then the second; the Garden waits for the town to grow: " + draft);
+        act(at, "draft", "clear");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownDrafts.of(at.server(), id).equals(dev.primordia.core.civ.TownDraft.NONE), "Rubbed out");
+        at.level.removeBlock(at.hall, false);
+        done(helper, at);
+    }
+
+    private static void act(Place at, String act, String arg) {
+        Planner.act(at.leader, at.hall, "", act, arg);
+    }
+
+    /** How much of an order's building stands, 0 to 1. */
+    private static double stands(Place at, WorkOrder o) {
+        int right = 0, all = 0;
+        for (Blueprint.Placement s : Building.steps(Blueprints.get(o.blueprint()).orElseThrow(), o.turns())) {
+            if (s.isAir()) continue;
+            all++;
+            if (Building.matches(at.level, Building.posOf(o, s), s.block())) right++;
+        }
+        return right / (double) all;
+    }
+
     /** A Watchtower at level 3 shoots 40 blocks: its arrows get there, and hurt as much as at level 1. */
     @GameTest(template = "floor", batch = "town_tower_range", timeoutTicks = 200)
     public static void aRaisedWatchtowerHitsWhatItSees(GameTestHelper helper) {

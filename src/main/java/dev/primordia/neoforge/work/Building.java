@@ -305,7 +305,7 @@ public final class Building {
     }
 
     /** Where the other half of a door, bed or tall plant stands; empty for a whole block. */
-    private static Optional<BlockPos> otherHalf(BlockState s, BlockPos pos) {
+    public static Optional<BlockPos> otherHalf(BlockState s, BlockPos pos) {
         if (s.getBlock() instanceof BedBlock) return Optional.of(pos.relative(BedBlock.getConnectedDirection(s)));
         if (!twoHalves(s.getBlock())) return Optional.empty();
         return Optional.of(second(s) ? pos.below() : pos.above());

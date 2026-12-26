@@ -4,8 +4,11 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownDraft;
+import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownRules;
+import dev.primordia.core.civ.mood.TownMood;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.rival.CityPlanning;
@@ -103,6 +106,19 @@ public final class Planner {
                     return;
                 }
             }
+            case "change" -> {
+                if (city != null) return;
+                say = change(p, t, arg.split(" "));
+                if (say == null) return;
+            }
+            case "draft" -> {
+                if (city != null) return;
+                try {
+                    say = TownDrafts.change(p, t, arg.split(" "));
+                } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+                    return;
+                }
+            }
             case "clear" -> {
                 if (city == null) return;
                 try {
@@ -133,13 +149,34 @@ public final class Planner {
         if (!plot.real() || !(p.level() instanceof ServerLevel level)) return Notify.text("civ.planner.nothing");
         int x = t.hall().x() + plot.minX() + CityPlan.PLOT / 2, z = t.hall().z() + plot.minZ() + CityPlan.PLOT / 2;
         if (!level.hasChunkAt(new BlockPos(x, t.hall().y(), z))) return Notify.text("civ.planner.far");
-        // On the ground itself, under any plants and trees; it used to sink through the soil, which builders may clear.
-        Optional<TownStreetLayer.Column> ground = TownStreetLayer.survey(level, x, z, t.hall().y());
+        Optional<BlockPos> ground = TownChanges.ground(level, t, plot);
         if (ground.isEmpty()) return Notify.text("civ.planner.blocked");
-        BlockPos at = new BlockPos(x, ground.get().top() + 1, z);
+        BlockPos at = ground.get();
         Optional<Component> no = TownBuildings.whyNot(p, level, kind, at);
         if (no.isPresent()) return no.get();
         return TownBuildings.place(p, level, kind, at).isPresent() ? Notify.text("civ.town_buildings.planned_builders_raise_from", kind.displayName) : Notify.text("civ.planner.blocked");
+    }
+
+    /** Changes a building that stands: {@code raise}, {@code turn} or {@code down} and its plot, or {@code move}, its plot and the new one. Null for nonsense. */
+    private static Component change(ServerPlayer p, Town t, String[] a) {
+        if (!p.level().dimension().location().toString().equals(t.hall().dim())) return null;
+        try {
+            if (a.length < 4) return null;
+            CityPlan.Plot plot = plot(a, 1);
+            return switch (a[0]) {
+                case "raise" -> TownChanges.raise(p, t, plot);
+                case "turn" -> TownChanges.turn(p, t, plot);
+                case "down" -> TownChanges.takeDown(p, t, plot);
+                case "move" -> a.length < 7 ? null : TownChanges.move(p, t, plot, plot(a, 4));
+                default -> null;
+            };
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    static CityPlan.Plot plot(String[] a, int from) {
+        return new CityPlan.Plot(CityPlan.Quarter.valueOf(a[from]), Integer.parseInt(a[from + 1]), Integer.parseInt(a[from + 2]));
     }
 
     // ---- the vehicles --------------------------------------------------------------------------------------------------
@@ -186,12 +223,58 @@ public final class Planner {
         own.putString("Name", t.name());
         own.putInt("Rings", Towns.size(p.server, t).rings);
         ListTag stand = new ListTag();
-        for (TownBuilding.Placed b : data.buildings(t.id())) stand.add(building(b, -1, false, b.done() ? 0 : -1));
+        for (TownBuilding.Placed b : data.buildings(t.id())) {
+            CompoundTag c = building(b, -1, false, b.done() ? 0 : -1);
+            TownRefits.nextRaise(p.server, t, b).ifPresent(r -> {
+                c.putString("Raise", r.price());
+                c.putString("Gives", r.gives());
+                r.no().ifPresent(no -> c.putString("RaiseNo", no.getString()));
+            });
+            c.putBoolean("Refit", b.refitting());
+            c.putIntArray("Back", TownChanges.back(p, b));
+            stand.add(c);
+        }
         own.put("Buildings", stand);
+        own.put("Needs", needs(p.server, t));
+        TownDraft draft = TownDrafts.of(p.server, t.id()).fitting(data.buildings(t.id()));
+        ListTag pencilled = new ListTag();
+        for (TownDraft.Entry e : draft.entries()) pencilled.add(building(e.built(), -1, false, 0));
+        own.put("Draft", pencilled);
+        own.putBoolean("Drafting", draft.building());
+        if (draft.building()) TownDrafts.waits(p.server, t).ifPresent(w -> own.putString("Waits", w.getString()));
         places.add(own);
         places.addAll(CityPlanning.places(p.server, t));
         out.put("Places", places);
         return out;
+    }
+
+    /** What the town's people want, as the Mood page counts it, and its guards: a key, what it has and what it needs. Empty with moods switched off. */
+    private static ListTag needs(net.minecraft.server.MinecraftServer server, Town t) {
+        ListTag out = new ListTag();
+        if (!Moods.enabled()) return out;
+        for (TownMood.Row r : Moods.rows(server, t)) switch (r.source()) {
+            case HOMES -> out.add(need("homes", r.have(), r.need()));
+            case WORK -> {
+                int jobs = TownEffects.jobs(TownSavedData.get(server).buildings(t.id()));
+                out.add(need("jobs", jobs, jobs + r.have()));
+            }
+            case LEISURE -> out.add(need("fun", r.have(), r.need()));
+            case CIVIC -> out.add(need("decorations", r.have(), r.need()));
+            case FOOD -> out.add(need("food", r.have(), r.need()));
+            default -> {}
+        }
+        int guards = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(t.id())
+                .map(tr -> (int) tr.members().stream().filter(m -> m.role().equals(dev.primordia.core.sim.Roles.GUARD)).count()).orElse(0);
+        out.add(need("guards", guards, dev.primordia.neoforge.civ.war.GuardPosts.cap(server, t)));
+        return out;
+    }
+
+    private static CompoundTag need(String key, int have, int need) {
+        CompoundTag c = new CompoundTag();
+        c.putString("Key", key);
+        c.putInt("Have", have);
+        c.putInt("Need", need);
+        return c;
     }
 
     /** One building for the screen. {@code ward} is a city's ward or -1; {@code days} until it stands, 0 when it does, -1 when its builders decide. */

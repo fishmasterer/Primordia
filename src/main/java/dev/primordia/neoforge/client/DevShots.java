@@ -78,9 +78,11 @@ public final class DevShots {
     static final boolean SKY = "sky".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=atlas}: the Atlas of a new town in natural land ({@link AtlasShots}). */
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=planner}: the town planner over a made-up town, from the title screen ({@link PlannerShots}). */
+    static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = CROWD || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -118,6 +120,11 @@ public final class DevShots {
         }
         if (DEEP) {
             deep(mc);
+            return;
+        }
+        if (PLANNER) {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) mc.setScreen(new TitleScreen());
+            else if ((tick >= 0 || mc.screen instanceof TitleScreen) && PlannerShots.run(mc, ++tick)) mc.stop();
             return;
         }
         if (CATALOGUE) {
