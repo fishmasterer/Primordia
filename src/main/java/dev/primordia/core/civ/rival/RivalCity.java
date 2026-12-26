@@ -190,6 +190,13 @@ public record RivalCity(UUID id, String name, UUID species, int colour, RivalTra
                 guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, day, met, founded, roster);
     }
 
+    /** The same city with room to grow as one of ring level {@code ring} does; never less room than it had. */
+    public RivalCity inRing(int ring) {
+        if (ring <= ringLevel) return this;
+        return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ring, level, citizens, buildings, stock,
+                guardBonus, guardsDownUntil, guardsDown, lastDefeatDay, wants, speciality, wantsDay, lastDay, met, founded, roster);
+    }
+
     public RivalCity metNow() {
         if (met) return this;
         return new RivalCity(id, name, species, colour, trait, dim, x, y, z, ringLevel, level, citizens, buildings, stock,

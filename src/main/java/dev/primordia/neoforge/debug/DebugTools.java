@@ -36,7 +36,6 @@ import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.Rivals;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
-import dev.primordia.neoforge.work.Blueprints;
 import dev.primordia.neoforge.work.Building;
 import dev.primordia.neoforge.work.WorkData;
 import net.minecraft.ChatFormatting;
@@ -162,6 +161,9 @@ public final class DebugTools {
             new String[]{"summon <what>", "alpha, apex, giant, rival_tribe, rival_city or visitor"},
             new String[]{"giant", "bring a giant in 48 to 80 blocks away"},
             new String[]{"rivals appear", "every rival tribe settles now"},
+            new String[]{"early tribe", "a free tribe's camp 40 blocks ahead of you"},
+            new String[]{"early village", "a civilization of two sleeping villages, the first 90 blocks ahead of you"},
+            new String[]{"early list", "the world's early villages and free tribes, and where they are"},
             new String[]{"relation <value> <rival>", "set a rival tribe's or city's meter (-100 to 100)"},
             new String[]{"loyalty <value> <city>", "set a rival city's loyalty to your town, or your fullest bar there"},
             new String[]{"bar <trade|influence|force> <value> <city>", "set one of your three bars at a rival city"},
@@ -470,23 +472,7 @@ public final class DebugTools {
         }
         int done = 0;
         for (WorkOrder o : orders) {
-            var bp = Blueprints.get(o.blueprint());
-            if (bp.isEmpty()) continue;
-            Building.placeAll(level, bp.get(), new BlockPos(o.x(), o.y(), o.z()), o.turns());
-            var steps = Building.steps(bp.get(), o.turns());
-            o.resume();
-            o.next(steps, s -> Building.settled(level, o, s));
-            if (o.status() != WorkOrder.Status.DONE) {
-                // A step that can't settle (a block the world refuses): count it as tried so the order closes.
-                for (int i = 0; i < steps.size() && o.status() != WorkOrder.Status.DONE; i++) {
-                    for (int k = 0; k < WorkOrder.MAX_TRIES; k++) o.stepSkipped(i);
-                    o.next(steps, s -> Building.settled(level, o, s));
-                }
-            }
-            if (o.status() == WorkOrder.Status.DONE) {
-                Building.finished(level, o, bp.get().name());
-                done++;
-            }
+            if (Building.finishNow(level, o)) done++;
         }
         WorkData.get(p.server).setDirty();
         TownBuildings.checkFinished(p.server);

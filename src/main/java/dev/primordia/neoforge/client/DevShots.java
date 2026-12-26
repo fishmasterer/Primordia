@@ -84,7 +84,9 @@ public final class DevShots {
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=try}: the Test menu and every setup on its first page, on natural land ({@link TryShots}). */
+    static final boolean TRY = "try".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -149,7 +151,7 @@ public final class DevShots {
             mc.createWorldOpenFlows().createFreshLevel("primordia-shots",
                     new LevelSettings("primordia-shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT),
                     new WorldOptions(20261215L, false, false),
-                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
+                    ra -> ra.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(ATLAS || ROOMS || FLY || RELEASE || TRY ? WorldPresets.NORMAL : WorldPresets.FLAT).value().createWorldDimensions(),
                     null);
             return;
         }
@@ -165,6 +167,10 @@ public final class DevShots {
         if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
+        if (TRY) {
+            TryShots.tick(mc, tick);
+            return;
+        }
         if (CROWD) {
             CrowdShots.tick(mc, tick);
             return;
@@ -701,16 +707,16 @@ public final class DevShots {
         var uuid = mc.player.getUUID();
         // Two meadows in the sky, far enough apart for a Nest each.
         String[] meadow = {"fill -20 150 -20 20 150 20 minecraft:grass_block", "fill 180 150 -20 220 150 20 minecraft:grass_block"};
-        // The Test menu's eight pages: the top of each, then its end if it scrolls.
+        // The Test menu's nine pages: the top of each, then its end if it scrolls.
         if (tick == 1) mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
-        if (tick >= 100 && tick < 260) {
-            if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 20) {
-                case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1));
+        if (tick >= 100 && tick < 253) {
+            if (mc.screen instanceof TestMenuScreen s) switch ((tick - 100) % 17) {
+                case 8 -> shot(mc, "test-menu-" + ((tick - 100) / 17 + 1));
                 case 9 -> {
                     for (int i = 0; i < 40; i++) s.mouseScrolled(0, 0, 0, -1);
                 }
-                case 17 -> shot(mc, "test-menu-" + ((tick - 100) / 20 + 1) + "-end");
-                case 18 -> s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0);
+                case 14 -> shot(mc, "test-menu-" + ((tick - 100) / 17 + 1) + "-end");
+                case 15 -> s.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_TAB, 0, 0);
                 default -> { }
             }
             else tick--; // the server may still be making the ground, so wait for its answer

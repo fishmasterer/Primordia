@@ -11,7 +11,7 @@ import java.util.Set;
  * The shapes a {@link Land} brings, which every building takes through its kit: flat roofs with domes and shades, steep
  * roofs under snow, palms and firs, cloth over the market streets, and the ground a city's gardens and verges are.
  */
-final class LandShapes {
+public final class LandShapes {
     private LandShapes() {}
 
     /** Where a shape puts its blocks: a turned lot, a ward, or the plan itself. */
@@ -176,6 +176,10 @@ final class LandShapes {
 
     /** What fills a garden of side {@code n} + 1 inside its fence, where the land has no kitchen gardens. */
     static void garden(CityBuilder.Plan p, CityBuilder.Frame f, CityKit k, int n, int seed) {
+        if (k.land().marsh()) {
+            pond(p, f, k, n, seed);
+            return;
+        }
         boolean palms = k.land().growth() == Land.Growth.PALMS;
         int c = n / 2;
         for (int lx = 1; lx < n; lx++) for (int lz = 1; lz < n; lz++) f.set(p, lx, 0, lz, "grass_block");
@@ -188,6 +192,107 @@ final class LandShapes {
         CityBuilder.tree(p, k, f.wx(1, 1), 1, f.wz(1, 1), palms ? 4 : 3, seed);
         if (palms) f.set(p, n - 1, 1, 1, k.flowers().get(0));
         else woodpile(p, f, n - 2, 1);
+    }
+
+    // ---- swamp --------------------------------------------------------------------------------------------------
+
+    /** How far over the land a new rival city's streets stand in the marsh; and a building of your own town, which has real ground under it. */
+    public static final int DECK = 2, LIFT = 1;
+
+    /** A lily pond over the whole garden: moss and orchids on its mud, and a mangrove in the corner. */
+    private static void pond(CityBuilder.Plan p, CityBuilder.Frame f, CityKit k, int n, int seed) {
+        for (int lx = 1; lx < n; lx++)
+            for (int lz = 1; lz < n; lz++) {
+                double h = CampPlan.h(f.wx(lx, lz), 0, f.wz(lx, lz), seed + 12);
+                boolean mud = h > 0.75 || lx == 1 && lz == 1;
+                f.set(p, lx, 0, lz, mud ? "mud" : "water");
+                f.set(p, lx, -1, lz, "mud");
+                if (!mud && h < 0.2) f.set(p, lx, 1, lz, "lily_pad");
+                if (mud && h > 0.85) f.set(p, lx, 1, lz, h > 0.93 ? "blue_orchid" : "moss_carpet");
+            }
+        CityBuilder.tree(p, k, f.wx(1, 1), 1, f.wz(1, 1), 3, seed);
+    }
+
+    private static final Set<String> MIRE = Set.of("mud", "grass_block", "moss_block");
+
+    /** Whether a column is bare mud with ground all round, so water in it stays. */
+    private static boolean holds(CityBuilder.Plan p, int x, int z) {
+        if (!MIRE.contains(id(p.get(x, 0, z))) || p.get(x, 1, z) != null && !TownWall.isAir(p.get(x, 1, z))) return false;
+        for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (p.get(x + d[0], 0, z + d[1]) == null || p.get(x + d[0], 0, z + d[1]).equals("air")) return false;
+        return true;
+    }
+
+    /** Open water along the avenues, between the boards; the ground before a door stays dry. */
+    static void canals(CityBuilder.Plan p, CityKit k, CitySize size) {
+        if (size == CitySize.VILLAGE) return;
+        List<int[]> doors = CityBuilder.doors(k.look(), size);
+        for (int x = -p.half; x <= p.half; x++)
+            for (int z = -p.half; z <= p.half; z++) {
+                if (CityGrid.partAt(x, z) != CityGrid.Part.VERGE || !holds(p, x, z)) continue;
+                boolean step = false;
+                for (int[] d : doors) step |= Math.abs(d[0] - x) <= 1 && Math.abs(d[1] - z) <= 1;
+                if (step) continue;
+                p.set(x, 0, z, "water");
+                p.set(x, -1, z, "mud");
+                if (CampPlan.h(x, 0, z, 12) < 0.12) p.set(x, 1, z, "lily_pad");
+            }
+    }
+
+    /** Pools in the green wards, clear of where their citizens work: on bare mud with ground all round, so none runs off. */
+    static void pools(CityBuilder.Plan p, CityKit k, CitySize size) {
+        if (size == CitySize.VILLAGE) return;
+        for (CityGrid.Ward w : CityGrid.WARDS) {
+            var job = CityWards.job(k.look(), size, w, java.util.Map.of());
+            for (int x = w.x0() + 1; x < w.x0() + CityGrid.WARD - 1; x++)
+                for (int z = w.z0() + 1; z < w.z0() + CityGrid.WARD - 1; z++) {
+                    double h = CampPlan.h(x, 0, z, 12);
+                    if (h > 0.6 || !holds(p, x, z)) continue;
+                    if (job.isPresent() && Math.abs(job.get().dx() - x) <= 1 && Math.abs(job.get().dz() - z) <= 1) continue;
+                    p.set(x, 0, z, "water");
+                    p.set(x, -1, z, "mud");
+                    if (h < 0.12) p.set(x, 1, z, "lily_pad");
+                }
+        }
+    }
+
+    /** Boards round the outside of the wall, as wide as the city's ground goes. */
+    static void quay(CityBuilder.Plan p, CityKit k) {
+        if (p.half < CityGrid.WALL) return;
+        for (int x = -p.half; x <= p.half; x++)
+            for (int z = -p.half; z <= p.half; z++)
+                if (Math.max(Math.abs(x), Math.abs(z)) >= CityGrid.WALL && MIRE.contains(id(p.get(x, 0, z)))) p.set(x, 0, z, k.planks());
+    }
+
+    /** What holds up the edge of a deck: a pile every third block, roots between them. */
+    public static String pile(int x, int z) {
+        return Math.floorMod(x + z, 3) == 0 ? "mangrove_log[axis=y]" : "mangrove_roots";
+    }
+
+    /**
+     * Stands one of your town's buildings {@link #LIFT} up on piles, its front on the first row: a stair up wherever the
+     * front is open, and a door set back behind its stair.
+     */
+    static CityBuilder.Plan lifted(CityBuilder.Plan p, CityKit k, int n) {
+        CityBuilder.Plan out = new CityBuilder.Plan(p.half);
+        p.forEach((x, y, z, b) -> { if (y >= 0) out.set(x, y + LIFT, z, b); });
+        for (int x = 0; x < n; x++)
+            for (int z = 0; z < n; z++) {
+                if (out.get(x, 1, z) == null) continue;
+                boolean edge = x == 0 || z == 0 || x == n - 1 || z == n - 1;
+                out.set(x, 0, z, edge ? pile(x, z) : "mud");
+            }
+        String stair = k.planks().replace("_planks", "_stairs") + "[facing=south]";
+        for (int x = 0; x < n; x++) {
+            String low = p.get(x, 1, 0), high = p.get(x, 2, 0);
+            if (id(low).endsWith("_door")) {
+                out.set(x, 2, 1, low);
+                out.set(x, 3, 1, high);
+                out.set(x, 2, 0, "air");
+                out.set(x, 3, 0, "air");
+                out.set(x, 1, 0, stair);
+            } else if (p.get(x, 0, 0) != null && (low == null || low.equals("air")) && (high == null || high.equals("air"))) out.set(x, 1, 0, stair);
+        }
+        return out;
     }
 
     /** Five logs in two rows. */

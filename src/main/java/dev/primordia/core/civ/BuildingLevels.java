@@ -114,8 +114,18 @@ public final class BuildingLevels {
      * building fits its levels.
      */
     public static Blueprint dress(Blueprint base, int level) {
+        return dress(base, level, 0);
+    }
+
+    /** The same for the building with this level 1 id: one on piles in the marsh has its lowest course over them. */
+    public static Blueprint dress(String id, Blueprint base, int level) {
+        boolean piles = TownForms.parse(id).flatMap(f -> Land.named(TownForms.landOf(f.palette()))).filter(Land::marsh).isPresent();
+        return dress(base, level, piles ? LandShapes.LIFT : 0);
+    }
+
+    private static Blueprint dress(Blueprint base, int level, int lift) {
         if (level <= 1) return base;
-        int foot = 1 - base.anchor()[1];
+        int foot = 1 - base.anchor()[1] + lift;
         Set<Long> footing = outer(base, foot), course = level >= MAX ? outer(base, foot + 1) : Set.of();
         return base.withBlocks(base.name() + ", level " + level, p ->
                 p.y() == foot && footing.contains(key(p.x(), p.z())) ? FOOTING : p.y() == foot + 1 && course.contains(key(p.x(), p.z())) ? COURSE : p.block());

@@ -231,6 +231,8 @@ public final class WarMaps {
         if (against.isPresent()) return "It stands with you against " + Civilizations.label(server, against.get()) + ".";
         if (Dealings.demanded(server, c.capital(), t.id()) > 0) return "It demands tribute.";
         if (Dealings.treaty(server, c.capital(), t.id())) return "A treaty stands.";
+        if (Demands.named(server, t, c.capital())) return "You named it your enemy.";
+        if (Demands.leftBe(server, c.capital(), t.id())) return "It paid you to leave it be.";
         return ruler.map(r -> "Its ruler feels " + Reputation.band(RivalCities.relation(server, r, t)).displayName.toLowerCase(java.util.Locale.ROOT) + " to you.").orElse("");
     }
 
