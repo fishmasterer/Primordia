@@ -2553,6 +2553,12 @@ public final class CivTests {
         long page = n.getOrDefault(Troop.byId("tusk_page").orElseThrow(), 0), frost = n.getOrDefault(Troop.byId("frost_levy").orElseThrow(), 0);
         check("few of the snow's species are born to its best line: " + page + " beside " + frost, page > 0 && page * 4 <= frost);
         check("all others of the snow are Frost Levies, and nobody elsewhere", page + frost == 48);
+        // Parts must look grown: one piece with the body, and no eye hidden. One species in a hundred may be too odd to fit.
+        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands")) {
+            int[] seats = TroopSeats.check(land, 1);
+            check(land + ": every part of a troop's line reaches the body: " + seats[1] + " of " + seats[0] + " do not", seats[0] > 500 && seats[1] * 100 <= seats[0]);
+            check(land + ": no part of a troop's line hides an eye: " + seats[2] + " of " + seats[0] + " do", seats[2] * 100 <= seats[0]);
+        }
         long cadet = n.getOrDefault(Troop.byId("dome_cadet").orElseThrow(), 0), meadow = n.getOrDefault(Troop.byId("meadow_levy").orElseThrow(), 0);
         check("few of the plains' species are born to their best line: " + cadet + " beside " + meadow, cadet > 0 && cadet * 4 <= meadow);
         check("all others of the plains are Meadow Levies, and nobody elsewhere", cadet + meadow == 48);

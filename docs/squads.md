@@ -28,6 +28,11 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
+- **Grown, not stuck on.** A part of a troop's line is settled on the body it is drawn on (`CreatureLook.settle`): the middle of its
+  root is moved into the skin of that species, and if the part hides an eye from ahead, from the side or from between the two, it is
+  moved a little on the body and only then drawn smaller, until the eye shows. It is worked out once for a look and kept. `TroopSeats`
+  (tests) checks every land's troops on every wild species: no piece of a part may hang clear of the body, and no part may hide an
+  eye. `java dev.primordia.core.TroopSeats <land> <worlds>` prints the table by part with the worst cases.
 - **Land troops.** A town in the Desert, the Swamp, the Snow, the Plains, a forest or the Badlands raises that land's own twenty troops, five of them elites, instead
   of the common ones. The Snow has guards, jaw chargers, runners with a white wind crest, tusk rammers with a grey shoulder hump, and
   elites that are both. The Plains have guards, maulers, grapplers with red pincers and a row of hooked spines down the

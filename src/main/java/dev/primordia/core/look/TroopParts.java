@@ -52,7 +52,7 @@ public final class TroopParts {
 
     /** How much smaller than it was drawn a part is worn: a blade no longer than the head it grows on. */
     static double trim(String partId) {
-        return partId.startsWith("jaws_5", PREFIX.length()) ? 0.85 : 1;
+        return partId.startsWith("jaws_5", PREFIX.length()) || partId.startsWith("pincer_4", PREFIX.length()) ? 0.85 : partId.startsWith("pincer_5", PREFIX.length()) ? 0.75 : 1;
     }
 
     /** How wide and how high a shield is at least, in widths and heights of the head it frames. The first is only a flap. */

@@ -474,6 +474,7 @@ public final class CreatureLook {
     public Mesh mesh(PartLookup parts, CreatureRig rig, CreatureRig.Pose pose, CreatureRig.Motion motion, double attack, FaceInput face) {
         if (face == null) face = FaceInput.NONE;
         List<OrientedBox> out = new ArrayList<>();
+        Map<String, int[]> seated = new LinkedHashMap<>(); // the boxes of each part of a troop's line, to settle them on the body at the end
         BodyMesher.Spine body = new BodyMesher.Spine(pose.spine());
         double t = motion == null ? 0 : motion.timeSeconds();
         double moving = motion == null ? 0 : motion.moving();
@@ -720,7 +721,14 @@ public final class CreatureLook {
                 }
                 add(bp, Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 1);
                 // On a sculpted head the mouth is sized to the skull, whatever size the species gave it, until a player sizes it.
-                pose(out, art, turned(socket, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(mouthAt != null ? 0.85 * kit.headSize() * (p.inHand() ? LocomotionLook.size(p.scale()) : 1) : LocomotionLook.size(p.scale())));
+                Vec3 mouthBy = stretch(p.shape(), def.slot(), false).scale(mouthAt != null ? 0.85 * kit.headSize() * (p.inHand() ? LocomotionLook.size(p.scale()) : 1) : LocomotionLook.size(p.scale()));
+                Frame mouthIn = turned(socket, p.shape());
+                pose(out, art, mouthIn, bp, 0, 0, b -> joined.keySet().stream().noneMatch(id -> b.name().startsWith(joint(id))), mouthBy);
+                for (String id : joined.keySet()) {
+                    int from = out.size();
+                    pose(out, art, mouthIn, bp, 0, 0, b -> b.name().startsWith(joint(id)), mouthBy);
+                    if (out.size() > from) seated.put(id, new int[]{from, out.size()});
+                }
                 own(owners, out, i);
                 drawn.add(i);
             }
@@ -843,15 +851,19 @@ public final class CreatureLook {
             if (TroopParts.onMouth(p.partId())) { // on a sculpted head whose mouth is its own: at the front of it, moving with its bite
                 Vec3 nose = kit == null ? new Vec3(0, -head.h / 2.0, -head.d / 2.0) : new Vec3(0, -2, kit.reach("head")[0] + 3).scale(kit.headSize());
                 double jaw = Math.max(0.7 * (threat ? biteCurve(attack) : 0), 0.3 * cheer + 0.95 * yawn);
+                int from = out.size();
                 pose(out, art, new Frame(headFrame.at(nose.x(), nose.y(), nose.z()), hRight, hy, hz), Map.of("jaw", new Vec3(-Math.toDegrees(jaw), 0, 0)), 0, 0, b -> true,
                         ONE.scale(0.85 * (kit == null ? 1 : kit.headSize())));
+                seated.put(p.partId(), new int[]{from, out.size()});
                 own(owners, out, i);
                 drawn.add(i);
                 continue;
             }
             if (troop.worn().get(p.partId()) == TroopBody.Fit.SHIELD && headTo > headFrom) {
                 Vec3 ahead = new Vec3(hz.x(), 0, hz.z()).normalize();
+                int from = out.size();
                 collar(out, art, hRight, ahead, headFrom, headTo);
+                seated.put(p.partId(), new int[]{from, out.size()});
                 own(owners, out, i);
                 drawn.add(i);
                 continue;
@@ -888,7 +900,9 @@ public final class CreatureLook {
             if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f, troop.worn().get(p.partId()) == TroopBody.Fit.CHEST ? 0.2 * across("chest") : 0);
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL));
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
+            int partFrom = out.size();
             pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
+            if (troop.worn().containsKey(p.partId())) seated.put(p.partId(), new int[]{partFrom, out.size()});
             if (p.mirror()) {
                 Frame m = onHead ? headSurface(headFrame, head, p.seg(), 360 - p.angleDeg()) : surface(spine, p.seg(), 360 - p.angleDeg());
                 if (kit != null) m = onHead ? onSkull(out, headFrom, headTo, m, headFrame) : onHide(out, hideFrom, hideTo, m);
@@ -968,7 +982,115 @@ public final class CreatureLook {
             mounts.computeIfAbsent(owner, k -> new ArrayList<>()).add(new Mount(Hold.SURFACE, new Frame(hip, hRight, hy, hz), 1, 1, hip));
         }
         own(owners, out, -1);
+        settle(out, owners, seated, parts, headFrame);
         return new Mesh(out, headFrame, hw, hh, hl, drawn, owners, headFrom, headTo, mounts);
+    }
+
+    /** How a part of a troop's line was settled on this body: moved by so much along its root's own axes, and drawn so much smaller about its root. */
+    private record Settled(Vec3 by, double size) {}
+
+    private final Map<String, Settled> settled = new HashMap<>();
+    /** The sizes a part is tried at until it hides no eye, and the views an eye must be seen from: degrees round from ahead, and how far above level. */
+    private static final double[] SIZES = {1, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4}, ROUND = {0, 45, -45, 90, -90}, ABOVE = {0, 0.25};
+
+    /**
+     * Seats the parts of a troop's line on this body, so that they look grown and not stuck on: a part whose root hangs clear of the
+     * body is moved until the middle of its root is in the skin, and a part that hides an eye from ahead, from the side or from
+     * between the two is drawn smaller about its root until the eye shows. Worked out once, on the first pose, and kept, so that
+     * a part does not creep as the body moves.
+     */
+    private void settle(List<OrientedBox> out, List<Integer> owners, Map<String, int[]> seated, PartLookup parts, Frame head) {
+        if (seated.isEmpty()) return;
+        boolean[] part = new boolean[out.size()], eye = new boolean[out.size()];
+        for (int[] r : seated.values()) for (int k = r[0]; k < r[1]; k++) part[k] = true;
+        Vec3 mid = Vec3.ZERO;
+        int bodies = 0;
+        for (int k = 0; k < out.size(); k++) {
+            int o = k < owners.size() ? owners.get(k) : -1;
+            eye[k] = o >= 0 && o < genome.parts().size() && parts.get(genome.parts().get(o).partId()).filter(d -> d.slot().is(PartSlot.EYES)).isPresent();
+            if (!part[k] && !eye[k]) { mid = mid.add(out.get(k).center()); bodies++; }
+        }
+        if (bodies == 0) return;
+        Vec3 ahead = head.z().scale(head.o().sub(mid.scale(1.0 / bodies)).dot(head.z()) < 0 ? -1 : 1);
+        for (Map.Entry<String, int[]> e : seated.entrySet()) {
+            int from = e.getValue()[0], to = e.getValue()[1];
+            if (to <= from) continue;
+            OrientedBox root = out.get(from);
+            Settled how = settled.get(e.getKey());
+            if (how == null) {
+                // The middle of the root goes to the nearest point of the body. If the part then hides an eye, it is tried a little
+                // further forward, higher and further back on the body, and only then smaller: the first that hides none is taken.
+                Vec3 c = root.center(), move = Vec3.ZERO;
+                double size = SIZES[SIZES.length - 1];
+                int fewest = Integer.MAX_VALUE;
+                Vec3[] ways = {Vec3.ZERO, ahead, Vec3.UP, ahead.scale(-1)};
+                search:
+                for (double k : SIZES) for (int step = 0; step <= 3; step++) for (Vec3 way : ways) {
+                    if (step == 0 != (way == Vec3.ZERO)) continue;
+                    Vec3 want = c.add(way.scale(step * 2 * PX)), near = null;
+                    double least = Double.MAX_VALUE;
+                    for (int j = 0; j < out.size(); j++) {
+                        if (part[j] || eye[j]) continue;
+                        Vec3 q = nearest(want, out.get(j));
+                        double d = q.sub(want).length();
+                        if (d < least) { least = d; near = q; }
+                    }
+                    Vec3 tryMove = near == null ? Vec3.ZERO : near.sub(c);
+                    if (step == 0 && least < 1e-9) tryMove = Vec3.ZERO;
+                    Vec3 at = c.add(tryMove);
+                    int hidden = 0;
+                    for (int j = 0; j < out.size(); j++) {
+                        if (!eye[j]) continue;
+                        Vec3 from0 = out.get(j).center();
+                        double side = from0.sub(head.o()).dot(head.x());
+                        for (double round : ROUND) for (double above : ABOVE) {
+                            Vec3 v = ahead.scale(Math.cos(Math.toRadians(round))).add(head.x().scale(Math.sin(Math.toRadians(round)))).add(Vec3.UP.scale(above)).normalize();
+                            if (Math.abs(v.dot(head.x())) > 0.3 && side * v.dot(head.x()) < 0) continue; // an eye on the far side
+                            for (int b = from; b < to; b++) if (crosses(from0, v, grown(out.get(b), at, tryMove, k))) { hidden++; break; }
+                        }
+                    }
+                    if (hidden < fewest) { fewest = hidden; size = k; move = tryMove; }
+                    if (hidden == 0) break search;
+                }
+                how = new Settled(new Vec3(move.dot(root.ax()), move.dot(root.ay()), move.dot(root.az())), size);
+                settled.put(e.getKey(), how);
+            }
+            Vec3 move = root.ax().scale(how.by.x()).add(root.ay().scale(how.by.y())).add(root.az().scale(how.by.z())), at = root.center().add(move);
+            if (how.size == 1 && move.length() < 1e-9) continue;
+            for (int b = from; b < to; b++) out.set(b, grown(out.get(b), at, move, how.size));
+        }
+    }
+
+    /** A box moved by {@code move} and then drawn {@code k} times its size about {@code at}. */
+    private static OrientedBox grown(OrientedBox b, Vec3 at, Vec3 move, double k) {
+        Vec3 c = at.add(b.center().add(move).sub(at).scale(k));
+        return new OrientedBox(c, b.ax(), b.ay(), b.az(), b.hx() * k, b.hy() * k, b.hz() * k, b.paint(), b.skin());
+    }
+
+    /** The point of a box nearest {@code p}: {@code p} itself inside it. */
+    private static Vec3 nearest(Vec3 p, OrientedBox b) {
+        Vec3 d = p.sub(b.center());
+        return b.center().add(b.ax().scale(clamp(d.dot(b.ax()), -b.hx(), b.hx()))).add(b.ay().scale(clamp(d.dot(b.ay()), -b.hy(), b.hy()))).add(b.az().scale(clamp(d.dot(b.az()), -b.hz(), b.hz())));
+    }
+
+    /** Whether a ray from {@code o} along {@code dir} passes through a box. */
+    private static boolean crosses(Vec3 o, Vec3 dir, OrientedBox b) {
+        double t0 = 0, t1 = 64;
+        Vec3 d = o.sub(b.center());
+        Vec3[] ax = {b.ax(), b.ay(), b.az()};
+        double[] h = {b.hx(), b.hy(), b.hz()};
+        for (int i = 0; i < 3; i++) {
+            double e = d.dot(ax[i]), f = dir.dot(ax[i]);
+            if (Math.abs(f) < 1e-9) {
+                if (Math.abs(e) > h[i]) return false;
+                continue;
+            }
+            double a = (-h[i] - e) / f, c = (h[i] - e) / f;
+            t0 = Math.max(t0, Math.min(a, c));
+            t1 = Math.min(t1, Math.max(a, c));
+            if (t0 > t1) return false;
+        }
+        return true;
     }
 
     /** How much wider than the body behind it a troop's shield is, and the least and the most any part of its line is scaled to fit. */
