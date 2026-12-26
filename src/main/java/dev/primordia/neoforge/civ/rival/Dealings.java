@@ -88,13 +88,14 @@ public final class Dealings {
         return Roles.may(p.server, t, p.getUUID(), TownRoles.Act.FUND);
     }
 
-    static boolean treaty(MinecraftServer server, UUID city, UUID town) {
-        return RivalCityData.get(server).existing(city, town).map(CityStanding::treaty).orElse(false);
+    /** Whether a treaty stands between a town and a city, which its ruler made for every city of its civilization. */
+    public static boolean treaty(MinecraftServer server, UUID city, UUID town) {
+        return RivalCityData.get(server).existing(Civilizations.seat(server, city), town).map(CityStanding::treaty).orElse(false);
     }
 
     /** Whether a city leaves a town be: a treaty stands between them, or the town paid it tribute lately. */
     public static boolean truce(MinecraftServer server, UUID city, UUID town) {
-        return enabled() && (treaty(server, city, town) || CityDealings.spared(get(server, city, town, CityDealings.SPARED), online(server, town)));
+        return enabled() && (treaty(server, city, town) || CityDealings.spared(get(server, Civilizations.seat(server, city), town, CityDealings.SPARED), online(server, town)));
     }
 
     public static boolean paused(MinecraftServer server, UUID city, UUID town) {
@@ -191,8 +192,9 @@ public final class Dealings {
 
     // ---- other cities -------------------------------------------------------------------------------------------
 
-    /** Whether two cities stand by each other: one trades with the other or answers to it. */
+    /** Whether two cities stand by each other: they have one ruler, or one trades with the other or answers to it. */
     private static boolean linked(MinecraftServer server, UUID a, UUID b) {
+        if (Civilizations.together(server, a, b)) return true;
         RivalActs.Data acts = RivalActs.Data.get(server);
         return acts.partner(a).filter(b::equals).isPresent() || acts.partner(b).filter(a::equals).isPresent()
                 || acts.absorbedBy(a).filter(b::equals).isPresent() || acts.absorbedBy(b).filter(a::equals).isPresent();
@@ -203,7 +205,10 @@ public final class Dealings {
         return o.placed() && RivalActs.holder(server, o.id()).isEmpty() && !FreeCities.is(server, o.id()) && !RivalCityData.get(server).isCharter(o.id());
     }
 
-    /** The cities this one could be set against, nearest to it first: on the town's Atlas, met, and in its reach. */
+    /**
+     * The cities this one could be set against, nearest to it first: on the town's Atlas, met, and in its reach. A raid is on one city.
+     * A war is on a whole civilization, so there is one city for each: the capital, or the nearest where that isn't among them.
+     */
     static List<RivalCity> targets(MinecraftServer server, RivalCity c, Town t, boolean raid) {
         RivalCityData data = RivalCityData.get(server);
         List<RivalCity> out = new ArrayList<>();
@@ -215,7 +220,10 @@ public final class Dealings {
             out.add(o.get());
         }
         out.sort(Comparator.comparingDouble(o -> RivalActs.distance(c, o)));
-        return out;
+        if (raid) return out;
+        Map<UUID, RivalCity> sides = new java.util.LinkedHashMap<>();
+        for (RivalCity o : out) sides.merge(Civilizations.seat(server, o.id()), o, (a, b) -> Civilizations.isSeat(server, b.id()) ? b : a);
+        return List.copyOf(sides.values());
     }
 
     /** The city counts the town as having declared war on it, as it does when a siege is declared. */
@@ -227,16 +235,16 @@ public final class Dealings {
 
     // ---- a pact -------------------------------------------------------------------------------------------------
 
-    /** The city the town and {@code city} stand together against, while no town holds it. */
+    /** The city the town and {@code city} stand together against: the capital of the other side, or a city alone, while no town holds it. */
     public static Optional<RivalCity> pact(MinecraftServer server, UUID city, UUID town) {
         if (!enabled()) return Optional.empty();
-        return RivalCityData.get(server).existing(city, town).filter(s -> !s.holds()).flatMap(s -> against(server, s));
+        return RivalCityData.get(server).existing(Civilizations.seat(server, city), town).filter(s -> !s.holds()).flatMap(s -> against(server, s));
     }
 
     private static Optional<RivalCity> against(MinecraftServer server, CityStanding s) {
         for (Map.Entry<String, Integer> e : s.progress().getOrDefault(CityDealings.PACT, Map.of()).entrySet())
             if (e.getValue() > 0) {
-                Optional<RivalCity> o = RivalCityData.get(server).get(UUID.fromString(e.getKey())).filter(x -> fairGame(server, x));
+                Optional<RivalCity> o = Civilizations.standIn(server, UUID.fromString(e.getKey())).flatMap(RivalCityData.get(server)::get).filter(x -> fairGame(server, x));
                 if (o.isPresent()) return o;
             }
         return Optional.empty();
@@ -253,10 +261,18 @@ public final class Dealings {
         var server = p.server;
         if (!may(p, t)) return Optional.of(Notify.text("civ.dealings.rank", t.name()));
         if (!RivalActs.free(server, c.id())) return Optional.of(Notify.text("civ.dealings.not_its_own", c.name()));
+        if (!Civilizations.isSeat(server, c.id())) return Optional.of(askRuler(server, c, t));
         if (CityDealings.pactChance(RivalCities.trueRelation(server, c, t)) <= 0) return Optional.of(Notify.text("civ.dealings.not_liked", c.name()));
         if (CityDealings.done(get(server, c.id(), t.id(), CityDealings.PACT_DAY), online(server, t.id()))) return Optional.of(Notify.text("civ.dealings.asked_today", c.name()));
         if (targets(server, c, t, false).isEmpty()) return Optional.of(Notify.text("civ.dealings.no_target", c.name()));
         return Optional.empty();
+    }
+
+    /** Who settles this for a city that isn't its civilization's capital: the ruler, and where, if the town has been there. */
+    static Component askRuler(MinecraftServer server, RivalCity c, Town t) {
+        Optional<RivalCity> seat = RivalCityData.get(server).get(Civilizations.seat(server, c.id())).filter(o -> Civilizations.knows(RivalCityData.get(server), o.id(), t));
+        String name = Civilizations.label(server, c);
+        return seat.isPresent() ? Notify.text("civ.dealings.ask_ruler", name, seat.get().name()) : Notify.text("civ.dealings.ask_ruler_unmet", name);
     }
 
     /** The leader or a steward asks the city to stand with the town against another. It pays the town's fund and goes to war. */
@@ -283,7 +299,7 @@ public final class Dealings {
         Money.earnFund(server, t.id(), pays, MoneyRules.PACT);
         declared(server, on, t);
         p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.TRIBE_AGREE.get(), SoundSource.NEUTRAL, 1, 1);
-        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", c.name(), on.name(), Money.text(pays));
+        news(p, t, Notify.Tone.NEWS, "civ.dealings.pact", Civilizations.label(server, c), Civilizations.label(server, on), Money.text(pays));
         return ChiefTalk.Reply.PACT;
     }
 
@@ -295,7 +311,7 @@ public final class Dealings {
     /** The leader or a steward breaks the pact: the town pays, and the city remembers a broken deal. */
     public static Optional<ChiefTalk.Reply> breakPact(ServerPlayer p, RivalCity c, Town t) {
         var server = p.server;
-        if (!open(server, c, t) || pact(server, c.id(), t.id()).isEmpty()) return Optional.empty();
+        if (!open(server, c, t) || pact(server, c.id(), t.id()).isEmpty() || !Civilizations.isSeat(server, c.id())) return Optional.empty();
         if (!may(p, t)) return notAllowed(p, t);
         if (!Money.payForTown(p, t.id(), CityDealings.breakCost(), MoneyRules.PACT)) return refuse(p, "civ.dealings.no_money", Money.text(CityDealings.breakCost()));
         broke(server, c.id(), t.id());
@@ -309,10 +325,45 @@ public final class Dealings {
         RivalCities.addRelation(server, city, town, RivalCityRules.BROKE_TREATY, "a broken deal");
     }
 
-    /** The town attacked the city: a treaty between them is broken by it. */
+    /** The town attacked the city: a treaty with it is broken by that, and it is the ruler who made it that remembers. */
     static void attacked(MinecraftServer server, UUID city, UUID town) {
         TownSavedData.get(server).get(town).ifPresent(t -> Offers.fought(server, city, t));
-        if (treaty(server, city, town)) broke(server, city, town);
+        if (treaty(server, city, town)) broke(server, Civilizations.seat(server, city), town);
+    }
+
+    /** What is agreed with a ruler and holds for all its cities, besides the treaty: whom a pact is against, and tribute. */
+    private static final List<String> RULERS = List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED);
+
+    /**
+     * One ruler answers from now on for what towns agreed with these cities: each town keeps the best of it. A seat it moved from
+     * keeps none, so that nothing old comes back if that city is ever free again.
+     */
+    static void inherit(MinecraftServer server, List<UUID> from, UUID to) {
+        RivalCityData data = RivalCityData.get(server);
+        for (Town t : TownSavedData.get(server).all()) {
+            List<CityStanding> had = from.stream().map(id -> data.existing(id, t.id())).flatMap(Optional::stream).toList();
+            if (had.isEmpty()) continue;
+            CityStanding was = standing(server, to, t.id()), s = was;
+            if (!s.holds()) s = s.withTreaty(s.treaty() || had.stream().anyMatch(CityStanding::treaty));
+            for (String key : RULERS)
+                for (CityStanding h : had) if (h.progress(CityDealings.ROUTE, key) > s.progress(CityDealings.ROUTE, key)) s = s.withProgress(CityDealings.ROUTE, key, h.progress(CityDealings.ROUTE, key));
+            for (CityStanding h : had) {
+                if (s.progress(CityDealings.ROUTE, CityDealings.DEMAND_LEFT) <= 0 && h.progress(CityDealings.ROUTE, CityDealings.DEMAND_LEFT) > 0)
+                    s = s.withProgress(CityDealings.ROUTE, CityDealings.DEMAND, h.progress(CityDealings.ROUTE, CityDealings.DEMAND)).withProgress(CityDealings.ROUTE, CityDealings.DEMAND_LEFT, h.progress(CityDealings.ROUTE, CityDealings.DEMAND_LEFT));
+                if (s.progress().getOrDefault(CityDealings.PACT, Map.of()).values().stream().noneMatch(v -> v > 0))
+                    for (Map.Entry<String, Integer> e : h.progress().getOrDefault(CityDealings.PACT, Map.of()).entrySet())
+                        if (e.getValue() > 0 && Civilizations.standIn(server, UUID.fromString(e.getKey())).filter(o -> !o.equals(to)).isPresent()) s = s.withProgress(CityDealings.PACT, e.getKey(), e.getValue());
+            }
+            if (!s.equals(was)) data.put(s);
+            for (CityStanding h : had) {
+                if (h.city().equals(to)) continue;
+                CityStanding clear = h.withTreaty(false);
+                for (String key : List.of(CityDealings.PACT_DAY, CityDealings.SPARED, CityDealings.REFUSED, CityDealings.DEMAND, CityDealings.DEMAND_LEFT))
+                    if (clear.progress(CityDealings.ROUTE, key) != 0) clear = clear.withProgress(CityDealings.ROUTE, key, 0);
+                for (String k : h.progress().getOrDefault(CityDealings.PACT, Map.of()).keySet()) clear = clear.withProgress(CityDealings.PACT, k, 0);
+                if (!clear.equals(h)) data.put(clear);
+            }
+        }
     }
 
     // ---- a paid raid --------------------------------------------------------------------------------------------
@@ -391,14 +442,17 @@ public final class Dealings {
         return false;
     }
 
-    /** Whether a pact has set two cities against each other. */
+    /** Whether a pact has set two cities, or the civilizations they are in, against each other. */
     static boolean atWar(MinecraftServer server, RivalCity a, RivalCity b) {
         return enabled() && (sworn(server, a, b) || sworn(server, b, a));
     }
 
     /** Whether a town's pact sets {@code a} against {@code b}. */
     private static boolean sworn(MinecraftServer server, RivalCity a, RivalCity b) {
-        for (CityStanding s : RivalCityData.get(server).standingsOf(a.id())) if (s.progress(CityDealings.PACT, b.id().toString()) > 0) return true;
+        UUID other = Civilizations.seat(server, b.id());
+        for (CityStanding s : RivalCityData.get(server).standingsOf(Civilizations.seat(server, a.id())))
+            for (Map.Entry<String, Integer> e : s.progress().getOrDefault(CityDealings.PACT, Map.of()).entrySet())
+                if (e.getValue() > 0 && Civilizations.standIn(server, UUID.fromString(e.getKey())).filter(other::equals).isPresent()) return true;
         return false;
     }
 
@@ -453,14 +507,14 @@ public final class Dealings {
         if (!threats || !demandTribute(server, t)) Offers.ask(server, t);
     }
 
-    /** The most hostile of the stronger cities demands tribute. Returns whether one did. */
+    /** The most hostile of the stronger cities demands tribute; for a civilization its capital does, once and at its own price. Returns whether one did. */
     private static boolean demandTribute(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
         RivalCity by = null;
         int worst = 0, ours = RivalActs.townStrength(server, t);
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> c = data.get(id);
-            if (c.isEmpty() || !c.get().placed() || !fairGame(server, c.get()) || !RivalActs.free(server, id) || !standing(server, id, t.id()).met()
+            if (c.isEmpty() || !c.get().placed() || !Civilizations.isSeat(server, id) || !fairGame(server, c.get()) || !RivalActs.free(server, id) || !standing(server, id, t.id()).met()
                     || Sieges.on(server, id).isPresent()) continue;
             int relation = RivalCities.relation(server, c.get(), t);
             if (relation >= worst || !CityDealings.demands(relation, c.get().strength(), ours, get(server, id, t.id(), CityDealings.REFUSED) > 0, truce(server, id, t.id()))) continue;
@@ -549,7 +603,7 @@ public final class Dealings {
     /** Whether another town stands by the city under a treaty: such a city doesn't surrender. */
     public static boolean hasAlly(MinecraftServer server, UUID city, UUID town) {
         if (!enabled()) return false;
-        for (CityStanding s : RivalCityData.get(server).standingsOf(city)) if (!s.town().equals(town) && s.treaty()) return true;
+        for (CityStanding s : RivalCityData.get(server).standingsOf(Civilizations.seat(server, city))) if (!s.town().equals(town) && s.treaty()) return true;
         return false;
     }
 
@@ -574,14 +628,15 @@ public final class Dealings {
     static List<String> lines(MinecraftServer server, RivalCity c, Town t) {
         List<String> out = new ArrayList<>();
         if (!open(server, c, t)) return out;
+        Civilizations.line(server, c, t).ifPresent(l -> out.add(l + "."));
         int sum = demanded(server, c.id(), t.id());
         if (sum > 0) out.add(c.name() + " demands " + Money.text(sum).getString() + " of " + t.name() + ". Days left to answer: " + get(server, c.id(), t.id(), CityDealings.DEMAND_LEFT) + ".");
-        pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + o.name() + "."),
+        pact(server, c.id(), t.id()).ifPresentOrElse(o -> out.add("It stands with " + t.name() + " against " + Civilizations.label(server, o) + "."),
                 () -> { if (treaty(server, c.id(), t.id())) out.add("A treaty stands between " + c.name() + " and " + t.name() + "."); });
         Offers.line(server, c, t).ifPresent(out::add);
         if (hired(server, c.id(), t.id())) out.add("It raids for " + t.name() + " at dawn.");
         if (paused(server, c.id(), t.id())) out.add("You have stopped your trade with it.");
-        if (CityDealings.spared(get(server, c.id(), t.id(), CityDealings.SPARED), online(server, t.id()))) out.add("You paid it to leave " + t.name() + " be.");
+        if (CityDealings.spared(get(server, Civilizations.seat(server, c.id()), t.id(), CityDealings.SPARED), online(server, t.id()))) out.add("You paid it to leave " + t.name() + " be.");
         return out;
     }
 }

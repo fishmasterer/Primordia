@@ -158,7 +158,7 @@ public final class CityTalk {
                     acts.stream().filter(a -> byLetter(a.id())).toList(), relation(p, c), feeling(p, c)));
             return;
         }
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(Civilizations.chief(p.server, c)), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
     }
 
     /** How the city feels about the player's town, for the face under the speaker. */
@@ -195,7 +195,8 @@ public final class CityTalk {
         if (sum <= 0 && offer.isEmpty()) {
             int relation = RivalCities.relation(server, c, t);
             Optional<RivalCity> on = Dealings.pact(server, c.id(), t.id());
-            if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + on.get().name() + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".", rank));
+            if (on.isPresent()) acts.add(action(BREAK, "Break the pact", "It stands with you against " + Civilizations.label(server, on.get()) + ". Breaking the pact costs " + sum(CityDealings.breakCost()) + ".",
+                    rank.or(() -> Civilizations.isSeat(server, c.id()) ? Optional.empty() : Optional.of(Dealings.askRuler(server, c, t)))));
             else acts.add(action(PACT, "Stand together", "Ask it to go to war with another city beside you. " + CityDealings.pactWord(CityDealings.pactChance(relation)),
                     Dealings.pactRefusal(p, c, t)));
             acts.add(action(HIRE, "Pay for a raid", "It raids a weaker city at dawn for " + sum(CityDealings.tribute(c.level())) + ".", Dealings.hireRefusal(p, c, t)));
@@ -431,7 +432,7 @@ public final class CityTalk {
                 }
             }
             case BREAK -> {
-                if (Dealings.pact(p.server, c.id(), t.id()).isPresent()) {
+                if (Dealings.pact(p.server, c.id(), t.id()).isPresent() && Civilizations.isSeat(p.server, c.id())) {
                     page(p, c, e, "You gave your word. Do you mean to take it back?", "Breaking the pact costs " + sum(CityDealings.breakCost()) + ", and " + c.name() + " thinks "
                             + -RivalCityRules.BROKE_TREATY + " less of " + t.name() + ".", List.of(new CityTalkPayload.Action(BROKEN, "Break the pact", "There is no taking this back.", true)));
                     return;

@@ -92,15 +92,17 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         };
     }
 
-    /** The highlight colour nearest a species' paint (an RGB int), from the eight that stay apart on screen. */
+    /** The eight highlight colours that stay apart on screen, as RGB, in the order of {@code CampPlan.COLOURS}. */
+    public static final List<Integer> HIGHLIGHTS = List.of(0xf9d02a, 0x169c9c, 0xb02e26, 0x8932b8, 0xf9801d, 0x80c71f, 0xc74ebd, 0x3ab3da);
+
+    /** The highlight colour nearest a species' paint (an RGB int). */
     public static String nearestColour(int rgb) {
-        int[][] ref = {{0xf9, 0xd0, 0x2a}, {0x16, 0x9c, 0x9c}, {0xb0, 0x2e, 0x26}, {0x89, 0x32, 0xb8}, {0xf9, 0x80, 0x1d},
-                {0x80, 0xc7, 0x1f}, {0xc7, 0x4e, 0xbd}, {0x3a, 0xb3, 0xda}};
         int r = (rgb >> 16) & 0xff, g = (rgb >> 8) & 0xff, b = rgb & 0xff;
         int best = 0;
         long bestD = Long.MAX_VALUE;
-        for (int i = 0; i < ref.length; i++) {
-            long d = (long) (r - ref[i][0]) * (r - ref[i][0]) + (long) (g - ref[i][1]) * (g - ref[i][1]) + (long) (b - ref[i][2]) * (b - ref[i][2]);
+        for (int i = 0; i < HIGHLIGHTS.size(); i++) {
+            int ref = HIGHLIGHTS.get(i), dr = r - (ref >> 16), dg = g - ((ref >> 8) & 0xff), db = b - (ref & 0xff);
+            long d = (long) dr * dr + (long) dg * dg + (long) db * db;
             if (d < bestD) { bestD = d; best = i; }
         }
         return CampPlan.COLOURS.get(best);

@@ -115,6 +115,7 @@ public final class RivalCities {
             WellspringWorld.ensure(server, t);
         }
         FreeCities.ensure(server);
+        Civilizations.ensure(server);
     }
 
     /**
@@ -321,6 +322,7 @@ public final class RivalCities {
             if (!c.get().met()) data.put(c.get().metNow());
             if (first) {
                 Notify.event(p, "rival", "civ.rival_cities.have_met", c.get().name(), c.get().trait().displayName, c.get().size().displayName.toLowerCase(), c.get().trait().description);
+                Civilizations.line(p.server, c.get(), town.get()).ifPresent(l -> Notify.news(p, Notify.Tone.NEWS, "civ.civilizations.met", l));
                 NeoForge.EVENT_BUS.post(new CityEvent.Met(p.server, id, town.get().id()));
             }
         }
@@ -689,6 +691,7 @@ public final class RivalCities {
         Contest.recordWin(server, t.id(), c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Joined(server, c.id(), t.id(), kind.name()));
         RivalActs.joinedWith(server, c.id(), t.id(), kind);
+        Civilizations.update(server); // once its cities are all in, so that none of them is a ruler for a moment
         dev.primordia.neoforge.civ.Anthems.play(server, t.id());
     }
 
@@ -705,6 +708,7 @@ public final class RivalCities {
             var h = best.held().get();
             data.put(best.withHeld(Optional.of(new CityStanding.Held(h.kind(), h.since(), true, h.ownWin()))));
         }
+        Civilizations.update(server);
         CityLooks.handedOver(server, c.id());
         NeoForge.EVENT_BUS.post(new CityEvent.Left(server, c.id(), t.id(), why));
     }

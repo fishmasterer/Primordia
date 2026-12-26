@@ -962,6 +962,15 @@ public final class RivalCityWorld {
     }
 
     @Nullable
+    /** The chief's name over its head, if it is out: a ruler's says what it rules. */
+    static void titleChief(MinecraftServer server, UUID city) {
+        RivalCity c = RivalCityData.get(server).get(city).orElse(null);
+        if (c == null) return;
+        for (UUID id : shown.get().getOrDefault(city, List.of()))
+            if (find(server, id) instanceof CreatureEntity e && CHIEF.equals(e.getPersistentData().getString(TAG_ROLE)))
+                e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(server, c)).withStyle(ChatFormatting.GOLD));
+    }
+
     public static CreatureEntity spawn(ServerLevel level, RivalCity c, String role, BlockPos at) {
         Optional<Genome> body = SpeciesRegistry.get(level.getServer()).find(c.species()).map(s -> s.body());
         if (body.isEmpty() || !level.isLoaded(at)) return null;
@@ -975,7 +984,7 @@ public final class RivalCityWorld {
         e.getPersistentData().putUUID(TAG_CITY, c.id());
         e.getPersistentData().putString(TAG_ROLE, role);
         switch (role) {
-            case CHIEF -> e.setCustomName(net.minecraft.network.chat.Component.literal("Chief of " + c.name()).withStyle(ChatFormatting.GOLD));
+            case CHIEF -> e.setCustomName(net.minecraft.network.chat.Component.literal(Civilizations.chief(level.getServer(), c)).withStyle(ChatFormatting.GOLD));
             case KEEPER -> e.setCustomName(net.minecraft.network.chat.Component.literal(String.valueOf(c.name()) + " market keeper").withStyle(ChatFormatting.YELLOW));
             default -> {}
         }
@@ -1150,6 +1159,7 @@ public final class RivalCityWorld {
         Claims.releaseAll(server, claimant(city));
         RivalCityData.get(server).forgetCity(city);
         RivalActs.Data.get(server).forget(city);
+        Civilizations.forget(server, city);
         CityLooks.Data.get(server).remove(city);
         CityPlanning.Data.get(server).remove(city);
     }

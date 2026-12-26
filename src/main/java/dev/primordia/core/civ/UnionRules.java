@@ -14,6 +14,11 @@ public final class UnionRules {
     /** Cities the town needs, itself counted (Spore's). */
     public static final int CITIES = 4;
 
+    /** Whether a city under treaty likes the town enough to join it: Friendly at least. */
+    public static boolean likes(int relation) {
+        return relation >= dev.primordia.core.social.Reputation.Band.FRIENDLY.floor();
+    }
+
     /** How a city on the Atlas stands: the town's, allied to it (or held by an allied town), held by a town that isn't, or none of these. */
     public enum Stand { OWN, ALLIED, TAKEN, OUT }
 
