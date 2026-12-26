@@ -54,11 +54,11 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
         public double hire() {
             return switch (this) {
                 case LEVY -> 1;
-                case GUARD -> 2.5;
-                case VETERAN -> 5;
-                case ELITE -> 10;
-                case CHAMPION -> 20;
-                case PARAGON -> 30;
+                case GUARD -> SquadTuning.now().guardHire();
+                case VETERAN -> SquadTuning.now().veteranHire();
+                case ELITE -> SquadTuning.now().eliteHire();
+                case CHAMPION -> SquadTuning.now().championHire();
+                case PARAGON -> SquadTuning.now().paragonHire();
             };
         }
 
@@ -66,22 +66,22 @@ public record Squad(UUID id, Rank rank, Optional<Troop> troop, int size, List<Lo
         public double wage() {
             return switch (this) {
                 case LEVY -> 1;
-                case GUARD -> 1.5;
-                case VETERAN -> 2.5;
-                case ELITE -> 4;
-                case CHAMPION -> 6;
-                case PARAGON -> 8.5;
+                case GUARD -> SquadTuning.now().guardWage();
+                case VETERAN -> SquadTuning.now().veteranWage();
+                case ELITE -> SquadTuning.now().eliteWage();
+                case CHAMPION -> SquadTuning.now().championWage();
+                case PARAGON -> SquadTuning.now().paragonWage();
             };
         }
 
-        /** What one soldier has to learn at this rank for the next one, before {@link SquadTuning#learn}; 0 for the last. */
+        /** What one soldier has to learn at this rank for the next one; 0 for the last. */
         public int lesson() {
             return switch (this) {
-                case LEVY -> 300;
-                case GUARD -> 550;
-                case VETERAN -> 900;
-                case ELITE -> 1300;
-                case CHAMPION -> 1700;
+                case LEVY -> SquadTuning.now().toGuard();
+                case GUARD -> SquadTuning.now().toVeteran();
+                case VETERAN -> SquadTuning.now().toElite();
+                case ELITE -> SquadTuning.now().toChampion();
+                case CHAMPION -> SquadTuning.now().toParagon();
                 case PARAGON -> 0;
             };
         }

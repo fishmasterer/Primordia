@@ -2405,14 +2405,15 @@ public final class CivTests {
         check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
         s = s.withTroop(shell);
         check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 8, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 8, 2), 8, 1)));
-        check("what each rank takes", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::needs).toList().equals(List.of(1200, 2200, 3600, 5200, 6800, 0)));
-        check("a fresh Levy felled teaches 93, a Veteran 144, a Champion 208", Math.round(SquadRules.lesson(1, 1, true)) == 93 && Math.round(SquadRules.lesson(3, 1, true)) == 144
-                && Math.round(SquadRules.lesson(5, 1, true)) == 208 && Math.abs(SquadRules.lesson(1, 0.5, false) * 4 - SquadRules.lesson(1, 1, true)) < 1e-9);
+        check("what each rank takes", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::needs).toList().equals(List.of(2400, 4400, 7200, 10400, 13600, 0)));
+        check("felling a fresh one of their own tier teaches Levies 108, Veterans 259, Champions 541", Math.round(SquadRules.lesson(1, 1, 1, true)) == 108 && Math.round(SquadRules.lesson(3, 3, 1, true)) == 259
+                && Math.round(SquadRules.lesson(5, 5, 1, true)) == 541 && Math.abs(SquadRules.lesson(1, 1, 0.5, false) * 4 - SquadRules.lesson(1, 1, 1, true)) < 1e-9);
+        check("a fight nobody saw teaches nine tenths, for no more than the town could fell", Math.abs(SquadRules.lessonUnseen(1, 4, 20) - 0.9 * 8 * SquadRules.lesson(1, 1, 1, true)) < 1e-9);
         check("nobody goes up by itself", SquadRules.learnt(s, 9999).rank() == Squad.Rank.LEVY);
-        Squad g = SquadRules.upgraded(SquadRules.learnt(s, 1300), plate);
+        Squad g = SquadRules.upgraded(SquadRules.learnt(s, 2500), plate);
         check("upgraded, they are the next troop of their line and keep what they learnt beyond it", g.rank() == Squad.Rank.GUARD && g.xp() == 100 && g.troop().orElseThrow() == plate && !SquadRules.ready(g));
-        check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 220 && SquadRules.drilled(g, 0, 9).equals(g));
-        Squad three = SquadRules.learnt(g, 2100);
+        check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 340 && SquadRules.drilled(g, 0, 9).equals(g));
+        Squad three = SquadRules.learnt(g, 4300);
         Squad v = SquadRules.upgraded(three, plate.next().get(1));
         check("Veterans are worth twelve Guards and cost 100 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 100 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
         check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);

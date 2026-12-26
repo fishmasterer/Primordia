@@ -595,7 +595,7 @@ public final class Garrisons {
 
     /** One of a town's squads struck a foe of this tier in its fight, for this share of its whole health. */
     static void struck(MinecraftServer server, UUID town, UUID who, int tier, double share, boolean felled) {
-        squadOf(server, town, who).ifPresent(s -> learnt(town, s.id(), SquadRules.lesson(tier, share, felled)));
+        squadOf(server, town, who).ifPresent(s -> learnt(town, s.id(), SquadRules.lesson(s.squad().rank().tier(), tier, share, felled)));
     }
 
     private static void learnt(UUID town, UUID squad, double xp) {
@@ -615,10 +615,9 @@ public final class Garrisons {
         boolean won = SquadRules.holdsUnseen(d.strength(), raiders);
         List<UUID> fit = new ArrayList<>();
         long day = day(server, t.id());
-        double lesson = SquadRules.lessonUnseen(d.strength(), raiders);
         for (TownSquad s : of(server, t.id()).squads()) {
             fit.addAll(s.fit(day));
-            if (d.strength() > 0) learnt(t.id(), s.id(), lesson * SquadRules.strength(s.squad(), day) / d.strength());
+            if (d.strength() > 0) learnt(t.id(), s.id(), SquadRules.lessonUnseen(s.squad().rank().tier(), d.strength(), raiders) * SquadRules.strength(s.squad(), day) / d.strength());
         }
         int n = SquadRules.fallenUnseen(d.strength(), raiders, fit.size());
         Collections.shuffle(fit, new Random(server.overworld().getRandom().nextLong()));

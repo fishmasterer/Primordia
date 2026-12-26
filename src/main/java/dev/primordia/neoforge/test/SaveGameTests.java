@@ -341,6 +341,14 @@ public final class SaveGameTests {
         data.put(changed);
         CompoundTag saved = data.save(new CompoundTag(), registries);
         helper.assertTrue(saved.getInt(Versioned.TAG) == SaveFormats.RIVAL_CITIES.current() && loader.apply(saved, registries).get(c.id()).orElseThrow().equals(changed), "The city comes back whole");
+        // Saved before experience, a squad has learnt what it was on its way to.
+        CompoundTag wins = saved.copy(), first = wins.getList("Cities", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).filter(x -> x.getUUID("Id").equals(c.id()))
+                .findFirst().orElseThrow().getList("Garrison", Tag.TAG_COMPOUND).getCompound(0);
+        wins.putInt(Versioned.TAG, 4);
+        first.remove("Xp");
+        first.putInt("Wins", 2);
+        first.putInt("Drill", 1);
+        helper.assertTrue(loader.apply(wins, registries).get(c.id()).orElseThrow().roster().garrison().get(0).xp() == 2880, "Two of five fights won are two fifths of 7,200");
         // One this version can't make sense of loses nobody.
         CompoundTag odd = dev.primordia.neoforge.civ.rival.RivalCityData.write(changed);
         odd.getList("Voices", Tag.TAG_COMPOUND).getCompound(0).putString("Role", "jester");

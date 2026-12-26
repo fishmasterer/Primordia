@@ -14,10 +14,14 @@ import java.util.Map;
  * @param eliteStrength   an Elite's strength; the next two are a Champion's and a Paragon's
  * @param hire            what hiring a Levy costs; what better soldiers and their parts cost, and all wages, follow from it by Bannerlord's figures
  * @param wage            a Levy's wage a day, as a share of that
- * @param learn           how much a soldier has to learn for each rank, of what it takes in Bannerlord
+ * @param toGuard         what one soldier has to learn as a Levy to become a Guard; the next four are for the ranks above
  * @param drill           what a day of drill teaches a Levy, and {@code drillBetter} a Guard or a Veteran
  * @param worthyFoe       how strong the foes must have been against the town for a fight to teach all it can
  * @param weakFoe         how much of that a fight against weaker foes teaches
+ * @param guardHire       a Guard's hire, in the price of a Levy; the next four are the ranks' above
+ * @param guardWage       a Guard's wage, in the wage of a Levy; the next four are the ranks' above
+ * @param hit             what a hit teaches for each hundredth of a foe's health, and {@code hitLeast} what is added to the power of both for it
+ * @param unseen          how much of its lessons a fight nobody saw teaches
  * @param edge            damage to the kind a troop is good against, from the front
  * @param flank           damage from the side or behind, whatever the kinds
  * @param hurtDays        days a beaten member is out
@@ -29,8 +33,8 @@ import java.util.Map;
  * @param refill          empty places filled in a day
  * @param unpaidDays      days without pay after which a squad stands down
  */
-public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, double learn, double drill, double drillBetter, double worthyFoe, double weakFoe, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double mostShare, int refill, int unpaidDays) {
-    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 0.5, 50, 15, 0.5, 0.25, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 0.25, 1, 3);
+public record SquadTuning(int size, double levyStrength, double veteranStrength, double eliteStrength, double championStrength, double paragonStrength, double hire, double wage, int toGuard, int toVeteran, int toElite, int toChampion, int toParagon, double drill, double drillBetter, double worthyFoe, double weakFoe, double guardHire, double veteranHire, double eliteHire, double championHire, double paragonHire, double guardWage, double veteranWage, double eliteWage, double championWage, double paragonWage, double hit, double hitLeast, double unseen, double edge, double flank, int hurtDays, int healedDays, double lostShare, double militiaShare, double militiaStrength, double mostShare, int refill, int unpaidDays) {
+    public static final SquadTuning USUAL = new SquadTuning(8, 0.6, 1.5, 2.25, 3.2, 4.5, 50, 0.1, 300, 550, 900, 1300, 1700, 100, 30, 0.5, 0.25, 2.5, 5, 10, 20, 30, 1.5, 2.5, 4, 6, 8.5, 0.4, 0.5, 0.9, 1.5, 1.25, 2, 1, 0.25, 0.1, 0.5, 0.25, 1, 3);
     private static volatile SquadTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -45,11 +49,28 @@ public record SquadTuning(int size, double levyStrength, double veteranStrength,
                 of(left, "paragon_strength", u.paragonStrength, 0.1, 9),
                 of(left, "hire", u.hire, 0, 100000),
                 of(left, "wage", u.wage, 0, 100),
-                of(left, "learn", u.learn, 0.01, 100),
+                (int) of(left, "to_guard", u.toGuard, 1, 100000),
+                (int) of(left, "to_veteran", u.toVeteran, 1, 100000),
+                (int) of(left, "to_elite", u.toElite, 1, 100000),
+                (int) of(left, "to_champion", u.toChampion, 1, 100000),
+                (int) of(left, "to_paragon", u.toParagon, 1, 100000),
                 of(left, "drill", u.drill, 0, 10000),
                 of(left, "drill_better", u.drillBetter, 0, 10000),
                 of(left, "worthy_foe", u.worthyFoe, 0, 5),
                 of(left, "weak_foe", u.weakFoe, 0, 1),
+                of(left, "guard_hire", u.guardHire, 0, 1000),
+                of(left, "veteran_hire", u.veteranHire, 0, 1000),
+                of(left, "elite_hire", u.eliteHire, 0, 1000),
+                of(left, "champion_hire", u.championHire, 0, 1000),
+                of(left, "paragon_hire", u.paragonHire, 0, 1000),
+                of(left, "guard_wage", u.guardWage, 0, 1000),
+                of(left, "veteran_wage", u.veteranWage, 0, 1000),
+                of(left, "elite_wage", u.eliteWage, 0, 1000),
+                of(left, "champion_wage", u.championWage, 0, 1000),
+                of(left, "paragon_wage", u.paragonWage, 0, 1000),
+                of(left, "hit", u.hit, 0, 1000),
+                of(left, "hit_least", u.hitLeast, 0, 1000),
+                of(left, "unseen", u.unseen, 0, 1000),
                 of(left, "edge", u.edge, 1, 5),
                 of(left, "flank", u.flank, 1, 5),
                 (int) of(left, "hurt_days", u.hurtDays, 0, 100),

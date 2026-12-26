@@ -68,7 +68,7 @@ public final class SquadMoves {
     private static void learn(LivingDamageEvent.Post e) {
         if (!(e.getSource().getEntity() instanceof CreatureEntity c) || c.level().isClientSide || !(e.getEntity() instanceof CreatureEntity foe) || troop(c) == null) return;
         MinecraftServer server = c.level().getServer();
-        GuardPosts.townOf(c).filter(town -> GuardPosts.alarmed(server, town) && TribeSavedData.get(server).get(town).filter(t -> t.has(foe.getUUID())).isEmpty()).ifPresent(town -> {
+        c.groupOwner().map(dev.primordia.core.ownership.Owner::id).filter(town -> GuardPosts.alarmed(server, town) && TribeSavedData.get(server).get(town).filter(t -> t.has(foe.getUUID())).isEmpty()).ifPresent(town -> {
             Troop to = troop(foe);
             Garrisons.struck(server, town, c.getUUID(), to == null ? 1 : to.tier(), e.getNewDamage() / foe.getMaxHealth(), foe.isDeadOrDying());
         });

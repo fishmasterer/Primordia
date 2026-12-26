@@ -84,25 +84,23 @@ public final class SquadRules {
         return s.size() == 0 || n == 0 ? s : s.withXp((int) Math.min(Integer.MAX_VALUE, s.xp() + n));
     }
 
-    /** What a foe's tier makes it worth to whoever hits it. */
+    /** What a soldier's tier counts for in a blow, whether it deals it or takes it. */
     private static double power(int tier) {
-        return (2 + tier) * (10 + tier) * 0.02;
+        int t = Math.max(1, tier);
+        return (2 + t) * (10 + t) * 0.02 + SquadTuning.now().hitLeast();
     }
 
     /**
-     * What a hit teaches: for the {@code share} of a foe's whole health it took, and as much again as all of that health when
+     * What a hit by a soldier of tier {@code by} teaches: for the {@code share} of a foe's whole health it took, and as much again as all of that health when
      * it felled the foe. Health counts as a hundred, whatever ours is, so the figures are Bannerlord's.
      */
-    public static double lesson(int tier, double share, boolean felled) {
-        return 0.4 * (power(Math.max(1, tier)) + 0.5) * 100 * (Math.max(0, Math.min(1, share)) + (felled ? 1 : 0));
+    public static double lesson(int by, int tier, double share, boolean felled) {
+        return SquadTuning.now().hit() * power(by) * power(tier) * 100 * (Math.max(0, Math.min(1, share)) + (felled ? 1 : 0));
     }
 
-    /** What a fight nobody sees teaches, of what the same blows would. */
-    public static final double UNSEEN_LESSON = 0.9;
-
-    /** What a town of this strength learns in all from so many raiders nobody saw it meet: it fells as many as it can, half a Guard to each. */
-    public static double lessonUnseen(double strength, int raiders) {
-        return UNSEEN_LESSON * lesson(1, 1, true) * Math.min(Math.max(0, raiders), Math.max(0, strength) * 2);
+    /** What soldiers of tier {@code by} would learn, had a town of this strength no others, from so many raiders nobody saw it meet: it fells as many as it can, half a Guard to each. */
+    public static double lessonUnseen(int by, double strength, int raiders) {
+        return SquadTuning.now().unseen() * lesson(by, 1, 1, true) * Math.min(Math.max(0, raiders), Math.max(0, strength) * 2);
     }
 
     /** How much of its lessons a fight is worth: little when the foes were less than half as strong. */
@@ -114,7 +112,7 @@ public final class SquadRules {
 
     /** What a squad has to learn at this rank for the next one; 0 for the last. A small squad needs as much as a full one, so nobody is sent home to learn faster. */
     public static int needs(Rank r) {
-        return (int) Math.round(SquadTuning.now().size() * r.lesson() * SquadTuning.now().learn());
+        return SquadTuning.now().size() * r.lesson();
     }
 
     /** Whether it has learnt enough to be upgraded, and there is something to become. Nothing happens until its town does it. */

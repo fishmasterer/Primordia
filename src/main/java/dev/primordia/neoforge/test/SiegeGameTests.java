@@ -1306,10 +1306,6 @@ public final class SiegeGameTests {
         odd.putString("Kind", "RIDER");
         var read = dev.primordia.neoforge.civ.war.SquadNbt.read(odd);
         helper.assertTrue(read.isPresent() && read.get().rank() == dev.primordia.core.civ.war.Squad.Rank.LEVY && read.get().size() == 7, "An unknown rank is a Levy, and nobody is dropped");
-        odd.remove("Xp");
-        odd.putInt("Wins", 0);
-        odd.putInt("Drill", 2);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.SquadNbt.read(odd).orElseThrow().xp() == 800, "Two of three days of drill were two thirds of the way");
         helper.succeed();
     }
 }
