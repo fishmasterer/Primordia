@@ -1483,6 +1483,18 @@ public class CreatureEntity extends TamableAnimal {
         registerGoals();
     }
 
+    /** A crowd's ways use no ladders: a member that brushes against one, or a scaffold, would climb it (rival city, 26 Dec). */
+    @Override
+    public boolean onClimbable() {
+        return crowd == null && super.onClimbable();
+    }
+
+    /** One that hops up through a scaffold's plate falls back through it: whoever descends does, and that is all this decides for a creature. */
+    @Override
+    public boolean isDescending() {
+        return crowd != null || super.isDescending();
+    }
+
     /** A crowd brushes past itself: its members look for others to push only now and then. */
     @Override
     protected void pushEntities() {
@@ -3318,21 +3330,5 @@ public class CreatureEntity extends TamableAnimal {
                 dev.primordia.neoforge.util.Notify.event(owner, "pack", Notify.text("entity.creature_entity.has_grown_up", getName().getString()).withStyle(net.minecraft.ChatFormatting.GREEN));
             }
         }
-    }
-
-    /** A city's people walk through the scaffolding of a building site: they neither climb it nor stand on it, or they end up on top. */
-    @Override
-    public boolean onClimbable() {
-        return super.onClimbable() && !(getInBlockState().is(net.minecraft.world.level.block.Blocks.SCAFFOLDING) && ofACity());
-    }
-
-    /** Whoever is descending falls through scaffolding, which is all this decides for a creature. */
-    @Override
-    public boolean isDescending() {
-        return super.isDescending() || ofACity();
-    }
-
-    private boolean ofACity() {
-        return dev.primordia.neoforge.civ.rival.RivalCityWorld.number(this) >= 0;
     }
 }

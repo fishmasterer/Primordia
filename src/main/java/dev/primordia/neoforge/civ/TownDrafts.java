@@ -7,6 +7,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.TownRoles;
+import dev.primordia.core.civ.WardPlan;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.clock.WorldClock;
 import dev.primordia.neoforge.save.SaveFormats;
@@ -28,12 +29,13 @@ import java.util.UUID;
 /**
  * What a town has pencilled in on its plan ({@link TownDraft}), and the queue that builds it. While the queue runs, the builders
  * start on the first building the town is large enough for as soon as its price is there: materials from the stockpile, money
- * from the town's fund, never from a player's purse. Nothing overtakes it; the planner says what it waits for.
+ * from the town's fund, never from a player's purse. Nothing overtakes it; the planner says what it waits for. What the town's
+ * wards are for ({@link TownWards}) is kept in the same file.
  */
 public final class TownDrafts {
     private TownDrafts() {}
 
-    record Kept(Map<UUID, TownDraft> towns) {
+    record Kept(Map<UUID, TownDraft> towns, Map<UUID, WardPlan> wards) {
         private static final Codec<TownDraft.Entry> ENTRY = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.byId(TownBuilding::byId, (TownBuilding b) -> b.id, "building").fieldOf("Kind").forGetter(TownDraft.Entry::kind),
                 WorldCodecs.byName(CityPlan.Quarter.class).fieldOf("Quarter").forGetter(e -> e.plot().quarter()),
@@ -45,14 +47,30 @@ public final class TownDrafts {
                 WorldCodecs.field(WorldCodecs.list(ENTRY), "Entries", List.<TownDraft.Entry>of()).forGetter(TownDraft::entries),
                 WorldCodecs.flag("Building").forGetter(TownDraft::building)
         ).apply(i, TownDraft::new));
+        private static final Codec<Map.Entry<CityPlan.Plot, WardPlan.Ward>> WARD = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.byId(WardPlan.Purpose::byId, (WardPlan.Purpose p) -> p.id, "ward purpose").fieldOf("For").forGetter(e -> e.getValue().purpose()),
+                WorldCodecs.byName(CityPlan.Quarter.class).fieldOf("Quarter").forGetter(e -> e.getKey().quarter()),
+                WorldCodecs.field(Codec.INT, "Ex", 0).forGetter(e -> e.getKey().ex()),
+                WorldCodecs.field(Codec.INT, "Ez", 0).forGetter(e -> e.getKey().ez()),
+                WorldCodecs.flag("Fill").forGetter(e -> e.getValue().fill())
+        ).apply(i, (purpose, q, ex, ez, fill) -> Map.entry(new CityPlan.Plot(q, ex, ez), new WardPlan.Ward(purpose, fill))));
+        private static final Codec<WardPlan> WARDS = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(WARD), "Wards", List.<Map.Entry<CityPlan.Plot, WardPlan.Ward>>of()).forGetter(w -> List.copyOf(w.wards().entrySet())),
+                WorldCodecs.field(Codec.INT, "Reserve", WardPlan.NONE.reserve()).forGetter(WardPlan::reserve)
+        ).apply(i, (wards, reserve) -> {
+            WardPlan p = WardPlan.NONE.reserve(reserve);
+            for (var w : wards) p = p.with(w.getKey(), w.getValue());
+            return p;
+        }));
         static final Codec<Kept> CODEC = RecordCodecBuilder.create(i -> i.group(
-                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, DRAFT), "Towns", Map.<UUID, TownDraft>of()).forGetter(Kept::towns)
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, DRAFT), "Towns", Map.<UUID, TownDraft>of()).forGetter(Kept::towns),
+                WorldCodecs.field(WorldCodecs.map(WorldCodecs.UUID_TEXT, WARDS), "Wards", Map.<UUID, WardPlan>of()).forGetter(Kept::wards)
         ).apply(i, Kept::new));
     }
 
     public static final class Data extends WorldStore<Kept> {
         public static final String NAME = "primordia_town_drafts";
-        public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.TOWN_DRAFTS, Kept.CODEC, () -> new Kept(Map.of()), Data::new);
+        public static final Kind<Kept, Data> KIND = WorldStore.kind(NAME, SaveFormats.TOWN_DRAFTS, Kept.CODEC, () -> new Kept(Map.of(), Map.of()), Data::new);
         public static final Factory<Data> FACTORY = KIND.factory();
 
         private Data(Kept k) {
@@ -66,6 +84,7 @@ public final class TownDrafts {
 
     static void register() {
         WorldClock.every(100, TownDrafts::tick);
+        WorldClock.every(100, TownWards::tick);
     }
 
     public static TownDraft of(MinecraftServer server, UUID town) {
@@ -73,7 +92,7 @@ public final class TownDrafts {
     }
 
     static void set(MinecraftServer server, UUID town, TownDraft d) {
-        if (!d.equals(of(server, town)) || d.entries().isEmpty() && Data.get(server).get().towns().containsKey(town)) Data.get(server).update(k -> new Kept(d.entries().isEmpty() ? WorldCodecs.without(k.towns(), town) : WorldCodecs.with(k.towns(), town, d)));
+        if (!d.equals(of(server, town)) || d.entries().isEmpty() && Data.get(server).get().towns().containsKey(town)) Data.get(server).update(k -> new Kept(d.entries().isEmpty() ? WorldCodecs.without(k.towns(), town) : WorldCodecs.with(k.towns(), town, d), k.wards()));
     }
 
     // ---- what the planner asks ------------------------------------------------------------------------------------------
@@ -151,7 +170,7 @@ public final class TownDrafts {
         return TownBuildings.raise(server, level, t, next.get(), go);
     }
 
-    private static ServerLevel level(MinecraftServer server, Town t) {
+    static ServerLevel level(MinecraftServer server, Town t) {
         for (ServerLevel l : server.getAllLevels()) if (l.dimension().location().toString().equals(t.hall().dim())) return l;
         return null;
     }

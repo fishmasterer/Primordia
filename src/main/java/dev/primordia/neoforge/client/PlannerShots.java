@@ -54,6 +54,21 @@ final class PlannerShots {
         for (CityPlan.Plot p : CityPlan.plots(Math.min(rings + 1, CityPlan.MAX_RINGS))) if (p.ex() < rings && p.ez() < rings ? i++ % 3 == 1 && n < next.length : n < next.length && p.ex() == p.ez())
             draft.add(Planner.building(new TownBuilding.Placed(next[n++], p, new UUID(2, n), true), -1, false, 0));
         own.put("Draft", draft);
+        ListTag wards = new ListTag();
+        i = 0;
+        for (CityPlan.Plot p : CityPlan.plots(rings)) if (dev.primordia.core.civ.WardPlan.key(p).filter(p::equals).isPresent() && i++ % 4 != 3) {
+            CompoundTag c = new CompoundTag();
+            c.putString("For", dev.primordia.core.civ.WardPlan.Purpose.values()[(i * 5 + i / 6) % 6].id);
+            c.putBoolean("Fill", i % 3 != 0);
+            c.putString("Q", p.quarter().name());
+            c.putInt("X", p.ex());
+            c.putInt("Z", p.ez());
+            wards.add(c);
+        }
+        own.put("Wards", wards);
+        own.putInt("Reserve", 100);
+        own.putInt("Citizens", 40);
+        own.putInt("Fund", 2000);
         ListTag places = new ListTag();
         places.add(own);
         CompoundTag held = own.copy();
@@ -78,6 +93,8 @@ final class PlannerShots {
                 new Shot("planner-5-list", () -> open(3).show(0, TownBuilding.WORKSHOP), 240, 100),
                 new Shot("planner-7-draft", () -> open(4).showDraft(null), 5, 5),
                 new Shot("planner-8-draft-next", () -> open(2).showDraft(TownBuilding.WORKS), 60, 40),
+                new Shot("planner-9-wards", () -> open(4).showWards(null, new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 0, 2)), 5, 5),
+                new Shot("planner-9b-wards-paint", () -> open(4).showWards(dev.primordia.core.civ.WardPlan.Purpose.CRAFT, new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 0, 2)), 40, 170),
                 new Shot("planner-6-village", () -> open(dev.primordia.core.civ.CitySize.VILLAGE.rings).show(0, TownBuilding.HOUSE), 5, 5));
     }
 

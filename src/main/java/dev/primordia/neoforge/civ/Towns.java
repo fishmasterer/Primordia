@@ -600,7 +600,7 @@ public final class Towns {
             String times = String.valueOf(dev.primordia.core.civ.TownEffects.foodFactor(placed)).replaceFirst("\\.0$", "");
             parts.add(stat("food", "Food x" + times, "Granary|The Granary makes the food store " + times + " times as big."));
         }
-        int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings);
+        int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings, TownWards.of(server, town.id()));
         int earns = dev.primordia.core.civ.TownIncome.trade(placed, rings);
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
         int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens));
@@ -648,7 +648,7 @@ public final class Towns {
     public static dev.primordia.core.civ.CitySize.State sizeState(MinecraftServer server, Town town) {
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
         return new dev.primordia.core.civ.CitySize.State(town.level(), citizens,
-                dev.primordia.core.civ.TownEffects.namedDistricts(TownSavedData.get(server).buildings(town.id())),
+                TownWards.of(server, town.id()).districts(TownSavedData.get(server).buildings(town.id())),
                 dev.primordia.neoforge.civ.influence.Influence.landmarks(server, town).size());
     }
 
