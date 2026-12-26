@@ -34,9 +34,10 @@ public final class TownRampart {
     // ---- the drawing, on level ground ---------------------------------------------------------------------------
 
     public static CityBuilder.Plan flat(CityKit k, CitySize size) {
-        if (size == CitySize.VILLAGE) return village(k);
-        if (CityBuilder.stoneWall(k, size)) return CityBuilder.wallPlan(k, size, TownWall.ring(size));
-        return palisade(k, size);
+        CityBuilder.Plan p = size == CitySize.VILLAGE ? village(k)
+                : CityBuilder.stoneWall(k, size) ? CityBuilder.wallPlan(k, size, TownWall.ring(size)) : palisade(k, size);
+        LandShapes.cover(p, k);
+        return p;
     }
 
     /** A low wall of field stone with a hedge and rails on it, lantern posts, and a gate of posts and a beam on each lane. */
@@ -108,7 +109,7 @@ public final class TownRampart {
             b.set(x, 3, 2, k.wood() + "_slab[type=top]");
             if (strong) {
                 b.set(x, 5, 3, log);
-                b.set(x, 6, 3, k.roofSlab());
+                b.set(x, 6, 3, k.roof() + "_slab[type=bottom]");
                 b.set(x, 1, 4, k.stone());
                 b.set(x, 2, 4, CityWards.st(k.cap(), "north", false));
                 b.set(x, 1, 2, k.fence());

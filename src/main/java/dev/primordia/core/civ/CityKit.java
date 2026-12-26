@@ -176,7 +176,7 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
         return new CityKit(look, hi, wood, l.foot(), l.body(), l.roof(), l.roofFull(), l.chimney() == null ? chimney : l.chimney(),
                 jetty && l.shape() != RoofShape.FLAT, timber && l.timber(), l.shape(), l.pave(), l.kerb() == null ? kerb : l.kerb(),
                 l.square() ? (x, y, z) -> l.pave().at(x, y, z) : square, masonry, l.cap() == null ? cap : l.cap(),
-                towerRoof == null || !l.towers() ? null : l.roof(), masonry, wallHeight, l.leaf(), l.log(), lamp, l.flowers(),
+                towerRoof == null || !l.towers() ? null : l.roof(), l.wall() == null ? masonry : l.wall(), wallHeight, l.leaf(), l.log(), lamp, l.flowers(),
                 l.trim() == null ? trim : l.trim(), l);
     }
 
@@ -205,11 +205,22 @@ public record CityKit(Look look, String hi, String wood, Mix ground, Mix wall, S
 
     /** A roof stair facing {@code facing} (north, south, east, west). */
     public String roofStair(String facing, boolean top) {
-        return roof + "_stairs[facing=" + facing + ",half=" + (top ? "top" : "bottom") + "]";
+        return roof + "_stairs[facing=" + facing + ",half=" + (top ? "top" : "bottom") + open() + "]";
     }
 
     public String roofSlab() {
-        return roof + "_slab[type=bottom]";
+        return roofSlab(false);
+    }
+
+    public String roofSlab(boolean top) {
+        return roof + "_slab[type=" + (top ? "top" : "bottom") + open() + "]";
+    }
+
+    /** What tells a roof {@link LandShapes#cover} goes over from the steps, walks and seats made of the same stairs and slabs. */
+    static final String OPEN = ",waterlogged=false";
+
+    private String open() {
+        return land != null && land.covered() ? OPEN : "";
     }
 
     /** A pot with the look's i-th flower (grass has no pot, so it takes a fern). */

@@ -48,6 +48,7 @@ public final class TownDress {
         String street = TownStreets.block(TownStreets.tier(size)).substring("minecraft:".length());
         for (int x = -CityGrid.AVENUE; x <= CityGrid.AVENUE; x++)
             for (int z = CityGrid.HALL_Z0; z <= CityGrid.HALL_Z1; z++) p.set(x, 0, z, street);
+        LandShapes.cover(p, k);
         return p;
     }
 

@@ -216,7 +216,7 @@ public final class CityWards {
         }
 
         void tree(int x, int y, int z, int h, int seed) {
-            boolean edge = Math.min(x, z) < 2 || Math.max(x, z) > 11; // a palm there keeps its fronds in
+            boolean edge = Math.min(x, z) < 2 || Math.max(x, z) > 11; // a wide tree there keeps its crown in
             CityBuilder.tree(p, k, wx(x, z), y, wz(x, z), h, seed, edge ? 2 : 3);
         }
 
@@ -790,8 +790,8 @@ public final class CityWards {
         for (int x = -1; x < 15; x++)
             for (int z = -1; z < 15; z++) {
                 int ring = Math.min(Math.min(x + 1, 14 - x), Math.min(z + 1, 14 - z));
-                if (ring == 0 || ring == 4) b.set(x, 5, z, k.roof() + "_slab[type=bottom]");
-                else if (ring <= 3) b.set(x, 5, z, k.roof() + "_slab[type=top]");
+                if (ring == 0 || ring == 4) b.set(x, 5, z, k.roofSlab());
+                else if (ring <= 3) b.set(x, 5, z, k.roofSlab(true));
             }
         b.fill(6, 0, 6, 7, 0, 7, "water");
         b.tree(5, 1, 5, 3, seed);
