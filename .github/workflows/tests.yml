@@ -1,10 +1,14 @@
 name: Tests
 
-# Runs on pull requests that change more than docs, and once a day on main if anything was merged that day:
-#   1. ./gradlew build             compiles the mod and runs every plain-Java test suite wired into `check`
-#                                  (core, journal, nest, civ, ... including the missing-lang-key check in CoreTests).
-#   2. ./gradlew runGameTestServer starts a headless NeoForge server and runs all in-game (GameTest) tests.
-# It does not run on each merge: that took a third of the month's Actions minutes to repeat what the PR had just run.
+# Runs on pull requests that change more than docs, and once a day on main if anything was merged that day. Side by side:
+#   plain    ./gradlew build: compiles the mod and runs every plain-Java test suite wired into `check`
+#            (core, journal, nest, civ, ... including the missing-lang-key check in CoreTests), several at a time.
+#   in-game  ./gradlew runGameTestServer, in six groups on a machine each (TestGroups.java shares the tests out).
+# `plan` decides which in-game tests a change needs: all of them, unless it is sure that nothing else can be affected
+# (plan_tests.py says when). A new version number, the daily run and a run by hand always get every test.
+# `test` is the check to wait for. It is green only if every other job ended as planned and the groups' own reports show
+# each test passed once (check_game_tests.py): a group that failed, was skipped or stopped, or ran too little, turns it red.
+# It does not run on each merge, as that would repeat what the PR had just run.
 # The daily run catches two PRs that only break together, and refreshes the Gradle cache the PRs read.
 on:
   pull_request:
@@ -28,11 +32,18 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 40 # about 19 as of 0.33.0; a hung run shouldn't cost an hour
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.news.outputs.run }}
+      groups: ${{ steps.pick.outputs.groups }}
+      of: ${{ steps.pick.outputs.of }}
+      tests: ${{ steps.pick.outputs.tests }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # a PR is checked out merged into main, so its first parent is main
 
       - name: Anything merged since yesterday's run?
         id: news
@@ -44,35 +55,124 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Test the scripts that plan and check
+        run: python3 .github/ci/test_ci.py
+
+      - name: Which in-game tests does this need?
+        id: pick
+        run: |
+          base=
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then base=HEAD^1; fi
+          python3 .github/ci/plan_tests.py $base | tee -a "$GITHUB_OUTPUT"
+
+  plain:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25 # about 5
+    steps:
+      - uses: actions/checkout@v5
+
       - uses: actions/setup-java@v5
-        if: steps.news.outputs.run == 'true'
         with:
           distribution: temurin
           java-version: '21'
 
       # Caches the Gradle wrapper, dependencies and the decompiled/patched Minecraft that ModDevGradle sets up,
-      # so later runs skip the slow first-time setup. Only main writes the cache; PRs read it.
+      # so later runs skip the slow first-time setup. Only this job on main writes the cache; the rest read it.
       - uses: gradle/actions/setup-gradle@v5
-        if: steps.news.outputs.run == 'true'
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # The configuration cache is what lets Gradle run several test suites at once; --continue shows every failure in one go.
+      # downloadAssets is for the in-game jobs, which find it in the cache.
       - name: Build and run plain tests (includes lang-key check)
-        if: steps.news.outputs.run == 'true'
-        run: ./gradlew build --console=plain
+        run: ./gradlew build downloadAssets --configuration-cache --continue --console=plain
+
+  in-game:
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && needs.plan.outputs.of != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25 # about 5; a hung run shouldn't cost an hour
+    strategy:
+      fail-fast: false # one run shows every failure
+      matrix:
+        group: ${{ fromJSON(needs.plan.outputs.groups) }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          cache-read-only: true
 
       # Runs once. Flaky tests are fixed at their cause, not retried (see PROJECT_CONTEXT.md).
       - name: In-game tests (headless GameTest server)
-        if: steps.news.outputs.run == 'true'
         shell: bash  # runs with -eo pipefail, so a failing Gradle run is not masked by tee
-        run: ./gradlew runGameTestServer --console=plain 2>&1 | tee gametest.log
+        env:
+          GROUP: ${{ matrix.group }}/${{ needs.plan.outputs.of }}
+          TESTS: ${{ needs.plan.outputs.tests }}
+          REPORT: build/game-tests/group-${{ matrix.group }}.txt
+        run: ./gradlew runGameTestServer "-PgameTestGroup=$GROUP" "-PgameTests=$TESTS" "-PgameTestReport=$REPORT" --console=plain 2>&1 | tee gametest.log
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: game-tests-${{ matrix.group }}
+          path: build/game-tests/
+          retention-days: 7
 
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v5
         with:
-          name: test-logs
+          name: test-logs-${{ matrix.group }}
           path: |
             gametest.log
             run/logs/
           if-no-files-found: ignore
+
+  # The one check to wait for. always(): a skipped check would look green.
+  test:
+    needs: [plan, plain, in-game]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PLAN: ${{ needs.plan.result }}
+      PLAIN: ${{ needs.plain.result }}
+      IN_GAME: ${{ needs.in-game.result }}
+      RUN: ${{ needs.plan.outputs.run }}
+      OF: ${{ needs.plan.outputs.of }}
+      TESTS: ${{ needs.plan.outputs.tests }}
+    steps:
+      - name: Did every job end as planned?
+        run: |
+          echo "plan: $PLAN, plain: $PLAIN, in-game: $IN_GAME ($OF groups planned)"
+          [ "$PLAN" = success ]
+          if [ "$RUN" = false ]; then
+            [ "$GITHUB_EVENT_NAME" = schedule ]
+            exit 0
+          fi
+          [ "$RUN" = true ]
+          [ "$PLAIN" = success ]
+          if [ "$OF" = 0 ]; then [ "$IN_GAME" = skipped ]; else [ "$OF" -gt 0 ] && [ "$IN_GAME" = success ]; fi
+
+      - uses: actions/checkout@v5
+        if: needs.plan.outputs.run == 'true' && needs.plan.outputs.of != '0'
+
+      - uses: actions/download-artifact@v5
+        if: needs.plan.outputs.run == 'true' && needs.plan.outputs.of != '0'
+        with:
+          pattern: game-tests-*
+          path: reports
+          merge-multiple: true
+
+      - name: Did every in-game test pass, once?
+        if: needs.plan.outputs.run == 'true' && needs.plan.outputs.of != '0'
+        run: python3 .github/ci/check_game_tests.py "$OF" "$TESTS" reports/group-*.txt
