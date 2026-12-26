@@ -1036,6 +1036,8 @@ public final class Tribes {
                 try { TribeRoles.setLeader(p, id, text.substring(0, bar), bar + 1 == text.length() ? null : UUID.fromString(text.substring(bar + 1))); }
                 catch (IllegalArgumentException ignored) {}
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
+            case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));
             case dev.primordia.neoforge.network.TotemActionPayload.CALL -> {
                 totem.tribe().ifPresent(id -> CrewOrders.call(p, id, text));

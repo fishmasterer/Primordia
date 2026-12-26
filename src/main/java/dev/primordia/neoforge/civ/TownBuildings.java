@@ -9,6 +9,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.core.sim.Resource;
 import dev.primordia.core.work.Blueprint;
@@ -662,6 +663,8 @@ public final class TownBuildings {
                     }
                     ServerLevel level = server.getLevel(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION,
                             net.minecraft.resources.ResourceLocation.parse(o.get().dimension())));
+                    if (Crews.has(server, t.id(), Specialty.MASONS)) TownStores.refund(server, t.id(), (long) (b.kind().materials * Specialty.LEFT_OVER), 0);
+                    Crews.built(server, t.id(), b.plot().key());
                     if (level != null) TownClearing.round(level, t, b, o.get().y(), data.buildings(t.id()));
                     if (b.kind().civic()) continue; // it costs next to nothing, so it drops no Cheer
                     // Cheer for the members who are there to see it (cheer-design.md).

@@ -6,6 +6,7 @@ import dev.primordia.core.civ.JobBoardRules;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.job.DayRoutine;
 import dev.primordia.core.job.Fetching;
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.job.Ladder;
 import dev.primordia.core.job.Reason;
@@ -148,11 +149,13 @@ public final class TownJobs {
             work = 0;
             trips++;
             c.setActivity(Activity.NONE);
-            load.add(new ItemStack(Items.COBBLESTONE, Fetching.STONE_PER_TRIP));
-            dev.primordia.neoforge.job.JobToday.add(c, Fetching.STONE_PER_TRIP);
+            int stone = (int) (Fetching.STONE_PER_TRIP * (dev.primordia.neoforge.civ.Crews.has(c, Specialty.BROAD) ? Specialty.STONE : 1));
+            load.add(new ItemStack(Items.COBBLESTONE, stone));
+            dev.primordia.neoforge.job.JobToday.add(c, stone);
             boolean twice = t.filter(x -> dev.primordia.neoforge.civ.Households.helps(level.getServer(), x, c.getUUID(), dev.primordia.core.civ.family.Trade.Help.DIG)).isPresent();
             if (trips % (twice ? COAL_EVERY / 2 : COAL_EVERY) == 0) load.add(new ItemStack(Items.COAL, 2));
-            if (trips % (twice ? IRON_EVERY / 2 : IRON_EVERY) == 0) load.add(new ItemStack(Items.RAW_IRON, 1));
+            int iron = (twice ? IRON_EVERY / 2 : IRON_EVERY) / (dev.primordia.neoforge.civ.Crews.has(c, Specialty.DEEP) ? 2 : 1);
+            if (trips % Math.max(1, iron) == 0) load.add(new ItemStack(Items.RAW_IRON, 1));
         }
     }
 
