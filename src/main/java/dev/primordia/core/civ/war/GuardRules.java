@@ -35,6 +35,14 @@ public final class GuardRules {
         }
     }
 
+    /**
+     * A besieged city's defenders wind up every blow, so they land fewer, and those can be dodged: each does this much more,
+     * which keeps a siege about as hard as when they struck without warning. Not a Watcher's arrows.
+     */
+    public static final double SIEGE_BLOW = 1.4;
+    /** The most one blow of a defender does to a player before armour, whatever its move: half a player's health. */
+    public static final double SIEGE_BLOW_MOST = 10;
+
     /** What hangs on a post. */
     public enum Token { SHIELD, BOW, NONE }
 
