@@ -100,6 +100,14 @@ public final class GarrisonGameTests {
                 "The next Barracks takes them in as Guards: " + at.garrison());
 
         helper.assertTrue(Garrisons.read(Garrisons.write(at.town.id(), at.garrison())).equals(at.garrison()), "All of it is read as it was written");
+        var torn = Garrisons.write(at.town.id(), at.garrison());
+        var first = torn.getList("Squads", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        first.putString("Home", "?");
+        first.remove("Species");
+        helper.assertTrue(Garrisons.read(torn).squads().get(0).squad().home().equals(at.squad(0).squad().home()) && Garrisons.read(torn).squads().get(0).members().equals(at.squad(0).members())
+                && Garrisons.read(torn).squads().get(0).squad().rank() == at.squad(0).squad().rank(), "One with its home torn out is of its town again, and loses nobody");
+        first.remove("Id");
+        helper.assertTrue(Garrisons.read(torn).squads().size() == at.garrison().squads().size() && Garrisons.read(torn).equals(Garrisons.read(torn)), "and one without a name gets one, always the same");
         SaveCorpusWriter.snapshot(at.p.server);
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();

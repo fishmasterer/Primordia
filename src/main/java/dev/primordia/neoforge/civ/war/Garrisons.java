@@ -191,6 +191,16 @@ public final class Garrisons {
         return t;
     }
 
+    /** A town's squad as it was saved, with what it can't be read without: who it is, and where its people are from. It keeps its rank, its members and all it has learnt. */
+    private static CompoundTag mended(CompoundTag town, CompoundTag squad) {
+        UUID of = town.hasUUID("Town") ? town.getUUID("Town") : new UUID(0, 0);
+        CompoundTag c = squad.copy();
+        if (!c.hasUUID("Id")) c.putUUID("Id", UUID.nameUUIDFromBytes((of + "#" + c.getString("Barracks")).getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        if (!c.hasUUID("Species")) c.putUUID("Species", of);
+        if (Claimant.parse(c.getString("Home")).isEmpty()) c.putString("Home", new Claimant(Claimant.SETTLEMENT, of).key());
+        return c;
+    }
+
     public static Garrison read(CompoundTag t) {
         List<TownSquad> squads = new ArrayList<>();
         for (Tag x : t.getList("Squads", Tag.TAG_COMPOUND)) {
@@ -198,7 +208,7 @@ public final class Garrisons {
             Map<UUID, Long> members = new LinkedHashMap<>();
             for (Tag y : c.getList("Members", Tag.TAG_COMPOUND))
                 if (((CompoundTag) y).hasUUID("Id")) members.put(((CompoundTag) y).getUUID("Id"), ((CompoundTag) y).getLong("Back"));
-            SquadNbt.read(c).ifPresent(s -> squads.add(new TownSquad(s, c.getString("Barracks"), members, !c.getBoolean("ByHand"))));
+            SquadNbt.read(mended(t, c)).ifPresent(s -> squads.add(new TownSquad(s, c.getString("Barracks"), members, !c.getBoolean("ByHand"))));
         }
         Set<String> empty = new HashSet<>();
         for (Tag x : t.getList("Empty", Tag.TAG_STRING)) empty.add(x.getAsString());
