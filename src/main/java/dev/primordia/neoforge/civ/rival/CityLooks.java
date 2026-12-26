@@ -125,9 +125,13 @@ public final class CityLooks {
 
     // ---- what a city stands in ----------------------------------------------------------------------------------
 
-    /** A city's own palette: its founders' look in its land's style and the colour nearest its species' paint. */
+    /** A city's own palette: its civilization's look in its land's style, and its civilization's colour ({@link Civilizations}); its founders' look and its species' paint where it stands alone. */
     public static String own(ServerLevel level, RivalCity c) {
-        return palette(level, c, CityKit.Look.of(c.founded()), CityKit.nearestColour(c.colour()));
+        return palette(level, c, CityKit.Look.of(Civilizations.look(level.getServer(), c)), colour(level.getServer(), c));
+    }
+
+    private static String colour(MinecraftServer server, RivalCity c) {
+        return CityKit.nearestColour(Civilizations.colour(server, c));
     }
 
     /** What a city with nothing saved stands in, whatever has shipped since: its founders' look in its biome's wood alone. */
@@ -275,7 +279,7 @@ public final class CityLooks {
         List<String> next = now;
         if (on()) {
             String to = h.map(x -> palette(level, c, x.town())).orElse(own);
-            String colour = h.map(x -> TownLooks.now(server, x.town()).colour()).orElse(CityKit.nearestColour(c.colour()));
+            String colour = h.map(x -> TownLooks.now(server, x.town()).colour()).orElse(colour(server, c));
             next = CityDress.recoloured(now, colour);
             if (!keep && worked > 0) {
                 List<String> wants = wants(own, to, colour, size, h);

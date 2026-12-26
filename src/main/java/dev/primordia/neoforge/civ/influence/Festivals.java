@@ -566,7 +566,7 @@ public final class Festivals {
     static void hangBanner(MinecraftServer server, Town t, BlockPos stage, RivalCity c) {
         ServerLevel level = Visitors.level(server, t).orElse(null);
         if (level == null) return;
-        var banner = BannerBlock.byColor(nearestDye(c.colour()));
+        var banner = BannerBlock.byColor(nearestDye(dev.primordia.neoforge.civ.rival.Civilizations.colour(server, c)));
         for (BlockPos p : BlockPos.betweenClosed(stage.offset(-2, 0, -2), stage.offset(2, 0, 2))) {
             if (p.equals(stage) || !level.getBlockState(p).isAir() || !level.getBlockState(p.below()).isSolid()) continue;
             level.setBlockAndUpdate(p.immutable(), banner.defaultBlockState());

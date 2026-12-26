@@ -1,0 +1,73 @@
+package dev.primordia.core.civ;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+
+/**
+ * The town's larger systems, brought in one at a time (playtest, Dec 2026: "these feel like a lot of new mechanisms").
+ * Each is told once, the first time it has something to act on, and never sooner than {@link #GAP_TICKS} after the one
+ * before, however many moments have come: an old town that qualifies for all of them still meets them one by one. Until
+ * then its Journal page is marked "later" but can be read. A new system goes in here at its place in the order
+ * (docs/guidance.md, "One system at a time"), with a page in the Town chapter of the same id.
+ */
+public enum CivTopics {
+    /** The first building stands: the Jobs page and its crews. */
+    CREWS("crews", f -> f.standing() >= 1),
+    /** The first rival city is met: how its people live, on its Atlas card. */
+    CITY_SHEET("city_sheet", Facts::metCity),
+    /** A House stands empty and there is a chief to ask. */
+    FAMILIES("families", f -> f.emptyHouse() && f.metCity()),
+    /** A few buildings stand, so where the next one goes matters. */
+    PLANNER("town_planner", f -> f.standing() >= 3),
+    /** A leader is set, or the town has grown enough to want one. */
+    CREW_GOALS("crew_goals", f -> f.crewLeader() || f.standing() >= 1 && f.level() >= 2),
+    /** A family asks for something. */
+    FAMILY_FAVOURS("family_favours", Facts::favourAsked),
+    /** Town size: the wards round the first plots open. */
+    WARDS("wards", f -> f.size().atLeast(CitySize.TOWN)),
+    /** City size: what is left to grow into. */
+    GREAT_CITY("great_city", f -> f.size().atLeast(CitySize.CITY));
+
+    /** Ticks of play between two of them: ten minutes, half a Minecraft day. */
+    public static final int GAP_TICKS = 12_000;
+    /** Ticks after joining or founding before the first: two minutes. */
+    public static final int FIRST_TICKS = 2_400;
+
+    /**
+     * What the moments look at.
+     *
+     * @param standing    finished buildings
+     * @param emptyHouse  a finished House nobody lives in
+     * @param metCity     a member has been to a rival city
+     * @param crewLeader  some crew has a leader
+     * @param favourAsked a family waits for a favour
+     */
+    public record Facts(int level, int standing, boolean emptyHouse, boolean metCity, boolean crewLeader, boolean favourAsked, CitySize size) {}
+
+    /** Its Journal page, and the id of its hint ({@code primordia.msg.civ.hints.<page>}). */
+    public final String page;
+    private final Predicate<Facts> moment;
+
+    CivTopics(String page, Predicate<Facts> moment) {
+        this.page = page;
+        this.moment = moment;
+    }
+
+    /** The one to bring in next: the first in order whose moment has come and that {@code known} doesn't say was told. Never before level 1. */
+    public static Optional<CivTopics> next(Facts f, Predicate<String> known) {
+        if (f.level() < 1) return Optional.empty();
+        return Arrays.stream(values()).filter(t -> !known.test(t.page) && t.moment.test(f)).findFirst();
+    }
+
+    /** Every page brought in this way, in order. */
+    public static List<String> pages() {
+        return Arrays.stream(values()).map(t -> t.page).toList();
+    }
+
+    /** Whether a page belongs to a system the player hasn't been brought to yet ({@code met} holds the pages that are ticked). */
+    public static boolean later(String page, java.util.Set<String> met) {
+        return !met.contains(page) && pages().contains(page);
+    }
+}
