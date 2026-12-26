@@ -435,6 +435,35 @@ public final class GarrisonGameTests {
                 }).thenSucceed();
     }
 
+    /** Leaving a battlefield is losing, before the horn and after it. */
+    @GameTest(template = "floor", batch = "meeting_left_forming", timeoutTicks = 3000)
+    public static void whoLeavesBeforeTheHornLoses(GameTestHelper helper) {
+        leaveTheField(helper, "Earlyleave", false);
+    }
+
+    @GameTest(template = "floor", batch = "meeting_left_battle", timeoutTicks = 3000)
+    public static void whoLeavesABattleLoses(GameTestHelper helper) {
+        leaveTheField(helper, "Lateleave", true);
+    }
+
+    private static void leaveTheField(GameTestHelper helper, String name, boolean horn) {
+        Place at = place(helper, name, 0, 0);
+        UUID foes = meet(helper, at, 16, 40, 14);
+        var server = at.p.server;
+        var met = at.p.position();
+        helper.startSequence().thenWaitUntil(() -> helper.assertTrue(dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).isPresent(), "They talk"))
+                .thenExecute(() -> dev.primordia.neoforge.civ.rival.CityTalk.act(at.p, dev.primordia.neoforge.civ.field.Meetings.forTestsSpeaker(at.p).orElseThrow(), "fight!"))
+                .thenWaitUntil(() -> helper.assertTrue(at.p.level() instanceof FieldLevel, "Brought there")).thenExecuteAfter(20, () -> {
+                    if (horn) Fields.soundHorn(at.p);
+                }).thenExecuteAfter(40, () -> at.p.teleportTo(helper.getLevel(), met.x, met.y, met.z, 0, 0))
+                .thenWaitUntil(() -> helper.assertTrue(Fields.phase(at.p).isEmpty() && !dev.primordia.neoforge.civ.war.RivalArmies.held(foes), "It ends"))
+                .thenExecute(() -> {
+                    helper.assertTrue(Armies.of(at.p).map(a -> a.state() == Party.State.HOME).orElse(true), "The player's army goes home");
+                    helper.assertTrue(dev.primordia.neoforge.civ.rival.RivalCityData.get(server).all().stream().flatMap(c -> c.roster().army().stream()).anyMatch(a -> a.id().equals(foes) && !a.home()), "Theirs marches on");
+                    unmeet(helper, at);
+                }).thenSucceed();
+    }
+
     private static int foesLeft(net.minecraft.server.MinecraftServer server, UUID army) {
         return dev.primordia.neoforge.civ.war.RivalArmies.units(server, army).stream().mapToInt(dev.primordia.neoforge.civ.war.RivalArmies.Unit::fit).sum();
     }
