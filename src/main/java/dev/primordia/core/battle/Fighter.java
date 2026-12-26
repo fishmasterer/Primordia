@@ -49,7 +49,7 @@ public final class Fighter {
     /** Kept by {@link Fear}: whether it runs by itself, and whether it did before. */
     double nerve = 100;
     boolean breaking, runs, ran;
-    int ranAt;
+    int ranAt, saw, sawFrom = -10_000;
     /** Sent to the rear to get its breath back until then. */
     int restUntil;
 

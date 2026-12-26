@@ -31,7 +31,7 @@ final class CloseReplay {
     private static final String TROOPS = "platebearers:12 longhorns:12";
     /** Blocks across the picture, and ticks shown before and after the lines meet. */
     private static final double ACROSS = 29;
-    private static final int BEFORE = 50, AFTER = 740;
+    private static final int BEFORE = 50, AFTER = 980;
 
     private final BattleSim sim;
     private final Battle battle;

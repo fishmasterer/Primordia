@@ -12,6 +12,10 @@ final class Fear {
     private static final double SEEN = 7;
     /** What the whole of its health in one blow costs, by how much more from where it isn't looking, and what the rest cost at arm's length. */
     private static final double HIT = 92, BEHIND = 1.3, FALLS = 12, RUNS = 6, WINS = 8;
+    /** So many friends falling or running count in so many ticks: a deep crowd sees more of them, and is no more afraid for it. */
+    private static final int COUNTS = 4, WITHIN = 40;
+    /** What it is worth to have somebody in front. */
+    private static final double SECOND = 0.5;
     /** What one who runs costs its group, of a hundred shared among all who came. */
     private static final double COST = 15;
     /** The nerve at which one who got clear comes back. */
@@ -44,8 +48,17 @@ final class Fear {
         if (who.timed || who.mob) return;
         for (Group g : who.groups) for (Fighter o : List.copyOf(g.standing)) {
             double d = o.off(at);
-            if (o != at && d < SEEN) shake(o, n * (1 - 0.6 * d / SEEN) * (n > 0 && o.group.captainNear(o) ? 0.5 : 1));
+            if (o != at && d < SEEN && (n < 0 || counts(o))) shake(o, n * (1 - 0.6 * d / SEEN) * (n > 0 && o.group.captainNear(o) ? 0.5 : 1) * (n > 0 && !o.group.front(o) ? SECOND : 1));
         }
+    }
+
+    private boolean counts(Fighter f) {
+        int now = battle.now();
+        if (now - f.sawFrom > WITHIN) {
+            f.sawFrom = now;
+            f.saw = 0;
+        }
+        return f.saw++ < COUNTS;
     }
 
     private void shake(Fighter f, double n) {

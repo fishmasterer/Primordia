@@ -150,6 +150,12 @@ public final class Group {
         return false;
     }
 
+    /** Whether it stands in the first rank, or there are no ranks now. */
+    boolean front(Fighter f) {
+        int i = standing.indexOf(f);
+        return stance == Stance.CHARGE || shape == Shape.RING || places == null || i < 0 || i >= places.length || places[i][1] > places[0][1] - 0.5;
+    }
+
     /** One leaves its place for good: the one behind steps up, and the next behind that one, so the front stays whole. */
     void leaves(Fighter f) {
         int hole = standing.indexOf(f);

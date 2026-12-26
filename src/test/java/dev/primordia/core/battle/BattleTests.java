@@ -291,7 +291,7 @@ public final class BattleTests {
     private static void betterThanAMob(List<Ground> grounds) {
         AtomicInteger won = new AtomicInteger();
         long[] time = new long[2];
-        double[] stood = new double[2];
+        double[] stood = new double[4];
         int n = grounds.size() * MIXES.length * 2;
         IntStream.range(0, n).parallel().forEach(i -> {
             String mix = MIXES[i % 4];
@@ -303,6 +303,9 @@ public final class BattleTests {
                 for (Army a : s.battle.armies()) for (Group g : a.groups()) if (g.broken() && broke.add(g) && !a.broken()) synchronized (stood) {
                     stood[0] += g.count() / (double) g.came();
                     stood[1]++;
+                    if (a.timed) continue;
+                    stood[2] += g.members().stream().filter(Fighter::fallen).count() / (double) g.came();
+                    stood[3]++;
                 }
             }
             if (s.battle.won() != null && s.battle.won().id == 0) won.incrementAndGet();
@@ -313,6 +316,8 @@ public final class BattleTests {
         });
         System.out.printf("  beat a mob in %d of %d, %.3f ms a tick for 48 a side%n", won.get(), n, time[0] / 1e6 / time[1]);
         System.out.printf("  a group that breaks has %.0f%% of it standing%n", 100 * stood[0] / stood[1]);
+        System.out.printf("  and %.0f%% of it fallen%n", 100 * stood[2] / stood[3]);
+        check("groups break before most have fallen", stood[2] / stood[3] < 0.6);
         check("groups break while many still stand", stood[0] / stood[1] > 0.4 && stood[0] / stood[1] < 0.75);
         check("beats a mob far more often than not", won.get() >= n * 0.55);
         check("well under a millisecond a tick", time[0] / 1e6 / time[1] < 1);

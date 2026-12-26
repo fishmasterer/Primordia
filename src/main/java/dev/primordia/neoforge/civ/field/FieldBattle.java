@@ -70,7 +70,7 @@ final class FieldBattle {
     /** Ticks between shots, and how long a charge or the spikes that stop one keep somebody down. */
     private static final int SHOT = 60, KNOCKED = 30, STOPPED = 20;
     /** Ticks before a blow lands on a player at which the head glints, and how long a bite is seen. */
-    private static final int GLINT = 4, BITE = 4;
+    private static final int GLINT = 6, BITE = 4;
     /** The most room a body is given in the ranks, across and along. */
     private static final double WIDEST = 2, LONGEST = 3.5;
     /** The most the others press one aside in a tick. */

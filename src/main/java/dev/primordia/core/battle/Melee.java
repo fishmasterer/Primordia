@@ -13,13 +13,15 @@ final class Melee {
     /** Ticks a blow is wound up for, when hitting back after a guard, and when running in with a charge. */
     static final int WIND = 12, BACK = 7, CHARGE = 8;
     /** Ticks before one who struck can wind up again, and how long one is open whose blow was turned aside or met nobody. */
-    private static final int REST = 22, OPEN = 16;
+    private static final int REST = 34, OPEN = 16;
     /** How long a guard is held after the blow it was raised for was due. */
     private static final int LINGER = 3;
     /** The chance to see a blow coming, what each tier and a steady stance add. */
-    private static final double SEES = 0.70, TIER = 0.06, HELD = 0.15, WALKING = 0.08;
-    /** Ticks a side that fights as before rests between blows. */
-    private static final int TIMER = 30;
+    private static final double SEES = 0.70, TIER = 0.04, HELD = 0.15, WALKING = 0.08;
+    /** Nobody sees every blow. */
+    private static final double MOST = 0.90;
+    /** Ticks from one blow to the next, waiting included, as they come out. */
+    static final int EVEN = 50;
 
     private final Battle battle;
     private final SplittableRandom luck;
@@ -54,7 +56,7 @@ final class Melee {
         if (f.army.timed) {
             if (!f.reaches(e)) return;
             f.lands = true;
-            f.readyAt = now + TIMER + luck.nextInt(8);
+            f.readyAt = now + f.army.timer + luck.nextInt(8);
             return;
         }
         boolean runs = f.run >= 2;
@@ -92,11 +94,11 @@ final class Melee {
     /** The one a blow is meant for may see it, and then guards in time, or doesn't. */
     private void warn(Fighter by, Fighter to, int now) {
         if (to.played || to.army.timed || now < to.downUntil || !Blows.front(to, by.x, by.z)) return;
-        double sees = SEES + TIER * to.tier + (to.group == null ? 0 : switch (to.group.stance) {
+        double sees = Math.min(MOST, SEES + TIER * to.tier + (to.group == null ? 0 : switch (to.group.stance) {
             case HOLD -> HELD;
             case WALK -> WALKING;
             default -> 0;
-        });
+        }));
         if (now < to.openUntil) sees *= 0.35;
         if (now < to.guardUntil && to.guardFor != by) sees *= 0.5; // busy with another
         if (to.landsAt >= 0) { // in the middle of its own: it goes through with one that lands first, and only the better let go of one that won't

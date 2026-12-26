@@ -51,7 +51,8 @@ the side or behind, 15 when its captain falls, 20 when the leader does, and 10 w
 left in their places, it runs, with a little under half of it still in place (`battleTests` measures it), and can stand again once.
 
 Each soldier has their own Nerve too (`Fear`), better tiers a little more and no two the same. It falls when they are hit, when a friend within 7
-blocks falls, and when one runs; it rises when an enemy close by falls. Within 8 blocks of their captain friends' falls and flights count half.
+blocks falls, and when one runs; it rises when an enemy close by falls. Friends' falls and flights count half
+within 8 blocks of their captain, and half behind the first rank. No more than four of them count in two seconds, so a big line is no more afraid than a small one.
 At 0 they run alone, which costs their group a little. So a line comes apart where it is worst off, some seconds before the whole of it
 goes. Whoever gets clear steadies and comes back, once.
 
@@ -60,22 +61,31 @@ the fight as someone dead is.
 
 ## Close fighting
 
-- **Wind-up.** A blow takes 12 ticks to land, 8 at the end of a run and 7 when hitting back. Then the striker rests about a second.
+- **Wind-up.** A blow takes 12 ticks to land, 8 at the end of a run and 7 when hitting back. Then the striker rests about two seconds.
 - **Guard.** Whoever a blow is meant for may see it, if it comes from the front: a better tier and a held line see more, one who is off balance or busy
-  fewer. A guard stops one blow, so two at once get through. In even battles about a third are turned aside.
+  fewer, and nobody more than nine in ten. A guard stops one blow, so two at once get through. In even battles about a third are turned aside.
 - **Opening.** One whose blow was turned aside, or met nobody, is off balance for 16 ticks, and whoever turned it hits back at once. In
   a held line a soldier waits up to 24 ticks for a foe to be off balance, busy or looking elsewhere; in an advance 14; in a charge not at all.
 - **Stepping back.** The badly hurt back away with their face to the foe, and so do those with three on them, from tier II, if they are not charging.
 - **Ranks.** When someone in front falls, the one behind steps up and nobody else in the front rank moves. Twice a second whoever in
   front is under 40% health changes places with someone fresh behind.
 
-A player's own blows and guard are theirs (`Fighter.played`): a troop's blow they stop or step away from leaves the troop off balance. The game shows
+A player's own blows and guard are theirs (`Fighter.played`). Troops never guard against a player's blows. A troop's blow they stop or step away from leaves the troop off balance. The game shows
 a wind-up with the pose of a creature's own bite, and the glint before it lands on a player.
 
-`Army.timed` makes a side fight as it did before this, for comparing. With 128 battles of each kind on four grounds, before and after: a first group
-breaks 15 and 24 seconds after the lines meet at 24 a side, 10 and 13 at 48 a side; an army 29 and 44, and 28 and 33. Of the badly hurt in a
-fighting group 90% and 60% are striking at 24 a side, 87% and 61% at 48. New against old, 24 a side is about even and 48 slightly favours the old: it is a
-better looking fight, not a stronger army.
+`Army.timed` makes a side fight as it did before this, for comparing. 128 battles of each kind on four grounds, seconds from the lines' meeting:
+
+| | A first group breaks | An army breaks |
+|---|---|---|
+| 24 a side, before | 15 | 29 |
+| 24 a side, now | 30 | 55 |
+| 48 a side, before | 11 | 28 |
+| 48 a side, now | 17 | 37 |
+| 48 a side, twice the troops of the 24 | 23 to 27 | 45 to 60 |
+
+The armies of 48 have more runners and maulers, who break what they hit faster: size by itself changes little. About 45% of a line group have
+fallen when it breaks. A soldier strikes every 50 ticks or so, where it was 33. Against the old way striking as often, the new wins about seven in ten.
+Eight soldiers of tier IV or V against as many of tier I or II as the same wages pay for lose nearly always, as they did before: numbers count for more.
 
 ## Running one
 
@@ -96,7 +106,8 @@ and the place. Call `foiled` when a blow came to nothing for a reason of the gam
 ## Testing it
 
 - `./gradlew battleTests` fights about eighty battles in `BattleSim`, which stands in for the game. The same troops, led this way, must beat as many who
-  each run at the nearest. When this was written they won 21 of its 32 battles.
+  each run at the nearest. When this was written they won 26 of its 32 battles, the crowd
+  striking as often.
 - `./gradlew battleReplay -Pout=battle.mp4` films three of them from above (needs ffmpeg). `-Pfight=close` films two lines meeting,
   before and after `Melee` and `Fear`.
 - The minds cost about 0.05 ms a tick for 48 a side on a cloud build machine, against the 8 ms a battle may take ([field-bench.md](field-bench.md)).

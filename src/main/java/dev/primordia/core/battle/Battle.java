@@ -264,6 +264,7 @@ public final class Battle {
     public void fell(Fighter f, boolean knockedOut) {
         if (!f.up()) return;
         f.fallen = true;
+        f.lands = false;
         f.foe = null;
         Army a = f.army;
         if (f == a.leader) {

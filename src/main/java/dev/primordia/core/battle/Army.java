@@ -22,8 +22,10 @@ public final class Army {
     boolean broken;
     /** A side with no groups in its mind: each goes for whoever is nearest, as creatures did before there was any of this. */
     final boolean mob;
-    /** A side whose soldiers fight as they did before {@link Melee} and {@link Fear}: a blow every second and a half. For comparing. */
+    /** A side whose soldiers fight as they did before {@link Melee} and {@link Fear}: a blow every so often. For comparing. */
     boolean timed;
+    /** Ticks between its blows then: 30 as it was, or {@link Melee#EVEN} for as many as the others strike. */
+    int timer = 30;
 
     Army(int id, FieldSide home, boolean attacks, Plan.Nature nature, boolean mob) {
         this.id = id;
@@ -32,6 +34,7 @@ public final class Army {
         this.nature = nature;
         this.mob = mob;
         timed = mob;
+        if (mob) timer = Melee.EVEN;
     }
 
     public List<Group> groups() {
