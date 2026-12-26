@@ -46,6 +46,7 @@ import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
@@ -732,6 +733,7 @@ public final class CivTests {
             ok &= dev.primordia.core.civ.TownRoles.may(St, a) == (a.needs == St);
         }
         check("roles: the leader may all, a steward all but lead, a citizen nothing that spends or speaks for the town", ok);
+        siegeLock();
         var none = java.util.Set.<dev.primordia.core.civ.TownRoles.Office>of();
         boolean one = true;
         for (var o : dev.primordia.core.civ.TownRoles.Office.values())
@@ -980,16 +982,16 @@ public final class CivTests {
     /** The larger systems come one at a time, each once it has something to act on. */
     static void systemsComeOneAtATime() {
         var none = java.util.Set.<String>of();
-        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, false, false, false, CitySize.VILLAGE);
+        var fresh = new dev.primordia.core.civ.CivTopics.Facts(1, 0, false, 0, false, false, false, false, 1, CitySize.VILLAGE);
         check("nothing before a building stands", dev.primordia.core.civ.CivTopics.next(fresh, none::contains).isEmpty());
-        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, false, false, false, CitySize.VILLAGE);
+        var house = new dev.primordia.core.civ.CivTopics.Facts(1, 1, true, 0, false, false, false, false, 1, CitySize.VILLAGE);
         check("the first building brings crews", dev.primordia.core.civ.CivTopics.next(house, none::contains).orElseThrow() == dev.primordia.core.civ.CivTopics.CREWS);
         check("an empty House waits for a chief to ask", dev.primordia.core.civ.CivTopics.next(house, java.util.Set.of("crews")::contains).isEmpty());
-        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, true, true, true, CitySize.CITY);
+        var grown = new dev.primordia.core.civ.CivTopics.Facts(5, 9, true, 2, true, true, true, true, 3, CitySize.CITY);
         var met = new java.util.ArrayList<String>();
         for (var next = dev.primordia.core.civ.CivTopics.next(grown, met::contains); next.isPresent(); next = dev.primordia.core.civ.CivTopics.next(grown, met::contains)) met.add(next.get().page);
         check("a grown town meets each once, in order", met.equals(dev.primordia.core.civ.CivTopics.pages()));
-        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, true, true, true, CitySize.CITY), none::contains).isEmpty());
+        check("a town below level 1 meets none", dev.primordia.core.civ.CivTopics.next(new dev.primordia.core.civ.CivTopics.Facts(0, 9, true, 2, true, true, true, true, 3, CitySize.CITY), none::contains).isEmpty());
         var town = dev.primordia.core.journal.JournalGuide.CHAPTERS.stream().filter(c -> c.id().equals("civilization")).findFirst().orElseThrow().pages();
         check("each has a page in the Town chapter", town.containsAll(met));
         check("a page reads \"later\" until it is met, and can be read before", dev.primordia.core.civ.CivTopics.later("wards", none) && !dev.primordia.core.civ.CivTopics.later("wards", java.util.Set.of("wards"))
@@ -1737,9 +1739,11 @@ public final class CivTests {
                 && grown.roster().garrison().get(0).id().equals(village.roster().garrison().get(0).id()));
         RivalCity shrunk = grown.grown(4, 4, List.of(TownBuilding.HOUSE), village.stock());
         check("one that shrinks loses the newest first", shrunk.roster().garrison().size() == 1 && shrunk.roster().garrison().get(0).id().equals(own(grown)));
-        var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.kind(), own.size(), List.of(), own.species(), own.home(), 5, 0, 0);
+        check("only a Martial city of level 5 has a squad of Elites", dev.primordia.core.civ.rival.Garrisons.rank(5, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 0) == dev.primordia.core.civ.war.Squad.Rank.ELITE
+                && dev.primordia.core.civ.rival.Garrisons.rank(4, dev.primordia.core.civ.rival.RivalTrait.MARTIAL, 0) == dev.primordia.core.civ.war.Squad.Rank.VETERAN);
+        var hardened = new dev.primordia.core.civ.war.Squad(own(big), V, own.troop(), own.size(), List.of(), own.species(), own.home(), 500, 0);
         RivalCity veteran = big.withRoster(big.roster().withGarrison(List.of(hardened, big.roster().garrison().get(1)))).withGuards(1, 9, 3, 4);
-        check("fights won are kept through a defeat", veteran.roster().garrison().get(0).wins() == 5 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
+        check("what it learnt is kept through a defeat", veteran.roster().garrison().get(0).xp() == 500 && veteran.roster().garrison().get(0).fit(8) == own.size() - 3
                 && veteran.roster().garrison().get(0).fit(9) == own.size());
         check("a city that turns Martial trains its guards, and fitting twice changes nothing", ranks(town.withTrait(RivalTrait.MARTIAL)).equals(List.of(V))
                 && veteran.mustered().equals(veteran) && grown.mustered().equals(grown));
@@ -2402,17 +2406,25 @@ public final class CivTests {
     static void squads() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
         Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
-        check("eight Levies fight like five and a half Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 5.6) < 1e-9 && SquadRules.wage(s) == 40);
-        check("Levies have the kind their body gives them, and fight as Brawlers until it is worked out", s.kind().isEmpty() && s.kit() == GuardRules.Kit.BRAWLER && s.withKind(GuardRules.Kit.WARDEN).kit() == GuardRules.Kit.WARDEN);
-        check("two days of drill are not enough, three are", SquadRules.drilled(s, 2).rank() == Squad.Rank.LEVY && SquadRules.drilled(SquadRules.drilled(s, 2), 1).rank() == Squad.Rank.GUARD);
-        Squad g = SquadRules.won(s);
-        check("one fight won makes Guards, whose kind is what it was", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.kind().isEmpty());
-        g = g.withKind(GuardRules.Kit.WATCHER);
-        check("drill makes no Veterans", SquadRules.drilled(g, 100).equals(g));
-        Squad v = SquadRules.won(SquadRules.won(SquadRules.won(g)));
-        check("three fights won do, and they keep their kind", SquadRules.won(SquadRules.won(g)).rank() == Squad.Rank.GUARD && v.rank() == Squad.Rank.VETERAN && v.kit() == GuardRules.Kit.WATCHER);
-        check("Veterans are worth ten Guards and cost 160 a day", SquadRules.strength(v, 0) == 10 && SquadRules.wage(v) == 160);
-        check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.25) < 1e-9 && Squad.Rank.GUARD.body() == 1);
+        check("eight Levies fight like five Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 4.8) < 1e-9 && SquadRules.wage(s) == 40);
+        Troop shell = Troop.all().stream().filter(t -> t.first() && t.lands().isEmpty() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
+        check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
+        s = s.withTroop(shell);
+        check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 8, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 8, 2), 8, 1)));
+        check("what each rank takes", java.util.Arrays.stream(Squad.Rank.values()).map(SquadRules::needs).toList().equals(List.of(2400, 4400, 7200, 10400, 13600, 0)));
+        check("felling a fresh one of their own tier teaches Levies 108, Veterans 259, Champions 541", Math.round(SquadRules.lesson(1, 1, 1, true)) == 108 && Math.round(SquadRules.lesson(3, 3, 1, true)) == 259
+                && Math.round(SquadRules.lesson(5, 5, 1, true)) == 541 && Math.abs(SquadRules.lesson(1, 1, 0.5, false) * 4 - SquadRules.lesson(1, 1, 1, true)) < 1e-9);
+        check("a fight nobody saw teaches nine tenths, for no more than the town could fell", Math.abs(SquadRules.lessonUnseen(1, 4, 20) - 0.9 * 8 * SquadRules.lesson(1, 1, 1, true)) < 1e-9);
+        check("nobody goes up by itself", SquadRules.learnt(s, 9999).rank() == Squad.Rank.LEVY);
+        Squad g = SquadRules.upgraded(SquadRules.learnt(s, 2500), plate);
+        check("upgraded, they are the next troop of their line and keep what they learnt beyond it", g.rank() == Squad.Rank.GUARD && g.xp() == 100 && g.troop().orElseThrow() == plate && !SquadRules.ready(g));
+        check("drill teaches Guards a little, and only those who are fit", SquadRules.drilled(g, 8, 1).xp() == 340 && SquadRules.drilled(g, 0, 9).equals(g));
+        Squad three = SquadRules.learnt(g, 4300);
+        Squad v = SquadRules.upgraded(three, plate.next().get(1));
+        check("Veterans are worth twelve Guards and cost 100 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 100 && SquadRules.drilled(new Squad(v.id(), Squad.Rank.ELITE, v.troop(), 8, List.of(), v.species(), v.home(), 0, 0), 8, 9).xp() == 0);
+        check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
+        check("a newcomer costs what the others were given", SquadRules.newcomerCost(Squad.Rank.LEVY) == 0 && SquadRules.newcomerCost(Squad.Rank.VETERAN) == 100 && SquadRules.cost(Squad.Rank.PARAGON) == 250);
+        check("beating the weak teaches a quarter", SquadRules.worth(10, 5) == 1 && SquadRules.worth(10, 4) == 0.25);
 
         check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
         Squad h = SquadRules.after(g, 5, 1, 10, false);
@@ -2430,6 +2442,8 @@ public final class CivTests {
         check("militia follow citizens and Order", SquadRules.militia(40, 50) == 4 && SquadRules.militia(130, 50) == 13 && SquadRules.militia(130, 100) == 26 && SquadRules.militia(130, 0) == 0);
         check("no saved name is refused", Squad.Rank.byId("nonsense") == Squad.Rank.LEVY && Squad.Rank.byId("VETERAN") == Squad.Rank.VETERAN);
 
+        townSquads();
+        troops();
         var problems = new java.util.ArrayList<String>();
         try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
             var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("squads");
@@ -2440,6 +2454,93 @@ public final class CivTests {
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }
+    }
+
+    static void troops() {
+        java.util.Set<Integer> marks = new java.util.HashSet<>();
+        for (Troop t : Troop.all()) {
+            check(t.id() + " is found by its id and its place", Troop.byId(t.id()).orElseThrow() == t && Troop.at(t.index()).orElseThrow() == t);
+            check(t.id() + ": only a line's first troop is of tier I, or II for those born to it", t.first() == (t.tier() == (t.elite() ? 2 : 1)));
+            check(t.id() + " grows parts that are drawn", t.parts().keySet().stream().allMatch(p -> dev.primordia.core.look.TroopParts.STYLES.stream().allMatch(s ->
+                    CivTests.class.getResource("/assets/primordia/parts/" + dev.primordia.core.look.TroopParts.id(p, s).substring(10) + "/geo.json") != null)));
+            check(t.id() + " is like parts there are", t.like().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + ": what of its body differs has a name the look knows", java.util.Set.of("head", "eyes", "radii", "front", "rear", "spine", "legs", "thick", "colour", "droop", "level").containsAll(t.build().keySet()));
+            check(t.id() + " wears parts there are", t.gains().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + " takes bodies by parts there are", t.body().stream().flatMap(b -> b.parts().stream()).allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + " has a name", LANG.contains("\"primordia.ui.troop." + t.id() + "\""));
+            int m = dev.primordia.core.anim.SquadMarks.of(0xB5473C, true, t);
+            check(t.id() + "'s marks say who it is", marks.add(m) && dev.primordia.core.anim.SquadMarks.troop(m).orElseThrow() == t && (dev.primordia.core.anim.SquadMarks.rgb(m) & 0xF8F8F8) == 0xB04038);
+        }
+        check("a plain citizen's marks are no troop's", dev.primordia.core.anim.SquadMarks.troop(dev.primordia.core.anim.SquadMarks.PLAIN).isEmpty() && dev.primordia.core.anim.SquadMarks.troop(0).isEmpty());
+        for (Troop t : Troop.all()) for (int[] at : new int[][]{{7, 2, 1}, {21, 2, 2}, {82, 0, 1}}) {
+            var look = dev.primordia.core.look.TroopLook.of(RealParts.species(at[0], at[1], at[2]), t, RealParts.PARTS);
+            var g = look.genome();
+            if (!look.body().worn().keySet().stream().allMatch(id -> g.parts().stream().anyMatch(x -> x.partId().equals(id))) || look.body().worn().size() != t.parts().size()) check(t.id() + " wears the parts of its line", false);
+            if (g.parts().stream().filter(x -> dev.primordia.core.look.TroopParts.with(RealParts.PARTS).get(x.partId()).orElseThrow().slot().is(dev.primordia.core.part.PartSlot.MOUTH)).count() > 1) check(t.id() + " has one mouth", false);
+        }
+        for (Troop.Role r : Troop.roles()) check(r.id() + " is somebody's role, and has a range if it shoots", Troop.all().stream().anyMatch(t -> t.role() == r)
+                && r.range() > 0 == (r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER)));
+
+        int served = 0, all = 0;
+        java.util.Map<Troop, Integer> n = new java.util.HashMap<>();
+        for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : "");
+            all++;
+            if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
+            f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
+        }
+        check("every wild species makes a troop: " + served + " of " + all, served == all);
+        for (Troop t : Troop.all()) if (t.first()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
+
+        Troop levy = Troop.byId("sand_levy").orElseThrow(), sail = Troop.byId("yoke_youth").orElseThrow();
+        long born = n.getOrDefault(sail, 0), plain = n.getOrDefault(levy, 0);
+        check("few of a desert's species are born to its best line: " + born + " beside " + plain, born * 4 <= plain);
+        check("all others of a desert are Sand Levies, and nobody elsewhere", born + plain == 48);
+        check("a Paragon is the best there is", Troop.byId("sun_sovereign").orElseThrow().tier() == 6 && Squad.Rank.at(6) == Squad.Rank.PARAGON && SquadRules.barracksFor(Squad.Rank.PARAGON) == 3);
+        check("a line with its own parts needs one of a tier below its own", dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("dune_clubtail").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS)
+                && !dev.primordia.core.civ.war.TroopTypes.found(Troop.byId("sand_mauler").orElseThrow(), List.of("primordia:detail_tail_club_2"), RealParts.PARTS));
+
+        java.util.function.Function<Troop.Trait[], Troop.Role> with = t -> new Troop.Role("x", Troop.Group.LINE, java.util.Set.of(t), 1, 0, java.util.Map.of(), null);
+        var shield = with.apply(new Troop.Trait[]{Troop.Trait.SHIELDED});
+        var brace = with.apply(new Troop.Trait[]{Troop.Trait.BRACED});
+        var shock = with.apply(new Troop.Trait[]{Troop.Trait.SHOCK});
+        var bow = with.apply(new Troop.Trait[]{Troop.Trait.SHOOTER});
+        var fast = with.apply(new Troop.Trait[]{Troop.Trait.FAST});
+        var heavy = with.apply(new Troop.Trait[]{Troop.Trait.FAST, Troop.Trait.HEAVY});
+        check("shock beats shields and spears, shots all but shields, the fast whoever shoots", SquadRules.edge(shock, shield, true) == 1.5 && SquadRules.edge(shock, brace, true) == 1.5
+                && SquadRules.edge(bow, shock, true) == 1.5 && SquadRules.edge(bow, shield, true) == 0.5 && SquadRules.edge(fast, bow, true) == 1.5 && SquadRules.edge(fast, shield, true) == 1);
+        check("from the side or behind it is the same for all", SquadRules.edge(bow, shield, false) == 1.25 && SquadRules.edge(shield, bow, false) == 1.25);
+        check("shields stop a light charge, spears any", SquadRules.stopsCharge(shield, fast) && !SquadRules.stopsCharge(shield, heavy) && SquadRules.stopsCharge(brace, heavy) && !SquadRules.stopsCharge(bow, fast));
+    }
+
+    private static final String LANG;
+
+    static {
+        try (var in = CivTests.class.getResourceAsStream("/assets/primordia/lang/en_us.json")) {
+            LANG = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void townSquads() {
+        var ids = java.util.stream.LongStream.range(0, 10).mapToObj(i -> new java.util.UUID(7, i)).toList();
+        var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, new java.util.UUID(1, 1));
+        var s = dev.primordia.core.civ.war.TownSquad.of(Squad.levies(new java.util.UUID(1, 2), 0, new java.util.UUID(1, 1), home), "plot", ids);
+        check("a town's squad has eight places", s.members().size() == 8 && s.squad().size() == 8 && s.join(ids.get(9)) == s);
+        var hurt = s.hurt(java.util.Set.of(ids.get(0), ids.get(1), ids.get(9)), 12);
+        check("its hurt are its own members and are out until their day", hurt.squad().fit(11) == 6 && !hurt.fit(ids.get(0), 11) && hurt.fit(ids.get(0), 12) && hurt.fit(11).size() == 6
+                && hurt.healed(12).squad().hurt().isEmpty() && hurt.healed(11).squad().hurt().size() == 2);
+        check("whoever leaves leaves a place", hurt.without(java.util.List.of(ids.get(0))).squad().size() == 7 && hurt.without(java.util.List.of(ids.get(0))).squad().hurt().size() == 1);
+
+        check("a stronger town loses fewer in a raid nobody sees", SquadRules.fallenUnseen(5, 10, 8) == 4 && SquadRules.fallenUnseen(20, 10, 8) == 1 && SquadRules.fallenUnseen(1, 18, 8) == 8
+                && SquadRules.fallenUnseen(0, 5, 0) == 0);
+        var W = GuardRules.Kit.WARDEN;
+        var A = GuardRules.Kit.WATCHER;
+        var B = GuardRules.Kit.BRAWLER;
+        check("posts take the kind they ask for, then whoever is next", GuardRules.places(java.util.List.of(A, W, B),
+                java.util.List.of(java.util.Optional.of(W), java.util.Optional.empty(), java.util.Optional.of(A), java.util.Optional.empty())).equals(java.util.List.of(1, 2, 0, -1)));
+        check("no post stays empty while there are guards", GuardRules.places(java.util.List.of(A, A), java.util.List.of(java.util.Optional.of(W), java.util.Optional.of(W))).equals(java.util.List.of(0, 1)));
     }
 
     static void campWork() {
@@ -2475,7 +2576,7 @@ public final class CivTests {
                 TownRaidRules.raider(java.util.List.of(a, b, c, d)).orElse("").equals("D"));
         check("nobody raids a town no one dislikes",
                 TownRaidRules.raider(java.util.List.of(new TownRaidRules.Candidate<>("E", 0, 100, false))).isEmpty());
-        check("away, guards hold if they are half the raiders", TownRaidRules.heldAway(3, 6) && !TownRaidRules.heldAway(2, 5));
+        check("away, a town holds if it is worth half the raiders", dev.primordia.core.civ.war.SquadRules.holdsUnseen(3, 6) && !dev.primordia.core.civ.war.SquadRules.holdsUnseen(2, 5));
         check("a lost raid takes a fifth", TownRaidRules.taken(103) == 20 && TownRaidRules.taken(-5) == 0);
         double m = TownRaidRules.meterTick(0, true, false, 20);
         check("the square fills only with no defender in it",
@@ -3492,7 +3593,7 @@ public final class CivTests {
         check("the radial: up is the first order, clockwise after, nothing in the middle",
                 dev.primordia.core.civ.war.WhistleRules.wedge(0, -50, 5, 10) == 0 && dev.primordia.core.civ.war.WhistleRules.wedge(50, -10, 5, 10) == 1
                         && dev.primordia.core.civ.war.WhistleRules.wedge(-50, -10, 5, 10) == 4 && dev.primordia.core.civ.war.WhistleRules.wedge(3, 3, 5, 10) == -1);
-        check("five orders, Back to posts last", dev.primordia.core.civ.war.WhistleRules.Order.values().length == 5
+        check("five orders for all guards, then a squad's own two", dev.primordia.core.civ.war.WhistleRules.Order.values().length == 7
                 && dev.primordia.core.civ.war.WhistleRules.Order.byIndex(4) == dev.primordia.core.civ.war.WhistleRules.Order.POSTS);
     }
 
@@ -3662,5 +3763,31 @@ public final class CivTests {
         for (int i = 0; i < 10; i++) budget.tier(100, 1);
         budget.frame();
         check("a few creatures are drawn as ever", budget.tier(100, 1) == dev.primordia.core.anim.MeshLod.Tier.FULL);
+    }
+
+    /** The locked ground of a siege: who is thrown back at the wall, and where they land. */
+    private static void siegeLock() {
+        int ring = 38;
+        check("siege lock: 24 blocks past the city's own ground, corners too", dev.primordia.core.civ.war.SiegeLock.locked(65, -65, 41) && !dev.primordia.core.civ.war.SiegeLock.locked(65.5, 0, 41));
+        check("siege lock: the city's own land, and the ground round it", dev.primordia.core.civ.war.SiegeLock.own(41, -41, 41) && !dev.primordia.core.civ.war.SiegeLock.own(42, 0, 41));
+        double[] in = dev.primordia.core.civ.war.SiegeLock.foot(60, 10, 0, 0, ring).orElseThrow();
+        check("siege lock: from outside, at the outer foot", in[0] == 43 && in[1] > 6 && in[1] < 8);
+        double[] out = dev.primordia.core.civ.war.SiegeLock.foot(0, 0, -5, -60, ring).orElseThrow();
+        check("siege lock: from inside, at the inner foot", out[1] == -36 && out[0] < -2.5 && out[0] > -3.5);
+        check("siege lock: onto the wall is across it", dev.primordia.core.civ.war.SiegeLock.foot(0, 60, 0, 39, ring).isPresent());
+        double[] near = dev.primordia.core.civ.war.SiegeLock.foot(42, 0, 0, 0, ring).orElseThrow();
+        check("siege lock: at the foot already, they stay", near[0] == 42 && near[1] == 0);
+        check("siege lock: no wall between, or off the wall itself", dev.primordia.core.civ.war.SiegeLock.foot(60, 0, 60, 60, ring).isEmpty()
+                && dev.primordia.core.civ.war.SiegeLock.foot(0, 0, 20, 20, ring).isEmpty() && dev.primordia.core.civ.war.SiegeLock.foot(39, 0, 0, 0, ring).isEmpty());
+        boolean all = true;
+        for (int a = 0; a < 360; a += 7)
+            for (int r = 5; r <= 30; r += 5) {
+                double fx = 70 * Math.cos(Math.toRadians(a)), fz = 70 * Math.sin(Math.toRadians(a));
+                var foot = dev.primordia.core.civ.war.SiegeLock.foot(fx, fz, r * Math.sin(a), r * Math.cos(a), ring);
+                var back = dev.primordia.core.civ.war.SiegeLock.foot(r * Math.sin(a), r * Math.cos(a), fx, fz, ring);
+                all &= foot.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(foot.get()[0], foot.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.OUTSIDE;
+                all &= back.isPresent() && dev.primordia.core.civ.war.SiegeLock.side(back.get()[0], back.get()[1], ring) == dev.primordia.core.civ.war.SiegeLock.Side.INSIDE;
+            }
+        check("siege lock: from every way in or out, nobody ends past the wall", all);
     }
 }

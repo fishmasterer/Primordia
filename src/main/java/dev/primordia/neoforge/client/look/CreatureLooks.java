@@ -5,6 +5,7 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.CreatureLook;
 import dev.primordia.core.look.Img;
+import dev.primordia.core.look.TroopBody;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.PartDataLoader;
 import net.minecraft.client.Minecraft;
@@ -17,17 +18,22 @@ import java.util.Map;
 
 /**
  * Builds each genome's {@link CreatureLook} once and keeps its atlas (and glow layer) uploaded as textures.
- * Keyed by the genome itself (a record, so equal designs share one entry); the least recently drawn are
+ * Keyed by the genome itself (a record, so equal designs share one entry) and how old a troop is drawn; the least recently drawn are
  * released past {@link #MAX}.
  */
 public final class CreatureLooks {
+    /** What bodies are drawn with: every part, and those only troops grow. */
+    private static final dev.primordia.core.part.PartLookup PARTS = dev.primordia.core.look.TroopParts.with(PartDataLoader.INSTANCE);
+
     private CreatureLooks() {}
 
-    static final int MAX = 64;
+    static final int MAX = 160;
 
     public record Entry(CreatureLook look, ResourceLocation atlas, ResourceLocation glow, int width, int height) {}
 
-    private static final Map<Genome, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
+    private record Key(Genome genome, TroopBody troop) {}
+
+    private static final Map<Key, Entry> CACHE = new LinkedHashMap<>(16, 0.75f, true);
     private static int counter;
     /** Bumped whenever an entry is released, so holders of an Entry know to fetch it again. */
     private static int evictions;
@@ -36,16 +42,21 @@ public final class CreatureLooks {
 
     /** The look for a genome, or null if the client has no part art loaded (fall back to the plain boxes). */
     public static Entry get(Genome genome, CreatureRig rig) {
-        Entry e = CACHE.get(genome);
+        return get(genome, rig, TroopBody.NONE);
+    }
+
+    public static Entry get(Genome genome, CreatureRig rig, TroopBody troop) {
+        Key key = new Key(genome, troop);
+        Entry e = CACHE.get(key);
         if (e != null) return e;
-        CreatureLook look = CreatureLook.build(genome, PartDataLoader.INSTANCE, rig, PartArtLoader.INSTANCE.lookup());
+        CreatureLook look = CreatureLook.build(genome, PARTS, rig, PartArtLoader.INSTANCE.lookup(), troop);
         int id = counter++;
         ResourceLocation atlas = register("creature_look/" + id, look.atlas());
         ResourceLocation glow = look.glows() ? register("creature_look/" + id + "_glow", look.glow()) : null;
         e = new Entry(look, atlas, glow, look.atlas().w(), look.atlas().h());
-        CACHE.put(genome, e);
+        CACHE.put(key, e);
         if (CACHE.size() > MAX) {
-            Iterator<Map.Entry<Genome, Entry>> it = CACHE.entrySet().iterator();
+            Iterator<Map.Entry<Key, Entry>> it = CACHE.entrySet().iterator();
             release(it.next().getValue());
             it.remove();
         }

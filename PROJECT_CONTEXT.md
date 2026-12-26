@@ -66,6 +66,9 @@ Rival cities stand in civilizations of two or three under one ruler (`docs/civil
 
 Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. The ground, going there and coming back are built; the fighting is not, and only operators can go (`/primordia battlefield visit`).
 
+A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all
+rival tribes must skip the free ones (`RivalTribe.isFree`); any loop where cities act on each other must skip the sleeping (`EarlyCities.asleep`).
+
 Roads between a town and its cities, and Waystations that grow: `docs/roads.md`. The same
 crew does the Shaper's Hall's landshaping: `docs/landshaping.md`. Ships and towns move ground through one place, `voyage/Sculpting`.
 

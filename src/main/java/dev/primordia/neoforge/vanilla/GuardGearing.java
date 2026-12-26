@@ -82,6 +82,10 @@ public final class GuardGearing {
             Notify.bar((ServerPlayer) e.getEntity(), Notify.Tone.NOTE, "vanilla.guard_gear.not_yours");
             return;
         }
+        if (slot == EquipmentSlot.MAINHAND && GuardPosts.townOfPost(c).filter(t -> dev.primordia.neoforge.civ.war.Garrisons.squadOf(c.getServer(), t, c.getUUID()).isPresent()).isPresent()) {
+            Notify.bar((ServerPlayer) e.getEntity(), Notify.Tone.NOTE, "vanilla.guard_gear.no_weapons");
+            return;
+        }
         give(e.getEntity(), c, held, slot);
     }
 

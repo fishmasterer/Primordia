@@ -107,8 +107,10 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Might | One number for how strong a creature is in a fight, from its parts, bond and owner's level; a starter body is 10 | power, level, combat score |
 | Shot | What a ranged part looses: spit, quills or acid, and from Space a beam, a rail spike, a stun bolt or shock sparks. A body uses the first one it wears; a creature that has one is a Shooter | projectile, missile, bullet |
 | Guard | A citizen on guard duty, ordered with the whistle | soldier |
-| Squad | Up to eight guards who train, fight and are paid together, in your town or a rival city | platoon, unit, troop |
-| Rank (of a squad) | What a squad has learnt: Levy, Guard, then Veteran | tier, level |
+| Squad | Up to eight guards who train, fight and are paid together, in your town or a rival city | platoon, unit |
+| Rank, tier (of a squad) | How good a squad is: Levy, Guard, Veteran, Elite, Champion, Paragon, tiers I to VI | level |
+| Troop | What a squad's members are, by the parts they have: a Sand Levy, a Frillguard | unit, class, kind |
+| Experience (of a squad) | What a squad has learnt from fights and drill towards its next rank | xp, points, wins |
 | Militia | Citizens who arm when the bell rings and go home after | reserves |
 | Siege engine (engine) | A Ballista, Wall Catapult or Fire Pots, on a rival city's wall or on your own Guard Post; it works only with its crew beside it | turret, tower, cannon |
 | Siege camp; plot | The ground round a War Banner, where your town builds ladders and engines before it attacks; one of its four places to build | base, outpost, slot |
@@ -186,6 +188,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Journal | The one book, opened with J | Creature Journal, guide book |
 | Body trait; Bulky, Slender, Long-legged, Stocky, Armoured back | A small stat trade a body earns from how it is shaped (`core/part/BodyTraits`), shown in the editor's summary | perk, bonus, synergy |
 | City sheet; Food, Order, Garrison | The four numbers every city runs on, Militia the fourth, shown on the Atlas. Order is its people's mood; Garrison its guards | stats, security |
+| Free tribe | A tribe that was in the world before you and is nobody's rival yet; once your tribe settles near, it is a rival like any other | neutral tribe, wild tribe, early tribe |
 | Civilization (rival); capital; ruler | Two or three rival cities under one ruler, named in its own right ("Aurmark"); the city its ruler sits in; the chief of that city. What a ruler agrees holds for every city of its civilization | kingdom, empire (that is Voyage's), king, seat (a word of the code) |
 | War map; plan | The Atlas's War page, opened at the Hall; a short note a member pins on it for the town | battle map; marker, waypoint |
 | Voice (of a city) | One of the four people who speak for a rival city: chief, market keeper, captain, speaker | notable, faction |

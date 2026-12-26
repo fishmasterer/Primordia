@@ -133,8 +133,8 @@ public final class CrewTests {
     static void leaders() {
         check("a leader helps by a twentieth to three twentieths", CrewShares.leaderBonus(0.5) == 0.05 && Math.abs(CrewShares.leaderBonus(1.5) - 0.15) < 1e-9
                 && Math.abs(CrewShares.leaderBonus(1) - 0.10) < 1e-9 && CrewShares.leaderBonus(9) <= 0.15 + 1e-9);
-        check("a crew's group id names its job, and other groups name none", CrewShares.jobOf(CrewShares.group(Roles.GUARD)).equals(Roles.GUARD)
-                && CrewShares.jobOf("squad/1").isEmpty());
+        check("a crew's group id names its job, a squad's is guarding, and other groups name none", CrewShares.jobOf(CrewShares.group(Roles.GUARD)).equals(Roles.GUARD)
+                && CrewShares.jobOf(CrewShares.SQUAD + 1).equals(Roles.GUARD) && CrewShares.jobOf("troops/line").isEmpty());
     }
 
     static void houseNames() {

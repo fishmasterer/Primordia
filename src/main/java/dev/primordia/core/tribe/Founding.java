@@ -29,6 +29,8 @@ public final class Founding {
         HAS_TRIBE,
         /** No Nest the player may use within {@link TribeRules#NEST_RANGE} blocks in this dimension. */
         NO_NEST,
+        /** An early village is nearer than {@link EarlyPeoplesRules#TOTEM_FROM_CITY}: a town here would have it at its gates and off its Atlas. */
+        NEAR_CITY,
         /** The full-size claim would overlap land a non-teammate holds. */
         CLAIM_TAKEN,
         /** The full-size claim would cover a non-teammate's Nest or tide pool. */
@@ -43,12 +45,13 @@ public final class Founding {
      * @param creatureDone whether the player finished the creature stage
      * @param leadsTribe   whether they lead a tribe already
      * @param nestInRange  whether a Nest they may use (own or a teammate's) is within range, same dimension
+     * @param nearCity     whether an early village is too close
      * @param owners       who holds a chunk, if anyone
      * @param friendly     whether a holder is the player or a teammate, and not a settlement: a teammate's Nest land
      *                     may lie inside the tribe's, but two tribes' land never overlaps, teammates' or not
      * @param strangerHome whether a chunk holds a non-teammate's Nest or tide pool
      */
-    public record Site(boolean creatureDone, boolean leadsTribe, boolean nestInRange,
+    public record Site(boolean creatureDone, boolean leadsTribe, boolean nestInRange, boolean nearCity,
                        Function<ChunkRef, Optional<Claimant>> owners, Predicate<Claimant> friendly,
                        Predicate<ChunkRef> strangerHome) {}
 
@@ -67,6 +70,7 @@ public final class Founding {
         if (!homePlanet(dim)) return Optional.of(Refusal.OTHER_WORLD);
         if (s.leadsTribe()) return Optional.of(Refusal.HAS_TRIBE);
         if (!s.nestInRange()) return Optional.of(Refusal.NO_NEST);
+        if (s.nearCity()) return Optional.of(Refusal.NEAR_CITY);
         for (ChunkRef c : TribeRules.claimChunks(dim, x, z, TribeRules.CLAIM_RADIUS_GROWN)) {
             Optional<Claimant> o = s.owners().apply(c);
             if (o.isPresent() && !s.friendly().test(o.get())) return Optional.of(Refusal.CLAIM_TAKEN);

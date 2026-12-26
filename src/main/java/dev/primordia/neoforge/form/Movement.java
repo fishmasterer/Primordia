@@ -19,6 +19,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class Movement {
     private Movement() {}
 
+    /** On a client: you are on the locked ground of a siege, where your own wings don't open ({@code civ.war.SiegeGround}). */
+    public static volatile boolean localSiegeGround;
+
     static void register() {
         NeoForge.EVENT_BUS.addListener(Movement::size);
         NeoForge.EVENT_BUS.addListener(Movement::glide);
@@ -74,6 +77,7 @@ public final class Movement {
     public static boolean isGliding(Player p) {
         if (p.onGround() || p.isShiftKeyDown() || p.getAbilities().flying || p.isInWater() || p.onClimbable()
                 || p.isPassenger() || p.isFallFlying()) return false;
+        if (localSiegeGround && p.level().isClientSide && p.isControlledByLocalInstance()) return false;
         return p.getDeltaMovement().y < -0.1 && Forms.has(p, Abilities.GLIDE);
     }
 }

@@ -39,8 +39,9 @@ import java.util.Set;
  * @param size    how big it is drawn (the placement's scale), and wide how much broader the torso is than that
  * @param visible the bones that are drawn on this creature
  * @param eyes    the eye places
+ * @param troop   how much younger or older than its species' grown animal it is drawn
  */
-public record BodyKit(int index, PartArt art, double size, double wide, Set<String> visible, List<GeoModel.Bone> eyes) {
+public record BodyKit(int index, PartArt art, double size, double wide, Set<String> visible, List<GeoModel.Bone> eyes, TroopBody troop) {
     public static final String PREFIX = "kit_";
 
     /** Whether a part id names a sculpted body. */
@@ -49,7 +50,7 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
     }
 
     /** The sculpted body a genome wears, or null. Only the first counts, and only if its art is there. */
-    static BodyKit of(Genome g, PartLookup parts, Map<String, PartArt> arts, long seed) {
+    static BodyKit of(Genome g, PartLookup parts, Map<String, PartArt> arts, long seed, TroopBody troop) {
         Diet diet = Diet.NONE;
         for (PartPlacement p : g.parts()) {
             PartDefinition def = parts.get(p.partId()).orElse(null);
@@ -82,7 +83,7 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
                 if (b.name().startsWith("at_eye")) eyes.add(b);
             }
             double size = Math.max(0.5, Math.min(1.5, p.scale()));
-            return new BodyKit(i, art, size, p.shape() == null ? 1 : p.shape().width(), Set.copyOf(visible), List.copyOf(eyes));
+            return new BodyKit(i, art, size, p.shape() == null ? 1 : p.shape().width(), Set.copyOf(visible), List.copyOf(eyes), troop);
         }
         return null;
     }
@@ -102,10 +103,20 @@ public record BodyKit(int index, PartArt art, double size, double wide, Set<Stri
 
     /** Where a bone's pivot is on its group's frame, on the right ({@code side} 1) or mirrored to the left (-1). */
     Vec3 on(CreatureLook.Frame group, GeoModel.Bone bone, double side) {
-        double girth = size * wide;
-        Vec3 p = bone.pivot();
-        boolean head = groupOf(bone).equals("head");
-        return group.at(p.x() * side * (head ? size : girth), p.y() * (head ? size : girth), p.z() * size);
+        Vec3 p = bone.pivot(), k = scale(groupOf(bone), 1);
+        return group.at(p.x() * side * k.x(), p.y() * k.y(), p.z() * k.z());
+    }
+
+    /** How big the head is drawn. */
+    double headSize() {
+        return size * troop.head();
+    }
+
+    /** What the pieces of a group are stretched by; the body's also {@code longer} along the spine. */
+    Vec3 scale(String group, double longer) {
+        if (group.equals("head")) return new Vec3(headSize(), headSize(), headSize());
+        double girth = size * wide * troop.girth(group);
+        return new Vec3(girth, girth, size * longer);
     }
 
     /**

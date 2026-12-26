@@ -1,6 +1,6 @@
 package dev.primordia.neoforge.civ.war;
 
-import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.claim.Claimant;
 import net.minecraft.nbt.CompoundTag;
@@ -21,25 +21,24 @@ public final class SquadNbt {
         CompoundTag t = new CompoundTag();
         t.putUUID("Id", s.id());
         t.putString("Rank", s.rank().name());
-        s.kind().ifPresent(k -> t.putString("Kind", k.name()));
+        s.troop().ifPresent(k -> t.putString("Troop", k.id()));
         t.putInt("Size", s.size());
         t.putLongArray("Hurt", s.hurt());
         t.putUUID("Species", s.species());
         t.putString("Home", s.home().key());
-        t.putInt("Wins", s.wins());
-        t.putInt("Drill", s.drill());
+        t.putInt("Xp", s.xp());
         t.putInt("Unpaid", s.unpaid());
         return t;
     }
 
-    /** The squad in a tag, or nothing if it doesn't say who it is or where from. A rank nobody knows is a Levy, a kind nobody knows is none yet. */
+    /** The squad in a tag, or nothing if it doesn't say who it is or where from. A rank nobody knows is a Levy, a troop nobody knows is worked out again. */
     public static Optional<Squad> read(CompoundTag t) {
         Optional<Claimant> home = Claimant.parse(t.getString("Home"));
         if (!t.hasUUID("Id") || !t.hasUUID("Species") || home.isEmpty()) return Optional.empty();
-        Optional<GuardRules.Kit> kind = Arrays.stream(GuardRules.Kit.values()).filter(k -> k.name().equals(t.getString("Kind"))).findFirst();
-        return Optional.of(new Squad(t.getUUID("Id"), Squad.Rank.byId(t.getString("Rank")), kind, t.getInt("Size"),
+        Optional<Troop> troop = Troop.byId(t.getString("Troop"));
+        return Optional.of(new Squad(t.getUUID("Id"), Squad.Rank.byId(t.getString("Rank")), troop, t.getInt("Size"),
                 Arrays.stream(t.getLongArray("Hurt")).boxed().toList(), t.getUUID("Species"), home.get(),
-                t.getInt("Wins"), t.getInt("Drill"), t.getInt("Unpaid")));
+                t.getInt("Xp"), t.getInt("Unpaid")));
     }
 
     public static ListTag writeAll(Collection<Squad> squads) {

@@ -223,13 +223,14 @@ public final class JournalGuide {
                     "Ring the Hall's bell to level up. Each level needs a tier material carried in person (16 logs, 16 copper ingots, 16 iron ingots, 32 redstone, then 8 diamonds) and materials from the stockpile and money from the fund.",
                     "Levels, citizens, districts and landmarks turn a village into a town, then a city, then a Great City. The Hall lists what the next size needs. An empty House needs a family (see Families).",
                     "Your DNA still counts: at the Totem, the chief can buy citizen training for your kin (two more tiers, up to your own body's health and attack) and a third mastery rank for each job.",
-                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. To use your own design, build it on a plot and copy it with the Town Blueprint.")),
+                    "Citizens raise a Hall, pave the square and line the avenues, but never touch what you built. The leader picks its look and colour at the Hall. In desert or snow the town takes the land's own style, unless you turn that off on the Look page.")),
             new Page("town_planner", "The town planner", List.of(
                     "Press Planner at the Hall for a map of your town. Pick a building on the right. Free plots turn green where its neighbours make it worth more and red where they make it worth less. Click a plot to order it.",
                     "Click a building that stands to change it. Raise costs what the Blueprint says. Move and Turn are free, but the builders put it up again first. Take down pays you back.",
                     "The Draft page lets you pencil buildings in for free, even on the plots of your town's next size. The numbers are the order they go up in, and the arrows change it.",
                     "Start building sets the builders to work through the draft. Each building is paid for only when they start on it. If they stop, the page says what they wait for.",
-                    "Try this: pencil in a House with a Works beside it, and read what each would do there before you pay. Cities you hold are here too: plan their wards, or leave that to the governor.")),
+                    "Try this: pencil in a House with a Works beside it, and read what each would do there before you pay. Cities you hold are here too: plan their wards, or leave that to the governor.",
+                    "To use a design of your own for a kind of building, build it by hand on a plot and copy it with the Town Blueprint.")),
             new Page("wards", "Wards", List.of(
                     "Four plots together are a ward. On the planner's Wards page, pick a purpose and click wards to paint them: Homes, Trade, Craft, Leisure, Arms or Green. Right-click clears one.",
                     "I choose leaves a ward to you. Citizens fill it has them put up what suits it, at the usual prices. They never touch the reserve: 100 materials and 1,000 [money], unless you change it.",
@@ -268,6 +269,26 @@ public final class JournalGuide {
                     "Food is how many days its stores last. Order is the mood of its people. Garrison is its guards who are fit to fight, in squads. Militia is the citizens who join when it is under siege.",
                     "You see true numbers for 3 days after one of you was there, for 10 days if you talk to three of its people in a day, or always if the city is Friendly or yours. Otherwise the card only says how it looks from outside.",
                     "Try this: visit the nearest city, then read its card. Look at the Garrison before you plan a siege.")),
+            new Page("civilizations", "Rival civilizations", List.of(
+                    "Most rival cities stand in groups of two or three under one ruler. Each group is a civilization with a name and a colour of its own. Its ruler sits in the capital, its largest city as a rule.",
+                    "What you agree with the ruler holds for every city of the civilization: pacts, treaties and tribute. Ask any other chief for a pact and they tell you where their ruler sits.",
+                    "The rest stays with each city: how it feels about you, gifts, words, trade, favours and sieges. So you still win the cities one at a time.",
+                    "Besiege any city of a civilization you have a treaty with, and the whole treaty is broken. Its ruler thinks 50 less of you. The other cities don't turn on you for it.",
+                    "A city you win leaves its civilization. If it was the capital, the largest city left takes its place and keeps what was agreed. With no cities left, the civilization has fallen.",
+                    "Try this: find the ruler of the city nearest you and look at which cities follow them. Win the ruler over first if you want peace with all of them.")),
+            new Page("war_map", "The war map", List.of(
+                    "Open the Hall's Realm tab, then War map. It is the War tab of your Atlas too. It shows the borders of each side, the cities you have met, your townsmates and crossed swords where a siege or raid is due.",
+                    "The list beside it says what is due, what your town has planned and how each civilization stands to you. Click a row to see its place on the map.",
+                    "To pin a plan, press ! and click the map, then write a few words, like Siege here at dusk. Any member may, 12 to a town. Everyone in town hears of it, or reads it when they are next on.",
+                    "Whoever pinned a plan can take it down, and so can the leader, stewards and the Marshal. The map gives no orders: guards and vehicles wait for yours.",
+                    "Try this: when a raid is on its way, open the war map, see where it comes from and pin where you want everyone to stand.")),
+            new Page("city_prices", "City prices", List.of(
+                    "What a city pays for a crate follows how much of that good it has. A crate is 16 of one item. It pays 50 [money] when it has far too much, 100 for a fair price and 200 when it has almost none.",
+                    "Each 2 crates you sell there make that good a step cheaper, 3 in a stone city, and the city evens out one crate a day. So bring a few of each thing it wants, not one big pile.",
+                    "A crate it is short of also fills your Trade bar faster. The keeper's screen shows what each want pays now, and what it pays for the crate in your hand.",
+                    "The market keeper sells too: up to 4 crates a day of what the city makes, from your own purse. Carry them to a city that is short of it to earn money. Sold straight back they never do.",
+                    "War, hunger and festivals make some goods dear. Ask a chief for News: the last line is price news. The Trade page of your Atlas shows prices too, while you know the city's true numbers.",
+                    "Try this: ask a chief for News, buy a crate of what one city makes, and sell it where the news says it is dear.")),
             new Page("anthem", "Your town's anthem", List.of(
                     "Your town can have a tune of its own. The leader or a steward writes it at the Town Hall: open Mood, then Anthem, and put 8 to 16 notes on the sheet. Pick its speed, its instrument, its drums and what is heard under it.",
                     "Or play it in. Craft an Anthem Stand from a note block, a lectern and a banner, use it and choose Play it in. The next 8 to 16 note blocks struck within 8 blocks become the tune.",
@@ -389,13 +410,16 @@ public final class JournalGuide {
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
                     "A Charter city grows on its own, under a governor. Ride a road to it to link its Signal Post.")),
-            new Page("defence", "Guards and sieges", List.of(
+            new Page("defence", "Guards and raids", List.of(
                     "A Barracks gives your town 4 Guard Posts. Place them on town land and hang a Guard's Shield (or any shield) for a Warden, a Tribe Bow (or any bow) for a Watcher, or nothing for a Brawler.",
                     "A Watchtower sees raids coming a dusk earlier. With a Bone Whistle in hand, hold [key:orders] to order your guards. Sneak and use a helmet, chestplate or sword on a guard to equip it.",
+                    "Your town can have siege engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+            new Page("siege", "Laying siege", List.of(
                     "To take a rival city by force, plant a War Banner by day within 64 blocks of its gate. Use it to build ladders and engines, then to sound the assault: 15 minutes to get in and beat three waves in the square. If it fails, half is kept.",
+                    "Its defenders fight as wild creatures do. Watch for the wind-up before each blow and step aside. Only two at a time strike at one of you while the others circle, so don't let them get behind you.",
+                    "A defender can dodge or brace against a companion's signature move, at most once in 8 seconds. Guards on the wall stay at their posts.",
                     "A walled city has siege engines: ballistae on its gatehouses and corners, and in a full city catapults behind the wall and fire pots over the gates. Each falls silent if its crew goes down. Siege vehicles says how to break them.",
-                    "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.",
-                    "Your town can have the same engines. Craft a Ballista, Wall Catapult or Fire Pots and set it on a bare Guard Post. The ballista and pots need a high post; the catapult works anywhere. The post's guard works it when raiders come.")),
+                    "A city with open water by a gate has a harbour there: a chain, two ballistae and patrol skiffs. A boat with a ram on the chain opens the gate. Get off a barge at the quay and your party steps onto the docks.")),
             new Page("town_wars", "War with another town", List.of(
                     "To fight another team's town, both towns must be Open and the server must allow wars, which are off at first. Open the Hall's Towns button and name that town your rival. A full day later you can declare war.",
                     "A war is for one thing: tribute, or one city they have won. Sieges start the day after. For tribute, press Lay siege near their Hall by day. For a city, plant a War Banner near its gate.",
@@ -407,6 +431,12 @@ public final class JournalGuide {
                     "If you lead no town, you can choose which teammate's town is your home. Press K and pick Live here on their row. Its stages and goals move you on too, and leaving the team later doesn't take that home away.",
                     "Players of an allied town show on your map in their own colour. They may use your doors but not your chests, unless your leader types /town allychests on.",
                     "If an ally's town is raided or besieged, you are told. Until the next day you can use a Signal Post of yours to pick that town, then sneak-use it and stand still to go. A button in chat brings you back the same day.")),
+            new Page("offices", "Town offices", List.of(
+                    "In a town of three or more players, the leader can give one member each office. An officer has a steward's power over one area, so you can trust somebody with the army and not the money.",
+                    "The Marshal plants War Banners, runs the siege camp and sounds the assault. The Envoy speaks for the town and makes pacts with cities. The Treasurer spends the town's fund and buys cities.",
+                    "Give an office with the buttons on /town citizens. Press one again to take the office back. A town of one or two players needs none: both of you may do it all.",
+                    "Some deeds mark the town's name with every city. Only the leader or the Envoy breaks a pact or a promise. Only the leader or the Marshal besieges a city under treaty. You are asked twice.",
+                    "Try this: make the player who likes battles your Marshal, and the one who trades your Treasurer.")),
             new Page("siege_vehicles", "Siege vehicles", List.of(
                     "Use your War Banner to open the siege camp. It has four plots, each for ladders, a ram, a siege tower, a catapult, a war vehicle from your blueprints or one you brought. Work on an order stops while nobody of your town is near.",
                     "A ram breaks a gate, and a catapult hits engines, then gates. Carry a ladder to a plain stretch of wall and raise it; stand at its top, or a guard pushes it off. A siege tower takes you over to the winch: 10 seconds there open the gate.",
@@ -423,7 +453,7 @@ public final class JournalGuide {
                     "The Civilization stage ends at the Unity Spire. Every city on your Atlas that you win hangs a banner there. Cities your allies hold count too, up to the number of your own.",
                     "Build the Spire from its Blueprint at the Town Hall: 160 materials and 3,000 [money], in the Temple district. Use the Spire Stone at its foot to count the banners.",
                     "When every banner is in, your leader uses the Spire Stone to raise the last one. That ends the stage and pays 500 DNA.",
-                    "Or end it by alliance: have 4 cities, your own counted, and a pact with every city you haven't won. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
+                    "Or end it by alliance: have 4 cities, your own counted, and every city you haven't won Friendly and under treaty. At dawn they offer to join as one. Your leader answers on the Towns page. It needs no Spire.",
                     "At the next nightfall, with one of you near, a star falls close to the Spire. Take the Star Core from its crater and keep it safe: it powers what comes next.")),
             new Page("grand_acts", "Grand acts", List.of(
                     "Your leader or a steward can call a grand act from anywhere: press Grand acts on the Hall's Towns page, or type /town act. Each member's Tide Pool, Creature and Tribe mark brings the town one, for all of you to use.",
@@ -701,7 +731,7 @@ public final class JournalGuide {
             new Chapter("creature", List.of("nest", "editor", "diet", "abilities", "social", "pack", "pack_fight", "creature_care", "team", "growing",
                     "migration", "herd_nests", "home_finds", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
             new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege_vehicles", "town_wars", "allies", "last_stand", "orders", "spire", "grand_acts")),
+            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "goods", "wealth", "crews", "crew_goals", "mood", "families", "family_favours", "building", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "dealings", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "siege", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
             new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
                     "gear", "adventures",
                     "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "ranks", "kiln")),

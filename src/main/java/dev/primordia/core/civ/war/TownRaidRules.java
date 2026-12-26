@@ -79,11 +79,6 @@ public final class TownRaidRules {
         return Optional.ofNullable(best).map(Candidate::city);
     }
 
-    /** Away from home, a raid is settled by numbers: the guards hold if there are at least half as many as raiders. */
-    public static boolean heldAway(int guards, int raiders) {
-        return guards * 2 >= raiders;
-    }
-
     /** The most money a lost raid carries off from the town's fund. */
     public static final int MOST_MONEY = 1000;
 

@@ -42,7 +42,7 @@ public final class Champion {
     /** What it would fight as: a chief whose tribe isn't won, or whose city is making its last stand. */
     public static Kind could(CreatureEntity c) {
         if (c.level().isClientSide || c.isTame()) return Kind.NONE;
-        if (RivalCamps.isChief(c)) return RivalCamps.unwonMember(c) ? Kind.TRIBE : Kind.NONE;
+        if (RivalCamps.isChief(c)) return RivalCamps.unwonMember(c) && !RivalCamps.isFree(c) ? Kind.TRIBE : Kind.NONE;
         return Sieges.captain(c).isPresent() ? Kind.CITY : Kind.NONE;
     }
 

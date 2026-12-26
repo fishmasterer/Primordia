@@ -15,6 +15,7 @@ import dev.primordia.core.progress.StageGoals;
 import dev.primordia.core.stage.Stage;
 import dev.primordia.core.stage.StageRules;
 import dev.primordia.core.tribe.ChiefCopy;
+import dev.primordia.core.tribe.EarlyPeoplesRules;
 import dev.primordia.core.tribe.Founding;
 import dev.primordia.core.tribe.HutKind;
 import dev.primordia.core.tribe.Tribe;
@@ -88,6 +89,16 @@ public final class Tribes {
         data.withMember(member).ifPresent(t -> data.put(t.leave(member)));
     }
 
+    /** A member is gone for good though nobody saw it fall. */
+    public static void lost(MinecraftServer server, UUID member) {
+        memberGone(server, member);
+    }
+
+    /** The level a tribe or town lives in. */
+    public static Optional<ServerLevel> level(MinecraftServer server, UUID tribe) {
+        return TribeSavedData.get(server).get(tribe).map(t -> levelOf(server, t));
+    }
+
     /**
      * A creature owned by a tribe that no longer lists it (it left from hunger while unloaded, or the tribe is gone)
      * turns wild when it loads.
@@ -106,6 +117,7 @@ public final class Tribes {
     static void turnWild(CreatureEntity c) {
         c.setGroupOwner(null);
         c.setTame(false, true);
+        c.setSquadMarks(0); // no troop of anybody's
     }
 
     public static int maxMembers() {
@@ -156,6 +168,7 @@ public final class Tribes {
         boolean done = Stages.allows(p, StageRules.Feature.TRIBE_COMMAND);
         MinecraftServer server = p.server;
         return new Founding.Site(done, leadsTribe(p), usableNestNear(p, level, pos, TribeRules.NEST_RANGE).isPresent(),
+                dev.primordia.neoforge.civ.rival.EarlyCities.tooNear(level, pos).isPresent(),
                 c -> Claims.map(server).ownerAt(c).or(() -> reservedBy(server, c)),
                 owner -> !Claimant.SETTLEMENT.equals(owner.kind()) && friendly(server, p.getUUID(), owner),
                 c -> strangerNestIn(p, level, c));
@@ -188,6 +201,7 @@ public final class Tribes {
             case OTHER_WORLD -> "A Totem can only stand on your home planet, in the Overworld.";
             case HAS_TRIBE -> "You already lead a tribe.";
             case NO_NEST -> "A Totem must stand within " + TribeRules.NEST_RANGE + " blocks of a Nest you may use.";
+            case NEAR_CITY -> "A village is too close. Settle at least " + EarlyPeoplesRules.TOTEM_FROM_CITY + " blocks from it, so your tribe has room to become a town.";
             case CLAIM_TAKEN -> "Someone else's land is too close. A tribe's land grows to 5x5 chunks around its Totem.";
             case COVERS_HOME -> "Another player's Nest is too close. A tribe's land would cover it.";
             case NO_DNA -> "Founding a tribe costs " + TribeRules.FOUNDING_DNA + " DNA.";
@@ -684,6 +698,7 @@ public final class Tribes {
         Claims.releaseAll(server, new Claimant(Claimant.SETTLEMENT, t.id()));
         // The Settlement record stays: it is how members still out in unloaded chunks are known as orphans.
         dev.primordia.neoforge.civ.Crews.forget(server, t.id());
+        dev.primordia.neoforge.civ.war.Garrisons.forget(server, t.id());
         dev.primordia.neoforge.civ.Households.forget(server, t.id());
         Rivals.forget(server, t.id()); // their camps stay standing as ruins
         ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
@@ -855,6 +870,7 @@ public final class Tribes {
                 boolean town = dev.primordia.neoforge.civ.TownSavedData.get(p.server).get(tribe.get().id()).isPresent();
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.Crews.view(p.server, tribe.get())
                         : dev.primordia.neoforge.network.TownCrewsPayload.NONE);
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, town ? dev.primordia.neoforge.civ.war.Garrisons.view(p, tribe.get()) : dev.primordia.neoforge.network.TownArmyPayload.NONE);
                 net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, tabs(p, tribe.get()));
             }
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, msg);
@@ -1036,6 +1052,7 @@ public final class Tribes {
                 try { TribeRoles.setLeader(p, id, text.substring(0, bar), bar + 1 == text.length() ? null : UUID.fromString(text.substring(bar + 1))); }
                 catch (IllegalArgumentException ignored) {}
             });
+            case dev.primordia.neoforge.network.TotemActionPayload.ARMY -> totem.tribe().ifPresent(id -> dev.primordia.neoforge.civ.war.Garrisons.act(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.GOAL -> totem.tribe().ifPresent(id -> TribeRoles.setGoal(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.SPECIALTY -> totem.tribe().ifPresent(id -> TribeRoles.specialise(p, id, text));
             case dev.primordia.neoforge.network.TotemActionPayload.PUT_TO_WORK -> totem.tribe().ifPresent(id -> TribeRoles.putToWork(p, id));

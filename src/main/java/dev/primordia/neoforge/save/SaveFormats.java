@@ -163,6 +163,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_early_peoples} (EarlyPeoples.Data): whether this world's early peoples were placed, and its early cities. */
+    public static final Migrations<CompoundTag> EARLY_PEOPLES = Versioned.nbt("early_peoples")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
             .step(0, Versioned.introduced())
@@ -720,7 +725,26 @@ public final class SaveFormats {
                 tag.put("Shelves", new CompoundTag());
                 return tag;
             })
+            // v5 (experience): what a squad has learnt is one number, {@code Xp}, and no longer fights won and days drilled; what kind it is, its troop says.
+            .step(4, SaveFormats::squadsLearn)
             .build();
+
+    /** v5: each squad of a city's has learnt as much of what its rank takes as it had won or drilled towards the next one. */
+    static CompoundTag squadsLearn(CompoundTag in) {
+        java.util.List<String> ranks = java.util.List.of("LEVY", "GUARD", "VETERAN");
+        int[] fights = {1, 3, 5}, takes = {2400, 4400, 7200};
+        for (net.minecraft.nbt.Tag c : in.getList("Cities", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            for (net.minecraft.nbt.Tag x : ((CompoundTag) c).getList("Garrison", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag s = (CompoundTag) x;
+                int rank = Math.max(0, ranks.indexOf(s.getString("Rank")));
+                double way = Math.max((double) s.getInt("Wins") / fights[rank], rank == 0 ? s.getInt("Drill") / 3.0 : 0);
+                s.putInt("Xp", (int) Math.round(takes[rank] * Math.max(0, Math.min(1, way))));
+                s.remove("Wins");
+                s.remove("Drill");
+                s.remove("Kind"); // its troop, worked out from its people's body, says it now
+            }
+        return in;
+    }
 
     /**
      * v2 (three bars): a town's one {@code Loyalty} at a city it doesn't hold becomes one of {@code TradeBar},
@@ -1117,6 +1141,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_garrisons} (Garrisons): each town's squads and who is in them. A town it doesn't list had plain guards, which become squads. */
+    public static final Migrations<CompoundTag> GARRISONS = Versioned.nbt("garrisons")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_guard_posts} (GuardPosts). */
     public static final Migrations<CompoundTag> GUARD_POSTS = Versioned.nbt("guard_posts")
             .step(0, Versioned.introduced())
@@ -1152,10 +1181,15 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
-    /** World data {@code primordia_rivals} (RivalSavedData). */
+    /**
+     * World data {@code primordia_rivals} (RivalSavedData).
+     * v3 (early peoples, {@code docs/early-peoples.md}): a rival's {@code Tribe} may be all zeroes, a free tribe that
+     * faces nobody yet. Older files have none, so the step changes nothing.
+     */
     public static final Migrations<CompoundTag> RIVALS = Versioned.nbt("rivals")
             .step(0, Versioned.introduced())
             .step(1, SaveFormats::rivalTradePoints)
+            .step(2, tag -> tag)
             .build();
 
     /**
