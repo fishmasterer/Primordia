@@ -1964,7 +1964,7 @@ public class EditorScreen extends Screen {
         List<OrientedBox> boxes = drawn.boxes();
 
         int cx = (prevX0 + prevX1) / 2, cy = (prevY0 + prevY1) / 2;
-        double size = Math.max(draft.spineLength() + 0.6, rig.bodyHeight() + draft.maxRadius() * 2 + 0.4);
+        double size = Math.max(draft.spineLength() + 0.6, Math.max(rig.bodyHeight() + draft.maxRadius() * 2, rig.longNeck() ? rig.top() + 0.2 : 0) + 0.4);
         if (pen) size *= 2.2;
         float scale = (float) (Math.min(prevX1 - prevX0, prevY1 - prevY0) * 0.8 / size) * zoom;
 
