@@ -1004,6 +1004,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_civilizations} (Civilizations): which rival cities stand under which ruler. */
+    public static final Migrations<CompoundTag> CIVILIZATIONS = Versioned.nbt("civilizations")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_walls} (TownWallLayer): the land each town's wall was fitted to. */
     public static final Migrations<CompoundTag> TOWN_WALLS = Versioned.nbt("town_walls")
             .step(0, Versioned.introduced())

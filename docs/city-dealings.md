@@ -32,6 +32,9 @@ stopping trade and buying the city do. Rules:
   unless another town has a treaty with it. It is held as Joined, and hangs the banner of the route the town has won most
   cities by.
 
+- **Civilizations**: a treaty, a pact and tribute are the ruler's and hold for every city of its civilization. The pact is asked at the capital
+  (`docs/civilizations.md`).
+
 ## Cities that come to you
 
 As in Spore, rival cities also come with offers of their own. Rules: `core/civ/rival/CityOffers`; world side: `neoforge/civ/rival/Offers`;
@@ -71,7 +74,7 @@ unchanged.
 ## Ending the stage by alliance
 
 As in Spore, the stage can also end with no more cities to win. A town with at least 4 cities, itself counted, whose every
-city left on the Atlas is its ally (under treaty, or held by an allied town) is offered a union at dawn. Cities other towns took are
+city left on the Atlas is its ally (under treaty and Friendly, or held by an allied town) is offered a union at dawn. Cities other towns took are
 excused, no more of them than the town has won. The leader accepts on the Towns page or with `/town unite`, asked twice. Allied
 cities nobody else holds or is allied to join the town, and the stage ends just as it does when the last banner goes up; no
 Unity Spire is needed, and the star falls near the Hall. Rules: `core/civ/UnionRules`; world side: `neoforge/civ/Union`.

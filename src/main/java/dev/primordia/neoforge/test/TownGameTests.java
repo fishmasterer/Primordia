@@ -3521,6 +3521,8 @@ public final class TownGameTests {
         for (int i = 3; i < free.size() - 1; i++) data.put(data.standing(free.get(i), town.id(), 0).withTreaty(true));
         helper.assertFalse(dev.primordia.neoforge.civ.Union.offered(server, town), "One city is no ally: no offer");
         data.put(data.standing(free.get(free.size() - 1), town.id(), 0).withTreaty(true));
+        helper.assertFalse(dev.primordia.neoforge.civ.Union.offered(server, town), "A treaty alone isn't enough: each must be Friendly");
+        for (UUID id : free) dev.primordia.neoforge.civ.rival.RivalCities.addRelation(server, id, town.id(), 200, "test");
         helper.assertTrue(dev.primordia.neoforge.civ.Union.offered(server, town), "All allied: they offer a union");
         dev.primordia.neoforge.civ.Union.dawn(server, town);
         helper.assertTrue(dev.primordia.neoforge.civ.TownsMenu.view(p, "").orElseThrow().header().stream().anyMatch(a -> a.id().equals("unite:offer")), "The Towns page has the offer");

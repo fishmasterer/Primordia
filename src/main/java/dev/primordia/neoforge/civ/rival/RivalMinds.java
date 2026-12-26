@@ -133,13 +133,13 @@ public final class RivalMinds {
                 owned.put(t.id(), new ArrayList<>());
             }
         for (RivalCity o : data.all()) {
-            if (!o.placed() || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
+            if (!o.placed() || !o.dim().equals(c.dim()) || o.id().equals(c.id()) || Civilizations.together(server, c.id(), o.id()) || data.isCharter(o.id()) || FreeCities.is(server, o.id())) continue;
             Optional<Town> holder = RivalActs.holder(server, o.id());
             UUID side = holder.map(Town::id).orElseGet(() -> acts.absorbedBy(o.id()).orElse(o.id()));
             if (side.equals(c.id()) || holder.isPresent() && !towns.containsKey(side)) continue;
             owned.computeIfAbsent(side, k -> new ArrayList<>()).add(o);
         }
-        UUID nemesis = acts.nemesis(c.id()).orElse(null);
+        UUID nemesis = nemesis(server, c.id()).orElse(null);
         Leaning leaning = leaning(server, c).orElse(how);
         List<Found> out = new ArrayList<>();
         owned.forEach((id, cities) -> {
@@ -162,7 +162,7 @@ public final class RivalMinds {
             places.sort(Comparator.comparingDouble(Place::distance));
             int springs = springs(server, id, cities.stream().map(RivalCity::id).toList());
             int strength = t != null ? RivalActs.townStrength(server, t) : data.get(id).map(RivalCity::strength).orElse(cities.get(0).strength());
-            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.ofRival(size, springs)) + (id.equals(nemesis) ? RivalAims.nemesis(leaning) : 0);
+            double opinion = (t != null ? RivalAims.steps(RivalCities.relation(server, c, t)) : RivalAims.ofRival(size, springs)) + ((t == null ? Civilizations.seat(server, id) : id).equals(nemesis) ? RivalAims.nemesis(leaning) : 0);
             out.add(new Found(id, t, size, strength, springs, opinion, places));
         });
         return out;
@@ -227,24 +227,35 @@ public final class RivalMinds {
 
     // ---- the nemesis --------------------------------------------------------------------------------------------
 
-    /** A dawn: each city that acts for itself keeps the nemesis it has, or chooses one when its time is up. */
+    /** The side a city has set itself against, which its ruler chooses for the whole civilization: a town, or the city that speaks for a side. */
+    public static Optional<UUID> nemesis(MinecraftServer server, UUID city) {
+        return RivalActs.Data.get(server).nemesis(Civilizations.seat(server, city))
+                .flatMap(n -> TownSavedData.get(server).get(n).isPresent() ? Optional.of(n) : Civilizations.standIn(server, n));
+    }
+
+    /** A dawn: each side that acts for itself keeps the nemesis it has, or chooses one when its time is up. */
     static void newDay(MinecraftServer server) {
         if (!enabled()) return;
         for (RivalCity c : RivalCityData.get(server).all())
-            if (c.placed() && c.trait() != RivalTrait.HERMIT && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id())) dawn(server, c);
+            if (c.placed() && Civilizations.isSeat(server, c.id()) && c.trait() != RivalTrait.HERMIT && RivalActs.free(server, c.id()) && !FreeCities.is(server, c.id())) dawn(server, c);
     }
 
     static void dawn(MinecraftServer server, RivalCity c) {
         RivalActs.Data acts = RivalActs.Data.get(server);
         if (!acts.nemesisDue(c.id())) return;
-        List<RivalAims.Foe> foes = new ArrayList<>();
-        for (Found f : sides(server, c, Leaning.HAWK)) foes.add(new RivalAims.Foe(f.id(), acts.nemesis(f.id()).filter(c.id()::equals).isPresent()));
-        UUID was = acts.nemesis(c.id()).orElse(null);
+        // Whoever any city of its civilization can reach, each side once.
+        Set<UUID> reach = new java.util.LinkedHashSet<>();
+        for (UUID id : Civilizations.of(server, c.id()).map(dev.primordia.core.civ.rival.Civilization::cities).orElse(List.of(c.id())))
+            RivalCityData.get(server).get(id).filter(RivalCity::placed).ifPresent(o -> {
+                for (Found f : sides(server, o, Leaning.HAWK)) reach.add(f.town() == null ? Civilizations.seat(server, f.id()) : f.id());
+            });
+        List<RivalAims.Foe> foes = reach.stream().map(id -> new RivalAims.Foe(id, nemesis(server, id).filter(c.id()::equals).isPresent())).toList();
+        UUID was = nemesis(server, c.id()).orElse(null);
         long round = acts.round(c.id()) + 1;
         UUID now = RivalAims.nemesis(c.id(), foes, round).orElse(null);
         acts.putNemesis(c.id(), now, AimTuning.now().nemesisDays(), round);
         if (now == null || now.equals(was)) return;
-        TownSavedData.get(server).get(now).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_acts.nemesis", c.name(), t.name()).withStyle(ChatFormatting.RED)));
+        TownSavedData.get(server).get(now).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_acts.nemesis", Civilizations.label(server, c), t.name()).withStyle(ChatFormatting.RED)));
     }
 
     public static void forTestsDawn(MinecraftServer server, RivalCity c) {
