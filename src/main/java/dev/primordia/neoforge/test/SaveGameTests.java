@@ -302,14 +302,16 @@ public final class SaveGameTests {
     public static void oldCitiesGetAGarrisonAndVoices(GameTestHelper helper) throws Exception {
         var registries = helper.getLevel().registryAccess();
         var loader = dev.primordia.neoforge.civ.rival.RivalCityData.FACTORY.deserializer();
-        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0/world/primordia_rival_cities.snbt"));
+        CompoundTag old = SaveCorpus.read(SaveCorpus.root().resolve("0.38.0-cities/world/primordia_rival_cities.snbt"));
         helper.assertTrue(old.getInt(Versioned.TAG) == 2, "Saved before the city sheet");
         var data = loader.apply(old.copy(), registries);
-        helper.assertTrue(!data.all().isEmpty() && data.all().equals(loader.apply(old.copy(), registries).all()), "Loading twice gives the same people");
+        helper.assertTrue(data.all().size() == 4 && data.all().equals(loader.apply(old.copy(), registries).all()), "Loading twice gives the same people");
         for (var c : data.all()) {
-            helper.assertTrue(dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 0) == c.guards(0), "Its guards are its squads: " + c);
+            helper.assertTrue(dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 40) == c.guards(40)
+                    && dev.primordia.core.civ.war.SquadRules.fit(c.roster().garrison(), 42) == c.guards(42), "Its guards are its squads, and those down get up on their day: " + c);
             helper.assertTrue(c.roster().voices().size() == 4, "Four voices");
         }
+        helper.assertTrue(data.all().get(1).guards(40) == data.all().get(1).guards(42) - 3, "The beaten city still has three down");
         // What has happened to them since is what comes back.
         var c = data.all().get(0);
         var s = c.roster().garrison().get(0);
