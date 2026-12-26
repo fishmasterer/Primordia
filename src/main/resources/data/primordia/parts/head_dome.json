@@ -1,6 +1,7 @@
 {
  "model": "primordia:parts/head_dome",
  "slot": "detail",
+ "blunt": true,
  "family": "horn",
  "socket": "surface",
  "complexity": 5,

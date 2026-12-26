@@ -160,7 +160,8 @@ public final class GenomeCodecs {
     /** The JSON body of a part file. The id comes from the file path, so it is not in the JSON. */
     public record PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                            List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
-                           List<String> moves, String guard, int tiers, String family, List<String> chores) {
+                           List<String> moves, String guard, int tiers, String family, List<String> chores,
+                           boolean blunt) {
         public PartJson {
             chores = chores == null ? List.of() : List.copyOf(chores);
         }
@@ -168,7 +169,7 @@ public final class GenomeCodecs {
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
                         List<String> abilities, double reach, Diet diet, UnlockRule unlock, dev.primordia.core.part.PartDisplay display,
                         List<String> moves, String guard, int tiers, String family) {
-            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of());
+            this(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, guard, tiers, family, List.of(), false);
         }
 
         public PartJson(String model, PartSlot slot, String socket, int complexity, int cost, Stats stats,
@@ -185,13 +186,13 @@ public final class GenomeCodecs {
 
         public PartDefinition toDefinition(String id) {
             return new PartDefinition(id, slot, complexity, cost, stats, Set.copyOf(abilities), reach, diet, unlock, display,
-                    moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard), family);
+                    moves, dev.primordia.core.companion.MoveRules.Guard.parse(guard), family, blunt);
         }
 
         /** The same file as a tier of its part: tier 1 is this file, higher tiers keep the model and socket. */
         public PartJson asTier(PartDefinition def) {
             return new PartJson(model, slot, socket, def.complexity(), def.cost(), def.stats(), List.copyOf(def.abilities()),
-                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores);
+                    reach, diet, def.unlock(), def.display(), moves, guard, 1, family, chores, blunt);
         }
     }
 
@@ -199,6 +200,14 @@ public final class GenomeCodecs {
             Codec.STRING.fieldOf("type").forGetter(dev.primordia.core.part.PartDisplay::type),
             Codec.INT.optionalFieldOf("power", 1).forGetter(dev.primordia.core.part.PartDisplay::power)
     ).apply(i, dev.primordia.core.part.PartDisplay::new));
+
+    /** How a part takes and gives blows. One entry of the part file's codec for two of its fields, since a group holds 16 at most. */
+    private record Blows(String guard, boolean blunt) {
+        static final com.mojang.serialization.MapCodec<Blows> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.STRING.optionalFieldOf("guard", "none").forGetter(Blows::guard),
+                Codec.BOOL.optionalFieldOf("blunt", false).forGetter(Blows::blunt)
+        ).apply(i, Blows::new));
+    }
 
     public static final Codec<PartJson> PART_JSON = RecordCodecBuilder.create(i -> i.group(
             Codec.STRING.fieldOf("model").forGetter(PartJson::model),
@@ -213,10 +222,12 @@ public final class GenomeCodecs {
             UNLOCK.optionalFieldOf("unlock", UnlockRule.NONE).forGetter(PartJson::unlock),
             DISPLAY.optionalFieldOf("display", dev.primordia.core.part.PartDisplay.NONE).forGetter(PartJson::display),
             Codec.STRING.listOf().optionalFieldOf("moves", List.of()).forGetter(PartJson::moves),
-            Codec.STRING.optionalFieldOf("guard", "none").forGetter(PartJson::guard),
+            Blows.CODEC.forGetter(p -> new Blows(p.guard(), p.blunt())),
             Codec.intRange(1, dev.primordia.core.part.PartTiers.FOUND_MAX).optionalFieldOf("tiers", 1).forGetter(PartJson::tiers),
             Codec.STRING.optionalFieldOf("family", "").forGetter(PartJson::family),
             // Chores at vanilla blocks this part lets a Nest's resident do (core/nest/Tending): "kindle" or "water".
             Codec.STRING.listOf().optionalFieldOf("chores", List.of()).forGetter(PartJson::chores)
-    ).apply(i, PartJson::new));
+    ).apply(i, (model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows, tiers, family, chores) ->
+            new PartJson(model, slot, socket, complexity, cost, stats, abilities, reach, diet, unlock, display, moves, blows.guard(), tiers, family,
+                    chores, blows.blunt())));
 }

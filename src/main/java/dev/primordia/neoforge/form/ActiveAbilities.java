@@ -187,7 +187,7 @@ public final class ActiveAbilities {
         boolean hurt;
         lungeHitting = true;
         try {
-            hurt = target.hurt(p.damageSources().playerAttack(p), damage);
+            hurt = target.hurt(dev.primordia.neoforge.entity.Stuns.playerBlow(p, dev.primordia.core.companion.MoveRules.Kind.LUNGE), damage);
         } finally {
             lungeHitting = false;
         }

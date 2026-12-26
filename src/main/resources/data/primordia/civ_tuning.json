@@ -340,6 +340,13 @@
     "away_seconds": 30,
     "away_back": 0.5
   },
+  "wounds": {
+    "first_level": 6,
+    "level_step": 5,
+    "per_level": 0.02,
+    "per_skill": 0.01,
+    "healer_skill": 100
+  },
   "squads": {
     "size": 8,
     "levy_strength": 0.6,

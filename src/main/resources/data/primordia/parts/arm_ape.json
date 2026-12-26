@@ -1,6 +1,7 @@
 {
   "model": "primordia:parts/arm_ape",
   "slot": "arm",
+  "blunt": true,
   "socket": "side",
   "complexity": 9,
   "cost": 70,
