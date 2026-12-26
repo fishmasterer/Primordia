@@ -12,8 +12,8 @@ public final class Fighter {
     /** What it does in a fight; null for a leader, who is in no group. */
     public final Troop.Role role;
     public final int tier;
-    /** Health when whole, what one blow does, blocks a tick at a walk, how far it strikes, and how wide it is. */
-    public final double whole, damage, speed, reach, body;
+    /** Health when whole, what one blow does, blocks a tick at a walk, how far it strikes, how wide it is and how long. */
+    public final double whole, damage, speed, reach, body, deep;
     Group group;
     boolean captain;
 
@@ -25,6 +25,8 @@ public final class Fighter {
     // ---- what it wants: read from outside
     /** Where to walk, as a direction, and how fast beside its walk; 0 to stand. */
     public double goX, goZ, pace;
+    /** How far the others press it aside this tick, in blocks, so that nobody stands in another. */
+    public double pushX, pushZ;
     /** Which way to look. */
     public double lookX, lookZ;
     /** Whom to strike when it can reach them, or to shoot at when {@link #shoots}; null for nobody. */
@@ -38,7 +40,7 @@ public final class Fighter {
     double run;
     double lastX, lastZ, placeX, placeZ;
 
-    Fighter(int id, Army army, Troop.Role role, int tier, double whole, double damage, double speed, double reach, double body) {
+    Fighter(int id, Army army, Troop.Role role, int tier, double whole, double damage, double speed, double reach, double body, double deep) {
         this.id = id;
         this.army = army;
         this.role = role;
@@ -48,6 +50,7 @@ public final class Fighter {
         this.speed = speed;
         this.reach = reach;
         this.body = body;
+        this.deep = Math.max(body, deep);
         shots = has(Troop.Trait.SHOOTER) ? 24 : has(Troop.Trait.THROWER) ? 6 : 0;
         thinkAt = id % 10;
     }
@@ -104,6 +107,19 @@ public final class Fighter {
     /** Whether it can strike someone from where it stands. */
     public boolean reaches(Fighter to) {
         return off(to) <= SoldierMind.gap(this, to) + 0.15;
+    }
+
+    /** From its middle to its edge on the way to a point: a long body reaches further ahead than to its sides. */
+    double half(double ox, double oz) {
+        double dx = ox - x, dz = oz - z, d = Math.hypot(dx, dz), face = Math.hypot(faceX, faceZ);
+        if (deep == body || d < 1e-6 || face < 1e-6) return body / 2;
+        double along = (dx * faceX + dz * faceZ) / d / face;
+        return Math.sqrt(along * along * deep * deep + (1 - along * along) * body * body) / 2;
+    }
+
+    /** How far it strikes from its middle when it faces its foe. */
+    double strikes() {
+        return reach + (deep - body) / 2;
     }
 
     double off(double ox, double oz) {

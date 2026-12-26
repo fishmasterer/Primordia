@@ -40,9 +40,9 @@ public class BattleMapScreen extends Screen {
     @Override
     protected void init() {
         font = Tidepool.font();
-        size = Math.min(height - 78, width - 20);
+        size = Math.min(height - 100, width - 20);
         left = (width - size) / 2;
-        top = 20;
+        top = 42; // under the bars of the two armies
     }
 
     @Override
@@ -117,7 +117,6 @@ public class BattleMapScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
         super.render(g, mouseX, mouseY, partial);
-        Tidepool.centred(g, font, title.getString(), width / 2, 6, Tidepool.GILT, true);
         FieldMapView.draw(g, font, left, top, size, true);
         if (!FieldMapView.known()) Tidepool.centred(g, font, Tidepool.tr("battle.map.none"), width / 2, height / 2, Tidepool.MUTED, true);
         if (from != null) line(g, from[0], from[1], mouseX, mouseY);

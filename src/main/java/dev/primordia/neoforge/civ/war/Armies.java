@@ -23,6 +23,7 @@ import dev.primordia.neoforge.entity.Unstick;
 import dev.primordia.neoforge.nest.Raids;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.Versioned;
+import dev.primordia.core.companion.CombatRules;
 import dev.primordia.core.tribe.TribeCombatRules;
 import dev.primordia.neoforge.tribe.TribeSavedData;
 import dev.primordia.neoforge.tribe.Tribes;
@@ -43,6 +44,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -203,7 +205,7 @@ public final class Armies {
     }
 
     /** The body of one who marches. */
-    static Optional<Genome> body(MinecraftServer server, UUID member) {
+    public static Optional<Genome> body(MinecraftServer server, UUID member) {
         Body b = Data.get(server).bodies.get(member);
         if (b == null) return Optional.empty();
         return Optional.ofNullable(GENOMES.get().computeIfAbsent(member, k -> CreatureRecord.summary(b.creature()).genome()
@@ -588,7 +590,13 @@ public final class Armies {
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         if (c == null) return Optional.empty();
         c.setGenome(body);
+        ownHealth(c);
         return Optional.of(ready(c, side, squad, colour));
+    }
+
+    /** Gives a soldier made for a fight the health its body gives a citizen: what is nobody's has a wild creature's, more than twice that. */
+    public static void ownHealth(CreatureEntity c) {
+        if (!c.isTame()) c.getAttribute(Attributes.MAX_HEALTH).setBaseValue(c.getAttributeBaseValue(Attributes.MAX_HEALTH) / CombatRules.WILD_HEALTH_MULTIPLIER);
     }
 
     private static CreatureEntity ready(CreatureEntity c, UUID side, Squad squad, int colour) {

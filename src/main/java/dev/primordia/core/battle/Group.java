@@ -21,7 +21,7 @@ public final class Group {
     public final Troop.Group type;
     /** Everyone who came, in the order of their places in the shape; the fallen are taken out of {@link #standing}. */
     final List<Fighter> all = new ArrayList<>(), standing = new ArrayList<>();
-    double strengthAtStart, wholeAtStart, body = 1;
+    double strengthAtStart, wholeAtStart, body = 1, deep = 1;
 
     double nerve = 100;
     boolean broken, rallied;
