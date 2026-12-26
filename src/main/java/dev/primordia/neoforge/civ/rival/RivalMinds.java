@@ -96,6 +96,17 @@ public final class RivalMinds {
         }).count();
     }
 
+    /** Whether a city dislikes another's side: for its size, and more if that is its nemesis. Cities of one civilization never do. */
+    static boolean dislikes(MinecraftServer server, RivalCity c, RivalCity o) {
+        if (Civilizations.together(server, c.id(), o.id())) return false;
+        UUID seat = Civilizations.seat(server, o.id());
+        List<UUID> side = new ArrayList<>(RivalActs.Data.get(server).absorbedInto(o.id()));
+        side.add(o.id());
+        double steps = RivalAims.ofRival(side.size(), springs(server, o.id(), side));
+        if (enabled() && nemesis(server, c.id()).filter(seat::equals).isPresent()) steps += leaning(server, c).map(RivalAims::nemesis).orElse(0.0);
+        return dev.primordia.core.civ.rival.CityOffers.dislikes((int) Math.round(steps * dev.primordia.core.civ.CivTuning.now().bars().opinionStep()));
+    }
+
     /** How many cities a town holds. */
     static int held(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
@@ -249,11 +260,13 @@ public final class RivalMinds {
             RivalCityData.get(server).get(id).filter(RivalCity::placed).ifPresent(o -> {
                 for (Found f : sides(server, o, Leaning.HAWK)) reach.add(f.town() == null ? Civilizations.seat(server, f.id()) : f.id());
             });
-        List<RivalAims.Foe> foes = reach.stream().map(id -> new RivalAims.Foe(id, nemesis(server, id).filter(c.id()::equals).isPresent())).toList();
+        List<RivalAims.Foe> foes = reach.stream().map(id -> new RivalAims.Foe(id, TownSavedData.get(server).get(id).map(t -> Demands.named(server, t, c.id()))
+                .orElseGet(() -> nemesis(server, id).filter(c.id()::equals).isPresent()), Demands.grudge(server, id, c.id()))).toList();
         UUID was = nemesis(server, c.id()).orElse(null);
         long round = acts.round(c.id()) + 1;
         UUID now = RivalAims.nemesis(c.id(), foes, round).orElse(null);
         acts.putNemesis(c.id(), now, AimTuning.now().nemesisDays(), round);
+        Demands.chose(server, c.id());
         if (now == null || now.equals(was)) return;
         TownSavedData.get(server).get(now).ifPresent(t -> RivalActs.tell(server, t, Notify.text("civ.rival_acts.nemesis", Civilizations.label(server, c), t.name()).withStyle(ChatFormatting.RED)));
     }
