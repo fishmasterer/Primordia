@@ -62,5 +62,13 @@ public enum Plan {
             });
             return new Nature(boldness, 0.05 * (5 - Math.max(1, Math.min(5, level))), known);
         }
+
+        /** A player's captains: they know every plan, and take no wild risks with a player's people. They never leave the field by themselves: that is the player's to say. */
+        public static Nature player() {
+            Nature all = city(5, 0.5);
+            Set<Plan> known = EnumSet.copyOf(all.knows);
+            known.remove(LEAVE_TOGETHER);
+            return new Nature(all.boldness, all.noise, known);
+        }
     }
 }

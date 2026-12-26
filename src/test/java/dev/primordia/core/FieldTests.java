@@ -1,5 +1,6 @@
 package dev.primordia.core;
 
+import dev.primordia.core.battle.Plan;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlace;
@@ -24,6 +25,7 @@ public final class FieldTests {
         same();
         sides();
         orders();
+        meetings();
         System.out.println("Field tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
     }
@@ -49,6 +51,16 @@ public final class FieldTests {
             check(p.ground(511, 40) == p.ground(-512, 40) && p.ground(511, 40) == FieldPlan.WATER + 6, who + " ends level");
         });
         check(met.equals(EnumSet.allOf(FieldPlan.Form.class)), "every form is met: " + met);
+    }
+
+    /** What two armies that meet may do, and where they fight. */
+    private static void meetings() {
+        check(MeetingRules.battlefield(8, 8) && MeetingRules.battlefield(6, 10), "sixteen in all go to a battlefield");
+        check(!MeetingRules.battlefield(5, 24) && !MeetingRules.battlefield(7, 8), "a handful fights where it stands");
+        check(MeetingRules.yields(9, 3) && !MeetingRules.yields(8, 3), "three to one gives way");
+        check(MeetingRules.wants(10, 8) && !MeetingRules.wants(10, 7), "a much weaker army doesn't attack");
+        check(MeetingRules.getsAway(1.2, 1, 1, 9) && !MeetingRules.getsAway(1, 1, 1, 9) && MeetingRules.getsAway(0.8, 1, 10, 5), "the faster gets away, and whoever nobody follows");
+        check(!Plan.Nature.player().knows().contains(Plan.LEAVE_TOGETHER), "a player's army leaves when the player says so");
     }
 
     /** Groups sent to one spot stand side by side on it, within the line that was drawn, those who shoot behind. */

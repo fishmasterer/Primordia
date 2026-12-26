@@ -98,6 +98,29 @@ and if they came from a player's army is written down there at once (`FieldForce
 A player's blows land on the other side only. Falling costs their army nerve once. They wake behind their line and may still give orders, but no blow of theirs lands any more and none lands on them. The battle ends when
 nobody of one side is left standing on the field, and everyone goes home ten seconds later.
 
+## Meeting an army
+
+`civ/field/Meetings`, rules in `core/field/MeetingRules`. A player whose own army is with them, at home under the open sky, is told of a hostile
+rival army (`civ/war/RivalArmies`) within 96 blocks: how strong, how far, which way. Hostile is one on its way to their town, or from a city at -50 or less.
+Within 40 blocks it stops and its bearer talks (the chiefs' talk screen): both sides' numbers, where it would be fought, and
+
+- **Fight.**
+- **Tell them to go home:** with three times their strength.
+- **Turn away:** if you are the faster, or they don't want the fight. They leave each other alone for 5 minutes. So does walking 72 blocks away.
+
+With no answer in 30 seconds they attack, unless they have less than three quarters of your strength. A player with no army with them is let be.
+
+Six or more a side and sixteen in all go to the battlefield of that square, and the player comes back to where they met. Losses are written down at
+once on both sides (`FieldLedger`). Afterwards a beaten army goes home; so does a rival's after a draw.
+
+**Where they stand** (`SmallFight`): with fewer, or with no room for another battlefield, up to eight a side step out at the two banners, the best of
+each squad in turn, two every half second. They fight with a creature's own mind beside the player and their companions. The side with nobody up has
+lost. After 3 minutes, or when the player is 80 blocks away, nobody has. Ten seconds later all are a record again. A skirmish teaches a quarter.
+
+A player's captains never leave the field by themselves.
+
+Not built yet: paying to pass, yielding, leaving a rearguard, friends joining, loot and prisoners.
+
 ## Orders
 
 A leader's groups are run by the battle AI until they are told something, and again once they are handed back. `client/BattleOrdersClient` holds the

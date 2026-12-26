@@ -58,8 +58,7 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
             Troop troop = u.squad().troop().or(() -> best(Troop.Group.LINE, u.squad().rank().tier())).orElse(null);
             if (troop != null && !u.fit().isEmpty()) units.add(new Unit(troop, u.fit().size(), u.fit().size() >= CAPTAINED, u.squad().id(), List.copyOf(u.fit())));
         }
-        // Their captains know every plan, and take no wild risks with a player's people.
-        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.city(5, 0.5), units, new FieldLedger.Own(army)));
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, colour, Plan.Nature.player(), units, new FieldLedger.Own(army)));
     }
 
     /** A group smaller than this has no captain. */
