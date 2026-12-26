@@ -285,7 +285,7 @@ public final class Preaching {
             case DANCING -> "civ.preaching.dancing";
             case INDIFFERENT -> "civ.preaching.listening";
         };
-        tell(level, t, preachers, Notify.Tone.NEWS, how, c.name(), PreachRules.citizens(bar, c.citizens()), c.citizens());
+        tell(level, t, preachers, Notify.Tone.NEWS, how, c.name(), PreachRules.citizens(bar, c.people()), c.people());
     }
 
     /** What a town's vehicles at a city are good for together in a tick, with someone playing. */

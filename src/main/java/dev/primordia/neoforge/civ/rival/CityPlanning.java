@@ -294,7 +294,7 @@ public final class CityPlanning {
             tag.putBoolean("Village", c.size() == dev.primordia.core.civ.CitySize.VILLAGE);
             tag.putInt("Rings", dev.primordia.core.civ.CitySize.CITY.rings);
             tag.putInt("Level", c.level());
-            tag.putInt("Citizens", c.citizens());
+            tag.putInt("Citizens", c.people());
             tag.putInt("Loyalty", s.loyalty());
             tag.putInt("Mood", mood(server, c));
             var h = s.held().orElseThrow();

@@ -33,6 +33,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** Beyond this many blocks (times body scale), feet stop raycasting and assume flat ground. */
     static final double IK_DISTANCE = 32;
     static final int EYE_WHITE = 0xF2EFE6;
+    /** Keeps a crowd's cost down: full detail for the nearest few only. */
+    private static final dev.primordia.core.anim.DetailBudget BUDGET = new dev.primordia.core.anim.DetailBudget();
+
+    /** A new frame begins. */
+    static void frame() { BUDGET.frame(); }
 
     public CreatureRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -177,7 +182,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
         double distSq = entity.distanceToSqr(camera);
-        MeshLod.Tier tier = MeshLod.tier(distSq, scale);
+        MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
         if (species == null && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;
