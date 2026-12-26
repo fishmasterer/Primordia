@@ -1106,6 +1106,7 @@
  "primordia.ui.journal.guide.jobs.2": "The Jobs tab shows what each job does, what it brought in today and who holds it. With Auto on the tribe sets its own counts; press - or + to fix one, the lock to hand it back. Pin a member, or sneak-use the Bone Whistle on it.",
  "primordia.ui.journal.guide.jobs.3": "The tribe keeps a day: a meal at dawn, a break at midday, the fire at dusk, and sleep at night, in a Den's beds if there are some. Work late on the order wheel keeps them at work until midnight, once.",
  "primordia.ui.journal.guide.jobs.4": "In a town the Hall's Jobs tab sets seats, and a job board does the same in the world: each tool on it adds a locked seat. A pickaxe makes a Miner, who fills the Town Chests with stone. A note block makes a Crier, who raises Cheer.",
+ "primordia.ui.journal.guide.jobs.5": "Give one crew a day a goal on the Hall's Jobs page, under Goal. Met by dusk, it earns 1 Cheer and the crew works better the next day. Ten goals met under a leader earn it a speciality, like Hunters who let their catch go.",
  "primordia.ui.journal.guide.huts.title": "Huts",
  "primordia.ui.journal.guide.huts.0": "Plan a hut on the Totem screen to get a Hut Stake, then place it on your tribe's land. Staking a hut takes some food.",
  "primordia.ui.journal.guide.huts.1": "Your builders raise it block by block, paying from the Totem's stores and the chests beside it. A finished hut pays you DNA.",
