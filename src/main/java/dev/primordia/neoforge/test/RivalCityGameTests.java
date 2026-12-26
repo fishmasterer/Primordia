@@ -377,15 +377,16 @@ public final class RivalCityGameTests {
             var out = RivalCityWorld.citizens(server, c.id());
             int want = dev.primordia.core.civ.rival.CityRoutine.shown(laid.citizens());
             int[] quarter = new int[4];
-            long lost = out.stream().filter(e -> Math.max(Math.abs(e.getX() - laid.x()), Math.abs(e.getZ() - laid.z())) > half || Math.abs(e.getY() - laid.y() - 1) > 2.5).count();
+            var lost = out.stream().filter(e -> Math.max(Math.abs(e.getX() - laid.x()), Math.abs(e.getZ() - laid.z())) > half || Math.abs(e.getY() - laid.y() - 1) > 2.5)
+                    .map(e -> e.blockPosition().subtract(new BlockPos(laid.x(), laid.y(), laid.z())).toShortString() + " on " + level.getBlockState(e.getOnPos()).getBlock()).toList();
             for (var e : out) quarter[(e.getX() > laid.x() ? 1 : 0) + (e.getZ() > laid.z() ? 2 : 0)]++;
-            String how = out.size() + " out, " + Math.round(100 * square[0] / square[1]) + "% on the square, " + moved.size() + " have moved on, quarters " + java.util.Arrays.toString(quarter) + ", " + lost + " astray";
+            String how = out.size() + " out, " + Math.round(100 * square[0] / square[1]) + "% on the square, " + moved.size() + " have moved on, quarters " + java.util.Arrays.toString(quarter) + ", " + lost.size() + " astray" + lost;
             LOG.info("City life: {}", how);
             helper.assertTrue(out.size() == want && want == 80, "everybody is out: " + how);
             helper.assertTrue(square[0] / square[1] < 0.35, "not all on the square: " + how);
             helper.assertTrue(java.util.Arrays.stream(quarter).allMatch(q -> q >= want / 12), "in every quarter: " + how);
             helper.assertTrue(moved.size() >= want * 3 / 5, "they go about: " + how);
-            helper.assertTrue(lost == 0, "none astray: " + how);
+            helper.assertTrue(lost.isEmpty(), "none astray: " + how);
             level.setDayTime(was);
             RivalCityWorld.forTestsHide(server, c.id());
             for (int x = c.x() - half - 16 >> 4; x <= c.x() + half + 16 >> 4; x++) for (int z = c.z() - half - 16 >> 4; z <= c.z() + half + 16 >> 4; z++) level.setChunkForced(x, z, false);

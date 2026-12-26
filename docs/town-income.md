@@ -14,7 +14,7 @@ vehicles, gifts and grand acts. Numbers are in the `income` section of `data/pri
 | A held city | 400 a day for each level, as if it had one such link a level: 2,000 at most, what a guide gives for a well built city. One you have planned makes what its Works earn by their links when that is more (`docs/planner.md`). A Partner pays 1.5 times, a Kindred city half, an Occupied one half for its first 3 days, and all pay a tenth less for each city over the cap | Spore, shared out by us |
 | A Merchant city, and one whose governor trades | A quarter more each, half more with both | ours |
 | A Market by a House, a Workshop by a Market | 50 a day each, and 50 for each level above the first | ours |
-| Treasure in a Town Chest | 50 for an emerald, 25 for gold, 100 for a diamond; 50 a citizen a day, then a quarter of that | ours; the emerald's is a Trade Post's price |
+| Treasure in a Town Chest | 50 for an emerald, 25 for gold, 100 for a diamond; 50 a citizen a day (25 for each past 40), then a quarter of that | ours; the emerald's is a Trade Post's price |
 | A Partner's caravans | 100 a day while the route runs | ours |
 | A crate brought to another player's town | 100, or 150 for one it wants, and 50 to the town that takes it | ours |
 | A good fetched from a wellspring | 50, on top of the good. A full load of 20 brings 1,000 and the smallest 100 | Spore |
