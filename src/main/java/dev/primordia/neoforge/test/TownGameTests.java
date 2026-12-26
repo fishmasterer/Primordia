@@ -2758,12 +2758,12 @@ public final class TownGameTests {
         dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), net.minecraft.world.entity.EquipmentSlot.HEAD);
         dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE), net.minecraft.world.entity.EquipmentSlot.CHEST);
         helper.assertTrue(dev.primordia.neoforge.vanilla.GuardGearing.slotFor(new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)) == null, "It takes no sword");
+        p.moveTo(at.getX() + 0.5, at.getY() + 40, at.getZ() + 0.5); // out of reach of the sword, also when the town's own sweep comes first
         c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)); // from before
         double want = body + dev.primordia.core.civ.war.GuardGear.armourBonus(body, 8);
         helper.runAfterDelay(2, () -> { // the items' own modifiers land on the guard's next tick
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "Diamond counts as iron, half against the body: " + c.getAttributeValue(A) + " not " + want);
         helper.assertTrue(c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) < 1e-6, "and no toughness");
-        p.moveTo(at.getX() + 0.5, at.getY() + 40, at.getZ() + 0.5);
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
         helper.assertTrue(c.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND_SWORD), "With nobody near to take it, an old sword stays in its hand");
         helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack) < 1e-6, "and adds nothing: " + c.getAttributeValue(D) + " from " + attack);
