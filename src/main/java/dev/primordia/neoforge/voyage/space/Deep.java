@@ -120,6 +120,7 @@ public final class Deep {
 
     public static void register(IEventBus modBus) {
         GENERATORS.register("deep", () -> DeepChunks.CODEC);
+        GENERATORS.register("battlefield", () -> dev.primordia.neoforge.civ.field.FieldChunks.CODEC);
         GENERATORS.register(modBus);
         modBus.addListener(DeepPayloads::register);
         NeoForge.EVENT_BUS.addListener((ServerStartingEvent e) -> open(e.getServer()));

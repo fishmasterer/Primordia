@@ -59,6 +59,11 @@ neoForge {
                 systemProperty 'primordia.fieldBench', project.property('fieldBench')
                 systemProperty 'primordia.fieldBench.to', file('build').absolutePath
             }
+            // ./gradlew runGameTestServer -PfieldSamples=1 makes a battlefield of every kind of land and saves its ground to build/field-samples/ (FieldSampler).
+            if (project.hasProperty('fieldSamples')) {
+                systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
+                systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
+            }
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
             if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
         }
@@ -231,6 +236,13 @@ tasks.register('locomotionSheet', JavaExec) {
     args = [project.findProperty('out') ?: "${buildDir}/locomotion.png"]
     if (project.hasProperty('frames')) systemProperty 'frames', project.property('frames').toString()
 }
+tasks.register('fieldTests', JavaExec) {
+    group = 'verification'
+    description = 'Runs the dependency-free battlefield tests.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.FieldTests'
+}
+tasks.named('check') { dependsOn 'fieldTests' }
 tasks.register('homeFindTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tests of the finds on the home world.'
