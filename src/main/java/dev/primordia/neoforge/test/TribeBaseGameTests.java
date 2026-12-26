@@ -371,6 +371,7 @@ public final class TribeBaseGameTests {
     /** With no way in the raiders wait outside, break nothing, and the food is safe. */
     @GameTest(template = "floor", batch = "tribe_base_sealed", timeoutTicks = 1200)
     public static void aSealedCampKeepsItsFood(GameTestHelper helper) {
+        hour(helper, 6_000); // at dusk the tribe holds a feast from the same food
         BlockPos at = bends(helper);
         fill(helper.getLevel(), at.offset(12, 0, 9), at.offset(12, 2, 9), Blocks.STONE.defaultBlockState());
         CampGround.forget();
