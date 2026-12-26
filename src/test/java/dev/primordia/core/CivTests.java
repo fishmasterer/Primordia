@@ -1842,10 +1842,11 @@ public final class CivTests {
         check("Hermits open no route below +25", TradeRoute.openRefusal(false, 20, RivalTrait.HERMIT, 10, false).orElseThrow() == TradeRoute.Refusal.RELATION);
         check("one route per city", TradeRoute.openRefusal(true, 90, RivalTrait.MERCHANT, 99, false).orElseThrow() == TradeRoute.Refusal.ALREADY_OPEN);
         var wants = java.util.List.of("minecraft:sand", "minecraft:wheat", "minecraft:leather");
-        check("the Trade bar fills by what a crate pays", java.util.Arrays.stream(PriceBand.values())
-                .allMatch(b -> TradeRoute.worth("minecraft:wheat", b).loyalty() * 25 == dev.primordia.core.civ.TownIncome.crate(b)));
-        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR).source() == LoyaltySource.TRADE_BULK
-                && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR).source() == LoyaltySource.TRADE);
+        check("the dearer a crate the more it wins, and a wanted one counts double", java.util.Arrays.stream(PriceBand.values())
+                .map(b -> TradeRoute.worth("minecraft:wheat", b, "").loyalty()).toList().equals(List.of(1, 2, 3, 6, 8)));
+        check("a city's own speciality wins nothing", TradeRoute.worth("minecraft:wheat", PriceBand.SCARCE, "minecraft:wheat").loyalty() == 0);
+        check("bulk materials are tagged for Builders", TradeRoute.worth("minecraft:sand", PriceBand.FAIR, "").source() == LoyaltySource.TRADE_BULK
+                && TradeRoute.worth("minecraft:wheat", PriceBand.FAIR, "").source() == LoyaltySource.TRADE);
         check("deliveries left today", TradeRoute.left(TradeRoute.Grade.ROAD, 1) == 1 && TradeRoute.left(T, 3) == 0);
         check("a short hop grades nothing", TradeRoute.graded(10, 10, 0).isEmpty());
         check("a ride nearly all on road makes a road", TradeRoute.graded(100, 86, 0).orElseThrow() == TradeRoute.Grade.ROAD
@@ -1879,7 +1880,8 @@ public final class CivTests {
                 && CityPrices.rest(c, "minecraft:wheat", F, Set.of(CityPrices.Event.RAIDED)) == PriceBand.SCARCE && CityPrices.rest(c, "minecraft:string", K, Set.of(CityPrices.Event.RAIDED)) == PriceBand.FAIR);
         check("a starving city names no price for food", CityPrices.rest(c, "minecraft:cod", F, Set.of(CityPrices.Event.STARVING)) == PriceBand.SCARCE);
         check("a war makes materials dearer", CityPrices.rest(c, "minecraft:oak_log", CityPrices.Kind.MATERIALS, Set.of(CityPrices.Event.WAR)) == PriceBand.SHORT);
-        check("a siege makes everything dear, however much gets in", CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 6) == PriceBand.SCARCE);
+        check("a siege makes everything dear, until enough of it gets in", CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 1) == PriceBand.SCARCE
+                && CityPrices.band(c, "minecraft:clay_ball", K, Set.of(CityPrices.Event.SIEGE), 6) == PriceBand.PLENTY);
         check("kinds", CityPrices.kind("minecraft:wheat", false) == F && CityPrices.kind("minecraft:bread", true) == F
                 && CityPrices.kind("minecraft:iron_ingot", false) == CityPrices.Kind.MATERIALS && CityPrices.kind("minecraft:string", false) == K);
         check("hunger", CityPrices.hunger(0).orElseThrow() == CityPrices.Event.STARVING && CityPrices.hunger(1.9).orElseThrow() == CityPrices.Event.HUNGRY && CityPrices.hunger(2).isEmpty());
@@ -2443,8 +2445,9 @@ public final class CivTests {
                         && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.OCCUPIED)).getAsInt() == 110
                         && MarketRules.price(100, 0.2, 0, java.util.Optional.of(HeldKind.PARTNER)).getAsInt() == 100);
         check("a hostile city won't sell", MarketRules.price(100, 0.2, -50, none).isEmpty() && MarketRules.price(100, 0.2, -49, none).isPresent());
-        check("4 lots a day, refilled the next day", dev.primordia.core.civ.rival.MarketRules.left(5, 3, 5) == 1
-                && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 5) == 0 && dev.primordia.core.civ.rival.MarketRules.left(5, 4, 6) == 4);
+        check("4 lots a day, refilled the next day", MarketRules.left("minecraft:sand", 5, 3, 5) == 1
+                && MarketRules.left("minecraft:sand", 5, 4, 5) == 0 && MarketRules.left("minecraft:sand", 5, 4, 6) == 4);
+        check("a worked good comes 2 lots a day", MarketRules.left("minecraft:iron_ingot", 5, 1, 5) == 1 && MarketRules.left("minecraft:iron_ingot", 5, 4, 6) == 2);
         check("a gift is 8 of a worked good, 16 of a bulk one", dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:iron_ingot") == 8
                 && dev.primordia.core.civ.rival.MarketRules.lotSize("minecraft:oak_log") == 16);
         // Every working citizen stands somewhere clear inside their own building, on a floor.

@@ -55,9 +55,12 @@ public final class TradeRoute {
     /** One delivery's worth: how dear the good was there, the loyalty before the trait multiplier, and the source it is tagged with. */
     public record Worth(PriceBand band, int loyalty, LoyaltySource source) {}
 
-    /** What a crate of {@code item} earns in a city where it stands at {@code band}: the bar fills by what the crate pays. */
-    public static Worth worth(String item, PriceBand band) {
-        return new Worth(band, band.loyalty, BULK.contains(item) ? LoyaltySource.TRADE_BULK : LoyaltySource.TRADE);
+    /**
+     * What a crate of {@code item} earns in a city where it stands at {@code band}. One of the city's own {@code speciality} is
+     * paid for but wins nothing: it may have been bought there a moment ago.
+     */
+    public static Worth worth(String item, PriceBand band, String speciality) {
+        return new Worth(band, item.equals(speciality) ? 0 : band.loyalty, BULK.contains(item) ? LoyaltySource.TRADE_BULK : LoyaltySource.TRADE);
     }
 
     /** Deliveries still counting today at a grade, after {@code done}. */

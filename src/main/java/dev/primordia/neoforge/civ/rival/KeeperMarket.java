@@ -35,7 +35,7 @@ public final class KeeperMarket {
     public static int left(MinecraftServer server, RivalCity c, Town t) {
         long online = TownSavedData.get(server).onlineDays(t.id());
         CityStanding s = RivalCityData.get(server).standing(c.id(), t.id(), online);
-        return MarketRules.left(s.progress(ROUTE, DAY), s.progress(ROUTE, SOLD), online);
+        return MarketRules.left(c.speciality(), s.progress(ROUTE, DAY), s.progress(ROUTE, SOLD), online);
     }
 
     /** The keeper's line on what it sells you and for how much. */

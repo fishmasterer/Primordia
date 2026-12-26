@@ -2,12 +2,13 @@ package dev.primordia.core.civ.rival;
 
 /**
  * What a city makes of a good by how much of it it has (Bannerlord plan, "prices that follow stock"), from far too much to
- * almost none. The credits are {@code IncomeTuning}'s; the Trade bar fills in the same proportion.
+ * almost none. The credits are {@code IncomeTuning}'s; the Trade bar fills by them too, and a wanted
+ * crate counts double.
  */
 public enum PriceBand {
-    GLUT("We're drowning in it.", "far too much", 2),
-    PLENTY("We have enough.", "plenty", 3),
-    FAIR("A fair price.", "its usual share", 4),
+    GLUT("We're drowning in it.", "far too much", 1),
+    PLENTY("We have enough.", "plenty", 2),
+    FAIR("A fair price.", "its usual share", 3),
     SHORT("We need this.", "too little", 6),
     SCARCE("Name your price.", "almost none", 8);
 

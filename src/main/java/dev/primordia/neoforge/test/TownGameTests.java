@@ -1401,8 +1401,8 @@ public final class TownGameTests {
         int after = data.standing(cityId, town.id(), towns.onlineDays(town.id())).footing();
         helper.assertTrue(made == 2, "Two crates on a road: " + made);
         helper.assertTrue(chest.getItem(1).getCount() == 4 && chest.getItem(0).getCount() == 48, "The wanted sand first, then cobblestone");
-        // Builders like bulk materials: sand (wanted, bulk) 6 x 1.5 = 9, cobblestone (bulk) 4 x 1.5 = 6.
-        helper.assertTrue(after - before == 9 + 6, "Bulk to a Builder counts 1.5 times: " + (after - before));
+        // Builders like bulk materials: sand (wanted, bulk) 6 x 1.5 = 9, cobblestone (bulk) 3 x 1.5 = 5.
+        helper.assertTrue(after - before == 9 + 5, "Bulk to a Builder counts 1.5 times: " + (after - before));
         helper.getLevel().setBlockAndUpdate(origin.above(), Blocks.AIR.defaultBlockState());
 
         cleanUp(helper, tribe);
@@ -2118,6 +2118,10 @@ public final class TownGameTests {
         int third = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:wheat", 100).orElseThrow().paid();
         helper.assertTrue(first > third && band.apply("minecraft:wheat") == dev.primordia.core.civ.rival.PriceBand.FAIR && band.apply("minecraft:sand") == dev.primordia.core.civ.rival.PriceBand.SHORT, "The third crate of wheat pays less, and sand as much as ever: " + first + ", " + third);
         helper.assertTrue(data.get(id).orElseThrow().amount(dev.primordia.core.sim.Resource.FOOD) == food + 3 * dev.primordia.core.civ.rival.CityPrices.CRATE_FOOD, "What it is fed goes in its store");
+
+        // Its own speciality is paid for and wins nothing.
+        var own = dev.primordia.neoforge.civ.rival.TradeRoutes.deliver(server, id, town, "minecraft:clay_ball", 100).orElseThrow();
+        helper.assertTrue(own.paid() > 0 && own.loyaltyGained() == 0, "What it sells itself adds nothing to Trade: " + own);
 
         // A town's crews take what pays most: sand now, and of two alike the first by name.
         var store = new net.minecraft.world.SimpleContainer(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CLAY_BALL, 16),

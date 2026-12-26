@@ -15,7 +15,7 @@ public final class CityPrices {
 
     /** What a city is going through that moves its prices, in the order a chief tells of it. */
     public enum Event {
-        /** Besieged: anything that gets in is worth the most. */
+        /** Besieged: whatever gets in is worth the most, until it has enough of it. */
         SIEGE,
         /** Nothing left to eat. */
         STARVING,
@@ -69,10 +69,9 @@ public final class CityPrices {
         return level >= 4 ? WIDTH_CITY : WIDTH;
     }
 
-    /** The band with {@code over} crates more of it than usual, or fewer below 0. A siege's price doesn't fall. */
+    /** The band with {@code over} crates more of it than usual, or fewer below 0. */
     public static PriceBand band(RivalCity c, String item, Kind kind, Set<Event> events, int over) {
-        PriceBand rest = rest(c, item, kind, events);
-        return events.contains(Event.SIEGE) ? rest : rest.dearer(-(over / width(c.level())));
+        return rest(c, item, kind, events).dearer(-(over / width(c.level())));
     }
 
     /** {@code over} held to what a market can be pushed to. */
@@ -98,7 +97,7 @@ public final class CityPrices {
     /** A chief's line of price news about a city that something is happening to. */
     public static String news(Event e, String city) {
         return switch (e) {
-            case SIEGE -> city + " is besieged. It pays its best price for anything that gets in.";
+            case SIEGE -> city + " is besieged. It pays its best price for whatever gets in.";
             case STARVING -> city + " has nothing left to eat. It will pay a great deal for food.";
             case HUNGRY -> city + " is going hungry. It pays well for food.";
             case RAIDED -> city + " lost a fight. It will pay well for food.";

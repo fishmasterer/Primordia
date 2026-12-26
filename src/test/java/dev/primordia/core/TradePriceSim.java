@@ -47,7 +47,7 @@ public final class TradePriceSim {
                 String item = goods == 0 ? "minecraft:dirt" : c.wants().get(k++ % goods);
                 PriceBand band = CityPrices.band(c, item, CityPrices.kind(item, false), Set.of(), over.getOrDefault(item, 0));
                 over.merge(item, 1, (a, b) -> CityPrices.hold(a + b, level));
-                bar += TradeRoute.worth(item, band).loyalty();
+                bar += TradeRoute.worth(item, band, c.speciality()).loyalty();
                 last = TownIncome.crate(band);
                 sum += last;
                 if (day > length - 6) late += last;

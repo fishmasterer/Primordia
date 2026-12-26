@@ -12,8 +12,8 @@ import java.util.Set;
 public final class MarketRules {
     private MarketRules() {}
 
-    /** Lots the keeper sells a town each day, refilled on the town's next online day. */
-    public static final int LOTS_PER_DAY = 4;
+    /** Lots the keeper sells a town each day, refilled on the town's next online day: fewer of a worked good. */
+    public static final int LOTS_PER_DAY = 4, WORKED_PER_DAY = 2;
     /** Items in a lot at the keeper: a crate, to sell on as it is. */
     public static final int LOT = TradeRoute.CRATE;
 
@@ -36,8 +36,13 @@ public final class MarketRules {
         return OptionalInt.of(Math.max(1, (int) Math.ceil(pays * (1 + Math.max(0, markUp) * share) - 1e-9)));
     }
 
+    /** Lots of a good a keeper sells a town in a day. */
+    public static int lots(String item) {
+        return PRECIOUS.contains(item) ? WORKED_PER_DAY : LOTS_PER_DAY;
+    }
+
     /** Lots left today, from the day and count last sold. */
-    public static int left(long lastDay, int soldThatDay, long today) {
-        return lastDay == today ? Math.max(0, LOTS_PER_DAY - soldThatDay) : LOTS_PER_DAY;
+    public static int left(String item, long lastDay, int soldThatDay, long today) {
+        return lastDay == today ? Math.max(0, lots(item) - soldThatDay) : lots(item);
     }
 }
