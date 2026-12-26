@@ -1461,8 +1461,37 @@ public class CreatureEntity extends TamableAnimal {
         return !level().isClientSide && mover == net.minecraft.world.entity.MoverType.SELF ? bossUnstick.backOff(move) : super.maybeBackOffFromEdge(move, mover);
     }
 
+    /** Server: its part in a crowd that is only there to be seen; null for every other creature. Never saved. */
+    @Nullable private dev.primordia.neoforge.crowd.CrowdMind crowd;
+
+    @Nullable public dev.primordia.neoforge.crowd.CrowdMind crowd() { return crowd; }
+
+    /** Trades its whole mind for a crowd member's simple one. */
+    public dev.primordia.neoforge.crowd.CrowdMind joinCrowd() {
+        if (crowd != null) return crowd;
+        goalSelector.removeAllGoals(g -> true);
+        targetSelector.removeAllGoals(g -> true);
+        setTarget(null);
+        return crowd = new dev.primordia.neoforge.crowd.CrowdMind(this);
+    }
+
+    /** Gives it its whole mind back. */
+    public void leaveCrowd() {
+        if (crowd == null) return;
+        crowd = null;
+        goalSelector.removeAllGoals(g -> true);
+        registerGoals();
+    }
+
+    /** A crowd brushes past itself: its members look for others to push only now and then. */
+    @Override
+    protected void pushEntities() {
+        if (crowd == null || dev.primordia.neoforge.util.Ticks.every(this, dev.primordia.core.crowd.CrowdRules.PUSH_EVERY)) super.pushEntities();
+    }
+
     @Override
     public void tick() {
+        if (crowd != null && crowd.rests()) return;
         super.tick();
         if (level().isClientSide) {
             if (genomeKey() != resolvedKey) resolveClientGenome();

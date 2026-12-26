@@ -30,6 +30,9 @@ public final class ClientState {
     /** Teammates in this dimension, for their world labels ({@link TeammateMarkers}). */
     public static volatile dev.primordia.neoforge.network.TeammatesPayload teammates = dev.primordia.neoforge.network.TeammatesPayload.EMPTY;
 
+    /** Your town's crews and who wears a name tag, while you are near it ({@link TownWheelScreen}, {@link FriendTags}). */
+    public static volatile dev.primordia.neoforge.network.TownPeoplePayload townPeople = dev.primordia.neoforge.network.TownPeoplePayload.NONE;
+
     /** Whether your pack is in a fight, for the order wheel ({@link WhistleOrdersScreen}). */
     public static volatile dev.primordia.neoforge.network.PackFightPayload packFight = dev.primordia.neoforge.network.PackFightPayload.NONE;
 

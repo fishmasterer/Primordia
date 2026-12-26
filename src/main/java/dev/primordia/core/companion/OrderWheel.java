@@ -1,10 +1,14 @@
 package dev.primordia.core.companion;
 
+import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.Stage;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
+import java.util.Set;
 
 /**
  * The one order wheel (cohesion design, step 7): hold the Orders key with a Bone Whistle on you and point. Its wedges
@@ -13,7 +17,7 @@ import java.util.Locale;
 public final class OrderWheel {
     private OrderWheel() {}
 
-    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT, CHIEF }
+    public enum Group { PACK, TEAM, TRIBE, GUARDS, FIGHT, CHIEF, CREW }
 
     public enum Entry {
         FOLLOW(Group.PACK), STAY(Group.PACK), HUNT(Group.PACK), CALL_BACK(Group.PACK),
@@ -26,7 +30,10 @@ public final class OrderWheel {
         /** What the pack does in this fight ({@link PackPlays.Command}): only while there is one, and without a whistle too. */
         FOCUS(Group.FIGHT), ALL_IN(Group.FIGHT), FALL_BACK(Group.FIGHT),
         /** The chief's two powers ({@link dev.primordia.core.tribe.ChiefPower}), once a day each. */
-        DIET_POWER(Group.CHIEF), PATH_POWER(Group.CHIEF);
+        DIET_POWER(Group.CHIEF), PATH_POWER(Group.CHIEF),
+        /** A town's orders to one of its {@link Crew}s: work near a spot first, come with me, stand round me, go home, work late, and all of it over. */
+        WORK_HERE(Group.CREW), COME_ALONG(Group.CREW), GATHER_ROUND(Group.CREW), GO_HOME(Group.CREW), CREW_LATE(Group.CREW),
+        BACK_TO_WORK(Group.CREW);
 
         public final Group group;
 
@@ -39,6 +46,54 @@ public final class OrderWheel {
             Entry[] all = values();
             return i >= 0 && i < all.length ? all[i] : null;
         }
+    }
+
+    /** Which of a town's people a {@link Crew} is. {@code OTHERS} are nobody of the town: the pack, the team. */
+    public enum Who { JOBS, FRIENDS, ALL, OTHERS }
+
+    /**
+     * One choice on the inner ring of a town's wheel: who is ordered, and the orders they take, clockwise from the top.
+     * {@code icon} is a job, for its medal, or a glyph.
+     */
+    public record Crew(String id, Who who, Set<String> jobs, String icon, List<Entry> orders) {
+        /** The lang key of its name, under {@code primordia.ui.}. */
+        public String key() { return "wheel.crew." + id; }
+
+        /** Whether a citizen with this job belongs to it. */
+        public boolean has(String job, boolean friend) {
+            return switch (who) {
+                case JOBS -> jobs.contains(job);
+                case FRIENDS -> friend;
+                case ALL -> true;
+                case OTHERS -> false;
+            };
+        }
+    }
+
+    private static final List<Entry> WORKERS = List.of(Entry.WORK_HERE, Entry.COME_ALONG, Entry.GATHER_ROUND, Entry.GO_HOME, Entry.CREW_LATE, Entry.BACK_TO_WORK);
+    private static final List<Entry> PEOPLE = List.of(Entry.GATHER_ROUND, Entry.COME_ALONG, Entry.GO_HOME, Entry.CREW_LATE, Entry.BACK_TO_WORK);
+    private static final Crew FIGHT = new Crew("fight", Who.OTHERS, Set.of(), "wheel_hunt", List.of(Entry.FOCUS, Entry.ALL_IN, Entry.FALL_BACK));
+
+    /** Who a town's wheel can order. Add a group here with orders of its own and the wheel shows it. */
+    public static final List<Crew> CREWS = List.of(
+            new Crew("guards", Who.JOBS, Set.of(Roles.GUARD), Roles.GUARD, List.of(Entry.MOVE, Entry.GUARD_FOLLOW, Entry.CHARGE, Entry.HOLD, Entry.POSTS)),
+            new Crew("builders", Who.JOBS, Set.of(Roles.BUILDER, Roles.EARTHWORKS), Roles.BUILDER, WORKERS),
+            new Crew("food", Who.JOBS, CrewShares.FOOD, Roles.GATHERER, WORKERS),
+            new Crew("all", Who.ALL, Set.of(), "team", PEOPLE),
+            new Crew("friends", Who.FRIENDS, Set.of(), "icon_heart_social", PEOPLE),
+            new Crew("pack", Who.OTHERS, Set.of(), "wheel_call_back", List.of(Entry.CALL_BACK, Entry.CALL_TEAM)));
+
+    /** The inner ring now: in a fight its commands come first. */
+    public static List<Crew> crews(boolean fighting) {
+        if (!fighting) return CREWS;
+        List<Crew> out = new ArrayList<>();
+        out.add(FIGHT);
+        out.addAll(CREWS);
+        return out;
+    }
+
+    public static Optional<Crew> crew(String id) {
+        return CREWS.stream().filter(c -> c.id().equals(id)).findFirst();
     }
 
     /** The wedges for a stage, clockwise from the top. */
@@ -66,6 +121,7 @@ public final class OrderWheel {
 
     /** Whether a wedge belongs on a stage's wheel (the server checks what the client sent). */
     public static boolean offered(String stage, Entry e) {
-        return e != null && forStage(stage).contains(e);
+        if (e == null) return false;
+        return forStage(stage).contains(e) || Stage.CIVILIZATION.equals(stage) && CREWS.stream().anyMatch(c -> c.orders().contains(e));
     }
 }

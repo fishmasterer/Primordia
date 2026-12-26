@@ -164,7 +164,7 @@ public final class WorkGoals {
                             .filter(dev.primordia.core.tribe.HutPlan::repairing).map(dev.primordia.core.tribe.HutPlan::order)
                             .collect(java.util.stream.Collectors.toSet())).orElse(java.util.Set.of());
             Optional<WorkOrder> o = board().assign(c.getUUID(), w -> mayServe(c, w),
-                    w -> w.distanceSq(c.getX(), c.getY(), c.getZ()) * (repairs.contains(w.id()) ? 0.01 : 1), JobRules.ORDER_SEARCH);
+                    w -> dev.primordia.neoforge.tribe.CrewOrders.buildDistance(c, w) * (repairs.contains(w.id()) ? 0.01 : 1), JobRules.ORDER_SEARCH);
             if (o.isEmpty()) {
                 report(c, dev.primordia.core.job.Tasks.BUILD, dev.primordia.core.job.Reason.NO_PLANS);
                 return false;
@@ -178,7 +178,8 @@ public final class WorkGoals {
 
         @Override
         public boolean canContinueToUse() {
-            return isWorking(c, Job.BUILDER) && order != null && order.status().open();
+            return isWorking(c, Job.BUILDER) && order != null && order.status().open()
+                    && board().assignment(c.getUUID()).filter(order.id()::equals).isPresent(); // let go when the player sends it to build elsewhere
         }
 
         @Override

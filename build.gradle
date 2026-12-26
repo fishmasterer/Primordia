@@ -25,7 +25,7 @@ neoForge {
             // ./gradlew runClient -PquickPlay=<save name> opens that single-player world straight away.
             if (project.hasProperty('quickPlay')) programArguments.addAll('--quickPlaySingleplayer', project.property('quickPlay').toString())
             // ./gradlew runClient -Pshots takes the in-game screenshots unattended and quits (see DevShots).
-            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner'] ? project.property('shots') : 'true')
+            if (project.hasProperty('shots')) systemProperty 'primordia.shots', (project.property('shots') in ['herd', 'pool', 'crawl', 'goods', 'huts', 'title', 'menus', 'ship', 'galaxy', 'colony', 'deeds', 'catalogue', 'nest', 'deep', 'rooms', 'fly', 'smooth', 'hull', 'parts', 'drag', 'deck', 'first', 'release', 'paint', 'walk', 'vehicle', 'civ', 'atlas', 'sky', 'plants', 'planner', 'crowd'] ? project.property('shots') : 'true')
 
         }
         server {
@@ -564,6 +564,13 @@ tasks.register('jobTests', JavaExec) {
     mainClass = 'dev.primordia.core.JobTests'
 }
 tasks.named('check') { dependsOn 'jobTests' }
+tasks.register('crewTests', JavaExec) {
+    group = 'verification'
+    description = "Runs the dependency-free tests of a town's crews."
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'dev.primordia.core.CrewTests'
+}
+tasks.named('check') { dependsOn 'crewTests' }
 tasks.register('tribeWorkTests', JavaExec) {
     group = 'verification'
     description = 'Runs the dependency-free tribe role, skill and order tests.'

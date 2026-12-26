@@ -1019,6 +1019,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_crews} (Crews): each town's crew shares and who leads each group. */
+    public static final Migrations<CompoundTag> TOWN_CREWS = Versioned.nbt("town_crews")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_anthems} (Anthems): each town's tune and who wrote it, and when each player was last at home. */
     public static final Migrations<CompoundTag> ANTHEMS = Versioned.nbt("anthems")
             .step(0, Versioned.introduced())

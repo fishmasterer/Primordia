@@ -29,6 +29,7 @@ import dev.primordia.neoforge.client.TeamScreen;
 import dev.primordia.neoforge.client.TotemScreen;
 import dev.primordia.neoforge.client.TownsScreen;
 import dev.primordia.neoforge.client.VehicleEditorScreen;
+import dev.primordia.neoforge.client.TownWheelScreen;
 import dev.primordia.neoforge.client.WhistleOrdersScreen;
 import dev.primordia.neoforge.client.PlayerFormClient;
 import dev.primordia.neoforge.client.editor.EditorScreen;
@@ -146,6 +147,7 @@ public final class PrimordiaControlify implements ControlifyEntrypoint {
         ScreenProcessorProvider.registerProvider(VehicleEditorScreen.class, ShipEditorScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(JournalScreen.class, JournalScreenProcessor::new);
         ScreenProcessorProvider.registerProvider(WhistleOrdersScreen.class, s -> new WheelScreenProcessor<>(s, orders));
+        ScreenProcessorProvider.registerProvider(TownWheelScreen.class, s -> new WheelScreenProcessor<>(s, orders));
         ScreenProcessorProvider.registerProvider(ActionWheelScreen.class, s -> new WheelScreenProcessor<>(s, actions));
         ScreenProcessorProvider.registerProvider(JobWheelScreen.class, s -> new WheelScreenProcessor<>(s, null));
         pointer(AtlasScreen.class);

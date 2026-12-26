@@ -73,7 +73,7 @@ public final class TribeLife {
 
     /** A member free for camp life: in a tribe on the Work order, standing, not picked to follow, not fighting. */
     static Optional<Tribe> free(CreatureEntity c) {
-        if (c.getTarget() != null || c.isOrderedToSit() || TribeGoals.follows(c)) return Optional.empty();
+        if (c.getTarget() != null || c.isOrderedToSit() || TribeGoals.away(c)) return Optional.empty();
         return TribeGoals.tribe(c).filter(t -> TribeGoals.order(c, t) == TribeOrder.WORK);
     }
 

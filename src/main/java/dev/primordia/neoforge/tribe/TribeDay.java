@@ -60,7 +60,7 @@ public final class TribeDay {
         if (!alarm && dev.primordia.neoforge.civ.TownScenes.holds(c.getUUID())) return DayRoutine.Doing.SCENE; // food can wait the few seconds it lasts
         int i = TribeLife.indexOf(t, c.getUUID());
         int watch = job.equals(Roles.GUARD) ? guardIndex(t, c.getUUID()) : 0;
-        return DayRoutine.doing(now, new DayRoutine.Who(c.isBaby(), job, i % 2, watch, late(t, now), raid.isPresent() && !alarm, urgent));
+        return DayRoutine.doing(now, new DayRoutine.Who(c.isBaby(), job, i % 2, watch, late(t, now) || CrewOrders.late(c, now), raid.isPresent() && !alarm, urgent));
     }
 
     /** Whether this member, asked into a scene, is still free for it: no alarm, order or fight has it. */

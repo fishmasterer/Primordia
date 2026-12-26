@@ -80,7 +80,9 @@ public final class DevShots {
     static final boolean ATLAS = "atlas".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=planner}: the town planner over a made-up town, from the title screen ({@link PlannerShots}). */
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = ATLAS || PLANNER || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
+    static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -161,6 +163,10 @@ public final class DevShots {
         if (mc.player == null || mc.level == null || tick < 0 && mc.screen != null) return;
         tick++;
         var c = mc.player.connection;
+        if (CROWD) {
+            CrowdShots.tick(mc, tick);
+            return;
+        }
         if (PLANTS) {
             plants(mc, c);
             return;

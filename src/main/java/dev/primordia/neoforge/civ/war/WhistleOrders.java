@@ -139,11 +139,16 @@ public final class WhistleOrders {
     }
 
     /** The block the player looks at, up to the order's reach, or where they stand. */
-    static BlockPos lookedAt(ServerPlayer p) {
+    public static BlockPos lookedAt(ServerPlayer p) {
         Vec3 eye = p.getEyePosition();
         Vec3 end = eye.add(p.getLookAngle().scale(WhistleRules.REACH));
         BlockHitResult hit = p.level().clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
         return hit.getType() == HitResult.Type.BLOCK ? hit.getBlockPos().above() : p.blockPosition();
+    }
+
+    /** A guard whose whole crew got another order lets go of its own. */
+    public static void release(UUID guard) {
+        commands.get().remove(guard);
     }
 
     /** Lapsed orders end: after 10 minutes, or once the giver has gone. */

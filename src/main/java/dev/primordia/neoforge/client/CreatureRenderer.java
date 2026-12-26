@@ -33,6 +33,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
     /** Beyond this many blocks (times body scale), feet stop raycasting and assume flat ground. */
     static final double IK_DISTANCE = 32;
     static final int EYE_WHITE = 0xF2EFE6;
+    /** Keeps a crowd's cost down: full detail for the nearest few only. */
+    private static final dev.primordia.core.anim.DetailBudget BUDGET = new dev.primordia.core.anim.DetailBudget();
+
+    /** A new frame begins. */
+    static void frame() { BUDGET.frame(); }
 
     public CreatureRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -75,6 +80,11 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
      * red when downed. A hurt creature shows its health as a thin bar under the rule.
      */
     @Override
+    protected boolean shouldShowName(CreatureEntity e) {
+        return super.shouldShowName(e) || FriendTags.job(e) != null && net.minecraft.client.Minecraft.renderNames() && !e.isVehicle();
+    }
+
+    @Override
     protected void renderNameTag(CreatureEntity e, net.minecraft.network.chat.Component name, PoseStack pose, MultiBufferSource buffers,
                                  int light, float partialTick) {
         if (!net.neoforged.neoforge.client.ClientHooks.isNameplateInRenderDistance(e, entityRenderDispatcher.distanceToSqr(e))) return;
@@ -89,7 +99,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                 : dev.primordia.neoforge.client.ui.Tidepool.TEXT;
         var font = dev.primordia.neoforge.client.ui.Tidepool.font();
         String text = name.getString();
-        int w = font.width(text), half = w / 2 + 4;
+        // A friend of the town has a heart before its name and its job's medal after it.
+        String job = FriendTags.job(e);
+        int left = job == null ? 0 : FriendTags.HEART + 2, right = job == null || job.isEmpty() ? 0 : FriendTags.MEDAL - 1;
+        int w = font.width(text) + left + right, half = w / 2 + 4;
         float frac = e.getMaxHealth() <= 0 ? 1 : Mth.clamp(e.getHealth() / e.getMaxHealth(), 0, 1);
         boolean hurt = e.isDowned() || frac < 0.999f;
         boolean seeThrough = !e.isDiscrete();
@@ -108,9 +121,10 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
             int bar = frac < 0.34f ? dev.primordia.neoforge.client.ui.Tidepool.BAD : dev.primordia.neoforge.client.ui.Tidepool.GOOD;
             if (fill > 0) plate(plate, m, -half + 1, 12, -half + 1 + fill, 13, (bar & 0xFFFFFF) | 0xE0000000, light);
         }
-        float x = -w / 2f;
+        float x = -w / 2f + left;
         if (seeThrough) font.drawInBatch(text, x, 0, (ink & 0xFFFFFF) | 0x30000000, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.SEE_THROUGH, 0, light);
         font.drawInBatch(text, x, 0, ink, false, m, buffers, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        if (job != null) FriendTags.draw(m, buffers, job, -w / 2f, half, light);
         pose.popPose();
     }
 
@@ -177,7 +191,7 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
                                   net.minecraft.world.phys.Vec3 camera, boolean hitboxes,
                                   PoseStack poseStack, MultiBufferSource buffers, int packedLight, int overlay) {
         double distSq = entity.distanceToSqr(camera);
-        MeshLod.Tier tier = MeshLod.tier(distSq, scale);
+        MeshLod.Tier tier = species != null ? BUDGET.tier(distSq, scale) : MeshLod.tier(distSq, scale);
         if (species == null && tier == MeshLod.Tier.KEYFRAME) tier = MeshLod.Tier.REDUCED;
         float pt = net.minecraft.client.Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         double attack = entity instanceof net.minecraft.world.entity.LivingEntity l ? l.getAttackAnim(pt) : 0;

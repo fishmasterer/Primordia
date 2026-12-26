@@ -78,6 +78,7 @@ public class TotemScreen extends Screen {
         this.town = TownTabs.on() && totem.founded();
         T = town ? TownTabs.T : Theme.TRIBE;
         if (town) {
+            TownTabs.named(totem.name());
             String asked = TownTabs.takeAsked();
             tab = asked.equals(dev.primordia.neoforge.civ.HallDoors.CITIZENS) ? 1 : asked.equals(dev.primordia.neoforge.civ.HallDoors.TRIBE) ? 0 : 2;
         }
@@ -95,7 +96,22 @@ public class TotemScreen extends Screen {
         }
     }
 
-    private Tidepool.Rect frame() {
+    /** A town's Jobs page: its crews, in place of the tribe's Jobs tab. */
+    private final TownCrewsPage crews = new TownCrewsPage(this);
+
+    private boolean crewsShown() {
+        return town && tab == 2 && TownCrewsPage.shown();
+    }
+
+    <W extends net.minecraft.client.gui.components.AbstractWidget> W add(W w) {
+        return addRenderableWidget(w);
+    }
+
+    void rebuild() {
+        rebuildWidgets();
+    }
+
+    Tidepool.Rect frame() {
         return Tidepool.frame(width, height, W, H);
     }
 
@@ -110,7 +126,7 @@ public class TotemScreen extends Screen {
         return tab == 1 ? dev.primordia.neoforge.civ.HallDoors.CITIZENS : tab == 0 ? dev.primordia.neoforge.civ.HallDoors.TRIBE : dev.primordia.neoforge.civ.HallDoors.JOBS;
     }
 
-    private void send(int action, String text) {
+    void send(int action, String text) {
         PacketDistributor.sendToServer(new TotemActionPayload(totem.pos(), action, text == null ? "" : text));
     }
 
@@ -196,7 +212,8 @@ public class TotemScreen extends Screen {
                     tx, f.y() + 22, tabName(DOORS[i]) + pad, TAB_H).theme(T));
             tx += tabName(DOORS[i]) + pad + 2;
         }
-        if (tab == 2) jobsWidgets(f);
+        if (crewsShown()) crews.init(font);
+        else if (tab == 2) jobsWidgets(f);
         if (tab == 3 && tabs.huts().size() > HUTS_PER_PAGE) {
             int py = top(f) + 130, x = f.x() + 12;
             addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> { hutPage--; rebuildWidgets(); }, x, py, 14, 12).theme(T));
@@ -276,6 +293,7 @@ public class TotemScreen extends Screen {
         if (!totem.founded()) renderFounding(g, f);
         else if (tab == 0) renderTribe(g, f);
         else if (tab == 1) renderMembers(g, f);
+        else if (crewsShown()) crews.render(g, font, mouseX, mouseY);
         else if (tab == 2) renderJobs(g, f);
         else if (tab == 3) renderHuts(g, f);
         else renderRivals(g, f);
@@ -284,7 +302,7 @@ public class TotemScreen extends Screen {
             hutPreview(g, f, mouseX, mouseY);
             hutTooltip(g, f, mouseX, mouseY);
         }
-        if (totem.founded() && tab == 2) jobTooltip(g, f, mouseX, mouseY);
+        if (totem.founded() && tab == 2 && !crewsShown()) jobTooltip(g, f, mouseX, mouseY);
     }
 
     // ---- Found a tribe ----------------------------------------------------------------------------------------
@@ -509,7 +527,8 @@ public class TotemScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mx, double my, double dx, double dy) {
         Tidepool.Rect f = frame();
-        if (tab == 2 && totem.founded() && mx < f.x() + 12 + LIST_W && tabs.roles().size() > visibleJobs(f)) {
+        if (crewsShown() && dy != 0 && crews.scrolled(mx, my, dy)) return true;
+        if (tab == 2 && !crewsShown() && totem.founded() && mx < f.x() + 12 + LIST_W && tabs.roles().size() > visibleJobs(f)) {
             int was = jobScroll;
             jobScroll -= (int) Math.signum(dy);
             lastJob(f);
@@ -539,7 +558,7 @@ public class TotemScreen extends Screen {
         return -1;
     }
 
-    private float skillOf(dev.primordia.neoforge.network.TotemTabsPayload.Worker w, String job) {
+    float skillOf(dev.primordia.neoforge.network.TotemTabsPayload.Worker w, String job) {
         int i = jobIndex(job);
         return i < 0 || i >= w.skills().size() ? 1f : w.skills().get(i);
     }
@@ -590,38 +609,45 @@ public class TotemScreen extends Screen {
                     cy += 20;
                 }
             }
-            if (sel.unlocked() && totem.chief()) { // job mastery (0.17): DNA for a better job skill
-                String label = sel.nextMasteryDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.needs_town")
-                        : sel.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", sel.nextMasteryDna());
-                var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + sel.role()),
-                        px + pw - 78, y - 2, 78, 12).theme(T));
-                m.active = sel.nextMasteryDna() >= 0 && ClientState.dna() >= sel.nextMasteryDna();
-            }
+            if (sel.unlocked()) mastery(sel, px + pw - 78, y - 2, 78, 12);
         }
         if (cmd) {
             var auto = addRenderableWidget(TidepoolButton.of(Component.translatable(tabs.auto() ? "primordia.ui.jobs.auto_on" : "primordia.ui.jobs.auto_off"),
                     b -> send(TotemActionPayload.AUTO, tabs.auto() ? "off" : "on"), x, f.bottom() - 28, 64, 14).theme(T));
             auto.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.translatable("primordia.ui.jobs.auto_tip")));
         }
-        if (totem.chief() && tabs.command()) { // kin training (0.17)
-            // Tiers past the third are citizen training and open once the tribe founds a town (0.20).
-            String label = tabs.nextKinDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.kin_needs_town")
-                    : tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained")
-                    : Tidepool.tr(tabs.kinTier() >= dev.primordia.core.tribe.TribeUpgrades.TRIBE_KIN_TIERS ? "tribe.train_citizens" : "tribe.train_kin",
-                            tabs.kinTier() + 1, tabs.nextKinDna());
-            var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
-                    .bounds(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H).theme(T).primary().build());
-            k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
-            // What the next tier gives, and the mark it puts on every kin (Fable's review, step 1).
-            int next = tabs.kinTier() + 1;
-            if (next <= dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS.length) {
-                long more = Math.round((dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[next - 1]
-                        - (tabs.kinTier() > 0 ? dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] : 0)) * 100);
-                var mark = dev.primordia.core.tribe.TribeUpgrades.KinMark.of(next);
-                k.setTooltip(net.minecraft.client.gui.components.Tooltip.create(mark.isPresent()
-                        ? Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + mark.get().name().toLowerCase(java.util.Locale.ROOT)))
-                        : Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
-            }
+        kinTraining(f.right() - 12 - 150, f.bottom() - 28, 150, Tidepool.BUTTON_H);
+    }
+
+    /** Job mastery (0.17): DNA for a better job skill. The chief's. */
+    void mastery(dev.primordia.neoforge.network.TotemTabsPayload.Role sel, int x, int y, int w, int h) {
+        if (!totem.chief()) return;
+        String label = sel.nextMasteryDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.needs_town")
+                : sel.nextMasteryDna() < 0 ? Tidepool.tr("tribe.mastered") : Tidepool.tr("tribe.master", sel.nextMasteryDna());
+        var m = addRenderableWidget(TidepoolButton.of(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "mastery:" + sel.role()), x, y, w, h).theme(T));
+        m.active = sel.nextMasteryDna() >= 0 && ClientState.dna() >= sel.nextMasteryDna();
+    }
+
+    /** Kin training (0.17): DNA for better kin. The chief's. */
+    void kinTraining(int x, int y, int w, int h) {
+        if (!totem.chief() || !tabs.command()) return;
+        // Tiers past the third are citizen training and open once the tribe founds a town (0.20).
+        String label = tabs.nextKinDna() == dev.primordia.core.tribe.TribeUpgrades.NEEDS_TOWN ? Tidepool.tr("tribe.kin_needs_town")
+                : tabs.nextKinDna() < 0 ? Tidepool.tr("tribe.kin_trained")
+                : Tidepool.tr(tabs.kinTier() >= dev.primordia.core.tribe.TribeUpgrades.TRIBE_KIN_TIERS ? "tribe.train_citizens" : "tribe.train_kin",
+                        tabs.kinTier() + 1, tabs.nextKinDna());
+        var k = addRenderableWidget(TidepoolButton.tide(Component.literal(label), b -> send(TotemActionPayload.UPGRADE, "kin"))
+                .bounds(x, y, w, h).theme(T).primary().build());
+        k.active = tabs.nextKinDna() >= 0 && ClientState.dna() >= tabs.nextKinDna();
+        // What the next tier gives, and the mark it puts on every kin (Fable's review, step 1).
+        int next = tabs.kinTier() + 1;
+        if (next <= dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS.length) {
+            long more = Math.round((dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[next - 1]
+                    - (tabs.kinTier() > 0 ? dev.primordia.core.tribe.TribeUpgrades.KIN_TRAINING_BONUS[tabs.kinTier() - 1] : 0)) * 100);
+            var mark = dev.primordia.core.tribe.TribeUpgrades.KinMark.of(next);
+            k.setTooltip(net.minecraft.client.gui.components.Tooltip.create(mark.isPresent()
+                    ? Component.translatable("primordia.ui.tribe.train_kin.tip_mark", more, Component.translatable("primordia.ui.tribe.kin_mark." + mark.get().name().toLowerCase(java.util.Locale.ROOT)))
+                    : Component.translatable("primordia.ui.tribe.train_kin.tip", more)));
         }
     }
 
@@ -673,7 +699,7 @@ public class TotemScreen extends Screen {
     }
 
     /** The members working a job, best first. */
-    private java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workersIn(String job) {
+    java.util.List<dev.primordia.neoforge.network.TotemTabsPayload.Worker> workersIn(String job) {
         return tabs.workers().stream().filter(w -> w.job().equals(job))
                 .sorted(java.util.Comparator.comparingDouble(w -> -skillOf(w, job))).toList();
     }
@@ -709,7 +735,7 @@ public class TotemScreen extends Screen {
     }
 
     /** What a job brought in today, "+31 food today", or "" if the job has nothing to count. */
-    private static String today(dev.primordia.neoforge.network.TotemTabsPayload.Role r) {
+    static String today(dev.primordia.neoforge.network.TotemTabsPayload.Role r) {
         String key = "primordia.ui.jobs.today." + r.role();
         return net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key, r.today()).getString() : "";
     }
@@ -864,7 +890,7 @@ public class TotemScreen extends Screen {
         if (!totem.founded()) return false;
         Tidepool.Rect f = frame();
         int x = f.x() + 12;
-        if (tab == 2) {
+        if (tab == 2 && !crewsShown()) {
             int y = jobsTop(f) + 32;
             for (int i = jobScroll, last = lastJob(f); i < last; i++) {
                 int ry = y + (i - jobScroll) * JOB_ROW;

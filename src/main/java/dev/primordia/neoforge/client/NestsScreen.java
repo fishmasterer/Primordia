@@ -16,8 +16,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-import static dev.primordia.neoforge.client.NestFrame.CARD_TITLE;
-import static dev.primordia.neoforge.client.NestFrame.T;
+import static dev.primordia.neoforge.client.NestFrame.skin;
 
 /**
  * The Nests tab (Nest system design, mockups v4): one card for each Nest you own, home first, with a picture of the
@@ -27,7 +26,7 @@ import static dev.primordia.neoforge.client.NestFrame.T;
 public class NestsScreen extends Screen {
     private OpenNestsPayload view;
     private int scroll;
-    private static final int ROWS = 3, CARD_W = 380, CARD_H = 47, PITCH = 51, PLACES = 6;
+    private static final int ROWS = 3, CARD_W = 380, CARD_H = 47, PITCH = 51, TOWN_PITCH = 49, PLACES = 6;
     private static final int BUTTON_W = 58, BUTTON_H = 14;
     private final TidepoolButton[] makeHome = new TidepoolButton[ROWS], travel = new TidepoolButton[ROWS], team = new TidepoolButton[ROWS];
     private TidepoolButton up, down;
@@ -47,7 +46,7 @@ public class NestsScreen extends Screen {
 
     private Tidepool.Rect card(int row) {
         Tidepool.Rect f = NestFrame.frame(width, height);
-        return new Tidepool.Rect(f.x() + 10, f.y() + NestFrame.TOP + row * PITCH, CARD_W, CARD_H);
+        return new Tidepool.Rect(f.x() + 10, f.y() + NestFrame.top() + row * (NestFrame.town() ? TOWN_PITCH : PITCH), CARD_W, CARD_H);
     }
 
     private int maxScroll() {
@@ -61,28 +60,30 @@ public class NestsScreen extends Screen {
     @Override
     protected void init() {
         this.font = Tidepool.font();
+        NestFrame.camp = view.shell().camp();
+        for (var b : NestFrame.townButtons(font, NestFrame.frame(width, height), NestFrame.TAB_NESTS)) addRenderableWidget(b);
         for (int i = 0; i < ROWS; i++) {
             final int row = i;
             Tidepool.Rect c = card(i);
             makeHome[i] = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.make_home")), b -> {
                 int k = row + scroll;
                 if (k < view.nests().size()) PacketDistributor.sendToServer(new ChooseHomePayload(view.pos(), view.nests().get(k).at()));
-            }, c.right() - 8 - BUTTON_W, c.y() + 4, BUTTON_W, BUTTON_H).theme(T));
+            }, c.right() - 8 - BUTTON_W, c.y() + 4, BUTTON_W, BUTTON_H).theme(skin()));
             travel[i] = addRenderableWidget(TidepoolButton.of(Component.literal(Tidepool.tr("nest.travel")), b -> {
                 int k = row + scroll;
                 if (k >= view.nests().size()) return;
                 PacketDistributor.sendToServer(new NestTravelPayload(view.pos(), view.nests().get(k).at(), NestTravelPayload.TRAVEL));
                 onClose(); // to see yourself curl up; the tab comes back if you can't go
-            }, c.right() - 8 - BUTTON_W, c.y() + 20, BUTTON_W, BUTTON_H).theme(T));
+            }, c.right() - 8 - BUTTON_W, c.y() + 20, BUTTON_W, BUTTON_H).theme(skin()));
             team[i] = addRenderableWidget(TidepoolButton.of(Component.empty(), b -> {
                 int k = row + scroll;
                 if (k < view.nests().size()) PacketDistributor.sendToServer(new NestTravelPayload(view.pos(), view.nests().get(k).at(),
                         view.nests().get(k).travel().team() == Travel.OPEN ? NestTravelPayload.CLOSE : NestTravelPayload.OPEN));
-            }, c.right() - 8 - BUTTON_W - 18, c.y() + 18, 16, 16).theme(T));
+            }, c.right() - 8 - BUTTON_W - 18, c.y() + 18, 16, 16).theme(skin()));
         }
         int y = card(ROWS).y() + 3, x = card(0).right();
-        up = addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> scrollBy(-1), x - 29, y, 14, 13).theme(T));
-        down = addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> scrollBy(1), x - 14, y, 14, 13).theme(T));
+        up = addRenderableWidget(TidepoolButton.of(Component.literal("<"), b -> scrollBy(-1), x - 29, y, 14, 13).theme(skin()));
+        down = addRenderableWidget(TidepoolButton.of(Component.literal(">"), b -> scrollBy(1), x - 14, y, 14, 13).theme(skin()));
     }
 
     @Override
@@ -126,9 +127,9 @@ public class NestsScreen extends Screen {
         up.visible = down.visible = more;
         up.active = scroll > 0;
         down.active = scroll < maxScroll();
-        int y = card(ROWS).y() + 4;
+        int y = card(ROWS).y() + (NestFrame.town() ? 2 : 4);
         NestFrame.wrapped(g, font, Tidepool.tr("nest.nests.note", view.nests().stream().filter(n -> n.travel().own()).count(), view.maxNests(), view.evolutionLevel()), card(0).x() + 2, y,
-                CARD_W - (more ? 40 : 4), T.muted());
+                CARD_W - (more ? 40 : 4), skin().muted());
         super.render(g, mouseX, mouseY, partialTick);
         for (int i = 0; i < ROWS; i++) {
             Card n = i + scroll < view.nests().size() ? view.nests().get(i + scroll) : null;
@@ -139,11 +140,11 @@ public class NestsScreen extends Screen {
                 Tidepool.glyph(g, "team", team[i].getX(), team[i].getY());
                 g.setColor(1, 1, 1, 1);
                 if (team[i].isMouseOver(mouseX, mouseY))
-                    T.tooltip(g, font, java.util.List.of(Tidepool.tr(open ? "nest.travel.open" : "nest.travel.closed"), Tidepool.tr("nest.travel.team.tip")), mouseX, mouseY, width, height);
+                    skin().tooltip(g, font, java.util.List.of(Tidepool.tr(open ? "nest.travel.open" : "nest.travel.closed"), Tidepool.tr("nest.travel.team.tip")), mouseX, mouseY, width, height);
             }
             // An inactive button still says why.
             if (travel[i].visible && mouseX >= travel[i].getX() && mouseX < travel[i].getRight() && mouseY >= travel[i].getY() && mouseY < travel[i].getBottom())
-                T.tooltip(g, font, java.util.List.of(Tidepool.tr("nest.travel"), n.travel().refusal().isEmpty() ? Tidepool.tr("nest.travel.tip")
+                skin().tooltip(g, font, java.util.List.of(Tidepool.tr("nest.travel"), n.travel().refusal().isEmpty() ? Tidepool.tr("nest.travel.tip")
                         : Component.translatable("primordia.msg." + n.travel().refusal()).getString()), mouseX, mouseY, width, height);
             if (makeHome[i].visible && makeHome[i].isMouseOver(mouseX, mouseY))
                 NestFrame.makeHomeTip(g, font, mouseX, mouseY, width, height);
@@ -165,14 +166,14 @@ public class NestsScreen extends Screen {
         String name = find ? Tidepool.tr("nest.nests.empty_nest") : !n.travel().own() ? NestFrame.title(n.travel().owner()) : n.home() ? NestFrame.title(view.shell().owner() ? view.shell().ownerName() : Minecraft.getInstance().getUser().getName())
                 : biome.isEmpty() ? Tidepool.tr("nest.title_none") : Tidepool.tr("nest.nests.name", biome);
         Component title = Tidepool.title(Tidepool.fitTitle(font, name, right - x - NestFrame.EGGS_W - 12));
-        g.drawString(font, title, x, y + 7, CARD_TITLE, false);
+        g.drawString(font, title, x, y + 7, NestFrame.cardTitle(), false);
         NestFrame.eggs(g, n.level(), x + font.width(title) + 7, y + 5);
         String where = here(n) ? Tidepool.tr("nest.nests.here") : JournalScreen.whereFromHere(dimension, n.at().pos().getX(), n.at().pos().getZ());
         // A long biome name gives way: how far and which way is what you came to read.
         int spare = right - x - 6 - font.width(Tidepool.tr("nest.nests.where", "", where));
-        g.drawString(font, Tidepool.fit(font, biome.isEmpty() ? where : Tidepool.tr("nest.nests.where", Tidepool.fit(font, biome, spare), where), right - x - 6), x, y + 19, T.cardMuted(), false);
+        g.drawString(font, Tidepool.fit(font, biome.isEmpty() ? where : Tidepool.tr("nest.nests.where", Tidepool.fit(font, biome, spare), where), right - x - 6), x, y + 19, skin().cardMuted(), false);
         if (find) {
-            g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.nests.empty_nest_note"), right - x - 6), x, y + 31, T.cardMuted(), false);
+            g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.nests.empty_nest_note"), right - x - 6), x, y + 31, skin().cardMuted(), false);
             return;
         }
 
@@ -184,15 +185,15 @@ public class NestsScreen extends Screen {
             n.bodies().get(k).ifPresent(b -> CreaturePortrait.draw(g, b, bx + 1, y + 29, bx + 14, y + 41,
                     CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, b.name().hashCode(), false, true)));
         }
-        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.nests.living", n.bodies().size(), n.capacity()), right - px - 6), px + 4, y + 31, T.cardText(), false);
+        g.drawString(font, Tidepool.fit(font, Tidepool.tr("nest.nests.living", n.bodies().size(), n.capacity()), right - px - 6), px + 4, y + 31, skin().cardText(), false);
 
-        g.drawString(font, Tidepool.tr("nest.food.store"), right, y + 7, T.cardMuted(), false);
+        g.drawString(font, Tidepool.tr("nest.food.store"), right, y + 7, skin().cardMuted(), false);
         Tidepool.icon(g, "food", right, y + 20);
-        g.drawString(font, Tidepool.tr("of", n.food(), NestBlockEntity.FOOD_CAPACITY), right + 13, y + 21, T.cardText(), false);
+        g.drawString(font, Tidepool.tr("of", n.food(), NestBlockEntity.FOOD_CAPACITY), right + 13, y + 21, skin().cardText(), false);
         NestFrame.thinBar(g, right, y + 33, 80, n.food() / (double) NestBlockEntity.FOOD_CAPACITY, NestFrame.MOSS, 0xFFD9CAA8);
         if (!n.home() && n.travel().own() && (n.hauler() || n.waiting() > 0))
             g.drawString(font, Tidepool.fit(font, n.hauler() ? Tidepool.tr("nest.nests.hauler") : Tidepool.tr("nest.nests.waiting", n.waiting()), c.right() - right - 6),
-                    right, y + 37, n.hauler() ? T.cardMuted() : NestFrame.RUST, false);
+                    right, y + 37, n.hauler() ? skin().cardMuted() : NestFrame.RUST, false);
         if (n.home()) {
             String s = Tidepool.tr("journal.nests.home");
             Tidepool.glyph(g, "nest_home", c.right() - 9 - font.width(s) - 19, y + 3);

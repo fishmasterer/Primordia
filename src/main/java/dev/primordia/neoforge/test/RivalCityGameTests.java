@@ -28,6 +28,8 @@ import java.util.UUID;
 @GameTestHolder(Primordia.MODID)
 @PrefixGameTestTemplate(false)
 public final class RivalCityGameTests {
+    private static final org.slf4j.Logger LOG = com.mojang.logging.LogUtils.getLogger();
+
     private RivalCityGameTests() {}
 
     /** A level 1 city record off the test grid (other tests leave blocks behind), its ground loaded and nobody's claims near. */
@@ -303,7 +305,7 @@ public final class RivalCityGameTests {
         long was = level.getDayTime();
         int want = dev.primordia.core.civ.rival.CityRoutine.shown(laid.citizens());
         level.setDayTime(6000); // noon
-        RivalCityWorld.forTestsTownsfolk(level, laid);
+        for (int i = 0; i <= want / dev.primordia.core.crowd.CrowdRules.ARRIVE; i++) RivalCityWorld.forTestsTownsfolk(level, laid); // a few arrive each pass
         long out = RivalCityWorld.folk(server, c.id()).stream().filter(e -> "citizen".equals(e.getPersistentData().getString("PrimordiaCityRole"))).count();
         helper.assertTrue(out == want, "at noon all " + want + " townsfolk are out, saw " + out);
         level.setDayTime(18000); // midnight
@@ -331,6 +333,65 @@ public final class RivalCityGameTests {
         RivalCityWorld.forTestsHide(server, c.id());
         RivalCityWorld.forget(server, c.id());
         helper.succeed();
+    }
+
+    /**
+     * Playtest 26 Dec ("they all should not just be standing around in the square"): a city's people are all over it, walk
+     * between its places by ways they share, and none of them leaves its ground or gets stuck.
+     */
+    @GameTest(template = "floor", batch = "rival_city_life", timeoutTicks = 1600)
+    public static void aCitysPeopleLiveAllOverIt(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var server = level.getServer();
+        var body = dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(UUID.randomUUID());
+        dev.primordia.neoforge.species.SpeciesRegistry.get(server).ensureWild(body, body.name());
+        var start = dev.primordia.core.civ.rival.RivalCityRules.start(4);
+        RivalCity village = city(helper, 15300, body.id());
+        RivalCity c = village.grown(4, start.citizens(), start.buildings(), start.stock());
+        RivalCityData.get(server).put(c);
+        helper.assertTrue(c.size() == dev.primordia.core.civ.CitySize.CITY, "a full city: " + c.size());
+        int half = RivalCityLayout.maxFootprint();
+        for (int x = c.x() - half - 16 >> 4; x <= c.x() + half + 16 >> 4; x++) for (int z = c.z() - half - 16 >> 4; z <= c.z() + half + 16 >> 4; z++) level.setChunkForced(x, z, true);
+        helper.assertTrue(RivalCityWorld.lay(level, c) == RivalCityLayout.Site.GOOD, "laid");
+        RivalCity laid = RivalCityData.get(server).get(c.id()).orElseThrow();
+        for (int i = 0; i < 40 && RivalCityWorld.builtSize(RivalCityData.get(server).shown(c.id())).isEmpty(); i++) RivalCityWorld.grow(level, laid);
+        long was = level.getDayTime();
+        var by = TestPlayers.mock(helper); // the city hides its people while nobody is near
+        java.util.Map<java.util.UUID, net.minecraft.world.phys.Vec3> before = new java.util.HashMap<>();
+        java.util.Set<java.util.UUID> moved = new java.util.HashSet<>();
+        double[] square = new double[2];
+        helper.onEachTick(() -> {
+            long t = helper.getTick();
+            if (t > 1200) return;
+            level.setDayTime(2000 + t);
+            by.moveTo(laid.x() + 0.5, laid.y() + 1, laid.z() + 5.5);
+            if (t < 400 || t % 100 != 0) return;
+            for (var e : RivalCityWorld.citizens(server, c.id())) {
+                square[1]++;
+                if (Math.max(Math.abs(e.getX() - laid.x()), Math.abs(e.getZ() - laid.z())) <= RivalCityLayout.SQUARE + 1) square[0]++;
+                var p = before.put(e.getUUID(), e.position());
+                if (p != null && p.distanceTo(e.position()) > 4) moved.add(e.getUUID());
+            }
+        });
+        helper.runAfterDelay(1205, () -> {
+            var out = RivalCityWorld.citizens(server, c.id());
+            int want = dev.primordia.core.civ.rival.CityRoutine.shown(laid.citizens());
+            int[] quarter = new int[4];
+            long lost = out.stream().filter(e -> Math.max(Math.abs(e.getX() - laid.x()), Math.abs(e.getZ() - laid.z())) > half || Math.abs(e.getY() - laid.y() - 1) > 2.5).count();
+            for (var e : out) quarter[(e.getX() > laid.x() ? 1 : 0) + (e.getZ() > laid.z() ? 2 : 0)]++;
+            String how = out.size() + " out, " + Math.round(100 * square[0] / square[1]) + "% on the square, " + moved.size() + " have moved on, quarters " + java.util.Arrays.toString(quarter) + ", " + lost + " astray";
+            LOG.info("City life: {}", how);
+            helper.assertTrue(out.size() == want && want == 80, "everybody is out: " + how);
+            helper.assertTrue(square[0] / square[1] < 0.35, "not all on the square: " + how);
+            helper.assertTrue(java.util.Arrays.stream(quarter).allMatch(q -> q >= want / 12), "in every quarter: " + how);
+            helper.assertTrue(moved.size() >= want * 3 / 5, "they go about: " + how);
+            helper.assertTrue(lost == 0, "none astray: " + how);
+            level.setDayTime(was);
+            RivalCityWorld.forTestsHide(server, c.id());
+            for (int x = c.x() - half - 16 >> 4; x <= c.x() + half + 16 >> 4; x++) for (int z = c.z() - half - 16 >> 4; z <= c.z() + half + 16 >> 4; z++) level.setChunkForced(x, z, false);
+            RivalCityWorld.forget(server, c.id());
+            helper.succeed();
+        });
     }
 
     /** Playtest 23 Dec ("civilians just stay around the square"): on a siege's night everyone but the defenders goes in. */
