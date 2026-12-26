@@ -284,6 +284,7 @@ public final class RivalCityWorld {
         RivalCityData data = RivalCityData.get(server);
         data.put(c.at(c.x(), y, c.z()));
         data.setShown(c.id(), 0, 0);
+        CityLooks.founded(level, data.get(c.id()).orElseThrow());
         return site;
     }
 

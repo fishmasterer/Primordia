@@ -15,8 +15,7 @@ public final class TradeRoute {
 
     /** The progress record's route name and keys. */
     public static final String ROUTE = "trade";
-    public static final String OPEN = "open", GRADE = "grade", DAY = "day", TODAY = "today", STREAK_ITEM = "streakItem",
-            STREAK = "streak", DELIVERIES = "deliveries", LAST_DELIVERY = "lastDelivery";
+    public static final String OPEN = "open", GRADE = "grade", DAY = "day", TODAY = "today", DELIVERIES = "deliveries", LAST_DELIVERY = "lastDelivery";
 
     /** A route's grade: what the road to the city is, and so how many deliveries a day count. */
     public enum Grade {
@@ -39,11 +38,6 @@ public final class TradeRoute {
     public static final int OPEN_COST = 250;
     /** Items in one delivery. */
     public static final int CRATE = 16;
-    /** Loyalty a crate earns: double for a wanted good. */
-    public static final int BASE = 3, WANTED = 2;
-    /** The third crate in a row of the same item counts half (wants get full). */
-    public static final int FULL_AFTER = 2;
-
     /** Why a route can't open, checked in this order. */
     public enum Refusal { ALREADY_OPEN, RELATION, MONEY }
 
@@ -58,19 +52,15 @@ public final class TradeRoute {
     public static final List<String> BULK = List.of("minecraft:oak_log", "minecraft:spruce_log", "minecraft:cobblestone",
             "minecraft:sand", "minecraft:clay_ball", "minecraft:glass");
 
-    /** One delivery's worth: the loyalty before the trait multiplier, and the source it is tagged with. */
-    public record Worth(int loyalty, LoyaltySource source, boolean wanted, boolean full) {}
+    /** One delivery's worth: how dear the good was there, the loyalty before the trait multiplier, and the source it is tagged with. */
+    public record Worth(PriceBand band, int loyalty, LoyaltySource source) {}
 
     /**
-     * What a crate of {@code item} earns: {@link #BASE}, doubled if the city wants it, halved (rounded up) if it is
-     * the third or later crate in a row of the same item.
+     * What a crate of {@code item} earns in a city where it stands at {@code band}. One of the city's own {@code speciality} is
+     * paid for but wins nothing: it may have been bought there a moment ago.
      */
-    public static Worth worth(String item, List<String> wants, String streakItem, int streak) {
-        boolean wanted = wants.contains(item);
-        int v = BASE * (wanted ? WANTED : 1);
-        boolean full = item.equals(streakItem) && streak >= FULL_AFTER;
-        if (full) v = (v + 1) / 2;
-        return new Worth(v, BULK.contains(item) ? LoyaltySource.TRADE_BULK : LoyaltySource.TRADE, wanted, full);
+    public static Worth worth(String item, PriceBand band, String speciality) {
+        return new Worth(band, item.equals(speciality) ? 0 : band.loyalty, BULK.contains(item) ? LoyaltySource.TRADE_BULK : LoyaltySource.TRADE);
     }
 
     /** Deliveries still counting today at a grade, after {@code done}. */

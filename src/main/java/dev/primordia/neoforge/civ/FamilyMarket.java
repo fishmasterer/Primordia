@@ -121,6 +121,15 @@ public final class FamilyMarket {
         return true;
     }
 
+    /** A family that asked to come sets out, for nothing. The next one's price stays what it was. */
+    public static void follow(MinecraftServer server, RivalCity c, Town t, Family f) {
+        long at = server.overworld().getGameTime() + FamilyRules.ROAD;
+        Households.update(server, t.id(), o -> {
+            Households.Market m = o.market(c.id());
+            return o.with(c.id(), new Households.Market(m.day(), m.without(f).families(), m.sold(), m.order())).with(new Households.Coming(f, at));
+        });
+    }
+
     /** The most the town pays this city for a family each day without being asked, or 0. */
     public static int order(MinecraftServer server, RivalCity c, Town t) {
         return Households.of(server, t.id()).market(c.id()).order();

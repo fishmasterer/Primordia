@@ -18,7 +18,7 @@ import java.util.Optional;
  *
  * <p>A town picks one of the six looks and a colour when its Hall is placed. A form's palette is then
  * {@code "martial:spruce"}, or {@code "martial:spruce:cyan"} in a colour other than the look's own; the timber look's
- * is just the wood.
+ * is just the wood. A town in its land's style ({@link Land}) has the land behind the wood: {@code "martial:birch@desert:cyan"}.
  */
 public final class TownForms {
     private TownForms() {}
@@ -61,8 +61,8 @@ public final class TownForms {
     public record Form(TownBuilding kind, String palette, boolean ward, int variant, int storeys) {
         /** The blueprint id. The plain two-storey form in a look's own colour keeps the id it always had. */
         public String id() {
-            String colour = colourOf(palette);
-            return TownForms.id(kind, TownForms.palette(look(palette), woodOf(palette)), ward) + (colour == null ? "" : "/" + colour)
+            String colour = colourOf(palette), land = landOf(palette);
+            return TownForms.id(kind, TownForms.palette(look(palette), woodOf(palette)), ward) + (land.isEmpty() ? "" : "/" + land) + (colour == null ? "" : "/" + colour)
                     + (variant == 0 ? "" : "/v" + variant) + (storeys == STOREYS ? "" : "/s" + storeys);
         }
 
@@ -101,15 +101,16 @@ public final class TownForms {
             if (l != CityKit.Look.HEARTH && style.startsWith(l.name().toLowerCase(Locale.ROOT) + "_")) look = l;
         String wood = look == CityKit.Look.HEARTH ? style : style.substring(look.name().length() + 1);
         if (!WOODS.contains(wood)) return Optional.empty();
-        String colour = null;
+        String colour = null, land = "";
         int variant = 0, storeys = STOREYS;
         for (int i = 1; i < parts.length; i++) {
             if (COLOURS.contains(parts[i])) colour = parts[i];
+            else if (Land.named(parts[i]).isPresent()) land = parts[i];
             else if (plotForm(kind.get()) && parts[i].matches("v[1-" + (VARIANTS - 1) + "]")) variant = parts[i].charAt(1) - '0';
             else if (plotForm(kind.get()) && parts[i].equals("s" + TALL)) storeys = TALL;
             else return Optional.empty();
         }
-        Form f = new Form(kind.get(), palette(look, wood, colour), ward, variant, storeys);
+        Form f = new Form(kind.get(), palette(look, wood, land, colour), ward, variant, storeys);
         return f.id().equals(id) ? Optional.of(f) : Optional.empty(); // one id for one form
     }
 
@@ -139,14 +140,21 @@ public final class TownForms {
 
     /** A town's palette in a colour it chose: {@code "martial:spruce:cyan"}. The look's own colour is left out. */
     public static String palette(CityKit.Look look, String wood, String colour) {
+        return palette(look, wood, "", colour);
+    }
+
+    /** The same on a land ("" for none): {@code "birch@desert"}, {@code "martial:birch@desert:cyan"}. */
+    public static String palette(CityKit.Look look, String wood, String land, String colour) {
         CityKit.Look l = look == null ? CityKit.Look.HEARTH : look;
-        if (colour == null || !COLOURS.contains(colour) || colour.equals(l.defaultColour)) return palette(l, wood);
-        return l.name().toLowerCase(Locale.ROOT) + ":" + wood(wood) + ":" + colour;
+        String w = wood(wood) + (Land.named(land).isPresent() ? "@" + land : "");
+        boolean own = colour == null || !COLOURS.contains(colour) || colour.equals(l.defaultColour);
+        if (own && l == CityKit.Look.HEARTH) return w;
+        return l.name().toLowerCase(Locale.ROOT) + ":" + w + (own ? "" : ":" + colour);
     }
 
     /** The same palette in another colour (null for the look's own). */
     public static String recoloured(String palette, String colour) {
-        return palette(look(palette), woodOf(palette), colour);
+        return palette(look(palette), woodOf(palette), landOf(palette), colour);
     }
 
     /** A palette's look: the timber look unless one is named. */
@@ -164,8 +172,21 @@ public final class TownForms {
     /** A palette's wood. */
     public static String woodOf(String palette) {
         if (palette == null) return wood(null);
+        return wood(ground(palette).split("@")[0]);
+    }
+
+    /** The name of the land a palette builds for, or "" for its look's own materials. */
+    public static String landOf(String palette) {
+        if (palette == null) return "";
+        String g = ground(palette);
+        int at = g.indexOf('@');
+        return at < 0 ? "" : Land.named(g.substring(at + 1)).map(Land::name).orElse("");
+    }
+
+    /** A palette's wood with its land, if any. */
+    private static String ground(String palette) {
         String[] p = palette.split(":");
-        return wood(p.length == 1 ? p[0] : p[1]);
+        return p.length == 1 ? p[0] : p[1];
     }
 
     /** The colour a palette names, or null for its look's own. */
@@ -176,7 +197,7 @@ public final class TownForms {
 
     /** A palette's kit. */
     public static CityKit kit(String palette) {
-        return CityKit.of(look(palette), woodOf(palette), colourOf(palette));
+        return CityKit.of(look(palette), woodOf(palette), colourOf(palette)).on(Land.named(landOf(palette)).orElse(null));
     }
 
     /** The palette a town in a biome gets in a look: the look's wood in that biome (spec section 3). */
@@ -186,6 +207,11 @@ public final class TownForms {
 
     public static String paletteIn(String biomeId, CityKit.Look look, String colour) {
         return palette(look, CityKit.biomeWood(biomeId, look), colour);
+    }
+
+    /** The palette of a look built for a land, in the land's own wood. */
+    public static String paletteOn(String land, CityKit.Look look, String colour) {
+        return palette(look, CityKit.landWood(land, look), land, colour);
     }
 
     /** A known wood, or the timber look's own. */
@@ -264,8 +290,9 @@ public final class TownForms {
             layers.add(rows);
         }
         CityKit.Look look = look(palette);
+        String land = landOf(palette);
         String name = (ward ? kind.displayName + " (ward)" : kind.displayName) + ", " + woodOf(palette).replace('_', ' ')
-                + (look == CityKit.Look.HEARTH ? "" : ", " + look.displayName);
+                + (look == CityKit.Look.HEARTH ? "" : ", " + look.displayName) + (land.isEmpty() ? "" : ", " + land);
         return Blueprint.of(name, keys, layers, new int[] {n / 2, 0, n / 2});
     }
 

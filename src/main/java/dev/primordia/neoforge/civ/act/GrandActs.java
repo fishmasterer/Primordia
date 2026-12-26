@@ -439,7 +439,7 @@ public final class GrandActs {
     /** The leader or a steward calls an act, on a city's id where it needs one. */
     static boolean call(ServerPlayer p, Town t, GrandAct act, String target) {
         MinecraftServer server = p.server;
-        if (!Roles.check(p, t, TownRoles.Act.FUND)) return false;
+        if (!Roles.check(p, t, TownRoles.Act.GRAND_ACT)) return false;
         Optional<MutableComponent> no = refusal(server, t, act);
         if (no.isPresent()) return refuse(p, no.get());
         List<RivalCity> targets = targets(server, t, act);

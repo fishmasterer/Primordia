@@ -55,6 +55,19 @@ What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and 
 - They build on natural ground only, never on a floor or a roof somebody laid. Where something is in the way they go on to the next ward, look again a minute later, and the page says what it is.
 - What you place by hand stays, whether it suits the ward or not. Take something down or move it out of a ward, and the
   citizens leave that ward to you.
+- **Complete wards** (`WardPlan.complete`, `civ/WardLife`): with a finished building on all four plots, each suited to the
+  ward or a decoration and at least one suited, a ward gets a name of its own, a sign by its front and a help. A lost
+  building stops the help until it stands again. Only the two of each purpose nearest the Hall help:
+
+| Purpose | What a complete ward gives |
+| --- | --- |
+| Homes | Its families need a day less for each step |
+| Trade | Every third day a city the town knows, and that would sell to it, brings a lot of its own good |
+| Craft | Its Works need one citizen fewer each |
+| Leisure | A show at dusk for a minute; whoever is within 16 blocks at the end gets 2 Cheer |
+| Arms | 2 more Guard Posts. The town's squads will turn out from it once they are in |
+| Green | Visitors see it as a landmark, and it pulls on cities like one. It does not count for the town's size |
+
 - Craft and Arms are loud: a House there costs 1 mood. Nothing else about a building depends on its ward.
 - A purpose counts as a district toward the town's size once something that suits it stands;
   decorations don't count, so Green never does. A quarter with a finished building

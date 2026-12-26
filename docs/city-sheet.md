@@ -15,6 +15,13 @@ Order is the mood under one name, not a third number beside mood and loyalty. A 
 **What you can tell.** A town knows a city's true numbers if it holds it, if the city is Friendly (30), or for 3 online days after
 a member was there. Otherwise the card says how it looks from outside: "Looks well fed and Content, with a strong garrison".
 
+**The crowd** (`core/civ/rival/CrowdTalk`, `civ/rival/CityCrowd`). Use a citizen with an empty hand and it says one true thing
+about its city: the food, the mood, the guards, its ways, what it wants or sells, or what it thinks of your town. The next person
+says something else. Three different people in a day and the town knows the numbers for 10 online days. In a hungry,
+starving, Weary or Angry city the third may ask to bring its family home with you, once every 3 online days, if a House is free:
+sneak-use it to agree. It comes for nothing, and the city thinks 5 less of you unless it is Kindred. Someone in a scene
+says what the scene is about instead. The days are kept in the standing's progress under `crowd`.
+
 Rules: `core/civ/rival/CitySheet`, `Garrisons` and `Voice`, tested by `./gradlew civTests`.
 
 ## Garrisons

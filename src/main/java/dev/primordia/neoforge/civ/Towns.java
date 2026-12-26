@@ -603,7 +603,7 @@ public final class Towns {
         int cheer = dev.primordia.core.civ.TownEffects.cheer(placed, rings, TownWards.of(server, town.id()));
         int earns = dev.primordia.core.civ.TownIncome.trade(placed, rings);
         int citizens = dev.primordia.neoforge.tribe.TribeSavedData.get(server).get(town.id()).map(Tribe::population).orElse(0);
-        int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens));
+        int money = dev.primordia.core.civ.TownIncome.works(placed, rings, citizens, TownWards.of(server, town.id())), staffed = (int) Math.round(100 * dev.primordia.core.civ.TownIncome.staffed(placed, citizens, TownWards.of(server, town.id())));
         if (money > 0) parts.add(stat("heart_social", "+" + dev.primordia.neoforge.money.Money.number(money) + " a day",
                 "Works|What your Works earn the town's fund each day, before its mood.|+ Each House beside a Works, and the Hall, earns more|Each Works needs "
                         + dev.primordia.core.civ.mood.MoodValue.WORKS_WORKERS.whole() + " citizens. Yours are " + staffed + "% staffed."));

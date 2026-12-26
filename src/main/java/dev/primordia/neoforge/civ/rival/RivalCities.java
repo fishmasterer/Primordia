@@ -343,6 +343,7 @@ public final class RivalCities {
                 next = next.withWants(b.wants(), b.speciality(), today);
             }
             if (!next.equals(c)) data.put(next);
+            data.evenOut(next, today);
         }
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {

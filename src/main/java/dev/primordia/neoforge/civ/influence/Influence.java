@@ -132,7 +132,7 @@ public final class Influence {
         RivalCityData data = RivalCityData.get(server);
         long online = TownSavedData.get(server).onlineDays(t.id());
         int renown = renown(server, t).total();
-        int landmarks = landmarks(server, t).size();
+        int landmarks = landmarks(server, t).size() + dev.primordia.neoforge.civ.WardLife.helping(server, t.id(), dev.primordia.core.civ.WardPlan.Purpose.GREEN).size();
         Visitors.clearQueue(t.id());
         for (UUID id : data.atlas(t.id())) {
             Optional<RivalCity> oc = data.get(id);

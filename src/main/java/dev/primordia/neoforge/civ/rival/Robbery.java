@@ -224,7 +224,7 @@ public final class Robbery {
         if (c.town()) item = dev.primordia.neoforge.civ.TownTrade.pick(stores, dev.primordia.neoforge.civ.TownTrade.wants(server, c.id()));
         else {
             if (TradeRoute.left(grade, TradeRoutes.doneToday(server, c.id(), town.id())) <= 0) return;
-            item = TradeRoutes.pick(stores, cities.get(c.id()).map(RivalCity::wants).orElse(List.of()));
+            item = TradeRoutes.pick(server, stores, c.id(), town);
         }
         if (item.isEmpty()) return;
         if (c.town()) dev.primordia.neoforge.civ.TownTrade.take(stores, item.get(), dev.primordia.core.civ.PlayerTrade.CRATE);

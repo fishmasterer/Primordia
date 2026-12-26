@@ -173,6 +173,13 @@ public final class ChiefFavours {
         QUIET
     }
 
+    /** The same, and after it a line of price news if the chief has one ({@link CityPrices#news}). */
+    public static List<String> news(RivalTrait trait, String town, List<Rumour> heard, int max, Optional<String> prices) {
+        List<String> out = heard.isEmpty() && prices.isPresent() ? new ArrayList<>() : news(trait, town, heard, max);
+        prices.ifPresent(out::add);
+        return out;
+    }
+
     /** What the chief tells the town, most urgent first and at most {@code max}; a quiet line if it heard nothing. */
     public static List<String> news(RivalTrait trait, String town, List<Rumour> heard, int max) {
         List<String> out = new ArrayList<>();

@@ -299,6 +299,12 @@ public final class TownEffects {
         return sum(placed, TownBuilding.WORKS, level -> (int) (MoodValue.WORKS_WORKERS.whole() * BuildingLevels.factor(level)));
     }
 
+    /** The same, where a complete Craft ward's Works need a citizen fewer each. */
+    public static int jobs(Collection<TownBuilding.Placed> placed, WardPlan wards) {
+        long spared = placed.stream().filter(b -> b.done() && b.kind() == TownBuilding.WORKS && wards.helped(b.plot(), WardPlan.Purpose.CRAFT, placed)).count();
+        return jobs(placed) - (int) spared;
+    }
+
     /** The town's finished civic objects, by kind. */
     public static int[] civic(Collection<TownBuilding.Placed> placed) {
         return java.util.Arrays.stream(TownBuilding.values()).filter(TownBuilding::civic).mapToInt(k -> count(placed, k)).toArray();
