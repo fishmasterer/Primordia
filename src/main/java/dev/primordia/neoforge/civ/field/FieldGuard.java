@@ -4,6 +4,7 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.primordia.core.battle.Plan;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.form.Forms;
 import dev.primordia.neoforge.progress.WildSpawns;
@@ -94,6 +95,7 @@ public final class FieldGuard {
         });
 
         game.addListener(EventPriority.HIGHEST, FieldGuard::dying);
+        game.addListener((BattleFallEvent e) -> Fields.battle(e.troop()).ifPresent(b -> b.fell(e.troop(), e.blow().getEntity(), e.killed())));
         game.addListener((LivingIncomingDamageEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p && on(p.level()) && Fields.phase(p).orElse(null) != Fields.Phase.FOUGHT) e.setCanceled(true);
             else if (e.getEntity().level() instanceof FieldLevel) Fields.battle(e.getEntity()).ifPresent(b -> b.struck(e));
@@ -135,13 +137,9 @@ public final class FieldGuard {
 
     /** No player dies here: whoever would is stood up again behind their own line. */
     private static void dying(LivingDeathEvent e) {
-        if (!(e.getEntity().level() instanceof FieldLevel)) return;
-        Fields.battle(e.getEntity()).ifPresent(b -> {
-            b.fell(e.getEntity(), e.getSource().getEntity());
-            e.setCanceled(true); // a troop drops nothing and nobody is paid for it: with no health left it lies down and is gone
-        });
-        if (!(e.getEntity() instanceof ServerPlayer p)) return;
+        if (!(e.getEntity() instanceof ServerPlayer p) || !on(p.level())) return;
         e.setCanceled(true);
+        Fields.battle(p).ifPresent(b -> b.fell(p, e.getSource().getEntity(), false));
         p.setHealth(p.getMaxHealth());
         p.clearFire();
         p.setAirSupply(p.getMaxAirSupply());

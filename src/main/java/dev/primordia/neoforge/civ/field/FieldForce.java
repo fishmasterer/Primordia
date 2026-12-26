@@ -88,6 +88,11 @@ public record FieldForce(Genome body, int colour, Plan.Nature nature, List<Unit>
 
     // ---- what is written down of an army ----------------------------------------------------------------------
 
+    /** Whether they have someone to tend the fallen, more of whom live then. */
+    boolean healer(MinecraftServer server) {
+        return party != null && Armies.healer(server, party);
+    }
+
     /** One of them has fallen. Only an army remembers. */
     void fell(MinecraftServer server, UUID member, boolean killed) {
         if (party != null) Armies.fell(server, party, member, killed);

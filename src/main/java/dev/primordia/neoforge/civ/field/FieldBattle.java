@@ -10,11 +10,13 @@ import dev.primordia.core.battle.Group;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.field.FieldSide;
 import dev.primordia.core.field.FieldSize;
 import dev.primordia.core.ownership.Owner;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.entity.BattleBodies;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.tribe.ThrownSpear;
 import net.minecraft.server.level.ServerPlayer;
@@ -27,6 +29,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
@@ -155,6 +159,7 @@ final class FieldBattle {
         c.getAttribute(Attributes.KNOCKBACK_RESISTANCE).setBaseValue(0.8); // or a line would be pushed apart by the first blows
         c.setHealth(c.getMaxHealth());
         c.setPersistenceRequired();
+        c.enterBattle(f.tier, forces.get(f.army).healer(level.getServer()), true);
         c.setNoAi(false); // whatever stood still at home
         float turn = turn(f.faceX, f.faceZ);
         c.moveTo(middle + f.x, top(f.x, f.z), f.z, turn, 0);
@@ -203,11 +208,6 @@ final class FieldBattle {
         if (!f.up()) return;
         if (body.isRemoved() || !body.isAlive() || body.level() != level) {
             fallen(f, null, true); // gone some other way
-            return;
-        }
-        if (body instanceof CreatureEntity c && c.isDowned()) { // stunned out cold, by a player's part say: out of the fight, and alive
-            fallen(f, null, true);
-            c.discard();
             return;
         }
         f.x = body.getX() - middle;
@@ -324,9 +324,10 @@ final class FieldBattle {
         if (by != null && by.army != to.army) battle.struck(by, to, e.getNewDamage(), e.getSource().getDirectEntity() instanceof Projectile);
     }
 
-    void fell(Entity e, @Nullable Entity to) {
+    /** A troop or a player is down. What fells a troop decides whether it lives (docs/knock-outs.md). */
+    void fell(Entity e, @Nullable Entity to, boolean killed) {
         Fighter f = fighters.get(e.getUUID());
-        if (f != null && f.up()) fallen(f, by(to), f.leader() || luck.nextBoolean());
+        if (f != null && f.up()) fallen(f, by(to), !killed);
     }
 
     private void fallen(Fighter f, @Nullable Fighter by, boolean lives) {
@@ -380,5 +381,6 @@ final class FieldBattle {
 
     void clear() {
         for (LivingEntity b : bodies.values()) if (b instanceof CreatureEntity) b.discard();
+        BattleBodies.clear(level, AABB.ofSize(new Vec3(middle, 0, 0), FieldRules.APART / 2.0, 2 * level.getHeight(), FieldRules.APART / 2.0));
     }
 }
