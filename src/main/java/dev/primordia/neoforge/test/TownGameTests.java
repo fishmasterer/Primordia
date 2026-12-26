@@ -2763,7 +2763,7 @@ public final class TownGameTests {
         helper.runAfterDelay(2, () -> { // the items' own modifiers land on the guard's next tick
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "Diamond counts as iron, half against the body: " + c.getAttributeValue(A) + " not " + want);
         helper.assertTrue(c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) < 1e-6, "and no toughness");
-        helper.assertTrue(Math.abs(c.getAttributeValue(D) - (attack + 2)) < 1e-6, "A diamond sword adds 2: " + c.getAttributeValue(D) + " from " + attack);
+        helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack * (1 + 2 / c.getAttribute(D).getBaseValue())) < 1e-6, "A diamond sword adds 2, as strong as its troop strikes: " + c.getAttributeValue(D) + " from " + attack);
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "and a guard sweep keeps it so");
 
@@ -2831,7 +2831,13 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.GuardPosts.getUpNow(c.getUUID());
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsTick(server);
         helper.assertTrue(!c.isDowned() && Math.abs(c.getHealth() - c.getMaxHealth() * 0.5) < 1, "Up again at half health: " + c.getHealth());
-        helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.goesDown(c), "Only once a night");
+        // It serves in the Barracks' squad, so its next fall that night takes it out of the fight and doesn't kill it (docs/squads.md).
+        c.invulnerableTime = 0;
+        c.hurt(level.damageSources().generic(), Float.MAX_VALUE);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(c.isAlive() && c.isDowned() && !dev.primordia.neoforge.civ.war.GuardPosts.waitingToGetUp(c.getUUID()), "It gets up only once a night");
+        dev.primordia.neoforge.civ.war.Garrisons.forget(server, town.id());
+        helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.goesDown(c), "A guard in no squad goes down only once a night");
 
         // The bell sounds the alarm.
         helper.assertTrue(!dev.primordia.neoforge.civ.war.GuardPosts.alarmed(server, town.id()), "No alarm yet");

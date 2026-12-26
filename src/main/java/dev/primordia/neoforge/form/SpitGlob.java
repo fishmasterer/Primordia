@@ -74,6 +74,17 @@ public class SpitGlob extends LlamaSpit implements ItemSupplier {
         // From just in front of the eyes, so a big head doesn't swallow its own spit.
         double ahead = 0.2 + by.getBbWidth() * 0.5;
         Vec3 start = eye.add(0, -0.1, 0).add(dir.scale(ahead));
+        // A longneck spits from up on its neck, unless something is in the way there or the target is under its chin.
+        if (by instanceof dev.primordia.neoforge.entity.CreatureEntity c && to.horizontalDistance() > 3) {
+            Vec3 head = c.longNeckHead((float) Math.toDegrees(Math.atan2(-to.x, to.z)), false);
+            if (head != null && by.level().clip(new net.minecraft.world.level.ClipContext(eye, head, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, by)).getType() == net.minecraft.world.phys.HitResult.Type.MISS
+                    && by.level().clip(new net.minecraft.world.level.ClipContext(head, at, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.NONE, by)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) {
+                start = head;
+                dir = at.subtract(head).normalize();
+            }
+        }
         Set<UUID> volley = shot.count > 1 ? new HashSet<>() : null;
         for (int i = 0; i < shot.count; i++) {
             SpitGlob g = new SpitGlob(switch (shot) { case SPIT -> Primordia.SPIT.get(); case QUILLS -> Primordia.QUILL.get(); case ACID -> Primordia.ACID.get(); case BEAM, RAIL, STUN, SPARKS -> Primordia.BOLT.get(); }, by.level());

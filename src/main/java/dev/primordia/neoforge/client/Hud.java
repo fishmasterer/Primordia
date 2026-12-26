@@ -214,7 +214,7 @@ public final class Hud {
         if (down) {
             Tidepool.icon(g, "downed", x + 8, y + 8);
         } else if (entity instanceof CreatureEntity c && c.genome().isPresent()) {
-            CreaturePortrait.draw(g, c.genome().get(), x + 4, y + 4, x + 20, y + 20, CreaturePortrait.FRONT, 10, false,
+            CreaturePortrait.draw(g, TroopLooks.of(c).genome(), x + 4, y + 4, x + 20, y + 20, CreaturePortrait.FRONT, 10, false,
                     new FaceInput(0, 0, c.getId(), false, false));
         } else {
             Tidepool.glyph(g, "pack", x + 4, y + 4);
@@ -447,7 +447,7 @@ public final class Hud {
             var entity = mc.level == null ? null : mc.level.getEntity(m.entityId());
             if (m.downed()) Tidepool.icon(g, "downed", mx + 8, y + 8);
             else if (entity instanceof CreatureEntity c && c.genome().isPresent())
-                CreaturePortrait.draw(g, c.genome().get(), mx + 4, y + 4, mx + 20, y + 20, CreaturePortrait.FRONT, 10, false,
+                CreaturePortrait.draw(g, TroopLooks.of(c).genome(), mx + 4, y + 4, mx + 20, y + 20, CreaturePortrait.FRONT, 10, false,
                         new FaceInput(0, 0, c.getId(), false, false));
             else Tidepool.glyph(g, "pack", mx + 4, y + 4);
             Tidepool.medallionRim(g, mx, y, m.downed());

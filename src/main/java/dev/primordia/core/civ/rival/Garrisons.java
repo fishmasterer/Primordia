@@ -19,16 +19,16 @@ import java.util.UUID;
 public final class Garrisons {
     private Garrisons() {}
 
-    /** The rank a city of this level gives its {@code nth} squad: Levies in a village, Guards from level 2, a squad of Veterans first from level 4; a Martial city is one better. */
+    /** The rank a city of this level gives its {@code nth} squad: Levies in a village, Guards from level 2, a squad of Veterans first from level 4; a Martial city is one better, but only one of level 5 has Elites. */
     public static Squad.Rank rank(int level, RivalTrait trait, int nth) {
         int r = level < 2 ? 0 : level < 4 || nth > 0 ? 1 : 2;
-        return Squad.Rank.values()[Math.min(Squad.Rank.values().length - 1, r + (trait == RivalTrait.MARTIAL ? 1 : 0))];
+        return Squad.Rank.values()[Math.min(level >= 5 ? 3 : 2, r + (trait == RivalTrait.MARTIAL ? 1 : 0))];
     }
 
     /**
      * {@code have} made to fit its city: {@code guards} members in all, {@code down} of them hurt until {@code until}, no
      * squad below the rank the city gives. New members fill the last squad before another is raised, and the last to come
-     * are the first to go, so a squad keeps its fights and its drill.
+     * are the first to go, so a squad keeps what it has learnt.
      */
     public static List<Squad> fit(List<Squad> have, UUID city, UUID species, RivalTrait trait, int level, int guards, int down, long until) {
         int most = SquadTuning.now().size(), left = Math.max(0, guards), hurt = Math.max(0, down);
@@ -42,11 +42,11 @@ public final class Garrisons {
             if (i < have.size()) {
                 Squad s = have.get(i);
                 boolean raised = s.rank().compareTo(least) < 0;
-                out.add(new Squad(s.id(), raised ? least : s.rank(), s.kind(), n, back, s.species(), s.home(),
-                        raised ? 0 : s.wins(), raised ? 0 : s.drill(), s.unpaid()));
+                out.add(new Squad(s.id(), raised ? least : s.rank(), raised ? Optional.empty() : s.troop(), n, back, s.species(), s.home(),
+                        raised ? 0 : s.xp(), s.unpaid()));
             } else {
-                // What kind it is comes from its people's body, which isn't known here: it is left to be worked out.
-                out.add(new Squad(newId(city, out, have), least, Optional.empty(), n, back, species, new Claimant(Claimant.CITY, city), 0, 0, 0));
+                // What troop it is comes from its people's body, which isn't known here: it is left to be worked out.
+                out.add(new Squad(newId(city, out, have), least, Optional.empty(), n, back, species, new Claimant(Claimant.CITY, city), 0, 0));
             }
             left -= n;
             hurt -= laidUp;

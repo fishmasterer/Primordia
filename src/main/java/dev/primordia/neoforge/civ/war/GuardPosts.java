@@ -6,6 +6,7 @@ import dev.primordia.neoforge.sound.PrimordiaSounds;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.claim.Claimant;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
@@ -107,6 +108,7 @@ public final class GuardPosts {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TownEngines.register();
+        SquadMoves.register();
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() != CreativeModeTabs.FUNCTIONAL_BLOCKS) return;
             e.accept(GUARD_POST_ITEM.get());
@@ -286,9 +288,22 @@ public final class GuardPosts {
         return Data.get(c.getServer()).townAt(post(c.level(), c.work.post().get()));
     }
 
-    /** A town guard on its post goes down instead of dying, the first time each night (it gets up once). */
+    /** The town a creature fights for: that of its post, or of its squad or the militia while it stands guard without one. */
+    public static Optional<UUID> townOf(CreatureEntity c) {
+        if (c.work.job() != Job.GUARD || c.getServer() == null) return Optional.empty();
+        Optional<UUID> post = townOfPost(c);
+        if (post.isPresent()) return post;
+        return c.groupOwner().filter(o -> o.kind() == dev.primordia.core.ownership.Owner.Kind.SETTLEMENT).map(dev.primordia.core.ownership.Owner::id)
+                .filter(town -> Garrisons.militia(town, c.getUUID()) || Garrisons.squadOf(c.getServer(), town, c.getUUID()).isPresent());
+    }
+
+    /**
+     * A town's guard goes down instead of dying: one in a squad, its leader and the militia always, any other on its post the
+     * first time each night (it gets up once).
+     */
     public static boolean goesDown(CreatureEntity c) {
-        return !recovered.get().contains(c.getUUID()) && townOfPost(c).isPresent();
+        Optional<UUID> town = townOf(c);
+        return town.isPresent() && (!recovered.get().contains(c.getUUID()) || Garrisons.spared(c.getServer(), town.get(), c.getUUID()));
     }
 
     public static boolean alarmed(MinecraftServer server, UUID town) {
@@ -309,7 +324,8 @@ public final class GuardPosts {
             Optional<ServerLevel> lvl = Optional.ofNullable(server.getLevel(net.minecraft.resources.ResourceKey.create(
                     net.minecraft.core.registries.Registries.DIMENSION, ResourceLocation.parse(t.hall().dim()))));
             if (tribe.isEmpty() || lvl.isEmpty()) continue;
-            man(lvl.get(), t, tribe.get(), posts);
+            Garrisons.tick(lvl.get(), t, tribe.get());
+            man(lvl.get(), t, TribeSavedData.get(server).get(t.id()).orElse(tribe.get()), posts);
         }
         // Downed guards get up once, at their post's barracks (here: their post), 40 s after going down.
         for (var it = gettingUp.get().entrySet().iterator(); it.hasNext(); ) {
@@ -325,30 +341,73 @@ public final class GuardPosts {
     }
 
     /**
-     * Puts the tribe's guards on the town's posts, in order: each post its own guard, the rest at the Totem. Sets each
-     * posted guard's kit and watches for downed guards.
+     * Puts the town's guards on its posts, squads before the rest, each post first with a guard who fights as it asks. Whoever is
+     * left over stands by the Totem, or before the Hall while the alarm lasts, as the militia does. Sets each one's kit, and
+     * watches for those who went down.
      */
     static void man(ServerLevel level, Town t, Tribe tribe, List<Post> posts) {
-        List<CreatureEntity> guards = new ArrayList<>();
-        for (TribeMember m : tribe.members())
-            if (m.role().equals(Roles.GUARD) && level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) guards.add(c);
+        MinecraftServer server = level.getServer();
+        List<CreatureEntity> guards = new ArrayList<>(), alone = new ArrayList<>(), militia = new ArrayList<>();
+        for (TribeMember m : tribe.members()) {
+            boolean armed = Garrisons.militia(t.id(), m.id());
+            if (!armed && !m.role().equals(Roles.GUARD) || !(level.getEntity(m.id()) instanceof CreatureEntity c) || !c.isAlive()) continue;
+            if (!armed && Garrisons.hurt(server, t.id(), m.id())) disarm(c);
+            else (armed ? militia : Garrisons.squadOf(server, t.id(), m.id()).isPresent() ? guards : alone).add(c);
+        }
+        guards.addAll(alone);
         String dim = level.dimension().location().toString();
         List<Post> here = new ArrayList<>();
         for (Post p : posts) if (p.dim().equals(dim) && level.isLoaded(p.pos()) && level.getBlockState(p.pos()).is(GUARD_POST.get())) here.add(p);
-        BlockPos totem = new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+        BlockPos rest = alarmed(server, t.id()) ? TownRaids.hall(t) : new BlockPos(tribe.totem().x(), tribe.totem().y(), tribe.totem().z());
+        List<GuardRules.Kit> asked = new ArrayList<>();
+        String land = Garrisons.land(server, t);
+        for (Post p : here) asked.add(kitAt(level, p.pos(), t.id()));
+        List<Integer> where = GuardRules.places(asked, guards.stream().map(c -> Garrisons.squadOf(server, t.id(), c.getUUID()).flatMap(s -> s.squad().troop()).or(() -> plain(c, land)).map(x -> x.role().kit())).toList());
+        int colour = Garrisons.colour(server, t);
         for (int i = 0; i < guards.size(); i++) {
             CreatureEntity c = guards.get(i);
-            BlockPos want = i < here.size() ? here.get(i).pos() : totem;
-            if (c.work.post().filter(want::equals).isEmpty()) c.work.set(c, Job.GUARD, want);
-            kit(c, i < here.size() ? kitAt(level, want, t.id()) : null);
-            if (dev.primordia.neoforge.vanilla.GuardGearing.geared(c)) dev.primordia.neoforge.vanilla.GuardGearing.refresh(c); // its gear counts by our numbers
-            if (c.isDowned() && !gettingUp.get().containsKey(c.getUUID()) && !recovered.get().contains(c.getUUID())) {
-                recovered.get().add(c.getUUID());
-                gettingUp.get().put(c.getUUID(), level.getServer().overworld().getGameTime() + GuardRules.RECOVER_TICKS);
-            }
-            if (gettingUp.get().containsKey(c.getUUID())) c.holdDown(PERIOD * 2);
-            if (i < here.size()) TownEngines.work(level, t, here.get(i), c);
+            Post at = where.get(i) < 0 ? null : here.get(where.get(i));
+            post(c, at == null ? rest : at.pos());
+            Optional<dev.primordia.core.civ.war.Squad> squad = Garrisons.squadOf(server, t.id(), c.getUUID()).map(dev.primordia.core.civ.war.TownSquad::squad);
+            // At an engine it serves the engine; anywhere else it fights as what it is, wherever its post.
+            boolean engine = at != null && level.getBlockState(at.pos()).getValue(GuardPostBlock.HUNG).engine().isPresent();
+            Optional<Troop> troop = squad.isPresent() ? squad.get().troop() : plain(c, land);
+            if (engine || troop.isEmpty()) kit(c, at == null ? GuardRules.Kit.BRAWLER : asked.get(where.get(i)), squad.map(s -> s.rank().body()).orElse(1.0));
+            else kit(c, troop.get(), squad.isPresent() ? 1 : 1 / dev.primordia.core.civ.war.Squad.Rank.LEVY.body());
+            tend(server, t, c, squad.isPresent());
+            if (at != null) TownEngines.work(level, t, at, c);
         }
+        for (CreatureEntity c : militia) {
+            post(c, rest);
+            kit(c, GuardRules.Kit.BRAWLER, Math.sqrt(dev.primordia.core.civ.war.SquadRules.militiaStrength(1)));
+            if (c.isDowned()) c.holdDown(PERIOD * 2); // it gets up when the alarm ends
+        }
+    }
+
+    /** What a guard in no squad fights as: a foot soldier of its body's line, as strong as a Guard. */
+    private static Optional<Troop> plain(CreatureEntity c, String land) {
+        return c.genome().flatMap(g -> Garrisons.fit(g, land).first());
+    }
+
+    private static void post(CreatureEntity c, BlockPos want) {
+        if (c.work.job() != Job.GUARD || c.work.post().filter(want::equals).isEmpty()) c.work.set(c, Job.GUARD, want);
+    }
+
+    /** Keeps a guard's gear counting by our numbers, and one that went down there until it gets up, once a night; in a squad the next fall takes it out for days. */
+    private static void tend(MinecraftServer server, Town t, CreatureEntity c, boolean squad) {
+        if (dev.primordia.neoforge.vanilla.GuardGearing.geared(c)) dev.primordia.neoforge.vanilla.GuardGearing.refresh(c);
+        if (c.isDowned() && !gettingUp.get().containsKey(c.getUUID())) {
+            if (recovered.get().add(c.getUUID())) gettingUp.get().put(c.getUUID(), server.overworld().getGameTime() + GuardRules.RECOVER_TICKS);
+            else if (squad || Garrisons.leads(server, t.id(), c.getUUID())) Garrisons.fell(t.id(), c.getUUID());
+        }
+        if (gettingUp.get().containsKey(c.getUUID()) || c.isDowned() && Garrisons.fallen(t.id(), c.getUUID())) c.holdDown(PERIOD * 2);
+    }
+
+    /** It lays down its arms: a citizen again, or out with a wound. */
+    static void disarm(CreatureEntity c) {
+        kit(c, (GuardRules.Kit) null, 1);
+        gettingUp.get().remove(c.getUUID());
+        if (c.work.job() == Job.GUARD) c.work.set(c, Job.NONE, c.blockPosition());
     }
 
     // ---- kits -------------------------------------------------------------------------------------------------------
@@ -357,20 +416,48 @@ public final class GuardPosts {
             KIT_DAMAGE = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "guard_kit_damage"),
             KIT_SPEED = ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "guard_kit_speed");
 
-    static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, GuardRules.Kit>> kits = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of each guard's kit, read again from its post
+    /** How a guard fights: its kit, its troop if it is one, and what its health, damage and speed are multiplied by. */
+    private record Fit(GuardRules.Kit kit, Troop troop, double health, double damage, double speed) {}
+
+    private static final dev.primordia.neoforge.util.ServerScoped<Map<UUID, Fit>> kits = dev.primordia.neoforge.util.ServerScoped.of(() -> new HashMap<>()); // memory-only: a cache of each guard's kit, read again from its post
 
     /** The kit a creature fights with now, if it holds a town post. */
     public static Optional<GuardRules.Kit> kitOf(CreatureEntity c) {
-        return Optional.ofNullable(kits.get().get(c.getUUID()));
+        return Optional.ofNullable(kits.get().get(c.getUUID())).map(Fit::kit);
     }
 
-    /** Sets a guard's kit: the species' own stats, scaled (5.1). Null clears it. */
+    /** The troop a guard fights as now. */
+    static Optional<Troop> troopOf(net.minecraft.world.entity.Entity c) {
+        return Optional.ofNullable(kits.get().get(c.getUUID())).map(Fit::troop);
+    }
+
+    /** Sets a rival city guard's kit. */
     static void kit(CreatureEntity c, GuardRules.Kit kit) {
-        if (kits.get().get(c.getUUID()) == kit) return;
-        if (kit == null) kits.get().remove(c.getUUID()); else kits.get().put(c.getUUID(), kit);
-        scale(c.getAttribute(Attributes.MAX_HEALTH), KIT_HEALTH, kit == null ? 1 : kit.health);
-        scale(c.getAttribute(Attributes.ATTACK_DAMAGE), KIT_DAMAGE, kit == null ? 1 : kit.damage);
-        scale(c.getAttribute(Attributes.MOVEMENT_SPEED), KIT_SPEED, kit == null ? 1 : kit.speed);
+        kit(c, kit, 1);
+    }
+
+    /** It guards no longer, or has gone. */
+    static void forgetKit(UUID guard) {
+        kits.get().remove(guard);
+    }
+
+    /** Sets a guard's kit: the species' own stats, scaled (5.1), and by its rank. A null kit is the species' own body. */
+    static void kit(CreatureEntity c, GuardRules.Kit kit, double body) {
+        kit(c, kit == null && body == 1 ? null : new Fit(kit, null, body * (kit == null ? 1 : kit.health), body * (kit == null ? 1 : kit.damage), kit == null ? 1 : kit.speed));
+    }
+
+    /** Makes a guard fight as a troop, its health and damage {@code body} times that. */
+    static void kit(CreatureEntity c, Troop troop, double body) {
+        kit(c, new Fit(troop.role().kit(), troop, body * troop.health(), body * troop.damage(), troop.role().speed()));
+    }
+
+    private static void kit(CreatureEntity c, Fit fit) {
+        boolean had = kits.get().containsKey(c.getUUID()) || c.getAttribute(Attributes.MAX_HEALTH) != null && c.getAttribute(Attributes.MAX_HEALTH).hasModifier(KIT_HEALTH);
+        if (fit == null ? !had : fit.equals(kits.get().get(c.getUUID()))) return;
+        if (fit == null) kits.get().remove(c.getUUID()); else kits.get().put(c.getUUID(), fit);
+        scale(c.getAttribute(Attributes.MAX_HEALTH), KIT_HEALTH, fit == null ? 1 : fit.health);
+        scale(c.getAttribute(Attributes.ATTACK_DAMAGE), KIT_DAMAGE, fit == null ? 1 : fit.damage);
+        scale(c.getAttribute(Attributes.MOVEMENT_SPEED), KIT_SPEED, fit == null ? 1 : fit.speed);
         if (c.getHealth() > c.getMaxHealth()) c.setHealth(c.getMaxHealth());
     }
 
@@ -384,9 +471,9 @@ public final class GuardPosts {
     public static double leash(CreatureEntity c) {
         Optional<Integer> ordered = WhistleOrders.leash(c);
         if (ordered.isPresent()) return ordered.get();
-        Optional<UUID> town = townOfPost(c);
+        Optional<UUID> town = townOf(c);
         if (town.isEmpty()) return dev.primordia.core.work.JobRules.GUARD_RADIUS;
-        if (kitOf(c).orElse(null) == GuardRules.Kit.WARDEN) return 3;
+        if (kitOf(c).orElse(null) == GuardRules.Kit.WARDEN && townOfPost(c).isPresent()) return 3;
         return GuardRules.leash(alarmed(c.getServer(), town.get()));
     }
 
@@ -454,7 +541,7 @@ public final class GuardPosts {
     }
 
     static Optional<BlockPos> hallOf(CreatureEntity c) {
-        return townOfPost(c).flatMap(id -> TownSavedData.get(c.getServer()).get(id)).map(t -> new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()));
+        return townOf(c).flatMap(id -> TownSavedData.get(c.getServer()).get(id)).map(t -> new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()));
     }
 
     /**
@@ -472,13 +559,19 @@ public final class GuardPosts {
 
         @Override
         public boolean canUse() {
-            if (c.isDowned() || !c.isAlive() || townOfPost(c).isEmpty()) return false;
+            if (c.isDowned() || !c.isAlive() || townOf(c).isEmpty()) return false;
             GuardRules.Kit kit = kitOf(c).orElse(null);
             if (kit == null) return false;
             if (fallingBack(c)) return true;
-            if (kit == GuardRules.Kit.BRAWLER) return false;
-            if (c.getTarget() == null || !foe(c, c.getTarget())) pick(c).ifPresent(c::setTarget);
+            if (dev.primordia.neoforge.util.Ticks.every(c, 10) && (c.getTarget() == null || !foe(c, c.getTarget()))) pick(c).ifPresent(c::setTarget);
+            // A Brawler runs its foe down, and so does a Warden with no doorway to hold.
+            if (kit == GuardRules.Kit.BRAWLER || kit == GuardRules.Kit.WARDEN && !holds(c)) return false;
             return c.getTarget() != null;
+        }
+
+        /** Whether it has a place of its own to hold: a post, or where an order put it. */
+        private static boolean holds(CreatureEntity c) {
+            return townOfPost(c).isPresent() || WhistleOrders.of(c).isPresent();
         }
 
         @Override
@@ -503,14 +596,17 @@ public final class GuardPosts {
                 return;
             }
             LivingEntity t = c.getTarget();
-            BlockPos post = WhistleOrders.anchor(c).orElse(c.blockPosition());
             if (t == null) return;
+            // A Watcher with no post goes where it can shoot from.
+            int range = range(c);
+            boolean near = c.distanceTo(t) <= range - 2 && c.hasLineOfSight(t);
+            BlockPos post = holds(c) ? WhistleOrders.anchor(c).orElse(c.blockPosition()) : near ? c.blockPosition().below() : t.blockPosition();
             c.getLookControl().setLookAt(t, 30, 30);
             GuardRules.Kit kit = kitOf(c).orElse(GuardRules.Kit.BRAWLER);
             if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                 c.getNavigation().moveTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 1.0);
             if (kit == GuardRules.Kit.WATCHER) {
-                if (cooldown == 0 && !TownEngines.busy(c) && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && !TownEngines.busy(c) && c.distanceTo(t) <= range && c.hasLineOfSight(t)) {
                     shoot(c, t);
                     cooldown = 30;
                 }
@@ -525,13 +621,27 @@ public final class GuardPosts {
         }
     }
 
-    /** A Watcher's shot: an arrow, weak up close (5.1). */
+    /** Blocks a guard shoots: its troop's range, or a Watcher's. */
+    private static int range(CreatureEntity c) {
+        return troopOf(c).map(x -> x.role().range()).filter(r -> r > 0).orElse(GuardRules.WATCHER_RANGE);
+    }
+
+    /** A shot, weak up close (5.1): a troop's shot comes from its parts; a Watcher in none looses an arrow. */
     public static void shoot(CreatureEntity c, LivingEntity t) {
+        Optional<Troop> troop = troopOf(c);
+        double hits = (c.distanceTo(t) < 4 ? 0.4 : 1) * troop.map(Troop::damage).orElse(1.0);
+        if (troop.isPresent() && c.looseShot(t)) return;
+        // One whose species has no shot of its own fires what its troop's parts do.
+        if (troop.filter(x -> x.role().range() > 0).isPresent()) {
+            var shot = troop.get().role().has(Troop.Trait.THROWER) ? dev.primordia.core.companion.Shot.QUILLS : dev.primordia.core.companion.Shot.SPIT;
+            dev.primordia.neoforge.form.SpitGlob.launchAt(c, t, shot, c.getAttributeValue(Attributes.ATTACK_DAMAGE) * (c.distanceTo(t) < 4 ? 0.4 : 1));
+            return;
+        }
         Arrow a = new Arrow(c.level(), c, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         double dx = t.getX() - c.getX(), dz = t.getZ() - c.getZ(), dy = t.getY(0.33) - a.getY();
         double d = Math.sqrt(dx * dx + dz * dz);
         a.shoot(dx, dy + d * 0.2, dz, 1.6f, 4f);
-        a.setBaseDamage(c.distanceTo(t) < 4 ? 1.0 : 2.5);
+        a.setBaseDamage(2.5 * hits);
         a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
         c.level().addFreshEntity(a);
         c.level().playSound(null, c.blockPosition(), PrimordiaSounds.GUARD_SHOOT.get(), SoundSource.HOSTILE, 1, 1);
@@ -548,7 +658,12 @@ public final class GuardPosts {
     }
 
     public static void forTestsMan(ServerLevel level, Town t) {
+        TribeSavedData.get(level.getServer()).get(t.id()).ifPresent(tr -> Garrisons.tick(level, t, tr));
         TribeSavedData.get(level.getServer()).get(t.id()).ifPresent(tr -> man(level, t, tr, Data.get(level.getServer()).of(t.id())));
+    }
+
+    public static void forTestsQuiet(UUID town) {
+        alarm.get().remove(town);
     }
 
     public static void forTestsTick(MinecraftServer server) {

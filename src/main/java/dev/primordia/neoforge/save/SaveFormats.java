@@ -725,7 +725,26 @@ public final class SaveFormats {
                 tag.put("Shelves", new CompoundTag());
                 return tag;
             })
+            // v5 (experience): what a squad has learnt is one number, {@code Xp}, and no longer fights won and days drilled; what kind it is, its troop says.
+            .step(4, SaveFormats::squadsLearn)
             .build();
+
+    /** v5: each squad of a city's has learnt as much of what its rank takes as it had won or drilled towards the next one. */
+    static CompoundTag squadsLearn(CompoundTag in) {
+        java.util.List<String> ranks = java.util.List.of("LEVY", "GUARD", "VETERAN");
+        int[] fights = {1, 3, 5}, takes = {2400, 4400, 7200};
+        for (net.minecraft.nbt.Tag c : in.getList("Cities", net.minecraft.nbt.Tag.TAG_COMPOUND))
+            for (net.minecraft.nbt.Tag x : ((CompoundTag) c).getList("Garrison", net.minecraft.nbt.Tag.TAG_COMPOUND)) {
+                CompoundTag s = (CompoundTag) x;
+                int rank = Math.max(0, ranks.indexOf(s.getString("Rank")));
+                double way = Math.max((double) s.getInt("Wins") / fights[rank], rank == 0 ? s.getInt("Drill") / 3.0 : 0);
+                s.putInt("Xp", (int) Math.round(takes[rank] * Math.max(0, Math.min(1, way))));
+                s.remove("Wins");
+                s.remove("Drill");
+                s.remove("Kind"); // its troop, worked out from its people's body, says it now
+            }
+        return in;
+    }
 
     /**
      * v2 (three bars): a town's one {@code Loyalty} at a city it doesn't hold becomes one of {@code TradeBar},
@@ -1119,6 +1138,11 @@ public final class SaveFormats {
 
     /** World data {@code primordia_town_trade} (TownTrade): routes between player towns, day counters, set wants. */
     public static final Migrations<CompoundTag> TOWN_TRADE = Versioned.nbt("town_trade")
+            .step(0, Versioned.introduced())
+            .build();
+
+    /** World data {@code primordia_garrisons} (Garrisons): each town's squads and who is in them. A town it doesn't list had plain guards, which become squads. */
+    public static final Migrations<CompoundTag> GARRISONS = Versioned.nbt("garrisons")
             .step(0, Versioned.introduced())
             .build();
 
