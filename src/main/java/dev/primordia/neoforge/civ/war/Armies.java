@@ -327,7 +327,8 @@ public final class Armies {
         }
     }
 
-    private static void set(ServerLevel level, CreatureEntity c, BlockPos at) {
+    /** Stands one on the ground at a spot, or beside it where there is room. */
+    public static void set(ServerLevel level, CreatureEntity c, BlockPos at) {
         c.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5, level.getRandom().nextFloat() * 360, 0);
         BlockPos to = Unstick.landing(level, c, at, 1, false, Integer.MAX_VALUE);
         if (to != null) c.moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, c.getYRot(), 0);
@@ -454,28 +455,24 @@ public final class Armies {
         return switch (p.state()) {
             case CAMP -> null;
             case HOME -> new Vec3(t.hall().x(), 0, t.hall().z());
-            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
+            case MARCH -> leader == null || dev.primordia.neoforge.civ.field.Fields.phase(leader).isPresent() || dev.primordia.neoforge.civ.field.Meetings.fightsHere(leader.getUUID()) || !leader.isAlive() || leader.isSpectator() || !p.dim().equals(dim(leader.level())) ? null : leader.position();
         };
     }
 
     // ---- the banner bearer ------------------------------------------------------------------------------------------
 
     /** It stands in the world while a player is this near, and until the second. */
-    private static final int SHOW = 56, HIDE = 80;
-    /** Looks, 10 ticks apart, it may stand still on its way before it is helped along. */
-    private static final int STUCK = 12;
-
-    /** One party's bearer in the world, and where it was at the last look. */
+    static final int SHOW = 56, HIDE = 80;
+    /** One party's bearer in the world. */
     private static final class Bearer {
         final UUID party;
         final CreatureEntity creature;
-        Vec3 last;
-        int still;
+        private final ArmyWalk walk;
 
         Bearer(UUID party, CreatureEntity creature) {
             this.party = party;
             this.creature = creature;
-            this.last = creature.position();
+            this.walk = new ArmyWalk(creature);
         }
 
         void walk() {
@@ -483,28 +480,10 @@ public final class Armies {
             Party p = server == null ? null : get(server, party).orElse(null);
             Town t = p == null ? null : TownSavedData.get(server).get(p.town()).orElse(null);
             if (t == null || creature.isRemoved()) return;
-            creature.setTarget(null);
             Vec3 to = heads(p, t, server.getPlayerList().getPlayer(p.leader().id()));
-            double far = to == null ? 0 : Math.hypot(to.x - creature.getX(), to.z - creature.getZ());
-            creature.restrictTo(to == null || far <= PartyRules.CLOSE ? creature.blockPosition() : BlockPos.containing(to.x, creature.getY(), to.z), 2);
-            if (far <= PartyRules.CLOSE) {
-                creature.getNavigation().stop();
-                still = 0;
-                return;
-            }
-            // A long way is walked a stretch at a time.
-            double stretch = Math.min(1, 24 / far);
-            double x = creature.getX() + (to.x - creature.getX()) * stretch, z = creature.getZ() + (to.z - creature.getZ()) * stretch;
-            double y = stretch == 1 && p.state() == State.MARCH ? to.y : creature.level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
             double walk = CompanionRules.catchUp(creature.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
-            creature.getNavigation().moveTo(x, y, z, far > PartyRules.BEHIND ? walk : Math.max(1, walk * 0.8));
-            still = creature.position().distanceToSqr(last) < 0.25 ? still + 1 : 0;
-            last = creature.position();
-            if (still < STUCK) return;
-            still = 0; // water, a wall or a ravine: the army finds its own way round
-            Party on = PartyRules.step(p.at(creature.getX(), creature.getZ()), 2, to.x, to.z, 1);
-            BlockPos at = BlockPos.containing(on.x(), creature.getY(), on.z());
-            if (creature.level() instanceof ServerLevel level && level.isLoaded(at)) set(level, creature, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).below());
+            boolean behind = to != null && Math.hypot(to.x - creature.getX(), to.z - creature.getZ()) > PartyRules.BEHIND;
+            this.walk.to(to, p.state() == State.MARCH, behind ? walk : Math.max(1, walk * 0.8));
         }
     }
 
@@ -548,12 +527,15 @@ public final class Armies {
     private static void putAway(UUID army) {
         Bearer b = BEARERS.get().remove(army);
         if (b == null) return;
-        MADE.get().remove(b.creature.getUUID());
-        GuardPosts.forgetKit(b.creature.getUUID());
-        if (!b.creature.isRemoved()) b.creature.discard();
+        unmake(b.creature);
     }
 
-    // ---- what a battle asks for -------------------------------------------------------------------------------------
+    /** One that was made here goes. */
+    static void unmake(CreatureEntity c) {
+        MADE.get().remove(c.getUUID());
+        GuardPosts.forgetKit(c.getUUID());
+        if (!c.isRemoved()) c.discard();
+    }
 
     private static final String MADE_TAG = "PrimordiaTroop";
     private static final ServerScoped<Set<UUID>> MADE = ServerScoped.of(HashSet::new); // memory-only: creatures made this session, so stray saved copies are dropped

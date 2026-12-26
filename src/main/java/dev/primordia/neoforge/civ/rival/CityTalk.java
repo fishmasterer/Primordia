@@ -706,6 +706,7 @@ public final class CityTalk {
             letterAct(p, action);
             return;
         }
+        if (dev.primordia.neoforge.civ.field.Meetings.act(p, entityId, action)) return; // two armies talk from further off
         Entity e = p.serverLevel().getEntity(entityId);
         if (e == null || e.distanceTo(p) > REACH) return;
         if (dev.primordia.neoforge.civ.vehicle.Errands.act(p, e, action)) return;

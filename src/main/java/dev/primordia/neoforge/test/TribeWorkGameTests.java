@@ -486,11 +486,14 @@ public final class TribeWorkGameTests {
                 helper.assertTrue(helper.getLevel().getRawBrightness(helper.absolutePos(p), 0) > 8, "Light enough for wheat at " + p);
         }).thenExecute(() -> {
             // Ripe crops other tests left in the arenas round this one draw the gatherer off before it goes home
-            // (which arena a test gets depends on how many tests run), so they are cut back to seedlings first.
+            // (which arena a test gets depends on how many tests run), and so do berries, water and grass: whatever it would pick goes first.
             BlockPos at = helper.absolutePos(new BlockPos(4, 1, 4));
-            for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 3, 48)))
-                if (helper.getLevel().getBlockState(q).getBlock() instanceof CropBlock crop && crop.isMaxAge(helper.getLevel().getBlockState(q)))
-                    helper.getLevel().setBlock(q, crop.getStateForAge(0), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+            for (BlockPos q : BlockPos.betweenClosed(at.offset(-48, -3, -48), at.offset(48, 8, 48))) {
+                var ripe = helper.getLevel().getBlockState(q);
+                if (dev.primordia.neoforge.tribe.TribeGoals.harvestValue(helper.getLevel(), q, ripe) > 0 || !ripe.getFluidState().isEmpty() || dev.primordia.neoforge.tribe.TribeGoals.forageValue(helper.getLevel(), q) > 0) {
+                    helper.getLevel().setBlock(q, ripe.getBlock() instanceof CropBlock crop ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+                }
+            }
             for (BlockPos p : field) {
                 helper.setBlock(p.below(), Blocks.FARMLAND);
                 helper.setBlock(p, ((CropBlock) Blocks.WHEAT).getStateForAge(7));

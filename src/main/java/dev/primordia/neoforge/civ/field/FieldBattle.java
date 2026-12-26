@@ -91,6 +91,8 @@ final class FieldBattle {
     private final RandomSource luck = RandomSource.create();
     private int placed;
     private boolean fighting, settled;
+    /** The sides a player leads. */
+    private final Set<Army> led = new HashSet<>();
 
     /** @param member who they are in their army, or null for nobody in particular */
     private record Soldier(FieldForce.Unit unit, @Nullable UUID member) {}
@@ -113,7 +115,7 @@ final class FieldBattle {
             for (FieldForce.Unit u : force.units()) {
                 boolean known = u.members().size() == u.count();
                 CreatureEntity one = create(army, new Soldier(u, known ? u.members().getFirst() : null)); // only to measure
-                Group g = battle.group(army, u.troop(), u.count(), body(one, known ? u.troop() : null), u.captain());
+                Group g = battle.group(army, u.troop(), u.count(), body(one, Armies.madeHere(one) ? u.troop() : null), u.captain());
                 Armies.forget(one);
                 for (int i = 0; i < g.members().size(); i++) {
                     Fighter f = g.members().get(i);
@@ -123,6 +125,7 @@ final class FieldBattle {
             }
             ServerPlayer leader = leaders.get(side);
             if (leader != null) {
+                led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
@@ -135,10 +138,8 @@ final class FieldBattle {
 
     private CreatureEntity create(Army army, Soldier s) {
         FieldForce force = forces.get(army);
-        if (force.party() != null && s.member() != null) {
-            CreatureEntity known = Armies.fighter(level, force.party(), s.member()).orElse(null);
-            if (known != null) return known;
-        }
+        CreatureEntity known = force.made(level, s.unit(), s.member()).orElse(null);
+        if (known != null) return known;
         CreatureEntity c = Primordia.CREATURE.get().create(level);
         c.setGroupOwner(owners.get(army)); // before its body: whoever belongs to somebody has their parts' own numbers
         c.setGenome(force.body());
@@ -473,7 +474,7 @@ final class FieldBattle {
         battle.fell(f, lives);
         if (by != null && by.army != f.army) teach(by, f, 0, true);
         Soldier s = soldiers.get(f);
-        if (s != null && s.member() != null) forces.get(f.army).fell(level.getServer(), s.member(), !lives);
+        if (s != null) forces.get(f.army).fell(level.getServer(), s.unit(), s.member(), !lives);
     }
 
     /** A squad learns from the blows its own land. */
@@ -494,7 +495,14 @@ final class FieldBattle {
         if (settled || !fighting) return;
         settled = true;
         writeDown();
-        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), battle.over() && battle.won() == null ? Outcome.DRAWN : battle.won() == e.getKey() ? Outcome.WON : Outcome.LOST);
+        for (var e : forces.entrySet()) e.getValue().fought(level.getServer(), outcome(e.getKey()));
+    }
+
+    /** Whoever leaves in the middle of a battle has lost it, and the others hold the field. */
+    private Outcome outcome(Army army) {
+        if (battle.won() != null) return battle.won() == army ? Outcome.WON : Outcome.LOST;
+        if (battle.over()) return Outcome.DRAWN;
+        return led.contains(army) ? Outcome.LOST : Outcome.WON;
     }
 
     @Nullable

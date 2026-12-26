@@ -1,0 +1,406 @@
+package dev.primordia.neoforge.civ.field;
+
+import dev.primordia.core.battle.Plan;
+import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.RivalCity;
+import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.rival.RivalTrait;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.civ.war.Squad;
+import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.field.MeetingRules;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.neoforge.civ.rival.Civilizations;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.civ.rival.RivalCityData;
+import dev.primordia.neoforge.civ.war.Armies;
+import dev.primordia.neoforge.civ.war.Garrisons;
+import dev.primordia.neoforge.civ.war.RivalArmies;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.BattleFallEvent;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.network.CityTalkPayload;
+import dev.primordia.neoforge.network.Net;
+import dev.primordia.neoforge.species.SpeciesRegistry;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A player's army and a rival city's meeting on the map (docs/battlefields.md, "Meeting an army"): the sighting, the talk before
+ * the fight, and where it is fought. Rules: {@link MeetingRules}. The rival's army is {@link RivalArmies}, the player's {@link Armies}.
+ */
+public final class Meetings {
+    private Meetings() {}
+
+    private static final String FIGHT = "fight" + CityTalkPayload.CLOSES, PART = "part" + CityTalkPayload.CLOSES, YIELD = "yield" + CityTalkPayload.CLOSES;
+
+    /** Two armies facing each other. Once the fight is on, {@code battle} is where it got to. */
+    private static final class Meeting {
+        final UUID player, army;
+        /** When the talk began, or while it hasn't, when they met. */
+        long since;
+        /** {@code formed} once the ground was made, {@code fought} once the fighting began. */
+        boolean told, fighting, formed, fought;
+        /** The player's own army, once they fight. */
+        @Nullable Party own;
+        /** The talk's speaker, as the client names it. */
+        int speaker = -1;
+
+        Meeting(UUID player, UUID army, long since) {
+            this.player = player;
+            this.army = army;
+            this.since = since;
+        }
+    }
+
+    private record Pair(UUID player, UUID army) {}
+
+    private static final ServerScoped<Map<UUID, Meeting>> meetings = ServerScoped.of(HashMap::new); // memory-only: after a restart they meet again
+    private static final ServerScoped<Map<UUID, SmallFight>> fights = ServerScoped.of(HashMap::new); // memory-only: a restart ends the fight; who fell is written down already
+    private static final ServerScoped<Map<Pair, Long>> parted = ServerScoped.of(HashMap::new); // memory-only: until when two armies leave each other alone
+    private static final ServerScoped<Set<Pair>> seen = ServerScoped.of(HashSet::new); // memory-only: whom a player was told of
+
+    static void register() {
+        WorldClock.every(SmallFight.LOOK, Meetings::tick);
+        NeoForge.EVENT_BUS.addListener((BattleFallEvent e) -> fight(e.troop()).ifPresent(f -> f.fell(e.troop(), e.blow().getEntity(), e.killed())));
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent e) -> {
+            for (SmallFight f : fights.get().values()) if (f.friendly(e.getEntity(), e.getSource().getEntity())) e.setCanceled(true);
+        });
+        NeoForge.EVENT_BUS.addListener((LivingDamageEvent.Post e) -> fight(e.getEntity()).ifPresent(f -> f.took(e)));
+    }
+
+    private static Optional<SmallFight> fight(net.minecraft.world.entity.Entity e) {
+        for (SmallFight f : fights.get().values()) if (f.has(e)) return Optional.of(f);
+        return Optional.empty();
+    }
+
+    /** Whether a player's army is fighting where it stands. */
+    public static boolean fightsHere(UUID player) {
+        return fights.get().containsKey(player);
+    }
+
+    private static boolean busy(UUID player) {
+        return meetings.get().containsKey(player) || fights.get().containsKey(player);
+    }
+
+    // ---- each look --------------------------------------------------------------------------------------------
+
+    private static void tick(MinecraftServer server) {
+        fights.get().values().removeIf(f -> !f.tick());
+        long now = server.overworld().getGameTime();
+        parted.get().values().removeIf(until -> until <= now);
+        for (Meeting m : List.copyOf(meetings.get().values())) step(server, m, now);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) look(p, now);
+    }
+
+    /** The army a player could fight with here, if they are where armies meet: under the open sky at home. */
+    private static Optional<Party> ready(ServerPlayer p) {
+        if (p.level().dimension() != Level.OVERWORLD || !p.isAlive() || p.isSpectator() || Fields.phase(p).isPresent()) return Optional.empty();
+        return Armies.with(p).filter(a -> Armies.number(p.server, a) > 0);
+    }
+
+    private static void look(ServerPlayer p, long now) {
+        if (busy(p.getUUID())) return;
+        Party own = ready(p).orElse(null);
+        if (own == null) return;
+        List<RivalArmies.Army> near = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.LOST).stream().filter(a -> hostile(p, own, a)).toList();
+        seen.get().removeIf(s -> s.player.equals(p.getUUID()) && near.stream().noneMatch(a -> a.id().equals(s.army)));
+        RivalArmies.Army nearest = null;
+        for (RivalArmies.Army a : near) {
+            Pair pair = new Pair(p.getUUID(), a.id());
+            double far = far(p, a);
+            if (far <= MeetingRules.SEEN && seen.get().add(pair)) sighted(p, a, far);
+            if (!parted.get().containsKey(pair) && !taken(a.id()) && (nearest == null || far < far(p, nearest))) nearest = a;
+        }
+        // Nobody marches into a cave after someone, and a leader inside is met when they come out.
+        if (nearest == null || far(p, nearest) > MeetingRules.CALL || !p.serverLevel().canSeeSky(p.blockPosition().above())) return;
+        if (city(p.server, nearest).isEmpty() || foes(p.server, nearest).isEmpty()) return;
+        meetings.get().put(p.getUUID(), new Meeting(p.getUUID(), nearest.id(), now));
+        RivalArmies.hold(p.server, nearest.id(), true);
+    }
+
+    private static boolean taken(UUID army) {
+        return meetings.get().values().stream().anyMatch(m -> m.army.equals(army));
+    }
+
+    private static double far(ServerPlayer p, RivalArmies.Army a) {
+        return Math.hypot(a.x() - p.getX(), a.z() - p.getZ());
+    }
+
+    /** On its way to this player's town, or from a city that is their town's enemy. */
+    private static boolean hostile(ServerPlayer p, Party own, RivalArmies.Army a) {
+        if (a.town().equals(own.town())) return true;
+        Town t = RivalCities.townOf(p.server, p.getUUID()).orElse(null);
+        return t != null && city(p.server, a).filter(c -> RivalCities.relation(p.server, c, t) <= RivalCityRules.HOSTILE).isPresent();
+    }
+
+    private static Optional<RivalCity> city(MinecraftServer server, RivalArmies.Army a) {
+        return RivalCityData.get(server).get(a.city());
+    }
+
+    private static void sighted(ServerPlayer p, RivalArmies.Army a, double far) {
+        city(p.server, a).ifPresent(c -> {
+            Notify.news(p, Notify.Tone.DANGER, "civ.meeting.sighted", c.name(), number(p.server, a), (int) Math.round(far), Notify.text("civ.meeting.way." + way(a.x() - p.getX(), a.z() - p.getZ())));
+            p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 32, 0.9f);
+        });
+    }
+
+    private static String way(double x, double z) {
+        String[] ways = {"east", "south_east", "south", "south_west", "west", "north_west", "north", "north_east"};
+        return ways[Math.floorMod((int) Math.round(Math.atan2(z, x) / (Math.PI / 4)), 8)];
+    }
+
+    /** One look at two armies that face each other. */
+    private static void step(MinecraftServer server, Meeting m, long now) {
+        ServerPlayer p = server.getPlayerList().getPlayer(m.player);
+        if (m.fighting) {
+            fighting(server, m, p);
+            return;
+        }
+        Party own = p == null ? null : ready(p).orElse(null);
+        RivalArmies.Army a = own == null ? null : RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.AWAY).stream().filter(x -> x.id().equals(m.army)).findFirst().orElse(null);
+        if (a == null) { // gone, or they walked away from each other
+            if (p != null && m.told) p.closeContainer();
+            part(server, m);
+            return;
+        }
+        if (!m.told) {
+            CreatureEntity bearer = RivalArmies.bearer(a.id()).orElse(null);
+            if (bearer != null) {
+                m.since = now;
+                talk(p, own, a, m, bearer);
+            }
+        }
+        if (now - m.since < MeetingRules.ANSWER) return;
+        if (!m.told) part(server, m); // nobody came to speak
+        else if (MeetingRules.wants(strength(server, own), strength(server, a), martial(server, a))) {
+            Notify.news(p, Notify.Tone.DANGER, "civ.meeting.they_attack", city(server, a).map(RivalCity::name).orElse(""));
+            p.closeContainer(); // the talk, if it is still open
+            start(p, own, a, m);
+        } else {
+            p.closeContainer();
+            part(server, m);
+        }
+    }
+
+    /** They leave each other alone for a while. */
+    private static void part(MinecraftServer server, Meeting m) {
+        meetings.get().remove(m.player);
+        parted.get().put(new Pair(m.player, m.army), server.overworld().getGameTime() + MeetingRules.PARTED);
+        RivalArmies.hold(server, m.army, false);
+    }
+
+    // ---- the talk ---------------------------------------------------------------------------------------------
+
+    private static void talk(ServerPlayer p, Party own, RivalArmies.Army a, Meeting m, CreatureEntity bearer) {
+        RivalCity c = city(p.server, a).orElse(null);
+        if (c == null) return;
+        m.told = true;
+        m.speaker = bearer.getId();
+        double us = strength(p.server, own), them = strength(p.server, a);
+        int here = Armies.number(p.server, own), there = number(p.server, a);
+        boolean faster = away(p.server, own, a), yields = MeetingRules.yields(us, them, martial(p.server, a)), wants = MeetingRules.wants(us, them, martial(p.server, a));
+        List<Component> notes = new ArrayList<>();
+        notes.add(Notify.text("civ.meeting.numbers", here, there));
+        notes.add(Notify.text(us >= them * 1.5 ? "civ.meeting.stronger" : them >= us * 1.5 ? "civ.meeting.weaker" : "civ.meeting.even"));
+        notes.add(MeetingRules.battlefield(here, there) ? Notify.text("civ.meeting.field") : Notify.text("civ.meeting.here", MeetingRules.STEP_OUT));
+        notes.add(wants ? Notify.text("civ.meeting.answer", MeetingRules.ANSWER / 20) : Notify.text("civ.meeting.they_wait"));
+        List<CityTalkPayload.Action> acts = List.of(
+                action(FIGHT, "fight", true, ""),
+                action(YIELD, "yield", yields, yields ? "" : "_no"),
+                action(PART, "part", faster, faster ? "" : "_no"));
+        String said = "civ.meeting.said." + (yields ? "afraid" : c.trait() == RivalTrait.MARTIAL ? "martial" : a.town().equals(own.town()) ? "bound" : "other");
+        Net.send(p, new CityTalkPayload(bearer.getId(), c.id().toString(), Notify.text("civ.meeting.title", c.name()),
+                Notify.text(said, RivalCities.townOf(p.server, p.getUUID()).map(Town::name).orElse("")), notes, acts));
+    }
+
+    private static CityTalkPayload.Action action(String id, String key, boolean enabled, String hint) {
+        return new CityTalkPayload.Action(id, Notify.text("civ.meeting.act." + key).getString(), Notify.text("civ.meeting.act." + key + ".hint" + hint).getString(), enabled);
+    }
+
+    /** A button of the talk. False when it is somebody else's talk. */
+    public static boolean act(ServerPlayer p, int entity, String action) {
+        Meeting m = meetings.get().get(p.getUUID());
+        if (m == null || m.speaker != entity) return false;
+        Party own = ready(p).orElse(null);
+        RivalArmies.Army a = RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.AWAY).stream().filter(x -> x.id().equals(m.army)).findFirst().orElse(null);
+        if (m.fighting || own == null || a == null) return true;
+        String city = city(p.server, a).map(RivalCity::name).orElse("");
+        switch (action) {
+            case FIGHT -> start(p, own, a, m);
+            case PART -> {
+                if (!away(p.server, own, a)) return true;
+                Notify.bar(p, Notify.Tone.NOTE, "civ.meeting.parted", city);
+                part(p.server, m);
+            }
+            case YIELD -> {
+                if (!MeetingRules.yields(strength(p.server, own), strength(p.server, a), martial(p.server, a))) return true;
+                Notify.news(p, Notify.Tone.NEWS, "civ.meeting.yielded", city);
+                part(p.server, m);
+                RivalArmies.giveWay(p.server, a.id());
+            }
+            default -> {}
+        }
+        return true;
+    }
+
+    // ---- the fight --------------------------------------------------------------------------------------------
+
+    private static void start(ServerPlayer p, Party party, RivalArmies.Army a, Meeting m) {
+        MinecraftServer server = p.server;
+        FieldForce foes = foes(server, a).orElse(null);
+        Town town = RivalCities.townOf(server, p.getUUID()).orElse(null);
+        FieldForce own = foes == null ? null : FieldForce.of(p, foes.body(), town == null ? 0x3F6FD8 : Garrisons.colour(server, town)).orElse(null);
+        if (own == null) {
+            part(server, m);
+            return;
+        }
+        m.fighting = true;
+        m.own = party;
+        if (MeetingRules.battlefield(own.count(), foes.count()) && Fields.fight(p, null, own, foes) == Fields.Answer.COMING) {
+            Notify.bar(p, Notify.Tone.HINT, Fields.Answer.COMING.key());
+            return;
+        }
+        m.formed = m.fought = true; // they fight once
+        here(p, party, a, own, foes);
+    }
+
+    /** They fight where they stand. */
+    private static void here(ServerPlayer p, Party party, RivalArmies.Army a, FieldForce own, FieldForce foes) {
+        Vec3 ours = Armies.bearer(party.id()).map(CreatureEntity::position).filter(v -> v.distanceTo(p.position()) < MeetingRules.CALL).orElse(p.position());
+        Vec3 theirs = RivalArmies.bearer(a.id()).map(CreatureEntity::position).orElseGet(() -> ground(p.serverLevel(), a.x(), a.z()));
+        fights.get().put(p.getUUID(), new SmallFight(p, own, ours, foes, theirs));
+        Notify.bar(p, Notify.Tone.DANGER, "civ.meeting.step_out");
+        p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.NEUTRAL, 64, 1);
+    }
+
+    private static Vec3 ground(ServerLevel level, double x, double z) {
+        return Vec3.atBottomCenterOf(level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(x, 0, z)));
+    }
+
+    private static void fighting(MinecraftServer server, Meeting m, @Nullable ServerPlayer p) {
+        if (fights.get().containsKey(m.player)) return;
+        Fields.Phase phase = p == null ? null : Fields.phase(p).orElse(null);
+        if (phase != null) {
+            m.formed |= phase == Fields.Phase.FORMING || phase == Fields.Phase.FOUGHT;
+            m.fought |= phase == Fields.Phase.FOUGHT;
+            return;
+        }
+        if (m.formed && !m.fought) { // they left before the horn, and have lost all the same
+            m.fought = true;
+            Armies.fought(server, m.own, Armies.Outcome.LOST);
+            RivalArmies.fought(server, m.army, Armies.Outcome.WON);
+        }
+        // The battlefield could not be made: they fight it out where they are.
+        Party own = m.formed || p == null ? null : ready(p).orElse(null);
+        RivalArmies.Army a = own == null ? null : RivalArmies.near(p.serverLevel(), p.getX(), p.getZ(), MeetingRules.AWAY).stream().filter(x -> x.id().equals(m.army)).findFirst().orElse(null);
+        FieldForce foes = a == null ? null : foes(server, a).orElse(null);
+        FieldForce ours = foes == null ? null : FieldForce.of(p, foes.body(), RivalCities.townOf(server, p.getUUID()).map(t -> Garrisons.colour(server, t)).orElse(0x3F6FD8)).orElse(null);
+        m.formed = m.fought = true;
+        if (ours != null) here(p, own, a, ours, foes);
+        else part(server, m);
+    }
+
+    // ---- the other army ---------------------------------------------------------------------------------------
+
+    private static int number(MinecraftServer server, RivalArmies.Army a) {
+        return RivalArmies.units(server, a.id()).stream().mapToInt(RivalArmies.Unit::fit).sum();
+    }
+
+    private static double strength(MinecraftServer server, RivalArmies.Army a) {
+        return RivalArmies.units(server, a.id()).stream().mapToDouble(u -> u.fit() * u.squad().rank().strength()).sum();
+    }
+
+    private static double strength(MinecraftServer server, Party p) {
+        return Armies.units(server, p).stream().mapToDouble(u -> u.fit().size() * u.squad().rank().strength()).sum();
+    }
+
+    private static boolean away(MinecraftServer server, Party own, RivalArmies.Army a) {
+        return MeetingRules.getsAway(PartyRules.pace(Armies.units(server, own).stream().map(Armies.Unit::squad).toList()),
+                PartyRules.pace(RivalArmies.units(server, a.id()).stream().map(RivalArmies.Unit::squad).toList()), strength(server, own), strength(server, a), martial(server, a));
+    }
+
+    private static boolean martial(MinecraftServer server, RivalArmies.Army a) {
+        return city(server, a).filter(c -> c.trait() == RivalTrait.MARTIAL).isPresent();
+    }
+
+    /** A rival city's army as a side of a battle. */
+    static Optional<FieldForce> foes(MinecraftServer server, RivalArmies.Army a) {
+        RivalCity c = city(server, a).orElse(null);
+        Genome body = c == null ? null : SpeciesRegistry.get(server).find(c.species()).map(s -> s.body()).orElse(null);
+        if (body == null) return Optional.empty();
+        Map<UUID, Squad> squads = new HashMap<>();
+        List<FieldForce.Unit> units = new ArrayList<>();
+        for (RivalArmies.Unit u : RivalArmies.units(server, a.id())) {
+            Troop troop = u.squad().troop().or(() -> FieldForce.best(Troop.Group.LINE, u.squad().rank().tier())).orElse(null);
+            if (troop == null || u.fit() <= 0) continue;
+            Squad q = u.squad();
+            squads.put(q.id(), q.troop().isPresent() ? q : new Squad(q.id(), q.rank(), Optional.of(troop), q.size(), q.hurt(), q.species(), q.home(), q.xp(), q.unpaid()));
+            units.add(new FieldForce.Unit(troop, u.fit(), u.fit() >= FieldForce.CAPTAINED, u.squad().id(), List.of()));
+        }
+        double bold = c.trait() == RivalTrait.MARTIAL ? 0.8 : 0.45;
+        return units.isEmpty() ? Optional.empty() : Optional.of(new FieldForce(body, Civilizations.colour(server, c), Plan.Nature.city(Math.min(5, c.level()), bold), units, new Rival(a.id(), body, Civilizations.colour(server, c), squads)));
+    }
+
+    /** Where a rival city's army is written down. */
+    private record Rival(UUID army, Genome body, int colour, Map<UUID, Squad> squads) implements FieldLedger {
+        @Override
+        public Optional<CreatureEntity> made(ServerLevel level, FieldForce.Unit unit, @Nullable UUID member) {
+            Squad s = squads.get(unit.squad());
+            return s == null ? Optional.empty() : Armies.fighter(level, army, s, body, colour);
+        }
+
+        @Override
+        public boolean healer(MinecraftServer server) {
+            return false;
+        }
+
+        @Override
+        public void fell(MinecraftServer server, FieldForce.Unit unit, @Nullable UUID member, boolean killed) {
+            RivalArmies.fell(server, army, unit.squad(), killed);
+        }
+
+        @Override
+        public void learnt(MinecraftServer server, UUID squad, double xp, double worth) {}
+
+        @Override
+        public void fought(MinecraftServer server, Armies.Outcome how) {
+            RivalArmies.fought(server, army, how);
+        }
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------
+
+    /** Whether a player is being asked what to do about an army, and who speaks. */
+    public static Optional<Integer> forTestsSpeaker(ServerPlayer p) {
+        return Optional.ofNullable(meetings.get().get(p.getUUID())).filter(m -> m.told).map(m -> m.speaker);
+    }
+
+    public static boolean forTestsFightsHere(ServerPlayer p) {
+        return fights.get().containsKey(p.getUUID());
+    }
+}
