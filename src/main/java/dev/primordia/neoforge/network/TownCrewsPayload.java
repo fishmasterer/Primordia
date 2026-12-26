@@ -20,13 +20,35 @@ import java.util.UUID;
 public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> friends, List<Home> homes, int coming, List<Kind> kinds) implements CustomPacketPayload {
     public static final TownCrewsPayload NONE = new TownCrewsPayload(false, List.of(), List.of(), List.of(), 0, List.of());
 
-    /** One crew: its share in blocks, who leads it, and what the leader adds to its work, in percent. */
-    public record Crew(String job, int share, Optional<UUID> leader, int bonus) {
+    /**
+     * A crew's goal and specialty.
+     *
+     * @param state     "open" to set one, "set", "met", "missed", "other" (another crew has today's), "late", "nothing" to do, or "" for a crew without goals
+     * @param target    how much today's goal asks, or would
+     * @param building  the building to finish in its place, or ""
+     * @param goals     how many it met under a leader
+     * @param specialty the id of its specialty, or ""
+     */
+    public record Aim(String state, int target, String building, int got, int goals, String specialty) {
+        static final StreamCodec<ByteBuf, Aim> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Aim::state,
+                ByteBufCodecs.VAR_INT, Aim::target,
+                ByteBufCodecs.STRING_UTF8, Aim::building,
+                ByteBufCodecs.VAR_INT, Aim::got,
+                ByteBufCodecs.VAR_INT, Aim::goals,
+                ByteBufCodecs.STRING_UTF8, Aim::specialty,
+                Aim::new);
+    }
+
+    /** One crew: its share in blocks, who leads it, what the leader adds to its work, in percent, whether it works better today for yesterday's goal, and today's. */
+    public record Crew(String job, int share, Optional<UUID> leader, int bonus, boolean better, Aim aim) {
         static final StreamCodec<ByteBuf, Crew> CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Crew::job,
                 ByteBufCodecs.VAR_INT, Crew::share,
                 ByteBufCodecs.optional(UUIDUtil.STREAM_CODEC), Crew::leader,
                 ByteBufCodecs.VAR_INT, Crew::bonus,
+                ByteBufCodecs.BOOL, Crew::better,
+                Aim.CODEC, Crew::aim,
                 Crew::new);
     }
 

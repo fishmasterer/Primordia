@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.tribe;
 
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.job.Ladder;
 import dev.primordia.core.job.Reason;
 import dev.primordia.core.job.Tasks;
@@ -7,6 +8,7 @@ import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeWorkRules;
+import dev.primordia.neoforge.civ.Crews;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.job.Activities;
 import dev.primordia.neoforge.sound.PrimordiaSounds;
@@ -130,6 +132,16 @@ public final class HelpOut {
             return forage != null;
         }
 
+        /** How fast it walks at this: a Hauler's crew can be quicker on its feet. */
+        private double pace() {
+            return job ? Crews.speed(c, dev.primordia.core.job.JobCatalogue.HAULER) : 1.0;
+        }
+
+        /** Stacks it carries at once. */
+        private int stacks() {
+            return job && Crews.has(c, Specialty.PORTERS) ? CARRY_STACKS * 2 : CARRY_STACKS;
+        }
+
         /** A Hauler's own goal runs for Haulers; helping out is for whoever has nothing else to do. */
         private boolean mine(Tribe t) {
             return job ? TribeRoles.roleOf(t, c.getUUID()).equals(dev.primordia.core.job.JobCatalogue.HAULER) : free(c, t);
@@ -178,12 +190,12 @@ public final class HelpOut {
             Optional<Tribe> t = TribeGoals.tribe(c);
             if (t.isEmpty()) return;
             // Home with a load: items to the stores, food to the Totem.
-            boolean full = load.size() >= CARRY_STACKS || TribeGoals.carried(c) >= TribeWorkRules.CARRY_FOOD;
+            boolean full = load.size() >= stacks() || TribeGoals.carried(c) >= TribeWorkRules.CARRY_FOOD;
             if (full || (drop == null || !drop.isAlive()) && forage == null && (!load.isEmpty() || TribeGoals.carried(c) > 0)) {
                 report(t.get(), load.isEmpty() ? Tasks.FORAGE : Tasks.HAUL);
                 BlockPos totem = Tribes.totemPos(t.get());
                 if (TribeGoals.dist(c, totem) > TribeWorkRules.HAND_IN_RANGE + 1) {
-                    TribeGoals.walkTo(c, totem, 1.0);
+                    TribeGoals.walkTo(c, totem, pace());
                     return;
                 }
                 if (!load.isEmpty() && !store(c, t.get(), load)) Activities.blocked(c, TribeRoles.roleOf(t.get(), c.getUUID()), Tasks.HAUL, Reason.STORE_FULL);
@@ -198,13 +210,13 @@ public final class HelpOut {
                     if (walk.stuck(left)) { // out of reach: leave it a while and try the next one
                         avoid.put(drop.blockPosition().asLong(), c.level().getGameTime() + TribeWorkRules.AVOID_TICKS);
                         drop = next(t.get()).orElse(null);
-                    } else c.getNavigation().moveTo(drop, 1.0);
+                    } else c.getNavigation().moveTo(drop, pace());
                     return;
                 }
                 load.add(drop.getItem().copy());
                 drop.discard();
                 c.swing(net.minecraft.world.InteractionHand.MAIN_HAND);
-                drop = load.size() < CARRY_STACKS ? next(t.get()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
+                drop = load.size() < stacks() ? next(t.get()).filter(e -> e.distanceTo(c) < 16).orElse(null) : null;
                 return;
             }
             if (forage == null) return;

@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.client;
 
+import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.nest.NestRoles;
 import dev.primordia.core.sim.Roles;
@@ -44,6 +46,8 @@ final class TownCrewsPage {
     /** The picked crew, kept while the game runs; whether its next leader is being chosen, and how far that list is scrolled. */
     private static String picked = Roles.GATHERER;
     private static boolean choosing;
+    /** Whether the panel shows the picked crew's goal and speciality. */
+    private static boolean goals;
     private int scroll, pickScroll;
 
     private final TotemScreen screen;
@@ -161,6 +165,7 @@ final class TownCrewsPage {
         Tidepool.Rect p = panel();
         if (cmd && sel.unlocked()) {
             if (choosing) choosingWidgets(p);
+            else if (goals && !aim(sel.role()).state().isEmpty()) goalWidgets(p);
             else panelWidgets(p, sel);
         }
         Tidepool.Rect f = screen.frame();
@@ -182,12 +187,19 @@ final class TownCrewsPage {
     private void panelWidgets(Tidepool.Rect p, Role sel) {
         String job = sel.role();
         boolean led = leader(job).isPresent();
-        var change = screen.add(TidepoolButton.of(Component.translatable(led ? "primordia.ui.crews.change" : "primordia.ui.crews.choose"),
-                b -> pick(job, true), p.x() + 7, p.y() + 82, p.w() - 68, 15).theme(T));
+        int third = (p.w() - 14 - 6) / 3;
+        var change = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.leader"),
+                b -> pick(job, true), p.x() + 7, p.y() + 82, third, 15).theme(T));
+        change.setTooltip(Tooltip.create(Component.translatable(led ? "primordia.ui.crews.change" : "primordia.ui.crews.choose")));
+        boolean ready = mayPick(aim(job), job);
+        var goal = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.goal"), b -> showGoals(true), p.x() + 10 + third, p.y() + 82, third, 15).theme(T));
+        if (ready) goal.primary();
+        goal.active = !aim(job).state().isEmpty();
+        goal.setTooltip(Tooltip.create(Component.translatable(ready ? "primordia.ui.crews.goal_ready" : "primordia.ui.crews.goal_tip")));
         screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.call"), b -> {
                     screen.send(TotemActionPayload.CALL, job);
                     screen.onClose(); // to watch them come
-                }, p.right() - 58, p.y() + 82, 51, 15).theme(T))
+                }, p.right() - 7 - third, p.y() + 82, third, 15).theme(T))
                 .active = sel.count() > 0;
         change.active = led || !candidates().isEmpty();
         if (!change.active) change.setTooltip(Tooltip.create(Component.translatable("primordia.ui.crews.no_friends")));
@@ -200,6 +212,64 @@ final class TownCrewsPage {
             screen.add(TidepoolButton.of(Component.literal("\u26BF"), b -> screen.send(TotemActionPayload.UNLOCK_JOB, job), right - 45, by, 13, 12).theme(T))
                     .setTooltip(Tooltip.create(Component.translatable("primordia.ui.crews.let_go")));
         screen.mastery(sel, p.x() + 7, p.y() + 142, p.w() - 14, 14);
+    }
+
+    private static TownCrewsPayload.Aim aim(String job) {
+        return crew(job).map(TownCrewsPayload.Crew::aim).orElse(new TownCrewsPayload.Aim("", 0, "", 0, 0, ""));
+    }
+
+    /** Whether the crew has met its goals and not picked its speciality yet. */
+    private static boolean mayPick(TownCrewsPayload.Aim a, String job) {
+        return a.goals() >= CrewGoals.FULL && a.specialty().isEmpty() && !Specialty.of(job).isEmpty();
+    }
+
+    private void showGoals(boolean on) {
+        goals = on;
+        screen.rebuild();
+    }
+
+    private void goalWidgets(Tidepool.Rect p) {
+        var a = aim(picked);
+        int w = p.w() - 14;
+        if (a.state().equals("open")) screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.goal_set"),
+                b -> screen.send(TotemActionPayload.GOAL, picked), p.x() + 7, p.y() + 60, w, 15).theme(T).primary());
+        if (a.specialty().isEmpty()) {
+            List<Specialty> two = Specialty.of(picked);
+            int half = (w - 4) / 2;
+            for (int i = 0; i < two.size(); i++) {
+                Specialty s = two.get(i);
+                var b = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.special." + s.id()),
+                        k -> screen.send(TotemActionPayload.SPECIALTY, s.id()), p.x() + 7 + i * (half + 4), p.y() + 118, half, 15).theme(T));
+                b.active = mayPick(a, picked);
+                b.setTooltip(Tooltip.create(Component.translatable("primordia.ui.crews.special_does." + s.id())));
+            }
+        }
+        screen.add(TidepoolButton.of(Component.translatable("primordia.ui.jobs.back"), b -> showGoals(false), p.x() + 7, p.y() + 141, w, 15).theme(T));
+    }
+
+    /** What a goal is: "120 food" or "the Market". */
+    private static String goal(TownCrewsPayload.Aim a, String job) {
+        return a.building().isEmpty() ? Tidepool.tr("crews.goal_of." + job, a.target()) : Tidepool.tr("crews.goal_of.builder", a.building());
+    }
+
+    private void drawGoals(GuiGraphics g, Font font, Tidepool.Rect p, String job) {
+        var a = aim(job);
+        int x = p.x() + 7, w = p.w() - 14;
+        String line = Tidepool.tr("crews.goal_state." + a.state(), goal(a, job), a.got());
+        if (a.state().equals("set") && a.target() == 0) line = Tidepool.tr("crews.goal_state.raising", a.building());
+        NestFrame.wrapped(g, font, line, x, p.y() + 25, w, a.state().equals("met") ? GOOD : T.cardText());
+        g.fill(x, p.y() + 81, x + w, p.y() + 82, T.rule());
+        if (Specialty.of(job).isEmpty()) {
+            NestFrame.wrapped(g, font, Tidepool.tr("crews.special_none"), x, p.y() + 87, w, T.cardMuted());
+            return;
+        }
+        if (!a.specialty().isEmpty()) {
+            T.heading(g, font, Tidepool.tr("crews.special." + a.specialty()), x, p.y() + 87, w);
+            NestFrame.wrapped(g, font, Tidepool.tr("crews.special_does." + a.specialty()), x, p.y() + 101, w, T.cardText());
+            return;
+        }
+        NestFrame.wrapped(g, font, mayPick(a, job) ? Tidepool.tr("crews.special_pick") : Tidepool.tr("crews.special_count", a.goals(), CrewGoals.FULL),
+                x, p.y() + 87, w, mayPick(a, job) ? GOOD : T.cardMuted());
     }
 
     private void choosingWidgets(Tidepool.Rect p) {
@@ -218,6 +288,7 @@ final class TownCrewsPage {
     private void pick(String job, boolean choose) {
         picked = job;
         choosing = choose;
+        goals &= !choose;
         pickScroll = 0;
         screen.rebuild();
     }
@@ -276,6 +347,7 @@ final class TownCrewsPage {
             NestFrame.wrapped(g, font, TotemScreen.does(sel.role()), p.x() + 7, p.y() + 26, p.w() - 14, T.cardText());
             NestFrame.wrapped(g, font, sel.hint(), p.x() + 7, p.y() + 70, p.w() - 14, BAD);
         } else if (choosing) drawChoosing(g, font, mx, my);
+        else if (goals && !aim(sel.role()).state().isEmpty()) drawGoals(g, font, p, sel.role());
         else drawPanel(g, font, p, sel);
         if (!TotemScreen.tabs.command()) g.drawString(font, Tidepool.tr("tribe.no_command"), x, screen.frame().bottom() - 18, T.muted(), false);
     }
@@ -316,6 +388,8 @@ final class TownCrewsPage {
     private Live live(Role r) {
         long waiting = screen.workersIn(r.role()).stream().filter(w -> w.here() && !w.reason().isEmpty()).count();
         if (r.count() > 0 && waiting * 2 > r.count()) return new Live(Tidepool.tr("crews.waiting", waiting), true);
+        var a = aim(r.role());
+        if (a.state().equals("set")) return new Live(a.target() > 0 ? Tidepool.tr("crews.goal_live", a.got(), a.target()) : Tidepool.tr("crews.goal"), false);
         if (r.today() > 0) return new Live(TotemScreen.today(r).replace(Tidepool.tr("crews.today_word"), "").strip(), false);
         if (r.count() == 0) return new Live(Tidepool.tr("crews.nobody_at_it"), false);
         return new Live(TotemScreen.does(r.role()).isEmpty() ? "" : busiest(r.role()), false);
@@ -340,6 +414,7 @@ final class TownCrewsPage {
             WorkPips.draw(g, pips(job, skill(lead.get(), job)), x + 46, p.y() + 48, WorkPips.CARD_ON, WorkPips.CARD_OFF);
             int bonus = crew(job).map(TownCrewsPayload.Crew::bonus).orElse(0);
             line = bonus > 0 ? Tidepool.tr("crews.bonus", bonus) : Tidepool.tr("crews.leader_away");
+            if (bonus > 0 && crew(job).filter(TownCrewsPayload.Crew::better).isPresent()) line = Tidepool.tr("crews.bonus_goal", bonus);
         } else {
             NestFrame.dashed(g, x, p.y() + 23, 40, 34, 0xFF9C8A66);
             Tidepool.centred(g, font, "+", x + 20, p.y() + 36, T.cardMuted(), false);
