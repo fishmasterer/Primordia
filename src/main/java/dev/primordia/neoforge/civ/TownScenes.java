@@ -283,7 +283,8 @@ public final class TownScenes {
             call(s, "fire", f, helpers(s, f.at));
         }
         Capture c = captures.get().get(s.id);
-        if (c != null && c.shown < Scenes.AT_ONCE && call(s, "captured", null, free(s))) c.shown++;
+        // Counted once its people are in place: one that somebody couldn't get to is tried again.
+        if (c != null && c.shown < Scenes.AT_ONCE && playing(s.id).size() < Scenes.AT_ONCE) call(s, "captured", null, free(s));
     }
 
     /** Plays one of the scenes for this at once, if there are people and room for it. */
@@ -572,6 +573,8 @@ public final class TownScenes {
             for (int i = 0; i < p.cast.size(); i++) there &= walk(p.cast.get(i), p.spots.get(i), p.fire == null ? 1.0 : 1.4);
             if (!there) return (p.walked += STEP_TICKS) < Scenes.GIVE_UP; // somebody can't get there: everyone goes back
             p.tick = 0;
+            Capture taken = p.scene.when().after().equals("captured") ? captures.get().get(p.site.id) : null;
+            if (taken != null) taken.shown++;
             for (int i = 0; i < p.cast.size(); i++) {
                 CreatureEntity c = p.cast.get(i);
                 p.tools.add(c.tribeTool());

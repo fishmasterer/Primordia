@@ -57,6 +57,8 @@ public final class DevShots {
     static final boolean DEEP = "deep".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=nest}: a Nest's five looks, a working Nest and its ground's edge, and its tabs as the server sends them. */
     static final boolean NEST = "nest".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=people}: a town's people ({@link PeopleShots}). */
+    static final boolean PEOPLE = "people".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=rooms}: the room inside a ship, furnished, from the door and from the far wall. */
     static final boolean ROOMS = "rooms".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=parts}: the creature editor's part list: just opened, scrolled, and while the body changes. */
@@ -82,7 +84,7 @@ public final class DevShots {
     static final boolean PLANNER = "planner".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=crowd}: a full rival city and its citizens ({@link CrowdShots}). */
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    static final boolean ENABLED = CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -181,6 +183,10 @@ public final class DevShots {
         }
         if (CRAWL) {
             crawl(mc, c);
+            return;
+        }
+        if (PEOPLE) {
+            if (PeopleShots.run(mc, tick)) mc.stop();
             return;
         }
         if (NEST) {

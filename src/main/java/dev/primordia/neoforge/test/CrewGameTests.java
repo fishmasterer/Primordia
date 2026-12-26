@@ -128,6 +128,20 @@ public final class CrewGameTests {
         helper.assertTrue(crews.crews().get("food") == 2 && crews.crews().get("guards") == 1 && crews.crews().get("friends") == 3, "The wheel counts its crews: " + crews.crews());
         helper.assertTrue(crews.tags().size() == 3 && crews.tags().stream().anyMatch(t -> t.entityId() == guard.getId() && t.job().equals(Roles.GUARD)), "Friends wear tags with their jobs");
 
+        // A House on the People page: its name, who lives there, and moving a friend in.
+        var plot = dev.primordia.core.civ.CityPlan.plots(2).get(0);
+        dev.primordia.neoforge.civ.TownSavedData.get(p.server).addBuilding(id, new dev.primordia.core.civ.TownBuilding.Placed(dev.primordia.core.civ.TownBuilding.HOUSE, plot, UUID.randomUUID(), true));
+        var totem = now(p, id).totem();
+        helper.getLevel().setBlockAndUpdate(new BlockPos(totem.x(), totem.y(), totem.z()), Primordia.TOTEM.get().defaultBlockState());
+        ((dev.primordia.neoforge.tribe.TotemBlockEntity) helper.getLevel().getBlockEntity(new BlockPos(totem.x(), totem.y(), totem.z()))).setTribe(id);
+        act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.HOME, cook.getUUID() + "|" + plot.key());
+        var home = Crews.view(p.server, now(p, id)).homes().get(0);
+        helper.assertTrue(home.living().equals(List.of(cook.getUUID())) && home.free() == home.places() - 1 && !home.word().isEmpty(), "A friend moves in: " + home);
+        act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.CALL, "home:" + plot.key());
+        helper.assertTrue(CrewOrders.called(cook) && !CrewOrders.called(guard), "Calling a House calls those who live there");
+        act(p, totem, dev.primordia.neoforge.network.TotemActionPayload.FIND, cook.getUUID().toString());
+        helper.assertTrue(cook.hasEffect(net.minecraft.world.effect.MobEffects.GLOWING), "Found, it glows");
+
         order(p, Entry.WORK_HERE, "food");
         helper.assertTrue(CrewOrders.spot(cook).isPresent() && !CrewOrders.called(cook) && CrewOrders.spot(guard).isEmpty(), "Only the food crew works there");
         order(p, Entry.COME_ALONG, "food");
@@ -147,6 +161,10 @@ public final class CrewGameTests {
             friends.forEach(CreatureEntity::discard);
             TownGameTests.cleanUp(helper, tribe);
         });
+    }
+
+    private static void act(ServerPlayer p, dev.primordia.core.tribe.Tribe.Totem at, int action, String text) {
+        Tribes.action(p, new BlockPos(at.x(), at.y(), at.z()), action, text);
     }
 
     private static void order(ServerPlayer p, Entry e, String crew) {

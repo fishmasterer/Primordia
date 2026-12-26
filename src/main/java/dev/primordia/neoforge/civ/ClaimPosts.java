@@ -294,6 +294,7 @@ public final class ClaimPosts {
                 data.tickOnlineDay(t.id());
                 Moods.dawn(server, t);
                 dev.primordia.neoforge.civ.war.Garrisons.dawn(server, t);
+                Families.dawn(server, t);
                 dev.primordia.neoforge.civ.rival.CityAsks.dawn(server, t);
             }
             pay(server, t);

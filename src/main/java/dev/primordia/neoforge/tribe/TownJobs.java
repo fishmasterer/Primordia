@@ -150,8 +150,9 @@ public final class TownJobs {
             c.setActivity(Activity.NONE);
             load.add(new ItemStack(Items.COBBLESTONE, Fetching.STONE_PER_TRIP));
             dev.primordia.neoforge.job.JobToday.add(c, Fetching.STONE_PER_TRIP);
-            if (trips % COAL_EVERY == 0) load.add(new ItemStack(Items.COAL, 2));
-            if (trips % IRON_EVERY == 0) load.add(new ItemStack(Items.RAW_IRON, 1));
+            boolean twice = t.filter(x -> dev.primordia.neoforge.civ.Households.helps(level.getServer(), x, c.getUUID(), dev.primordia.core.civ.family.Trade.Help.DIG)).isPresent();
+            if (trips % (twice ? COAL_EVERY / 2 : COAL_EVERY) == 0) load.add(new ItemStack(Items.COAL, 2));
+            if (trips % (twice ? IRON_EVERY / 2 : IRON_EVERY) == 0) load.add(new ItemStack(Items.RAW_IRON, 1));
         }
     }
 

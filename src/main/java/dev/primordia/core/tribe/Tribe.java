@@ -108,7 +108,12 @@ public record Tribe(UUID id, UUID chief, String name, Totem totem, ChiefCopy cop
      * and the count starts again. Companions are never lost to hunger.
      */
     public Dusk dusk() {
-        int need = TribeRules.upkeep(population());
+        return dusk(0);
+    }
+
+    /** The same where {@code fed} members eat at home and take nothing from the store. */
+    public Dusk dusk(int fed) {
+        int need = TribeRules.upkeep(Math.max(0, population() - fed));
         if (food >= need) return new Dusk(with(food - need, members, freeHatched, nextFreeHatch, 0), need, Optional.empty());
         int days = starvingDays + 1;
         if (days < TribeRules.STARVING_DAYS_TO_LEAVE) return new Dusk(with(0, members, freeHatched, nextFreeHatch, days), food, Optional.empty());

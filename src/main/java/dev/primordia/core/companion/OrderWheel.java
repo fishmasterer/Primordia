@@ -82,7 +82,7 @@ public final class OrderWheel {
             new Crew("builders", Who.JOBS, Set.of(Roles.BUILDER, Roles.EARTHWORKS), Roles.BUILDER, WORKERS),
             new Crew("food", Who.JOBS, CrewShares.FOOD, Roles.GATHERER, WORKERS),
             new Crew("all", Who.ALL, Set.of(), "team", PEOPLE),
-            new Crew("friends", Who.FRIENDS, Set.of(), "icon_heart_social", PEOPLE),
+            new Crew("friends", Who.FRIENDS, Set.of(), "heart", PEOPLE),
             new Crew("pack", Who.OTHERS, Set.of(), "wheel_call_back", List.of(Entry.CALL_BACK, Entry.CALL_TEAM)));
 
     /** Squads the inner ring has room for. */
