@@ -324,6 +324,14 @@ public final class JournalScenes {
                     step("A Barracks gives 4 Guard Posts.", "Place them on town land.", item("primordia:guard_post", Spot.MID), kin(Spot.RIGHT)),
                     step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
                     step("Put an engine on a bare post.", "Its guard works it when raiders come.", item("primordia:ballista", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("squads", List.of(
+                    step("Build a Barracks.", "One Barracks, one squad.", item("primordia:guard_post", Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Give the squad a leader.", "A creature you befriended drills it faster.", wild(Spot.LEFT), item("minecraft:gold_ingot", Spot.ABOVE_LEFT), kin(Spot.RIGHT)),
+                    step("Order it from the wheel.", "Each squad has a place of its own.", you(Spot.LEFT), item("primordia:bone_whistle", Spot.ABOVE_LEFT), key("orders", Spot.ABOVE_MID), kin(Spot.RIGHT)))),
+            new Scene("squad_upgrades", List.of(
+                    step("Fight or drill.", "A squad learns from both.", kin(Spot.LEFT), bar(0.8, Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Open Upgrade.", "It lists what the next rank needs.", item("primordia:town_hall", Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), you(Spot.RIGHT)),
+                    step("Pick your way at a fork.", "The choice is for good.", kin(Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)))),
             new Scene("siege", List.of(
                     step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
@@ -554,6 +562,10 @@ public final class JournalScenes {
                     step("Win the guards over, or beat them.", "Not both.", you(Spot.LEFT), wild(Spot.RIGHT), glyph("rapport", Spot.ABOVE_RIGHT)),
                     step("Dig the ribs, then the skull.", "A part, once for each player.", you(Spot.LEFT), item("minecraft:suspicious_gravel", Spot.MID), item("minecraft:bone", Spot.ABOVE_MID)),
                     step("Sneak bones from a sleeping giant.", "Or fell it.", you(Spot.LEFT), item("minecraft:bone", Spot.MID), wild(Spot.RIGHT), key("sneak", Spot.ABOVE_LEFT)))),
+            new Scene("free_peoples", List.of(
+                    step("Find a free tribe.", "Three live near where you began.", you(Spot.LEFT), item("minecraft:campfire", Spot.MID), wild(Spot.RIGHT)),
+                    step("Keep the peace, or don't.", "It fights back, but won't chase you far.", you(Spot.LEFT), wild(Spot.RIGHT)),
+                    step("City folk shove you out.", "It never hurts.", wild(Spot.LEFT), item("minecraft:stone_bricks", Spot.ABOVE_LEFT), you(Spot.RIGHT)))),
             new Scene("handy", List.of(
                     step("Compass on a sign.", "It points to your home and more.", you(Spot.LEFT), item("minecraft:compass", Spot.ABOVE_LEFT), item("minecraft:oak_sign", Spot.RIGHT)),
                     step("Brush a Fossil.", "Slower, but better odds of a part.", you(Spot.LEFT), item("minecraft:brush", Spot.ABOVE_LEFT), item("primordia:fossil", Spot.RIGHT)),

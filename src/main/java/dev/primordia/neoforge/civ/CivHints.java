@@ -118,7 +118,9 @@ public final class CivHints {
         return new CivTopics.Facts(town.level(), standing, Homes.of(server, id).stream().anyMatch(h -> h.living().isEmpty()),
                 (int) cities.stream().filter(CivGuide.City::met).count(), cities.stream().anyMatch(CivGuide.City::routeOpen),
                 dev.primordia.neoforge.civ.war.TownRaids.due(server, town).isPresent() || cities.stream().anyMatch(CivGuide.City::siege), !Crews.of(server, id).leaders().isEmpty(),
-                Households.of(server, id).homes().values().stream().anyMatch(f -> f.ask().isPresent()), dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).size(), Towns.size(server, town));
+                Households.of(server, id).homes().values().stream().anyMatch(f -> f.ask().isPresent()),
+                TownSavedData.get(server).buildings(id).stream().anyMatch(b -> b.done() && b.kind() == dev.primordia.core.civ.TownBuilding.BARRACKS),
+                dev.primordia.neoforge.civ.war.Garrisons.ready(server, id) > 0, dev.primordia.neoforge.civ.rival.RivalCities.members(server, town).size(), Towns.size(server, town));
     }
 
     private static net.minecraft.world.level.ItemLike icon(CivTopics t) {
@@ -132,6 +134,8 @@ public final class CivHints {
             case PLANNER, WARDS -> TownBuildings.TOWN_BLUEPRINT.get();
             case CREW_GOALS -> Cheer.CHEER.get();
             case FAMILY_FAVOURS -> net.minecraft.world.item.Items.LANTERN;
+            case SQUADS -> net.minecraft.world.item.Items.SHIELD;
+            case SQUAD_UPGRADES -> net.minecraft.world.item.Items.ANVIL;
             case OFFICES -> net.minecraft.world.item.Items.WRITABLE_BOOK;
             case GREAT_CITY -> Primordia.TOWN_HALL_ITEM.get();
         };
