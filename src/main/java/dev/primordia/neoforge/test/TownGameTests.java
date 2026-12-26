@@ -505,6 +505,11 @@ public final class TownGameTests {
             var order = dev.primordia.neoforge.civ.TownBuildings.place(p, level, H, plot);
             helper.assertTrue(order.isPresent() && order.get().y() == plot.getY(), "A tree is no reason to refuse a House");
             helper.assertTrue(level.getBlockState(plot).isAir() && level.getBlockState(plot.above(5)).isAir(), "It is felled");
+            // One that touches the finished building goes too: the building is the town's own.
+            tree.accept(plot.offset(-4, 0, 0));
+            set.accept(plot.offset(-3, 1, 0), Blocks.BRICKS.defaultBlockState());
+            var built = data.buildings(tribe.id());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownClearing.round(level, data.get(tribe.id()).orElseThrow(), built.get(0), plot.getY(), built) == 5, "A tree against its wall is felled");
 
             // From the planner, a building stands on the ground, tree or no tree.
             BlockPos other = at.offset(-14, 0, 7);

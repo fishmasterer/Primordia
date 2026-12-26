@@ -128,8 +128,12 @@ public final class TownClearing {
         for (BlockPos l : logs) {
             // A log wall can touch a tree; one that reaches into a plot is left, tree and all. So is a tree the citizens put on a verge.
             if (on(taken, l.getX() - hall.getX(), l.getZ() - hall.getZ()) || TownDressLayer.dressing(level, t, hall, l, level.getBlockState(l))) return Set.of();
-            // So is one with a tree house, a door or a lantern on it.
-            for (Direction d : Direction.values()) if (built(level.getBlockState(l.relative(d)))) return Set.of();
+            // So is one with a tree house, a door or a lantern on it. The town's own buildings may touch it.
+            for (Direction d : Direction.values()) {
+                BlockPos n = l.relative(d);
+                BlockState s = level.getBlockState(n);
+                if (built(s) && !on(taken, n.getX() - hall.getX(), n.getZ() - hall.getZ()) && !TownDressLayer.dressing(level, t, hall, n, s)) return Set.of();
+            }
         }
         return logs;
     }
