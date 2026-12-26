@@ -17,16 +17,18 @@ land or sea, how fast, how much it carries, and what it is for.
 | What the editor has to start from | `VehicleStarter` |
 | The screen at the Vehicle Workshop | `client/VehicleEditorScreen`, on top of the Shipyard's `ShipEditorScreen` |
 | Refits, holds, upkeep and the questions sieges ask | `VehicleRules` |
+| Where each seat is, how high its cushion and how much room is over it | `FrameStats.seats` |
+| How a body sits | `core/anim/Seated` |
 
-`./gradlew vehicleFrameTests vehicleTests` checks the rules. The game tests are in `VehicleGameTests`.
+`./gradlew vehicleFrameTests vehicleTests seatedTests` checks the rules. The game tests are in `VehicleGameTests`.
 
 ## The editor
 
 The Vehicle Workshop opens the Shipyard's own editor (`docs/shipyard.md`): the same snapping, mirror, undo, groups, check,
 paint, share codes and controller buttons. `VehicleEditorScreen` overrides what is about vehicles:
 
-- **Lists.** Five tabs (Start, Frame, Move, Job, Looks), each with a button for each of its lists: `VehicleEditorScreen.Tab`. Starters are
-  the vehicle parked by the Workshop, the town's blueprint book and the starters. A list is cut into headed sections by
+- **Lists.** Five tabs (Start, Frame, Move, Job, Looks), each with a button for each of its lists: `VehicleEditorScreen.Tab`. Start has
+  the town's own vehicles, its blueprint book and the starters, and is what the screen opens on while one of the vehicles can be changed. A list is cut into headed sections by
   `core/civ/vehicle/PartSection`, by what a part does. A row gives its main numbers by name, and the card under the list what
   the part under the mouse does, weighs and costs. "What is it for?" lays out a starter for the job while nothing is built,
   and else opens the parts that help. `VehicleFrameTests` checks that every section has words and parts.
@@ -35,7 +37,10 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 - **Numbers.** `numbers()`: weight, speed, what it holds up, hull, cargo, seats and seconds to build. Under the name are what
   it is for and Spore's three bars.
 - **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
-- **Build, Save, Refit parked.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
+- **Build, Save, Change it.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
+- **Your vehicles.** `WorkshopPayloads.Mine` is one row: every vehicle the town has, and what stops it from being changed, if
+  anything (`Can`: someone aboard, in work, knocked out, flying, or over `VehicleRules.EDIT_RANGE` = 64 blocks away). A click loads
+  it as it is; Change it pays for what is new, by its id. "Build as new" keeps the layout and lets go of the vehicle.
 - **Words.** `word("voyage.editor.x")` says `vehicle.editor.x` where there is one, so a line about ships needs a line of the
   same name for vehicles. `VehicleFrameTests` checks that none of them says "ship".
 
@@ -44,6 +49,7 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
 
 A vehicle has no glow, no tool belt, no hangar, no guide and no Walk mode; those are switched off by the same kind of hook.
 `./gradlew runClient -Pshots=vehicle` takes its pictures.
+`-Pshots=seats` takes those of bodies aboard new and old vehicles, and of the list of your vehicles.
 
 ## Designs
 
@@ -56,6 +62,14 @@ old vehicle becomes one of parts only when its owner refits it, and pays only fo
 The rest of the game asks a design in the old terms, and a design of parts answers them: `chassis()` is Cart or Wagon on
 land and Skiff or Barge at sea, by whether it is heavy (over 30 weight); `has(RAM)` is true of any part whose file says
 `"is": "ram"`; plates count for a side only if there are enough there to shield it.
+
+## Sitting
+
+A rider is drawn sitting: `CreatureRenderer` asks `VehicleFeel.seated`, which hands the seat and the body to `Seated.sit`. It works
+from the body's spine and legs, so any number of legs will do: the rump goes on the cushion, the back up, the hind legs over the front
+edge, and a body too big for its seat is drawn smaller (never under 0.35 of its size). Only the look changes, not the hitbox. The
+heights are read from the part's own boxes, so a new seat in a datapack needs nothing more. `v_stirrup` is for standing.
+`FrameStats.seats(VehicleDesign)` gives the seats of designs from before parts too. `SeatedPreview` draws a sheet of bodies on seats.
 
 ## What the new jobs do
 

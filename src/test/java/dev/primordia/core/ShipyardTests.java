@@ -71,53 +71,63 @@ public final class ShipyardTests {
     private static int passed, failed;
     private static final Set<String> ALL = Set.of(ShipRules.OUTPOST_FIND, "ring2", "ring3", "ring4", "ring5", VoidRules.CORSAIR_FIND, "rank3", "rank4", "rank6", "rank7");
 
+    /** No argument runs every check. The build runs them as three tasks side by side, each naming its part: docks, joins or rest. */
     public static void main(String[] args) throws Exception {
-        moduleFiles();
-        crewStations();
-        starters();
-        oldDesigns();
-        shareCodes();
-        paint();
-        walkMode();
-        flightCheckErrors();
-        flightCheckWarnings();
-        classes();
-        power();
-        numbersMove();
-        costs();
-        dryDock();
-        makers();
-        snapping();
-        copied();
-        models();
-        lines();
-        makes();
-        guns();
-        balance();
-        ranksOpenStronger();
-        walking();
-        moving();
-        shown();
-        records();
-        rooms();
-        livingRooms();
-        insides();
-        fits();
-        ride();
-        land();
-        reasons();
-        fixes();
-        joins();
-        groups();
-        onAController();
-        collars();
-        bigModules();
-        makersRooms();
-        counterparts();
-        equipment();
-        powerIsShort();
-        bigShips();
-        System.out.println("Shipyard tests: " + passed + " passed, " + failed + " failed");
+        String part = args.length == 0 ? "all" : args[0];
+        if (!Set.of("all", "docks", "joins", "rest").contains(part)) throw new IllegalArgumentException("No part of the Shipyard tests is called " + part);
+        boolean all = part.equals("all");
+        if (all || part.equals("rest")) {
+            moduleFiles();
+            crewStations();
+            starters();
+            oldDesigns();
+            shareCodes();
+            paint();
+            walkMode();
+            flightCheckErrors();
+            flightCheckWarnings();
+            classes();
+            power();
+            numbersMove();
+            costs();
+            copied();
+            models();
+            lines();
+            makes();
+            guns();
+            balance();
+            ranksOpenStronger();
+            walking();
+            moving();
+            shown();
+            records();
+            rooms();
+            livingRooms();
+            insides();
+            fits();
+            ride();
+            land();
+            reasons();
+            fixes();
+            groups();
+            onAController();
+            collars();
+            bigModules();
+            makersRooms();
+            equipment();
+            powerIsShort();
+            bigShips();
+        }
+        if (all || part.equals("docks")) {
+            dryDock();
+            makers();
+            snapping();
+        }
+        if (all || part.equals("joins")) {
+            joins();
+            counterparts();
+        }
+        System.out.println("Shipyard tests (" + part + "): " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
 

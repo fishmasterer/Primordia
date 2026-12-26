@@ -318,6 +318,7 @@ public final class Primordia {
         dev.primordia.neoforge.form.Evade.register();
         dev.primordia.neoforge.form.PlayerShots.register();
         dev.primordia.neoforge.entity.Stuns.register();
+        dev.primordia.neoforge.entity.BattleBodies.register();
         dev.primordia.neoforge.form.AcidPools.register();
         dev.primordia.neoforge.entity.CompanionRecall.register();
         dev.primordia.neoforge.entity.LostCompanions.register();
@@ -482,6 +483,10 @@ public final class Primordia {
                 dev.primordia.neoforge.network.EditorClosedPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.EditorStatusPayload.TYPE, dev.primordia.neoforge.network.EditorStatusPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.EditingPlayers.status(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.FieldOrderPayload.TYPE, dev.primordia.neoforge.network.FieldOrderPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.FieldOrderPayload::handle);
+        r.playToClient(dev.primordia.neoforge.network.FieldGroupsPayload.TYPE, dev.primordia.neoforge.network.FieldGroupsPayload.STREAM_CODEC,
+                (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.ClientPayloadHandlers.fieldGroups(msg)));
         r.playToServer(dev.primordia.neoforge.network.SetStancePayload.TYPE, dev.primordia.neoforge.network.SetStancePayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.SetStancePayload::handle);
         r.playToClient(dev.primordia.neoforge.network.StanceSyncPayload.TYPE, dev.primordia.neoforge.network.StanceSyncPayload.STREAM_CODEC,
@@ -552,6 +557,8 @@ public final class Primordia {
         r.playToClient(dev.primordia.neoforge.network.GenomeDefPayload.TYPE, dev.primordia.neoforge.network.GenomeDefPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.genomeDef(msg, ctx));
         // Client handlers sit behind lambdas so a dedicated server never loads the client class.
+        r.playToClient(dev.primordia.neoforge.network.BattleBodiesPayload.TYPE, dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC,
+                (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.battleBodies(msg, ctx));
         r.playToClient(dev.primordia.neoforge.network.CivTuningPayload.TYPE, dev.primordia.neoforge.network.CivTuningPayload.STREAM_CODEC,
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.civ.CivTuningFile.use(msg.json())));
         r.playToClient(dev.primordia.neoforge.network.SyncContentPayload.TYPE, dev.primordia.neoforge.network.SyncContentPayload.STREAM_CODEC,

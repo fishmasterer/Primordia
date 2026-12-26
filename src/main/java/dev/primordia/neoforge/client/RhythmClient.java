@@ -32,8 +32,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * The rhythm game on the client ({@link RhythmRules}): a small HUD above the hotbar, not a screen, so the
- * world, the rival chief and the player's hearts stay in view (design approved 25 Dec 2026, rhythm-music-ui/v3). Each
+ * The rhythm game on the client ({@link RhythmRules}): a small HUD above the hearts and the other bars, however many
+ * rows there are, not a screen, so the world, the rival chief and the player's hearts stay in view (design approved
+ * 25 Dec 2026, rhythm-music-ui/v3). Where there is no room for both, the bars are hidden until the song ends. Each
  * call counts in, plays the chief's bar, then judges the player's bar on the Z, X and C keys (the ability keys, which
  * are quiet while a song plays), and sends the result to the server. Notes scroll right to left into a drum-skin ring
  * per instrument; a ribbon above marks whose bar is coming.
@@ -55,6 +56,8 @@ public final class RhythmClient {
     private static double popAt = -100;
     private static int popLane = -1;
     private static final double[] pressedAt = {-100, -100, -100};
+    /** The bars leave the song no room, so they are hidden until it ends. */
+    private static boolean barsAway;
 
     /** Whether a song is under way: the keys play it and the HUD shows. */
     public static boolean active() {
@@ -73,6 +76,7 @@ public final class RhythmClient {
     static void end(int outcome) {
         call = null;
         pop = null;
+        barsAway = false;
     }
 
     private static int chief() { return RhythmRules.chiefStart(call.stepTicks()); }
@@ -202,16 +206,21 @@ public final class RhythmClient {
                     press(i, mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(false));
         }
 
-        /** The action bar and item names would sit under the song: they wait until it ends. */
+        private static final java.util.Set<ResourceLocation> BARS = java.util.Set.of(VanillaGuiLayers.PLAYER_HEALTH, VanillaGuiLayers.ARMOR_LEVEL, VanillaGuiLayers.FOOD_LEVEL,
+                VanillaGuiLayers.VEHICLE_HEALTH, VanillaGuiLayers.AIR_LEVEL, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "stamina"),
+                ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "exposure"));
+
+        /** The action bar and item names would sit under the song: they wait until it ends. So do the bars where there is no room. */
         @SubscribeEvent
         public static void hideUnder(RenderGuiLayerEvent.Pre e) {
-            if (active() && (e.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE) || e.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME)))
+            if (active() && (barsAway && BARS.contains(e.getName()) || e.getName().equals(VanillaGuiLayers.OVERLAY_MESSAGE) || e.getName().equals(VanillaGuiLayers.SELECTED_ITEM_NAME)))
                 e.setCanceled(true);
         }
 
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             call = null;
+            barsAway = false;
         }
     }
 
@@ -219,7 +228,8 @@ public final class RhythmClient {
     public static final class ModEvents {
         @SubscribeEvent
         public static void layers(RegisterGuiLayersEvent e) {
-            e.registerAbove(VanillaGuiLayers.CROSSHAIR, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "rhythm"), RhythmClient::draw);
+            // After every bar, so that it knows how high they reach, and over them.
+            e.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "rhythm"), RhythmClient::draw);
         }
     }
 
@@ -344,8 +354,13 @@ public final class RhythmClient {
         for (Component c : chips) cx = chip(g, font, cx, top + 15, c, HIDE);
         Hud.takeTop(top + 27); // the goal lines and a waiting hail go under the chips
 
-        // ---- the song log, just above the hearts and hotbar
-        int x0 = sw / 2 - W / 2, bottom = sh - 52, lanesTop = bottom - 3 * LANE_H, ribbon = lanesTop - 9, header = ribbon - 12;
+        // ---- the song log, just above the hearts, food, air and stamina
+        int bars = Math.max(mc.gui.leftHeight, mc.gui.rightHeight);
+        if (!RhythmRules.fitsOverBars(sh, bars, top)) {
+            barsAway = true;
+            bars = 0;
+        }
+        int x0 = sw / 2 - W / 2, bottom = RhythmRules.songBottom(sh, bars), lanesTop = bottom - 3 * LANE_H, ribbon = lanesTop - 9, header = ribbon - 12;
         frame(g, x0 - 3, header - 2, W + 6, bottom - header + 5, WOOD, WOOD_L, WOOD_D);
         // Header: whose turn, and the streak.
         Component turn = rel < 0 ? Component.translatable("primordia.ui.rhythm.wait")

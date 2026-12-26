@@ -1,0 +1,38 @@
+{
+    DataVersion: 1,
+    Cities: {
+        7bbea682-35ed-385c-98b0-1c6d1c0f0fa5: {
+            By: [I; -1318502611, 2107395108, -1721510330, 812031670],
+            Day: 0L,
+            Pieces: [
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan",
+                "builder:oak:cyan"
+            ],
+            Ruins: [I; 0, 2, 3, 5],
+            Shown: []
+        }
+    }
+}

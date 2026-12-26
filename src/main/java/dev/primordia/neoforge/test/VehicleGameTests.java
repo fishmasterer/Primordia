@@ -270,14 +270,62 @@ public final class VehicleGameTests {
             VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE);
             VehicleEntity cart = Vehicles.spawn(helper.getLevel(), helper.absolutePos(new BlockPos(5, 1, 5)), d, t.id(), 0);
             cart.hold().setItem(0, new ItemStack(Items.WHEAT, 9));
-            helper.assertTrue(!Vehicles.sell(p, workshop, t.id(), d.withName("Another")) && cart.isAlive(), "Only the vehicle that was shown is sold");
-            helper.assertTrue(Vehicles.sell(p, workshop, t.id(), d) && cart.isRemoved(), "Sold");
+            helper.assertTrue(!Vehicles.sell(p, workshop, t.id(), cart.getUUID(), d.withName("Another")) && cart.isAlive(), "Only the vehicle that was shown is sold");
+            helper.assertTrue(Vehicles.sell(p, workshop, t.id(), cart.getUUID(), d) && cart.isRemoved(), "Sold");
             var share = dev.primordia.neoforge.civ.SellBack.difficulty(p.server);
             var parts = dev.primordia.neoforge.civ.SellBack.parts(d, share);
             helper.assertTrue(!parts.isEmpty(), "It gives something back");
             parts.forEach((item, n) -> helper.assertTrue(Vehicles.count(p, item) == n && n <= VehicleRules.cost(d).get(item), item + ": " + Vehicles.count(p, item) + " of " + n));
             helper.assertTrue(Vehicles.count(p, "minecraft:wheat") == 9, "and what it carried");
         } finally {
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** The Workshop lists every vehicle its town has, wherever in the town it stands, and changes the one that was picked. */
+    @GameTest(template = "floor", batch = "vehicle_mine")
+    public static void theWorkshopChangesWhicheverVehicleIsPicked(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(GameType.CREATIVE);
+        Town t = town(helper, p, true);
+        BlockPos workshop = helper.absolutePos(new BlockPos(1, 1, 1));
+        List<VehicleEntity> all = new java.util.ArrayList<>();
+        try {
+            VehicleSavedData data = VehicleSavedData.get(level.getServer());
+            // One from before parts, one of parts and one that lies knocked out.
+            for (String name : List.of("Near", "Second", "Down")) {
+                VehicleDesign d = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE).withName(name);
+                VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(2 + 3 * all.size(), 1, 5)), name.equals("Second") ? parts(d) : d, t.id(), 0);
+                data.addVehicle(t.id(), v.getUUID(), name);
+                all.add(v);
+            }
+            VehicleEntity near = all.get(0), second = all.get(1);
+            dev.primordia.neoforge.civ.vehicle.KnockOuts.forTestsKnockOut(all.get(2));
+            java.util.UUID gone = java.util.UUID.randomUUID();
+            data.addVehicle(t.id(), gone, "Gone off");
+            var mine = Vehicles.mine(level, workshop, t.id());
+            helper.assertTrue(mine.stream().map(WorkshopPayloads.Mine::name).toList().equals(List.of("Near", "Second", "Down", "Gone off")), "All of them, those it can change first: " + mine);
+            helper.assertTrue(mine.stream().map(WorkshopPayloads.Mine::can).toList().equals(List.of(WorkshopPayloads.Can.CHANGE, WorkshopPayloads.Can.CHANGE, WorkshopPayloads.Can.KNOCKED_OUT, WorkshopPayloads.Can.AWAY)), "and what keeps it from the rest");
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            var open = Vehicles.view(p, workshop);
+            WorkshopPayloads.Open.STREAM_CODEC.encode(buf, open);
+            helper.assertTrue(WorkshopPayloads.Open.STREAM_CODEC.decode(buf).equals(open), "The list gets to the player");
+
+            VehicleDesign renamed = second.design().withName("Renamed");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), second.design()).isPresent(), "Nothing changed");
+            var why = Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), renamed);
+            helper.assertTrue(why.isEmpty() && second.refitting() && !near.refitting(), "The one that was picked, not the nearest: " + why.orElse(""));
+            second.finishRefit();
+            helper.assertTrue(second.design().name().equals("Renamed") && data.fleet(t.id()).get(second.getUUID()).equals("Renamed"), "A name alone can be changed");
+            second.moveTo(second.getX(), second.getY(), second.getZ() + 50);
+            helper.assertTrue(Vehicles.can(level, workshop, second) == WorkshopPayloads.Can.CHANGE, "Across the town is near enough");
+            second.moveTo(second.getX(), second.getY(), second.getZ() + 50);
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), second.getUUID(), renamed.withName("Far")).isPresent(), "Far outside it is not");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, java.util.UUID.randomUUID(), near.getUUID(), near.design().withName("Theirs")).isPresent(), "Another town's is left alone");
+        } finally {
+            all.forEach(VehicleEntity::discard);
             cleanUp(helper, t);
         }
         helper.succeed();
@@ -294,18 +342,18 @@ public final class VehicleGameTests {
             VehicleEntity cart = Vehicles.spawn(level, helper.absolutePos(new BlockPos(5, 1, 5)), design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE), t.id(), 0);
             cart.hold().setItem(15, new ItemStack(Items.WHEAT, 9));
             VehicleDesign catapult = design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CATAPULT).withName("Stone thrower");
-            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), catapult).isPresent(), "Refused without the new parts' materials");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), catapult).isPresent(), "Refused without the new parts' materials");
             p.getInventory().add(new ItemStack(Items.OAK_LOG, 4));
             p.getInventory().add(new ItemStack(Items.REDSTONE, 8));
             p.getInventory().add(new ItemStack(Items.STRING, 6));
-            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), design(VehiclePart.WAGON, VehiclePart.WHEELS)).isPresent(),
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), design(VehiclePart.WAGON, VehiclePart.WHEELS)).isPresent(),
                     "A refit keeps the chassis");
-            var why = Vehicles.startRefit(p, workshop, t.id(), catapult);
+            var why = Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), catapult);
             helper.assertTrue(why.isEmpty(), "Refit started: " + why.orElse(""));
             helper.assertTrue(Vehicles.count(p, "minecraft:redstone") == 0 && Vehicles.count(p, "#minecraft:logs") == 0,
                     "Only the catapult's materials were taken, the wheels and cart were already paid");
             helper.assertTrue(cart.refitting() && cart.refitTicksLeft() == VehicleRules.LIGHT_BUILD_TICKS / 2, "Half a build time: 10 seconds");
-            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), catapult).isPresent(), "It is already in the shop");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), catapult).isPresent(), "It is already in the shop");
             cart.finishRefit();
             helper.assertTrue(!cart.refitting() && cart.design().equals(catapult), "It is the new design");
             helper.assertTrue(cart.holdSlots() == 9 && cart.hold().getItem(15).isEmpty(), "The smaller hold lets go of what it can't keep");
@@ -576,7 +624,7 @@ public final class VehicleGameTests {
             VehicleDesign cart = parts(design(VehiclePart.CART, VehiclePart.WHEELS, VehiclePart.CARGO_CRATE)).withName("Hauler");
             VehicleRules.cost(cart).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
             // Two members press Build at once: the first pays, the second is told.
-            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, cart.encode());
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, cart.encode(), null);
             helper.assertTrue(be.building().filter(cart::equals).isPresent() && Vehicles.count(p, "#minecraft:planks") == 0, "Built from its code, and paid for");
             helper.assertTrue(Vehicles.startBuild(friend, be, t.id(), cart).isPresent(), "One build at a time");
             helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).contains(cart), "It is in the town's book");
@@ -586,7 +634,7 @@ public final class VehicleGameTests {
 
             var crowded = cart.layout();
             for (int i = 0; crowded.modules().size() < 41; i++) if (crowded.at(i % 5, i / 35, i / 5 % 7).isEmpty()) crowded = crowded.place(at("v_beam", i % 5, i / 35, i / 5 % 7));
-            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.SAVE, VehicleDesign.framed(crowded.withName("Crowded")).encode());
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.SAVE, VehicleDesign.framed(crowded.withName("Crowded")).encode(), null);
             helper.assertTrue(VehicleSavedData.get(level.getServer()).book(t.id()).size() == 1, "41 parts are refused by the server");
 
             VehicleEntity v = Vehicles.spawn(level, helper.absolutePos(new BlockPos(1, 1, 1)), cart, t.id(), 0);
@@ -664,15 +712,15 @@ public final class VehicleGameTests {
                 data.addCharter(t.id(), city);
                 data.put(dev.primordia.core.civ.rival.CityStanding.fresh(city, t.id(), 0).withLoyalty(100)
                         .withHeld(java.util.Optional.of(new dev.primordia.core.civ.rival.CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, 0, true, true))));
-                if (held == 1) Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon);
+                if (held == 1) Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon, null);
             }
             helper.assertTrue(be.building().isEmpty(), "Refused before");
             helper.assertTrue(Vehicles.air(level.getServer(), t.id()) == WorkshopPayloads.Open.AIR_OPEN, "Three and its own make four");
             dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(false);
-            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon);
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon, null);
             helper.assertTrue(be.building().isEmpty() && Vehicles.air(level.getServer(), t.id()) == WorkshopPayloads.Open.AIR_OFF, "Refused where the server has it off");
             dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(true);
-            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon);
+            Vehicles.action(p, be.getBlockPos(), WorkshopPayloads.Action.BUILD, balloon, null);
             helper.assertTrue(be.building().isPresent(), "And built");
         } finally {
             dev.primordia.neoforge.PrimordiaConfig.CIV_AIR.set(true);
@@ -807,11 +855,11 @@ public final class VehicleGameTests {
             cart.hold().setItem(15, new ItemStack(Items.WHEAT, 9));
             VehicleRules.refitCost(old, horned).forEach((k, n) -> p.getInventory().add(new ItemStack(Vehicles.representative(k), n)));
             helper.assertTrue(VehicleRules.refitCost(old, horned).size() == 2, "It pays for the horn alone");
-            var why = Vehicles.startRefit(p, workshop, t.id(), horned);
+            var why = Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), horned);
             helper.assertTrue(why.isEmpty(), "Refit started: " + why.orElse(""));
             cart.finishRefit();
             helper.assertTrue(cart.design().equals(horned) && cart.hold().getItem(15).getCount() == 9, "It has its horn, and kept its load");
-            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), parts(design(VehiclePart.SKIFF, VehiclePart.SAIL))).isPresent(), "A cart is not made a boat");
+            helper.assertTrue(Vehicles.startRefit(p, workshop, t.id(), cart.getUUID(), parts(design(VehiclePart.SKIFF, VehiclePart.SAIL))).isPresent(), "A cart is not made a boat");
             cart.discard();
         } finally {
             cleanUp(helper, t);

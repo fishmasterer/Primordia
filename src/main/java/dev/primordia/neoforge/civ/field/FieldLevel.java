@@ -44,7 +44,7 @@ public final class FieldLevel extends ServerLevel {
     };
 
     private final FieldLand land;
-    private boolean marking;
+    private boolean marking, placing;
 
     FieldLevel(MinecraftServer server, FieldLand land, LevelStem stem) {
         super(server, server.executor, server.storageSource, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key(land), stem,
@@ -79,6 +79,20 @@ public final class FieldLevel extends ServerLevel {
         } finally {
             marking = false;
         }
+    }
+
+    /** Puts one of a battle's creatures on the field. No other creature gets in ({@link FieldGuard}). */
+    boolean place(net.minecraft.world.entity.Entity creature) {
+        placing = true;
+        try {
+            return addFreshEntity(creature);
+        } finally {
+            placing = false;
+        }
+    }
+
+    boolean placing() {
+        return placing;
     }
 
     @Override

@@ -86,7 +86,11 @@ public final class DevShots {
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=try}: the Test menu and every setup on its first page, on natural land ({@link TryShots}). */
     static final boolean TRY = "try".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
+    static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
+    /** {@code -Pshots=seats}: bodies on the seats of new and old vehicles, and the Workshop's list of them ({@link VehicleShots}). */
+    static final boolean SEATS = "seats".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = BATTLE || SEATS || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -171,8 +175,16 @@ public final class DevShots {
             TryShots.tick(mc, tick);
             return;
         }
+        if (BATTLE) {
+            BattleShots.tick(mc, tick);
+            return;
+        }
         if (CROWD) {
             CrowdShots.tick(mc, tick);
+            return;
+        }
+        if (SEATS) {
+            if (VehicleShots.seats(mc)) mc.stop();
             return;
         }
         if (PLANTS) {
@@ -960,7 +972,8 @@ public final class DevShots {
                 String saved = dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[3].layout(looks)).encode();
                 String old = dev.primordia.core.civ.vehicle.VehicleDesign.starter(looks).encode();
                 mc.setScreen(new VehicleEditorScreen(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Open(net.minecraft.core.BlockPos.ZERO,
-                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(saved), "", 0, "", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2)));
+                        dev.primordia.core.civ.vehicle.VehicleDesign.framed(starters[0].layout(looks)).encode(), java.util.List.of(saved), "", 0, "", java.util.List.of(new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Cart", old, dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.CHANGE),
+                                new dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Mine(java.util.UUID.randomUUID(), "Ram wagon", dev.primordia.core.civ.vehicle.VehicleDesign.framed(wagon).encode(), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Can.ABOARD)), dev.primordia.neoforge.civ.vehicle.WorkshopPayloads.Fleet.NONE, 2)));
                 if (mc.screen instanceof ShipEditorScreen s) { s.devShow(starters[0].layout(looks), "STARTERS", null, 0, 0, 0); s.devOpen(1, ""); }
             }
             case 70 -> shot(mc, "vehicle-1-starters");

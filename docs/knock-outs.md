@@ -4,7 +4,7 @@ A troop that falls in a battle is dead or knocked out, after Mount & Blade II: B
 battle, siege or raid turns them on yet, and hunting, food and befriending in the open world are as they were.
 
 Rules: `core/companion/KnockoutRules` (which blows are blunt) and `core/civ/war/WoundTuning` (who lives by chance), run by
-`neoforge/entity/Stuns`. Whoever runs a battle calls `CreatureEntity.enterBattle(rank, healer)` on each troop and `leaveBattle()`
+`neoforge/entity/Stuns`. Whoever runs a battle calls `CreatureEntity.enterBattle(rank, healer, made)` on each troop and `leaveBattle()`
 at the end. That is the one switch: for sieges or raids to have the rule too, they make the same two calls. Named companions are
 never entered, and fall as they always do.
 
@@ -36,6 +36,21 @@ parts that give the same move, one of them sharp: it kills. Stunning parts knock
 The knocked out lie at 1 health until the battle is over. Nothing targets, hits, heals, befriends or bumps into them. Giants, apexes and
 champions are never knocked out.
 
+## Bodies on the field
+
+A troop made for one battle, from an army's record, is entered with `made`. Knocked out, it comes to the ground and stops being a
+creature: `neoforge/entity/BattleBodies` keeps where it lay and how it looked, in memory only, and removes it. A body has no mind, hitbox
+or tick, and doesn't count among the fighters. Each client near enough is sent it once and `BattleBodiesClient` draws the 60 nearest, with
+a slow blue swirl over those within 24 blocks. Dead or alive, such a troop leaves no drops, experience, DNA or Remains.
+
+One that isn't made for the battle, like a city's guard, stays a creature, lies there, and comes round after `leaveBattle()`.
+
+Whoever runs the battle:
+
+1. calls `enterBattle(rank, healer, made)` on each troop, and again on the others when a healer falls;
+2. listens for `BattleFallEvent`: one for each fall, dead or knocked out, with the blow and who struck it;
+3. at the end calls `BattleBodies.clear(level, area)` for its own ground, and `leaveBattle()` on every troop that isn't `made`.
+
 ## Not built yet
 
-Bodies that lie there without being creatures (at most 60 drawn), prisoners, and any sign of this on a part's card.
+Prisoners, and any sign of this on a part's card.

@@ -110,6 +110,7 @@ public final class Stuns {
         if (!knocksOut(s) && c.getRandom().nextDouble() < c.diesInBattle()) return;
         e.setNewDamage(WeaponRules.takes(damage, health, extra));
         c.knockOut(null);
+        NeoForge.EVENT_BUS.post(new BattleFallEvent(c, false, s));
         mark(s, ShotFeedbackPayload.KNOCKED_OUT);
     }
 

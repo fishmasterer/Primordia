@@ -352,4 +352,22 @@ public final class RhythmRules {
         int[] scale = {0, 2, 4, 7, 9, 12};
         return (float) Math.pow(2, (scale[Math.max(0, Math.min(5, d))] - 6) / 12.0);
     }
+
+    // ---- where the song is drawn -----------------------------------------------------------------------------------
+
+    /** Pixels from the top of the judgement that pops over the song log to the bottom of its lanes, and of the title and chips. */
+    public static final int LOG_HEIGHT = 54 + 9 + 12 + 26, TITLE_HEIGHT = 27;
+
+    /**
+     * The bottom of the song's lanes on a screen {@code height} high, over the hearts, food, air and stamina, which reach
+     * {@code bars} up from the bottom with the next row's place counted in (0.39.0 playtest: a creature with rows of hearts had them over the song).
+     */
+    public static int songBottom(int height, int bars) {
+        return height - Math.max(49, bars) - 3;
+    }
+
+    /** Whether the song fits between the bars and its own title, {@code top} from the top. If not, the bars wait until it ends. */
+    public static boolean fitsOverBars(int height, int bars, int top) {
+        return songBottom(height, bars) - LOG_HEIGHT >= top + TITLE_HEIGHT;
+    }
 }

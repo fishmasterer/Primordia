@@ -78,6 +78,10 @@ public final class ClientPayloadHandlers {
         });
     }
 
+    public static void battleBodies(dev.primordia.neoforge.network.BattleBodiesPayload msg, IPayloadContext ctx) {
+        ctx.enqueueWork(() -> BattleBodiesClient.accept(msg));
+    }
+
     public static void teamInfo(dev.primordia.neoforge.network.TeamInfoPayload msg, IPayloadContext ctx) {
         ctx.enqueueWork(() -> TeamScreen.accept(msg));
     }
@@ -242,4 +246,6 @@ public final class ClientPayloadHandlers {
             if (msg.slot() >= 0) PlayerFormClient.syncCooldown(msg.slot(), msg.cooldownLeft());
         });
     }
+
+    public static void fieldGroups(dev.primordia.neoforge.network.FieldGroupsPayload msg) { BattleOrdersClient.accept(msg); }
 }

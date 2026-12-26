@@ -162,6 +162,11 @@ public final class ChoreGameTests {
         Tribe t = new Tribe(id, chief, "Chore Tribe", new Tribe.Totem(helper.getLevel().dimension().location().toString(), at.getX(), at.getY(), at.getZ()),
                 new ChiefCopy(null, Diet.OMNIVORE, Set.of(), StageGoals.Style.KINDRED), 0, members, 0, 0, 0, TribeRules.FREE_KIN, Long.MAX_VALUE, 0, 0, 1);
         TribeSavedData.get(helper.getLevel().getServer()).put(t);
+        // It stays idle: when the tribe next shares out its jobs, which goes by the world's clock, it would be sent foraging.
+        var jobs = dev.primordia.neoforge.tribe.TribeWorkData.get(helper.getLevel().getServer());
+        var none = jobs.of(t);
+        for (String r : dev.primordia.core.job.JobCatalogue.tribeIds()) none = none.withTarget(r, 0);
+        jobs.put(none.withAuto(false));
         helper.setBlock(TOTEM, Primordia.TOTEM.get().defaultBlockState());
         helper.setBlock(TOTEM.above(), Primordia.TOTEM.get().defaultBlockState().setValue(TotemBlock.HALF, DoubleBlockHalf.UPPER));
         TotemBlockEntity totem = (TotemBlockEntity) helper.getBlockEntity(TOTEM);

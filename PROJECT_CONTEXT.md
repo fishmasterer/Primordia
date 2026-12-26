@@ -13,10 +13,13 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
 - Project folder on the owner's Mac: ~/Projects/primordia. The owner tests in Prism Launcher (NeoForge 1.21.1 instance).
 - Build: in the cloud workspace (build hosts are allowed in the Default environment). `./gradlew build` → build/libs/primordia-<version>.jar. Core tests: `./gradlew coreTests`.
   In-game tests (headless server): `./gradlew runGameTestServer`.
-- CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer` on PRs, and once a day on main. Wait for the green Tests check before merging.
+- CI: `.github/workflows/tests.yml` runs `./gradlew build` (all plain tests, incl. the lang-key check) and `runGameTestServer`, split into six groups that run side by side, on PRs and once a day on main. Wait for the green `test` check before merging: it is green only if every job ended as planned and the groups' reports show each in-game test passed.
+  A change that can't affect the in-game tests (pictures, models, client code, plain tests) skips them, and one to a single game test class runs only its tests; anything else runs them all (`.github/ci/plan_tests.py`). A release PR changes the version, so it always gets every test.
+  To run a group as CI does: `-PgameTestGroup=2/6`. If one group gets much slower than the rest, download the reports of a run and refresh `src/test/resources/game-test-seconds.txt` with `check_game_tests.py --times`.
+  `./gradlew build --configuration-cache` runs the plain tests several at a time, here too.
   A PR with only docs (`*.md`, `docs/`, `tools/`; not `docs/glossary.md`, which a test reads) gets no Tests check and can merge without one. Merges to main are not tested
-  again, to save Actions minutes: if main moved a lot since your last push, merge it in and run `./gradlew build` first.
-  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run of about 19 minutes (stopped at 40).
+  again: if main moved a lot since your last push, merge it in and run `./gradlew build` first.
+  Push when a piece of work is ready rather than after each commit, since every push to a PR is a run on seven machines at once, and all open PRs share the 20 that GitHub gives.
   The game tests run once, with no retry: a flaky test is a bug to fix at its cause (fixed seeds, no wall-clock or
   tick-order guesses, only the test's own entities and players), never a reason to skip it. `TestPlayers.mock(helper)`
   makes a mock player that leaves when its test is done (vanilla's stay for the whole run).
@@ -64,7 +67,7 @@ The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `co
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
-Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. The ground, going there and coming back are built; troops don't fight there yet, and only operators can go (`/primordia battlefield visit`).
+Battlefields for field battles are made in `core/field` and `neoforge/civ/field`: `docs/battlefields.md`. The ground, the trip and a battle between two armies are built; only operators can go (`/primordia battlefield fight`).
 Who fights there and how is `core/battle` (`docs/battle-ai.md`): commander, groups, soldiers. Pure, and it moves nobody: the game moves bodies and deals blows.
 
 A world starts with three free tribes and two sleeping villages (`docs/early-peoples.md`, world data `primordia_early_peoples`). Any loop over all

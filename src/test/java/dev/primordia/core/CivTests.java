@@ -2389,12 +2389,7 @@ public final class CivTests {
         }
     }
     static void guardRules() {
-        check("a shield makes a warden, high post or not",
-                GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
-        check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
-                && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
         check("a defender's harder blows stay under half a player's health each", GuardRules.SIEGE_BLOW > 1 && GuardRules.SIEGE_BLOW <= 1.5 && GuardRules.SIEGE_BLOW_MOST <= 10);
-        check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
         check("wardens are tough and slow, brawlers fast",
                 GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
         check("the leash doubles on alarm", GuardRules.leash(false) == 12 && GuardRules.leash(true) == 24);
@@ -2615,7 +2610,7 @@ public final class CivTests {
         int served = 0, all = 0;
         java.util.Map<Troop, Integer> n = new java.util.HashMap<>(), away = new java.util.HashMap<>();
         for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
-            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : WildSheet.BIOMES[row][0].equals("Swamp") ? "swamp" : WildSheet.BIOMES[row][0].equals("Snowy taiga") ? "snow" : WildSheet.BIOMES[row][0].equals("Plains") ? "plains" : WildSheet.BIOMES[row][2].contains("minecraft:is_forest") ? "forest" : WildSheet.BIOMES[row][0].equals("Badlands") ? "badlands" : "");
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : WildSheet.BIOMES[row][0].equals("Swamp") ? "swamp" : WildSheet.BIOMES[row][0].equals("Snowy taiga") ? "snow" : WildSheet.BIOMES[row][0].equals("Plains") ? "plains" : WildSheet.BIOMES[row][2].contains("minecraft:is_forest") ? "forest" : WildSheet.BIOMES[row][0].equals("Badlands") ? "badlands" : WildSheet.BIOMES[row][0].equals("Savanna") ? "savanna" : WildSheet.BIOMES[row][0].equals("Jungle") ? "jungle" : WildSheet.BIOMES[row][0].equals("Beach") ? "coast" : WildSheet.BIOMES[row][0].equals("Windswept hills") ? "hills" : "");
             all++;
             if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
             f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
@@ -2635,8 +2630,28 @@ public final class CivTests {
         long page = n.getOrDefault(Troop.byId("tusk_page").orElseThrow(), 0), frost = n.getOrDefault(Troop.byId("frost_levy").orElseThrow(), 0);
         check("few of the snow's species are born to its best line: " + page + " beside " + frost, page > 0 && page * 4 <= frost);
         check("all others of the snow are Frost Levies, and nobody elsewhere", page + frost == 48);
+        {
+            long best = n.getOrDefault(Troop.byId("wind_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("grass_levy").orElseThrow(), 0);
+            check("few of the savanna's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the savanna are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("mantis_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("vine_levy").orElseThrow(), 0);
+            check("few of the jungle's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the jungle are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("shell_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("tide_levy").orElseThrow(), 0);
+            check("few of the coast's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the coast are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("peak_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("crag_levy").orElseThrow(), 0);
+            check("few of the hills's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the hills are its levies, and nobody elsewhere", best + rest == 48);
+        }
         // Parts must look grown: one piece with the body, and no eye hidden. One species in a hundred may be too odd to fit.
-        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands")) {
+        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands", "savanna", "jungle", "coast", "hills")) {
             int[] seats = TroopSeats.check(land, 1);
             check(land + ": every part of a troop's line reaches the body: " + seats[1] + " of " + seats[0] + " do not", seats[0] > 500 && seats[1] * 100 <= seats[0]);
             check(land + ": no part of a troop's line hides an eye: " + seats[2] + " of " + seats[0] + " do", seats[2] * 100 <= seats[0]);
@@ -2691,12 +2706,8 @@ public final class CivTests {
 
         check("a stronger town loses fewer in a raid nobody sees", SquadRules.fallenUnseen(5, 10, 8) == 4 && SquadRules.fallenUnseen(20, 10, 8) == 1 && SquadRules.fallenUnseen(1, 18, 8) == 8
                 && SquadRules.fallenUnseen(0, 5, 0) == 0);
-        var W = GuardRules.Kit.WARDEN;
-        var A = GuardRules.Kit.WATCHER;
-        var B = GuardRules.Kit.BRAWLER;
-        check("posts take the kind they ask for, then whoever is next", GuardRules.places(java.util.List.of(A, W, B),
-                java.util.List.of(java.util.Optional.of(W), java.util.Optional.empty(), java.util.Optional.of(A), java.util.Optional.empty())).equals(java.util.List.of(1, 2, 0, -1)));
-        check("no post stays empty while there are guards", GuardRules.places(java.util.List.of(A, A), java.util.List.of(java.util.Optional.of(W), java.util.Optional.of(W))).equals(java.util.List.of(0, 1)));
+        check("those who shoot go up first, then whoever is next", GuardRules.places(List.of(false, true, false), List.of(false, false, true, false)).equals(List.of(0, 2, 1, -1)));
+        check("no post stays empty while there are guards", GuardRules.places(List.of(true, true), List.of(false, false)).equals(List.of(0, 1)));
     }
 
     /** Bannerlord's chances for the fallen: about 11, 18, 24, 30, 34 and 38 in a hundred live, and 53 to 62 with a healer. */
