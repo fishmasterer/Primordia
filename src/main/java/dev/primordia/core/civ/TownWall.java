@@ -10,11 +10,10 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Your town's edge (city-design spec step 5, part 3): the same wall a rival of your size stands behind, in the timber
- * look and your biome's wood. A village has its hedge and fence at ring 21, a town the palisade with roofed corner
- * platforms and four gates at ring 38, a city the stone wall with towers and gatehouses. The citizens put it up a few
- * columns at a time ({@code TownWallLayer}), the gates first and out to the corners, and take down what a smaller
- * size's edge left in the way.
+ * Your town's edge, by its size and look, fitted to the land ({@link TownRampart}): a village's low wall at ring 21, a
+ * town's palisade and a city's stone wall at ring 38. The citizens put it up a few columns at a time ({@code
+ * TownWallLayer}), the gates first and out to the corners, and take down what a smaller size's edge left in the way.
+ * The land is measured once, before the wall goes up, and kept, so the wall doesn't shift when the ground round it does.
  *
  * <p>Offsets are from the Hall, and heights from the ground layer the Hall stands on (y 0), as in {@link CityBuilder}.
  */
@@ -23,30 +22,104 @@ public final class TownWall {
 
     /** Columns put up per pass (every 5 seconds): a palisade of about 300 columns goes up in some five minutes. */
     public static final int COLUMNS_PER_PASS = 6;
-    /** A column whose ground stands higher than this above the Hall's is a hill the wall goes round, not through. */
-    public static final int MAX_RISE = 3;
-    /** How deep a dip under the wall is filled before the column is left open. */
-    public static final int MAX_DIP = 8;
+    /** Ground further than this above or below the Hall's gets no wall. */
+    public static final int REACH = 48;
 
     /** One block of the wall: its offset from the Hall's ground and what goes there ("air" clears). */
     public record Spot(int x, int y, int z, String block) {}
 
     /** One column of the wall, bottom up. */
     public record Column(int x, int z, List<Spot> spots) {
-        /** The lowest height the wall uses here: 0 under a gate's paving, else 1. */
-        public int bottom() {
-            return spots.get(0).y();
+        /** The lowest block the column puts up, or empty for one that only clears. */
+        public java.util.OptionalInt bottom() {
+            return spots.stream().filter(s -> !isAir(s.block())).mapToInt(Spot::y).min();
         }
     }
+
+    // ---- the land it stands on ----------------------------------------------------------------------------------
+
+    /** How far out from the Hall a size's wall stands: its inner face. The one place that says so for your own town. */
+    public static int ring(CitySize size) {
+        return size == CitySize.VILLAGE ? CityBuilder.VILLAGE_HALF : CityGrid.WALL;
+    }
+
+    /** How far out the blocks of a wall on this ring stand, its gates' steps aside. */
+    public static int half(int ring) {
+        return ring == CityBuilder.VILLAGE_HALF ? ring + 1 : ring + CityBuilder.WALLED_HALF - CityGrid.WALL;
+    }
+
+    /** How far out from the Hall any block of a size's wall can stand. */
+    public static int farthest(CitySize size) {
+        return half(ring(size)) + TownRampart.APRON;
+    }
+
+    /** The land under the wall on a ring as it was measured: one height for each of {@link #cells}. */
+    public static final class Ground implements TownRampart.Land {
+        private final Map<Long, Integer> heights = new HashMap<>();
+
+        public Ground(int ring, int[] measured) {
+            List<int[]> cells = cells(ring);
+            for (int i = 0; i < cells.size() && i < measured.length; i++) heights.put(key(cells.get(i)[0], cells.get(i)[1]), measured[i]);
+        }
+
+        @Override
+        public int at(int x, int z) {
+            return heights.getOrDefault(key(x, z), 0);
+        }
+    }
+
+    /**
+     * Every offset whose ground the wall on a ring is fitted to: the ring itself, the Builder's inner one, and the road
+     * out of each gate. Always in the same order, which a saved survey goes by.
+     */
+    public static List<int[]> cells(int ring) {
+        List<int[]> out = new ArrayList<>();
+        int edge = half(ring);
+        if (ring != CityBuilder.VILLAGE_HALF)
+            for (int r = CityBuilder.INNER_RING - 2; r <= CityBuilder.INNER_RING + 4; r++) CityBuilder.ring(r, (x, z) -> out.add(new int[] {x, z}));
+        for (int r = ring == CityBuilder.VILLAGE_HALF ? ring : ring - 3; r <= edge; r++) CityBuilder.ring(r, (x, z) -> out.add(new int[] {x, z}));
+        for (int dir = 0; dir < 4; dir++) {
+            int[] o = CityBuilder.out(dir);
+            for (int d = edge + 1; d <= edge + TownRampart.APRON; d++)
+                for (int a = -CityGrid.AVENUE; a <= CityGrid.AVENUE; a++) out.add(new int[] {o[0] * d + o[1] * a, o[1] * d + o[0] * a});
+        }
+        return out;
+    }
+
+    // ---- walls from before they followed the land -----------------------------------------------------------------
+
+    /** The wall as it was once laid, level with the Hall whatever the land: what a town may still have standing. */
+    public static CityBuilder.Plan level(CityKit k, CitySize size) {
+        return CityBuilder.wallPlan(k, size);
+    }
+
+    /**
+     * The land where such a wall stands, which banked dirt under itself and cut into rises: what lies just outside and
+     * just inside of it, by how near each is.
+     */
+    public static int between(int x, int z, CitySize size, TownRampart.Land land) {
+        boolean village = size == CitySize.VILLAGE;
+        int in = village ? CityBuilder.VILLAGE_HALF - 1 : CityGrid.WALL_STREET - 1, out = village ? CityBuilder.VILLAGE_HALF + 1 : CityBuilder.WALLED_HALF + 1;
+        int wall = village ? CityBuilder.VILLAGE_HALF : CityGrid.WALL_STREET, far = Math.max(Math.abs(x), Math.abs(z));
+        double t = (far - in) / (double) (out - in);
+        return (int) Math.round(land.at(to(x, in, wall), to(z, in, wall)) * (1 - t) + land.at(to(x, out, wall), to(z, out, wall)) * t);
+    }
+
+    /** One axis of an offset, moved to ring {@code ring} if it is as far out as the wall. */
+    private static int to(int a, int ring, int wall) {
+        return Math.abs(a) < wall ? a : a < 0 ? -ring : ring;
+    }
+
+    // ---- the plan -------------------------------------------------------------------------------------------------
 
     /** Your town's kit: its palette's look and wood (just a wood: the timber look). */
     public static CityKit kit(String palette) {
         return TownForms.kit(palette);
     }
 
-    /** The wall of a size, as a plan. */
-    public static CityBuilder.Plan plan(CityKit k, CitySize size) {
-        return CityBuilder.wallPlan(k, size);
+    /** The wall of a size on its land, as a plan. */
+    public static CityBuilder.Plan plan(CityKit k, CitySize size, TownRampart.Land land) {
+        return TownRampart.fitted(k, size, land);
     }
 
     /** The wall's columns, gates first: by how far each stands from the nearest avenue, then by position. */
@@ -65,45 +138,38 @@ public final class TownWall {
     }
 
     /**
-     * What smaller sizes' walls stood where this size's doesn't: the village fence inside a town, the palisade's roofs
-     * and platforms inside a city's stone. Air in those plans is left out (there is nothing to take down).
+     * The walls that may have stood before this one: this look's smaller ones, and in the looks the town had before
+     * ({@code others}) every size up to this one. A size whose land was never measured never had a wall.
      */
-    public static List<Spot> outgrown(CityKit k, CitySize size) {
-        return outgrown(k, size, List.of());
+    public static List<CityBuilder.Plan> before(CityKit k, CitySize size, List<CityKit> others, Map<CitySize, ? extends TownRampart.Land> lands) {
+        List<CityBuilder.Plan> out = new ArrayList<>();
+        for (CitySize s : CitySize.values()) {
+            TownRampart.Land land = lands.get(s);
+            if (land == null || s.ordinal() > size.ordinal()) continue;
+            if (s != size) out.add(plan(k, s, land));
+            for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood())) out.add(plan(o, s, land));
+        }
+        return out;
     }
 
-    /** As {@link #outgrown(CityKit, CitySize)}, and the walls of looks the town had before ({@code others}), at its size too. */
-    public static List<Spot> outgrown(CityKit k, CitySize size, List<CityKit> others) {
-        CityBuilder.Plan now = plan(k, size);
+    /** What the walls before this one put where it has nothing: to come down. Air in those plans is left out. */
+    public static List<Spot> outgrown(CityBuilder.Plan now, List<CityBuilder.Plan> before) {
         Map<Long, Spot> out = new LinkedHashMap<>();
-        for (CityBuilder.Plan before : before(k, size, others))
-            before.forEach((x, y, z, b) -> {
+        for (CityBuilder.Plan was : before)
+            was.forEach((x, y, z, b) -> {
                 if (now.get(x, y, z) == null && !isAir(b)) out.putIfAbsent(CityBuilder.Plan.key(x, y, z), new Spot(x, y, z, b));
             });
         return List.copyOf(out.values());
     }
 
-    /** The walls that may have stood before: this look's smaller ones, and every size up to this one in the other looks. */
-    static List<CityBuilder.Plan> before(CityKit k, CitySize size, List<CityKit> others) {
-        List<CityBuilder.Plan> out = new ArrayList<>();
-        for (CitySize s : CitySize.values()) {
-            if (s.ordinal() < size.ordinal()) out.add(plan(k, s));
-            if (s.ordinal() <= size.ordinal()) for (CityKit o : others) if (o.look() != k.look() || !o.wood().equals(k.wood())) out.add(plan(o, s));
-        }
-        return out;
-    }
-
-    /** The blocks smaller sizes' walls put at each spot, so a bigger wall may build over them. */
-    public static Map<Long, List<String>> earlier(CityKit k, CitySize size) {
-        return earlier(k, size, List.of());
-    }
-
-    /** As {@link #earlier(CityKit, CitySize)}, with the walls of the town's other looks. */
-    public static Map<Long, List<String>> earlier(CityKit k, CitySize size, List<CityKit> others) {
+    /** The blocks the walls before put at each spot, so this one may build over them. */
+    public static Map<Long, List<String>> earlier(List<CityBuilder.Plan> before) {
         Map<Long, List<String>> out = new HashMap<>();
-        for (CityBuilder.Plan before : before(k, size, others))
-            before.forEach((x, y, z, b) -> {
-                if (!isAir(b)) out.computeIfAbsent(CityBuilder.Plan.key(x, y, z), kk -> new ArrayList<>()).add(id(b));
+        for (CityBuilder.Plan was : before)
+            was.forEach((x, y, z, b) -> {
+                if (isAir(b)) return;
+                List<String> ids = out.computeIfAbsent(CityBuilder.Plan.key(x, y, z), kk -> new ArrayList<>(2));
+                if (!ids.contains(id(b))) ids.add(id(b));
             });
         return out;
     }
@@ -132,11 +198,6 @@ public final class TownWall {
 
     /** What a palette's colour is worn by. */
     private static final java.util.Set<String> DYED = java.util.Set.of("banner", "wall_banner", "wool", "carpet", "bed", "candle");
-
-    /** Whether a column on ground at {@code groundY} (relative to the Hall's ground) is built: not up a hill nor over a pit. */
-    public static boolean buildsOn(int groundY) {
-        return groundY <= MAX_RISE && groundY >= -MAX_DIP;
-    }
 
     /** A plan's block as a full id, without its states: the plans leave out "minecraft:", the world never does. */
     public static String id(String block) {
