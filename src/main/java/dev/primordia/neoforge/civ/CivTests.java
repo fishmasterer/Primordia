@@ -349,6 +349,7 @@ public final class CivTests {
         RivalCityData data = RivalCityData.get(server);
         return RivalCities.ensureRing(server, t).stream().map(data::get).flatMap(Optional::stream)
                 .filter(c -> c.dim().equals(t.hall().dim()) && RivalCities.holder(server, c.id()).isEmpty())
+                .filter(c -> friend || !dev.primordia.neoforge.civ.rival.Dealings.treaty(server, c.id(), t.id())) // or it asks twice before a siege
                 .sorted(Comparator.comparing((RivalCity c) -> RivalCities.relation(server, c, t) >= FRIEND != friend)
                         .thenComparing(c -> RivalCityWorld.builtSize(data.shown(c.id())).isEmpty()).thenComparingDouble(c -> c.distanceTo(t.hall().x(), t.hall().z()))).skip(nth).findFirst()
                 .orElseThrow(() -> new Refused("no free rival city is left near " + t.name()));
@@ -530,6 +531,8 @@ public final class CivTests {
     /** The seat of the nearest civilization of more than one city that is still all its own, and another city of it. */
     private static List<RivalCity> pair(MinecraftServer server, Town t) {
         RivalCityData data = RivalCityData.get(server);
+        // The world groups new cities every 10 seconds; right after a town is set up that may not have happened yet.
+        Civilizations.ensure(server, RivalCities.ensureRing(server, t).stream().map(data::get).flatMap(Optional::stream).toList());
         for (int i = 0; ; i++) {
             RivalCity c = near(server, t, true, i); // refuses when there are none left
             List<UUID> all = Civilizations.of(server, c.id()).map(dev.primordia.core.civ.rival.Civilization::cities).orElse(List.of());

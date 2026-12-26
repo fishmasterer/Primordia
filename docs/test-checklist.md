@@ -128,7 +128,7 @@ The leader gives members an office: Marshal, Envoy or Treasurer.
 **Set it up:** A town. The offices need three players in it, so ask two friends to join. Alone you can only check the first step.
 
 - [ ] Type /town citizens while you are alone in the town.
-  - **Should happen:** It lists you, with no buttons for offices.
+  - **Should happen:** It lists you, says that everyone acts as a steward, and has no buttons for offices.
 - [ ] With three players in the town, type it again and press Make Marshal beside one.
   - **Should happen:** Everybody hears who the Marshal is.
 - [ ] Let the Marshal run the camp of a siege, and another member try it.
@@ -206,8 +206,8 @@ Rival cities stand in groups of two or three under one ruler.
   - **Should happen:** It is called Ruler of the civilization, and Stand together can be asked here.
 - [ ] Press Its other city, then use the chief there.
   - **Should happen:** It is called Chief of its city. Point at Stand together: the ruler decides that, in the capital.
-- [ ] Open the Atlas and look at both cities.
-  - **Should happen:** Their land has the same colour and no border between the two.
+- [ ] Open the Atlas and click both cities.
+  - **Should happen:** Their land has the same colour, and each card names the civilization and its capital.
 - [ ] Place a War Banner near a gate of the other city, by day.
   - **Should happen:** It warns you that the city is under treaty. Placing it again breaks the treaty with the ruler.
 
