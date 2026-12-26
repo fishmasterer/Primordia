@@ -53,7 +53,7 @@ public final class SiegeRules {
         return switch (size) {
             case VILLAGE -> 90 * SECOND;
             case TOWN -> 120 * SECOND;
-            case CITY -> 150 * SECOND;
+            case CITY, GREAT_CITY -> 150 * SECOND;
         };
     }
 

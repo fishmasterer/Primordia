@@ -5,7 +5,8 @@ import java.util.Optional;
 
 /**
  * How much of a city's plan the ground round a Hall could take: the plots level and dry enough to build on, and whether
- * the citizens could raise the Hall itself. It follows {@link CityPlan}, so it covers whatever the largest size covers.
+ * the citizens could raise the Hall itself. It covers a City's land: a Great City's outer wards are extra, and no reason to
+ * turn down a site that suits a City.
  * Rough ground is a warning, never a refusal: a player may build a city anywhere they like.
  */
 public record SiteSurvey(int usable, int plots, boolean hall) {
@@ -32,7 +33,7 @@ public record SiteSurvey(int usable, int plots, boolean hall) {
     }
 
     public static SiteSurvey of(Ground ground) {
-        return of(ground, CitySize.values()[CitySize.values().length - 1].rings);
+        return of(ground, CitySize.CITY.rings);
     }
 
     static SiteSurvey of(Ground ground, int rings) {

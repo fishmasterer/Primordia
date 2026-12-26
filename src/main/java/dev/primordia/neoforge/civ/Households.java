@@ -7,6 +7,7 @@ import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.crew.HouseNames;
 import dev.primordia.core.civ.family.Family;
+import dev.primordia.core.civ.family.Favour;
 import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.family.Street;
 import dev.primordia.core.civ.family.Trade;
@@ -77,7 +78,7 @@ public final class Households {
             cities = Map.copyOf(cities);
         }
 
-        Of with(String plot, Family f) {
+        public Of with(String plot, Family f) {
             return new Of(WorldCodecs.with(homes, plot, f), coming, cities);
         }
 
@@ -120,6 +121,12 @@ public final class Households {
     }
 
     record Kept(Map<UUID, Of> towns) {
+        private static final Codec<Favour.Ask> ASK = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.byId(Favour::byId, Favour::id, "favour").fieldOf("Kind").forGetter(Favour.Ask::kind),
+                WorldCodecs.field(Codec.INT, "Days", 0).forGetter(Favour.Ask::days),
+                WorldCodecs.field(Codec.INT, "Progress", 0).forGetter(Favour.Ask::progress),
+                WorldCodecs.field(Codec.STRING, "Crew", "").forGetter(Favour.Ask::crew)
+        ).apply(i, Favour.Ask::new));
         private static final Codec<Family> FAMILY = RecordCodecBuilder.create(i -> i.group(
                 WorldCodecs.byId(Trade::byJob, (Trade t) -> t.job, "trade").fieldOf("Trade").forGetter(Family::trade),
                 WorldCodecs.field(WorldCodecs.list(WorldCodecs.byId(Want::byId, Want::id, "want")), "Wants", List.<Want>of()).forGetter(Family::wants),
@@ -128,8 +135,10 @@ public final class Households {
                 Codec.STRING.fieldOf("Name").forGetter(f -> f.name().word()),
                 WorldCodecs.field(Codec.INT, "Nth", 1).forGetter(f -> f.name().nth()),
                 WorldCodecs.optional(WorldCodecs.UUID_TEXT, "City").forGetter(Family::city),
-                WorldCodecs.flag("Young").forGetter(Family::young)
-        ).apply(i, (trade, wants, step, days, word, nth, city, young) -> new Family(trade, wants, step, days, new HouseNames.Name(word, nth), city, young)));
+                WorldCodecs.flag("Young").forGetter(Family::young),
+                WorldCodecs.flag("Owed").forGetter(Family::owed),
+                WorldCodecs.optional(ASK, "Ask").forGetter(Family::ask)
+        ).apply(i, (trade, wants, step, days, word, nth, city, young, owed, ask) -> new Family(trade, wants, step, days, new HouseNames.Name(word, nth), city, young, owed, ask)));
         private static final Codec<Coming> COMING = RecordCodecBuilder.create(i -> i.group(
                 FAMILY.fieldOf("Family").forGetter(Coming::family),
                 WorldCodecs.field(Codec.LONG, "At", 0L).forGetter(Coming::at)
@@ -170,7 +179,7 @@ public final class Households {
         return Data.get(server).get().towns().getOrDefault(town, Of.NONE);
     }
 
-    static void update(MinecraftServer server, UUID town, UnaryOperator<Of> change) {
+    public static void update(MinecraftServer server, UUID town, UnaryOperator<Of> change) {
         Of was = of(server, town), now = change.apply(was);
         if (!now.equals(was)) Data.get(server).update(k -> new Kept(WorldCodecs.with(k.towns(), town, now)));
     }

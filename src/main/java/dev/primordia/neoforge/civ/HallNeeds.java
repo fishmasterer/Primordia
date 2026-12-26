@@ -45,6 +45,8 @@ public final class HallNeeds {
                 if (r.unlocked() && r.count() == 0 && MISSED.contains(r.role())) out.add(line(HallDoors.JOBS, "jobs.missing." + r.role(), ""));
         });
         if (Families.wanted(p.server, town) > 0) out.add(line(HallDoors.CITIZENS, "town.needs.house", ""));
+        int favours = Favours.waiting(p.server, town);
+        if (favours > 0) out.add(line(HallDoors.CITIZENS, "town.needs.favours", String.valueOf(favours)));
         if (offers > 0) out.add(line(HallDoors.OFFERS, "town.needs.offers", String.valueOf(offers)));
         growth.stream().filter(c -> !c.met()).findFirst().ifPresent(c -> out.add(line(HallDoors.PLANNER, "town.needs.grow", c.label())));
         return out.size() > MAX + 4 ? List.copyOf(out.subList(0, MAX + 4)) : out;

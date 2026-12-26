@@ -211,6 +211,46 @@ public final class CrewOrders {
         }
     }
 
+    /** Sends a crew somewhere for {@code ticks}, away from its work. Returns how many went. */
+    public static int sendAway(MinecraftServer server, Tribe t, String job, BlockPos at, int ticks) {
+        ServerLevel level = Tribes.levelOf(server, t);
+        if (level == null) return 0;
+        List<CreatureEntity> took = new ArrayList<>();
+        for (TribeMember m : t.members())
+            if (m.role().equals(job) && level.getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()) took.add(c);
+        for (CreatureEntity c : took) {
+            release(c);
+            STANDING.get().put(c.getUUID(), new Standing(Entry.GATHER_ROUND, at, took.size(), server.overworld().getGameTime() + ticks));
+        }
+        if (!took.isEmpty()) TribeRoles.recheck(server, t);
+        return took.size();
+    }
+
+    /** Keeps one member at a place for {@code ticks}; asked again before then, it stays longer. */
+    public static void keepAt(CreatureEntity c, BlockPos at, int ticks) {
+        STANDING.get().put(c.getUUID(), new Standing(Entry.GATHER_ROUND, at, 1, c.getServer().overworld().getGameTime() + ticks));
+    }
+
+    /** One member comes along with a player. */
+    public static void follow(CreatureEntity c, ServerPlayer p) {
+        release(c);
+        TribeGoals.FOLLOWING.get().put(c.getUUID(), p.getUUID());
+    }
+
+    /** One member is free of whatever it was told. */
+    public static void release(CreatureEntity c) {
+        STANDING.get().remove(c.getUUID());
+        TribeGoals.FOLLOWING.get().remove(c.getUUID());
+        WhistleOrders.release(c.getUUID());
+    }
+
+    /** Sends a crew to do a House's favour. */
+    static void favour(ServerPlayer p, UUID town, String plot, String job) {
+        if (TribeSavedData.get(p.server).get(town).filter(x -> TribeRoles.mayCommand(p, x)).isEmpty()) return;
+        TownSavedData.get(p.server).get(town).ifPresent(t -> dev.primordia.neoforge.civ.Favours.send(p.server, t, plot, job)
+                .ifPresentOrElse(why -> Notify.bar(p, why.copy()), () -> Notify.bar(p, Notify.Tone.NEWS, "civ.favours.sent", Component.translatable("primordia.ui.jobs.plural." + job))));
+    }
+
     /** Every order to this tribe's members is over. */
     static void forget(Tribe t) {
         STANDING.get().keySet().removeIf(t::has);

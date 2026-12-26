@@ -193,7 +193,7 @@ public final class Planner {
     static Optional<BlockPos> workshop(ServerPlayer p, Town t) {
         if (!(p.level() instanceof ServerLevel level) || !level.dimension().location().toString().equals(t.hall().dim())) return Optional.empty();
         BlockPos hall = new BlockPos(t.hall().x(), t.hall().y(), t.hall().z()), best = null;
-        int reach = CityPlan.edge(CitySize.CITY.rings);
+        int reach = CityPlan.edge(CitySize.GREAT_CITY.rings);
         for (int cx = hall.getX() - reach >> 4; cx <= hall.getX() + reach >> 4; cx++)
             for (int cz = hall.getZ() - reach >> 4; cz <= hall.getZ() + reach >> 4; cz++) {
                 LevelChunk chunk = level.getChunkSource().getChunkNow(cx, cz);
