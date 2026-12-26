@@ -18,6 +18,22 @@ button opens it. The Town Blueprint, the Vehicle Workshop, the Anthem Stand and 
 - The bottom row leads to the Hall, the Vehicle Workshop nearest it, the anthem and the town's look, and hands out a Town
   Blueprint.
 
+## The Draft page
+
+A plan of the town to come (`core/civ/TownDraft`, `civ/TownDrafts`). Pencilling is free, and reaches onto plots of the size the
+town grows to next.
+
+- Pick a picture, then a plot. Each plot tells what the building would do there once all the draft stands. Click a pencilled
+  plot to rub it out. The numbers are the order things go up in; the arrows move a building, or a run of one kind, up or down.
+- **Start building** sets the builders to work through it. Each building is paid for when they start on it: materials from the
+  stockpile and money from the town's fund, never from a player's purse. A new one starts every 5 seconds at most, and none
+  while the builders have 4 plans open, so there is room for a building placed by hand and for repairs.
+- Nothing overtakes a building that is too dear yet, and the page says what it waits for: its price, a block in the way, the
+  builders, or somebody near enough for the land to be loaded. Only a building the town must grow for is passed over.
+- What something else has been built on is rubbed out by itself.
+
+Kept in `primordia_town_drafts`: each town's draft in its order, and whether it is being built.
+
 ## Cities you hold
 
 A town or a city (not a village) has twelve wards. In each you may put a building in place of what its people built:

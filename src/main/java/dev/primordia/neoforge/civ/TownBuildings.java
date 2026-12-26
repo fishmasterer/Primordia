@@ -191,6 +191,7 @@ public final class TownBuildings {
         WorldClock.every(100, TownRefits::tick);
         TownLooks.register();
         OwnPlans.register();
+        TownDrafts.register();
         HandBuilts.register();
     }
 
@@ -573,6 +574,47 @@ public final class TownBuildings {
         return TownBuilding.refusal(kind, site.map(Site::plot), site.map(Site::ward).orElse(false), rings, built, ledger.amount(Resource.MATERIALS), Money.reach(p, town.id()))
                 .or(() -> noBone(p.server, town, kind))
                 .map(r -> Component.literal(describe(r, kind)));
+    }
+
+    /**
+     * Starts on a building of a town's draft with nobody there to order it: its price comes from the stockpile and the town's fund.
+     * Why not, or empty when it is ordered. Without {@code go} it only looks.
+     */
+    static Optional<Component> raise(MinecraftServer server, ServerLevel level, Town town, dev.primordia.core.civ.TownDraft.Entry e, boolean go) {
+        TownBuilding kind = e.kind();
+        BlockPos hall = Towns.hallOf(town);
+        int rings = Towns.size(server, town).rings;
+        TownSavedData data = TownSavedData.get(server);
+        var built = data.buildings(town.id());
+        int y = TownChanges.ground(level, town, e.plot()).getY();
+        // One pencilled on a single plot stays on it, even where its whole ward has come free since.
+        Site site = site(hall, e.plot(), kind, palette(server, town, level, hall), rings,
+                q -> !e.plots().contains(q) || built.stream().anyMatch(b -> b.plots().contains(q)), y, 0, OwnPlans.of(server, town.id()));
+        Optional<TownBuilding.Refusal> no = TownBuilding.refusal(kind, Optional.of(site.plot()), site.ward(), rings, built,
+                data.ledger(town.id()).amount(Resource.MATERIALS), Money.fund(server, town.id())).or(() -> noBone(server, town, kind));
+        if (no.equals(Optional.of(TownBuilding.Refusal.SHORT))) return Optional.of(Notify.text("civ.draft.short", kind.displayName, kind.materials, andMoney(kind.money())));
+        Optional<Blueprint> bp = Blueprints.get(site.blueprint());
+        if (no.isEmpty() && bp.isEmpty()) no = Optional.of(TownBuilding.Refusal.NO_PLOT);
+        if (no.isPresent()) return Optional.of(Component.literal(describe(no.get(), kind)));
+        var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
+        for (BlockPos c : TribeHuts.footprint(bp.get(), site.origin(), site.turns())) {
+            if (!level.isLoaded(c)) return Optional.of(Notify.text("civ.draft.far"));
+            if (Claims.ownerAt(server, level.dimension(), c).filter(land::equals).isEmpty() || !TribeHuts.clearable(level.getBlockState(c)))
+                return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
+        }
+        if (!go) return Optional.empty();
+        WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), 1), town.hall().dim(),
+                site.origin().getX(), site.origin().getY(), site.origin().getZ(), site.turns(), true);
+        if (WorkData.get(server).board().add(o, 3).isPresent()) return Optional.of(Notify.text("civ.draft.busy"));
+        if (kind.money() > 0 && !Money.charge(server, town.id(), kind.money(), MoneyRules.BUILDING)) {
+            o.retire();
+            return Optional.of(Notify.text("civ.draft.short", kind.displayName, kind.materials, andMoney(kind.money())));
+        }
+        WorkData.get(server).setDirty();
+        data.putLedger(town.id(), data.ledger(town.id()).spend(Map.of(Resource.MATERIALS, (long) kind.materials)));
+        data.addBuilding(town.id(), new TownBuilding.Placed(kind, site.plot(), o.id(), false, site.ward()));
+        level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
+        return Optional.empty();
     }
 
     /** A Bone Arch waits for the Great Bone its town's leader carries to the Hall. */

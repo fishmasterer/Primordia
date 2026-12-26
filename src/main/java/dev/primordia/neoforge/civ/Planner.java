@@ -4,6 +4,7 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
+import dev.primordia.core.civ.TownDraft;
 import dev.primordia.core.civ.TownEffects;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.TownRules;
@@ -110,6 +111,14 @@ public final class Planner {
                 say = change(p, t, arg.split(" "));
                 if (say == null) return;
             }
+            case "draft" -> {
+                if (city != null) return;
+                try {
+                    say = TownDrafts.change(p, t, arg.split(" "));
+                } catch (IllegalArgumentException | IndexOutOfBoundsException e) {
+                    return;
+                }
+            }
             case "clear" -> {
                 if (city == null) return;
                 try {
@@ -164,7 +173,7 @@ public final class Planner {
         }
     }
 
-    private static CityPlan.Plot plot(String[] a, int from) {
+    static CityPlan.Plot plot(String[] a, int from) {
         return new CityPlan.Plot(CityPlan.Quarter.valueOf(a[from]), Integer.parseInt(a[from + 1]), Integer.parseInt(a[from + 2]));
     }
 
@@ -225,6 +234,12 @@ public final class Planner {
         }
         own.put("Buildings", stand);
         own.put("Needs", needs(p.server, t));
+        TownDraft draft = TownDrafts.of(p.server, t.id()).fitting(data.buildings(t.id()));
+        ListTag pencilled = new ListTag();
+        for (TownDraft.Entry e : draft.entries()) pencilled.add(building(e.built(), -1, false, 0));
+        own.put("Draft", pencilled);
+        own.putBoolean("Drafting", draft.building());
+        if (draft.building()) TownDrafts.waits(p.server, t).ifPresent(w -> own.putString("Waits", w.getString()));
         places.add(own);
         places.addAll(CityPlanning.places(p.server, t));
         out.put("Places", places);

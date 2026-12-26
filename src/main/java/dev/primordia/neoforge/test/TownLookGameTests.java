@@ -506,6 +506,50 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** A draft costs nothing; its queue pays for each building when it starts, in order, and waits when the stockpile is short. */
+    @GameTest(template = "floor", batch = "town_draft", timeoutTicks = 200)
+    public static void aDraftIsBuiltInOrderAsThePriceComesIn(GameTestHelper helper) {
+        Place at = place(helper, 14200);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        int house = TownBuilding.HOUSE.materials;
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, 2 * house));
+        long stock = data.ledger(id).amount(Resource.MATERIALS);
+        data.putLedger(id, data.ledger(id).spend(java.util.Map.of(Resource.MATERIALS, stock - house)));
+        act(at, "draft", "add garden SOUTH_EAST 3 3");
+        act(at, "draft", "add house SOUTH_EAST 1 1");
+        act(at, "draft", "add house SOUTH_WEST 1 1");
+        act(at, "draft", "add house SOUTH_WEST 1 1");
+        act(at, "draft", "add house NOWHERE 1 1");
+        act(at, "draft", "add house");
+        act(at, "draft", "up SOUTH_WEST 1 1");
+        var draft = dev.primordia.neoforge.civ.TownDrafts.of(at.server(), id);
+        helper.assertTrue(draft.entries().size() == 3 && draft.entries().get(0).kind() == TownBuilding.HOUSE && data.buildings(id).isEmpty()
+                && data.ledger(id).amount(Resource.MATERIALS) == house, "Three pencilled in, for nothing: " + draft);
+        act(at, "draft", "start");
+        var b = data.buildings(id);
+        helper.assertTrue(b.size() == 1 && b.get(0).plot().equals(new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1)) && data.ledger(id).amount(Resource.MATERIALS) == 0, "The first is paid for and started: " + b);
+        helper.assertTrue(WorkData.get(at.server()).board().get(b.get(0).order()).orElseThrow().y() == at.hall.getY(), "on the ground");
+        dev.primordia.neoforge.civ.TownDrafts.tick(at.server());
+        var own = Planner.screen(at.leader, data.get(id).orElseThrow(), at.hall, "", null).getList("Places", net.minecraft.nbt.Tag.TAG_COMPOUND).getCompound(0);
+        helper.assertTrue(data.buildings(id).size() == 1 && own.getBoolean("Drafting") && own.getString("Waits").contains("" + house), "The second waits, and the planner says for what: " + own.getString("Waits"));
+        data.putLedger(id, data.ledger(id).receive(Resource.MATERIALS, house));
+        act(at, "draft", "pause");
+        dev.primordia.neoforge.civ.TownDrafts.tick(at.server());
+        helper.assertTrue(data.buildings(id).size() == 1, "Paused, it starts nothing");
+        act(at, "draft", "start");
+        dev.primordia.neoforge.civ.TownDrafts.tick(at.server());
+        draft = dev.primordia.neoforge.civ.TownDrafts.of(at.server(), id);
+        helper.assertTrue(data.buildings(id).size() == 2 && draft.entries().size() == 1 && draft.building(), "Then the second; the Garden waits for the town to grow: " + draft);
+        act(at, "draft", "clear");
+        helper.assertTrue(dev.primordia.neoforge.civ.TownDrafts.of(at.server(), id).equals(dev.primordia.core.civ.TownDraft.NONE), "Rubbed out");
+        at.level.removeBlock(at.hall, false);
+        done(helper, at);
+    }
+
     private static void act(Place at, String act, String arg) {
         Planner.act(at.leader, at.hall, "", act, arg);
     }

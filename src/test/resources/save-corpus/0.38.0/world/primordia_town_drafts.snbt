@@ -1,0 +1,12 @@
+{
+    DataVersion: 1,
+    Towns: {
+        "5f1c2a9e-0b7d-4e55-9a31-6c8d2e4f7a10": {
+            Building: 1b,
+            Entries: [
+                {Kind: "house", Quarter: "SOUTH_EAST", Ex: 1, Ez: 1},
+                {Kind: "works", Quarter: "NORTH_WEST", Ex: 2, Ez: 2, Ward: 1b}
+            ]
+        }
+    }
+}

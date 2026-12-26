@@ -159,6 +159,7 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Three storeys, raise a House | Making a standing House a storey taller, asked for with the Town Blueprint in a city | upgrade |
 | Building level, raise a building | A town building at level 1, 2 (iron) or 3 (diamond), raised with the Town Blueprint; it does more on the same plot. The town has a level of its own | tier, rank, upgrade |
 | Mood (of a town) | How its citizens feel, 0 to 100: Joyful, Content, Restless, Weary, Angry. Never spent, unlike Cheer | happiness, morale |
+| Draft | Buildings pencilled in on the Town plan, in the order they go up. Free until each one starts. Not a Ship Plan, nor "the plan" of a ship | queue, blueprint |
 | Building links | What a town's buildings give or take from standing side by side: mood and money | synergy, adjacency |
 | Playhouse | The town building that entertains citizens | theatre, entertainment building |
 | Works (in a town) | The town building that gives jobs, and earns money beside a House; vehicles come from the Workshop | factory |

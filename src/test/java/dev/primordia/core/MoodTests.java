@@ -153,6 +153,7 @@ public final class MoodTests {
         check("one that fills its ward links from all four plots, whichever came first", dev.primordia.core.civ.TownIncome.works(wide, 4, 5) == dev.primordia.core.civ.TownIncome.works(List.of(wide.get(1), wide.get(0)), 4, 5)
                 && dev.primordia.core.civ.TownIncome.works(wide, 4, 5) >= 400);
         neighbours();
+        draft();
         check("a finished Works gives five citizens a job", TownEffects.jobs(town(TownBuilding.WORKS, a)) == 5 && TownEffects.jobs(town(TownBuilding.HOUSE, a)) == 0);
         check("a Playhouse entertains", TownEffects.leisure(town(TownBuilding.PLAYHOUSE, a)) == 1 && TownEffects.leisure(town(TownBuilding.WORKS, a)) == 0);
         List<TownBuilding.Placed> pretty = new ArrayList<>(town(TownBuilding.FOUNTAIN, a));
@@ -206,6 +207,26 @@ public final class MoodTests {
             }
             check("the map of " + rings + " rings fits, and each plot is found where it is drawn", apart && found);
         }
+    }
+
+    /** A draft keeps its order, refuses what can't stand, and hands the builders the first building the town is large enough for. */
+    private static void draft() {
+        CityPlan.Quarter q = CityPlan.Quarter.SOUTH_EAST;
+        CityPlan.Plot a = new CityPlan.Plot(q, 1, 1), b = new CityPlan.Plot(q, 1, 0), c = new CityPlan.Plot(q, 3, 3), d = new CityPlan.Plot(CityPlan.Quarter.NORTH_WEST, 1, 1);
+        var none = dev.primordia.core.civ.TownDraft.NONE;
+        java.util.function.BiFunction<TownBuilding, CityPlan.Plot, dev.primordia.core.civ.TownDraft.Entry> on = (k, p) -> new dev.primordia.core.civ.TownDraft.Entry(k, p, false);
+        var t = none.with(on.apply(TownBuilding.MARKET, c)).with(on.apply(TownBuilding.HOUSE, a)).with(on.apply(TownBuilding.HOUSE, b)).with(on.apply(TownBuilding.WORKS, d));
+        check("runs of one kind go together", t.runs().size() == 3 && t.runs().get(1).size() == 2 && t.runs().get(1).from() == 1);
+        check("a plot past the edge waits, the next one doesn't", t.next(2).get().plot().equals(a) && t.next(4).get().plot().equals(c));
+        check("a run moves whole", t.moved(b, -1).entries().get(0).plot().equals(a) && t.moved(b, -1).entries().get(2).plot().equals(c) && t.moved(c, -1).equals(t) && t.moved(d, 1).equals(t));
+        check("a plot is pencilled once", t.refusal(on.apply(TownBuilding.HOUSE, a), List.of()).equals(java.util.Optional.of(TownBuilding.Refusal.TAKEN)));
+        var spire = none.with(on.apply(TownBuilding.SPIRE, a));
+        check("one spire", spire.refusal(on.apply(TownBuilding.SPIRE, b), List.of()).equals(java.util.Optional.of(TownBuilding.Refusal.ONE_ONLY)));
+        check("the square and past the last ring hold nothing", t.refusal(on.apply(TownBuilding.HOUSE, new CityPlan.Plot(q, CityPlan.MAX_RINGS, 0)), List.of()).isPresent());
+        var stands = new TownBuilding.Placed(TownBuilding.STATUE, a, UUID.randomUUID(), true);
+        check("what is built over is forgotten", t.fitting(List.of(stands)).entries().size() == 3 && t.fitting(List.of()) == t);
+        check("the queue stops when it is empty", none.building(true).equals(none) && !spire.building(true).without(a).building());
+        check("the price of it all", t.materials() == TownBuilding.MARKET.materials + 2 * TownBuilding.HOUSE.materials + TownBuilding.WORKS.materials);
     }
 
     private static CityPlan.Plot take(List<CityPlan.Plot> free, CityPlan.Quarter q) {

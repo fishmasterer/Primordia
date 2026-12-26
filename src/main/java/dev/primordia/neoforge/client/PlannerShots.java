@@ -48,6 +48,12 @@ final class PlannerShots {
         ListTag needs = new ListTag();
         needs.addAll(List.of(need("homes", 38, 44), need("jobs", 10, 9), need("fun", 2, 4), need("decorations", 9, 8), need("food", 3, 5), need("guards", 4, 4)));
         own.put("Needs", needs);
+        ListTag draft = new ListTag();
+        TownBuilding[] next = {TownBuilding.HOUSE, TownBuilding.HOUSE, TownBuilding.WORKS, TownBuilding.HOUSE, TownBuilding.GARDEN, TownBuilding.PLAYHOUSE, TownBuilding.MARKET, TownBuilding.HOUSE};
+        i = n = 0;
+        for (CityPlan.Plot p : CityPlan.plots(Math.min(rings + 1, CityPlan.MAX_RINGS))) if (p.ex() < rings && p.ez() < rings ? i++ % 3 == 1 && n < next.length : n < next.length && p.ex() == p.ez())
+            draft.add(Planner.building(new TownBuilding.Placed(next[n++], p, new UUID(2, n), true), -1, false, 0));
+        own.put("Draft", draft);
         ListTag places = new ListTag();
         places.add(own);
         CompoundTag held = own.copy();
@@ -70,6 +76,8 @@ final class PlannerShots {
                 new Shot("planner-3-market", () -> open(4).show(0, TownBuilding.MARKET), 66, 97),
                 new Shot("planner-4-building", () -> open(4).showBuilding(TownBuilding.MARKET), 5, 5),
                 new Shot("planner-5-list", () -> open(3).show(0, TownBuilding.WORKSHOP), 240, 100),
+                new Shot("planner-7-draft", () -> open(4).showDraft(null), 5, 5),
+                new Shot("planner-8-draft-next", () -> open(2).showDraft(TownBuilding.WORKS), 60, 40),
                 new Shot("planner-6-village", () -> open(dev.primordia.core.civ.CitySize.VILLAGE.rings).show(0, TownBuilding.HOUSE), 5, 5));
     }
 
