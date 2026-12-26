@@ -255,6 +255,7 @@ public final class Diplomacy {
         return true;
     }
 
+    /** The leader leaves an alliance, which ends a day from now ({@code war.WarPacts}). Asked again, they stay. */
     public static boolean endAlliance(ServerPlayer p, UUID target) {
         MinecraftServer server = p.server;
         Optional<Town> t = leading(p);
@@ -265,13 +266,25 @@ public final class Diplomacy {
             Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.not_allies", o.get().name());
             return false;
         }
-        RelationLedger.StanceResult res = Relations.setStance(server, side(t.get().id()), side(target), Stance.NEUTRAL);
-        if (res != RelationLedger.StanceResult.CHANGED) {
-            Notify.chat(p, Notify.Tone.NOTE, stanceKey(res));
+        Optional<dev.primordia.neoforge.civ.war.WarPacts.Notice> given = dev.primordia.neoforge.civ.war.WarPacts.notice(server, t.get().id(), target);
+        if (given.filter(n -> !n.by().equals(t.get().id())).isPresent()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.war_pact.they_leave", o.get().name());
             return false;
         }
+        if (given.isPresent()) dev.primordia.neoforge.civ.war.WarPacts.forgetNotice(server, t.get().id(), target);
+        else dev.primordia.neoforge.civ.war.WarPacts.giveNotice(server, t.get().id(), target);
         for (Town x : List.of(t.get(), o.get()))
-            Notify.alertAll(server, RivalCities.members(server, x), "civ.diplomacy.alliance_ends", t.get().name(), o.get().name());
+            Notify.alertAll(server, RivalCities.members(server, x), given.isPresent() ? "civ.war_pact.stays" : "civ.war_pact.leaves", t.get().name(), o.get().name());
+        return true;
+    }
+
+    /** The day's notice is up: the alliance ends. False while the ledger won't have it yet, or the leaders share a team. */
+    public static boolean part(MinecraftServer server, UUID by, UUID other) {
+        if (TeamTowns.bonded(server, by, other)) return false;
+        if (Relations.setStance(server, side(by), side(other), Stance.NEUTRAL) != RelationLedger.StanceResult.CHANGED) return false;
+        TownSavedData towns = TownSavedData.get(server);
+        for (UUID x : List.of(by, other)) towns.get(x).ifPresent(t -> Notify.alertAll(server, RivalCities.members(server, t), "civ.diplomacy.alliance_ends",
+                towns.get(by).map(Town::name).orElse("?"), towns.get(other).map(Town::name).orElse("?")));
         return true;
     }
 

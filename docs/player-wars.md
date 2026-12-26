@@ -38,6 +38,8 @@ The Town Hall, town buildings, chests and land. Home cities: Charter cities, cit
 town's first two wins (`ContestRules.safe`). A city another town holds is closed to trade, influence and mop-up, at war or
 not (`RivalCities.heldByAnother`): only the siege of a war declared for it can take it.
 
+A war is between two towns. Their allies can't be called to it or share its spoils (`docs/war-pacts.md` is for cities no town holds).
+
 ## For new code
 
 Ask `TownWars.between(server, a, b)`, or `cityWar` for a city, and never the ledger's stance: it is empty with the setting

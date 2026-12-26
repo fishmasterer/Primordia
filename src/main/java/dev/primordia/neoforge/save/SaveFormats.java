@@ -1102,6 +1102,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_war_pacts} (WarPacts): allied towns' pacts, offers, gifts of cities, and notice given to leave an alliance. */
+    public static final Migrations<CompoundTag> WAR_PACTS = Versioned.nbt("war_pacts")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_player_sieges} (PlayerSieges): sieges set for dusk and each town's safe days. */
     public static final Migrations<CompoundTag> PLAYER_SIEGES = Versioned.nbt("player_sieges")
             .step(0, Versioned.introduced())
@@ -1119,7 +1124,7 @@ public final class SaveFormats {
 
     /**
      * World data {@code primordia_sieges} (Sieges). Since v2 also, with no step of their own because a siege without
-     * them loads as it is: {@code Assault}, {@code Camp}, {@code Wave} and {@code Ladders}. A gate was always saved as the
+     * them loads as it is: {@code Assault}, {@code Camp}, {@code Wave}, {@code Ladders}, {@code Brought} and {@code Allies}. A gate was always saved as the
      * share of it that is broken, so its old meter is the same share of its health.
      */
     public static final Migrations<CompoundTag> SIEGES = Versioned.nbt("sieges")

@@ -409,11 +409,18 @@ public final class RivalCities {
         double works = dev.primordia.core.civ.rival.CityRuins.pay(CityLooks.standing(server, c)); // a wrecked city earns less until it is rebuilt
         if (works < 1) { pay = new java.util.EnumMap<>(pay); pay.replaceAll((r, n) -> Math.round(n * works)); }
         var split = dev.primordia.core.civ.rival.GovernorRules.split(pay, Governors.focus(s), Governors.governed(s, online));
-        for (var e : split.town().entrySet()) dev.primordia.neoforge.civ.TownStores.add(server, t.id(), e.getKey(), e.getValue(), dev.primordia.core.money.MoneyRules.HELD_CITIES);
+        Map<UUID, Integer> shares = dev.primordia.neoforge.civ.war.WarPacts.tribute(server, c.id(), t.id()); // an ally that took it with us has its part
+        for (var e : split.town().entrySet())
+            dev.primordia.core.civ.war.PactRules.split(e.getValue(), shares).forEach((to, n) -> {
+                if (n > 0) dev.primordia.neoforge.civ.TownStores.add(server, to, e.getKey(), n, dev.primordia.core.money.MoneyRules.HELD_CITIES);
+            });
         double ways = dev.primordia.core.civ.TownIncome.ways(c.trait() == RivalTrait.MERCHANT,
                 Governors.governed(s, online) && Governors.focus(s) == dev.primordia.core.civ.rival.GovernorRules.Focus.TRADE);
         for (var e : split.city().entrySet()) payStock(server, c.id(), e.getKey(), e.getValue());
-        return (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
+        int money = (int) Math.round(works * ways * dev.primordia.core.civ.TownIncome.city(h.kind(), CityPlanning.base(server, c), online - h.since(), h.kind() == HeldKind.CHARTERED ? 0 : over));
+        Map<UUID, Long> parts = dev.primordia.core.civ.war.PactRules.split(money, shares);
+        parts.forEach((to, n) -> { if (!to.equals(t.id())) dev.primordia.neoforge.money.Money.earnFund(server, to, n.intValue(), dev.primordia.core.money.MoneyRules.HELD_CITIES); });
+        return parts.get(t.id()).intValue();
     }
 
     /**
@@ -622,6 +629,26 @@ public final class RivalCities {
         long online = TownSavedData.get(server).onlineDays(town);
         data.put(s.get().released(left).logged(online, 0, why, false));
         left(server, c.get(), t.get(), why);
+    }
+
+    /**
+     * One town gives another a city it holds. It arrives Occupied at {@code loyalty}, with nothing broken, and is no win of
+     * the new holder's: it is never one of the first two that are safe for good ({@link Contest}).
+     */
+    public static void handOver(MinecraftServer server, UUID city, UUID from, UUID to, int left, int loyalty) {
+        RivalCityData data = RivalCityData.get(server);
+        Optional<RivalCity> c = data.get(city);
+        Optional<Town> giver = TownSavedData.get(server).get(from), taker = TownSavedData.get(server).get(to);
+        CityStanding was = data.existing(city, from).orElse(null);
+        if (c.isEmpty() || giver.isEmpty() || taker.isEmpty() || was == null || !was.holds()) return;
+        Contest.firstWins(server, to); // written down before the gift, or a town with no wins yet would count it as one
+        data.put(was.released(left).logged(TownSavedData.get(server).onlineDays(from), 0, "given to " + taker.get().name(), false));
+        data.addToAtlas(to, city);
+        long online = TownSavedData.get(server).onlineDays(to);
+        data.put(data.standing(city, to, online).metNow().withHeld(Optional.of(new CityStanding.Held(HeldKind.OCCUPIED, online, seatFree(server, city), false)))
+                .withLoyalty(loyalty).logged(online, 0, "given by " + giver.get().name(), false));
+        CityLooks.handedOver(server, city);
+        NeoForge.EVENT_BUS.post(new CityEvent.Left(server, city, from, "given to " + taker.get().name()));
     }
 
     /** Takes up to {@code n} of a good from the city's stockpile (a siege's fifth, a Merchant's pay-off). Returns what was taken. */

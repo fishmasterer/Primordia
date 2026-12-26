@@ -222,7 +222,7 @@ public final class Storm {
             down.sort(java.util.Comparator.comparing(e -> e.getUUID().equals(w.captain))); // the captain last
             int up = AssaultRules.getUp(down.size());
             for (CreatureEntity e : down.subList(0, up)) CityGuards.rise(level, e);
-            if (up > 0) Sieges.tell(server, t, Notify.text("civ.storm.square_left", c.name(), up).withStyle(ChatFormatting.RED));
+            if (up > 0) Sieges.tell(server, s, Notify.text("civ.storm.square_left", c.name(), up).withStyle(ChatFormatting.RED));
         }
         List<CreatureEntity> up = standing(level, w);
         // A wave that chased somebody off, or can't find its way down from the wall, comes back to the square.
@@ -240,7 +240,7 @@ public final class Storm {
             w.captainDown = true;
             if (level.getEntity(w.captain) instanceof CreatureEntity e) {
                 e.setGlowingTag(false);
-                Sieges.tell(server, t, Notify.text("civ.storm.captain_down", e.getName()).withStyle(ChatFormatting.GOLD));
+                Sieges.tell(server, s, Notify.text("civ.storm.captain_down", e.getName()).withStyle(ChatFormatting.GOLD));
             }
         }
         s.meter = AssaultRules.meter(w.number, w.done, w.members.size() - up.size(), w.members.size());
@@ -276,7 +276,7 @@ public final class Storm {
                 Sieges.offer(server, s, c, t, n);
             }
             if (number == AssaultRules.WAVES) {
-                if (c.trait() == RivalTrait.DEVOUT && !n.secondBell) Sieges.secondBell(server, level, c, t, g, n);
+                if (c.trait() == RivalTrait.DEVOUT && !n.secondBell) Sieges.secondBell(server, level, s, c, g, n);
                 else CityGuards.lastRecovery(level, n);
             }
             up = CityGuards.free(level, n);
@@ -292,7 +292,7 @@ public final class Storm {
         Sieges.Data.get(server).setDirty();
         if (up.isEmpty()) return;
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 3, 0.8f);
-        Sieges.tell(server, t, (w.captain == null ? Notify.text("civ.storm.wave", number, AssaultRules.WAVES, up.size(), c.name())
+        Sieges.tell(server, s, (w.captain == null ? Notify.text("civ.storm.wave", number, AssaultRules.WAVES, up.size(), c.name())
                 : Notify.text("civ.storm.wave_led", number, AssaultRules.WAVES, up.size(), level.getEntity(w.captain).getName())).withStyle(ChatFormatting.RED));
     }
 

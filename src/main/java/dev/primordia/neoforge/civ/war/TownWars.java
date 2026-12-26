@@ -61,6 +61,7 @@ public final class TownWars {
     public static void register() {
         NeoForge.EVENT_BUS.addListener(TownWars::commands);
         PlayerSieges.register();
+        WarPacts.register();
     }
 
     public static boolean switchOn() {

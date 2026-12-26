@@ -32,7 +32,7 @@ public final class TownRoles {
     /** One area of the town's business, held by one member the leader names. Saved by {@link #id}. */
     public enum Office {
         MARSHAL("Marshal", "plants War Banners, runs the siege camp and sounds the assault"),
-        ENVOY("Envoy", "speaks, makes pacts and breaks them with other cities"),
+        ENVOY("Envoy", "speaks, makes pacts and breaks them with other cities, and signs war pacts with allies"),
         TREASURER("Treasurer", "spends the town's fund and buys cities");
 
         public final String displayName, does;
@@ -70,6 +70,8 @@ public final class TownRoles {
         BREAK_WORD(Rank.LEADER, Office.ENVOY),
         /** Besiege a city under treaty with the town. Marks the town's name, so it is asked twice. */
         BESIEGE_FRIEND(Rank.LEADER, Office.MARSHAL),
+        /** Sign a war pact with an ally: who holds a city, and who takes what. */
+        PACT(Rank.LEADER, Office.ENVOY),
         /** Rename the town, name stewards, pay a member from the town's fund, and (later) declare alliance, rivalry, war or peace. */
         LEAD(Rank.LEADER);
 

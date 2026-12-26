@@ -163,6 +163,10 @@ public final class Sieges {
 
         /** The vehicles that came first, up to {@link dev.primordia.core.civ.vehicle.SiegeHooks#WAR_PARTY_VEHICLES}; memory-only, they join again as they work. */
         final java.util.Set<UUID> party = new java.util.LinkedHashSet<>();
+        /** The town's allies in this: called, in it or staying out ({@link WarPacts}). */
+        final Map<UUID, Ally> allies = new LinkedHashMap<>();
+        /** The most fighters the town itself has had here at once. */
+        int brought;
         /** What the camp's crews are assembling. */
         final List<SiegeCamp.Build> builds = new ArrayList<>();
 
@@ -214,6 +218,30 @@ public final class Sieges {
         public boolean fighting() {
             return phase != SiegeRules.Phase.DECLARED;
         }
+
+        /** Whether this town fights on the besiegers' side: its own siege, or an ally's it joined. */
+        public boolean fights(@javax.annotation.Nullable UUID side) {
+            return town.equals(side) || side != null && allies.containsKey(side) && allies.get(side).answer == Answer.IN;
+        }
+
+        /** The besieging towns, the one whose banner stands first. */
+        List<UUID> sides() {
+            List<UUID> out = new ArrayList<>(List.of(town));
+            allies.forEach((id, a) -> { if (a.answer == Answer.IN) out.add(id); });
+            return out;
+        }
+    }
+
+    /** What an ally has said to a siege: nothing yet, called to arms, in it, or staying out. */
+    enum Answer { NONE, CALLED, IN, OUT }
+
+    /** An ally of the besieging town. */
+    static final class Ally {
+        Answer answer = Answer.NONE;
+        /** The city thinks less of it for this siege ({@link dev.primordia.core.civ.war.PactRules#ENEMYS_ALLY}). */
+        boolean minded;
+        /** The most fighters it has had here at once. */
+        int brought;
     }
 
     /** Vehicles a town's siege camps are assembling now. */
@@ -285,6 +313,19 @@ public final class Sieges {
                 if (s.wave > 0) t.putInt("Wave", s.wave);
                 t.put("Ladders", SiegeLadders.save(s.ladders));
                 if (s.surveyed) t.putIntArray("Harbour", s.harbour == null ? new int[0] : new int[]{s.harbour.gate().ordinal(), s.harbour.docks(), s.harbour.quay()});
+                if (s.brought > 0) t.putInt("Brought", s.brought);
+                if (!s.allies.isEmpty()) {
+                    ListTag allies = new ListTag();
+                    s.allies.forEach((id, a) -> {
+                        CompoundTag e = new CompoundTag();
+                        e.putUUID("Town", id);
+                        e.putString("Answer", a.answer.name());
+                        e.putBoolean("Minded", a.minded);
+                        e.putInt("Brought", a.brought);
+                        allies.add(e);
+                    });
+                    t.put("Allies", allies);
+                }
                 l.add(t);
             }
             tag.put("Sieges", l);
@@ -327,6 +368,16 @@ public final class Sieges {
                 s.surveyed = t.contains("Harbour", Tag.TAG_INT_ARRAY);
                 int[] h = t.getIntArray("Harbour");
                 if (h.length == 3) s.harbour = new dev.primordia.core.civ.war.HarbourRules.Harbour(SiegeRules.Gate.values()[Math.floorMod(h[0], 4)], h[1], h[2]);
+                s.brought = t.getInt("Brought");
+                for (Tag y : t.getList("Allies", Tag.TAG_COMPOUND)) {
+                    CompoundTag e = (CompoundTag) y;
+                    if (!e.hasUUID("Town")) continue;
+                    Ally a = new Ally();
+                    for (Answer said : Answer.values()) if (said.name().equals(e.getString("Answer"))) a.answer = said;
+                    a.minded = e.getBoolean("Minded");
+                    a.brought = e.getInt("Brought");
+                    s.allies.put(e.getUUID("Town"), a);
+                }
                 d.sieges.put(s.city, s);
             }
             return d;
@@ -666,16 +717,21 @@ public final class Sieges {
             Notify.alertAll(server, RivalCities.members(server, h), "civ.town_war.city_besieged", t.name(), c.name());
             dev.primordia.neoforge.civ.Diplomacy.callAllies(server, h.id(), "civ.player_sieges.ally_besieged", h.name(), t.name());
         });
-        // Declaring: the city to -40 at most, those it trades with -20, as in Spore (4.1).
-        int meter = Relations.get(server, Side.town(t.id()), Side.city(c.id())).meter();
-        if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), t.id(), SiegeRules.DECLARE_CITY - meter, "declared a siege");
-        for (UUID other2 : RivalCityData.get(server).atlas(t.id()))
-            if (dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), other2)) RivalCities.addRelation(server, other2, t.id(), SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
-        RivalCities.attacked(server, c.id(), t.id());
+        besieges(server, c, t.id());
         RivalCities.putProgress(server, c.id(), t.id(), AtlasView.FORCE, AtlasView.SIEGE, 1);
         tell(server, t, Notify.text("civ.sieges.has_declared_siege_on", t.name(), c.name(), Relief.warning(Relief.senders(server, c, t.id())))
                 .withStyle(ChatFormatting.GOLD));
+        if (war.isEmpty()) WarPacts.declared(server, siege, c, t);
         return true;
+    }
+
+    /** What a town at war with a city answers for: the city to -40 at most, those it trades with -20, as in Spore (4.1). */
+    static void besieges(MinecraftServer server, RivalCity c, UUID town) {
+        int meter = Relations.get(server, Side.town(town), Side.city(c.id())).meter();
+        if (meter > SiegeRules.DECLARE_CITY) RivalCities.addRelation(server, c.id(), town, SiegeRules.DECLARE_CITY - meter, "declared a siege");
+        for (UUID other : RivalCityData.get(server).atlas(town))
+            if (dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).trades(c.id(), other)) RivalCities.addRelation(server, other, town, SiegeRules.DECLARE_PARTNERS, "besieged a city it trades with");
+        RivalCities.attacked(server, c.id(), town);
     }
 
     // ---- a war between towns, for the city ---------------------------------------------------------------------------
@@ -785,6 +841,7 @@ public final class Sieges {
             endAndClear(server, level, s);
             return;
         }
+        WarPacts.parted(server, s);
         SiegeCamp.tick(level, s);
         Harbours.look(level, s, Geo.of(server, c));
         boolean storm = Storm.on(server, s);
@@ -813,7 +870,7 @@ public final class Sieges {
         }
         if (!night) {
             Night n = nights.get().get(s.city);
-            if (n == null || !SiegeRules.dawnWaits(s.phase, !attackers(server, level, Geo.of(server, c), town.get()).isEmpty(), n.overtime)) {
+            if (n == null || !SiegeRules.dawnWaits(s.phase, !attackers(server, level, s, Geo.of(server, c), town.get()).isEmpty(), n.overtime)) {
                 dawn(server, s, c, town.get());
                 return;
             }
@@ -840,10 +897,10 @@ public final class Sieges {
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.8f);
         // The besiegers answer the bell with war drums.
         if (level.isLoaded(g.bell())) level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.HOSTILE, 4, 1.0f);
-        tell(server, t, Notify.text(Storm.on(server, s) ? "civ.storm.sounded" : "civ.sieges.dusk_siege_opens_bell", c.name(), dev.primordia.core.civ.war.SiegeTuning.now().assaultMinutes()).withStyle(ChatFormatting.GOLD));
+        tell(server, s, Notify.text(Storm.on(server, s) ? "civ.storm.sounded" : "civ.sieges.dusk_siege_opens_bell", c.name(), dev.primordia.core.civ.war.SiegeTuning.now().assaultMinutes()).withStyle(ChatFormatting.GOLD));
         long engines = CityEngines.places(s, c, g).stream().filter(p -> !s.engine(p.key()).out()).count();
-        if (s.harbour != null) tell(server, t, Notify.text("civ.sieges.harbour_chain", c.name(), s.harbour.gate().name().toLowerCase()).withStyle(ChatFormatting.GOLD));
-        if (engines > 0) tell(server, t, Notify.text("civ.sieges.engines_stand", c.name(), engines).withStyle(ChatFormatting.RED));
+        if (s.harbour != null) tell(server, s, Notify.text("civ.sieges.harbour_chain", c.name(), s.harbour.gate().name().toLowerCase()).withStyle(ChatFormatting.GOLD));
+        if (engines > 0) tell(server, s, Notify.text("civ.sieges.engines_stand", c.name(), engines).withStyle(ChatFormatting.RED));
     }
 
     static void dawn(MinecraftServer server, Siege s, RivalCity c, Town t) {
@@ -856,7 +913,7 @@ public final class Sieges {
         }
         double kept = SiegeRules.kept(s.meter, true);
         boolean storm = Storm.on(server, s);
-        tell(server, t, Notify.text(storm ? "civ.storm.failed" : "civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100)).withStyle(ChatFormatting.YELLOW));
+        tell(server, s, Notify.text(storm ? "civ.storm.failed" : "civ.sieges.dawn_siege_failed_tonight", c.name(), Math.round(kept * 100)).withStyle(ChatFormatting.YELLOW));
         s.meter = kept;
         s.phase = SiegeRules.Phase.DECLARED;
         RivalCities.putProgress(server, s.city, s.town, AtlasView.FORCE, AtlasView.KEPT, (int) Math.round(kept * 100));
@@ -877,7 +934,7 @@ public final class Sieges {
         Night n = night(s, c);
         boolean storm = Storm.on(server, s);
         long now = WorldClock.now(server);
-        List<LivingEntity> attackers = attackers(server, level, g, t);
+        List<LivingEntity> attackers = attackers(server, level, s, g, t);
         n.attackers.clear();
         for (LivingEntity a : attackers) n.attackers.add(a.getUUID());
         boolean loaded = level.isLoaded(g.hall());
@@ -899,13 +956,13 @@ public final class Sieges {
         if (n.spawned && !still) Sortie.tick(level, s, c, t, g, n, now);
         if (n.spawned && !still) Harbours.patrol(level, s, c, t, g, n, now);
         if (n.spawned) Relief.tick(server, level, s, c, t, g, n, now);
-        n.strongPoint = strongPoint(level, g, t);
-        if (n.strongPoint || catapultSeesSquare(level, g, t)) n.catapultUntil = now + 2 * SECOND;
+        n.strongPoint = strongPoint(level, s, g);
+        if (n.strongPoint || catapultSeesSquare(level, s, g)) n.catapultUntil = now + 2 * SECOND;
         // A Martial city's sally: guards standing by the War Banner knock it down.
         if (!dark && CityGuards.atBanner(level, n, s.banner)) {
             n.sallyTicks += SECOND;
             if (n.sallyTicks >= SiegeRules.SALLY_TICKS && level.isLoaded(s.banner) && level.getBlockState(s.banner).is(WAR_BANNER.get())) {
-                tell(server, t, Notify.text("civ.sieges.sally_has_knocked_down", c.name()).withStyle(ChatFormatting.RED));
+                tell(server, s, Notify.text("civ.sieges.sally_has_knocked_down", c.name()).withStyle(ChatFormatting.RED));
                 level.removeBlock(s.banner, false); // the banner's removal ends the siege
                 return;
             }
@@ -967,14 +1024,14 @@ public final class Sieges {
                 if (s.meter > before && dev.primordia.core.lineage.LineageRules.townMark(t.style()) == dev.primordia.core.lineage.LineageRules.Mark.AGGRESSIVE)
                     s.meter = Math.min(1, before + (s.meter - before) * dev.primordia.core.lineage.LineageRules.TOWN_MARK);
                 if (c.trait() == RivalTrait.DEVOUT && !n.secondBell && SiegeRules.secondBell(before, s.meter)) {
-                    secondBell(server, level, c, t, g, n);
+                    secondBell(server, level, s, c, g, n);
                 }
                 switch (SiegeRules.beat(before, s.meter)) {
                     case RALLY -> {
                         if (!n.rallied) {
                             n.rallied = true;
                             CityGuards.rally(server, level, s, c, g, n);
-                            tell(server, t, Notify.text("civ.sieges.rallies_guards_militia_charge", c.name()).withStyle(ChatFormatting.RED));
+                            tell(server, s, Notify.text("civ.sieges.rallies_guards_militia_charge", c.name()).withStyle(ChatFormatting.RED));
                             offer(server, s, c, t, n);
                         }
                     }
@@ -985,7 +1042,7 @@ public final class Sieges {
             case CAPTAIN -> {
                 if (n.yielded) {
                     s.phase = SiegeRules.Phase.BELL;
-                    tell(server, t, Notify.text("civ.sieges.chief_yields_hold_bell", c.name(), SiegeRules.BELL_HOLD / SECOND).withStyle(ChatFormatting.GOLD));
+                    tell(server, s, Notify.text("civ.sieges.chief_yields_hold_bell", c.name(), SiegeRules.BELL_HOLD / SECOND).withStyle(ChatFormatting.GOLD));
                 }
             }
             case BELL -> {
@@ -1005,7 +1062,7 @@ public final class Sieges {
         s.open[gate.ordinal()] = true;
         setGate(level, c, g, gate, false);
         level.playSound(null, BlockPos.containing(g.face(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.6f);
-        tell(level.getServer(), t, Notify.text("civ.sieges.gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
+        tell(level.getServer(), s, Notify.text("civ.sieges.gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
     }
 
     /** The same for a gate in a Builder city's inner wall. */
@@ -1013,15 +1070,15 @@ public final class Sieges {
         n.innerOpen[gate.ordinal()] = true;
         setGate(level, c, gate, false, dev.primordia.core.civ.CityBuilder.INNER_RING);
         level.playSound(null, BlockPos.containing(g.innerFace(gate, 0)), PrimordiaSounds.SIEGE_GATE.get(), SoundSource.BLOCKS, 3, 0.8f);
-        tell(level.getServer(), t, Notify.text("civ.sieges.inner_gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
+        tell(level.getServer(), s, Notify.text("civ.sieges.inner_gate_open", gate.name().toLowerCase(), c.name()).withStyle(ChatFormatting.GOLD));
     }
 
     /** A Devout city rings its bell again: every guard that is down gets up. */
-    static void secondBell(MinecraftServer server, ServerLevel level, RivalCity c, Town t, Geo g, Night n) {
+    static void secondBell(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Geo g, Night n) {
         n.secondBell = true;
         int up = CityGuards.secondBell(level, n);
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 0.6f);
-        tell(server, t, Notify.text("civ.sieges.rings_second_bell_downed", c.name(), up).withStyle(ChatFormatting.RED));
+        tell(server, s, Notify.text("civ.sieges.rings_second_bell_downed", c.name(), up).withStyle(ChatFormatting.RED));
     }
 
     /** At the rally a Merchant city offers money for the siege to end. */
@@ -1029,28 +1086,28 @@ public final class Sieges {
         long pay = SiegeRules.payoff(c.amount(Resource.WEALTH));
         if (c.trait() != RivalTrait.MERCHANT || pay <= 0 || s.war) return; // a war between towns is never bought off
         n.payoff = pay;
-        tell(server, t, Notify.text("civ.sieges.offers_wealth_leave_sneak", c.name(), amount(Resource.WEALTH, pay)).withStyle(ChatFormatting.YELLOW));
+        tell(server, s, Notify.text("civ.sieges.offers_wealth_leave_sneak", c.name(), amount(Resource.WEALTH, pay)).withStyle(ChatFormatting.YELLOW));
     }
 
     /** The square is the town's: the chief steps out with its honour guards. */
     static void lastStand(MinecraftServer server, ServerLevel level, Siege s, RivalCity c, Town t, Geo g, Night n) {
         s.phase = SiegeRules.Phase.CAPTAIN;
         CityGuards.captain(server, level, s, c, g, n);
-        tell(server, t, Notify.text("civ.sieges.square_yours_chief_steps", c.name()).withStyle(ChatFormatting.GOLD));
+        tell(server, s, Notify.text("civ.sieges.square_yours_chief_steps", c.name()).withStyle(ChatFormatting.GOLD));
     }
 
     /** Whether a crewed war vehicle of the town's stands in the square: while it does, the guards can't win the meter back. */
-    static boolean strongPoint(ServerLevel level, Geo g, Town t) {
+    static boolean strongPoint(ServerLevel level, Siege s, Geo g) {
         return !level.getEntities(dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get(), g.area(),
-                v -> t.id().equals(v.town()) && !v.knockedOut() && !v.getPassengers().isEmpty() && g.inSquare(v)
+                v -> s.fights(v.town()) && !v.knockedOut() && !v.getPassengers().isEmpty() && g.inSquare(v)
                         && dev.primordia.core.civ.vehicle.VehicleRules.warVehicle(v.design()) && inParty(level, v)).isEmpty();
     }
 
     /** Whether one of the town's catapults, crewed, has a clear line to the square (4.4: it stops the drain). */
-    static boolean catapultSeesSquare(ServerLevel level, Geo g, Town t) {
+    static boolean catapultSeesSquare(ServerLevel level, Siege s, Geo g) {
         Vec3 square = new Vec3(g.x() + 0.5, g.y() + 2.5, g.z() + 0.5);
         for (var v : level.getEntities(dev.primordia.neoforge.civ.vehicle.Vehicles.VEHICLE.get(), g.area().inflate(32),
-                v -> v.stats().catapult() && !v.knockedOut() && !v.getPassengers().isEmpty() && t.id().equals(v.town()) && inParty(level, v))) {
+                v -> v.stats().catapult() && !v.knockedOut() && !v.getPassengers().isEmpty() && s.fights(v.town()) && inParty(level, v))) {
             Vec3 eye = v.position().add(0, v.getBbHeight() + 0.5, 0);
             if (eye.distanceTo(square) > CATAPULT_SIGHT) continue;
             var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, square, net.minecraft.world.level.ClipContext.Block.COLLIDER,
@@ -1063,22 +1120,36 @@ public final class Sieges {
     /** How far a catapult can watch the square from. */
     static final double CATAPULT_SIGHT = 48;
 
-    /** The town's players in the city's area, and their companions. */
-    static List<LivingEntity> attackers(MinecraftServer server, ServerLevel level, Geo g, Town t) {
-        List<UUID> members = RivalCities.members(server, t);
-        List<LivingEntity> out = new ArrayList<>();
+    /** The besieging towns' players in the city's area, and their companions. */
+    static List<LivingEntity> attackers(MinecraftServer server, ServerLevel level, Siege s, Geo g, Town t) {
         AABB area = g.area();
-        for (ServerPlayer p : level.players())
-            if (members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && area.contains(p.position())) out.add(p);
-        if (out.isEmpty()) return out;
-        // The war party: the nearest companions to the square, up to 6 (7 for a Martial town).
-        List<TamableAnimal> party = new ArrayList<>(level.getEntitiesOfClass(TamableAnimal.class, area,
-                a -> a.isAlive() && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())
-                        && !(a instanceof CreatureEntity ce && ce.isDowned())));
         Vec3 square = new Vec3(g.x() + 0.5, g.y() + 1, g.z() + 0.5);
-        party.sort(java.util.Comparator.comparingDouble(a -> a.position().distanceToSqr(square)));
-        int cap = SiegeRules.warParty(t.style() == dev.primordia.core.civ.TownStyle.MARTIAL);
-        out.addAll(party.subList(0, Math.min(cap, party.size())));
+        List<LivingEntity> out = new ArrayList<>();
+        List<List<TamableAnimal>> parties = new ArrayList<>();
+        List<Integer> players = new ArrayList<>();
+        List<UUID> sides = s.sides();
+        for (UUID side : sides) {
+            List<UUID> members = TownSavedData.get(server).get(side).map(x -> RivalCities.members(server, x)).orElse(List.of());
+            int before = out.size();
+            for (ServerPlayer p : level.players())
+                if (members.contains(p.getUUID()) && p.isAlive() && !p.isSpectator() && area.contains(p.position())) out.add(p);
+            players.add(out.size() - before);
+            List<TamableAnimal> party = out.size() == before ? new ArrayList<>() : new ArrayList<>(level.getEntitiesOfClass(TamableAnimal.class, area,
+                    a -> a.isAlive() && a.getOwnerUUID() != null && members.contains(a.getOwnerUUID())
+                            && !(a instanceof CreatureEntity ce && ce.isDowned())));
+            party.sort(java.util.Comparator.comparingDouble(a -> a.position().distanceToSqr(square)));
+            parties.add(party);
+        }
+        // The war party: the nearest companions to the square, up to 6 (7 for a Martial town), shared with any allies.
+        List<Integer> places = dev.primordia.core.civ.war.PactRules.places(SiegeRules.warParty(t.style() == dev.primordia.core.civ.TownStyle.MARTIAL),
+                parties.stream().map(List::size).toList());
+        for (int i = 0; i < sides.size(); i++) {
+            out.addAll(parties.get(i).subList(0, places.get(i)));
+            int brought = players.get(i) + places.get(i);
+            Ally ally = s.allies.get(sides.get(i));
+            if (i == 0) s.brought = Math.max(s.brought, brought);
+            else if (ally != null) ally.brought = Math.max(ally.brought, brought);
+        }
         return out;
     }
 
@@ -1086,7 +1157,7 @@ public final class Sieges {
     static boolean attacker(Siege s, Entity who) {
         Night n = nights.get().get(s.city);
         if (who == null || n == null) return false;
-        if (n.attackers.contains(who.getUUID()) || s.town.equals(dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who))) return true;
+        if (n.attackers.contains(who.getUUID()) || s.fights(dev.primordia.neoforge.civ.vehicle.GiantSongs.town(who))) return true;
         return who instanceof TamableAnimal a && a.getOwnerUUID() != null && n.attackers.contains(a.getOwnerUUID());
     }
 
@@ -1191,27 +1262,33 @@ public final class Sieges {
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_ALARM.get(), SoundSource.BLOCKS, 3, 1.2f);
         level.playSound(null, g.bell(), PrimordiaSounds.SIEGE_DRUM.get(), SoundSource.NEUTRAL, 4, 1.2f);
         TownSavedData towns = TownSavedData.get(server);
+        // Who holds it: the town a pact names, else the one whose banner stands. The loot goes by the pact's share, or by the fighters each brought.
+        Town holder = WarPacts.holder(server, s).flatMap(towns::get).orElse(t);
+        Map<UUID, Integer> weights = WarPacts.weights(server, s);
         StringBuilder loot = new StringBuilder();
         boolean hermit = c.trait() == RivalTrait.HERMIT;
         for (Resource r : Resource.values()) {
             long take = RivalCities.takeStock(server, c.id(), r, SiegeRules.loot(c.amount(r), hermit));
             if (take <= 0) continue;
-            dev.primordia.neoforge.civ.TownStores.add(server, t.id(), r, take, dev.primordia.core.money.MoneyRules.LOOT);
+            dev.primordia.core.civ.war.PactRules.split(take, weights).forEach((to, n) -> {
+                if (n > 0) dev.primordia.neoforge.civ.TownStores.add(server, to, r, n, dev.primordia.core.money.MoneyRules.LOOT);
+            });
             loot.append(loot.isEmpty() ? "" : ", ").append(amount(r, take));
         }
         dev.primordia.neoforge.civ.rival.RivalActs.Data.get(server).free(c.id()); // a siege frees an absorbed city
         Optional<TownWars.War> war = war(server, s);
         war.ifPresent(w -> RivalCities.leave(server, c.id(), w.defender(), dev.primordia.core.civ.war.PlayerSiegeRules.CITY_LOST, "taken by " + t.name()));
-        boolean joined = RivalCities.join(server, c.id(), t.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
-        long online = towns.onlineDays(t.id());
+        boolean joined = RivalCities.join(server, c.id(), holder.id(), HeldKind.OCCUPIED, SiegeRules.OCCUPIED_JOINS_AT);
+        long online = towns.onlineDays(holder.id());
         if (joined) {
-            RivalCities.putProgress(server, c.id(), t.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
+            RivalCities.putProgress(server, c.id(), holder.id(), "force", "unrestUntil", (int) (online + SiegeRules.UNREST_DAYS));
             dev.primordia.neoforge.civ.rival.CityLooks.wreck(server, c.id());
         }
         RivalCities.defeated(server, c.id(), night(s, c).garrison, WorldClock.day(server) + 1);
-        tell(server, t, Notify.text("civ.sieges.falls", c.name(), t.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
+        tell(server, s, Notify.text("civ.sieges.falls", c.name(), holder.name(), (joined ? " It joins as Occupied, in unrest for " + SiegeRules.UNREST_DAYS + " days. Its people will rebuild what fell, a building a day." : " Another town holds it, so it does not join."), (loot.isEmpty() ? hermit ? " Its stores are hidden: no loot." : "" : " Taken: " + loot + "."))
                 .withStyle(ChatFormatting.GOLD));
         after(server, s);
+        WarPacts.won(server, s, c, holder, weights, joined);
         endAndClear(server, level, s);
         war.ifPresent(w -> PlayerSieges.settle(server, w.attacker(), w.defender(), true));
     }
@@ -1224,8 +1301,10 @@ public final class Sieges {
 
     /** After any siege night ends, for good or for now: no visitors from any city for 3 online days (4.6). */
     static void after(MinecraftServer server, Siege s) {
-        long until = TownSavedData.get(server).onlineDays(s.town) + SiegeRules.NO_VISITORS_DAYS;
-        for (UUID city : RivalCityData.get(server).atlas(s.town)) RivalCities.noVisitorsUntil(server, city, s.town, until);
+        for (UUID side : s.sides()) {
+            long until = TownSavedData.get(server).onlineDays(side) + SiegeRules.NO_VISITORS_DAYS;
+            for (UUID city : RivalCityData.get(server).atlas(side)) RivalCities.noVisitorsUntil(server, city, side, until);
+        }
     }
 
     /** Stands the city down: guards home, gates open, the bar gone. The saved siege stays (dawn) or goes (end). */
@@ -1323,7 +1402,7 @@ public final class Sieges {
 
     /** The chief a town's crewed vehicle here may come to blows with, if this is its siege. */
     public static Optional<CreatureEntity> captainFor(ServerLevel level, UUID town, UUID city) {
-        return Data.get(level.getServer()).on(city).filter(s -> s.town.equals(town)).flatMap(s -> captain(level, city));
+        return Data.get(level.getServer()).on(city).filter(s -> s.fights(town)).flatMap(s -> captain(level, city));
     }
 
     /** The chief yields at a quarter of its health (4.5 step 6). */
@@ -1361,7 +1440,7 @@ public final class Sieges {
     public static void giantAtGate(ServerLevel level, UUID town, LivingEntity giant) {
         String dim = level.dimension().location().toString();
         for (Siege s : List.copyOf(Data.get(level.getServer()).all()))
-            if (s.town.equals(town) && s.dim.equals(dim) && s.fighting()) ramAtGate(level.getServer(), s.city, giant.blockPosition());
+            if (s.fights(town) && s.dim.equals(dim) && s.fighting()) ramAtGate(level.getServer(), s.city, giant.blockPosition());
     }
 
     /** A crewed catapult sees the square: the meter doesn't drain for the next 2 seconds. */
@@ -1416,7 +1495,7 @@ public final class Sieges {
     public static boolean around(MinecraftServer server, UUID town, Level level, Vec3 at, boolean fighting) {
         String dim = level.dimension().location().toString();
         for (Siege s : Data.get(server).all()) {
-            if (!s.town.equals(town) || !s.dim.equals(dim) || fighting && !s.fighting()) continue;
+            if (!s.fights(town) || !s.dim.equals(dim) || fighting && !s.fighting()) continue;
             Optional<RivalCity> c = RivalCityData.get(server).get(s.city);
             // The banner stands up to 64 blocks from a gate, and the vehicles gather there.
             if (c.isPresent() && Geo.of(server, c.get()).area().inflate(SiegeRules.BANNER_RANGE, 64, SiegeRules.BANNER_RANGE).contains(at)) return true;
@@ -1448,7 +1527,7 @@ public final class Sieges {
      */
     public static boolean inParty(ServerLevel level, dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
         for (Siege s : Data.get(level.getServer()).all()) {
-            if (!s.town.equals(v.town()) || !ground(level.getServer(), s, v)) continue;
+            if (!s.fights(v.town()) || !ground(level.getServer(), s, v)) continue;
             if (s.party.contains(v.getUUID())) return true;
             int places = places(level.getServer(), s);
             if (party(level, s) < places || SiegeCamp.clearRack(level, s)) return s.party.add(v.getUUID());
@@ -1461,7 +1540,7 @@ public final class Sieges {
 
     /** Whether a town's own siege of a city is being fought now. */
     public static boolean besieges(MinecraftServer server, UUID town, UUID city) {
-        return Data.get(server).on(city).filter(s -> s.town.equals(town) && s.fighting()).isPresent();
+        return Data.get(server).on(city).filter(s -> s.fights(town) && s.fighting()).isPresent();
     }
 
     /** Whether a war wagon or a patrol skiff belongs to a night of siege going on now. */
@@ -1475,12 +1554,12 @@ public final class Sieges {
         MinecraftServer server = level.getServer();
         if (town == null || !e.isAlive()) return false;
         if (e instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity v)
-            return !v.knockedOut() && (v.sortie() != null ? isSortie(v) && Data.get(server).on(v.sortie()).filter(s -> s.town.equals(town)).isPresent()
+            return !v.knockedOut() && (v.sortie() != null ? isSortie(v) && Data.get(server).on(v.sortie()).filter(s -> s.fights(town)).isPresent()
                     : v.town() != null && PlayerSieges.opposed(server, town, v.town()));
         if (e instanceof CreatureEntity c && c.isDowned() || e.getVehicle() instanceof dev.primordia.neoforge.civ.vehicle.VehicleEntity) return false;
         if (TownRaids.isRaider(e) || dev.primordia.neoforge.tribe.RivalRaids.isRaider(e))
             return TownSavedData.get(server).get(town).filter(t -> TownRaids.near(t, level, e.position())).isPresent();
-        return RivalCityWorld.cityOf(e).flatMap(c -> Data.get(server).on(c)).filter(s -> s.town.equals(town)).isPresent() && fightable(server, e, by);
+        return RivalCityWorld.cityOf(e).flatMap(c -> Data.get(server).on(c)).filter(s -> s.fights(town)).isPresent() && fightable(server, e, by);
     }
 
     /**
@@ -1490,7 +1569,7 @@ public final class Sieges {
     public static boolean climb(ServerPlayer p, dev.primordia.neoforge.civ.vehicle.VehicleEntity v) {
         ServerLevel level = p.serverLevel();
         for (Siege s : Data.get(p.server).all()) {
-            if (!s.town.equals(v.town()) || !s.fighting() || !ground(p.server, s, v)) continue;
+            if (!s.fights(v.town()) || !s.fighting() || !ground(p.server, s, v)) continue;
             RivalCity c = RivalCityData.get(p.server).get(s.city).orElseThrow();
             Geo g = Geo.of(p.server, c);
             var gate = g.walled() ? dev.primordia.core.civ.vehicle.SiegeHooks.towerDocks(g.size(), v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5) : Optional.<SiegeRules.Gate>empty();
@@ -1550,9 +1629,11 @@ public final class Sieges {
             if (n == null || n.payoff <= 0 || s.phase != SiegeRules.Phase.OPEN || t.isEmpty()
                     || !RivalCities.members(p.server, t.get()).contains(p.getUUID())) return false;
             long take = RivalCities.takeStock(p.server, s.city, Resource.WEALTH, n.payoff);
-            dev.primordia.neoforge.civ.TownStores.add(p.server, s.town, Resource.WEALTH, take, dev.primordia.core.money.MoneyRules.LOOT);
+            dev.primordia.core.civ.war.PactRules.split(take, WarPacts.weights(p.server, s)).forEach((to, part) -> {
+                if (part > 0) dev.primordia.neoforge.civ.TownStores.add(p.server, to, Resource.WEALTH, part, dev.primordia.core.money.MoneyRules.LOOT);
+            });
             String name = RivalCityData.get(p.server).get(s.city).map(RivalCity::name).orElse("The city");
-            tell(p.server, t.get(), Notify.text("civ.sieges.pays_wealth_leaves_siege", name, amount(Resource.WEALTH, take), t.get().name())
+            tell(p.server, s, Notify.text("civ.sieges.pays_wealth_leaves_siege", name, amount(Resource.WEALTH, take), t.get().name())
                     .withStyle(ChatFormatting.GOLD));
             after(p.server, s);
             end(p.server, s);
@@ -1570,6 +1651,11 @@ public final class Sieges {
                 return;
             }
         Notify.bar(p, Notify.Tone.NOTE, "civ.sieges.this_banner_declares_nothing");
+    }
+
+    /** Tells every town on the besiegers' side. */
+    static void tell(MinecraftServer server, Siege s, Component msg) {
+        for (UUID side : s.sides()) TownSavedData.get(server).get(side).ifPresent(t -> tell(server, t, msg));
     }
 
     static void tell(MinecraftServer server, Town t, Component msg) {
@@ -1659,6 +1745,12 @@ public final class Sieges {
     public static int forTestsGarrison(UUID city) {
         Night n = nights.get().get(city);
         return n == null ? 0 : n.garrison;
+    }
+
+    public static void forTestsWin(MinecraftServer server, ServerLevel level, UUID city) {
+        Siege s = Data.get(server).on(city).orElseThrow();
+        RivalCity c = RivalCityData.get(server).get(city).orElseThrow();
+        win(server, level, s, c, TownSavedData.get(server).get(s.town).orElseThrow(), Geo.of(server, c));
     }
 
     public static void forTestsForget(MinecraftServer server, UUID city) {

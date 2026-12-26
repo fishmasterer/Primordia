@@ -1,0 +1,23 @@
+{
+    DataVersion: 1,
+    Gifts: [],
+    Notices: [],
+    Offers: [
+        {
+            By: "b8942860-e4eb-4327-88e8-d2df9e37f039",
+            City: "f8285d75-37c7-9dce-2a67-e618ed1099ff",
+            Holder: "b8942860-e4eb-4327-88e8-d2df9e37f039",
+            Share: 50,
+            To: "68397c68-0a27-4955-8e09-9d4fc32563cd"
+        }
+    ],
+    Signed: [
+        {
+            By: "b8942860-e4eb-4327-88e8-d2df9e37f039",
+            City: "59f0e3bb-b87d-21b9-4b23-b8f61ec84046",
+            Holder: "68397c68-0a27-4955-8e09-9d4fc32563cd",
+            Share: 25,
+            To: "68397c68-0a27-4955-8e09-9d4fc32563cd"
+        }
+    ]
+}
