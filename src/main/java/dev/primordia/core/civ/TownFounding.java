@@ -73,8 +73,17 @@ public final class TownFounding {
      * they are.
      */
     public static List<ChunkRef> growth(Site s, String dim, int totemX, int totemZ) {
+        return free(s, claimChunks(dim, totemX, totemZ, TownRules.CLAIM_RADIUS));
+    }
+
+    /** The chunks a town adds as it becomes a Great City: the 9x9 round its Hall, by the same rules. */
+    public static List<ChunkRef> greatGrowth(Site s, String dim, int hallX, int hallZ) {
+        return free(s, claimChunks(dim, hallX, hallZ, TownRules.GREAT_CLAIM_RADIUS));
+    }
+
+    private static List<ChunkRef> free(Site s, List<ChunkRef> chunks) {
         List<ChunkRef> out = new ArrayList<>();
-        for (ChunkRef c : claimChunks(dim, totemX, totemZ, TownRules.CLAIM_RADIUS)) {
+        for (ChunkRef c : chunks) {
             if (s.owners().apply(c).isPresent() || s.strangerHome().test(c)) continue;
             out.add(c);
         }

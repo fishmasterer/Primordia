@@ -146,7 +146,7 @@ final class HallGround {
         if (bp.isEmpty() || !TribeHuts.movable(server, level, tribe, hut)) return Optional.empty();
         Set<CityPlan.Plot> taken = new HashSet<>();
         for (TownBuilding.Placed b : TownSavedData.get(server).buildings(town.id())) taken.addAll(b.plots());
-        List<CityPlan.Plot> plots = new ArrayList<>(CityPlan.plots(CitySize.values()[CitySize.values().length - 1].rings));
+        List<CityPlan.Plot> plots = new ArrayList<>(CityPlan.plots(CitySize.CITY.rings));
         plots.removeIf(p -> p.ring() < 2 || taken.contains(p));
         BlockPos totem = new BlockPos(tribe.totem().x(), hall.getY(), tribe.totem().z());
         plots.sort(Comparator.comparingDouble(p -> TownBuildings.origin(hall, p, hall.getY()).distSqr(totem)));

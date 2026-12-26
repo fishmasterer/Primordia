@@ -1,15 +1,19 @@
 package dev.primordia.neoforge.test;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.crew.CrewGoals;
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.crew.Specialty;
 import dev.primordia.core.companion.OrderWheel.Entry;
 import dev.primordia.core.job.JobCatalogue;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.Cheer;
 import dev.primordia.neoforge.civ.Crews;
 import dev.primordia.neoforge.civ.Towns;
 import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.job.JobToday;
 import dev.primordia.neoforge.entity.Presets;
 import dev.primordia.neoforge.stage.Stages;
 import dev.primordia.neoforge.tribe.CrewOrders;
@@ -72,13 +76,13 @@ public final class CrewGameTests {
             helper.assertFalse(TribeRoles.setLeader(p, id, crew, UUID.randomUUID()), "A stranger can't lead");
             helper.assertTrue(TribeRoles.setLeader(p, id, crew, lead.getUUID()), "A friend can");
             helper.assertTrue(TribeRoles.roleOf(now(p, id), lead.getUUID()).equals(Roles.GATHERER), "It works where it leads");
-            double with = TribeRoles.skill(lead, Roles.GATHERER), bonus = Crews.bonus(id, Roles.GATHERER);
+            double with = TribeRoles.skill(lead, Roles.GATHERER), bonus = Crews.bonus(p.server, id, Roles.GATHERER);
             helper.assertTrue(bonus >= CrewShares.LEAD_LEAST && bonus <= CrewShares.LEAD_MOST && with > TribeRoles.skills(lead).get(Roles.GATHERER), "The crew works better: " + bonus);
             helper.assertTrue(Crews.view(p.server, now(p, id)).crews().stream().anyMatch(c -> c.job().equals(Roles.GATHERER) && c.leader().filter(lead.getUUID()::equals).isPresent()),
                     "The Jobs page shows who leads");
 
             helper.assertTrue(TribeRoles.setLeader(p, id, CrewShares.group(Roles.HUNTER), lead.getUUID()), "It moves to another crew");
-            helper.assertTrue(Crews.leaders(p.server, now(p, id)).size() == 1 && Crews.bonus(id, Roles.GATHERER) == 0, "And leads only one");
+            helper.assertTrue(Crews.leaders(p.server, now(p, id)).size() == 1 && Crews.bonus(p.server, id, Roles.GATHERER) == 0, "And leads only one");
 
             SaveCorpusWriter.snapshot(p.server); // shares and a leader, before they are taken away again
             // Saved and read back.
@@ -95,6 +99,80 @@ public final class CrewGameTests {
             TribeRoles.putToWork(p, id);
             helper.assertTrue(at(now(p, id), Roles.IDLE) == 0, "Put them to work gives each a job");
         } finally {
+            friends.forEach(CreatureEntity::discard);
+            TownGameTests.cleanUp(helper, tribe);
+        }
+        helper.succeed();
+    }
+
+    /** The day's goal, what a met one gives, and the speciality a crew earns with ten of them. */
+    @GameTest(template = "floor", batch = "town_crews", timeoutTicks = 100)
+    public static void aCrewMeetsGoalsAndEarnsASpeciality(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        Tribe tribe = TownGameTests.chief(helper, p);
+        Stages.completeCurrent(p);
+        var hall = TownGameTests.hall(helper, p);
+        var world = p.server.overworld();
+        long was = world.getDayTime();
+        List<CreatureEntity> friends = new ArrayList<>();
+        try {
+            for (int i = 0; i < 2; i++) {
+                CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(1 + i, 1, 1));
+                c.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+                c.tame(p);
+                friends.add(c);
+                Tribes.adopt(p, c);
+            }
+            Town town = Towns.found(p, hall, "Goalford").orElseThrow();
+            UUID id = town.id();
+            CreatureEntity lead = friends.get(0);
+            long day = (was / 24_000 + 1) * 24_000;
+            world.setDayTime(day + 13_000);
+            helper.assertTrue(TribeRoles.setLeader(p, id, CrewShares.group(Roles.HUNTER), lead.getUUID()), "It leads the hunters");
+            helper.assertFalse(TribeRoles.setGoal(p, id, Roles.HUNTER), "No goal after dusk");
+            world.setDayTime(day + 1_000);
+            helper.assertFalse(TribeRoles.setGoal(p, id, Roles.GUARD), "Guards have no goals");
+            helper.assertFalse(TribeRoles.specialise(p, id, "trappers"), "A speciality has to be earned");
+            for (int i = 1; i <= CrewGoals.FULL; i++) {
+                helper.assertTrue(TribeRoles.setGoal(p, id, Roles.HUNTER), "Goal " + i + " is set");
+                helper.assertFalse(TribeRoles.setGoal(p, id, Roles.HUNTER), "One goal a day");
+                int target = Crews.today(p.server, id).orElseThrow().target();
+                long cheer = Cheer.banked(p.server, id);
+                JobToday.add(p.server, id, Roles.HUNTER, target - 1);
+                helper.assertFalse(Crews.today(p.server, id).orElseThrow().met(), "Not quite there");
+                JobToday.add(p.server, id, Roles.HUNTER, 1);
+                helper.assertTrue(Crews.today(p.server, id).orElseThrow().met() && Cheer.banked(p.server, id) == cheer + CrewGoals.CHEER, "Met, and the town cheers");
+                double before = i == 1 ? Crews.bonus(p.server, id, Roles.HUNTER) : 0;
+                world.setDayTime(day + i * 24_000L + 1_000);
+                helper.assertTrue(Crews.better(p.server, id, Roles.HUNTER), "The next day it works better");
+                if (i == 1) helper.assertTrue(Math.abs(Crews.bonus(p.server, id, Roles.HUNTER) - before - CrewGoals.NEXT_DAY) < 1e-9, "By a tenth");
+            }
+            var aim = Crews.view(p.server, now(p, id)).crews().stream().filter(c -> c.job().equals(Roles.HUNTER)).findFirst().orElseThrow().aim();
+            helper.assertTrue(aim.goals() == CrewGoals.FULL && aim.state().equals("open") && aim.target() > 0, "The Jobs page shows it: " + aim);
+            helper.assertTrue(TribeRoles.specialise(p, id, "trappers"), "It picks one");
+            helper.assertFalse(TribeRoles.specialise(p, id, "trackers"), "And keeps it");
+            TribeRoles.setLeader(p, id, CrewShares.group(Roles.HUNTER), null);
+            TribeRoles.setLeader(p, id, CrewShares.group(Roles.HUNTER), friends.get(1).getUUID());
+            CreatureEntity hunter = friends.get(1);
+            helper.assertTrue(Crews.has(hunter, Specialty.TRAPPERS), "Whoever leads");
+            SaveCorpusWriter.snapshot(p.server);
+
+            var pig = helper.spawn(net.minecraft.world.entity.EntityType.PIG, new BlockPos(3, 1, 3));
+            helper.assertTrue(TribeGoals.prey(hunter, pig), "Trappers hunt a lone animal, which other hunters leave");
+            pig.hurt(world.damageSources().mobAttack(hunter), 1_000);
+            helper.assertTrue(pig.isAlive() && pig.getHealth() == pig.getMaxHealth(), "They let it go");
+            helper.assertFalse(TribeGoals.prey(hunter, pig), "And leave it alone for a while");
+            pig.discard();
+
+            BlockPos soil = helper.absolutePos(new BlockPos(3, 1, 3));
+            world.setBlockAndUpdate(soil, net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState());
+            world.setBlockAndUpdate(soil.above(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+            TribeGoals.sow(world, soil.above().east(2), (net.minecraft.world.level.block.CropBlock) net.minecraft.world.level.block.Blocks.CARROTS);
+            helper.assertTrue(world.getBlockState(soil.above()).is(net.minecraft.world.level.block.Blocks.CARROTS), "Planters sow bare farmland beside a crop");
+            world.removeBlock(soil.above(), false);
+            world.removeBlock(soil, false);
+        } finally {
+            world.setDayTime(was);
             friends.forEach(CreatureEntity::discard);
             TownGameTests.cleanUp(helper, tribe);
         }

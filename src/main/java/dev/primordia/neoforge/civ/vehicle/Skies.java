@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.vehicle;
 
+import dev.primordia.core.civ.TownWall;
 import dev.primordia.core.civ.CitySize;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.rival.RivalCity;
@@ -32,6 +33,11 @@ final class Skies {
             Notify.bar(p, Notify.Tone.NOTE, "civ.vehicles.shut_sky");
     }
 
+    /** How far out a player's town of a size covers the ground, as {@link RivalCityLayout#footprint} has it for a rival's. */
+    private static int reach(CitySize size) {
+        return TownWall.half(TownWall.ring(size)) + 1;
+    }
+
     /** The shut skies within sight of a place. */
     static List<AirRules.Shut> near(ServerLevel level, UUID town, double x, double z) {
         List<AirRules.Shut> out = new ArrayList<>();
@@ -40,13 +46,13 @@ final class Skies {
             if (RivalCityLayout.Wall.of(c.size()) != RivalCityLayout.Wall.NONE)
                 out.add(AirRules.over(c.x() + 0.5, c.z() + 0.5, RivalCityLayout.footprint(c.size()), town != null && Sieges.besieges(server, town, c.id())));
         String dim = level.dimension().location().toString();
-        int far = RivalCityLayout.footprint(CitySize.CITY) + AirRules.BY_WALL + AirRules.LOOK;
+        int far = reach(CitySize.GREAT_CITY) + AirRules.BY_WALL + AirRules.LOOK;
         for (Town t : TownSavedData.get(server).all()) {
             var h = t.hall();
             if (t.id().equals(town) || h == null || !h.dim().equals(dim) || Math.abs(x - h.x()) > far || Math.abs(z - h.z()) > far) continue;
             CitySize size = Towns.size(server, t);
             if (RivalCityLayout.Wall.of(size) == RivalCityLayout.Wall.NONE) continue;
-            out.add(AirRules.over(h.x() + 0.5, h.z() + 0.5, RivalCityLayout.footprint(size),
+            out.add(AirRules.over(h.x() + 0.5, h.z() + 0.5, reach(size),
                     town != null && PlayerSieges.active(server, t.id()).filter(a -> a.attacker().equals(town)).isPresent()));
         }
         return out;

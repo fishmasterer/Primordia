@@ -1,5 +1,6 @@
 {
   "name": "the Tessellate",
+  "names": ["the Tessellate", "the Tesserine", "the Tessarch", "the Tessellar", "the Tesselon", "the Tessoral", "the Tesserand", "the Tessivane"],
   "trait": "builder",
   "colour": "8A6AD8",
   "body": "primordia:empire/tessellate.json",

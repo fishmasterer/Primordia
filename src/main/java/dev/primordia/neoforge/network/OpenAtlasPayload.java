@@ -15,12 +15,13 @@ import java.util.function.Function;
 
 /**
  * Server → client: open the Atlas, a map of the town's world centred on its Hall (rival cities foundation design).
- * Everything is in world block coordinates; the screen scales it to {@code radius}.
+ * Everything is in world block coordinates; the screen scales it to {@code radius}. {@code sheet} is the town's own city
+ * sheet, a line each ({@code CitySheet}), for the Hall's tooltip.
  */
 public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, int youX, int youZ, float youYaw,
                                List<City> cities, List<Post> posts, List<Node> nodes, List<OtherTown> towns,
                                List<Route> routes, List<Spring> springs, List<Road> roads, List<TribeMark> tribes,
-                               List<AtlasPainter.Realm> realms, AtlasLand.Grid land)
+                               List<AtlasPainter.Realm> realms, AtlasLand.Grid land, List<String> sheet)
         implements CustomPacketPayload {
     public static final Type<OpenAtlasPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "open_atlas"));
 
@@ -161,6 +162,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         b.writeVarInt(m.land.step());
         b.writeVarInt(m.land.side());
         b.writeByteArray(m.land.pack());
+        list(b, m.sheet, (bb, s) -> bb.writeUtf(s, 512));
     }
 
     static OpenAtlasPayload read(FriendlyByteBuf b) {
@@ -180,7 +182,7 @@ public record OpenAtlasPayload(String town, int hallX, int hallZ, int radius, in
         List<TribeMark> tribes = list(b, buf -> new TribeMark(buf.readUtf(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readUtf(), buf.readUtf(512)));
         List<AtlasPainter.Realm> realms = list(b, buf -> new AtlasPainter.Realm(buf.readInt(), buf.readInt(), buf.readVarInt(), buf.readVarInt(), buf.readInt()));
         AtlasLand.Grid land = AtlasLand.Grid.unpack(b.readInt(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readByteArray());
-        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, realms, land);
+        return new OpenAtlasPayload(town, hx, hz, radius, yx, yz, yaw, cities, posts, nodes, towns, routes, springs, roads, tribes, realms, land, list(b, bb -> bb.readUtf(512)));
     }
 
     static <T> void list(FriendlyByteBuf b, List<T> items, BiConsumer<FriendlyByteBuf, T> w) {
