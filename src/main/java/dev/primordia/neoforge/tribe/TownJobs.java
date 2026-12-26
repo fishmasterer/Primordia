@@ -52,7 +52,7 @@ public final class TownJobs {
     static final int COAL_EVERY = 4, IRON_EVERY = 8;
 
     /** The nearest Town Chest within reach, to put a Miner's load in. */
-    static Optional<BlockPos> chest(ServerLevel level, BlockPos from) {
+    public static Optional<BlockPos> chest(ServerLevel level, BlockPos from) {
         return BlockPos.findClosestMatch(from, 32, 8, p -> level.getBlockEntity(p) instanceof TownChestBlockEntity).map(BlockPos::immutable);
     }
 

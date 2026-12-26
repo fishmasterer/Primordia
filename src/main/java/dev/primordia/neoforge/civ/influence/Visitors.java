@@ -234,6 +234,11 @@ public final class Visitors {
                 if (d < bestLandmark) { bestLandmark = d; landmark = o; }
             }
         }
+        for (BlockPos o : dev.primordia.neoforge.civ.WardLife.helping(server, t.id(), dev.primordia.core.civ.WardPlan.Purpose.GREEN).stream().map(k -> dev.primordia.neoforge.civ.WardLife.middle(t, k)).toList()) {
+            double d = Math.hypot(c.getX() - o.getX() - 0.5, c.getZ() - o.getZ() - 0.5);
+            if (d <= NEAR_BUILDING * 2) w.saw = true;
+            if (d < bestLandmark) { bestLandmark = d; landmark = o; }
+        }
         if (now >= w.leaves) { leave(server, t, c, w); return; }
         BlockPos target = !w.ate && food != null ? food : !w.saw && landmark != null ? landmark : hall;
         if (c.getNavigation().isDone() || c.tickCount % 100 < TICK)

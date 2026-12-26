@@ -58,10 +58,16 @@ public record Family(Trade trade, List<Want> wants, Step step, int days, HouseNa
 
     /** The family at dawn, after a day with {@code met} wants met. */
     public Family dawn(int met) {
+        return dawn(met, 0);
+    }
+
+    /** The same, where the next step takes {@code fewer} days, though never less than one. */
+    public Family dawn(int met, int fewer) {
         Step next = step.next();
         if (next == step || met < next.wants) return this;
-        if (days + 1 >= next.days && (next != Step.ROOTED || owed)) return new Family(trade, wants, next, 0, name, city, young, owed, ask);
-        return days >= next.days ? this : new Family(trade, wants, step, days + 1, name, city, young, owed, ask);
+        int needs = Math.max(1, next.days - fewer);
+        if (days + 1 >= needs && (next != Step.ROOTED || owed)) return new Family(trade, wants, next, 0, name, city, young, owed, ask);
+        return days >= needs ? this : new Family(trade, wants, step, days + 1, name, city, young, owed, ask);
     }
 
     /** Whether it may ask the players a favour: once it has settled, and until one was done. */

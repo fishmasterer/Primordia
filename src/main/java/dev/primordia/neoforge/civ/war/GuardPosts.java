@@ -188,9 +188,10 @@ public final class GuardPosts {
         return new Post(level.dimension().location().toString(), pos.immutable());
     }
 
-    /** Posts a town may have: 4 per Barracks (TownEffects). */
+    /** Posts a town may have: 4 per Barracks (TownEffects), and 2 more for a complete Arms ward. */
     public static int cap(MinecraftServer server, Town t) {
-        return TownEffects.guardPosts(TownSavedData.get(server).buildings(t.id()));
+        return TownEffects.guardPosts(TownSavedData.get(server).buildings(t.id()))
+                + dev.primordia.core.civ.WardPlan.POSTS * dev.primordia.neoforge.civ.WardLife.helping(server, t.id(), dev.primordia.core.civ.WardPlan.Purpose.ARMS).size();
     }
 
     // ---- placing and hanging --------------------------------------------------------------------------------------

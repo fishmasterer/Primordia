@@ -754,6 +754,72 @@ public final class TownLookGameTests {
         done(helper, at);
     }
 
+    /** A complete ward gets its name and sign once, helps the town by its purpose, and loses its sign when it becomes something else. */
+    @GameTest(template = "floor", batch = "town_wards", timeoutTicks = 200)
+    public static void aCompleteWardHelpsTheTown(GameTestHelper helper) {
+        Place at = place(helper, 16000);
+        TownSavedData data = TownSavedData.get(at.server());
+        UUID id = at.town.id();
+        at.level.setBlock(at.hall, dev.primordia.neoforge.Primordia.TOWN_HALL.get().defaultBlockState(), 2);
+        ((dev.primordia.neoforge.civ.TownHallBlockEntity) at.level.getBlockEntity(at.hall)).setTown(id);
+        at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5);
+        at.at(2);
+        at.people(24);
+        long was = at.server().overworld().getDayTime();
+        try {
+            var arms = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 2, 0);
+            var fun = new CityPlan.Plot(CityPlan.Quarter.SOUTH_WEST, 2, 0);
+            act(at, "ward", "paint arms mine SOUTH_EAST 2 0");
+            act(at, "ward", "paint leisure mine SOUTH_WEST 2 0");
+            at.server().overworld().setDayTime((was / 24_000 + 1) * 24_000 + 1_000);
+            dev.primordia.neoforge.civ.TownWards.tick(at.server());
+            helper.assertFalse(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).at(arms).orElseThrow().named(), "Nothing stands there yet");
+            data.addBuilding(id, new TownBuilding.Placed(TownBuilding.BARRACKS, arms, UUID.randomUUID(), true, true));
+            data.addBuilding(id, new TownBuilding.Placed(TownBuilding.PLAYHOUSE, fun, UUID.randomUUID(), true, true));
+            dev.primordia.neoforge.civ.TownWards.tick(at.server());
+            helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).at(arms).orElseThrow().named(), "It has its name");
+            helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.cap(at.server(), at.town) == 4 + dev.primordia.core.civ.WardPlan.POSTS, "And two more Guard Posts");
+            helper.assertTrue(signs(at, arms) == 1 && signs(at, fun) == 1, "A sign by each front: " + signs(at, arms) + ", " + signs(at, fun));
+            act(at, "ward", "paint arms fill SOUTH_EAST 2 0");
+            helper.assertTrue(dev.primordia.neoforge.civ.TownWards.of(at.server(), id).at(arms).orElseThrow().named() && signs(at, arms) == 1, "The same ward in other hands keeps it");
+
+            // The show: from dusk for a minute, for whoever is there at its end.
+            long dusk = (was / 24_000 + 1) * 24_000 + dev.primordia.core.job.DayRoutine.DUSK_FROM;
+            at.leader.moveTo(at.hall.getX() + fun.wardMin()[0] + 14.5, at.hall.getY() + 1, at.hall.getZ() + fun.wardMin()[1] + 7.5);
+            at.server().overworld().setDayTime(dusk + 20);
+            dev.primordia.neoforge.civ.TownWards.tick(at.server());
+            helper.assertTrue(cheer(at) == 0, "It has only begun");
+            at.server().overworld().setDayTime(dusk + dev.primordia.neoforge.civ.WardLife.SHOW_TICKS);
+            dev.primordia.neoforge.civ.TownWards.tick(at.server());
+            dev.primordia.neoforge.civ.TownWards.tick(at.server());
+            helper.assertTrue(cheer(at) == dev.primordia.core.civ.WardPlan.SHOW, "Cheer once at its end: " + cheer(at));
+
+            at.leader.moveTo(at.hall.getX() + 0.5, at.hall.getY() + 5, at.hall.getZ() + 0.5); // the planner is used at the Hall
+            act(at, "ward", "paint craft mine SOUTH_EAST 2 0");
+            int posts = dev.primordia.neoforge.civ.war.GuardPosts.cap(at.server(), at.town);
+            helper.assertTrue(signs(at, arms) == 0 && posts == 4, "Another purpose, and the sign and the help are gone: " + signs(at, arms) + " signs, " + posts + " posts");
+            act(at, "ward", "clear SOUTH_WEST 2 0");
+            helper.assertTrue(signs(at, fun) == 0, "Cleared, the sign goes");
+        } finally {
+            at.server().overworld().setDayTime(was);
+            at.level.removeBlock(at.hall, false);
+        }
+        done(helper, at);
+    }
+
+    private static int cheer(Place at) {
+        return at.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(at.hall).inflate(40),
+                e -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath().equals("cheer")).stream().mapToInt(e -> e.getItem().getCount()).sum();
+    }
+
+    private static int signs(Place at, CityPlan.Plot ward) {
+        int[] min = ward.wardMin();
+        int n = 0;
+        for (BlockPos p : BlockPos.betweenClosed(at.hall.offset(min[0] - 1, -3, min[1] - 1), at.hall.offset(min[0] + 14, 5, min[1] + 14)))
+            if (at.level.getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.SignBlockEntity) n++;
+        return n;
+    }
+
     private static void act(Place at, String act, String arg) {
         Planner.act(at.leader, at.hall, "", act, arg);
     }

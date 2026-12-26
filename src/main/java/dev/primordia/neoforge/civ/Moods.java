@@ -152,7 +152,7 @@ public final class Moods {
         boolean planned = placed.stream().anyMatch(b -> !b.done());
         return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings, TownWards.of(server, t.id()))),
                 foodDays(server, t),
-                citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
+                citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed, TownWards.of(server, t.id()))), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),
                 dev.primordia.neoforge.vanilla.TownTies.golems(server, t));
     }
@@ -215,7 +215,7 @@ public final class Moods {
         int trade = dev.primordia.core.civ.TownIncome.trade(data.buildings(t.id()), Towns.size(server, t).rings);
         Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(trade, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.TRADE);
         int citizens = TribeSavedData.get(server).get(t.id()).map(Tribe::population).orElse(0);
-        int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens);
+        int works = dev.primordia.core.civ.TownIncome.works(data.buildings(t.id()), Towns.size(server, t).rings, citizens, TownWards.of(server, t.id()));
         Money.earnFund(server, t.id(), dev.primordia.core.civ.TownIncome.paid(works, enabled() ? s.pay(online - 1, false) : 1), MoneyRules.WORKS);
         if (!enabled()) return;
         SQUARES.get().remove(t.id());

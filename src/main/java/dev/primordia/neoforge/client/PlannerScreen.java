@@ -1152,10 +1152,21 @@ public class PlannerScreen extends Screen {
             return;
         }
         String name = Tidepool.tr("planner.for." + on.get().purpose().id);
+        var purpose = on.get().purpose();
+        List<TownBuilding.Placed> stands = built.stream().map(Built::at).toList();
+        String gives = Tidepool.tr("planner.gives." + purpose.id);
+        if (wards.complete(ward, stands)) {
+            T.heading(g, font, Tidepool.tr("planner.name." + purpose.id, Tidepool.tr("people.house." + WardPlan.word(ward))), x + 6, ty, w - 12);
+            boolean helps = wards.helping(purpose, stands).contains(ward);
+            ty = line(g, Tidepool.tr("planner.complete"), x + 6, ty + 13, w - 12, GOOD, end);
+            line(g, helps ? gives : Tidepool.tr("planner.two_help", WardPlan.COUNTED, name), x + 6, ty + 2, w - 12, helps ? T.cardText() : T.cardMuted(), end);
+            return;
+        }
         T.heading(g, font, Tidepool.tr("planner.ward_for", name), x + 6, ty, w - 12);
         ty = line(g, Tidepool.tr("planner.what." + on.get().purpose().id), x + 6, ty + 13, w - 12, T.cardMuted(), end);
         if (!on.get().fill()) {
-            line(g, Tidepool.tr("planner.you_fill_it"), x + 6, ty + 2, w - 12, T.cardText(), end);
+            ty = line(g, Tidepool.tr("planner.you_fill_it"), x + 6, ty + 2, w - 12, T.cardText(), end);
+            line(g, Tidepool.tr("planner.when_complete", gives), x + 6, ty + 2, w - 12, T.cardMuted(), end);
             return;
         }
         List<CityPlan.Plot> pencilled = draft.entries().stream().flatMap(e -> e.plots().stream()).toList();
@@ -1173,7 +1184,8 @@ public class PlannerScreen extends Screen {
             say = Tidepool.tr(pays ? "planner.ward_next" : "planner.ward_saving", kind.displayName, price(kind));
             colour = pays ? GOOD : BAD;
         }
-        line(g, say, x + 6, ty + 2, w - 12, colour, end);
+        ty = line(g, say, x + 6, ty + 2, w - 12, colour, end);
+        line(g, Tidepool.tr("planner.when_complete", gives), x + 6, ty + 2, w - 12, T.cardMuted(), end);
     }
 
     private static String signed(int n) {
