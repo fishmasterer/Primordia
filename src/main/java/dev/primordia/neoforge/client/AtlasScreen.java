@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import dev.primordia.core.civ.rival.AtlasLand;
 import dev.primordia.core.civ.rival.AtlasPainter;
 import dev.primordia.core.civ.rival.AtlasView;
-import dev.primordia.core.civ.rival.Bar;
+import dev.primordia.neoforge.client.ui.CityBar;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
 import dev.primordia.neoforge.client.ui.TidepoolButton;
@@ -400,6 +400,8 @@ public class AtlasScreen extends Screen {
 
     private void tooltip(GuiGraphics g, Tidepool.Rect m, int mouseX, int mouseY) {
         List<String> tip = new ArrayList<>();
+        if (picked() && faceAt != null && faceAt.contains(mouseX, mouseY)) tip.addAll(atlas.cities().get(selected).feeling());
+        else if (picked() && barAt != null && barAt.contains(mouseX, mouseY)) tip.addAll(atlas.cities().get(selected).progress());
         for (int i = 0; i < 2; i++) if (tool(i).contains(mouseX, mouseY)) tip.add(Tidepool.tr(i == 0 ? "atlas.zoom_in" : "atlas.zoom_out"));
         if (tool(2).contains(mouseX, mouseY)) tip.add(Tidepool.tr("atlas.key"));
         if (tip.isEmpty() && onMap(mouseX, mouseY)) {
@@ -408,8 +410,8 @@ public class AtlasScreen extends Screen {
                 if (city == selected) return;
                 var c = atlas.cities().get(city);
                 tip.add(c.name() + (c.met() ? ", " + c.size() : " (rumoured)"));
-                if (c.met() && c.held().isEmpty()) tip.add("Relation " + c.relation() + ". " + AtlasView.bars(c.bars()));
-                else if (c.met()) tip.add("Relation " + c.relation() + ", loyalty " + c.loyalty() + ", "
+                if (c.met() && c.held().isEmpty()) tip.add(Tidepool.bandName(c.relation()) + ". " + AtlasView.leading(c.bars()));
+                else if (c.met()) tip.add(Tidepool.bandName(c.relation()) + ". Loyalty " + c.loyalty() + " of 100, "
                         + dev.primordia.core.civ.rival.HeldKind.byId(c.held()).map(k -> k.displayName).orElse(c.held()));
                 tip.add(Tidepool.tr("atlas.click"));
             } else small(tip, mouseX, mouseY);
@@ -448,7 +450,11 @@ public class AtlasScreen extends Screen {
             if (px[i] != 0) g.fill(x0 + i % w * size, y0 + i / w * size, x0 + (i % w + 1) * size, y0 + (i / w + 1) * size, px[i]);
     }
 
+    /** Where the open card's face and bar were drawn, for their tooltips. */
+    private Tidepool.Rect faceAt, barAt;
+
     private void renderCard(GuiGraphics g, Tidepool.Rect s) {
+        faceAt = barAt = null;
         var c = atlas.cities().get(selected);
         T.card(g, s.x(), s.y(), s.w(), s.h());
         int x = s.x() + 6, y = s.y() + 6, w = s.w() - 14, tx = x + 38;
@@ -460,18 +466,15 @@ public class AtlasScreen extends Screen {
                 tx, y + 11, s.right() - 6 - tx, T.cardMuted());
         y += 42;
         if (c.met()) {
-            String n = (c.relation() > 0 ? "+" : "") + c.relation();
-            g.drawString(font, Tidepool.tr("relation.line", Tidepool.bandName(c.relation()), n), x, y, dev.primordia.core.social.Reputation.band(c.relation()).colour, false);
-            y += 10;
-            Tidepool.relationBar(g, x, y, w, c.relation());
-            y += 8;
-            if (c.held().isEmpty()) y = bars(g, c, x, y, w);
-            else {
-                g.drawString(font, Tidepool.tr("atlas.loyalty", c.loyalty()), x, y, T.cardText(), false);
-                y += 10;
-                T.bar(g, x, y, w, c.loyalty() / 100.0, GOLD);
-                y += 10;
-            }
+            // A face for how it feels and one bar for how far you are; the numbers and reasons are their tooltips.
+            CityBar.relation(g, font, x, y, c.relation());
+            faceAt = new Tidepool.Rect(x, y - 2, w, 12);
+            y += 13;
+            g.drawString(font, c.held().isEmpty() ? CityBar.label(c.bars()) : Tidepool.tr("city.bar.loyalty"), x, y, T.cardText(), false);
+            if (c.held().isEmpty()) CityBar.free(g, T, x, y + 10, w, c.bars(), c.loyaltyCap());
+            else CityBar.held(g, T, x, y + 10, w, c.loyalty(), CityBar.path(c.held()));
+            barAt = new Tidepool.Rect(x, y - 1, w, 17);
+            y += 19;
         }
         g.fill(x, y, x + w, y + 1, T.rule());
         y += 3;
@@ -577,22 +580,6 @@ public class AtlasScreen extends Screen {
             int bar = Math.max(12, r.h() * r.h() / contentH), top = r.y() + (r.h() - bar) * scroll / Math.max(1, contentH - r.h());
             g.fill(r.right() - 4, top, r.right() - 2, top + bar, 0x80000000);
         }
-    }
-
-    /** A city not yet yours: how full each of its three bars is, the fullest in gold and the others pale. */
-    private int bars(GuiGraphics g, OpenAtlasPayload.City c, int x, int y, int w) {
-        int label = 0;
-        for (Bar b : Bar.values()) label = Math.max(label, font.width(b.displayName));
-        for (Bar b : Bar.values()) {
-            int v = c.bars().get(b);
-            boolean lead = v > 0 && b == c.bars().lead();
-            String n = Integer.toString(v);
-            g.drawString(font, b.displayName, x, y, lead ? T.cardText() : T.cardMuted(), false);
-            T.bar(g, x + label + 4, y + 2, w - label - 26, v / 100.0, lead ? GOLD : PALE);
-            g.drawString(font, n, x + w - font.width(n), y, lead ? T.cardText() : T.cardMuted(), false);
-            y += 10;
-        }
-        return y + 2;
     }
 
     private int wrap(GuiGraphics g, String text, int x, int y, int w, int colour) {

@@ -48,7 +48,7 @@ public final class InfluenceTests {
         var t = InfluenceRules.town(List.of(TownBuilding.HOUSE, TownBuilding.GRANARY, TownBuilding.TEMPLE), 1, 1, 0);
         // landmark 10, districts Hearth + Temple 8, buildings 3, level 3, cheer 2
         check("Renown adds landmarks, districts, buildings, level and cheer: " + t.total(), t.total() == 26 && t.landmarks() == 1 && t.districts() == 2);
-        check("each part has a ledger line", t.lines().size() == 6 && t.lines().get(0).equals("Renown 26"));
+        check("each part has a ledger line", t.lines().size() == 6 && t.lines().get(0).equals("Your town's pull 26"));
         check("Kindred cities add their Renown", InfluenceRules.town(List.of(), 0, 0, 30).total() == 30);
         check("Renown never shows below zero", InfluenceRules.town(List.of(TownBuilding.BARRACKS), 0, -5, 0).total() == 0);
         var village = InfluenceRules.city(city(1, RivalTrait.BUILDER));

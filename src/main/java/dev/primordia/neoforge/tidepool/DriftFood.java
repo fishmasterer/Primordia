@@ -290,31 +290,6 @@ public final class DriftFood {
                         .append(Keys.stance()).append(" to call a mate and try them on.")
                         .withStyle(ChatFormatting.GRAY));
         }
-        // Something new lives in the water at this size, as each layer of flOw or each size in Feeding Frenzy brings.
-        for (MicroSwimmers.Kind k : MicroSwimmers.newAt(step))
-            dev.primordia.neoforge.util.Notify.news(p, Notify.text("tidepool.drift_food.new_in_water", k.name, hint(k)).withStyle(k.threat() ? ChatFormatting.GOLD : ChatFormatting.GREEN));
-    }
-
-    /** One line on what a newly met kind does. */
-    static String hint(MicroSwimmers.Kind k) {
-        return switch (k) {
-            case STINGBELL -> "It drifts and never chases, but stings anything that touches it.";
-            case SHELLMITE -> "Slow and armoured, it creeps along the bottom. Hard to crack, full of meat.";
-            case LURKJAW -> "It lies still on the seabed and lunges at what swims close. Watch the bottom.";
-            case GULPER -> "Bigger than you will ever be here. Everything flees it, and so should you.";
-            case KELPCOIL -> "It hunts in the kelp and seagrass, where hiding no longer saves you, but it never leaves the weeds. Open water is safe from it.";
-            case RINGFIN -> "It circles you, closer each lap, then darts in for a nip. Time your bite as it passes.";
-            case LEECHLING -> "It latches onto your back and drains your growth. Dash, scrape it off on kelp, or zap it.";
-            case SPITFRY -> "It keeps its distance and fires slow spines. Dodge them, or put kelp between you.";
-            case BLOATFIN -> "Harmless until crowded or bitten, then it swells and shoves. Bite it when it shrinks back.";
-            case DRIFTJAW -> "Slow, and it never gives up. You can always outswim it.";
-            case PEBBLESHELL -> "It can't be eaten or hurt. Swim into it and it flies, hitting whatever is in the way.";
-            case POPBLADDER -> "A drifting sac. Bite it and it bursts into plant bits, with a shove.";
-            case SEEPLING -> "Bite it and it lives, leaking meat as it flees. Follow it to keep feeding.";
-            case NIPPER -> "It darts in, bites once, flees and comes back. One bite kills it, if you catch it.";
-            case OLD_ONE -> "The Old One. It passes as a shadow and harms only what swims into its mouth. At step 4, bite it to fight: after each move a spot on its side glows, and only bites there count.";
-            case LINKWORM -> "A chain of segments with a biting head. Only the last segment can be bitten off, and each one lost makes it faster.";
-            default -> "";
-        };
+        // What is new in the water at this size is met, not announced: see client/PoolMeetings.
     }
 }

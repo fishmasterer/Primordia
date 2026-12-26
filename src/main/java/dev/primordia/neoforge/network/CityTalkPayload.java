@@ -15,14 +15,20 @@ import java.util.List;
  * Server → client: a rival city's chief or market keeper talks (playtest 19 Dec: the chief's words were a hard-to-read
  * card, the keeper's a chat line). {@code entity} is the speaker, drawn beside its words and looking at the cursor;
  * {@code said} is its speech, {@code notes} what the player can see or do there, and {@code actions} its buttons
- * (each press goes back as a {@link CityTalkActionPayload}).
+ * (each press goes back as a {@link CityTalkActionPayload}). {@code relation} is how its city feels about the player's
+ * town, drawn as a face, and {@code feeling} the reasons shown on hover; empty when the speaker has no such feeling.
  */
 public record CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes,
-                              List<Action> actions) implements CustomPacketPayload {
+                              List<Action> actions, int relation, List<String> feeling) implements CustomPacketPayload {
     /** As many buttons as the screen has room for. */
     public static final int MAX_ACTIONS = 10;
     /** An action id ending in this closes the screen once pressed (starting a song you then play in the world, a goodbye). */
     public static final String CLOSES = "!";
+
+    /** A talk with somebody whose feelings aren't shown. */
+    public CityTalkPayload(int entity, String city, Component title, Component said, List<Component> notes, List<Action> actions) {
+        this(entity, city, title, said, notes, actions, 0, List.of());
+    }
 
     public static final Type<CityTalkPayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "city_talk"));
 
@@ -46,6 +52,9 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
             b.writeUtf(a.hint, 512);
             b.writeBoolean(a.enabled);
         }
+        b.writeVarInt(m.relation + 1_000);
+        b.writeVarInt(Math.min(m.feeling.size(), 16));
+        for (int i = 0; i < Math.min(m.feeling.size(), 16); i++) b.writeUtf(m.feeling.get(i), 256);
     }
 
     private static CityTalkPayload read(RegistryFriendlyByteBuf b) {
@@ -59,7 +68,10 @@ public record CityTalkPayload(int entity, String city, Component title, Componen
         int k = Math.min(b.readVarInt(), MAX_ACTIONS);
         List<Action> actions = new ArrayList<>();
         for (int i = 0; i < k; i++) actions.add(new Action(b.readUtf(32), b.readUtf(128), b.readUtf(512), b.readBoolean()));
-        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions));
+        int relation = b.readVarInt() - 1_000, f = Math.min(b.readVarInt(), 16);
+        List<String> feeling = new ArrayList<>();
+        for (int i = 0; i < f; i++) feeling.add(b.readUtf(256));
+        return new CityTalkPayload(entity, city, title, said, List.copyOf(notes), List.copyOf(actions), relation, List.copyOf(feeling));
     }
 
     @Override

@@ -672,10 +672,11 @@ public final class TidePool {
         p.refreshDimensions();
         Forms.sync(p);
         syncProgress(p);
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
-        Notify.event(p, "tidepool", "tidepool.tide_pool.crawled_ashore_as_visit", dietWord(land));
-        // What the sea gave the land body, spelled out (cell-stage research, point 3: carry-over nobody sees doesn't count).
-        dev.primordia.neoforge.util.Notify.news(p, Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
+        afterBreath(p, () -> {
+            Notify.event(p, "tidepool", "tidepool.tide_pool.crawled_ashore_as_visit", dietWord(land));
+            // What the sea gave the land body, spelled out (cell-stage research, point 3: carry-over nobody sees doesn't count).
+            dev.primordia.neoforge.util.Notify.news(p, Component.literal(carriedOver(SwimToLand.carried(swim, land))).withStyle(ChatFormatting.GRAY));
+        });
         return true;
     }
 
@@ -702,10 +703,16 @@ public final class TidePool {
         p.refreshDimensions();
         Forms.sync(p);
         syncProgress(p);
-        p.serverLevel().playSound(null, p.blockPosition(), PrimordiaSounds.EGG_HATCH.get(), SoundSource.PLAYERS, 1.0f, 0.8f);
         boolean newMouth = !SwimToLand.partsAdded(parent, land).isEmpty();
-        Notify.event(p, "tidepool", "tidepool.tide_pool.generation_crawled_ashore_in", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : "."));
+        afterBreath(p, () -> Notify.event(p, "tidepool", "tidepool.tide_pool.generation_crawled_ashore_in", land.generation(), (newMouth ? ", now a " + dietWord(land) + "." : ".")));
         return true;
+    }
+
+    /** Says something once the breath held after crawling out is let go. */
+    private static void afterBreath(ServerPlayer p, Runnable say) {
+        dev.primordia.neoforge.stage.Transitions.later(p.server, dev.primordia.core.tidepool.PoolSenses.BREATH_TICKS, () -> {
+            if (!p.hasDisconnected()) say.run();
+        });
     }
 
     /** One line on what crawling ashore kept and changed. */

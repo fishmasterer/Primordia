@@ -1,5 +1,6 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.rival.AtlasView;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownStyle;
 import dev.primordia.core.civ.rival.ChiefTalk;
@@ -137,7 +138,6 @@ public final class CityTalk {
     private static void fresh(ServerPlayer p, RivalCity c, Town t, Entity speaker, String said) {
         List<Component> notes = new ArrayList<>();
         boolean deals = Dealings.open(p.server, c, t);
-        if (!Favours.held(p.server, c, t)) notes.add(Component.literal("Relation " + RivalCities.relation(p.server, c, t) + "."));
         governor(p, c, t).ifPresent(notes::add);
         if (deals) for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
@@ -151,10 +151,19 @@ public final class CityTalk {
             notes = new ArrayList<>(notes);
             notes.add(Notify.text("civ.letters.visit"));
             send(p, new CityTalkPayload(LETTER, c.id().toString(), Notify.text("civ.letters.title", c.name()), Component.literal(said), notes,
-                    acts.stream().filter(a -> byLetter(a.id())).toList()));
+                    acts.stream().filter(a -> byLetter(a.id())).toList(), relation(p, c), feeling(p, c)));
             return;
         }
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()), Component.literal(said), notes, acts));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal("Chief of " + c.name()), Component.literal(said), notes, acts, relation(p, c), feeling(p, c)));
+    }
+
+    /** How the city feels about the player's town, for the face under the speaker. */
+    private static int relation(ServerPlayer p, RivalCity c) {
+        return RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.relation(p.server, c, t)).orElse(0);
+    }
+
+    private static List<String> feeling(ServerPlayer p, RivalCity c) {
+        return RivalCities.townOf(p.server, p.getUUID()).map(t -> RivalCities.feeling(p.server, c, t)).orElse(List.of());
     }
 
     private static CityTalkPayload.Action action(String id, String label, String hint, Optional<Component> no) {
@@ -244,7 +253,6 @@ public final class CityTalk {
     /** The chief's screen after a dealing: its answer, where the town stands now, and what else can be done. */
     private static void replied(ServerPlayer p, RivalCity c, Town t, Entity speaker, String said) {
         List<Component> notes = new ArrayList<>();
-        notes.add(Component.literal("Relation " + RivalCities.relation(p.server, c, t) + "."));
         for (String l : Dealings.lines(p.server, c, t)) notes.add(Component.literal(l));
         List<CityTalkPayload.Action> acts = new ArrayList<>(asks(p, c, t));
         if (speaker != null) acts.addAll(own(p, c, t));
@@ -437,11 +445,11 @@ public final class CityTalk {
                 Optional<TradeRoute.Refusal> no = TradeRoute.openRefusal(false, relation, c.trait(),
                         Money.reach(p, t.id()), free);
                 String hint = no.map(r -> r == TradeRoute.Refusal.RELATION
-                                ? c.name() + " won't trade yet: relation " + relation + ", it needs at least " + c.trait().routeOpensAt() + "."
+                                ? c.name() + " will open a route " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."
                                 : "Opening a route costs " + routeCost() + " from your town's fund.")
                         .orElse("Crates of " + TradeRoute.CRATE + " you bring me raise the relation and pay your town.");
                 acts.add(new CityTalkPayload.Action(ROUTE, free ? "Open trade route (free)" : "Open trade route (" + routeCost() + ")", hint, no.isEmpty()));
-                notes.add(Component.literal("Relation " + relation + ". A route opens at " + c.trait().routeOpensAt() + " or more."));
+                if (relation < c.trait().routeOpensAt()) notes.add(Component.literal("A route opens " + AtlasView.opensWhen(c.trait().routeOpensAt()) + "."));
             }
             if (TradeDeals.forSale(server, c, t)) {
                 int least = CityPrice.offers(c.level(), c.trait()).get(0);
@@ -453,7 +461,7 @@ public final class CityTalk {
             acts.add(buy(p, c, t));
             if (p.getInventory().countItem(Items.EMERALD) > 0 && KeeperMarket.price(server, c, t).isPresent()) acts.add(change(p));
         }
-        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts));
+        send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"), said, notes, acts, relation(p, c), feeling(p, c)));
     }
 
     /** The keeper's screen while it hears an offer for the city: the prices the town may name, and a way back. */
@@ -474,7 +482,7 @@ public final class CityTalk {
         }
         acts.add(new CityTalkPayload.Action(BACK, "Not now", "Back to the market.", true));
         send(p, new CityTalkPayload(speaker.getId(), c.id().toString(), Component.literal(c.name() + " market keeper"),
-                Component.literal("So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?"), notes, acts));
+                Component.literal("So " + t.name() + " would buy all of " + c.name() + ". What will you give for it?"), notes, acts, relation(p, c), feeling(p, c)));
     }
 
     /** What the keeper says to an offer. */

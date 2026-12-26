@@ -61,6 +61,11 @@ public final class PrimordiaMusic {
         return inSpace(mc) ? SPACE : null;
     }
 
+    /** Whether one of these plays, or should: the pool's own music ({@link PoolMusic}) waits for it. */
+    static boolean busy(Minecraft mc) {
+        return wanted(mc) != null;
+    }
+
     /** Out in the Deep, or inside a ship that is. */
     private static boolean inSpace(Minecraft mc) {
         if (Deep.is(mc.level)) return true;
@@ -84,6 +89,7 @@ public final class PrimordiaMusic {
     public static void music(SelectMusicEvent e) {
         boolean ours = wanted(Minecraft.getInstance()) != null;
         for (Track t : ALL) ours |= t.heard();
+        ours |= PoolMusic.holds(Minecraft.getInstance());
         if (!ours) return;
         if (hush == null) hush = new Music(Holder.direct(SoundEvents.EMPTY), 6000, 12000, true);
         e.setMusic(hush);

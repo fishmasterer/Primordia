@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.neoforge.client.ui.CityBar;
 import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.client.ui.Theme;
 import dev.primordia.neoforge.client.ui.Tidepool;
@@ -129,8 +130,14 @@ public class CityTalkScreen extends Screen {
             double lookYaw = Math.max(-0.6, Math.min(0.6, (mx - cx) / 150.0));
             double lookPitch = Math.max(-0.3, Math.min(0.3, (my - cy) / 200.0));
             float turn = (float) Math.max(-25, Math.min(25, (mx - cx) / 8.0));
-            CreaturePortrait.draw(g, c.genome().get(), fx0 + 4, fy0 + 4, fx1 - 4, fy1 - 4, CreaturePortrait.FRONT - turn, 10, true,
+            CreaturePortrait.draw(g, c.genome().get(), fx0 + 4, fy0 + 4, fx1 - 4, fy1 - (talk.feeling().isEmpty() ? 4 : 18), CreaturePortrait.FRONT - turn, 10, true,
                     new FaceInput(lookYaw, lookPitch, c.getUUID().hashCode(), false, false));
+        }
+
+        // How its city feels about your town, under the speaker; why is the tooltip.
+        if (!talk.feeling().isEmpty()) {
+            int fw = 12 + font.width(Tidepool.bandName(talk.relation()));
+            CityBar.relation(g, font, (fx0 + fx1 - fw) / 2, fy1 - 14, talk.relation());
         }
 
         // The words, on a plain card so they read (the brick panel behind made them hard to).
@@ -152,6 +159,7 @@ public class CityTalkScreen extends Screen {
         for (var r : renderables) r.render(g, mx, my, pt);
         for (var h : hints.entrySet())
             if (h.getKey().isHovered() && !h.getValue().isEmpty()) T.tooltip(g, font, wrapped(h.getValue(), 190), mx, my, width, height);
+        if (!talk.feeling().isEmpty() && mx >= fx0 && mx < fx1 && my >= fy1 - 18 && my < fy1) T.tooltip(g, font, talk.feeling(), mx, my, width, height);
     }
 
     private List<String> wrapped(String s, int w) {

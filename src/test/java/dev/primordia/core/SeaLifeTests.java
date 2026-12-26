@@ -6,6 +6,7 @@ import dev.primordia.core.genome.PartPlacement;
 import dev.primordia.core.progress.Diet;
 import dev.primordia.core.tidepool.FeedingSpots;
 import dev.primordia.core.tidepool.MicroSwimmers;
+import dev.primordia.core.tidepool.PoolSenses;
 import dev.primordia.core.tidepool.MicroSwimmers.Kind;
 import dev.primordia.core.tidepool.MicroSwimmers.Role;
 import dev.primordia.core.tidepool.SeaFlora;
@@ -32,8 +33,57 @@ public final class SeaLifeTests {
         feedingSpotsReward();
         floraIsStableAndVaried();
         plantEatersCanDefendThemselves();
+        theViewGrowsWithYou();
+        thePoolIsHeard();
+        everyKindYouMeetIsExplained();
+        crawlingOutTakesABreath();
         System.out.println("Sea life tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
+    }
+
+    static void theViewGrowsWithYou() {
+        boolean further = true, wider = true;
+        for (int s = 1; s <= TidePoolRules.STEPS; s++) {
+            further &= PoolSenses.murk(s, 0) > PoolSenses.murk(s - 1, 0);
+            wider &= PoolSenses.view(s) > PoolSenses.view(s - 1);
+        }
+        check("every step pushes the murk back and widens the view", further && wider);
+        check("full size has the player's own field of view", PoolSenses.view(TidePoolRules.STEPS) == 1 && PoolSenses.view(9) == 1);
+        check("a hatchling's feeding spot is inside its murk", PoolSenses.murk(0, PoolSenses.clarity(FeedingSpots.SENSE_BASE + 6)) > FeedingSpots.maxDistance(0));
+        check("most new swimmers come out of a hatchling's murk", PoolSenses.murk(0, 2) <= MicroSwimmers.SPAWN_MAX);
+        check("better eyes see further", PoolSenses.clarity(FeedingSpots.SENSE_BASE + 14) > PoolSenses.clarity(FeedingSpots.SENSE_BASE + 6) && PoolSenses.clarity(0) == 0);
+        double v = 0;
+        for (int i = 0; i < PoolSenses.WIDEN_TICKS + 1; i++) v = PoolSenses.widen(v, 1);
+        check("the view eases to a new step and stops there", v == 1 && PoolSenses.widen(0, 1) < 0.1);
+        check("a new hatchling's view closes at once", PoolSenses.widen(5, 0) == 0);
+        check("the surface calls only near full size, looking up, in the shallows", PoolSenses.surface(2, 1, 0) == 0 && PoolSenses.surface(5, 1, 0) == 1
+                && PoolSenses.surface(5, -1, 0) == 0 && PoolSenses.surface(5, 1, PoolSenses.SURFACE_DEPTH) == 0 && PoolSenses.surface(4, 1, 2) < PoolSenses.surface(5, 1, 2));
+    }
+
+    static void thePoolIsHeard() {
+        check("the pulse quickens and grows louder as a hunter closes", PoolSenses.pulseTicks(1) < PoolSenses.pulseTicks(5) && PoolSenses.pulseTicks(5) < PoolSenses.pulseTicks(10)
+                && PoolSenses.pulseVolume(1) > PoolSenses.pulseVolume(10) && PoolSenses.pulseVolume(99) > 0);
+        check("bigger is deeper, within what the game can play", PoolSenses.giantPitch(2) > PoolSenses.giantPitch(8) && PoolSenses.giantPitch(1000) >= 0.5f && PoolSenses.giantPitch(0) <= 2);
+        check("one layer of music for a hatchling, one more each step", PoolSenses.layers(0) == 1 && PoolSenses.layers(TidePoolRules.STEPS) == 6 && PoolSenses.layers(99) == 6);
+    }
+
+    /** The Journal says what every kind does once it is met, so no kind may lack its line. */
+    static void everyKindYouMeetIsExplained() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            check("lang file readable", false);
+            return;
+        }
+        for (Kind k : Kind.values())
+            if (PoolSenses.met(k)) check("the Journal explains " + k.name, lang.contains("\"primordia.msg.tidepool.about." + k.name().toLowerCase(java.util.Locale.ROOT) + "\""));
+        check("a Linkworm's segments are not met by themselves", !PoolSenses.met(Kind.LINK_SEGMENT));
+    }
+
+    static void crawlingOutTakesABreath() {
+        check("the eyes rise from the water's edge to land height", PoolSenses.rise(0) == 0 && PoolSenses.rise(PoolSenses.RISE_TICKS) == 1 && PoolSenses.rise(10) < PoolSenses.rise(30));
+        check("the light dazzles, then clears", PoolSenses.dazzle(0) == 1 && PoolSenses.dazzle(PoolSenses.DAZZLE_TICKS) == 0 && PoolSenses.dazzle(10) > PoolSenses.dazzle(40));
     }
 
     static void everyStepBringsSomethingNew() {
