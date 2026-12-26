@@ -49,8 +49,8 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 
 - **Nothing in one changes.** `FieldLevel.setBlock` refuses everything but our own banners, so no spell, explosion or tool needs
   a rule of its own. Nothing grows, freezes or burns either. The hour and the weather are the overworld's.
-- **The ground is never kept.** Every battle gets new ground in a slot of its own, made from the same plan, and the world's files are
-  deleted when it closes. They are cleared again before it opens, in case a crash left some.
+- **The ground is never kept.** Every battle gets new ground in a slot of its own, made from the same plan, saving passes these worlds by, and any files are
+  deleted when one closes. They are cleared again before it opens, in case a crash left some.
 - **What is kept** is what each 256-block square of the map was like the first time (`FieldBook`, world data `primordia_battlefields`),
   so its battlefield stays the same if the map's own rules change later. `FieldReader` reads it from the map's noise and biomes; nothing has
   to be loaded, and nothing built there counts. Only the overworld has battlefields so far.
@@ -59,7 +59,7 @@ and closed 30 seconds after the last person leaves. At most two are open at once
 
 `Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
 
-1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind.
+1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind. Someone in mid-air is brought once they land.
 2. **Forming up**, for a minute. A gold line shows the zone and a bar counts down. Whoever steps out is put back, and nobody can be hurt.
 3. **The horn.** Now anyone may go anywhere.
 4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from

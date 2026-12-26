@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.civ.field;
 
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.logging.LogUtils;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.neoforge.util.Notify;
 import dev.primordia.neoforge.util.ServerScoped;
@@ -32,6 +33,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
 
 import java.util.Arrays;
 import java.util.HashSet;
@@ -46,6 +48,7 @@ import java.util.UUID;
 public final class FieldGuard {
     private FieldGuard() {}
 
+    private static final Logger LOG = LogUtils.getLogger();
     private static final ServerScoped<Set<UUID>> stranded = ServerScoped.perPlayer(HashSet::new); // memory-only: players logging in on a battlefield, for one tick
 
     public static void register(IEventBus bus) {
@@ -55,7 +58,9 @@ public final class FieldGuard {
         game.addListener(FieldGuard::commands);
         // Logging out leaves the battle. Where to go back to stays with the player, for when they log in.
         game.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer p) Fields.gone(p);
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            if (p.level() instanceof FieldLevel field) Fields.bringBelongings(p, field); // before their file is saved
+            Fields.gone(p);
         });
         game.addListener((PlayerEvent.LoadFromFile e) -> {
             if (e.getEntity() instanceof ServerPlayer p && FieldLevel.is(RuntimePlanets.savedDimension(p, e.getPlayerDirectory()))) stranded.get().add(p.getUUID());
@@ -71,6 +76,8 @@ public final class FieldGuard {
         });
         game.addListener((PlayerEvent.PlayerChangedDimensionEvent e) -> {
             if (!FieldLevel.is(e.getFrom()) || !(e.getEntity() instanceof ServerPlayer p)) return;
+            ServerLevel field = p.server.getLevel(e.getFrom());
+            if (field != null) Fields.bringBelongings(p, field);
             Fields.gone(p);
             FieldTrip.forget(p);
         });
@@ -88,7 +95,11 @@ public final class FieldGuard {
             giveBack(p, e.getEntity().getItem());
         });
         game.addListener((EntityJoinLevelEvent e) -> {
-            if (on(e.getLevel()) && !e.getLevel().isClientSide() && (e.loadedFromDisk() || e.getEntity() instanceof ItemEntity || e.getEntity() instanceof ExperienceOrb)) e.setCanceled(true);
+            if (!(e.getLevel() instanceof FieldLevel field)) return;
+            if (e.getEntity() instanceof ItemEntity item && !e.loadedFromDisk()) {
+                e.setCanceled(true);
+                dropped(field, item);
+            } else if (e.loadedFromDisk() || e.getEntity() instanceof ExperienceOrb) e.setCanceled(true);
         });
         // The ground can't change (FieldLevel). These keep what is held from being used up on it.
         game.addListener((BlockEvent.BreakEvent e) -> {
@@ -129,7 +140,19 @@ public final class FieldGuard {
         FieldTrip trip = FieldTrip.of(p).orElse(null);
         ServerLevel to = trip == null ? null : trip.level(p).orElse(null);
         if (to != null) to.addFreshEntity(new ItemEntity(to, trip.x(), trip.y(), trip.z(), stack.copyAndClear()));
-        else p.getEnderChestInventory().addItem(stack);
+        else {
+            ItemStack left = p.getEnderChestInventory().addItem(stack);
+            if (!left.isEmpty()) LOG.warn("Primordia found no room for {} that {} had on a battlefield", left, p.getScoreboardName());
+        }
+    }
+
+    /** Something was dropped by other means than throwing it away. Nothing may lie here, so whoever dropped it, or the nearest player, has it. */
+    private static void dropped(FieldLevel field, ItemEntity item) {
+        if (item.getItem().isEmpty()) return;
+        ServerPlayer to = item.getOwner() instanceof ServerPlayer owner && owner.level() == field ? owner : null;
+        if (to == null) for (ServerPlayer p : field.players())
+            if (!p.isSpectator() && (to == null || p.distanceToSqr(item) < to.distanceToSqr(item))) to = p;
+        if (to != null) giveBack(to, item.getItem().copyAndClear());
     }
 
     /** {@code /primordia battlefield visit [land]} and {@code leave}. */

@@ -41,9 +41,9 @@ public final class FieldWorlds {
 
     private static final class Open {
         final FieldLevel level;
-        /** The plan of every battle there since it opened, each in a slot of its own. Read by the threads that make chunks. */
+        /** The plan of every battle standing there, each in a slot never used since the world opened. Read by the threads that make chunks. */
         final Map<Integer, FieldPlan> plans;
-        int empty;
+        int slots, empty;
 
         Open(FieldLevel level, Map<Integer, FieldPlan> plans) {
             this.level = level;
@@ -94,9 +94,15 @@ public final class FieldWorlds {
             LOG.info("Opened the battle world of {}", land.id());
         }
         here.empty = 0;
-        int slot = here.plans.size();
+        int slot = here.slots++;
         here.plans.put(slot, plan);
         return new Spot(here.level, slot);
+    }
+
+    /** A battle is over: what is still being made of its ground may stay empty. */
+    static void done(Spot spot) {
+        Open o = open.get().get(spot.level().land());
+        if (o != null && o.level == spot.level()) o.plans.remove(spot.slot());
     }
 
     /** Closes the worlds nobody has been in for a while. {@code wanted} are those a battle is using or being made in. */

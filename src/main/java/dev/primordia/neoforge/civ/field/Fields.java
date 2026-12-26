@@ -150,10 +150,7 @@ public final class Fields {
         Stand s = stand(p.getUUID());
         if (s == null && !(p.level() instanceof FieldLevel)) return false;
         if (s != null) gone(s, p);
-        if (p.level() instanceof FieldLevel) {
-            bringBelongings(p);
-            FieldTrip.back(p);
-        }
+        if (p.level() instanceof FieldLevel) FieldTrip.back(p);
         return true;
     }
 
@@ -190,8 +187,7 @@ public final class Fields {
     }
 
     /** What is theirs and would be lost with the ground: a trident still lying there, and an animal that was on their shoulder. */
-    private static void bringBelongings(ServerPlayer p) {
-        ServerLevel field = p.serverLevel();
+    static void bringBelongings(ServerPlayer p, ServerLevel field) {
         for (ThrownTrident t : own(field, ThrownTrident.class, t -> t.getOwner() == p && t.pickup == net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED)) {
             FieldGuard.giveBack(p, t.getPickupItemStackOrigin().copy());
             t.discard();
@@ -273,13 +269,13 @@ public final class Fields {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;
             gone(s, p);
-            if (p.level() instanceof FieldLevel) {
-                bringBelongings(p);
-                FieldTrip.back(p);
-            } else if (!made) Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.failed");
+            if (p.level() instanceof FieldLevel) FieldTrip.back(p);
+            else if (!made) Notify.bar(p, Notify.Tone.NOTE, "civ.battlefield.failed");
         }
         s.bar.removeAllPlayers();
-        if (s.spot != null) s.spot.level().getChunkSource().removeRegionTicket(TICKET, s.centre(), HELD, s.id);
+        if (s.spot == null) return;
+        s.spot.level().getChunkSource().removeRegionTicket(TICKET, s.centre(), HELD, s.id);
+        FieldWorlds.done(s.spot);
     }
 
     // ---- arriving and forming up ------------------------------------------------------------------------------
@@ -294,6 +290,8 @@ public final class Fields {
                 s.sides.remove(id);
                 continue;
             }
+            // Someone in mid-air would come back to it, and fall.
+            if (!p.onGround() && !p.isInWater() && !p.isPassenger() && !p.getAbilities().flying) continue;
             FieldSide side = s.sides.get(id);
             int n = (int) s.arrived.stream().filter(a -> s.sides.get(a) == side).count();
             // Out of the saddle first, so the way back leads to where they stand and not to a seat.
@@ -370,6 +368,7 @@ public final class Fields {
     private static void horn(MinecraftServer server, Stand s) {
         s.phase = Phase.FOUGHT;
         s.bar.removeAllPlayers();
+        s.sides.keySet().retainAll(s.arrived); // whoever still hasn't come is too late
         for (UUID id : s.arrived) {
             ServerPlayer p = server.getPlayerList().getPlayer(id);
             if (p == null) continue;

@@ -50,6 +50,7 @@ public final class FieldGameTests {
         p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         BlockPos b = helper.absolutePos(new BlockPos(1, 2, 1));
         p.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 30, 0);
+        p.setOnGround(true);
         return p;
     }
 
@@ -117,6 +118,7 @@ public final class FieldGameTests {
             p.drop(new ItemStack(Items.DIAMOND, 3), false);
             helper.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3, "What is thrown away is back in the pack");
             helper.assertTrue(!field.addFreshEntity(new ItemEntity(field, p.getX(), p.getY(), p.getZ(), new ItemStack(Items.DIRT))), "Nothing lies on the ground");
+            helper.assertTrue(p.getInventory().countItem(Items.DIRT) == 1, "Whoever is nearest has it");
             p.setPos(Fields.forTestsMiddle(p), p.getY(), 0);
             p.invulnerableTime = 0;
             p.hurt(p.damageSources().fellOutOfWorld(), 10000);
@@ -157,7 +159,20 @@ public final class FieldGameTests {
             helper.assertTrue(kept.isPresent() && kept.get().place().land() == land[0], "The square keeps its battlefield");
             helper.assertTrue(WorldStoreGameTests.reload(server, FieldBook.KIND).get().equals(FieldBook.get(server).get()), "and it reads back as it was");
 
+            FieldLevel left = (FieldLevel) p.level();
+            p.getInventory().clearContent();
+            var trident = new net.minecraft.world.entity.projectile.ThrownTrident(left, p, new ItemStack(Items.TRIDENT));
+            trident.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.ALLOWED;
+            left.addFreshEntity(trident);
+            var parrot = net.minecraft.world.entity.EntityType.PARROT.create(left);
+            parrot.moveTo(p.position());
+            parrot.tame(p);
+            left.addFreshEntity(parrot);
             NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(p));
+            helper.assertTrue(p.getInventory().countItem(Items.TRIDENT) == 1, "Their trident is not left behind");
+            var birds = helper.getLevel().getEntitiesOfClass(net.minecraft.world.entity.animal.Parrot.class, new net.minecraft.world.phys.AABB(BlockPos.containing(from)).inflate(3));
+            helper.assertTrue(birds.size() == 1, "nor their parrot: " + birds.size());
+            birds.getFirst().discard();
             helper.assertTrue(Fields.phase(p).isEmpty() && FieldTrip.of(p).isPresent(), "Logging out leaves the battle, and the way back is kept");
             Path players;
             try {
@@ -176,6 +191,7 @@ public final class FieldGameTests {
             FieldLevel field = FieldWorlds.level(land[0]).orElseThrow();
             p.teleportTo(field, 0.5, 90, 0.5, 0, 0);
             helper.assertTrue(p.level() == helper.getLevel(), "A battlefield is only reached by a battle");
+            p.setOnGround(true);
         }).thenWaitUntil(() -> {
             FieldWorlds.forTestsEmpty(land[0]);
             helper.assertTrue(FieldWorlds.level(land[0]).isEmpty(), "The empty battle world closes");
@@ -190,6 +206,7 @@ public final class FieldGameTests {
         }).thenWaitUntil(() -> there(helper, p)).thenExecute(() -> {
             helper.assertTrue(((FieldLevel) p.level()).land() == land[0] && Fields.leave(p), "to the same land, on fresh ground");
             helper.assertTrue(p.position().distanceTo(from) < 0.1, "and back");
+            p.setOnGround(true);
         }).thenWaitUntil(() -> {
             FieldWorlds.forTestsEmpty(land[0]);
             helper.assertTrue(FieldWorlds.level(land[0]).isEmpty(), "The empty battle world closes again");

@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.util.ProgressListener;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.BiomeManager;
@@ -88,6 +89,17 @@ public final class FieldLevel extends ServerLevel {
     /** Nothing grows, melts, burns or freezes here, and no lightning falls. */
     @Override
     public void tickChunk(LevelChunk chunk, int randomTicks) {}
+
+    /** Its ground is never kept, so the world's saves pass it by. */
+    @Override
+    public void save(@Nullable ProgressListener progress, boolean flush, boolean skip) {}
+
+    /** A chunk is as it will always be once it is made, so there is nothing to write when it unloads. */
+    @Override
+    public void startTickingChunk(LevelChunk chunk) {
+        super.startTickingChunk(chunk);
+        chunk.setUnsaved(false);
+    }
 
     /** Whether chunks are still loading, saving or held here. */
     boolean busy() {
