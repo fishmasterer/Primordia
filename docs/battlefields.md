@@ -1,8 +1,8 @@
 # Battlefields
 
 Where field battles are fought: worlds apart from home, made from the land where two parties met. The design is
-"Field battles in Civilization" (https://claude.ai/artifact/KjBs5akL6wt41fKrqgrQiQ). This page covers the ground. Nothing in
-play goes there yet.
+"Field battles in Civilization" (https://claude.ai/artifact/KjBs5akL6wt41fKrqgrQiQ). This page covers the ground,
+and going there and back. The fighting is not in yet, and only operators can go: `/primordia battlefield visit [land]` and `leave`.
 
 ```
 land, hills, water, woods, seed ── FieldPlan ──> FieldScore ── fit ──> FieldChunks ──> the world
@@ -20,7 +20,7 @@ land, hills, water, woods, seed ── FieldPlan ──> FieldScore ── fit �
 | `FieldPlan` | The ground's height, blocks, rocks, ruins and trees, and the features worth holding |
 | `FieldScore` | What is wrong with a plan: steep ground, a wet or rough zone, facing zones at different heights or with unequal room, a middle that can't be seen, no way across |
 | `FieldSize`, `FieldSide` | How much of it is fought on, and the four edges armies come from |
-| `FieldChunks` (`neoforge/civ/field`) | The chunk generator: one plan to each 1,024-block square |
+| `FieldChunks` (`neoforge/civ/field`) | The chunk generator: a row of plans, 2,048 blocks apart |
 
 ## The ground
 
@@ -34,13 +34,44 @@ land, hills, water, woods, seed ── FieldPlan ──> FieldScore ── fit �
   in the middle can be seen from both start lines over the ground (trees aren't counted): stones stand on a mound, land slopes down to a river.
 - **The marsh** has an island with a broken tower, and an old road to it from every side. Off the road it is wading.
 - **No cliffs.** At most 3% of the largest field may be more than a block's step. In practice it is near none, except round a swamp's pools.
-- **Past the field** the land climbs into hills, and wood grows in patches. Everything eases to one height at the edge of the square,
+- **Past the field** the land climbs into hills, and wood grows in patches. Everything eases to one height 500 blocks out,
   so neighbours in one world meet without a wall.
 - **Water** always stands at y 62. Swamp pools are a block deep, so troops can wade.
 - **Trees** are the game's own, each with dice of its own, so ground made again grows the same trees.
 
 Making 640 by 640 blocks, trees and all, took 5 to 8 seconds on the build machine. Judging a plan takes about a fifth of a second:
 do it off the server thread.
+
+## The worlds
+
+A battle world is one kind of land (`primordia:battlefield/<land>`, `FieldLevel`), opened by `FieldWorlds` when a battle needs it
+and closed 30 seconds after the last person leaves. At most two are open at once.
+
+- **Nothing in one changes.** `FieldLevel.setBlock` refuses everything but our own banners, so no spell, explosion or tool needs
+  a rule of its own. Nothing grows, freezes or burns either. The hour and the weather are the overworld's.
+- **The ground is never kept.** Every battle gets new ground in a slot of its own, made from the same plan, and the world's files are
+  deleted when it closes. They are cleared again before it opens, in case a crash left some.
+- **What is kept** is what each 256-block square of the map was like the first time (`FieldBook`, world data `primordia_battlefields`),
+  so its battlefield stays the same if the map's own rules change later. `FieldReader` reads it from the map's noise and biomes; nothing has
+  to be loaded, and nothing built there counts. Only the overworld has battlefields so far.
+
+## Going there and back
+
+`Fields` holds the battles standing now. Everyone waits where they are while the ground is made (a few seconds), then:
+
+1. **Arriving.** Each side stands in its own zone, facing the other. Companions stay behind.
+2. **Forming up**, for a minute. A gold line shows the zone and a bar counts down. Whoever steps out is put back, and nobody can be hurt.
+3. **The horn.** Now anyone may go anywhere.
+4. **The edges** have a banner every 16 blocks: blue north, yellow east, red south, green west. More than 30 seconds past them, or 480 blocks from
+   the middle, and they have left.
+
+Everyone goes back to the very spot they came from. It is kept on the player (`FieldTrip`, attachment `primordia:battle_trip`), so it is always
+saved together with the place it leads away from. Logging out leaves the battle, and they log in where they came from. With no way back
+known, or the world gone, they go home as a planet's visitors do.
+
+`FieldGuard` sees that a battlefield never costs anyone anything: nobody dies there (they wake behind their own line), what is thrown goes back in the pack,
+boats, buckets and eggs stay in the hand, and a trident left lying comes home. No command, pearl or teleport leads in; any that leads out
+counts as leaving.
 
 ## Pictures
 

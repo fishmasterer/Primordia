@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.primordia.core.field.FieldLand;
 import dev.primordia.core.field.FieldPlan;
+import dev.primordia.core.field.FieldRules;
 import dev.primordia.core.terrain.Dressing;
 import dev.primordia.core.terrain.StampField;
 import dev.primordia.core.terrain.ThingShapes;
@@ -35,25 +36,23 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiFunction;
+import java.util.function.IntFunction;
 
 /**
  * Makes the ground of the battle worlds from {@link FieldPlan}s (docs/battlefields.md). A battle world is one kind of
- * land cut into squares {@link #APART} blocks wide, a battlefield in the middle of each. Chunks are made off the server
+ * land with a row of battlefields in it, {@link FieldRules#APART} blocks apart. Chunks are made off the server
  * thread, so the plans it is given must be safe to ask for from any.
  */
 public final class FieldChunks extends ChunkGenerator {
     public static final MapCodec<FieldChunks> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             BiomeSource.CODEC.fieldOf("biome_source").forGetter(ChunkGenerator::getBiomeSource)).apply(i, b -> new FieldChunks(b, null)));
-    /** How far apart battlefields are, middle to middle. */
-    public static final int APART = 1024;
     static final int MIN_Y = 0, HEIGHT = 192;
 
-    @Nullable private final BiFunction<Integer, Integer, FieldPlan> plans;
+    @Nullable private final IntFunction<FieldPlan> plans;
     private final Map<String, BlockState> blocks = new ConcurrentHashMap<>(); // the game's own blocks, by name
 
-    /** @param plans the battlefield of a square, by its place in squares from the middle; null leaves the square empty */
-    public FieldChunks(BiomeSource biomes, @Nullable BiFunction<Integer, Integer, FieldPlan> plans) {
+    /** @param plans the battlefield in each place of the row; null where there is none, and nothing is made */
+    public FieldChunks(BiomeSource biomes, @Nullable IntFunction<FieldPlan> plans) {
         super(biomes);
         this.plans = plans;
     }
@@ -63,18 +62,19 @@ public final class FieldChunks extends ChunkGenerator {
         return CODEC;
     }
 
-    /** Which square a block is in, along either way. */
-    public static int square(int block) {
-        return Math.floorDiv(block + APART / 2, APART);
-    }
-
     private BlockState block(String name) {
         return blocks.computeIfAbsent(name, n -> BuiltInRegistries.BLOCK.getOptional(ResourceLocation.withDefaultNamespace(n)).orElseThrow(() -> new IllegalArgumentException("No block " + n)).defaultBlockState());
     }
 
     @Nullable
     private FieldPlan plan(ChunkAccess chunk) {
-        return plans == null ? null : plans.apply(square(chunk.getPos().getMinBlockX()), square(chunk.getPos().getMinBlockZ()));
+        return plan(chunk.getPos().getMinBlockX(), chunk.getPos().getMinBlockZ());
+    }
+
+    @Nullable
+    private FieldPlan plan(int x, int z) {
+        int slot = FieldRules.slot(x, z);
+        return plans == null || slot < 0 ? null : plans.apply(slot);
     }
 
     @Override
@@ -89,7 +89,7 @@ public final class FieldChunks extends ChunkGenerator {
 
     private void fill(FieldPlan plan, ChunkAccess chunk) {
         int fromX = chunk.getPos().getMinBlockX(), fromZ = chunk.getPos().getMinBlockZ();
-        int left = fromX - square(fromX) * APART, back = fromZ - square(fromZ) * APART;
+        int left = fromX - FieldRules.middle(FieldRules.slot(fromX, fromZ)), back = fromZ;
         int[][] ground = new int[18][18];
         for (int x = 0; x < 18; x++) for (int z = 0; z < 18; z++) ground[x][z] = plan.ground(left + x - 1, back + z - 1);
         Heightmap floor = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.OCEAN_FLOOR_WG), surface = chunk.getOrCreateHeightmapUnprimed(Heightmap.Types.WORLD_SURFACE_WG);
@@ -121,7 +121,7 @@ public final class FieldChunks extends ChunkGenerator {
         FieldPlan plan = plan(chunk);
         if (plan == null) return;
         int fromX = chunk.getPos().getMinBlockX(), fromZ = chunk.getPos().getMinBlockZ();
-        int left = fromX - square(fromX) * APART, back = fromZ - square(fromZ) * APART;
+        int left = fromX - FieldRules.middle(FieldRules.slot(fromX, fromZ)), back = fromZ;
         var features = level.registryAccess().registryOrThrow(Registries.CONFIGURED_FEATURE);
         for (FieldPlan.Tree t : plan.trees(left, back)) {
             BlockPos foot = new BlockPos(t.x() - left + fromX, plan.ground(t.x(), t.z()) + 1, t.z() - back + fromZ);
@@ -162,8 +162,8 @@ public final class FieldChunks extends ChunkGenerator {
 
     @Override
     public int getBaseHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random) {
-        FieldPlan plan = plans == null ? null : plans.apply(square(x), square(z));
-        return plan == null ? MIN_Y : Math.max(plan.ground(x - square(x) * APART, z - square(z) * APART), type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG ? MIN_Y : FieldPlan.WATER) + 1;
+        FieldPlan plan = plan(x, z);
+        return plan == null ? MIN_Y : Math.max(plan.ground(x - FieldRules.middle(FieldRules.slot(x, z)), z), type == Heightmap.Types.OCEAN_FLOOR || type == Heightmap.Types.OCEAN_FLOOR_WG ? MIN_Y : FieldPlan.WATER) + 1;
     }
 
     // ---- the rest is nothing: no caves, no wildlife, no structures ----------------------------------------------

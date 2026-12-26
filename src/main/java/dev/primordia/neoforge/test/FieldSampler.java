@@ -64,7 +64,7 @@ public final class FieldSampler {
             var biome = access.lookupOrThrow(Registries.BIOME).getOrThrow(ResourceKey.create(Registries.BIOME, ResourceLocation.withDefaultNamespace(land.biome)));
             var type = access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(ResourceKey.create(Registries.DIMENSION_TYPE, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "battlefield")));
             var key = ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(Primordia.MODID, "field_sample/" + Long.toHexString(System.currentTimeMillis()) + "/" + land.id()));
-            Deep.openLevel(server, key, new LevelStem(type, new FieldChunks(new FixedBiomeSource(biome), (x, z) -> plan)));
+            Deep.openLevel(server, key, new LevelStem(type, new FieldChunks(new FixedBiomeSource(biome), slot -> plan)));
             ServerLevel level = server.getLevel(key);
             String name = String.format(Locale.ROOT, "f%02d", i);
             long start = System.nanoTime();

@@ -286,6 +286,7 @@ public final class Primordia {
         dev.primordia.neoforge.vanilla.PackRations.registerMod(modBus);
         dev.primordia.neoforge.form.Shaken.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetWorldgen.register(modBus);
+        dev.primordia.neoforge.civ.field.FieldGuard.register(modBus);
         dev.primordia.neoforge.worldgen.PlanetChanges.register(modBus);
         modBus.addListener(Primordia::creativeTab);
         container.registerConfig(net.neoforged.fml.config.ModConfig.Type.SERVER, PrimordiaConfig.SPEC);

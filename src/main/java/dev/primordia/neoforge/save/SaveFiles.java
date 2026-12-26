@@ -131,6 +131,7 @@ public final class SaveFiles {
         world(dev.primordia.neoforge.civ.war.PlayerSieges.Fights.NAME, SaveFormats.PLAYER_SIEGE_FIGHTS, dev.primordia.neoforge.civ.war.PlayerSieges.Fights.FACTORY);
         world(dev.primordia.neoforge.civ.war.Sieges.Nights.NAME, SaveFormats.SIEGE_NIGHTS, dev.primordia.neoforge.civ.war.Sieges.Nights.FACTORY);
         world(dev.primordia.neoforge.tribe.TribeRivalry.Open.NAME, SaveFormats.TRIBE_RIVALRY, dev.primordia.neoforge.tribe.TribeRivalry.Open.FACTORY);
+        world(dev.primordia.neoforge.civ.field.FieldBook.NAME, SaveFormats.BATTLEFIELDS, dev.primordia.neoforge.civ.field.FieldBook.FACTORY);
 
         player("form", SaveFormats.FORM, dev.primordia.neoforge.form.PlayerForm.CODEC);
         player("evolution", SaveFormats.EVOLUTION, dev.primordia.neoforge.data.EvolutionData.CODEC);
@@ -138,6 +139,7 @@ public final class SaveFiles {
         player("nest_progress", SaveFormats.NEST_PROGRESS, dev.primordia.neoforge.nest.NestProgress.CODEC);
         player("tide_pool", SaveFormats.TIDE_POOL, dev.primordia.neoforge.tidepool.SpawnlingData.CODEC);
         player("captain_gear", SaveFormats.CAPTAIN_GEAR, dev.primordia.neoforge.voyage.CaptainGear.WORN_CODEC);
+        player("battle_trip", SaveFormats.BATTLE_TRIP, dev.primordia.neoforge.civ.field.FieldTrip.CODEC);
         player("home", null, net.minecraft.core.GlobalPos.CODEC.listOf());
     }
 

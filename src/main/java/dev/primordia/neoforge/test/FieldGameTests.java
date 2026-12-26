@@ -1,0 +1,198 @@
+package dev.primordia.neoforge.test;
+
+import dev.primordia.neoforge.entity.Presets;
+import dev.primordia.core.field.FieldLand;
+import dev.primordia.core.field.FieldRules;
+import dev.primordia.core.field.FieldSide;
+import dev.primordia.core.field.FieldSize;
+import dev.primordia.neoforge.Primordia;
+import dev.primordia.neoforge.civ.field.FieldBook;
+import dev.primordia.neoforge.civ.field.FieldLevel;
+import dev.primordia.neoforge.civ.field.FieldTrip;
+import dev.primordia.neoforge.civ.field.FieldWorlds;
+import dev.primordia.neoforge.civ.field.Fields;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Going to a battlefield and coming back (docs/battlefields.md). Each test has a land of its own. */
+@GameTestHolder(Primordia.MODID)
+@PrefixGameTestTemplate(false)
+public final class FieldGameTests {
+    private FieldGameTests() {}
+
+    /** The ground is made on other threads while test ticks race on. No test waits it out unless it fails. */
+    private static final int PATIENCE = 60000;
+
+    private static ServerPlayer visitor(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        BlockPos b = helper.absolutePos(new BlockPos(1, 2, 1));
+        p.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, 30, 0);
+        return p;
+    }
+
+    private static void there(GameTestHelper helper, ServerPlayer p) {
+        helper.assertTrue(p.level() instanceof FieldLevel, "Brought to the battlefield");
+    }
+
+    private static boolean inZone(ServerPlayer p, FieldSide side) {
+        return FieldRules.inZone(side, FieldSize.SMALL, p.getX() - Fields.forTestsMiddle(p), p.getZ(), 0.6);
+    }
+
+    private static Path ground(MinecraftServer server, FieldLand land) {
+        return DimensionType.getStorageFolder(FieldLevel.key(land), server.getWorldPath(LevelResource.ROOT)).resolve("region");
+    }
+
+    private static boolean hasFiles(Path dir) {
+        if (!Files.isDirectory(dir)) return false;
+        try (var files = Files.list(dir)) {
+            return files.findAny().isPresent();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /** Two people form up facing each other, nothing there can be changed, lost or die, and each goes back where they came from. */
+    @GameTest(template = "floor", batch = "battlefields", timeoutTicks = PATIENCE)
+    public static void aBattlefieldAndBack(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper), foe = visitor(helper);
+        MinecraftServer server = p.server;
+        Vec3 from = p.position();
+        CreatureEntity pet = Primordia.CREATURE.get().create(helper.getLevel());
+        pet.setGenome(Presets.ALL.get("starter").apply(p.getUUID()));
+        pet.moveTo(from.x, from.y, from.z);
+        pet.tame(p);
+        helper.getLevel().addFreshEntity(pet);
+        helper.assertTrue(Fields.visit(p, FieldLand.MEADOW) == Fields.Answer.COMING, "They may go");
+        helper.assertTrue(Fields.visit(p, FieldLand.MEADOW) == Fields.Answer.ALREADY, "But only once");
+        helper.assertTrue(Fields.visit(foe, FieldLand.MEADOW) == Fields.Answer.COMING && p.level() == helper.getLevel(), "Everyone waits where they are");
+        helper.startSequence().thenWaitUntil(() -> {
+            there(helper, p);
+            there(helper, foe);
+        }).thenExecute(() -> {
+            FieldLevel field = (FieldLevel) p.level();
+            helper.assertTrue(inZone(p, FieldSide.NORTH) && inZone(foe, FieldSide.SOUTH), "Each stands on their own side");
+            BlockPos under = BlockPos.containing(p.position()).below();
+            helper.assertTrue(field.getBlockState(under).isSolid() && field.getBlockState(under.above()).getCollisionShape(field, under.above()).isEmpty(), "On solid ground: " + field.getBlockState(under));
+            helper.assertTrue(!field.setBlock(under, Blocks.GOLD_BLOCK.defaultBlockState(), 3) && !field.getBlockState(under).is(Blocks.GOLD_BLOCK), "The ground can't be changed");
+            p.hasChangedDimension(); // a real client says so, and until then nothing can hurt them
+            helper.assertTrue(!p.hurt(p.damageSources().generic(), 5) && p.getHealth() == p.getMaxHealth(), "Nobody is hurt before the horn");
+            pet.carryTo(field, p.position());
+            helper.assertTrue(pet.level() == helper.getLevel() && !pet.isRemoved(), "A companion stays behind");
+            int half = FieldSize.SMALL.half(), banners = 0;
+            for (int x = -half; x <= half; x += FieldRules.BANNERS) for (int up = 40; up < 120; up++)
+                if (field.getBlockState(new BlockPos(Fields.forTestsMiddle(p) + x, up, -half)).is(Blocks.BLUE_BANNER)) banners++;
+            helper.assertTrue(banners >= 6, "Banners stand along the edge: " + banners);
+            // Off to look at the other side.
+            p.setPos(Fields.forTestsMiddle(p), p.getY(), 0);
+        }).thenExecuteAfter(2, () -> {
+            helper.assertTrue(inZone(p, FieldSide.NORTH), "They are kept on their side until the horn");
+            Fields.forTestsHorn(p);
+        }).thenExecuteAfter(2, () -> {
+            FieldLevel field = (FieldLevel) p.level();
+            helper.assertTrue(Fields.phase(p).orElseThrow() == Fields.Phase.FOUGHT, "The horn has sounded");
+            p.getInventory().clearContent();
+            p.drop(new ItemStack(Items.DIAMOND, 3), false);
+            helper.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3, "What is thrown away is back in the pack");
+            helper.assertTrue(!field.addFreshEntity(new ItemEntity(field, p.getX(), p.getY(), p.getZ(), new ItemStack(Items.DIRT))), "Nothing lies on the ground");
+            p.setPos(Fields.forTestsMiddle(p), p.getY(), 0);
+            p.invulnerableTime = 0;
+            p.hurt(p.damageSources().fellOutOfWorld(), 10000);
+            helper.assertTrue(p.isAlive() && p.getHealth() == p.getMaxHealth() && inZone(p, FieldSide.NORTH), "Nobody dies: they wake behind their line");
+            helper.assertTrue(p.getInventory().countItem(Items.DIAMOND) == 3, "with everything they had");
+            p.setPos(Fields.forTestsMiddle(p), 90, -FieldSize.SMALL.half() - 10);
+            p.setNoGravity(true);
+        }).thenExecuteAfter(FieldRules.OUTSIDE - 60, () -> there(helper, p)).thenWaitUntil(() ->
+                helper.assertTrue(p.level() == helper.getLevel(), "Past the edge long enough, they have left")
+        ).thenExecute(() -> {
+            helper.assertTrue(p.position().distanceTo(from) < 0.1 && FieldTrip.of(p).isEmpty(), "Back where they were: " + p.position() + " not " + from);
+            there(helper, foe);
+            // The rest of the ways home: walking off by some other means, and logging in with nothing standing.
+            helper.assertTrue(Fields.leave(foe) && foe.level() == helper.getLevel() && Fields.phase(foe).isEmpty(), "The other leaves by asking");
+            pet.discard();
+        }).thenWaitUntil(() -> {
+            FieldWorlds.forTestsEmpty(FieldLand.MEADOW);
+            helper.assertTrue(FieldWorlds.level(FieldLand.MEADOW).isEmpty(), "The empty battle world closes");
+        }).thenExecute(() -> {
+            helper.assertTrue(server.getLevel(FieldLevel.key(FieldLand.MEADOW)) == null, "and is gone from the server");
+            helper.assertTrue(!hasFiles(ground(server, FieldLand.MEADOW)), "with its files");
+        }).thenSucceed();
+    }
+
+    /** A square's own land is read once and kept, a file left by a crash is cleared, and whoever logged out there logs in where they came from. */
+    @GameTest(template = "floor", batch = "battlefields_login", timeoutTicks = PATIENCE)
+    public static void loggingOutOnABattlefield(GameTestHelper helper) {
+        ServerPlayer p = visitor(helper);
+        MinecraftServer server = p.server;
+        Vec3 from = p.position();
+        String home = helper.getLevel().dimension().location().toString();
+        int x = FieldRules.square(p.getBlockX()), z = FieldRules.square(p.getBlockZ());
+        helper.assertTrue(Fields.visit(p, null) == Fields.Answer.COMING, "They may go");
+        FieldLand[] land = new FieldLand[1];
+        helper.startSequence().thenWaitUntil(() -> there(helper, p)).thenExecute(() -> {
+            land[0] = ((FieldLevel) p.level()).land();
+            var kept = FieldBook.get(server).find(home, x, z);
+            helper.assertTrue(kept.isPresent() && kept.get().place().land() == land[0], "The square keeps its battlefield");
+            helper.assertTrue(WorldStoreGameTests.reload(server, FieldBook.KIND).get().equals(FieldBook.get(server).get()), "and it reads back as it was");
+
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedOutEvent(p));
+            helper.assertTrue(Fields.phase(p).isEmpty() && FieldTrip.of(p).isPresent(), "Logging out leaves the battle, and the way back is kept");
+            Path players;
+            try {
+                players = Files.createTempDirectory("primordia-players");
+                CompoundTag tag = new CompoundTag();
+                tag.putString("Dimension", FieldLevel.key(land[0]).location().toString());
+                NbtIo.writeCompressed(tag, players.resolve(p.getStringUUID() + ".dat"));
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            NeoForge.EVENT_BUS.post(new PlayerEvent.LoadFromFile(p, players.toFile(), p.getStringUUID()));
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerLoggedInEvent(p));
+            helper.assertTrue(p.level() == helper.getLevel() && p.position().distanceTo(from) < 0.1 && FieldTrip.of(p).isEmpty(), "They log in where they came from: " + p.position());
+
+            // Nobody gets in by other means.
+            FieldLevel field = FieldWorlds.level(land[0]).orElseThrow();
+            p.teleportTo(field, 0.5, 90, 0.5, 0, 0);
+            helper.assertTrue(p.level() == helper.getLevel(), "A battlefield is only reached by a battle");
+        }).thenWaitUntil(() -> {
+            FieldWorlds.forTestsEmpty(land[0]);
+            helper.assertTrue(FieldWorlds.level(land[0]).isEmpty(), "The empty battle world closes");
+        }).thenExecute(() -> {
+            try { // as if the server had crashed with it open
+                Files.createDirectories(ground(server, land[0]));
+                Files.writeString(ground(server, land[0]).resolve("r.0.0.mca"), "not ground");
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+            helper.assertTrue(Fields.visit(p, null) == Fields.Answer.COMING, "They go again");
+        }).thenWaitUntil(() -> there(helper, p)).thenExecute(() -> {
+            helper.assertTrue(((FieldLevel) p.level()).land() == land[0] && Fields.leave(p), "to the same land, on fresh ground");
+            helper.assertTrue(p.position().distanceTo(from) < 0.1, "and back");
+        }).thenWaitUntil(() -> {
+            FieldWorlds.forTestsEmpty(land[0]);
+            helper.assertTrue(FieldWorlds.level(land[0]).isEmpty(), "The empty battle world closes again");
+        }).thenSucceed();
+    }
+}

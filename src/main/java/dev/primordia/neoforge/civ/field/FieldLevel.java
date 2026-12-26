@@ -1,0 +1,96 @@
+package dev.primordia.neoforge.civ.field;
+
+import dev.primordia.core.field.FieldLand;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.progress.ChunkProgressListener;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.storage.DerivedLevelData;
+
+import javax.annotation.Nullable;
+import java.util.List;
+
+/**
+ * A battle world ({@link FieldWorlds}): one kind of land, and nothing in it ever changes. That is held here, at the one
+ * place every block change goes through, so no tool, spell, explosion or creature needs a rule of its own. The hour
+ * and the weather are the overworld's.
+ */
+public final class FieldLevel extends ServerLevel {
+    private static final String FOLDER = "battlefield/";
+    /** Nobody watches it load. */
+    private static final ChunkProgressListener QUIET = new ChunkProgressListener() {
+        @Override
+        public void updateSpawnPos(ChunkPos pos) {}
+
+        @Override
+        public void onStatusChange(ChunkPos pos, @Nullable ChunkStatus status) {}
+
+        @Override
+        public void start() {}
+
+        @Override
+        public void stop() {}
+    };
+
+    private final FieldLand land;
+    private boolean marking;
+
+    FieldLevel(MinecraftServer server, FieldLand land, LevelStem stem) {
+        super(server, server.executor, server.storageSource, new DerivedLevelData(server.getWorldData(), server.getWorldData().overworldData()), key(land), stem,
+                QUIET, false, BiomeManager.obfuscateSeed(land.ordinal()), List.of(), false, server.overworld().getRandomSequences());
+        this.land = land;
+    }
+
+    public static ResourceKey<Level> key(FieldLand land) {
+        return ResourceKey.create(Registries.DIMENSION, ResourceLocation.fromNamespaceAndPath(dev.primordia.neoforge.Primordia.MODID, FOLDER + land.id()));
+    }
+
+    /** Whether a dimension, by its id, is a battle world, open or not. */
+    public static boolean is(String dimension) {
+        return dimension.startsWith(dev.primordia.neoforge.Primordia.MODID + ":" + FOLDER);
+    }
+
+    /** As {@link #is(String)}, on either side. */
+    public static boolean is(ResourceKey<Level> dimension) {
+        ResourceLocation id = dimension.location();
+        return id.getPath().startsWith(FOLDER) && id.getNamespace().equals(dev.primordia.neoforge.Primordia.MODID);
+    }
+
+    public FieldLand land() {
+        return land;
+    }
+
+    /** Runs a change to its blocks that is allowed: the banners along an edge, and nothing else. */
+    void mark(Runnable change) {
+        marking = true;
+        try {
+            change.run();
+        } finally {
+            marking = false;
+        }
+    }
+
+    @Override
+    public boolean setBlock(BlockPos pos, BlockState state, int flags, int depth) {
+        return marking && super.setBlock(pos, state, flags, depth);
+    }
+
+    /** Nothing grows, melts, burns or freezes here, and no lightning falls. */
+    @Override
+    public void tickChunk(LevelChunk chunk, int randomTicks) {}
+
+    /** Whether chunks are still loading, saving or held here. */
+    boolean busy() {
+        return getChunkSource().chunkMap.hasWork();
+    }
+}
