@@ -36,6 +36,19 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
 - A city that another rival city takes in changes to that city's civilization. What it had agreed by itself is over.
 - With no cities left, a civilization has fallen. Its record stays, with the cities it had.
 
+## The war map
+
+The Hall's Realm tab has a War map page. It is the War tab of the Atlas (`docs/atlas.md`), so any Atlas shows it too.
+
+- **On the map**: each side's borders in its colour, met cities, rumours, roads, other towns, the members who are on, plans, and
+  crossed swords where a siege or raid is due. Tribes, wellsprings and Claim Posts stay on the Map tab.
+- **Beside it**: sieges and raids that are due or under way (yours, on you, on cities you have met, and raids you paid for), the
+  plans, and every civilization you have met a city of, with its ruler's city, its other cities, those it lost and how it stands to you. A city
+  you haven't met is counted but never named. Click a row to see its place.
+- **Plans**: press **!**, click the map and write up to 40 letters. Any member may, 12 to a town. Members who are on hear of it at once,
+  the others when they log in, until they have looked at the map. Whoever pinned a plan takes it down with its cross, and so may the leader, stewards and the Marshal.
+- It orders nothing. Rules: `core/civ/rival/WarMap`; world side: `neoforge/civ/rival/WarMaps`, saved in `primordia_war_maps`.
+
 ## In code
 
 - Ask `Civilizations.seat(server, city)` for the city that speaks for another, and never assume a city stands alone. A city in no civilization is its
@@ -46,4 +59,5 @@ wins the cities one by one. Rules: `core/civ/rival/CivilizationRules` and `Civil
   each city and never worked out again. The rival city save is unchanged.
 - **Old worlds** are grouped at the first start or the next town: cities nobody holds, by the same rules. Those a town holds stay
   as they are, in none. A treaty one city had is then its ruler's.
-- `CityLooks` still builds each city in its own look and colour; the civilization's comes with the biome styles.
+- A city nobody holds builds in its capital's look and colour, in the style of its own land (`CityLooks.own`). One that stands otherwise,
+  as on an old world, flies the colour at once and is rebuilt a building a day.

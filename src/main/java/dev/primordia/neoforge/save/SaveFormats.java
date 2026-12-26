@@ -1016,6 +1016,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_war_maps} (WarMaps): the plans a town's members pinned on its war map, and who has seen them. */
+    public static final Migrations<CompoundTag> WAR_MAPS = Versioned.nbt("war_maps")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_town_walls} (TownWallLayer): the land each town's wall was fitted to. */
     public static final Migrations<CompoundTag> TOWN_WALLS = Versioned.nbt("town_walls")
             .step(0, Versioned.introduced())
