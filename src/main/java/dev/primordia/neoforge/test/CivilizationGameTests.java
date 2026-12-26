@@ -240,6 +240,11 @@ public final class CivilizationGameTests {
             helper.assertTrue(WarMaps.unseen(server, t.id(), friend).equals(List.of(pin)) && WarMaps.unseen(server, t.id(), p.getUUID()).isEmpty(), "It is news to the others only");
             while (WarMaps.pins(server, t.id()).size() < WarMap.PINS) WarMaps.pin(p, 0, 0, "More");
             helper.assertFalse(WarMaps.pin(p, 0, 0, "One too many"), "The map is full");
+            WarMaps.unpin(p, WarMaps.pins(server, t.id()).get(1).id());
+            helper.assertTrue(WarMaps.write(p, Integer.MAX_VALUE, 0, "Far off"), "A plan from the screen");
+            helper.assertTrue(WarMaps.pins(server, t.id()).get(WarMap.PINS - 1).x() <= helper.getLevel().getWorldBorder().getMaxX(), "stays inside the world");
+            WarMaps.unpin(p, WarMaps.pins(server, t.id()).get(WarMap.PINS - 1).id());
+            helper.assertFalse(WarMaps.write(p, 0, 0, "Again"), "and the next one waits a moment");
 
             var view = Atlas.view(p).orElseThrow().onWar(true);
             var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());

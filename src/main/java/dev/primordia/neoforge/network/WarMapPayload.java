@@ -34,7 +34,7 @@ public record WarMapPayload(int action, int x, int z, String text) implements Cu
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             switch (msg.action()) {
                 case LOOK -> WarMaps.looked(p);
-                case PIN -> { if (WarMaps.pin(p, msg.x(), msg.z(), msg.text())) Atlas.open(p, true); }
+                case PIN -> { if (WarMaps.write(p, msg.x(), msg.z(), msg.text())) Atlas.open(p, true); }
                 case UNPIN -> { if (WarMaps.unpin(p, msg.x())) Atlas.open(p, true); }
                 default -> {}
             }

@@ -20,6 +20,7 @@ import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
 import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -90,6 +91,11 @@ public final class WarMaps {
         }
     }
 
+    /** The town is gone, and its plans with it. */
+    public static void forget(MinecraftServer server, UUID town) {
+        Data.get(server).forget(town);
+    }
+
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
             if (e.getEntity() instanceof ServerPlayer p) greet(p);
@@ -119,6 +125,23 @@ public final class WarMaps {
         });
     }
 
+    /** Ticks a member waits between two plans, as each is told to the whole town. */
+    private static final int WAIT = 60;
+    private static final ServerScoped<Map<UUID, Long>> LAST = ServerScoped.of(HashMap::new); // memory-only: when each member last pinned a plan
+
+    /** A plan written on the screen: {@link #pin}, but not one right after another. */
+    public static boolean write(ServerPlayer p, int x, int z, String written) {
+        long now = p.server.overworld().getGameTime();
+        Long last = LAST.get().get(p.getUUID());
+        if (last != null && now - last < WAIT && now >= last) {
+            Notify.news(p, Notify.Tone.NOTE, "civ.war_map.wait");
+            return false;
+        }
+        if (!pin(p, x, z, written)) return false;
+        LAST.get().put(p.getUUID(), now);
+        return true;
+    }
+
     /** Any member pins a plan at a place on the town's world, and the others who are on hear of it. */
     public static boolean pin(ServerPlayer p, int x, int z, String written) {
         MinecraftServer server = p.server;
@@ -130,6 +153,9 @@ public final class WarMaps {
             Notify.news(p, Notify.Tone.NOTE, "civ.war_map.full", WarMap.PINS);
             return false;
         }
+        var border = p.level().getWorldBorder();
+        x = (int) Math.max(border.getMinX(), Math.min(border.getMaxX() - 1, x));
+        z = (int) Math.max(border.getMinZ(), Math.min(border.getMaxZ() - 1, z));
         String by = p.getGameProfile().getName();
         Data.get(server).put(t.get().id(), new Board(b.next() + 1, WorldCodecs.plus(b.pins(), new WarMap.Pin(b.next(), t.get().hall().dim(), x, z, text, p.getUUID(), by)), b.seen()));
         Notify.newsAll(server, RivalCities.members(server, t.get()).stream().filter(m -> !m.equals(p.getUUID())).toList(), Notify.Tone.NEWS, "civ.war_map.pinned", by, x, z, text);
@@ -155,7 +181,11 @@ public final class WarMaps {
     public static void looked(ServerPlayer p) {
         RivalCities.townOf(p.server, p.getUUID()).ifPresent(t -> {
             Board b = Data.get(p.server).of(t.id());
-            if (!unseen(p.server, t.id(), p.getUUID()).isEmpty()) Data.get(p.server).put(t.id(), new Board(b.next(), b.pins(), WorldCodecs.with(b.seen(), p.getUUID(), b.next())));
+            if (unseen(p.server, t.id(), p.getUUID()).isEmpty()) return;
+            Map<UUID, Integer> seen = new HashMap<>(b.seen());
+            seen.keySet().retainAll(RivalCities.members(p.server, t)); // whoever has left the town is dropped
+            seen.put(p.getUUID(), b.next());
+            Data.get(p.server).put(t.id(), new Board(b.next(), b.pins(), seen));
         });
     }
 

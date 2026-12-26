@@ -3398,6 +3398,7 @@
   "primordia.msg.civ.rival_cities.have_come_upon_another": "You have come upon %s, another team's town. It is on your Atlas now.",
   "primordia.msg.civ.war_map.waiting": "New plans on your town's war map: %s. The last, by %s: %s",
   "primordia.msg.civ.war_map.pinned": "%s pinned a plan on the war map at %s, %s: %s",
+  "primordia.msg.civ.war_map.wait": "Wait a moment before you pin another plan.",
   "primordia.msg.civ.war_map.full": "The war map holds %s plans. Take one down first.",
   "primordia.msg.civ.civilizations.met": "%s.",
   "primordia.msg.civ.civilizations.stand": "The cities of %s stand together under one ruler: %s. What you agree with the ruler holds for all of them.",
