@@ -143,6 +143,12 @@ button opens it, with the orders that need a place added, given where you look.
 `core.field.FieldCommand` says where several groups sent to one spot stand, for the marks and the battle alike. Orders given before the horn are
 carried out at the horn. `FieldGroupsPayload` tells the leader twice a second how their groups are.
 
+## Coming and going
+
+Whoever glides, falls or jumps gets three seconds to land, and is then brought all the same: their way back leads to the ground or water below them (`FieldTrip.below`).
+Over lava or nothing they are told to land. Flying in Creative, swimming and riding need no wait. On the field tips stay quiet (`Prompts`), and toasts other than
+danger and the battle's own wait until the player is home (`BattleQuiet`).
+
 ## Room for bodies
 
 `BodyFit.stands` gives how wide and long a body is as drawn, since its hitbox is slim enough for doors. The ranks stand further apart for long bodies, blows reach from edge

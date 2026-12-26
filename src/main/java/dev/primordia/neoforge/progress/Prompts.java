@@ -94,7 +94,7 @@ public final class Prompts {
      * with no words (the Nest) only counts as shown here; its caller does the showing.
      */
     public static boolean show(ServerPlayer p, Prompt prompt, Object... args) {
-        if (p.isSpectator() || retired(p, prompt)) return false;
+        if (p.isSpectator() || retired(p, prompt) || inBattle(p)) return false;
         long now = p.level().getGameTime();
         UUID id = p.getUUID();
         long last = lastShown.get().getOrDefault(id, Map.of()).getOrDefault(prompt, Long.MIN_VALUE / 2);
@@ -105,6 +105,11 @@ public final class Prompts {
         showingUntil.get().put(id, now + InstinctPrompts.SHOW_TICKS);
         dev.primordia.neoforge.network.Net.send(p, new InstinctPromptPayload(prompt.id, text(prompt, args)));
         return true;
+    }
+
+    /** Tips wait while a battle is on. */
+    private static boolean inBattle(ServerPlayer p) {
+        return p.level() instanceof dev.primordia.neoforge.civ.field.FieldLevel;
     }
 
     /** The player did the thing: the prompt retires for good, and comes off the screen if it is up. */
@@ -158,7 +163,7 @@ public final class Prompts {
      * Stealth (J)"). Nothing happens if it was already met.
      */
     public static void meet(ServerPlayer p, String page) {
-        if (!dev.primordia.core.journal.JournalGuide.FIELD_NOTES.contains(page)) return;
+        if (!dev.primordia.core.journal.JournalGuide.FIELD_NOTES.contains(page) || inBattle(p)) return;
         String mark = "page:" + page;
         if (Journals.get(p).hasLearned(mark)) return;
         Journals.update(p, j -> j.learn(mark));

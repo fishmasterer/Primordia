@@ -44,6 +44,11 @@ public final class Toasts {
     /** New toasts are read aloud when the narrator is on; merges into an open toast are not, to keep it quiet. */
     private static final dev.primordia.core.text.Narration narration = new dev.primordia.core.text.Narration();
 
+    /** Whether a toast has to be seen at once, even over a battle. */
+    public static boolean pressing(Toast t) {
+        return t instanceof Card c && c.pressing();
+    }
+
     public static void clear() {
         showing.clear();
     }
@@ -90,6 +95,11 @@ public final class Toasts {
             count++;
             changed = true;
             layout();
+        }
+
+        /** Whether it is worth showing in the middle of a battle: danger, and the battle's own news. */
+        boolean pressing() {
+            return alert || group.startsWith("civ.battlefield");
         }
 
         private Notice.Kind kind() {
