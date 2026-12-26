@@ -1,0 +1,20 @@
+{
+    DataVersion: 1,
+    a6fa72ee-f136-4584-ab0b-ae672982f272: {
+        Next: 4,
+        Pins: [
+            {
+                By: [I; 1, 2, 3, 4],
+                ByName: "Wren",
+                Dim: "minecraft:overworld",
+                Id: 3,
+                Text: "Siege here at dusk",
+                X: 420,
+                Z: -310
+            }
+        ],
+        Seen: {
+            00000001-0000-0002-0000-000300000005: 4
+        }
+    }
+}

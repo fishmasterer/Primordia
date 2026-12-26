@@ -40,7 +40,7 @@ public final class Relief {
             boolean absorbed = acts.absorbedBy(c.id()).filter(o.id()::equals).isPresent() || acts.absorbedBy(o.id()).filter(c.id()::equals).isPresent();
             if (!SiegeRules.allied(partners, absorbed, o.species().equals(c.species()))) continue;
             boolean held = data.standingsOf(o.id()).stream().anyMatch(CityStanding::holds);
-            boolean treaty = data.existing(o.id(), town).map(s -> s.treaty() || s.holds()).orElse(false);
+            boolean treaty = dev.primordia.neoforge.civ.rival.Dealings.treaty(server, o.id(), town) || data.existing(o.id(), town).map(CityStanding::holds).orElse(false);
             double d = Math.hypot(o.x() - c.x(), o.z() - c.z());
             if (!SiegeRules.sends(held, Sieges.Data.get(server).on(o.id()).isPresent(), treaty, o.guards(today), d)) continue;
             out.add(new Sender(o, SiegeRules.relief(o.guards(today)), d));
