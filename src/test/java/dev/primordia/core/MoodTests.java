@@ -28,6 +28,7 @@ import dev.primordia.core.sim.Resource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -150,6 +151,7 @@ public final class MoodTests {
         wide.add(new TownBuilding.Placed(TownBuilding.WORKS, anchor, UUID.randomUUID(), true, true));
         check("one that fills its ward links from all four plots, whichever came first", dev.primordia.core.civ.TownIncome.works(wide, 4, 5) == dev.primordia.core.civ.TownIncome.works(List.of(wide.get(1), wide.get(0)), 4, 5)
                 && dev.primordia.core.civ.TownIncome.works(wide, 4, 5) >= 400);
+        neighbours();
         check("a finished Works gives five citizens a job", TownEffects.jobs(town(TownBuilding.WORKS, a)) == 5 && TownEffects.jobs(town(TownBuilding.HOUSE, a)) == 0);
         check("a Playhouse entertains", TownEffects.leisure(town(TownBuilding.PLAYHOUSE, a)) == 1 && TownEffects.leisure(town(TownBuilding.WORKS, a)) == 0);
         List<TownBuilding.Placed> pretty = new ArrayList<>(town(TownBuilding.FOUNTAIN, a));
@@ -161,6 +163,64 @@ public final class MoodTests {
         check("pips are the difference, five at most", new Faces(4, 1).pips() == 3 && new Faces(9, 0).pips() == 5 && new Faces(0, 9).pips() == -5);
         check("other lines give a face for every 3 mood", Faces.of(new Faces(2, 0), List.of(new Row(Source.LINKS, 6, 0, 0), new Row(Source.FOOD, 8, 0, 0), new Row(Source.HOMES, -6, 0, 0)))
                 .equals(new Faces(5, 2)));
+    }
+
+    /** What two buildings give each other never depends on which came first, and the preview is what the town then gets. */
+    static void neighbours() {
+        List<TownBuilding> kinds = List.of(TownBuilding.HOUSE, TownBuilding.MARKET, TownBuilding.WORKSHOP, TownBuilding.BARRACKS, TownBuilding.TEMPLE, TownBuilding.PLAYHOUSE, TownBuilding.WORKS);
+        java.util.Random r = new java.util.Random(7);
+        List<CityPlan.Plot> plots = CityPlan.plots(4);
+        boolean same = true, told = true;
+        for (int i = 0; i < 60; i++) {
+            List<CityPlan.Plot> free = new ArrayList<>(plots);
+            java.util.Collections.shuffle(free, r);
+            List<TownBuilding.Placed> t = new ArrayList<>(List.of(new TownBuilding.Placed(TownBuilding.HOUSE, plots.get(0), UUID.randomUUID(), true)));
+            free.remove(plots.get(0));
+            for (CityPlan.Quarter q : CityPlan.Quarter.values()) t.add(new TownBuilding.Placed(TownBuilding.HOUSE, take(free, q), UUID.randomUUID(), true)); // the quarters keep their names
+            int named = t.size();
+            for (int n = 0; n < 24; n++) t.add(new TownBuilding.Placed(kinds.get(r.nextInt(kinds.size())), free.remove(0), UUID.randomUUID(), true));
+            List<TownBuilding.Placed> mixed = new ArrayList<>(t.subList(named, t.size()));
+            java.util.Collections.shuffle(mixed, r);
+            mixed.addAll(0, t.subList(0, named));
+            same &= Arrays.equals(sums(TownEffects.links(t, 4)), sums(TownEffects.links(mixed, 4)));
+            TownBuilding kind = kinds.get(r.nextInt(kinds.size()));
+            double[] before = sums(TownEffects.links(t, 4)), adds = sums(TownEffects.links(t, free.get(0), kind, 4));
+            t.add(new TownBuilding.Placed(kind, free.get(0), UUID.randomUUID(), true));
+            double[] after = sums(TownEffects.links(t, 4));
+            for (int k = 0; k < 3; k++) told &= Math.abs(before[k] + adds[k] - after[k]) < 1e-6;
+        }
+        check("a town's links are the same in whatever order it was built", same);
+        check("what the plan says a building adds is what it adds", told);
+        CityPlan.Plot a = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 0), b = new CityPlan.Plot(CityPlan.Quarter.SOUTH_EAST, 1, 1);
+        check("a Market and a House lift the mood, whichever comes first", cheer(TownBuilding.HOUSE, a, TownBuilding.MARKET, b) == 1 && cheer(TownBuilding.MARKET, a, TownBuilding.HOUSE, b) == 1);
+
+        for (int rings = 1; rings <= CityPlan.MAX_RINGS; rings++) {
+            dev.primordia.core.civ.PlanMap m = new dev.primordia.core.civ.PlanMap(rings, 176);
+            boolean apart = m.half <= 88, found = true;
+            List<CityPlan.Plot> all = CityPlan.plots(rings);
+            for (CityPlan.Plot p : all) {
+                var x = m.box(p);
+                found &= p.equals(m.at(x.x(), x.y())) && p.equals(m.at(x.x() + x.size() - 1, x.y() + x.size() - 1));
+                apart &= Math.abs(x.cx()) + x.size() / 2 <= m.half && (p.minX() > 0) == (x.x() > 0) && (p.minZ() > 0) == (x.y() > 0);
+            }
+            check("the map of " + rings + " rings fits, and each plot is found where it is drawn", apart && found);
+        }
+    }
+
+    private static CityPlan.Plot take(List<CityPlan.Plot> free, CityPlan.Quarter q) {
+        CityPlan.Plot p = free.stream().filter(x -> x.quarter() == q).findFirst().orElseThrow();
+        free.remove(p);
+        return p;
+    }
+
+    private static double[] sums(List<TownEffects.Link> links) {
+        double[] n = new double[3];
+        for (TownEffects.Link l : links) {
+            n[0] += l.cheer();
+            n[1] += l.trade();
+            n[2] += l.credits();
+        }
+        return n;
     }
 
     /** The money a town makes by itself: Spore's 400 a link, with a day for its minute. */

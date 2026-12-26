@@ -128,14 +128,15 @@ public final class TownEffects {
     }
 
     /**
-     * The links a building of {@code kind} on {@code plot} would have with the buildings already placed: a House next
-     * to a Temple +1, a House next to a Barracks or Workshop -1 (noise), a Workshop next to a Barracks +1, a Market next
-     * to a House +1, and a House in a Works district -1. As in Spore a link carries money too: a Market next to a
-     * House and a Workshop next to a Market earn a little every day, and a Temple next to a Workshop is unhappy with it.
-     * Spore's own three: a Works next to a House earns money, a Playhouse next to a House +1, a Works next to a Playhouse -1.
+     * What a building of {@code kind} on {@code plot} would add to the links of the finished buildings already there, its
+     * neighbours' part included: a Temple by a House +1, a Barracks or Workshop by one -1 (noise), a Workshop by a Barracks +1,
+     * a Market by a House +1, and a House in a Works district -1. As in Spore a link carries money too: a Market by a
+     * House and a Workshop by a Market earn a little every day, and a Temple by a Workshop is unhappy with it.
+     * Spore's own three: a Works by a House earns money, a Playhouse by a House +1, a Works by a Playhouse -1.
      * As there, a Works earns money for every House beside it and for the Hall, gives an unhappy point by itself and one for
      * every building beside it that entertains, and a Playhouse gives a happy one for every House and for the Hall.
-     * Shown on the ghost before placing.
+     * The others give theirs once, however many Houses are beside them. Shown before placing. What two neighbours
+     * give never depends on which was built first.
      */
     public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, CityPlan.Plot plot,
                                              TownBuilding kind, int rings) {
@@ -151,78 +152,116 @@ public final class TownEffects {
     /** The same for a building of a level: a Works earns more beside a House with each. */
     public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, java.util.List<CityPlan.Plot> plots,
                                              TownBuilding kind, int level, int rings) {
+        return new Links(placedInOrder, rings).adding(plots, kind, level);
+    }
+
+    /** Every link of the town's finished buildings. */
+    public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
+        Links town = new Links(placedInOrder, rings);
         java.util.List<Link> out = new java.util.ArrayList<>();
-        java.util.Set<TownBuilding> near = java.util.EnumSet.noneOf(TownBuilding.class);
-        java.util.Set<TownBuilding.Placed> beside = new java.util.LinkedHashSet<>();
-        for (CityPlan.Plot plot : plots) for (CityPlan.Plot n : plot.neighbours(rings))
-            for (TownBuilding.Placed b : placedInOrder) if (b.plots().contains(n)) {
-                near.add(b.kind());
-                beside.add(b);
-            }
-        int sales = MoodValue.LINK_MARKET_HOUSE_MONEY.whole(), wares = MoodValue.LINK_WORKSHOP_MARKET_MONEY.whole(),
-                din = MoodValue.LINK_TEMPLE_WORKSHOP_MOOD.whole(),
-                fun = MoodValue.LINK_PLAYHOUSE_HOUSE_MOOD.whole(), smoke = MoodValue.LINK_WORKS_PLAYHOUSE_MOOD.whole();
-        double link = IncomeTuning.now().worksLink();
-        int houses = 0, playhouses = 0, worksBeside = 0, leisure = 0;
-        double worked = 0; // the Works next door, a raised one for more than one
-        for (TownBuilding.Placed b : beside) {
-            if (b.kind() == TownBuilding.HOUSE) houses++;
-            if (b.kind() == TownBuilding.PLAYHOUSE) playhouses++;
-            if (b.kind().leisure()) leisure++;
-            if (b.kind() == TownBuilding.WORKS) {
-                worksBeside++;
-                worked += BuildingLevels.factor(b.level());
-            }
-        }
-        boolean hall = plots.stream().anyMatch(CityPlan.Plot::besideHall);
-        switch (kind) {
-            case HOUSE -> {
-                if (near.contains(TownBuilding.MARKET)) out.add(new Link("Customers for the Market", 0, sales));
-                if (near.contains(TownBuilding.TEMPLE)) out.add(new Link("Next to the Temple", 1));
-                if (near.contains(TownBuilding.PLAYHOUSE)) out.add(new Link("Next to the Playhouse", fun * playhouses));
-                if (near.contains(TownBuilding.WORKS)) out.add(new Link("Workers for the Works", 0, 0, link * worked));
-                if (near.contains(TownBuilding.BARRACKS) || near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Noise next door", -1));
-                if (districtFor(placedInOrder, plots.get(0).quarter(), kind).filter(d -> d == TownBuilding.District.WORKS).isPresent()) out.add(new Link("In the Works district", -1));
-            }
-            case MARKET -> {
-                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Customers next door", 1, sales));
-                if (near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Sells the Workshop's wares", 0, wares));
-            }
-            case WORKSHOP -> {
-                if (near.contains(TownBuilding.BARRACKS)) out.add(new Link("Next to the forge", 1));
-                if (near.contains(TownBuilding.MARKET)) out.add(new Link("Sells at the Market", 0, wares));
-                if (near.contains(TownBuilding.TEMPLE)) out.add(new Link("Noise for the Temple", din));
-            }
-            case TEMPLE -> {
-                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Homes next door", 1));
-                if (near.contains(TownBuilding.WORKSHOP)) out.add(new Link("Noise from the Workshop", din));
-                if (worksBeside > 0) out.add(new Link("Smoke from the Works", smoke * worksBeside));
-            }
-            case PLAYHOUSE -> {
-                if (houses > 0) out.add(new Link("Homes next door", fun * houses));
-                if (hall) out.add(new Link("Beside the Hall", fun));
-                if (worksBeside > 0) out.add(new Link("Smoke from the Works", smoke * worksBeside));
-            }
-            case WORKS -> {
-                if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Workers next door", 0, 0, link * houses * BuildingLevels.factor(level)));
-                if (hall) out.add(new Link("Beside the Hall", 0, 0, link * BuildingLevels.factor(level)));
-                if (leisure > 0) out.add(new Link("Smoke over those having fun", smoke * leisure));
-                out.add(new Link("Its own smoke", MoodValue.WORKS_MOOD.whole()));
-            }
-            case BARRACKS -> { if (near.contains(TownBuilding.HOUSE)) out.add(new Link("Noise for the homes", -1)); }
-            default -> {}
-        }
+        for (TownBuilding.Placed b : placedInOrder) if (b.done()) out.addAll(town.of(b));
         return out;
     }
 
-    /** Every link of the town's finished buildings, each counted against what stood before it. */
-    public static java.util.List<Link> links(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
-        java.util.List<Link> out = new java.util.ArrayList<>();
-        for (int i = 0; i < placedInOrder.size(); i++) {
-            TownBuilding.Placed b = placedInOrder.get(i);
-            if (b.done()) out.addAll(links(placedInOrder.subList(0, i), b.plots(), b.kind(), b.level(), rings));
+    /**
+     * The links of one town, looked up by plot, for whoever asks about many plots at once. Each pair of neighbours is told
+     * by one of the two only, so the order they were built in changes nothing.
+     */
+    public static final class Links {
+        private final Map<CityPlan.Plot, TownBuilding.Placed> at = new java.util.HashMap<>();
+        private final Map<CityPlan.Quarter, TownBuilding.District> districts;
+        private final int rings;
+
+        public Links(java.util.List<TownBuilding.Placed> placedInOrder, int rings) {
+            this.rings = rings;
+            districts = districts(placedInOrder);
+            for (TownBuilding.Placed b : placedInOrder) if (b.done()) for (CityPlan.Plot p : b.plots()) at.put(p, b);
         }
-        return out;
+
+        /** The finished buildings beside {@code plots}. */
+        public java.util.Set<TownBuilding.Placed> beside(java.util.List<CityPlan.Plot> plots) {
+            java.util.Set<TownBuilding.Placed> out = new java.util.LinkedHashSet<>();
+            for (CityPlan.Plot plot : plots) for (CityPlan.Plot n : plot.neighbours(rings)) {
+                TownBuilding.Placed b = at.get(n);
+                if (b != null && !plots.contains(n)) out.add(b);
+            }
+            return out;
+        }
+
+        /** What a building would add on free plots: its own links, and what it changes in its neighbours'. A line that comes to nothing is left out. */
+        public java.util.List<Link> adding(java.util.List<CityPlan.Plot> plots, TownBuilding kind, int level) {
+            TownBuilding.Placed made = new TownBuilding.Placed(kind, plots.get(0), new java.util.UUID(0, 0), true, plots.size() > 1).atLevel(level);
+            Map<String, double[]> sum = new java.util.LinkedHashMap<>();
+            java.util.Set<TownBuilding.Placed> beside = beside(plots);
+            for (TownBuilding.Placed b : beside) for (Link l : of(b)) count(sum, l, -1);
+            TownBuilding.District named = kind.civic() ? null : districts.putIfAbsent(plots.get(0).quarter(), kind.district);
+            boolean names = !kind.civic() && named == null;
+            for (CityPlan.Plot p : plots) at.put(p, made);
+            try {
+                for (Link l : of(made)) count(sum, l, 1);
+                for (TownBuilding.Placed b : beside) for (Link l : of(b)) count(sum, l, 1);
+            } finally {
+                for (CityPlan.Plot p : plots) at.remove(p);
+                if (names) districts.remove(plots.get(0).quarter());
+            }
+            java.util.List<Link> out = new java.util.ArrayList<>();
+            sum.forEach((text, n) -> {
+                if (n[0] != 0 || Math.abs(n[1]) > 1e-6 || Math.abs(n[2]) > 1e-6) out.add(new Link(text, (int) n[0], n[1], n[2]));
+            });
+            return out;
+        }
+
+        private static void count(Map<String, double[]> sum, Link l, int sign) {
+            double[] n = sum.computeIfAbsent(l.text(), k -> new double[3]);
+            n[0] += sign * l.cheer();
+            n[1] += sign * l.trade();
+            n[2] += sign * l.credits();
+        }
+
+        /** The links one building tells of. */
+        private java.util.List<Link> of(TownBuilding.Placed b) {
+            java.util.List<Link> out = new java.util.ArrayList<>();
+            java.util.Set<TownBuilding> near = java.util.EnumSet.noneOf(TownBuilding.class);
+            int houses = 0, leisure = 0;
+            for (TownBuilding.Placed n : beside(b.plots())) {
+                near.add(n.kind());
+                if (n.kind() == TownBuilding.HOUSE) houses++;
+                if (n.kind().leisure()) leisure++;
+            }
+            int sales = MoodValue.LINK_MARKET_HOUSE_MONEY.whole(), wares = MoodValue.LINK_WORKSHOP_MARKET_MONEY.whole(),
+                    din = MoodValue.LINK_TEMPLE_WORKSHOP_MOOD.whole(),
+                    fun = MoodValue.LINK_PLAYHOUSE_HOUSE_MOOD.whole(), smoke = MoodValue.LINK_WORKS_PLAYHOUSE_MOOD.whole();
+            double link = IncomeTuning.now().worksLink() * BuildingLevels.factor(b.level());
+            boolean hall = b.plots().stream().anyMatch(CityPlan.Plot::besideHall);
+            switch (b.kind()) {
+                case HOUSE -> { if (districts.get(b.plot().quarter()) == TownBuilding.District.WORKS) out.add(new Link("In the Works district", -1)); }
+                case MARKET -> {
+                    if (houses > 0) out.add(new Link("Homes by the Market", 1, sales));
+                    if (near.contains(TownBuilding.WORKSHOP)) out.add(new Link("The Market sells the Workshop's wares", 0, wares));
+                }
+                case WORKSHOP -> {
+                    if (near.contains(TownBuilding.BARRACKS)) out.add(new Link("The Workshop's forge by the Barracks", 1));
+                    if (houses > 0) out.add(new Link("Homes hear the Workshop", -1));
+                }
+                case BARRACKS -> { if (houses > 0) out.add(new Link("Homes hear the Barracks", -1)); }
+                case TEMPLE -> {
+                    if (houses > 0) out.add(new Link("Homes by the Temple", 1));
+                    if (near.contains(TownBuilding.WORKSHOP)) out.add(new Link("The Temple hears the Workshop", din));
+                }
+                case PLAYHOUSE -> {
+                    if (houses > 0) out.add(new Link("Homes by the Playhouse", fun * houses));
+                    if (hall) out.add(new Link("The Playhouse by the Hall", fun));
+                }
+                case WORKS -> {
+                    if (houses > 0) out.add(new Link("Workers for the Works", 0, 0, link * houses));
+                    if (hall) out.add(new Link("The Works by the Hall", 0, 0, link));
+                    if (leisure > 0) out.add(new Link("Smoke over those having fun", smoke * leisure));
+                    out.add(new Link("The Works' own smoke", MoodValue.WORKS_MOOD.whole()));
+                }
+                default -> {}
+            }
+            return out;
+        }
     }
 
     /** The town's cheer: the sum of every finished building's links. */

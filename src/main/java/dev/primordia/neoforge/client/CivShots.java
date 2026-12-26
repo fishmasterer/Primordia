@@ -162,6 +162,7 @@ final class CivShots {
         step(20, null, () -> server(mc, CivShotsWorld::openHall));
         step(40, "civ-07b-planner", () -> press(mc, "Planner"));
         step(20, "civ-07c-planner-house", () -> { if (mc.screen instanceof PlannerScreen s) s.show(0, TownBuilding.HOUSE); });
+        step(20, "civ-07d-planner-building", () -> { if (mc.screen instanceof PlannerScreen s) s.showBuilding(TownBuilding.MARKET); });
         step(5, null, () -> mc.setScreen(null));
         step(30, "civ-08-towns", () -> server(mc, TownsMenu::open));
         step(30, "civ-09-towns-held-city", () -> server(mc, p -> CivShotsWorld.city(p, 0).ifPresent(c -> TownsMenu.open(p, c.id().toString()))));

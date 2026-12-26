@@ -46,7 +46,7 @@ public final class SellBack {
     // ---- buildings ----------------------------------------------------------------------------------------------
 
     /** What a building of a kind and level sells for: materials, then money. What it was raised with counts, but for the iron and diamonds. */
-    static int[] worth(TownBuilding kind, int level, CivDifficulty d) {
+    public static int[] worth(TownBuilding kind, int level, CivDifficulty d) {
         int materials = kind.materials, money = kind.money();
         for (int l = 1; l < level; l++) {
             var c = BuildingLevels.next(kind, l);

@@ -160,7 +160,8 @@ public final class HutStakePreview {
             y -= 0.3;
             List<String> gives = new java.util.ArrayList<>();
             if (link.cheer() != 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.mood", signed(link.cheer())));
-            if (link.credits() > 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.money", dev.primordia.neoforge.client.ui.Tidepool.money((int) Math.round(link.credits() * dev.primordia.core.civ.CivTuning.now().moneyScale()))));
+            int money = dev.primordia.core.civ.CivTuning.money(link.credits() + link.trade());
+            if (money > 0) gives.add(dev.primordia.neoforge.client.ui.Tidepool.tr("town.link.money", dev.primordia.neoforge.client.ui.Tidepool.money(money)));
             label(e, mc, Vec3.atBottomCenterOf(origin).add(0, y, 0), String.join(", ", gives) + ": " + link.text(),
                     link.cheer() + link.trade() + link.credits() >= 0 ? 0xFF8CE08C : 0xFFFF8060);
         }

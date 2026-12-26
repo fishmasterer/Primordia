@@ -28,7 +28,8 @@ Links carry money too: a Market by a House, and a Workshop by a Market, earn 50 
 Workshop is one unhappy point. Spore's own are the Works by a House (money: `docs/town-income.md`),
 the Playhouse by a House or the Hall (one happy point each), the Works by a Playhouse or a Temple (one unhappy point
 each), and one unhappy point for the Works itself. A building that fills its ward links from all four
-plots. The building ghost shows both before you place it.
+plots. The building ghost and the planner show both before you place it. A pair counts the same whichever of the two was built
+first, and only finished buildings count.
 
 ## Playhouse, Works and civic objects
 
