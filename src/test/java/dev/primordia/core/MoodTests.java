@@ -4,8 +4,6 @@ import dev.primordia.core.social.Feeling;
 import dev.primordia.core.civ.IncomeTuning;
 import dev.primordia.core.civ.TownIncome;
 import dev.primordia.core.civ.rival.HeldKind;
-import dev.primordia.core.civ.rival.LoyaltySource;
-import dev.primordia.core.civ.rival.TradeRoute;
 import com.google.gson.JsonParser;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.TownBuilding;
@@ -325,7 +323,7 @@ public final class MoodTests {
         JsonParser.parseString(Files.readString(Path.of("src/main/resources/data/primordia/civ_tuning.json"))).getAsJsonObject()
                 .getAsJsonObject("income").entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
         List<String> problems = new ArrayList<>();
-        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 11);
+        check("the usual income is the file's", IncomeTuning.read(section, problems).equals(IncomeTuning.USUAL) && problems.isEmpty() && section.size() == 15);
         IncomeTuning bad = IncomeTuning.read(Map.of("gold", 3.0, "start", Double.NaN, "crate", -5.0), problems);
         check("an unknown name is reported, a number that is none left out, and none is below 0", problems.size() == 1 && bad.start() == 1000 && bad.crate() == 0);
 
@@ -347,8 +345,7 @@ public final class MoodTests {
         check("a held city pays by its level and how it joined", TownIncome.city(HeldKind.KINDRED, 2, 9, 0) == 400 && TownIncome.city(HeldKind.PARTNER, 2, 9, 0) == 1200
                 && TownIncome.city(HeldKind.OCCUPIED, 2, 0, 0) == 400 && TownIncome.city(HeldKind.OCCUPIED, 2, 9, 0) == 800);
         check("and less for each city over the cap, never below nothing", TownIncome.city(HeldKind.OCCUPIED, 1, 9, 2) == 320 && TownIncome.city(HeldKind.OCCUPIED, 1, 9, 30) == 0);
-        check("a wanted crate pays more, one the city has plenty of half", TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], false, false)) == 100
-                && TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], true, false)) == 150 && TownIncome.crate(new TradeRoute.Worth(0, LoyaltySource.values()[0], false, true)) == 50);
+        check("a crate pays by how much of it the city has", java.util.Arrays.stream(dev.primordia.core.civ.rival.PriceBand.values()).map(TownIncome::crate).toList().equals(List.of(50, 75, 100, 150, 200)));
         check("a full harvest brings Spore's 1,000, the smallest 100", TownIncome.goods(20) == 1000 && TownIncome.goods(2) == 100);
     }
 

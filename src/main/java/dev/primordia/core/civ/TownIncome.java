@@ -1,8 +1,8 @@
 package dev.primordia.core.civ;
 
 import dev.primordia.core.civ.rival.HeldKind;
+import dev.primordia.core.civ.rival.PriceBand;
 import dev.primordia.core.civ.rival.RivalCityRules;
-import dev.primordia.core.civ.rival.TradeRoute;
 
 import java.util.List;
 
@@ -76,10 +76,16 @@ public final class TownIncome {
         return 1 + (merchant ? t.merchant() - 1 : 0) + (trade ? t.trade() - 1 : 0);
     }
 
-    /** What a city pays for a crate: more for one it wants, half when it has had plenty of the same. */
-    public static int crate(TradeRoute.Worth w) {
+    /** What a city pays for a crate of a good, by how much of it it has. */
+    public static int crate(PriceBand band) {
         IncomeTuning t = IncomeTuning.now();
-        return money((w.wanted() ? t.crateWanted() : t.crate()) * (w.full() ? 0.5 : 1));
+        return money(switch (band) {
+            case GLUT -> t.crateGlut();
+            case PLENTY -> t.cratePlenty();
+            case FAIR -> t.crate();
+            case SHORT -> t.crateWanted();
+            case SCARCE -> t.crateScarce();
+        });
     }
 
     /** What {@code n} goods brought home from a wellspring bring besides themselves. */

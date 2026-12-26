@@ -60,7 +60,7 @@ Bridges borrowed from other mods (vanilla prey, wolves and foxes, grazing, c: bi
 
 Adventures (`docs/adventures.md`) are data-driven missions on foot, taken as an empire's job or found at a relic site.
 
-The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`.
+The Atlas is a painted map of the land a town has explored (`docs/atlas.md`, `core/civ/rival/AtlasLand` and `AtlasPainter`, `neoforge/civ/rival/AtlasLands`, world data `primordia_atlas_land`). Every city runs on one sheet of Food, Order, Garrison and Militia; rival garrisons are squads: `docs/city-sheet.md`. What a city pays and asks for a good follows how much of it it has: `docs/city-prices.md`.
 
 Rival cities stand in civilizations of two or three under one ruler (`docs/civilizations.md`, world data `primordia_civilizations`). Ask `Civilizations.seat` which city speaks for another; never assume a city stands alone.
 
@@ -259,6 +259,11 @@ in the town (`Roles.may`) and take nothing from the Totem's stores. The leader's
 Anything new that hands out a team's goods asks `Teams.isGuest` first.
 Allied towns' people use doors on each other's land and nothing else (`ClaimPolicy.DEFAULT`, `Claims.townAlly`); a leader
 opens the town's chests to allies with `/town allychests on`. Allies don't live in the town: `Towns.friendly` stays false.
+Beside the ranks a leader gives out three offices, one member each (`TownRoles.Office`, `/town office`, buttons on `/town citizens`,
+kept in `primordia_town_roles` v3): the Marshal plants banners and runs the camp, the Envoy deals with cities, the Treasurer
+spends the fund. An office is a steward's power over that area only. Deeds that mark the town's name (breaking a pact or a promise,
+besieging a city under treaty) are `Act.BREAK_WORD` and `Act.BESIEGE_FRIEND`: the leader's or that officer's, never a steward's, and
+asked twice (`Roles.sure`). A town of one or two has neither rule. New deeds of that kind, such as sacking a city, get an act of the same shape.
 The team menu shows what leaving or being removed costs before it is done (`Teams.loses`).
 A town has a saved member list (`neoforge/civ/Residents`, kept in `primordia_town_roles` v2 as `Residents`): a player who
 leads no town may have a home saved in one, and that comes before the oldest-town rule, which stays as the fallback for

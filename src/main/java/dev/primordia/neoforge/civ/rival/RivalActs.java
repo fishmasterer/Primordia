@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ.rival;
 import dev.primordia.neoforge.util.Notify;
 
 import dev.primordia.core.civ.Town;
+import dev.primordia.core.civ.rival.CityPrices;
 import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.LoyaltySource;
 import dev.primordia.core.civ.rival.RivalActRules;
@@ -62,6 +63,19 @@ public final class RivalActs {
 
         private void put(UUID city, Mind m) {
             minds.put(city, m);
+            setDirty();
+        }
+
+        /** The day each Devout city last held a festival, for its prices ({@link CityMarket}). No version of its own: without it, none has. */
+        private final Map<UUID, Long> festivals = new HashMap<>();
+
+        /** The day a city last held a festival, or -1. */
+        public long festival(UUID city) {
+            return festivals.getOrDefault(city, -1L);
+        }
+
+        void festive(UUID city, long day) {
+            festivals.put(city, day);
             setDirty();
         }
 
@@ -165,6 +179,7 @@ public final class RivalActs {
 
         public void forget(UUID city) {
             lastAct.remove(city);
+            festivals.remove(city);
             partner.remove(city);
             partner.values().removeIf(city::equals);
             absorbedBy.remove(city);
@@ -201,6 +216,9 @@ public final class RivalActs {
                 mi.put(k.toString(), e);
             });
             tag.put("Minds", mi);
+            CompoundTag fe = new CompoundTag();
+            festivals.forEach((k, v) -> fe.putLong(k.toString(), v));
+            tag.put("Festivals", fe);
             return dev.primordia.neoforge.save.Versioned.stamp(tag, dev.primordia.neoforge.save.SaveFormats.RIVAL_ACTS);
         }
 
@@ -217,6 +235,8 @@ public final class RivalActs {
                 d.pendingTarget.put(UUID.fromString(k), e.getUUID("Target"));
                 d.pendingDue.put(UUID.fromString(k), e.getLong("Due"));
             }
+            CompoundTag fe = tag.getCompound("Festivals");
+            for (String k : fe.getAllKeys()) d.festivals.put(UUID.fromString(k), fe.getLong(k));
             CompoundTag mi = tag.getCompound("Minds");
             for (String k : mi.getAllKeys()) {
                 CompoundTag e = mi.getCompound(k);
@@ -388,13 +408,15 @@ public final class RivalActs {
         RivalCity p = partner.get();
         RivalCities.payStock(server, c.id(), Resource.WEALTH, RivalActRules.routeWealth(c.citizens()));
         RivalCities.payStock(server, p.id(), Resource.WEALTH, RivalActRules.routeWealth(p.citizens()));
-        if (!p.wants().isEmpty()) cities.markWant(p.id(), p.wants().get(0), WorldClock.day(server));
+        // Its caravan races yours to the first want. What it carries besides is not reckoned: the partner's food store stays as it is.
+        if (!p.wants().isEmpty()) cities.move(p, p.wants().get(0), CityPrices.RIVAL_CARAVAN, WorldClock.day(server));
     }
 
     // ---- Devout -----------------------------------------------------------------------------------------------------
 
     /** A Devout city's festival: held cities nearby lose loyalty, unless their holder's landmarks reach them. */
     static boolean festival(MinecraftServer server, RivalCity c) {
+        Data.get(server).festive(c.id(), WorldClock.day(server));
         for (RivalCity o : RivalCityData.get(server).all()) {
             if (o.id().equals(c.id()) || !o.dim().equals(c.dim()) || RivalCityData.get(server).isCharter(o.id())) continue;
             Optional<Town> h = holder(server, o.id());
