@@ -149,7 +149,9 @@ public final class Planner {
         if (!plot.real() || !(p.level() instanceof ServerLevel level)) return Notify.text("civ.planner.nothing");
         int x = t.hall().x() + plot.minX() + CityPlan.PLOT / 2, z = t.hall().z() + plot.minZ() + CityPlan.PLOT / 2;
         if (!level.hasChunkAt(new BlockPos(x, t.hall().y(), z))) return Notify.text("civ.planner.far");
-        BlockPos at = TownChanges.ground(level, t, plot);
+        Optional<BlockPos> ground = TownChanges.ground(level, t, plot);
+        if (ground.isEmpty()) return Notify.text("civ.planner.blocked");
+        BlockPos at = ground.get();
         Optional<Component> no = TownBuildings.whyNot(p, level, kind, at);
         if (no.isPresent()) return no.get();
         return TownBuildings.place(p, level, kind, at).isPresent() ? Notify.text("civ.town_buildings.planned_builders_raise_from", kind.displayName) : Notify.text("civ.planner.blocked");

@@ -22,7 +22,9 @@ public final class TownDress {
     /** Blocks of the Hall and of paving put down in a pass (every 5 seconds). */
     public static final int HALL_PER_PASS = 24, PAVING_PER_PASS = 6;
     /** The most the ground may stand over or under the Hall's floor: a rise is cut, a dip gets a stone base. */
-    public static final int MAX_RISE = 5, MAX_DIP = 8;
+    public static final int MAX_RISE = 10, MAX_DIP = 12;
+    /** The most a lamp, tree or stall may stand over or under the Hall's floor. */
+    public static final int ORNAMENT_REACH = 8;
 
     /** Storeys of a town's Hall: one for each size. */
     public static int storeys(CitySize size) {

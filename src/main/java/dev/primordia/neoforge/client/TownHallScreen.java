@@ -136,8 +136,8 @@ public class TownHallScreen extends Screen {
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.look.is", c.look().displayName), b -> {
                 CityKit.Look next = CityKit.Look.values()[(choice().look().ordinal() + 1) % CityKit.Look.values().length];
                 pick(new TownDress.Choice(next, next.defaultColour));
-            }, colX + 8, f.y() + 24 + 53, colW - 16).theme(T));
-            swatches(colX + 8, f.y() + 24 + 53 + Tidepool.BUTTON_H + 4, (colW - 16) / TownForms.COLOURS.size());
+            }, colX + 8, f.y() + 24 + 64, colW - 16).theme(T));
+            swatches(colX + 8, f.y() + 24 + 64 + Tidepool.BUTTON_H + 4, (colW - 16) / TownForms.COLOURS.size());
             addRenderableWidget(TidepoolButton.of(Tidepool.tr("town.not_yet"), b -> onClose(), f.right() - 12 - 110 - 6 - 70, f.bottom() - 28, 70).theme(T));
             var found = addRenderableWidget(TidepoolButton.tide(Component.literal(Tidepool.tr("town.found")), b -> {
                 send(TownHallActionPayload.FOUND, name.getValue() + "\t" + choice().write());

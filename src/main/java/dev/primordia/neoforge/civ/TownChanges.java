@@ -22,10 +22,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.HashSet;
 import java.util.List;
@@ -48,17 +44,10 @@ public final class TownChanges {
         return TownSavedData.get(p.server).buildings(t.id()).stream().filter(b -> b.plots().contains(plot)).findFirst();
     }
 
-    /** Where a plot's ground is now, for a building to stand on. */
-    static BlockPos ground(ServerLevel level, Town t, CityPlan.Plot plot) {
+    /** Where a building on a plot stands: on the ground itself, under any plants and trees. Empty when the land there is too far up or down. */
+    static Optional<BlockPos> ground(ServerLevel level, Town t, CityPlan.Plot plot) {
         int x = t.hall().x() + plot.minX() + CityPlan.PLOT / 2, z = t.hall().z() + plot.minZ() + CityPlan.PLOT / 2;
-        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-        while (at.getY() > t.hall().y() - 16 && growth(level.getBlockState(at.below())) && level.getFluidState(at.below()).isEmpty()) at.move(0, -1, 0);
-        return at.immutable();
-    }
-
-    /** Air and what grows or lies on the ground; not the ground itself, which {@link TribeHuts#clearable} lets a building replace. */
-    private static boolean growth(BlockState s) {
-        return s.isAir() || s.canBeReplaced() || s.is(BlockTags.FLOWERS) || s.is(BlockTags.SAPLINGS) || s.is(BlockTags.LEAVES) || s.is(BlockTags.LOGS) || s.is(Blocks.SNOW);
+        return TownStreetLayer.survey(level, x, z, t.hall().y()).map(col -> new BlockPos(x, col.top() + 1, z));
     }
 
     /** Moves a finished building to a free plot. It keeps its level, and its own shape if somebody built it by hand. */
@@ -76,7 +65,9 @@ public final class TownChanges {
         if (!level.hasChunkAt(new BlockPos(hall.getX() + to.minX() + CityPlan.PLOT / 2, hall.getY(), hall.getZ() + to.minZ() + CityPlan.PLOT / 2))) return Notify.text("civ.planner.far");
         WorkOrder was = WorkData.get(p.server).board().get(b.order()).orElseThrow();
         String base = BuildingLevels.baseOf(was.blueprint());
-        int y = ground(level, t, to).getY();
+        Optional<BlockPos> ground = ground(level, t, to);
+        if (ground.isEmpty()) return Notify.text("civ.planner.blocked");
+        int y = ground.get().getY();
         String palette = TownBuildings.palette(p.server, t, level, hall);
         // Its own plots still count as taken: a building moves to another place, it doesn't grow over itself.
         java.util.function.Predicate<CityPlan.Plot> taken = q -> built.stream().anyMatch(x -> x.plots().contains(q));
@@ -178,11 +169,15 @@ public final class TownChanges {
             }
         }
         Claimant land = new Claimant(Claimant.SETTLEMENT, t.id());
-        for (BlockPos c : TribeHuts.footprint(next.get(), site.origin(), site.turns())) {
+        List<BlockPos> footprint = TribeHuts.footprint(next.get(), site.origin(), site.turns());
+        var built = TownSavedData.get(p.server).buildings(t.id());
+        Set<BlockPos> trees = TownClearing.standing(level, t, footprint, site.origin().getY(), built);
+        for (BlockPos c : footprint) {
             if (Claims.ownerAt(p.server, level.dimension(), c).filter(land::equals).isEmpty()) return Optional.of(Component.literal(TownBuildings.describe(TownBuilding.Refusal.OUTSIDE_GRID, b.kind())));
-            if (!mine.contains(c) && !TribeHuts.clearable(level.getBlockState(c))) return Optional.of(Notify.text("civ.planner.blocked"));
+            if (!mine.contains(c) && !trees.contains(c) && !TribeHuts.clearable(level.getBlockState(c))) return Optional.of(Notify.text("civ.planner.blocked"));
         }
         if (WorkData.get(p.server).board().add(o, 3).isPresent()) return Optional.of(Notify.text("civ.planner.builders_full", dev.primordia.core.work.JobRules.ORDERS_PER_OWNER));
+        if (!trees.isEmpty()) TownClearing.fell(level, t, trees, built);
         Building.takeDown(level, was);
         was.retire();
         WorkData.get(p.server).setDirty();

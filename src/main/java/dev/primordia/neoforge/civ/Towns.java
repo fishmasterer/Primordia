@@ -352,6 +352,11 @@ public final class Towns {
         boolean onLand = tribe.isPresent() && hall.getLevel() != null && Claims.ownerAt(p.server, hall.getLevel().dimension(), hall.getBlockPos())
                 .filter(new Claimant(Claimant.SETTLEMENT, tribe.get().id())::equals).isPresent();
         out.add(new OpenTownHallPayload.Check("Hall on tribe land", onLand));
+        if (hall.getLevel() instanceof ServerLevel level) {
+            var s = TownSites.survey(level, hall.getBlockPos());
+            if (!s.fewPlots() && !s.hall()) out.add(new OpenTownHallPayload.Check("Level Hall ground", false));
+            else if (s.plots() > 0) out.add(new OpenTownHallPayload.Check("Level plots: " + s.usable() + "/" + s.plots(), !s.rough()));
+        }
         return out;
     }
 

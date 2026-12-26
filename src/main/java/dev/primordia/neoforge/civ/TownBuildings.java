@@ -415,11 +415,14 @@ public final class TownBuildings {
         if (no.isEmpty() && bp.isEmpty()) return refuse(p, TownBuilding.Refusal.NO_PLOT, kind);
         BlockPos origin = site.map(Site::origin).orElse(ground);
         int turns = site.map(Site::turns).orElse(0);
+        java.util.Set<BlockPos> trees = java.util.Set.of();
         if (no.isEmpty()) {
             dev.primordia.core.claim.Claimant land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
-            for (BlockPos c : TribeHuts.footprint(bp.get(), origin, turns)) {
+            List<BlockPos> footprint = TribeHuts.footprint(bp.get(), origin, turns);
+            trees = TownClearing.standing(level, town, footprint, origin.getY(), built);
+            for (BlockPos c : footprint) {
                 if (Claims.ownerAt(p.server, level.dimension(), c).filter(land::equals).isEmpty()) { no = Optional.of(TownBuilding.Refusal.OUTSIDE_GRID); break; }
-                if (!TribeHuts.clearable(level.getBlockState(c))) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
+                if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) { no = Optional.of(TownBuilding.Refusal.BLOCKED); break; }
             }
         }
         if (no.isPresent()) return refuse(p, no.get(), kind);
@@ -431,6 +434,7 @@ public final class TownBuildings {
             return Optional.empty();
         }
         WorkData.get(p.server).setDirty();
+        if (!trees.isEmpty()) TownClearing.fell(level, town, trees, built);
         if (!packed) TownStores.spend(p, town.id(), kind.materials, kind.money(), MoneyRules.BUILDING);
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, plot.get(), o.id(), false, ward, packed).atLevel(stands));
         level.playSound(null, origin, PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
@@ -586,7 +590,9 @@ public final class TownBuildings {
         int rings = Towns.size(server, town).rings;
         TownSavedData data = TownSavedData.get(server);
         var built = data.buildings(town.id());
-        int y = TownChanges.ground(level, town, e.plot()).getY();
+        Optional<BlockPos> ground = TownChanges.ground(level, town, e.plot());
+        if (ground.isEmpty()) return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
+        int y = ground.get().getY();
         // One pencilled on a single plot stays on it, even where its whole ward has come free since.
         Site site = site(hall, e.plot(), kind, palette(server, town, level, hall), rings,
                 q -> !e.plots().contains(q) || built.stream().anyMatch(b -> b.plots().contains(q)), y, 0, OwnPlans.of(server, town.id()));
@@ -597,10 +603,12 @@ public final class TownBuildings {
         if (no.isEmpty() && bp.isEmpty()) no = Optional.of(TownBuilding.Refusal.NO_PLOT);
         if (no.isPresent()) return Optional.of(Component.literal(describe(no.get(), kind)));
         var land = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.SETTLEMENT, town.id());
-        for (BlockPos c : TribeHuts.footprint(bp.get(), site.origin(), site.turns())) {
-            if (!level.isLoaded(c)) return Optional.of(Notify.text("civ.draft.far"));
+        List<BlockPos> footprint = TribeHuts.footprint(bp.get(), site.origin(), site.turns());
+        for (BlockPos c : footprint) if (!level.isLoaded(c)) return Optional.of(Notify.text("civ.draft.far"));
+        java.util.Set<BlockPos> trees = TownClearing.standing(level, town, footprint, y, built);
+        for (BlockPos c : footprint) {
             if (Claims.ownerAt(server, level.dimension(), c).filter(land::equals).isEmpty()) return Optional.of(Notify.text("civ.draft.land", kind.displayName));
-            if (!TribeHuts.clearable(level.getBlockState(c))) return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
+            if (!TribeHuts.clearable(level.getBlockState(c)) && !trees.contains(c)) return Optional.of(Notify.text("civ.draft.blocked", kind.displayName));
         }
         if (!go) return Optional.empty();
         WorkOrder o = new WorkOrder(UUID.randomUUID(), Owner.settlement(town.id()), dev.primordia.core.civ.BuildingLevels.id(site.blueprint(), 1), town.hall().dim(),
@@ -612,6 +620,7 @@ public final class TownBuildings {
             return Optional.of(Notify.text("civ.draft.short", kind.displayName, kind.materials, andMoney(kind.money())));
         }
         WorkData.get(server).setDirty();
+        if (!trees.isEmpty()) TownClearing.fell(level, town, trees, built);
         data.putLedger(town.id(), data.ledger(town.id()).spend(Map.of(Resource.MATERIALS, (long) kind.materials)));
         data.addBuilding(town.id(), new TownBuilding.Placed(kind, site.plot(), o.id(), false, site.ward()));
         level.playSound(null, site.origin(), PrimordiaSounds.PLANS_DRAWN.get(), SoundSource.PLAYERS, 1, 1);
