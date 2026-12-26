@@ -342,7 +342,9 @@ public final class Garrisons {
         var biome = level.getUncachedNoiseBiome(x >> 2, y >> 2, z >> 2);
         return biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_DESERT) ? "desert" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SWAMP) ? "swamp"
                 : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_SNOWY) ? "snow" : biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_PLAINS) ? "plains"
-                : biome.is(net.minecraft.tags.BiomeTags.IS_FOREST) ? "forest" : biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) ? "badlands" : "";
+                : biome.is(net.minecraft.tags.BiomeTags.IS_FOREST) ? "forest" : biome.is(net.minecraft.tags.BiomeTags.IS_BADLANDS) ? "badlands"
+                : biome.is(net.minecraft.tags.BiomeTags.IS_SAVANNA) ? "savanna" : biome.is(net.minecraft.tags.BiomeTags.IS_JUNGLE) ? "jungle" : biome.is(net.minecraft.tags.BiomeTags.IS_BEACH) ? "coast"
+                : biome.is(net.minecraft.tags.BiomeTags.IS_HILL) || biome.is(net.minecraft.tags.BiomeTags.IS_MOUNTAIN) || biome.is(net.neoforged.neoforge.common.Tags.Biomes.IS_WINDSWEPT) ? "hills" : "";
     }
 
     private static String land(MinecraftServer server, UUID town) {

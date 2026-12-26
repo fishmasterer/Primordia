@@ -28,17 +28,23 @@ strengths and what weak foes teach are ours. None is playtested.
 - **Troop.** What its members are (`Troop`, from `data/primordia/troops.json`): a tree of names for each kind, each tier with its own.
   Their body decides which lines they can start on, and the player picks one at each fork, for good. The kind's traits say who
   beats whom (`SquadRules.edge`).
+- **Braces from behind.** Every brace (the horn line of each land) grows its horn again over the hips from tier III: one, then two,
+  then three (`troop_rump_3..5` on the `hips` seat), so that it can be told from behind. The art is the same for every species.
 - **Grown, not stuck on.** A part of a troop's line is settled on the body it is drawn on (`CreatureLook.settle`): the middle of its
   root is moved into the skin of that species, and if the part hides an eye from ahead, from the side or from between the two, it is
   moved a little on the body and only then drawn smaller, until the eye shows. It is worked out once for a look and kept. `TroopSeats`
   (tests) checks every land's troops on every wild species: no piece of a part may hang clear of the body, and no part may hide an
   eye. `java dev.primordia.core.TroopSeats <land> <worlds>` prints the table by part with the worst cases.
-- **Land troops.** A town in the Desert, the Swamp, the Snow, the Plains, a forest or the Badlands raises that land's own twenty troops, five of them elites, instead
+- **Land troops.** A town raises its land's own twenty troops (Desert, Swamp, Snow, Plains, Forest, Badlands, Savanna, Jungle, Coast, Hills): that land's own twenty troops, five of them elites, instead
   of the common ones. The Snow has guards, jaw chargers, runners with a white wind crest, tusk rammers with a grey shoulder hump, and
   elites that are both. The Plains have guards, maulers, grapplers with red pincers and a row of hooked spines down the
   back, braces, and elites that guard and brace. A forest has guards, maulers, the Swamp's two kinds of spitter, and elites that
   spit from far off. The Badlands have guards, braces, jaw chargers, runners, and elites with jaws behind a shield. The Swamp has guards, braces, two lines of spitters (fast at 16 blocks, slow at 24) and elites that spit from
-  behind a shield. The other four lands still have the common ones.
+  behind a shield. The Savanna has runners, running
+  quill throwers, braces, standing quill throwers and elites that throw on the run; throwers grow an orange fan of quills over the hips
+  (`troop_quill_3..5`). The Jungle has runners, running maulers, guards, jaw chargers and fast elites with jaws. The Coast has guards,
+  maulers, braces, pincers and elites with pincers behind a shield. The Hills have guards, maulers, rams, quill shooters at 24 blocks
+  and elites that shoot and brace. Every land now has its own troops; the common ones serve only where no land is known.
 - **Strength** is shared between health and damage: each is multiplied by its square root (`Rank.body`).
 - **Wounds.** Who falls is hurt for 2 days, or 1 with a healer. When the fight is lost, a quarter of the fallen are gone for good.
 - **Filling up.** One joins a day. At most a quarter of a town's citizens serve.

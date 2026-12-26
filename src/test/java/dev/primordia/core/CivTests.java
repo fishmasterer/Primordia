@@ -2649,7 +2649,7 @@ public final class CivTests {
         int served = 0, all = 0;
         java.util.Map<Troop, Integer> n = new java.util.HashMap<>(), away = new java.util.HashMap<>();
         for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
-            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : WildSheet.BIOMES[row][0].equals("Swamp") ? "swamp" : WildSheet.BIOMES[row][0].equals("Snowy taiga") ? "snow" : WildSheet.BIOMES[row][0].equals("Plains") ? "plains" : WildSheet.BIOMES[row][2].contains("minecraft:is_forest") ? "forest" : WildSheet.BIOMES[row][0].equals("Badlands") ? "badlands" : "");
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, WildSheet.BIOMES[row][0].equals("Desert") ? "desert" : WildSheet.BIOMES[row][0].equals("Swamp") ? "swamp" : WildSheet.BIOMES[row][0].equals("Snowy taiga") ? "snow" : WildSheet.BIOMES[row][0].equals("Plains") ? "plains" : WildSheet.BIOMES[row][2].contains("minecraft:is_forest") ? "forest" : WildSheet.BIOMES[row][0].equals("Badlands") ? "badlands" : WildSheet.BIOMES[row][0].equals("Savanna") ? "savanna" : WildSheet.BIOMES[row][0].equals("Jungle") ? "jungle" : WildSheet.BIOMES[row][0].equals("Beach") ? "coast" : WildSheet.BIOMES[row][0].equals("Windswept hills") ? "hills" : "");
             all++;
             if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
             f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
@@ -2669,8 +2669,28 @@ public final class CivTests {
         long page = n.getOrDefault(Troop.byId("tusk_page").orElseThrow(), 0), frost = n.getOrDefault(Troop.byId("frost_levy").orElseThrow(), 0);
         check("few of the snow's species are born to its best line: " + page + " beside " + frost, page > 0 && page * 4 <= frost);
         check("all others of the snow are Frost Levies, and nobody elsewhere", page + frost == 48);
+        {
+            long best = n.getOrDefault(Troop.byId("wind_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("grass_levy").orElseThrow(), 0);
+            check("few of the savanna's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the savanna are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("mantis_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("vine_levy").orElseThrow(), 0);
+            check("few of the jungle's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the jungle are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("shell_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("tide_levy").orElseThrow(), 0);
+            check("few of the coast's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the coast are its levies, and nobody elsewhere", best + rest == 48);
+        }
+        {
+            long best = n.getOrDefault(Troop.byId("peak_youth").orElseThrow(), 0), rest = n.getOrDefault(Troop.byId("crag_levy").orElseThrow(), 0);
+            check("few of the hills's species are born to its best line: " + best + " beside " + rest, best > 0 && best * 4 <= rest);
+            check("all others of the hills are its levies, and nobody elsewhere", best + rest == 48);
+        }
         // Parts must look grown: one piece with the body, and no eye hidden. One species in a hundred may be too odd to fit.
-        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands")) {
+        for (String land : List.of("desert", "swamp", "snow", "plains", "forest", "badlands", "savanna", "jungle", "coast", "hills")) {
             int[] seats = TroopSeats.check(land, 1);
             check(land + ": every part of a troop's line reaches the body: " + seats[1] + " of " + seats[0] + " do not", seats[0] > 500 && seats[1] * 100 <= seats[0]);
             check(land + ": no part of a troop's line hides an eye: " + seats[2] + " of " + seats[0] + " do", seats[2] * 100 <= seats[0]);

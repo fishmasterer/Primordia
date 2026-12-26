@@ -15,6 +15,9 @@ import java.util.regex.Pattern;
  * {@code -PgameTestRepeat=<n>} runs each of them n times, each time in a batch and an arena of its own, to look for
  * flaky ones: every copy lands on other chunk borders and gets other entity ids and random numbers. Every test is
  * wrapped by {@link ArenaIsolation}, so none inherits what an earlier one left beside it.
+ *
+ * <p>{@code -PgameTestGroup=2/6} runs the second of six groups, which CI runs side by side ({@link TestGroups}), and
+ * {@code -PgameTestReport=<file>} writes what was to run and what passed ({@link TestReport}).
  */
 @EventBusSubscriber(modid = Primordia.MODID)
 public final class OnlyTests {
@@ -29,6 +32,14 @@ public final class OnlyTests {
             Pattern p = Pattern.compile(only, Pattern.CASE_INSENSITIVE);
             tests.removeIf(t -> !p.matcher(t.testName()).find());
         }
+        var picked = List.copyOf(tests);
+        String group = System.getProperty("primordia.gameTestGroup", "");
+        if (!group.isEmpty()) {
+            var mine = TestGroups.of(group, picked.stream().map(TestFunction::batchName).toList());
+            tests.removeIf(t -> !mine.contains(t.batchName()));
+        }
+        String report = System.getProperty("primordia.gameTestReport", "");
+        if (!report.isEmpty()) TestReport.start(java.nio.file.Path.of(report), only, group, picked);
         // Each test first clears what earlier tests left beside its arena (ArenaIsolation).
         var wrapped = tests.stream().map(t -> new TestFunction(t.batchName(), t.testName(), t.structureName(), t.rotation(), t.maxTicks(), t.setupTicks(),
                 t.required(), t.manualOnly(), t.maxAttempts(), t.requiredSuccesses(), t.skyAccess(), ArenaIsolation.wrap(t.function(), t.batchName()))).toList();
