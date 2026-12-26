@@ -47,6 +47,7 @@ neoForge {
             // ./gradlew runGameTestServer -PgameTestSeed=<n> puts the arenas elsewhere and gives entities other random numbers (SteadyTests).
             if (project.hasProperty('gameTestSeed')) systemProperty 'primordia.gameTestSeed', project.property('gameTestSeed')
             // ./gradlew runGameTestServer -PgameTestGroup=2/6 runs the second of six groups, as CI does side by side (TestGroups).
+            systemProperty 'primordia.gameTestServer', 'true' // lets TestReport end a server stuck closing
             systemProperty 'primordia.gameTestSeconds', file('src/test/resources/game-test-seconds.txt').absolutePath
             if (project.hasProperty('gameTestGroup')) systemProperty 'primordia.gameTestGroup', project.property('gameTestGroup')
             // ./gradlew runGameTestServer -PgameTestReport=<file> writes which tests there were and which passed (TestReport),

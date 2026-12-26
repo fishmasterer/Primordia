@@ -78,6 +78,9 @@ def main():
     groups, only, reports = int(sys.argv[1]), sys.argv[2], [Report(p) for p in sys.argv[3:]]
     for r in reports:
         print(f'Group {r.head.get("group")}: {sum(r.passed.values())} passed, {sum(r.failed.values())} failed, {sum(r.ms.values()) / 60000:.1f} min')
+    for p in sys.argv[3:]:
+        if Path(p + '.stuck').exists():
+            print(f'::warning::{Path(p).name}: every test was done, but the server got stuck closing and was ended. Its threads are in {Path(p).name}.stuck.')
     wrong = problems(groups, only, reports, written())
     if wrong:
         print('\n'.join('::error::' + w for w in wrong[:50]))
