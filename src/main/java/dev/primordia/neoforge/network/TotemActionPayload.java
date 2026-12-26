@@ -32,8 +32,11 @@ public record TotemActionPayload(BlockPos pos, int action, String text) implemen
     public static final int CREATURES = 16, NESTS = 17;
     /** A town's crews: {@code SHARE} "job:blocks"; {@code LEAD} "group|member-uuid" (nobody after the bar takes the leader away); everyone free to work. */
     public static final int SHARE = 18, LEAD = 19, PUT_TO_WORK = 20;
-    /** Calls some of a town's people to the player: a job, for its whole crew, or a member's uuid. */
+    /** Calls some of a town's people to the player: a job, for its whole crew, a member's uuid, or "home:plot" for a whole House. */
     public static final int CALL = 21;
+    /** {@code HOME} "member-uuid|plot" moves a citizen into a House with room; {@code FIND} makes a member or a House's people glow. */
+    public static final int HOME = 22, FIND = 23;
+    /** {@code HOME} with "home:plot|plot" moves a whole House, and swaps the two if both are lived in. */
     /** Tribe names are short, like a player name with room for "Tribe". */
     public static final int MAX_NAME = 32;
     /** Other text (a member's id and a job) can be longer than a name. */

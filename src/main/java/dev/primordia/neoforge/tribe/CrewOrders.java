@@ -10,6 +10,8 @@ import dev.primordia.core.tribe.TribeMember;
 import dev.primordia.core.tribe.TribeOrder;
 import dev.primordia.core.tribe.TribeWorkRules;
 import dev.primordia.core.work.WorkOrder;
+import dev.primordia.neoforge.civ.Crews;
+import dev.primordia.neoforge.civ.Homes;
 import dev.primordia.neoforge.civ.TownSavedData;
 import dev.primordia.neoforge.civ.war.WhistleOrders;
 import dev.primordia.neoforge.clock.WorldClock;
@@ -24,6 +26,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
@@ -100,14 +104,67 @@ public final class CrewOrders {
         return give(p, t.get(), m -> crew.has(m.role(), !m.kin()), Component.translatable("primordia.ui." + crew.key()), e, at);
     }
 
-    /** The Hall's pages: calls a job's whole crew, or one member, to the player. */
-    static void call(ServerPlayer p, UUID town, String who) {
+    /** Some of the town's people, picked on the Hall's pages: a job's crew, a House's ("home:plot"), or one by its id. */
+    private record Picked(Tribe town, Component name, Predicate<TribeMember> who) {}
+
+    private static Optional<Picked> picked(ServerPlayer p, UUID town, String who) {
         Optional<Tribe> t = TribeSavedData.get(p.server).get(town).filter(x -> TribeRoles.mayCommand(p, x));
-        if (t.isEmpty()) return;
-        Optional<TribeMember> one = t.get().members().stream().filter(m -> m.id().toString().equals(who)).findFirst();
-        Component name = one.isPresent() ? name(p.server, t.get(), one.get()) : Component.translatable("primordia.ui.jobs.plural." + who);
-        if (one.isEmpty() && !dev.primordia.core.tribe.RoleSkills.JOBS.contains(who)) return;
-        give(p, t.get(), m -> one.isPresent() ? m.id().equals(one.get().id()) : m.role().equals(who), name, Entry.GATHER_ROUND, p.blockPosition());
+        if (t.isEmpty()) return Optional.empty();
+        if (dev.primordia.core.tribe.RoleSkills.JOBS.contains(who))
+            return Optional.of(new Picked(t.get(), Component.translatable("primordia.ui.jobs.plural." + who), m -> m.role().equals(who)));
+        if (who.startsWith(HOUSE)) {
+            String plot = who.substring(HOUSE.length());
+            if (plot.isEmpty()) return Optional.of(new Picked(t.get(), Component.translatable("primordia.ui.people.camp"), m -> m.kin() && m.home().isEmpty()));
+            return Crews.view(p.server, t.get()).homes().stream().filter(h -> h.plot().equals(plot)).findFirst()
+                    .map(h -> new Picked(t.get(), Component.translatable("primordia.ui.people.house", Component.translatable("primordia.ui.people.house." + h.word())),
+                            m -> m.home().equals(plot)));
+        }
+        return t.get().members().stream().filter(m -> m.id().toString().equals(who)).findFirst()
+                .map(one -> new Picked(t.get(), name(p.server, t.get(), one), m -> m.id().equals(one.id())));
+    }
+
+    /** What {@link #picked} takes for a House, before its plot. */
+    static final String HOUSE = "home:";
+    /** How long those looked for glow. */
+    private static final int FIND_TICKS = 20 * 20;
+
+    /** Calls those people to the player. */
+    static void call(ServerPlayer p, UUID town, String who) {
+        picked(p, town, who).ifPresent(k -> give(p, k.town(), k.who(), k.name(), Entry.GATHER_ROUND, p.blockPosition()));
+    }
+
+    /** Shows the player where those people are: they glow for a while, and the nearest one's way and distance is told. */
+    static void find(ServerPlayer p, UUID town, String who) {
+        Optional<Picked> k = picked(p, town, who);
+        if (k.isEmpty()) return;
+        List<CreatureEntity> here = here(p, k.get().town(), k.get().who());
+        if (here.isEmpty()) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.nobody", k.get().name());
+            return;
+        }
+        for (CreatureEntity c : here) c.addEffect(new MobEffectInstance(MobEffects.GLOWING, FIND_TICKS, 0, false, false));
+        CreatureEntity near = here.stream().min(java.util.Comparator.comparingDouble(c -> c.distanceToSqr(p))).orElseThrow();
+        double bearing = Math.toDegrees(Math.atan2(near.getX() - p.getX(), p.getZ() - near.getZ()));
+        Notify.bar(p, Notify.Tone.NEWS, "civ.crew_orders.found", k.get().name(), Math.round(near.distanceTo(p)), TribeHud.compass((float) bearing));
+    }
+
+    /** Moves a citizen into a House with room. */
+    static void home(ServerPlayer p, UUID town, UUID member, String plot) {
+        Optional<Picked> k = picked(p, town, member.toString());
+        if (k.isPresent() && !Homes.move(p.server, town, member, plot)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_room", k.get().name());
+    }
+
+    /** Moves everyone of a House into another, and those there into theirs. */
+    static void swap(ServerPlayer p, UUID town, String from, String to) {
+        Optional<Picked> k = picked(p, town, HOUSE + from);
+        if (k.isPresent() && !dev.primordia.neoforge.civ.Households.swap(p.server, town, from, to)) Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.no_swap");
+    }
+
+    private static List<CreatureEntity> here(ServerPlayer p, Tribe t, Predicate<TribeMember> who) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (TribeMember m : t.members())
+            if (who.test(m) && p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.isAlive()) out.add(c);
+        return out;
     }
 
     private static Component name(MinecraftServer server, Tribe t, TribeMember m) {
@@ -116,10 +173,8 @@ public final class CrewOrders {
     }
 
     private static int give(ServerPlayer p, Tribe t, Predicate<TribeMember> crew, Component who, Entry e, BlockPos at) {
-        List<CreatureEntity> took = new ArrayList<>();
-        for (TribeMember m : t.members())
-            if (crew.test(m) && !(e == Entry.GO_HOME && m.role().equals(Roles.GUARD)) // somebody has to keep the town
-                    && p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()) took.add(c);
+        List<CreatureEntity> took = here(p, t, m -> crew.test(m) && !(e == Entry.GO_HOME && m.role().equals(Roles.GUARD))); // somebody has to keep the town
+        took.removeIf(CreatureEntity::isDowned);
         if (took.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.crew_orders.nobody", who);
             return 0;

@@ -32,7 +32,35 @@ town grows to next.
   builders, or somebody near enough for the land to be loaded. Only a building the town must grow for is passed over.
 - What something else has been built on is rubbed out by itself.
 
-Kept in `primordia_town_drafts`: each town's draft in its order, and whether it is being built.
+## The Wards page
+
+What each ward of four plots is for (`core/civ/WardPlan`, `civ/TownWards`), and whether you or your citizens fill it.
+
+- Pick a purpose, then click wards to paint them. Right-click clears one. With no purpose picked, a click looks at a ward.
+- **I choose** leaves the ward to you. **Citizens fill it** has them put up what suits it, for the usual prices:
+
+| Purpose | What the citizens put up |
+| --- | --- |
+| Homes | Houses, with a decoration for every three |
+| Trade | A Market, then decorations |
+| Craft | A Works while there are more citizens than jobs, and one Workshop in the town |
+| Leisure | A Playhouse, or the town's first Temple once it has a Playhouse, then decorations |
+| Arms | A Barracks in an empty ward, a Watchtower where something stands already |
+| Green | Gardens, Fountains and Statues, whichever the town has fewest of |
+
+- They start nothing that would cut into the **reserve**: 100 materials and 1,000 money unless you change it, always 10 money for
+  each material. They save up for the next building instead of taking a cheaper one.
+- They fill the ward nearest the Hall first, and start nothing while two plans are open or a draft is being built. Pencilled
+  plots are left free.
+- They build on natural ground only, never on a floor or a roof somebody laid. Where something is in the way they go on to the next ward, look again a minute later, and the page says what it is.
+- What you place by hand stays, whether it suits the ward or not. Take something down or move it out of a ward, and the
+  citizens leave that ward to you.
+- Craft and Arms are loud: a House there costs 1 mood. Nothing else about a building depends on its ward.
+- A purpose counts as a district toward the town's size once something that suits it stands;
+  decorations don't count, so Green never does. A quarter with a finished building
+  in it still counts too, whichever makes more, so no town got smaller when wards came.
+
+Kept in `primordia_town_drafts`: each town's draft in its order and whether it is being built, its painted wards and its reserve.
 
 ## Cities you hold
 

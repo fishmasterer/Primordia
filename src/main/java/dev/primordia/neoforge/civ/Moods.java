@@ -137,7 +137,7 @@ public final class Moods {
         Optional<Tribe> tribe = TribeSavedData.get(server).get(t.id());
         List<TownBuilding.Placed> placed = TownSavedData.get(server).buildings(t.id());
         int citizens = tribe.map(Tribe::population).orElse(0), dens = 0, builders = 0, criers = 0;
-        double leisure = TownEffects.leisure(placed);
+        double leisure = TownEffects.leisure(placed) + Families.leisure(server, t.id());
         if (tribe.isPresent()) {
             for (HutPlan h : TribeRoles.work(server, tribe.get()).huts()) {
                 if (!h.done()) continue;
@@ -150,7 +150,7 @@ public final class Moods {
             }
         }
         boolean planned = placed.stream().anyMatch(b -> !b.done());
-        return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings)),
+        return new TownMood.Needs(TownMood.faces(TownEffects.links(placed, Towns.size(server, t).rings, TownWards.of(server, t.id()))),
                 foodDays(server, t),
                 citizens, dens * TribeRules.POPULATION_PER_DEN + TownEffects.extraCitizens(placed) + dev.primordia.neoforge.vanilla.CallsTies.villageHomes(server, t), Math.max(0, TribeRoles.idle(server, t.id()) - TownEffects.jobs(placed)), planned && builders == 0,
                 leisure + Math.min(1, criers), civic.plus(TownMood.civicCount(TownEffects.civic(placed))), walls, Anthems.has(server, t.id()),

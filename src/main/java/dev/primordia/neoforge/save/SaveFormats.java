@@ -1033,6 +1033,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_town_families} (Households): each House's family, those on their way, and what each city offers. */
+    public static final Migrations<CompoundTag> TOWN_FAMILIES = Versioned.nbt("town_families")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_anthems} (Anthems): each town's tune and who wrote it, and when each player was last at home. */
     public static final Migrations<CompoundTag> ANTHEMS = Versioned.nbt("anthems")
             .step(0, Versioned.introduced())

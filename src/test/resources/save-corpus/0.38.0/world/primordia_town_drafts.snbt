@@ -8,5 +8,14 @@
                 {Kind: "works", Quarter: "NORTH_WEST", Ex: 2, Ez: 2, Ward: 1b}
             ]
         }
+    },
+    Wards: {
+        "5f1c2a9e-0b7d-4e55-9a31-6c8d2e4f7a10": {
+            Wards: [
+                {For: "homes", Quarter: "SOUTH_EAST", Ex: 2, Ez: 0, Fill: 1b},
+                {For: "craft", Quarter: "NORTH_WEST", Ex: 2, Ez: 2}
+            ],
+            Reserve: 250
+        }
     }
 }
