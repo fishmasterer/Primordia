@@ -150,7 +150,7 @@ public final class TownGameTests {
             if (siege.town.equals(t.id())) dev.primordia.neoforge.civ.war.Sieges.forTestsForget(server, siege.city);
     }
 
-    /** 0.23.0: Job Boards and Guard Posts take the tribe's own role tools; Minecraft's tools still work. */
+    /** 0.23.0: Job Boards take the tribe's own role tools, and old Guard Posts give theirs back; Minecraft's tools still work. */
     @GameTest(template = "floor", batch = "town_found")
     public static void boardsAndPostsTakeTribeTools(GameTestHelper helper) {
         java.util.function.Function<String, net.minecraft.world.item.ItemStack> tool =
@@ -163,8 +163,8 @@ public final class TownGameTests {
         helper.assertTrue(dev.primordia.neoforge.civ.JobBoards.tool(tool.apply("tribe_shield")).isEmpty(), "A shield sets no job");
         var shield = dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.TRIBE_SHIELD;
         var bow = dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.TRIBE_BOW;
-        helper.assertTrue(shield.token() == dev.primordia.core.civ.war.GuardRules.Token.SHIELD && bow.token() == dev.primordia.core.civ.war.GuardRules.Token.BOW, "Tribe Shield and Tribe Bow are a Warden's and a Watcher's kit");
-        helper.assertTrue(shield.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield")) && bow.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow")), "Taking them down gives the tribe tools back");
+        helper.assertTrue(shield.weapon() && bow.weapon() && !dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.BALLISTA.weapon(), "Shields and bows left on posts are weapons to give back, an engine is not");
+        helper.assertTrue(shield.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_shield")) && bow.item().is(dev.primordia.neoforge.tribe.TribeHuts.tool("tribe_bow")), "Each goes back as the tool it was");
         // Every role tool can be crafted.
         var recipes = helper.getLevel().getServer().getRecipeManager();
         for (String id : java.util.List.of("tribe_basket", "tribe_spear", "tribe_mallet", "tribe_shield", "tribe_bow", "trade_tally", "tribe_pack"))
@@ -2726,7 +2726,6 @@ public final class TownGameTests {
         cleanUp(helper, tribe);
         helper.succeed();
     }
-    /** Guard posts need a Barracks; the token on a post sets its guard's kit; a downed guard gets up once. */
     /** A guard wears what its town hands it, by smaller numbers than a player's, and wears it down (vanilla bridges, idea 9). */
     @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
     public static void guardsWearGivenGear(GameTestHelper helper) {
@@ -2758,13 +2757,19 @@ public final class TownGameTests {
         double body = c.getAttribute(A).getBaseValue(), attack = c.getAttributeValue(D);
         dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET), net.minecraft.world.entity.EquipmentSlot.HEAD);
         dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE), net.minecraft.world.entity.EquipmentSlot.CHEST);
-        dev.primordia.neoforge.vanilla.GuardGearing.give(p, c, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD), net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+        helper.assertTrue(dev.primordia.neoforge.vanilla.GuardGearing.slotFor(new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)) == null, "It takes no sword");
+        c.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(net.minecraft.world.item.Items.DIAMOND_SWORD)); // from before
         double want = body + dev.primordia.core.civ.war.GuardGear.armourBonus(body, 8);
         helper.runAfterDelay(2, () -> { // the items' own modifiers land on the guard's next tick
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "Diamond counts as iron, half against the body: " + c.getAttributeValue(A) + " not " + want);
         helper.assertTrue(c.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ARMOR_TOUGHNESS) < 1e-6, "and no toughness");
-        helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack * (1 + 2 / c.getAttribute(D).getBaseValue())) < 1e-6, "A diamond sword adds 2, as strong as its troop strikes: " + c.getAttributeValue(D) + " from " + attack);
+        p.moveTo(at.getX() + 0.5, at.getY() + 40, at.getZ() + 0.5);
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(c.getMainHandItem().is(net.minecraft.world.item.Items.DIAMOND_SWORD), "With nobody near to take it, an old sword stays in its hand");
+        helper.assertTrue(Math.abs(c.getAttributeValue(D) - attack) < 1e-6, "and adds nothing: " + c.getAttributeValue(D) + " from " + attack);
+        p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+        dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
+        helper.assertTrue(c.getMainHandItem().isEmpty() && p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND_SWORD) == 1, "Someone of the town comes near and has it back");
         helper.assertTrue(Math.abs(c.getAttributeValue(A) - want) < 1e-6, "and a guard sweep keeps it so");
 
         var zombie = helper.spawn(net.minecraft.world.entity.EntityType.ZOMBIE, new BlockPos(1, 1, 1));
@@ -2779,8 +2784,9 @@ public final class TownGameTests {
         });
     }
 
+    /** Guard posts need a Barracks; a guard fights with its body alone and gives back old weapons; a downed guard gets up once. */
     @GameTest(template = "floor", batch = "town_guards", timeoutTicks = 200)
-    public static void guardPostsHoldKittedGuards(GameTestHelper helper) {
+    public static void guardPostsHoldBareGuards(GameTestHelper helper) {
         ServerPlayer p = TestPlayers.mock(helper);
         Tribe tribe = chief(helper, p);
         Stages.completeCurrent(p);
@@ -2800,13 +2806,11 @@ public final class TownGameTests {
         dev.primordia.neoforge.civ.war.GuardPosts.placed(p, at);
         helper.assertTrue(posts.of(town.id()).size() == 1, "With a Barracks the post counts");
 
+        // A shield hung on it before posts stopped taking weapons goes back to someone of the town.
         level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.SHIELD));
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitAt(level, at, town.id()) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "A shield makes a Warden");
-        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.BOW));
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitAt(level, at, town.id()) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER, "A bow at ground level makes a Brawler");
-        level.setBlockAndUpdate(at, level.getBlockState(at).setValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG, dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.SHIELD));
+        p.moveTo(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
 
-        // A tribe guard takes the post and its kit.
+        // A tribe guard takes the post.
         dev.primordia.neoforge.entity.CreatureEntity c = helper.spawn(Primordia.CREATURE.get(), new BlockPos(3, 1, 1));
         c.setGenome(dev.primordia.neoforge.entity.Presets.ALL.get("starter").apply(p.getUUID()));
         Tribe now = TribeSavedData.get(server).get(tribe.id()).orElseThrow();
@@ -2815,13 +2819,12 @@ public final class TownGameTests {
         now = new Tribe(now.id(), now.chief(), now.name(), now.totem(), now.copy(), now.food(), members, now.dens(), now.larders(),
                 now.claimRadius(), now.freeHatched(), now.nextFreeHatch(), now.starvingDays(), now.foundedDay(), now.joinCounter());
         TribeSavedData.get(server).put(now);
-        var health = c.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
-        double before = health.getValue();
         dev.primordia.neoforge.civ.war.GuardPosts.forTestsMan(level, town);
         helper.assertTrue(c.work.job() == dev.primordia.core.work.Job.GUARD && c.work.post().filter(at::equals).isPresent(), "The guard holds the post");
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "as a Warden");
-        helper.assertTrue(Math.abs(health.getValue() - before * 1.5) < 1e-6, "with half again its health: " + health.getValue() + " of " + before);
-        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.leash(c) == 3, "A Warden keeps to its doorway");
+        helper.assertTrue(dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.WARDEN, "as a Warden, which its species' first troop is: " + dev.primordia.neoforge.civ.war.GuardPosts.kitOf(c));
+        helper.assertTrue(level.getBlockState(at).getValue(dev.primordia.neoforge.civ.war.GuardPostBlock.HUNG) == dev.primordia.neoforge.civ.war.GuardPostBlock.Hung.NONE
+                && p.getInventory().countItem(net.minecraft.world.item.Items.SHIELD) == 1, "The old shield is back in hand");
+        helper.assertTrue(c.tribeTool().isEmpty() && c.getMainHandItem().isEmpty(), "and the guard holds nothing");
 
         // The first fall of the night downs it; it gets up once, at half health.
         c.hurt(level.damageSources().generic(), Float.MAX_VALUE);

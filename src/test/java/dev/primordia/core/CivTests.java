@@ -2327,12 +2327,7 @@ public final class CivTests {
         }
     }
     static void guardRules() {
-        check("a shield makes a warden, high post or not",
-                GuardRules.kit(GuardRules.Token.SHIELD, false) == GuardRules.Kit.WARDEN && GuardRules.kit(GuardRules.Token.SHIELD, true) == GuardRules.Kit.WARDEN);
-        check("a bow makes a watcher only up high", GuardRules.kit(GuardRules.Token.BOW, true) == GuardRules.Kit.WATCHER
-                && GuardRules.kit(GuardRules.Token.BOW, false) == GuardRules.Kit.BRAWLER);
         check("a defender's harder blows stay under half a player's health each", GuardRules.SIEGE_BLOW > 1 && GuardRules.SIEGE_BLOW <= 1.5 && GuardRules.SIEGE_BLOW_MOST <= 10);
-        check("an empty post makes a brawler", GuardRules.kit(GuardRules.Token.NONE, true) == GuardRules.Kit.BRAWLER);
         check("wardens are tough and slow, brawlers fast",
                 GuardRules.Kit.WARDEN.health > 1 && GuardRules.Kit.WARDEN.speed < 1 && GuardRules.Kit.BRAWLER.speed > 1 && GuardRules.Kit.WATCHER.health < 1);
         check("the leash doubles on alarm", GuardRules.leash(false) == 12 && GuardRules.leash(true) == 24);
@@ -2604,12 +2599,8 @@ public final class CivTests {
 
         check("a stronger town loses fewer in a raid nobody sees", SquadRules.fallenUnseen(5, 10, 8) == 4 && SquadRules.fallenUnseen(20, 10, 8) == 1 && SquadRules.fallenUnseen(1, 18, 8) == 8
                 && SquadRules.fallenUnseen(0, 5, 0) == 0);
-        var W = GuardRules.Kit.WARDEN;
-        var A = GuardRules.Kit.WATCHER;
-        var B = GuardRules.Kit.BRAWLER;
-        check("posts take the kind they ask for, then whoever is next", GuardRules.places(java.util.List.of(A, W, B),
-                java.util.List.of(java.util.Optional.of(W), java.util.Optional.empty(), java.util.Optional.of(A), java.util.Optional.empty())).equals(java.util.List.of(1, 2, 0, -1)));
-        check("no post stays empty while there are guards", GuardRules.places(java.util.List.of(A, A), java.util.List.of(java.util.Optional.of(W), java.util.Optional.of(W))).equals(java.util.List.of(0, 1)));
+        check("those who shoot go up first, then whoever is next", GuardRules.places(List.of(false, true, false), List.of(false, false, true, false)).equals(List.of(0, 2, 1, -1)));
+        check("no post stays empty while there are guards", GuardRules.places(List.of(true, true), List.of(false, false)).equals(List.of(0, 1)));
     }
 
     /** Bannerlord's chances for the fallen: about 11, 18, 24, 30, 34 and 38 in a hundred live, and 53 to 62 with a healer. */

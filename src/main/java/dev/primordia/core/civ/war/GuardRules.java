@@ -14,13 +14,13 @@ import java.util.UUID;
 public final class GuardRules {
     private GuardRules() {}
 
-    /** What a guard does, set by the token hung on its post (5.1). */
+    /** What a guard does: its body decides it, in a player's town through its troop (5.1). */
     public enum Kit {
-        /** A shield on the post: high health, slow, holds a doorway or gateway and knocks attackers back. */
+        /** High health, slow, holds a doorway or gateway and knocks attackers back. */
         WARDEN("Warden", 1.5, 0.8, 0.85),
-        /** A bow or crossbow: only on a wall or tower post; 16-block range, weak up close; ducks when a catapult hits. */
+        /** Shoots with its own parts, from a wall or tower if it can; weak up close; ducks when a catapult hits. */
         WATCHER("Watcher", 0.8, 1.0, 1.0),
-        /** Nothing on the post: fights with its species' own parts, fast, roams inside the walls. */
+        /** Fights with its species' own parts, fast, roams inside the walls. */
         BRAWLER("Brawler", 1.0, 1.0, 1.2);
 
         public final String displayName;
@@ -37,38 +37,29 @@ public final class GuardRules {
 
     /**
      * A besieged city's defenders wind up every blow, so they land fewer, and those can be dodged: each does this much more,
-     * which keeps a siege about as hard as when they struck without warning. Not a Watcher's arrows.
+     * which keeps a siege about as hard as when they struck without warning.
      */
     public static final double SIEGE_BLOW = 1.4;
     /** The most one blow of a defender does to a player before armour, whatever its move: half a player's health. */
     public static final double SIEGE_BLOW_MOST = 10;
 
-    /** What hangs on a post. */
-    public enum Token { SHIELD, BOW, NONE }
-
-    /** The kit a token gives; a bow off a wall or tower post makes a brawler (5.1: watchers only work up high). */
-    public static Kit kit(Token token, boolean highPost) {
-        return switch (token) {
-            case SHIELD -> Kit.WARDEN;
-            case BOW -> highPost ? Kit.WATCHER : Kit.BRAWLER;
-            case NONE -> Kit.BRAWLER;
-        };
-    }
-
     /**
-     * Which post each guard takes, or -1 for none: first the guards whose own kind is what a post asks for, then whoever is
-     * next, so that every post has a guard while there are any. {@code own} is a guard's kind, empty if it fights as its post says.
+     * Which post each guard takes, or -1 for none: first those who shoot go up to the high posts, then whoever is next, so that
+     * every post has a guard while there are any.
+     *
+     * @param high   for each post, whether it is one to shoot from
+     * @param shoots for each guard, whether it does
      */
-    public static List<Integer> places(List<Kit> posts, List<Optional<Kit>> own) {
-        List<Integer> out = new ArrayList<>(java.util.Collections.nCopies(own.size(), -1));
+    public static List<Integer> places(List<Boolean> high, List<Boolean> shoots) {
+        List<Integer> out = new ArrayList<>(java.util.Collections.nCopies(shoots.size(), -1));
         List<Integer> open = new ArrayList<>();
-        for (int p = 0; p < posts.size(); p++) {
+        for (int p = 0; p < high.size(); p++) {
             int who = -1;
-            for (int g = 0; g < own.size() && who < 0; g++) if (out.get(g) < 0 && own.get(g).filter(posts.get(p)::equals).isPresent()) who = g;
+            for (int g = 0; high.get(p) && g < shoots.size() && who < 0; g++) if (out.get(g) < 0 && shoots.get(g)) who = g;
             if (who < 0) open.add(p);
             else out.set(who, p);
         }
-        for (int g = 0, next = 0; g < own.size() && next < open.size(); g++) if (out.get(g) < 0) out.set(g, open.get(next++));
+        for (int g = 0, next = 0; g < shoots.size() && next < open.size(); g++) if (out.get(g) < 0) out.set(g, open.get(next++));
         return out;
     }
 

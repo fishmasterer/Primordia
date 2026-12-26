@@ -11,6 +11,8 @@ import dev.primordia.core.genome.GenomeEdits;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.data.Evolution;
 import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.entity.BattleBodies;
+import dev.primordia.neoforge.entity.BattleFallEvent;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.entity.NestBlock;
 import dev.primordia.neoforge.entity.Stuns;
@@ -358,7 +360,7 @@ public final class SpaceWeaponGameTests {
         CreatureEntity clubbed = null;
         for (int i = 0; i < 30; i++) { // a Levy with no healer dies nine times in ten, so chance alone can't pass this
             CreatureEntity c = wild(helper);
-            c.enterBattle(1, false);
+            c.enterBattle(1, false, false);
             hit(c, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
             helper.assertTrue(c.isKnockedOut() && c.isAlive() && c.getHealth() == 1, "The club always knocks out: " + c.getHealth());
             if (clubbed != null) c.discard();
@@ -384,6 +386,50 @@ public final class SpaceWeaponGameTests {
         });
     }
 
+    /** One made for the battle, knocked out: no creature is left, only a body for clients to draw, until the battle clears its ground. */
+    @GameTest(template = "floor", batch = "stuns", timeoutTicks = 100)
+    public static void aTroopKnockedOutLiesThereAsABodyOnly(GameTestHelper helper) {
+        ServerPlayer p = player(helper, "mouth_fangs", "detail_tail_club");
+        CreatureEntity out = wild(helper), dies = wild(helper);
+        out.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        for (CreatureEntity c : java.util.List.of(out, dies)) {
+            c.setNoAi(false);
+            c.enterBattle(1, false, true);
+            c.setDropChance(net.minecraft.world.entity.EquipmentSlot.HEAD, 1);
+        }
+        java.util.List<BattleFallEvent> falls = new java.util.ArrayList<>();
+        java.util.function.Consumer<BattleFallEvent> listen = falls::add;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(BattleFallEvent.class, listen);
+        dies.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+        dies.hurt(helper.getLevel().damageSources().genericKill(), Float.MAX_VALUE);
+        hit(out, Stuns.playerBlow(p, Kind.TAIL_SLAM), 500);
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listen);
+        helper.assertTrue(falls.size() == 2 && falls.get(0).troop() == dies && falls.get(0).killed() && falls.get(0).by() == BattleFallEvent.By.OTHER
+                && falls.get(1).troop() == out && !falls.get(1).killed() && falls.get(1).by() == BattleFallEvent.By.PLAYER, "One fall each, one of them dead: " + falls.size());
+        var level = helper.getLevel();
+        var area = helper.getBounds().inflate(4);
+        helper.runAfterDelay(50, () -> {
+            helper.assertTrue(out.isRemoved() && BattleBodies.count(level, area) == 1, "One body, no creature: " + BattleBodies.count(level, area));
+            var body = BattleBodies.forTestsLast(level, area).orElseThrow();
+            helper.assertTrue(body.id() == out.getId() && body.worn().stream().anyMatch(s -> s.is(net.minecraft.world.item.Items.IRON_HELMET)), "It is that one, helmet and all");
+            var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), level.registryAccess());
+            var codec = dev.primordia.neoforge.network.BattleBodiesPayload.STREAM_CODEC;
+            codec.encode(buf, new dev.primordia.neoforge.network.BattleBodiesPayload(java.util.List.of(body), java.util.List.of(7)));
+            int size = buf.readableBytes();
+            var read = codec.decode(buf);
+            CreatureEntity drawn = Primordia.CREATURE.get().create(level);
+            drawn.getEntityData().assignValues(read.lie().getFirst().looks().packedItems());
+            helper.assertTrue(drawn.isKnockedOut() && drawn.genomeKey() == out.genomeKey() && read.gone().equals(java.util.List.of(7)), "Clients draw the same creature, lying down");
+            helper.assertTrue(size < 1000, "A body is small to send: " + size + " bytes");
+            helper.assertTrue(dies.isRemoved() && level.getEntities((net.minecraft.world.entity.Entity) null, area,
+                    e -> e instanceof net.minecraft.world.entity.item.ItemEntity || e instanceof net.minecraft.world.entity.ExperienceOrb
+                            || e instanceof dev.primordia.neoforge.remains.RemainsEntity).isEmpty(), "And the dead leave nothing");
+            BattleBodies.clear(level, area);
+            helper.assertTrue(BattleBodies.count(level, area) == 0, "Gone with the battle");
+            helper.succeed();
+        });
+    }
+
     /** Whatever else fells a troop, it dies or lives by its rank and its party's healer; a club on a creature changes nothing. */
     @GameTest(template = "floor", batch = "stuns", timeoutTicks = 60)
     public static void aFelledTroopLivesByChance(GameTestHelper helper) {
@@ -403,7 +449,7 @@ public final class SpaceWeaponGameTests {
         int out = 0;
         for (int i = 0; i < 200; i++) {
             CreatureEntity c = wild(helper);
-            c.enterBattle(rank, healer);
+            c.enterBattle(rank, healer, false);
             hit(c, blow, 500);
             helper.assertTrue(c.isKnockedOut() ? c.getHealth() == 1 : !c.isAlive(), "Either out or dead: " + c.getHealth());
             if (c.isKnockedOut()) out++;
