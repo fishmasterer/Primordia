@@ -3,6 +3,7 @@ package dev.primordia.neoforge.civ;
 import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.family.Family;
+import dev.primordia.core.civ.family.Favour;
 import dev.primordia.core.civ.family.Street;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -29,8 +30,8 @@ final class FamilyViews {
 
     private static TownCrewsPayload.Family view(MinecraftServer server, Town t, Family f, CityPlan.Plot plot, boolean helps) {
         Street s = Households.street(server, t, plot, f.trade());
-        return new TownCrewsPayload.Family(f.trade().job, f.step().id(), f.days(), f.wants().stream().map(w -> new TownCrewsPayload.Want(w.id(), w.met(s))).toList(),
-                f.city().map(UUID::toString).orElse(""), helps);
+        return new TownCrewsPayload.Family(f.trade().job, new TownCrewsPayload.Stand(f.step().id(), f.days(), helps, f.owed()), f.wants().stream().map(w -> new TownCrewsPayload.Want(w.id(), w.met(s))).toList(),
+                f.city().map(UUID::toString).orElse(""), f.ask().map(a -> new TownCrewsPayload.Ask(a.kind().id(), Favour.DAYS - a.days(), a.crew())));
     }
 
     static List<TownCrewsPayload.Kind> kinds(MinecraftServer server, Tribe tribe) {

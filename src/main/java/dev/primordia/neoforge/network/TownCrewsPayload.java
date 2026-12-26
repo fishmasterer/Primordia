@@ -45,17 +45,28 @@ public record TownCrewsPayload(boolean town, List<Crew> crews, List<Friend> frie
     }
 
     /**
-     * A family ({@code core.civ.family.Family}): its trade's job, its step, the days it already had what the next one takes, its
-     * wants, the id of the city it is from, or "", and whether it gives its trade's help now.
+     * How a family stands: its step, the days it already had what the next one takes, whether it gives its trade's help now, and
+     * whether the players did it a favour.
      */
-    public record Family(String trade, String step, int days, List<Want> wants, String city, boolean helps) {
+    public record Stand(String step, int days, boolean helps, boolean owed) {
+        static final StreamCodec<ByteBuf, Stand> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Stand::step, ByteBufCodecs.VAR_INT, Stand::days, ByteBufCodecs.BOOL, Stand::helps, ByteBufCodecs.BOOL, Stand::owed, Stand::new);
+    }
+
+    /** A favour a family waits for: what it is, how many days it still waits, and the job of the crew that is at it, or "". */
+    public record Ask(String kind, int days, String crew) {
+        static final StreamCodec<ByteBuf, Ask> CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, Ask::kind, ByteBufCodecs.VAR_INT, Ask::days, ByteBufCodecs.STRING_UTF8, Ask::crew, Ask::new);
+    }
+
+    /** A family ({@code core.civ.family.Family}): its trade's job, how it stands, its wants, the id of the city it is from, or "", and what it asks. */
+    public record Family(String trade, Stand stand, List<Want> wants, String city, Optional<Ask> ask) {
         static final StreamCodec<ByteBuf, Family> CODEC = StreamCodec.composite(
                 ByteBufCodecs.STRING_UTF8, Family::trade,
-                ByteBufCodecs.STRING_UTF8, Family::step,
-                ByteBufCodecs.VAR_INT, Family::days,
+                Stand.CODEC, Family::stand,
                 Want.CODEC.apply(ByteBufCodecs.list()), Family::wants,
                 ByteBufCodecs.STRING_UTF8, Family::city,
-                ByteBufCodecs.BOOL, Family::helps,
+                ByteBufCodecs.optional(Ask.CODEC), Family::ask,
                 Family::new);
 
         public int met() {

@@ -4,6 +4,7 @@ import dev.primordia.core.progress.Diet;
 import dev.primordia.core.civ.family.Want;
 import dev.primordia.core.civ.family.Trade;
 import dev.primordia.core.civ.family.Street;
+import dev.primordia.core.civ.family.Favour;
 import dev.primordia.core.civ.family.Step;
 import dev.primordia.core.civ.family.Family;
 import dev.primordia.core.civ.family.FamilyPrice;
@@ -712,8 +713,14 @@ public final class CivTests {
         check("one want met does nothing", f.dawn(1) == f && f.dawn(0) == f);
         Family settled = f.dawn(2).dawn(0).dawn(2);
         check("two wants on two days settle it, and a day without costs nothing", f.dawn(2).step() == Step.NEW && settled.step() == Step.SETTLED && settled.days() == 0 && settled.expecting());
-        Family rooted = settled.dawn(2).dawn(3).dawn(3).dawn(3);
-        check("all three on three more root it", settled.dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
+        Family ready = settled.dawn(2).dawn(3).dawn(3).dawn(3);
+        check("it wants a favour before it roots", ready.step() == Step.SETTLED && ready.days() == 3 && ready.dawn(3) == ready && ready.mayAsk() && !f.mayAsk());
+        Family asks = ready.asking(java.util.Optional.of(Favour.Ask.of(Favour.WATCH, 0).at(500)));
+        var later = asks.ask().get().dawn();
+        check("it waits three days, and a watch starts over each night", !asks.mayAsk() && later.get().progress() == 0 && later.get().dawn().get().days() == 2 && later.get().dawn().get().dawn().isEmpty());
+        check("a crew leaves before dusk, a meal comes after it", Favour.crewTime(Favour.evening(12000) ? 0 : 6000) && !Favour.evening(6000) && Favour.evening(dev.primordia.core.job.DayRoutine.DUSK_FROM) && !Favour.crewTime(dev.primordia.core.job.DayRoutine.DUSK_FROM));
+        Family rooted = asks.thanked().dawn(3);
+        check("all three on three more root it", settled.thanked().dawn(3).dawn(3).step() == Step.SETTLED && rooted.step() == Step.ROOTED);
         check("for good", rooted.dawn(0) == rooted && !rooted.withYoung().expecting());
 
         var town = new java.util.LinkedHashMap<String, Family>();
