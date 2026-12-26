@@ -262,7 +262,7 @@ public final class RivalMusic {
         if (level == null) return true;
         List<Call> calls = new ArrayList<>(lessons(p));
         for (Pattern x : RhythmRules.pick(wanted.size(), r.seed(), r.trials().passed(), WorldClock.day(p.server)))
-            calls.add(new Call(x, RhythmRules.STEP_TICKS, 0));
+            calls.add(new Call(x, x.level().step, 0));
         Running run = new Running(p.getUUID(), r.id(), r.tribe(), level, RivalCamps.campPos(r), calls, now + 20);
         run.band = band(p.server, r).size();
         run.stands = stands;
@@ -303,7 +303,7 @@ public final class RivalMusic {
         Set<Instrument> owned = EnumSet.noneOf(Instrument.class);
         owned.addAll(MusicRules.brought(owned(p), TribeRoles.work(p.server, t).stands()));
         List<Call> calls = new ArrayList<>(lessons(p));
-        for (Pattern x : RhythmRules.practice(owned, p.server.overworld().getGameTime())) calls.add(new Call(x, RhythmRules.STEP_TICKS, 0));
+        for (Pattern x : RhythmRules.practice(owned, p.server.overworld().getGameTime())) calls.add(new Call(x, x.level().step, 0));
         Running run = new Running(p.getUUID(), null, t.id(), p.serverLevel(), totem, calls, p.server.overworld().getGameTime() + 20);
         run.band = kinNear(p.serverLevel(), t.id(), totem).size();
         Songs.start(run);

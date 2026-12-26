@@ -46,9 +46,8 @@ public final class RhythmClient {
 
     private static RhythmCallPayload call;
     private static Pattern pattern;
-    /** Each step's judgement in the player's bar; null while unjudged. {@code band[k]}: the band played it. */
-    private static Judgement[] marks = new Judgement[0];
-    private static boolean[] band = new boolean[0];
+    /** The judgement of each instrument's note on each step of the player's bar; null while unjudged. */
+    private static Judgement[][] marks = new Judgement[3][0];
     private static int hits, strays, streak;
     private static long handled = Long.MIN_VALUE;
     private static boolean sent;
@@ -68,8 +67,7 @@ public final class RhythmClient {
     static void call(RhythmCallPayload msg) {
         call = msg;
         pattern = msg.pattern();
-        marks = new Judgement[pattern.steps()];
-        band = new boolean[pattern.steps()];
+        marks = new Judgement[3][pattern.steps()];
         hits = strays = 0;
         sent = false;
         handled = msg.start() - 1;
@@ -97,9 +95,8 @@ public final class RhythmClient {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(s, pitch, volume));
     }
 
-    private static void note(int step, float volume) {
-        Instrument i = pattern.at(step);
-        if (i != null) play(Songs.soundOf(i), pattern.pitch(step), pattern.volume(step) * volume);
+    private static void note(int step, Instrument i, float volume) {
+        play(Songs.soundOf(i), pattern.pitch(step, i), pattern.volume(step, i) * volume);
     }
 
     // ---- the clock --------------------------------------------------------------------------------------------------
@@ -117,24 +114,23 @@ public final class RhythmClient {
         if (rel < 0) return;
         int chief = chief(), answer = answer(), end = length();
         if (rel < chief && rel % (st * 2) == 0) play(SoundEvents.NOTE_BLOCK_HAT.value(), 1.0f, rel == 0 ? 0.5f : 0.3f);
-        if (rel >= chief && rel < answer && (rel - chief) % st == 0) note((rel - chief) / st, 1.0f);
+        if (rel >= chief && rel < answer && (rel - chief) % st == 0) for (Instrument i : pattern.at((rel - chief) / st)) note((rel - chief) / st, i, 1.0f);
         if (rel >= answer && rel < end && (rel - answer) % st == 0) {
             int k = (rel - answer) / st;
-            Instrument i = pattern.at(k);
-            // Kin with that instrument's stand play its notes along with the player (counted below if the player misses).
-            if (i != null && marks[k] == null && carried(i)) note(k, 0.5f);
+            // Kin with an instrument's stand play its notes along with the player (counted below if the player misses).
+            for (Instrument i : pattern.at(k)) if (marks[i.ordinal()][k] == null && carried(i)) note(k, i, 0.5f);
         }
-        for (int k = 0; k < pattern.steps(); k++)
-            if (pattern.at(k) != null && marks[k] == null && rel > answer + k * st + RhythmRules.GOOD_TICKS) {
-                if (carried(pattern.at(k))) { // the band had it: a hit, though no streak
-                    marks[k] = Judgement.GOOD;
-                    band[k] = true;
+        for (int k = 0; k < pattern.steps() && rel > answer + k * st + RhythmRules.good(st); k++)
+            for (Instrument i : pattern.at(k)) {
+                if (marks[i.ordinal()][k] != null) continue;
+                if (carried(i)) { // the band had it: a hit, though no streak
+                    marks[i.ordinal()][k] = Judgement.GOOD;
                     hits++;
                     continue;
                 }
-                marks[k] = Judgement.MISS;
+                marks[i.ordinal()][k] = Judgement.MISS;
                 streak = 0;
-                show(Judgement.MISS, pattern.at(k).ordinal(), t);
+                show(Judgement.MISS, i.ordinal(), t);
             }
         if (rel > end && !sent) {
             sent = true;
@@ -148,18 +144,18 @@ public final class RhythmClient {
         pressedAt[lane] = now;
         double rel = now - call.start();
         int answer = answer(), st = call.stepTicks();
-        if (rel < answer - RhythmRules.GOOD_TICKS || rel > length() + RhythmRules.GOOD_TICKS || sent) {
+        if (rel < answer - RhythmRules.good(st) || rel > length() + RhythmRules.good(st) || sent) {
             play(Songs.soundOf(inst), 1.0f, 0.5f); // playing along with the chief, or between calls: just music
             return;
         }
         int best = -1;
         double bestOff = Double.MAX_VALUE;
         for (int k = 0; k < pattern.steps(); k++) {
-            if (pattern.at(k) != inst || marks[k] != null) continue;
+            if (!pattern.has(k, inst) || marks[lane][k] != null) continue;
             double off = rel - (answer + k * st);
             if (Math.abs(off) < Math.abs(bestOff)) { best = k; bestOff = off; }
         }
-        Judgement j = best < 0 ? Judgement.MISS : RhythmRules.judge(bestOff);
+        Judgement j = best < 0 ? Judgement.MISS : RhythmRules.judge(bestOff, st);
         if (j == Judgement.MISS) {
             strays++;
             streak = 0;
@@ -167,10 +163,10 @@ public final class RhythmClient {
             show(Judgement.MISS, lane, now);
             return;
         }
-        marks[best] = j;
+        marks[lane][best] = j;
         hits++;
         streak++;
-        note(best, 1.0f);
+        note(best, inst, 1.0f);
         show(j, lane, now);
     }
 
@@ -244,9 +240,12 @@ public final class RhythmClient {
             GOLD = 0xFFE8C460, GOLD_L = 0xFFFFF0A0, PLUM = 0xFF7A4886, PLUM_L = 0xFFB084BE, PLUM_D = 0xFF341F34, MISS = 0xFFC0503C,
             BAND = 0xFF8CC878;
     private static final int[] COLOUR = {0xFFDE743E, 0xFF6EC478, 0xFFECDEBA}, COLOUR_L = {0xFFFAB478, 0xFFBEF0B4, 0xFFFFFFF0};
-    /** Pixels a note travels per tick: a two-second bar is 80 px. */
-    private static final double PX = 2.0;
     private static final int W = 230, LANE_H = 18;
+
+    /** Pixels a note travels per tick: at the ritual's speed a two-second bar is 80 px. Quicker songs scroll faster, so steps stay 11 px apart. */
+    private static double px() {
+        return Math.max(2.0, 11.0 / call.stepTicks());
+    }
 
     private static void frame(GuiGraphics g, int x, int y, int w, int h, int fill, int light, int dark) {
         g.fill(x, y, x + w, y + h, OUT);
@@ -312,7 +311,7 @@ public final class RhythmClient {
         if (!active() || mc.options.hideGui) return;
         Font font = mc.font;
         double now = mc.level.getGameTime() + delta.getGameTimeDeltaPartialTick(false);
-        double rel = now - call.start();
+        double rel = now - call.start(), px = px();
         int st = call.stepTicks(), chief = chief(), answer = answer(), end = length();
         boolean lesson = call.lesson() > 0, practice = call.mode() == RhythmCallPayload.PRACTICE, duel = call.mode() == RhythmCallPayload.DUEL,
                 set = duel || call.mode() == RhythmCallPayload.SET, yours = rel >= answer - 2;
@@ -373,6 +372,12 @@ public final class RhythmClient {
         g.drawString(font, turn, x0 + 4, header + 2, yours && rel >= 0 ? 0xFF281C14 : 0xFFFFF0D2, false);
         Component streakText = Component.translatable("primordia.ui.rhythm.streak", streak);
         g.drawString(font, streakText, x0 + W - font.width(streakText) - 2, header + 2, streak > 0 ? GOLD : HIDE_D, true);
+        RhythmRules.Level level = RhythmRules.Level.ofStep(st);
+        if (level != RhythmRules.Level.EASY) {
+            boolean fierce = level == RhythmRules.Level.FIERCE;
+            Component how = Component.translatable(fierce ? "primordia.ui.rhythm.fierce" : "primordia.ui.rhythm.hard");
+            g.drawString(font, how, x0 + W - font.width(streakText) - font.width(how) - 10, header + 2, fierce ? 0xFFFF7A5C : HIDE, true);
+        }
 
         int ringX = x0 + 46, right = x0 + W - 2;
         // The ribbon: CHIEF and YOU bars scrolling with the notes.
@@ -399,8 +404,8 @@ public final class RhythmClient {
             // Beat lines: every two steps, on the same scroll as the notes.
             g.enableScissor(ringX - 6, y + 1, right - 1, y + LANE_H - 2);
             for (int b = 0; b * st * 2 <= end; b++) {
-                int bx = (int) Math.round(ringX + (b * st * 2 - rel) * PX);
-                if (bx > ringX - 6 && bx < right) g.fill(bx, y + 2, bx + 1, y + LANE_H - 3, b % 4 == 0 ? WOOD_L : WOOD_D);
+                int bx = (int) Math.round(ringX + (b * st * 2 - rel) * px);
+                if (bx > ringX - 6 && bx < right) g.fill(bx, y + 2, bx + 1, y + LANE_H - 3, b % (level == RhythmRules.Level.EASY ? 4 : 2) == 0 ? WOOD_L : WOOD_D);
             }
             // The ring: a drum skin the notes land on; it flashes gold on a hit.
             boolean flash = popLane == lane && pop != null && pop != Judgement.MISS && now - popAt < 4;
@@ -410,13 +415,13 @@ public final class RhythmClient {
             g.fill(ringX - 3, cy - 3, ringX + 4, cy + 4, flash ? GOLD : LANE);
             // Notes: the chief's bar hollow, the player's solid; judged ones leave the lane.
             for (int k = 0; k < pattern.steps(); k++) {
-                if (pattern.at(k) == null || pattern.at(k).ordinal() != lane) continue;
+                if (!pattern.has(k, Instrument.values()[lane])) continue;
                 double chiefT = chief + k * st, yourT = answer + k * st;
-                int xc = (int) Math.round(ringX + (chiefT - rel) * PX);
+                int xc = (int) Math.round(ringX + (chiefT - rel) * px);
                 if (xc >= ringX - 2 && xc < right + 6) shape(g, xc, cy, lane, PLUM_L, true);
-                int xy = (int) Math.round(ringX + (yourT - rel) * PX);
-                Judgement m = marks[k];
-                if (m == null && xy < right + 6) shape(g, xy, cy, lane, carried(pattern.at(k)) ? BAND : COLOUR[lane], false);
+                int xy = (int) Math.round(ringX + (yourT - rel) * px);
+                Judgement m = marks[lane][k];
+                if (m == null && xy < right + 6) shape(g, xy, cy, lane, carried(Instrument.values()[lane]) ? BAND : COLOUR[lane], false);
                 else if (m == Judgement.MISS && xy > ringX - 30 && xy < right + 6) shape(g, Math.max(ringX + 8, xy), cy, lane, MISS, false);
             }
             g.disableScissor();
@@ -452,7 +457,7 @@ public final class RhythmClient {
     }
 
     private static void drawSegment(GuiGraphics g, Font font, int ringX, int y, double rel, int from, int to, int fill, int light, Component label) {
-        int a = (int) Math.round(ringX + (from - rel) * PX), b = (int) Math.round(ringX + (to - rel) * PX);
+        int a = (int) Math.round(ringX + (from - rel) * px()), b = (int) Math.round(ringX + (to - rel) * px());
         if (b < ringX - 6) return;
         g.fill(a + 1, y + 1, b - 1, y + 7, fill);
         g.fill(a + 1, y + 1, b - 1, y + 2, light);
