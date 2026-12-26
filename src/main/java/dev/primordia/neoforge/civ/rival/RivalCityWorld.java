@@ -279,6 +279,7 @@ public final class RivalCityWorld {
 
         for (ChunkRef ch : chunks(c.dim(), c.x(), c.z(), max)) Claims.claim(server, ch, me, 0, null);
         Claims.setPolicy(server, me, new ClaimPolicy(Set.of(), Set.of())); // allies too: no doors, no chests
+        y += CityLooks.deck(level, new BlockPos(c.x(), y, c.z()));
         levelColumn(level, c.x(), y, c.z(), Blocks.STONE_BRICKS.defaultBlockState());
         placeHall(level, c.x(), y, c.z());
         RivalCityData data = RivalCityData.get(server);
@@ -368,7 +369,8 @@ public final class RivalCityWorld {
             // The ground round the city slopes into the land instead of a sheer cliff (0.24.10 playtest). It waits
             // for that ring of ground to load.
             if (!loaded(level, c.x(), c.z(), plan.half + RivalCityLayout.TAPER)) { data.setShown(c.id(), rows, s[1]); return; }
-            taper(level, ground(level, c), plan.half);
+            if (kit(level, c).land() != null && kit(level, c).land().marsh()) Marsh.lay(level, ground(level, c), plan.half);
+            else taper(level, ground(level, c), plan.half);
             data.setShown(c.id(), 0, Math.max(s[1], size.ordinal() + 1), RivalCityLayout.PLAN_VERSION);
             plans.get().remove(c.id());
             planned.get().remove(c.id());

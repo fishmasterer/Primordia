@@ -7,6 +7,8 @@ import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Land;
+import dev.primordia.core.civ.LandShapes;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
@@ -152,6 +154,11 @@ public final class CityLooks {
     /** Test hook: whether anything is saved of how a city looks. */
     public static boolean forTestsSaved(MinecraftServer server, UUID city) {
         return Data.get(server).of(city).isPresent();
+    }
+
+    /** How far over its ground a new city here is built: on a deck in the marsh, else on the ground. */
+    static int deck(ServerLevel level, BlockPos at) {
+        return Land.named(TownBuildings.landAt(level, at)).filter(Land::marsh).isPresent() ? LandShapes.DECK : 0;
     }
 
     private static String biome(ServerLevel level, RivalCity c) {

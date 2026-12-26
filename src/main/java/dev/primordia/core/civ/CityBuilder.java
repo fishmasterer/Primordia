@@ -124,6 +124,10 @@ public final class CityBuilder {
             for (LandShapes.Cloth c : LandShapes.cloths(k, half)) c.plan().forEach((x, y, z, b) -> { if (p.get(x, y, z) == null) p.set(x, y, z, b); });
         posterns(p, size);
         LandShapes.settle(p, k);
+        if (k.land() != null && k.land().marsh()) {
+            LandShapes.pools(p, k, size);
+            LandShapes.quay(p, k);
+        }
         if (k.land() != null && k.land().growth() == Land.Growth.FIRS) LandShapes.snowfall(p, size);
         return p;
     }
@@ -282,6 +286,11 @@ public final class CityBuilder {
         String log = k.log() + "[axis=y]", leaf = k.leaf() + "[persistent=true]";
         Land.Growth growth = k.land() == null ? Land.Growth.LEAFY : k.land().growth();
         if (growth == Land.Growth.PALMS) { LandShapes.palm(p, x, y, z, height, log, leaf, reach); return; }
+        if (growth == Land.Growth.MARSH) {
+            p.set(x, y, z, "mangrove_roots");
+            for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) if (p.get(x + d[0], y + 1, z + d[1]) == null) p.set(x + d[0], y + 1, z + d[1], "mangrove_roots");
+            y++;
+        }
         if (growth == Land.Growth.FIRS) { LandShapes.fir(p, x, y, z, height, log, leaf); return; }
         for (int r = -2; r <= 2; r++)
             for (int s = -2; s <= 2; s++)

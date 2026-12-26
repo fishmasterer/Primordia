@@ -2762,6 +2762,22 @@ public final class CivTests {
                 sized &= bp.sizeX() == (ward ? TownForms.WARD : TownForms.LOT) && bp.sizeZ() == bp.sizeX();
             }
         check("Every form on every land reads back and keeps to its ground", back && sized);
+        boolean steps = true;
+        for (var look : CityKit.Look.values()) for (int variant = 0; variant < TownForms.VARIANTS; variant++) {
+            java.util.Map<String, String> at = new java.util.HashMap<>();
+            new TownForms.Form(dev.primordia.core.civ.TownBuilding.HOUSE, TownForms.paletteOn("swamp", look, null), false, variant, TownForms.STOREYS).blueprint().cells()
+                    .forEach(c -> at.put(c.x() + "," + c.y() + "," + c.z(), c.block().replace("minecraft:", "")));
+            boolean one = false;
+            int front = at.keySet().stream().mapToInt(c -> Integer.parseInt(c.split(",")[2])).min().orElseThrow();
+            for (var e : at.entrySet()) if (e.getValue().contains("_door[") && e.getValue().contains("half=lower")) {
+                String[] c = e.getKey().split(",");
+                int x = Integer.parseInt(c[0]), y = Integer.parseInt(c[1]), z = Integer.parseInt(c[2]);
+                one = z == front + 1 && at.getOrDefault(x + "," + (y - 1) + "," + front, "").contains("_stairs") && at.getOrDefault(x + "," + y + "," + front, "").equals("air")
+                        && at.getOrDefault(x + "," + (y + 1) + "," + front, "").equals("air") && !passable(at.get(x + "," + (y - 1) + "," + z)) && passable(at.get(x + "," + y + "," + (z + 1)));
+            }
+            steps &= one;
+        }
+        check("A House in the marsh has a stair up to a door that opens onto clear floor", steps);
         check("The words of an id come in one order", TownForms.parse("primordia:town_form/house_martial_birch/cyan/desert").isEmpty());
         check("The plains have no style of their own", dev.primordia.core.civ.Land.at("minecraft:plains").isEmpty() && dev.primordia.core.civ.Land.named("plains").isEmpty());
         check("Every land in use is one there is", dev.primordia.core.civ.Land.SHIPPED.stream().allMatch(l -> dev.primordia.core.civ.Land.named(l).isPresent()));

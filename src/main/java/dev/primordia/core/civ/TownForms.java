@@ -260,6 +260,7 @@ public final class TownForms {
         if (ward) CityWards.build(p, k, wardKind(kind), 0, 0, 2, STOREYS, SEED);
         else CityBuilder.house(p, new CityBuilder.Frame(0, 0, LOT, 2), k, form.storeys(), form.variant() % 2 == 1, form.variant() >= 2, SEED);
         LandShapes.settle(p, k);
+        if (k.land() != null && k.land().marsh()) p = LandShapes.lifted(p, k, n);
         int top = 0;
         Map<Long, String> at = new HashMap<>();
         p.forEach((x, y, z, b) -> {
