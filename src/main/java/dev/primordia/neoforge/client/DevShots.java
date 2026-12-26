@@ -86,7 +86,9 @@ public final class DevShots {
     static final boolean CROWD = "crowd".equals(System.getProperty("primordia.shots"));
     /** {@code -Pshots=try}: the Test menu and every setup on its first page, on natural land ({@link TryShots}). */
     static final boolean TRY = "try".equals(System.getProperty("primordia.shots"));
-    static final boolean ENABLED = TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
+    /** {@code -Pshots=battle}: two armies on a battlefield ({@link BattleShots}). */
+    static final boolean BATTLE = "battle".equals(System.getProperty("primordia.shots"));
+    static final boolean ENABLED = BATTLE || TRY || CROWD || PLANNER || ATLAS || PLANTS || SKY || RELEASE || DRAG || CIV || Boolean.getBoolean("primordia.shots") || HERD || POOL || CRAWL || GOODS || HUTS || TITLE || MENUS || SHIP || VEHICLE || PAINT || GALAXY || COLONY || DEEDS || CATALOGUE || NEST || PEOPLE || DEEP || ROOMS || FLY || PARTS || DECK || WALK || FIRST;
     static boolean worldRequested;
     static int tick = -1;
 
@@ -169,6 +171,10 @@ public final class DevShots {
         var c = mc.player.connection;
         if (TRY) {
             TryShots.tick(mc, tick);
+            return;
+        }
+        if (BATTLE) {
+            BattleShots.tick(mc, tick);
             return;
         }
         if (CROWD) {
