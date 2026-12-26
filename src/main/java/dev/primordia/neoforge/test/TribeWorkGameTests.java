@@ -211,8 +211,9 @@ public final class TribeWorkGameTests {
         TribeSavedData.get(server).put(t);
         targets(helper, t, dev.primordia.core.job.JobCatalogue.HAULER, 1);
         TribeRoles.setOrder(server, t, TribeOrder.WORK);
-        for (int y = 1; y <= 4; y++) helper.setBlock(new BlockPos(1, y, 6), net.minecraft.world.level.block.Blocks.STONE);
-        var high = helper.spawnItem(net.minecraft.world.item.Items.BONE, 1.5f, 5.1f, 6.5f);
+        // Under the lid the test's own cage has at 5: an item inside a block is pushed out some way at random, and could fall within reach.
+        for (int y = 1; y <= 3; y++) helper.setBlock(new BlockPos(1, y, 6), net.minecraft.world.level.block.Blocks.STONE);
+        var high = helper.spawnItem(net.minecraft.world.item.Items.BONE, 1.5f, 4.1f, 6.5f);
         high.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
         var low = helper.spawnItem(net.minecraft.world.item.Items.OAK_LOG, 6.5f, 1.1f, 1.5f);
         low.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
