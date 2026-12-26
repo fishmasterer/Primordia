@@ -1318,6 +1318,14 @@ public class CreatureEntity extends TamableAnimal {
     /** A player parried its strike: it rests {@code ticks} longer, wide open (server). */
     public void parried(int ticks) { combat.parry(ticks); }
 
+    /** Shows a phase of a plain bite that somebody else times, as a battle does (server). Nothing comes of it by itself. */
+    public void showBite(dev.primordia.core.companion.MoveRules.Phase phase, int ticks) {
+        if (!combat.busy()) syncCombat(dev.primordia.core.companion.MoveRules.Kind.SNAP, phase, ticks);
+    }
+
+    /** Its head glints: a bite is about to land on a player (server). */
+    public void glintBite() { Glints.flash(this, dev.primordia.core.companion.MoveRules.Kind.SNAP, yBodyRot); }
+
     /** A blow knocked it off its feet: it does nothing for so many ticks. */
     public void knockDown(int ticks) { combat.stun(ticks); }
 

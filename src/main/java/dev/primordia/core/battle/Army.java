@@ -22,6 +22,8 @@ public final class Army {
     boolean broken;
     /** A side with no groups in its mind: each goes for whoever is nearest, as creatures did before there was any of this. */
     final boolean mob;
+    /** A side whose soldiers fight as they did before {@link Melee} and {@link Fear}: a blow every second and a half. For comparing. */
+    boolean timed;
 
     Army(int id, FieldSide home, boolean attacks, Plan.Nature nature, boolean mob) {
         this.id = id;
@@ -29,6 +31,7 @@ public final class Army {
         this.attacks = attacks;
         this.nature = nature;
         this.mob = mob;
+        timed = mob;
     }
 
     public List<Group> groups() {

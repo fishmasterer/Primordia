@@ -144,6 +144,33 @@ public final class Group {
         return false;
     }
 
+    /** Whether its captain stands close enough to steady one. */
+    boolean captainNear(Fighter f) {
+        for (Fighter o : standing) if (o.captain) return o.off(f) < 8;
+        return false;
+    }
+
+    /** One leaves its place for good: the one behind steps up, and the next behind that one, so the front stays whole. */
+    void leaves(Fighter f) {
+        int hole = standing.indexOf(f);
+        if (hole < 0) return;
+        if (!army.timed && places != null && places.length == standing.size()) while (true) {
+            int next = -1;
+            double least = 1e9;
+            for (int i = hole + 1; i < places.length; i++) {
+                double back = places[hole][1] - places[i][1], side = Math.abs(places[hole][0] - places[i][0]);
+                if (back > 0.5 && back * 0.5 + side < least) {
+                    least = back * 0.5 + side;
+                    next = i;
+                }
+            }
+            if (next < 0) break;
+            standing.set(hole, standing.get(next));
+            hole = next;
+        }
+        standing.remove(hole);
+    }
+
     /** Whether it still counts in the fight. */
     boolean fights() {
         return !broken && !standing.isEmpty();

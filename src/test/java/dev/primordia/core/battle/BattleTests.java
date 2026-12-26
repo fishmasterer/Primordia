@@ -21,6 +21,9 @@ public final class BattleTests {
         orders();
         fallen();
         nerve();
+        blows();
+        ranks();
+        fear();
         fog();
         longBodies();
         herds();
@@ -119,6 +122,64 @@ public final class BattleTests {
         Army lost = s.battle.won().enemy;
         check("the beaten side ran", lost.broken() && lost.fighters().stream().anyMatch(Fighter::away));
         check("before it was all cut down", lost.fighters().stream().filter(Fighter::fallen).count() < lost.fighters().size() * 0.9);
+    }
+
+    /** A blow is wound up before it lands, so it can be seen coming, and a turned one leaves its striker open. */
+    private static void blows() {
+        BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 11);
+        java.util.Map<Fighter, Integer> since = new java.util.HashMap<>();
+        boolean seen = true, held = true;
+        while (!s.battle.over()) {
+            s.battle.tick();
+            int now = s.battle.now();
+            for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
+                if (f.lands) seen &= now - since.getOrDefault(f, now) >= Melee.BACK - 1;
+                if (f.winding(now) > 0) since.putIfAbsent(f, now);
+                else since.remove(f);
+                held &= !(f.guards(now) && f.winding(now) > 0);
+            }
+            s.act();
+        }
+        check("no blow lands without a wind-up", seen);
+        check("nobody guards and winds up at once", held);
+        double turned = s.guarded / (double) s.blows;
+        check("about a third are turned aside: " + turned, turned > 0.2 && turned < 0.5);
+    }
+
+    /** Nerve goes from one to the next: some run while the rest still hold, some of those come back, and whoever is hurt is relieved. */
+    private static void fear() {
+        int alone = 0, back = 0, relieved = 0, groups = 0;
+        for (int seed = 0; seed < 6; seed++) {
+            BattleSim s = Fights.of(LEVEL, side(Fights.MIXED, true), side(Fights.WALL, true), 20 + seed);
+            java.util.Set<Group> some = new java.util.HashSet<>();
+            while (!s.battle.over()) {
+                s.tick();
+                for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) if (f.runs() && !f.group.broken()) some.add(f.group);
+            }
+            groups += some.size();
+            for (Army a : s.battle.armies()) for (Fighter f : a.fighters()) {
+                if (f.runs || f.ran) alone++;
+                if (f.ran) back++;
+                if (f.restUntil > 0) relieved++;
+            }
+        }
+        System.out.printf("  in 6 battles %d ran before their group did, %d came back, %d were relieved%n", alone, back, relieved);
+        check("some run while the rest hold", alone > 20 && groups > 12);
+        check("some come back", back > 3);
+        check("the badly hurt are relieved", relieved > 12);
+    }
+
+    /** Whoever falls in the front rank is replaced from behind, and nobody else in it moves. */
+    private static void ranks() {
+        Battle b = Fights.of(LEVEL, side(Fights.WALL, true), side(Fights.WALL, true), 1).battle;
+        Group g = b.armies().get(0).groups().getFirst();
+        List<Fighter> before = List.copyOf(g.standing);
+        int files = g.count() / 2;
+        b.fell(before.get(1), true);
+        boolean same = true;
+        for (int i = 0; i < files; i++) if (i != 1) same &= g.standing.get(i) == before.get(i);
+        check("the front rank keeps its places", same);
+        check("one from behind steps up", before.indexOf(g.standing.get(1)) >= files);
     }
 
     /** An army that hasn't been seen isn't known. */

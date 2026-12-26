@@ -12,6 +12,7 @@ import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldMap;
 import dev.primordia.core.field.FieldPlan;
@@ -29,7 +30,9 @@ import dev.primordia.neoforge.network.FieldMapPayload;
 import dev.primordia.neoforge.network.FieldOrderPayload;
 import dev.primordia.neoforge.network.Net;
 import dev.primordia.neoforge.tribe.ThrownSpear;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -64,8 +67,10 @@ final class FieldBattle {
     private static final int WRITTEN = 200;
     /** Creatures made a tick, so that an army forming up is no jolt. */
     private static final int PLACED = 4;
-    /** Ticks between blows and between shots, and how long a charge or the spikes that stop one keep somebody down. */
-    private static final int BLOW = 30, SHOT = 60, KNOCKED = 30, STOPPED = 20;
+    /** Ticks between shots, and how long a charge or the spikes that stop one keep somebody down. */
+    private static final int SHOT = 60, KNOCKED = 30, STOPPED = 20;
+    /** Ticks before a blow lands on a player at which the head glints, and how long a bite is seen. */
+    private static final int GLINT = 4, BITE = 4;
     /** The most room a body is given in the ranks, across and along. */
     private static final double WIDEST = 2, LONGEST = 3.5;
     /** The most the others press one aside in a tick. */
@@ -95,6 +100,9 @@ final class FieldBattle {
     /** What each squad has learnt that isn't written down yet. */
     private final Map<UUID, Double> lessons = new HashMap<>();
     private final Map<Fighter, Integer> ready = new HashMap<>();
+    /** What each is seen doing, and until when its bite is. */
+    private final Map<Fighter, Phase> shown = new HashMap<>();
+    private final Map<Fighter, Integer> bites = new HashMap<>();
     private final RandomSource luck = RandomSource.create();
     private int placed;
     private boolean fighting, settled;
@@ -134,6 +142,7 @@ final class FieldBattle {
             if (leader != null) {
                 led.add(army);
                 Fighter f = battle.leader(army, new Battle.Body(leader.getMaxHealth(), leader.getAttributeValue(Attributes.ATTACK_DAMAGE), 0.2, 2.5, leader.getBbWidth()));
+                f.played = true;
                 fighters.put(leader.getUUID(), f);
                 bodies.put(f, leader);
             }
@@ -247,36 +256,58 @@ final class FieldBattle {
     }
 
     private void act(Fighter f) {
+        if (!f.up() || !(bodies.get(f) instanceof CreatureEntity by) || !by.isAlive()) return;
         int now = battle.now();
-        if (!f.up() || f.foe == null || !f.foe.up() || now < f.downUntil || now < ready.getOrDefault(f, 0)) return;
-        if (!(bodies.get(f) instanceof CreatureEntity by) || !by.isAlive()) return;
+        show(f, by, now);
+        if (f.foe == null || !f.foe.up() || now < f.downUntil) return;
         LivingEntity to = bodies.get(f.foe);
         if (to == null || !to.isAlive()) return;
         if (f.shoots) {
+            if (now < ready.getOrDefault(f, 0)) return;
             ready.put(f, now + SHOT + luck.nextInt(20));
             by.swing(InteractionHand.MAIN_HAND);
             ThrownSpear.launchFar(by, to, f.damage);
             battle.loosed(f);
+        } else if (f.lands) strike(f, by, f.foe, to, now);
+    }
+
+    /** Lets everyone see a blow coming, and who is off their balance, in the way a creature's own bite shows it. */
+    private void show(Fighter f, CreatureEntity c, int now) {
+        if (now < f.downUntil) {
+            shown.remove(f); // it lies there, and shows that itself
             return;
         }
-        if (!f.reaches(f.foe) || Math.abs(by.getY() - to.getY()) > UP) return;
-        strike(f, by, f.foe, to, now);
+        int in = f.landsIn(now);
+        if (in == GLINT && bodies.get(f.foe) instanceof ServerPlayer) c.glintBite();
+        Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.lands || now < bites.getOrDefault(f, 0) ? Phase.STRIKE : f.open(now) ? Phase.RECOVERY : Phase.NONE;
+        if (f.lands) bites.put(f, now + BITE);
+        if (is == was) return;
+        shown.put(f, is);
+        c.showBite(is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE);
     }
 
     private void strike(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, int now) {
-        ready.put(f, now + BLOW + luck.nextInt(8));
         by.swing(InteractionHand.MAIN_HAND);
-        double run = f.run();
-        boolean charge = f.has(Troop.Trait.FAST) && run >= Blows.RUN_LEAST;
-        f.spend();
-        if (charge && Blows.stops(foe, f)) { // it runs onto the spikes
-            down(f, by, now + STOPPED);
-            hurt(to, by, foe.damage * 1.5);
+        if (Math.abs(by.getY() - to.getY()) > UP) {
+            battle.foiled(f);
             return;
         }
-        if (Blows.front(foe, f.x, f.z) && now >= foe.downUntil && to instanceof CreatureEntity && luck.nextDouble() < 0.25 + 0.05 * foe.tier) return; // turned aside
-        if (charge && Blows.knocks(f, run) && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
-        hurt(by, to, f.damage * Blows.blow(f, foe, run) * (0.8 + 0.4 * luck.nextDouble()));
+        Battle.Blow blow = battle.land(f);
+        switch (blow.met()) {
+            case STOPPED -> { // it runs onto the spikes
+                down(f, by, now + STOPPED);
+                hurt(to, by, foe.damage * blow.times());
+            }
+            case GUARDED -> {
+                to.playSound(SoundEvents.SHIELD_BLOCK, 0.4f, 0.9f + 0.3f * luck.nextFloat());
+                level.sendParticles(ParticleTypes.CRIT, (by.getX() + to.getX()) / 2, to.getY(0.6), (by.getZ() + to.getZ()) / 2, 4, 0.1, 0.1, 0.1, 0.1);
+            }
+            case HIT -> {
+                if (blow.knocks() && to instanceof CreatureEntity c) down(foe, c, now + KNOCKED);
+                boolean safe = to.invulnerableTime > 10; // a player just hit by somebody else
+                if (!hurt(by, to, f.damage * blow.times()) && !safe) battle.foiled(f); // a shield, a parry, or a step aside
+            }
+        }
     }
 
     private void down(Fighter f, CreatureEntity c, int until) {
@@ -284,9 +315,9 @@ final class FieldBattle {
         c.knockDown(until - battle.now());
     }
 
-    private static void hurt(LivingEntity by, LivingEntity to, double damage) {
+    private static boolean hurt(LivingEntity by, LivingEntity to, double damage) {
         if (to instanceof CreatureEntity) to.invulnerableTime = 0; // blows from many sides all count. A player keeps the moment of safety they always have
-        to.hurt(by.damageSources().mobAttack(by), (float) damage);
+        return to.hurt(by.damageSources().mobAttack(by), (float) damage);
     }
 
     /** Walks a body the way its fighter wants to go, and turns it, sideways or backwards if need be. */
