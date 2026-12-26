@@ -248,6 +248,10 @@ public final class JournalScenes {
                     step("Visit a rival city.", "You learn its numbers for 3 days.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Read its card.", "Food, Order, Garrison and Militia.", you(Spot.LEFT), item("minecraft:filled_map", Spot.ABOVE_MID), item("minecraft:bread", Spot.RIGHT)),
                     step("Make it Friendly.", "Then you always know them.", you(Spot.LEFT), item("minecraft:poppy", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
+            new Scene("city_prices", List.of(
+                    step("Ask what a city needs.", "Its market keeper shows the prices.", you(Spot.LEFT), item("minecraft:emerald", Spot.ABOVE_MID), wild(Spot.RIGHT)),
+                    step("Sell where it is short.", "Almost none left pays four times as much as far too much.", you(Spot.LEFT), item("minecraft:chest", Spot.MID), wild(Spot.RIGHT)),
+                    step("Buy, carry and sell.", "Cheap in one city, dear in the next.", item("minecraft:chest", Spot.LEFT), you(Spot.MID), item("minecraft:emerald", Spot.RIGHT)))),
             new Scene("tidepool_dangers", List.of(
                     step("A hunter is coming.", "Bigger fish chase small ones.", you(Spot.LEFT), item("minecraft:cod", Spot.RIGHT)),
                     step("Hide in the weeds.", "It loses you in cover.", you(Spot.MID), item("minecraft:seagrass", Spot.ABOVE_MID)),
@@ -311,8 +315,11 @@ public final class JournalScenes {
             new Scene("defence", List.of(
                     step("A Barracks gives 4 Guard Posts.", "Place them on town land.", item("primordia:guard_post", Spot.MID), kin(Spot.RIGHT)),
                     step("Hang a tool on each post.", "Shield: Warden. Bow: Watcher. Bare: Brawler.", item("primordia:guard_post", Spot.LEFT), item("minecraft:shield", Spot.MID), item("minecraft:bow", Spot.RIGHT)),
-                    step("Plant a War Banner to besiege.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
-                    step("You sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)))),
+                    step("Put an engine on a bare post.", "Its guard works it when raiders come.", item("primordia:ballista", Spot.MID), kin(Spot.LEFT), wild(Spot.RIGHT)))),
+            new Scene("siege", List.of(
+                    step("Plant a War Banner.", "By day, near a rival city's gate.", you(Spot.LEFT), item("primordia:war_banner", Spot.MID), wild(Spot.RIGHT)),
+                    step("Sound the assault.", "Use the banner when your camp is ready.", item("primordia:war_banner", Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
+                    step("Watch for the wind-up.", "Step aside, then strike back.", you(Spot.LEFT), item("minecraft:shield", Spot.ABOVE_LEFT), wild(Spot.RIGHT)))),
             new Scene("town_wars", List.of(
                     step("Name a town your rival.", "Both towns must be Open.", you(Spot.LEFT), item("minecraft:white_banner", Spot.MID), kin(Spot.RIGHT)),
                     step("Declare war a full day later.", "For tribute, or for one city.", you(Spot.LEFT), item("primordia:atlas", Spot.MID), kin(Spot.RIGHT)),
@@ -322,6 +329,10 @@ public final class JournalScenes {
                     step("A newcomer is a guest.", "For one day of play: doors, no chests.", you(Spot.LEFT), item("minecraft:oak_door", Spot.MID), wild(Spot.RIGHT)),
                     step("Pick your home town.", "Live here, on the team menu.", you(Spot.LEFT), item("primordia:town_hall", Spot.RIGHT)),
                     step("Help an ally.", "Your Signal Post takes you to their Hall.", you(Spot.LEFT), item("primordia:signal_post", Spot.MID), item("primordia:town_hall", Spot.RIGHT)))),
+            new Scene("offices", List.of(
+                    step("Three players or more?", "Share the work of leading.", you(Spot.LEFT), kin(Spot.MID), kin(Spot.RIGHT)),
+                    step("Give each an office.", "Marshal, Envoy or Treasurer.", item("minecraft:iron_sword", Spot.LEFT), item("minecraft:writable_book", Spot.MID), item("minecraft:emerald", Spot.RIGHT)),
+                    step("They act for the town.", "Each in one area only.", kin(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_MID), wild(Spot.RIGHT)))),
             new Scene("spire", List.of(
                     step("Win the cities on your Atlas.", "Each one is a banner.", item("primordia:atlas", Spot.LEFT), item("minecraft:white_banner", Spot.MID), wild(Spot.RIGHT)),
                     step("Build the Unity Spire.", "Its Blueprint is at the Town Hall.", item("primordia:town_blueprint", Spot.LEFT), item("primordia:spire_stone", Spot.MID), you(Spot.RIGHT)),

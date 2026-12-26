@@ -46,11 +46,13 @@ it first has something to act on:
 | --- | --- |
 | `crews` | the first building stands |
 | `city_sheet` | the first rival city is met |
+| `city_prices` | a trade route is open |
 | `families` | a House stands empty and a city is met |
 | `town_planner` (map and draft) | three buildings stand |
 | `crew_goals` | a crew has a leader, or town level 2 |
 | `family_favours` | a family asks for something |
 | `wards` | the town is a Town |
+| `offices` | three players live in the town |
 | `great_city` | the town is a City |
 
 When a moment comes, the player gets one toast that says what to try and names the Journal page. The next waits for ten
@@ -62,7 +64,6 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 
 | System | Its moment |
 | --- | --- |
-| City prices | the first crate sold |
 | A city's relation and voices | the first city met; the keeper and the speaker at relation 20 |
 | Trade rank | 2,000 credits of profit |
 | Squads and the captain | a Barracks stands |
@@ -70,7 +71,7 @@ order, in the PR that ships it. Don't add a toast of its own at founding. The pl
 | Loyalty and order of a held city | the first city won |
 | Captives, hired tribes, tribute, embargo, enemies | the first time there is somebody to do it to |
 | War vehicles for the army | a Workshop and a Barracks stand |
-| Offices, alliances and war pacts | a second player in the town, or a second player's town met |
+| Alliances and war pacts | a second player's town met |
 | The Wider World | the Known World is yours |
 
 ## Hooks for work still landing
@@ -81,9 +82,6 @@ When one of these merges, add its guidance in the same PR, or tell the thread th
 | --- | --- |
 | Harbours, ram boats and landing barges (#523) | A paragraph on `siege_vehicles`. |
 | Nether outposts (#238), Roads (#269) | Pages in the Town chapter. |
-| City prices (#784), offices (#787) | A page each and an entry in `CivTopics`. |
-| City defenders' wind-ups (#786) | A paragraph on `defence`. |
-| Land styles (#783, #791) | A paragraph on `building` once the first land ships. |
 
 Done in the 23 Dec batch: standing that fades (#516, on `hailing` and `diplomacy`), Spore's spice wants and colony
 building caps (#517, on `empires` and `colonies`; teammates' answers adding up on `social`), the new swimmers and the
@@ -96,7 +94,7 @@ now goes first in the Space tracker (`VoyageGuide.sickStep`, `Sicknesses.forTown
 ## Last full pass
 
 26 Dec 2026, for the town: the Hall and building, mood and allies (#768), then crews, crew goals, families and their favours,
-the planner, wards, the Great City and the city sheet, with `CivTopics` to bring them in one at a time.
+the planner, wards, the Great City, the city sheet, city prices, sieges, offices and land styles, with `CivTopics` to bring them in one at a time.
 
 Before that:
 

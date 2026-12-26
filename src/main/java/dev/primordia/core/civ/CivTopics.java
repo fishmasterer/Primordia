@@ -17,6 +17,8 @@ public enum CivTopics {
     CREWS("crews", f -> f.standing() >= 1),
     /** The first rival city is met: how its people live, on its Atlas card. */
     CITY_SHEET("city_sheet", Facts::metCity),
+    /** A trade route is open: what a city pays follows what it has. */
+    CITY_PRICES("city_prices", Facts::routeOpen),
     /** A House stands empty and there is a chief to ask. */
     FAMILIES("families", f -> f.emptyHouse() && f.metCity()),
     /** A few buildings stand, so where the next one goes matters. */
@@ -27,6 +29,8 @@ public enum CivTopics {
     FAMILY_FAVOURS("family_favours", Facts::favourAsked),
     /** Town size: the wards round the first plots open. */
     WARDS("wards", f -> f.size().atLeast(CitySize.TOWN)),
+    /** More players than act as one: the leader may share out the leading. */
+    OFFICES("offices", f -> f.players() > TownRoles.SMALL_TEAM),
     /** City size: what is left to grow into. */
     GREAT_CITY("great_city", f -> f.size().atLeast(CitySize.CITY));
 
@@ -41,10 +45,12 @@ public enum CivTopics {
      * @param standing    finished buildings
      * @param emptyHouse  a finished House nobody lives in
      * @param metCity     a member has been to a rival city
+     * @param routeOpen   a trade route to some city is open
      * @param crewLeader  some crew has a leader
      * @param favourAsked a family waits for a favour
+     * @param players     how many players live in the town
      */
-    public record Facts(int level, int standing, boolean emptyHouse, boolean metCity, boolean crewLeader, boolean favourAsked, CitySize size) {}
+    public record Facts(int level, int standing, boolean emptyHouse, boolean metCity, boolean routeOpen, boolean crewLeader, boolean favourAsked, int players, CitySize size) {}
 
     /** Its Journal page, and the id of its hint ({@code primordia.msg.civ.hints.<page>}). */
     public final String page;
