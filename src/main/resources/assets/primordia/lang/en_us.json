@@ -2667,7 +2667,7 @@
  "primordia.ui.journal.scene.asks.2.caption": "See a trader home.",
  "primordia.ui.journal.scene.asks.2.sub": "It follows you to your Hall.",
   "primordia.ui.journal.guide.winning.title": "Winning a city",
-  "primordia.ui.journal.guide.winning.0": "Each city has one bar for your town, and three ways to fill it: Trade in blue, Influence in green and Force in red. They don't add up. The one you are furthest along fills the bar and the others are marks on it. Fill it to win the city. Each trait likes some ways and resists others, so read its Atlas card first.",
+  "primordia.ui.journal.guide.winning.0": "Fill a city's bar to win it, by Trade (blue), Influence (green) or Force (red). They don't add up: your best one fills the bar and the others are marks on it. Each trait likes some ways and resists others, so read its Atlas card first.",
   "primordia.ui.journal.guide.winning.1": "Trade: talk to the city's market keeper to open a route, then deliver what its market board wants. Merchant cities like trade most. Martial and Devout cities resist it.",
   "primordia.ui.journal.guide.winning.2": "With the bar full by Trade, your leader or a steward names the keeper one of five prices, once a day. Too low and the city refuses. Far too low and it thinks less of you.",
   "primordia.ui.journal.guide.winning.3": "Influence: build a Temple, sneak-use the city's Hall to invite it, then hold a Feast or a Song at your Temple's lectern at dusk. Devout cities like a Song. Builder and Hermit cities like a Feast.",
