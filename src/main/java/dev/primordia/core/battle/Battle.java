@@ -26,6 +26,8 @@ public final class Battle {
     private static final double HURT = 0.75, BEHIND = 1.6;
     /** A group breaks when one runs and no more than this share of those who came are left in their places. */
     private static final double LEFT = 0.4;
+    /** Ticks without a blow or a shot after which a beaten army has got away, wherever its last ones are. */
+    private static final int QUIET = 1200;
     /** Nerve a broken group has to be back at to stand again, once. */
     private static final double RALLY = 30;
 
@@ -346,6 +348,11 @@ public final class Battle {
         }
         if (now > 100 && !over) {
             boolean a = left(armies.get(0)), b = left(armies.get(1));
+            // Beaten, and nobody has caught up with the last of them for a while: they have got away.
+            if (a && b && armies.get(0).broken != armies.get(1).broken && now - lastBlow > QUIET) {
+                a = !armies.get(0).broken;
+                b = !a;
+            }
             if (!a || !b) {
                 over = true;
                 won = a ? armies.get(0) : b ? armies.get(1) : null;

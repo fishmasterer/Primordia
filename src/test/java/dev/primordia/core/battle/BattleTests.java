@@ -31,6 +31,7 @@ public final class BattleTests {
         List<Ground> grounds = List.of(Fights.place(FieldLand.MEADOW, 0.3, true, 0.3, 21), Fights.place(FieldLand.FOREST, 0.5, false, 0.8, 5),
                 Fights.place(FieldLand.SWAMP, 0.2, true, 0.4, 8), Fights.place(FieldLand.SNOW, 0.6, false, 0.2, 3)).parallelStream().map(p -> Ground.of(FieldPlan.of(p), FieldSize.LARGE)).toList();
         plans(grounds);
+        ends(grounds.getLast());
         betterThanAMob(grounds);
         System.out.println("Battle tests: " + passed + " passed, " + failed + " failed");
         if (failed.get() > 0) System.exit(1);
@@ -285,6 +286,17 @@ public final class BattleTests {
             if (!p.waits() && p != Plan.WEAR_THEM_DOWN && p != Plan.LEAVE_TOGETHER) check(p + " on ground " + i / many + " comes to blows", s.blows > 50);
             if (p == Plan.LEAVE_TOGETHER) check("most get away from ground " + i / many, s.battle.armies().get(0).fighters().stream().filter(Fighter::away).count() > 24);
         });
+    }
+
+    /** Nobody stays behind a rock for ever: on rough ground too a battle is won and lost. */
+    private static void ends(Ground rough) {
+        AtomicInteger drawn = new AtomicInteger();
+        IntStream.range(0, 48).parallel().forEach(i -> {
+            BattleSim s = Fights.of(rough, side(MIXES[i % 4], true), side(MIXES[(i / 4 + i) % 4], false), 200 + i);
+            while (!s.battle.over()) s.tick();
+            if (s.battle.won() == null) drawn.incrementAndGet();
+        });
+        check("battles on rough ground come to an end: " + drawn + " drawn of 48", drawn.get() <= 1);
     }
 
     /** What it is all for: the same troops beat as many who each run at the nearest. And it costs next to nothing. */

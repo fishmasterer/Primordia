@@ -56,6 +56,9 @@ within 8 blocks of their captain, and half behind the first rank. No more than f
 At 0 they run alone, which costs their group a little. So a line comes apart where it is worst off, some seconds before the whole of it
 goes. Whoever gets clear steadies and comes back, once.
 
+**Getting stuck.** Whoever walks for three seconds and gets nowhere steps out of its corner and goes round the other way. A beaten army that nobody has struck or shot at for
+a minute has got away, wherever its last ones are.
+
 An army breaks when groups that held half of the fighters who came are broken. (The design counts groups; this way a big line isn't lost for two small ones.) Someone knocked out is out of
 the fight as someone dead is.
 
@@ -78,12 +81,12 @@ a wind-up with the pose of a creature's own bite, and the glint before it lands 
 | | A first group breaks | An army breaks |
 |---|---|---|
 | 24 a side, before | 15 | 29 |
-| 24 a side, now | 30 | 55 |
+| 24 a side, now | 27 | 48 |
 | 48 a side, before | 11 | 28 |
-| 48 a side, now | 17 | 37 |
-| 48 a side, twice the troops of the 24 | 23 to 27 | 45 to 60 |
+| 48 a side, now | 16 | 35 |
+| 48 a side, twice the troops of the 24 | 24 to 27 | 46 to 56 |
 
-The armies of 48 have more runners and maulers, who break what they hit faster: size by itself changes little. About 45% of a line group have
+The armies of 48 have more runners and maulers, who break what they hit faster: size by itself changes little. A little under half of a line group have
 fallen when it breaks. A soldier strikes every 50 ticks or so, where it was 33. Against the old way striking as often, the new wins about seven in ten.
 Eight soldiers of tier IV or V against as many of tier I or II as the same wages pay for lose nearly always, as they did before: numbers count for more.
 
@@ -106,7 +109,7 @@ and the place. Call `foiled` when a blow came to nothing for a reason of the gam
 ## Testing it
 
 - `./gradlew battleTests` fights about eighty battles in `BattleSim`, which stands in for the game. The same troops, led this way, must beat as many who
-  each run at the nearest. When this was written they won 26 of its 32 battles, the crowd
+  each run at the nearest. When this was written they won 23 of its 32 battles, the crowd
   striking as often.
 - `./gradlew battleReplay -Pout=battle.mp4` films three of them from above (needs ffmpeg). `-Pfight=close` films two lines meeting,
   before and after `Melee` and `Fear`.

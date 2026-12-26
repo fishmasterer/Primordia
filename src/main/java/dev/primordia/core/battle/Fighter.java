@@ -49,6 +49,9 @@ public final class Fighter {
     /** Kept by {@link Fear}: whether it runs by itself, and whether it did before. */
     double nerve = 100;
     boolean breaking, runs, ran;
+    /** Where it was when last looked at, and until when and which way it goes round what it is stuck on. */
+    double wasX, wasZ, asideX, asideZ;
+    int lookedAt = -10_000, asideUntil;
     int ranAt, saw, sawFrom = -10_000;
     /** Sent to the rear to get its breath back until then. */
     int restUntil;

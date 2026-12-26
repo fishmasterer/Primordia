@@ -28,11 +28,28 @@ final class SoldierMind {
         f.run = straight ? f.run + moved : Math.max(0, f.run - 1.5);
         f.lastX = f.x;
         f.lastZ = f.z;
+        if (now - f.lookedAt >= 60) {
+            // It walked for three seconds and is where it was: out of the corner it is in, and round the other way each time.
+            if (f.pace > 0.5 && f.off(f.wasX, f.wasZ) < 1.5 && now - f.lookedAt < 80 && (f.foe == null || !f.reaches(f.foe)) && now >= f.downUntil) {
+                f.hand = -f.hand;
+                f.asideUntil = now + 50;
+                f.asideX = (f.goZ * f.hand - f.goX * 0.5) * 8;
+                f.asideZ = (-f.goX * f.hand - f.goZ * 0.5) * 8;
+            }
+            f.lookedAt = now;
+            f.wasX = f.x;
+            f.wasZ = f.z;
+        }
         f.shoots = false;
         f.pace = 0;
         if (now < f.downUntil) {
             f.foe = null;
             f.run = 0;
+            return;
+        }
+        if (f.foe != null && !f.foe.up()) f.foe = null;
+        if (now < f.asideUntil && (f.foe == null || f.off(f.foe) > gap(f, f.foe) + 0.5)) {
+            go(f, f.x + f.asideX, f.z + f.asideZ, 1.2);
             return;
         }
         if (f.army.mob) mob(f, now);
@@ -72,19 +89,9 @@ final class SoldierMind {
 
     private void rank(Fighter f, int now) {
         Group g = f.group;
-        if (f.runs) {
+        if (f.runs || g.stance == Group.Stance.RUN || g.broken) {
             f.foe = null;
-            go(f, f.x + f.army.home.x * 12, f.z + f.army.home.z * 12, 1.4);
-            return;
-        }
-        if (g.stance == Group.Stance.RUN) {
-            f.foe = null;
-            double[] to = g.way != null && g.wayAt < g.way.length ? g.way[g.wayAt] : new double[]{f.x + f.army.home.x * 20, f.z + f.army.home.z * 20};
-            while (g.way != null && g.wayAt < g.way.length - 1 && g.off(to[0], to[1]) < 8) to = g.way[++g.wayAt];
-            // Each by its own line, and by the way only where there is something in the way.
-            double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
-            if (battle.ground.wet(hx, hz)) go(f, to[0], to[1], 1.5);
-            else go(f, hx, hz, 1.5);
+            flee(f, g);
             return;
         }
         boolean think = now % (f.tier >= 4 ? 5 : f.tier >= 2 ? 10 : 20) == f.thinkAt % (f.tier >= 4 ? 5 : 10);
@@ -142,6 +149,16 @@ final class SoldierMind {
         if (f.stuck > 6 || g.standing.size() < 3 || f.off(f.foe) > 3.5 + f.strikes()) return false;
         if (f.tier >= 2 && f.foes >= CROWD && g.stance != Group.Stance.CHARGE) return f.off(f.placeX, f.placeZ) < 2.5;
         return f.hurt() && f.foes > 0 && (g.stance == Group.Stance.CHARGE ? f.off(g.x, g.z) < 12 : f.off(f.placeX, f.placeZ) < 3.5);
+    }
+
+    /** Home, each by its own line, and by a way round only where there is something in the way. */
+    private void flee(Fighter f, Group g) {
+        double hx = f.x + f.army.home.x * 12, hz = f.z + f.army.home.z * 12;
+        if (battle.ground.wet(hx, hz) && g.way != null && !g.standing.isEmpty()) {
+            double[] to = g.way[Math.min(g.wayAt, g.way.length - 1)];
+            while (g.wayAt < g.way.length - 1 && g.off(to[0], to[1]) < 8) to = g.way[++g.wayAt];
+            go(f, to[0], to[1], 1.5);
+        } else go(f, hx, hz, 1.5);
     }
 
     private double reach(Fighter f, double range) {
