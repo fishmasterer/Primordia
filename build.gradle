@@ -53,16 +53,16 @@ neoForge {
                 systemProperty 'primordia.planetSamples', project.property('planetSamples')
                 systemProperty 'primordia.planetSamples.to', file('build/planet-samples').absolutePath
             }
+            // ./gradlew runGameTestServer -PfieldSamples=1 makes a battlefield of every kind of land and saves its ground to build/field-samples/ (FieldSampler).
+            if (project.hasProperty('fieldSamples')) {
+                systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
+                systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
+            }
             // ./gradlew runGameTestServer -PfieldBench=ground,meadow/32/1,forest/32/4 times field battles (FieldBench, docs/field-bench.md).
             if (project.hasProperty('fieldBench')) {
                 jvmArgument '-Xmx4G'
                 systemProperty 'primordia.fieldBench', project.property('fieldBench')
                 systemProperty 'primordia.fieldBench.to', file('build').absolutePath
-            }
-            // ./gradlew runGameTestServer -PfieldSamples=1 makes a battlefield of every kind of land and saves its ground to build/field-samples/ (FieldSampler).
-            if (project.hasProperty('fieldSamples')) {
-                systemProperty 'primordia.fieldSamples', project.property('fieldSamples')
-                systemProperty 'primordia.fieldSamples.to', file('build/field-samples').absolutePath
             }
             if (project.hasProperty('planetProbe')) systemProperty 'primordia.planetProbe', project.property('planetProbe') ?: 'true'
             if (project.hasProperty('writeSaveCorpus')) systemProperty 'primordia.saveCorpus.write', file('src/test/resources/save-corpus').absolutePath
