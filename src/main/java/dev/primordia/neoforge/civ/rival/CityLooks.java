@@ -7,6 +7,8 @@ import dev.primordia.core.civ.CityDress;
 import dev.primordia.core.civ.CityGrid;
 import dev.primordia.core.civ.CityKit;
 import dev.primordia.core.civ.CitySize;
+import dev.primordia.core.civ.Land;
+import dev.primordia.core.civ.LandShapes;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownDress;
 import dev.primordia.core.civ.TownForms;
@@ -62,15 +64,16 @@ public final class CityLooks {
      * @param keep   its holder told it to keep its look
      * @param ruins  the pieces that lay in ruins on that day ({@link CityRuins}); its people have put up one a day since
      * @param shown  the pieces that stand in ruins in the world
+     * @param deck   it was laid on a deck over the marsh; one laid before the marsh had a style stands on the ground, whatever it is built in
      */
-    public record Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep, List<Integer> ruins, List<Integer> shown) {
+    public record Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep, List<Integer> ruins, List<Integer> shown, boolean deck) {
         public Dressed {
             ruins = List.copyOf(ruins);
             shown = List.copyOf(shown);
         }
 
         Dressed(List<String> pieces, long day, Optional<UUID> by, boolean keep) {
-            this(pieces, day, by, keep, List.of(), List.of());
+            this(pieces, day, by, keep, List.of(), List.of(), false);
         }
 
         static final Codec<Dressed> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -79,7 +82,8 @@ public final class CityLooks {
                 WorldCodecs.optional(WorldCodecs.UUID, "By").forGetter(Dressed::by),
                 WorldCodecs.flag("Keep").forGetter(Dressed::keep),
                 WorldCodecs.field(Codec.INT.listOf(), "Ruins", List.<Integer>of()).forGetter(Dressed::ruins),
-                WorldCodecs.field(Codec.INT.listOf(), "Shown", List.<Integer>of()).forGetter(Dressed::shown)
+                WorldCodecs.field(Codec.INT.listOf(), "Shown", List.<Integer>of()).forGetter(Dressed::shown),
+                WorldCodecs.flag("Deck").forGetter(Dressed::deck)
         ).apply(i, Dressed::new));
     }
 
@@ -142,10 +146,15 @@ public final class CityLooks {
     }
 
     /** A city is laid: it goes up in its land's style. Saved, because a city with nothing saved is one from before that; whatever was saved of it is gone. */
-    static void founded(ServerLevel level, RivalCity c) {
+    static void founded(ServerLevel level, RivalCity c, boolean deck) {
         String own = own(level, c);
-        if (own.equals(plain(level, c))) Data.get(level.getServer()).remove(c.id());
-        else Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false));
+        if (own.equals(plain(level, c)) && !deck) Data.get(level.getServer()).remove(c.id());
+        else Data.get(level.getServer()).put(c.id(), new Dressed(CityDress.whole(own), WorldClock.day(level.getServer()), Optional.empty(), false, List.of(), List.of(), deck));
+    }
+
+    /** Whether a city was laid on a deck over the marsh. */
+    static boolean onDeck(MinecraftServer server, UUID city) {
+        return Data.get(server).of(city).filter(Dressed::deck).isPresent();
     }
 
     /** Test hook: makes a city one from before its land's style shipped, with nothing saved. */
@@ -156,6 +165,11 @@ public final class CityLooks {
     /** Test hook: whether anything is saved of how a city looks. */
     public static boolean forTestsSaved(MinecraftServer server, UUID city) {
         return Data.get(server).of(city).isPresent();
+    }
+
+    /** How far over its ground a new city here is built: on a deck in the marsh, else on the ground. */
+    static int deck(ServerLevel level, BlockPos at) {
+        return Land.named(TownBuildings.landAt(level, at)).filter(Land::marsh).isPresent() ? LandShapes.DECK : 0;
     }
 
     private static String biome(ServerLevel level, RivalCity c) {
@@ -187,7 +201,7 @@ public final class CityLooks {
             if (!next.equals(now)) {
                 now = List.copyOf(next);
                 Dressed d = Data.get(server).of(c.id()).orElse(new Dressed(now, day(server, h), Optional.empty(), false));
-                Data.get(server).put(c.id(), new Dressed(now, d.day(), d.by(), d.keep(), d.ruins(), d.shown()));
+                Data.get(server).put(c.id(), new Dressed(now, d.day(), d.by(), d.keep(), d.ruins(), d.shown(), d.deck()));
             }
         }
         return CityRuins.ruined(CityDress.plan(now, size, seed(c), CityPlanning.shown(server, c.id())), Data.get(server).of(c.id()).map(Dressed::shown).orElse(List.of()), seed(c));
@@ -284,8 +298,8 @@ public final class CityLooks {
         if (moved || placed) change(level, c, CityRuins.ruined(CityDress.plan(now, size, seed(c), stood), was.shown(), seed(c)), CityRuins.ruined(CityDress.plan(next, size, seed(c), stand), ruins, seed(c)));
         if (placed) CityPlanning.show(server, c.id());
         // Nothing saved means plain, so a city in its land's style keeps its entry.
-        if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own)) && own.equals(plain(level, c))) data.remove(c.id());
-        else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep, ruins, ruins));
+        if (h.isEmpty() && ruins.isEmpty() && next.equals(CityDress.whole(own)) && own.equals(plain(level, c)) && !was.deck()) data.remove(c.id());
+        else data.put(c.id(), new Dressed(List.copyOf(next), moved || changedHands ? day : was.day(), by, keep, ruins, ruins, was.deck()));
         if (changedHands && moved) h.ifPresent(x -> Notify.chatAll(server, RivalCities.members(server, x.town()), Notify.Tone.NEWS, "civ.city_looks.flies", c.name(), x.town().name()));
         return moved || placed;
     }
@@ -318,7 +332,7 @@ public final class CityLooks {
         if (fell.isEmpty()) return 0;
         Optional<UUID> by = h.map(x -> x.town().id());
         boolean keep = d.filter(x -> x.by().equals(by)).map(Dressed::keep).orElse(false);
-        data.put(city, new Dressed(now, day, by, keep, CityRuins.plus(lie, fell), d.map(Dressed::shown).orElse(List.of())));
+        data.put(city, new Dressed(now, day, by, keep, CityRuins.plus(lie, fell), d.map(Dressed::shown).orElse(List.of()), d.filter(Dressed::deck).isPresent()));
         return fell.size();
     }
 
@@ -329,7 +343,7 @@ public final class CityLooks {
         Dressed d = data.of(city).filter(x -> !x.ruins().isEmpty()).orElse(null);
         if (d == null) return;
         Optional<Holder> h = holder(server, city);
-        data.put(city, new Dressed(d.pieces(), day(server, h), h.map(x -> x.town().id()), false, d.ruins(), d.shown()));
+        data.put(city, new Dressed(d.pieces(), day(server, h), h.map(x -> x.town().id()), false, d.ruins(), d.shown(), d.deck()));
     }
 
     /** The pieces of a city still in ruins today, whether or not anyone is there to see them put up. */
@@ -423,7 +437,7 @@ public final class CityLooks {
         Dressed d = data.of(city).orElse(null);
         if (d == null) d = new Dressed(pieces(level, c.get()), day, Optional.empty(), false);
         boolean keep = !d.keep();
-        data.put(city, new Dressed(d.pieces(), day, Optional.of(t.get().id()), keep, ruins(p.server, city), d.shown())); // its colour follows on the next pass
+        data.put(city, new Dressed(d.pieces(), day, Optional.of(t.get().id()), keep, ruins(p.server, city), d.shown(), d.deck())); // its colour follows on the next pass
         Notify.bar(p, Notify.Tone.NEWS, keep ? "civ.city_looks.keeps" : "civ.city_looks.takes", c.get().name());
         return true;
     }

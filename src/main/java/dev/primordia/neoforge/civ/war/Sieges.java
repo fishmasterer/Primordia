@@ -518,7 +518,7 @@ public final class Sieges {
     /** Where things are in a city: its centre, its wall ring (if it has a wall), and its bell. */
     record Geo(int x, int y, int z, CitySize size, RivalCityLayout.Wall wall, int ring) {
         static Geo of(MinecraftServer server, RivalCity c) {
-            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.builtWall(RivalCityData.get(server).shown(c.id()));
+            RivalCityLayout.Wall wall = dev.primordia.neoforge.civ.rival.RivalCityWorld.wall(server, c);
             return new Geo(c.x(), c.y(), c.z(), c.size(), wall, RivalCityLayout.wallRing(c.size()));
         }
 
@@ -652,6 +652,10 @@ public final class Sieges {
         Optional<String> safe = war.flatMap(w -> PlayerSieges.safe(server, w.attacker(), w.defender()));
         if (safe.isPresent()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.diplomacy.refused", safe.get());
+            return false;
+        }
+        if (war.isEmpty() && dev.primordia.neoforge.civ.rival.Demands.leftBe(server, c.id(), t.id())) {
+            Notify.bar(p, Notify.Tone.NOTE, "civ.dealings.paid_you", c.name());
             return false;
         }
         if (dev.primordia.neoforge.civ.rival.Dealings.treaty(server, c.id(), t.id())) { // besieging it breaks the town's word

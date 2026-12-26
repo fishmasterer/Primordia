@@ -1,0 +1,26 @@
+{
+    DataVersion: 1,
+    Allies: [
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: 0L,
+            Rival: [I; -1073307635, -1701560252, -1542186064, -806548062],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: 0L,
+            PartyDay: -1L,
+            Rival: [I; -1958341319, 1588086842, -1152149188, -939508720],
+            Weapons: 0
+        },
+        {
+            CallDay: -1L,
+            LastCallDay: -1L,
+            PartyDay: -1L,
+            Rival: [I; 1877726895, 1715290516, -1412091398, 154541919],
+            Weapons: 4
+        }
+    ]
+}

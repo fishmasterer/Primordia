@@ -286,6 +286,8 @@ Open decisions (planned as server config, default off): creature-vs-creature PvP
 
 ## Commands (op level 2)
 **The Test menu** (`U`, or `/primordia test`) puts every test command on buttons: `docs/test-tools.md`.
+Its first page has a one-tap setup and steps for each new system (`core/debug/TestGuides`). A pull request that adds a system a player
+can try adds its entry there; `./gradlew testChecklist` writes the release checklist `docs/test-checklist.md` from the same list.
 `/primordia spawn starter|biped|hexapod|crawler`, `/primordia edit`, `/primordia dna add <n>`,
 `/primordia unlock all|<part>`, `/primordia parts`, `/primordia dna`, `/primordia sample <part>`. The Nest block hatches a starter or opens the editor.
 

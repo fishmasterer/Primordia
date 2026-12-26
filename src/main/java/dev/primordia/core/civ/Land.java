@@ -38,7 +38,8 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
     public enum Growth {
         /** Round trees and kitchen gardens. */ LEAFY,
         /** Palms, round pools. */ PALMS,
-        /** Firs, frozen ponds and woodpiles, and snow on whatever the sky sees. */ FIRS
+        /** Firs, frozen ponds and woodpiles, and snow on whatever the sky sees. */ FIRS,
+        /** Mangroves on their roots and lily ponds, all on piles over the marsh ({@link LandShapes#DECK}). */ MARSH
     }
 
     private static final CityKit.Mix WILD_FOOTING = mix("cobbled_deepslate", 3, "mossy_cobblestone", 4, "cobblestone", 2);
@@ -67,7 +68,7 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     "mud_brick", "mud_bricks", CityKit.RoofShape.HIP, true, mix("mangrove_planks", 5, "spruce_planks", 2), true,
                     mix("mossy_stone_bricks", 4, "mud_bricks", 4, "mossy_cobblestone", 2), mix("mud_bricks", 5, "packed_mud", 2), "mossy_stone_bricks",
                     "mud_brick", "mud_brick", "mud_bricks", "mangrove_planks", false, "mangrove_leaves", "mangrove_log",
-                    List.of("blue_orchid", "fern", "red_mushroom"), mix("mud", 3, "grass_block", 3, "moss_block", 1), Growth.LEAFY),
+                    List.of("blue_orchid", "fern", "red_mushroom"), mix("mud", 3, "grass_block", 3, "moss_block", 1), Growth.MARSH),
             new Land("jungle", mix("mossy_cobblestone", 4, "cobblestone", 3, "mossy_stone_bricks", 2), mix("bamboo_planks", 4, "bamboo_mosaic", 1),
                     "jungle", "jungle_planks", CityKit.RoofShape.HIP, true, mix("mossy_cobblestone", 4, "cobblestone", 2, "moss_block", 2, "podzol", 2), true,
                     mix("mossy_stone_bricks", 5, "stone_bricks", 2, "mossy_cobblestone", 3), WILD_FOOTING, "chiseled_stone_bricks", "mossy_cobblestone",
@@ -75,10 +76,15 @@ public record Land(String name, CityKit.Mix foot, CityKit.Mix body, String roof,
                     mix("grass_block", 3, "podzol", 2, "moss_block", 1), Growth.LEAFY));
 
     /**
-     * The lands towns and cities build for. The others wait for their own shapes (stilts, thatch, canopies):
+     * The lands towns and cities build for. The others wait for their own shapes (sod, thatch, canopies):
      * nothing names them yet, so what they build may still change.
      */
-    public static final Set<String> SHIPPED = Set.of("desert", "snow");
+    public static final Set<String> SHIPPED = Set.of("desert", "snow", "swamp");
+
+    /** Whether its cities stand on a deck over the marsh. */
+    public boolean marsh() {
+        return growth == Growth.MARSH;
+    }
 
     /** Whether its towns have a stone wall, having no timber for a palisade. */
     public boolean stoneTown() {

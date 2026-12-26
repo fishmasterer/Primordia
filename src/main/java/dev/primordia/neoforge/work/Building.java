@@ -519,6 +519,24 @@ public final class Building {
                 .append(item).append(" in a chest or barrel nearby").withStyle(ChatFormatting.YELLOW));
     }
 
+    /** Debug: puts up all that is left of an order at once and closes it. Whether it is done. */
+    public static boolean finishNow(ServerLevel level, WorkOrder o) {
+        Optional<Blueprint> bp = Blueprints.get(o.blueprint());
+        if (bp.isEmpty()) return false;
+        placeAll(level, bp.get(), new BlockPos(o.x(), o.y(), o.z()), o.turns());
+        List<Blueprint.Placement> steps = steps(bp.get(), o.turns());
+        o.resume();
+        o.next(steps, s -> settled(level, o, s));
+        // A step that can't settle (a block the world refuses): count it as tried so the order closes.
+        for (int i = 0; i < steps.size() && o.status() != WorkOrder.Status.DONE; i++) {
+            for (int k = 0; k < WorkOrder.MAX_TRIES; k++) o.stepSkipped(i);
+            o.next(steps, s -> settled(level, o, s));
+        }
+        if (o.status() != WorkOrder.Status.DONE) return false;
+        finished(level, o, bp.get().name());
+        return true;
+    }
+
     public static void finished(ServerLevel level, WorkOrder o, String name) {
         LAST_NAG.get().remove(o.id());
         tell(level.getServer(), o, Notify.text("work.building.at_finished", name, o.x(), o.y(), o.z())
