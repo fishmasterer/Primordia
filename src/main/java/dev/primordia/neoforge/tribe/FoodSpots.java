@@ -65,11 +65,15 @@ final class FoodSpots {
         return nearest(ripe, from, free, good);
     }
 
-    /** The nearest open water or grass to {@code from} that {@code free} allows, or null. */
+    /** The nearest open water or grass to {@code from}, at most {@link TribeWorkRules#FORAGE_RANGE} off, that {@code free} allows, or null. */
     BlockPos wild(ServerLevel level, BlockPos from, LongPredicate free) {
         Predicate<BlockPos> good = p -> TribeGoals.forageValue(level, p) > 0;
         if (wild == null) wild = look(level, TribeWorkRules.FORAGE_RANGE + 8, FoodSpots::mayBeWild, good);
-        return nearest(wild, from, free, good);
+        // Not across the whole camp for a mouthful of grass: near them, unless it is on another floor.
+        LongPredicate near = p -> free.test(p) && (Math.abs(BlockPos.getY(p) - totem.getY()) > UP_DOWN - 2
+                || Math.abs(BlockPos.getX(p) - from.getX()) <= TribeWorkRules.FORAGE_RANGE && Math.abs(BlockPos.getZ(p) - from.getZ()) <= TribeWorkRules.FORAGE_RANGE
+                && totem.distSqr(BlockPos.of(p)) < (TribeWorkRules.FORAGE_RANGE + 8) * (TribeWorkRules.FORAGE_RANGE + 8));
+        return nearest(wild, from, near, good);
     }
 
     private static boolean mayBeRipe(BlockState s) {
