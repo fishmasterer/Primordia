@@ -505,6 +505,8 @@ public final class Primordia {
                 (msg, ctx) -> ctx.enqueueWork(() -> dev.primordia.neoforge.client.SculptGhost.site(msg)));
         r.playToClient(dev.primordia.neoforge.network.CityTalkPayload.TYPE, dev.primordia.neoforge.network.CityTalkPayload.STREAM_CODEC,
                 (msg, ctx) -> dev.primordia.neoforge.client.ClientPayloadHandlers.cityTalk(msg, ctx));
+        r.playToServer(dev.primordia.neoforge.network.WarMapPayload.TYPE, dev.primordia.neoforge.network.WarMapPayload.STREAM_CODEC,
+                dev.primordia.neoforge.network.WarMapPayload::handle);
         r.playToServer(dev.primordia.neoforge.network.CityTalkActionPayload.TYPE, dev.primordia.neoforge.network.CityTalkActionPayload.STREAM_CODEC,
                 dev.primordia.neoforge.network.CityTalkActionPayload::handle);
         r.playToClient(dev.primordia.neoforge.network.ReadoutPayload.TYPE, dev.primordia.neoforge.network.ReadoutPayload.STREAM_CODEC,
