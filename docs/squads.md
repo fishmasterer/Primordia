@@ -58,9 +58,9 @@ strengths and what weak foes teach are ours. None is playtested.
   a level 2 Barracks. It can be wounded, never lost.
 - **Dawn** (`Garrisons.dawn`): wages from the town fund, wounds, drill, then one new member. The Hall's "Needs you" list names
   squads that went unpaid and squads that are ready for better parts.
-- **At its post** (`GuardPosts.man`): squads take the Guard Posts before other guards, each post first by a squad of the kind it
-  asks for. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. Guards in no squad, and
-  squads with no troop yet, still fight as the post's token says.
+- **At its post** (`GuardPosts.man`): squads take the Guard Posts before other guards, those who shoot first on the high ones. Who has a post holds it; the rest patrol. A siege engine's post always makes its crew Watchers. A guard with no troop
+  fights as a Brawler. A post only says where a guard stands: it takes siege engines but no weapons, and a shield or bow hung on it before
+  26 Dec 2026 goes back to the first of the town to come within 8 blocks.
 - **Traits** (`SquadMoves`): the shielded take half from shots in front, the shock troops hit shields and spears harder, spears and
   shields stop a charge, a charge's first blow knocks down, and anyone struck from behind takes more.
 - **Falls.** The first fall of a night is a 40 second rest, as before. The next takes the member out of the fight. When the raid is

@@ -809,6 +809,7 @@ public class CreatureEntity extends TamableAnimal {
     /** Meat-eaters attack players whose reputation with their species is low. */
     public boolean attacksOnSight(LivingEntity e) {
         if (roams || !(e instanceof ServerPlayer p) || p.gameMode.isCreative() || p.isSpectator() || isTame() || impress.isWith(p) || isCalm() || guards(p)) return false;
+        if (groupOwner != null) return false; // a tribe's or city's own fight when their people do, not as wild hunters
         if (!isApex() && dominatedBy(p)) return false;
         if (isAsleep() && !dev.primordia.core.wild.spawn.HerdRhythm.notices(false, p.isCrouching(), distanceTo(p))) return false;
         if (defendsHomeAgainst(p)) return true; // every herd member, plant-eaters too, defends its nest
@@ -2493,18 +2494,23 @@ public class CreatureEntity extends TamableAnimal {
     /** Out cold from a stunning hit, at 1 health: it can be befriended as it lies there. */
     public boolean isKnockedOut() { return entityData.get(KNOCKED_OUT); }
 
-    private static final String TAG_BATTLE = "PrimordiaBattle", TAG_HEALER = "PrimordiaBattleHealer";
+    private static final String TAG_BATTLE = "PrimordiaBattle", TAG_HEALER = "PrimordiaBattleHealer", TAG_MADE = "PrimordiaBattleMade";
+    /** How long one made for a battle may take to come to the ground, knocked out, before it is a body where it is. */
+    private static final int DROP_TICKS = 40;
 
     /**
      * Makes it a troop of a battle: when it falls it is dead or knocked out by the rules of {@link
      * dev.primordia.core.companion.KnockoutRules}, and the knocked out lie there until {@link #leaveBattle}. Whoever runs a
      * battle, siege or raid says so here, and nothing else turns it on. Never for a named companion, which falls as it
-     * always does. Call it again when the healer falls.
+     * always does. Call it again when the healer falls. Each fall posts a {@link BattleFallEvent}.
      *
      * @param rank   the troop's rank, 1 for the lowest
      * @param healer whether its party has a healer
+     * @param made   made for this battle, from a record: knocked out, it is a creature no more, only one of its {@link
+     *               BattleBodies}. A citizen or guard that lives on after the battle is not
      */
-    public void enterBattle(int rank, boolean healer) {
+    public void enterBattle(int rank, boolean healer, boolean made) {
+        getPersistentData().putBoolean(TAG_MADE, made);
         getPersistentData().putInt(TAG_BATTLE, Math.max(1, rank));
         getPersistentData().putBoolean(TAG_HEALER, healer);
     }
@@ -2513,10 +2519,19 @@ public class CreatureEntity extends TamableAnimal {
     public void leaveBattle() {
         getPersistentData().remove(TAG_BATTLE);
         getPersistentData().remove(TAG_HEALER);
+        getPersistentData().remove(TAG_MADE);
     }
 
     /** A troop of a battle that is still on (server). */
     public boolean isBattling() { return getPersistentData().contains(TAG_BATTLE); }
+
+    /** Made for this battle alone: it leaves nothing behind, no drops, experience, DNA or Remains (server). */
+    public boolean madeForBattle() { return isBattling() && getPersistentData().getBoolean(TAG_MADE); }
+
+    @Override
+    protected void dropAllDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source) {
+        if (!madeForBattle()) super.dropAllDeathLoot(level, source);
+    }
 
     /** The chance that a blow which fells it kills it. */
     double diesInBattle() {
@@ -2528,6 +2543,9 @@ public class CreatureEntity extends TamableAnimal {
     public void heal(float amount) {
         if (!isKnockedOut() || !isBattling()) super.heal(amount);
     }
+
+    /** Ticks since it was knocked out in the air. */
+    private int dropped;
 
     /** A stunning hit would have killed it: it lies unconscious instead, and everything lets go of it. */
     void knockOut(@Nullable ServerPlayer by) {
@@ -2552,6 +2570,10 @@ public class CreatureEntity extends TamableAnimal {
     }
 
     private void outTick() {
+        if (madeForBattle() && (onGround() || isInWater() || ++dropped >= DROP_TICKS)) {
+            BattleBodies.lay(this);
+            return;
+        }
         if (outClaim > 0) outClaim--;
         if (dev.primordia.neoforge.util.Ticks.every(this, 20) && level() instanceof ServerLevel sl) {
             getPersistentData().putInt(TAG_OUT, outTicks);
@@ -2670,7 +2692,9 @@ public class CreatureEntity extends TamableAnimal {
             if (!isRemoved() && !dead) dev.primordia.neoforge.voice.Voices.say(this, dev.primordia.core.voice.Voice.Utterance.DEATH);
             if (!dead && !isTame()) dev.primordia.neoforge.wild.HerdLives.alphaFell(this, source.getEntity() instanceof LivingEntity k ? k : null);
         }
+        boolean falls = !level().isClientSide && !dead && isBattling() && !isKnockedOut();
         super.die(source);
+        if (falls && dead) net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new BattleFallEvent(this, true, source));
     }
 
     /**
@@ -3016,6 +3040,13 @@ public class CreatureEntity extends TamableAnimal {
     public double stepOffset(float partialTick) {
         return animator.stepOffset(partialTick);
     }
+
+    private boolean liesStill;
+
+    /** Client: only there to draw a body with ({@code BattleBodiesClient}). It never moves, so its mesh is built once. */
+    public void lieStill() { liesStill = true; }
+
+    public boolean liesStill() { return liesStill; }
 
     /** Client: this creature's mid-distance mesh (see MeshLod). */
     public dev.primordia.core.anim.MeshLod.TickCache lodCache() { return lodCache; }
