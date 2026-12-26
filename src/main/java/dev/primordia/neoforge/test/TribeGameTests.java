@@ -169,6 +169,8 @@ public final class TribeGameTests {
         tribe = TribeSavedData.get(p.server).get(tribe.id()).orElseThrow();
         helper.assertTrue(tribe.has(resident.getUUID()), "Back in the tribe");
         var kin = tribe.members().stream().filter(m -> m.kin()).findFirst();
+        if (kin.isPresent()) helper.assertTrue(dev.primordia.neoforge.nest.CreatureMoves.nestRows(p, nest).get(0).id().equals(resident.getUUID()),
+                "The friend is listed before the kin, who can't be moved");
         if (kin.isPresent()) helper.assertTrue("nest.creatures.kin_stay".equals(
                 dev.primordia.neoforge.nest.CreatureMoves.tryMove(p, nest, kin.get().id(), CAMP, PACK)), "Kin stay");
         cleanUp(helper, tribe);
