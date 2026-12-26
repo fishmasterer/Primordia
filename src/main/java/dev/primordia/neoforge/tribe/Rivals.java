@@ -244,8 +244,8 @@ public final class Rivals {
             have.add(r);
             here++;
             // First impressions (brief T6): a tribe with more Show is met a little warmer, never colder.
-            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()), r.startMeter()
-                    + dev.primordia.core.tribe.TribeRules.firstImpression(TribeTools.show(server, t)));
+            Relations.change(server, Side.tribe(t.id()), Side.tribe(r.id()),
+                    r.startMeter(dev.primordia.core.tribe.TribeRules.firstImpression(TribeTools.show(server, t))));
             ServerPlayer chief = server.getPlayerList().getPlayer(t.chief());
             if (chief != null)
                 Notify.event(chief, "tribe", "tribe.rivals.rival_tribe_has_settled", r.name(), distanceWords(t, r));
