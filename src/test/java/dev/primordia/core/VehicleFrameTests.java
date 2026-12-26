@@ -295,8 +295,8 @@ public final class VehicleFrameTests {
         check("so it does on a cart from before the editor", VehicleRules.refitCost(VehicleDesign.of("Test", CART, List.of(WHEELS, CARGO_CRATE), VehicleLooks.DEFAULT), horned).equals(VehicleParts.get("v_horn").orElseThrow().look().cost()));
         check("a cart is never refitted into a boat", VehicleRules.refitProblems(cart, VehicleDesign.framed(old(SKIFF, SAIL))).get(0).equals("A refit keeps it a land vehicle. Build a new one instead."));
         var seats = FrameStats.seats(old(WAGON, WHEELS));
-        check("the driver sits in front, two on a bench side by side, and the back bench looks back", seats.size() == 4 && seats.get(0)[2] > 0 && seats.get(0)[2] == seats.get(1)[2]
-                && seats.get(0)[0] == -seats.get(1)[0] && seats.get(3)[2] < 0 && seats.get(3)[3] == 2 && seats.stream().allMatch(x -> x[1] > 1.5 && x[1] < 3));
+        check("the driver sits in front, two on a bench side by side, and the back bench looks back", seats.size() == 4 && seats.get(0).z() > 0 && seats.get(0).z() == seats.get(1).z()
+                && seats.get(0).x() == -seats.get(1).x() && seats.get(3).z() < 0 && seats.get(3).turn() == 2 && seats.stream().allMatch(x -> x.y() > 1.5 && x.y() < 3));
         check("a tap rig is one, a crate isn't", FrameStats.taps(with(old(CART, WHEELS), at("v_tap_rig", 2, 1, 3))) && !FrameStats.taps(cart.layout()));
         check("a rig adds a quarter, at least 1, and nothing to nothing", dev.primordia.core.civ.ClaimNodes.rigBonus(8) == 2 && dev.primordia.core.civ.ClaimNodes.rigBonus(3) == 1 && dev.primordia.core.civ.ClaimNodes.rigBonus(0) == 0);
     }
@@ -622,8 +622,8 @@ public final class VehicleFrameTests {
             check("an old " + c.title + " can be stood on, on its deck", end.ground() && Math.abs(end.at()[1] - VehicleTuning.BIG * VehicleMesh.frame(c).deck()) < 1e-6);
         }
         // Under the bench of the same place, so that the boxes stand where the riders and the picture do.
-        double[] seat = FrameStats.seats(with(four, at("v_bench", 1, 2, 2))).get(0);
-        double x = seat[0], z = seat[2], top = hull.stream().mapToDouble(b -> b[4]).max().orElseThrow();
+        FrameStats.Place seat = FrameStats.seats(with(four, at("v_bench", 1, 2, 2))).get(0);
+        double x = seat.x(), z = seat.z(), top = hull.stream().mapToDouble(b -> b[4]).max().orElseThrow();
         check("it stands on the ground, a block and a half to a cell: " + top, top > 2.25 && top <= 3 && hull.stream().mapToDouble(b -> b[1]).min().orElseThrow() == 0);
         HullWalk.Step on = HullWalk.walk(hull, new double[]{x, 4, z}, new double[]{0, -2, 0}, 0.3, 1.8, 0.6, false);
         check("you land on it on top: " + on.at()[1], on.ground() && Math.abs(on.at()[1] - top) < 1e-6);

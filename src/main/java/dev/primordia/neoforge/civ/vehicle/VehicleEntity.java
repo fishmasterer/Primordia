@@ -104,8 +104,8 @@ public class VehicleEntity extends LivingEntity implements Decked {
     @Nullable WellspringHaul.Ride ride;
     private Vec3 secondAgo = Vec3.ZERO;
     double wentLately;
-    /** Where each rider sits on one built from parts, or empty. */
-    private List<double[]> seats = List.of();
+    /** Where each rider sits, the driver first. */
+    private List<dev.primordia.core.civ.vehicle.FrameStats.Place> seats = List.of();
     /** How it flies, or null; whether it is in the air now, and for how many ticks. */
     @Nullable private AirRules.Kind flies;
     private boolean aloft;
@@ -266,7 +266,7 @@ public class VehicleEntity extends LivingEntity implements Decked {
     private void applyStats(boolean fresh) {
         stats = VehicleRules.stats(design);
         size = dev.primordia.core.civ.vehicle.FrameStats.size(design);
-        seats = design.frame() == null ? List.of() : dev.primordia.core.civ.vehicle.FrameStats.seats(design.frame().layout());
+        seats = dev.primordia.core.civ.vehicle.FrameStats.seats(design);
         hull = dev.primordia.core.civ.vehicle.FrameStats.solid(design);
         flies = design.frame() == null ? null : AirRules.kind(design.frame().layout()).orElse(null);
         railCar = design.frame() != null && design.frame().stats().rail();
@@ -533,17 +533,14 @@ public class VehicleEntity extends LivingEntity implements Decked {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float scale) {
-        int i = Math.max(0, getPassengers().indexOf(passenger));
-        if (!seats.isEmpty()) {
-            double[] at = seats.get(Math.min(i, seats.size() - 1));
-            return seat(at[0], at[1], at[2]);
-        }
-        var f = dev.primordia.core.civ.vehicle.VehicleMesh.frame(design.chassis());
-        // Driver at the front, then pairs behind.
-        double z = i == 0 ? f.hl() - 0.35 : f.hl() - 0.35 - ((i + 1) / 2) * 0.9;
-        double x = i == 0 ? 0 : (i % 2 == 1 ? -0.35 : 0.35);
-        double y = design.chassis().domain == VehiclePart.Domain.SEA ? f.deck() * 0.5 : f.deck() + 0.1;
-        return seat(x * size, y * size, z * size);
+        var at = place(passenger);
+        return at == null ? super.getPassengerAttachmentPoint(passenger, dims, scale) : seat(at.x(), at.y(), at.z());
+    }
+
+    /** The place this rider has aboard, or null on one with none. */
+    @Nullable
+    public dev.primordia.core.civ.vehicle.FrameStats.Place place(Entity passenger) {
+        return seats.isEmpty() ? null : seats.get(Math.min(Math.max(0, getPassengers().indexOf(passenger)), seats.size() - 1));
     }
 
     /** A seat, turned the way it faces and, in a player's own game, tipped as its body lies. */
