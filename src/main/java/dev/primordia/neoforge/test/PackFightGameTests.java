@@ -113,6 +113,21 @@ public final class PackFightGameTests {
     }
 
     @GameTest(template = "floor", batch = "packfight", timeoutTicks = 200)
+    public static void aBraceEndsWithTheBlow(GameTestHelper helper) {
+        CreatureGameTests.clearArena(helper);
+        CreatureEntity c = companion(helper, owner(helper, 0.5, 6.5), 3.5, 3.2, "leg_armored", "leg_armored");
+        CreatureEntity by = wild(helper, 3.5, 1.5, c);
+        int[] since = {-1};
+        move(helper, by, Kind.CRUNCH, c, Answer.BRACE, false, () -> since[0] = 0);
+        helper.onEachTick(() -> {
+            if (since[0] < 0 || since[0]++ != 6) return;
+            helper.assertTrue(by.combatPhase() == Phase.RECOVERY, "The attacker is still spent: " + by.combatPhase());
+            helper.assertTrue(c.packFight().answerForTest() == Answer.NONE, "It should be back in the fight");
+            helper.succeed();
+        });
+    }
+
+    @GameTest(template = "floor", batch = "packfight", timeoutTicks = 200)
     public static void armouredLegsWalkOutOfAStomp(GameTestHelper helper) {
         CreatureGameTests.clearArena(helper);
         CreatureEntity c = companion(helper, owner(helper, 0.5, 6.5), 3.5, 3.6, "leg_armored", "leg_armored");

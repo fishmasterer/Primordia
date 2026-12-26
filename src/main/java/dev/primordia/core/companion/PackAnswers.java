@@ -50,7 +50,7 @@ public final class PackAnswers {
      */
     public static Answer answer(Kind k, boolean target, boolean inside, Build body, boolean big, boolean ready) {
         if (!target) return MoveRules.wide(k) && inside ? Answer.STEP_OUT : Answer.NONE;
-        if (!ready || k == Kind.ROAR) return Answer.NONE; // a roar is all round and does no harm
+        if (!ready || k == Kind.ROAR || k == Kind.GUARD) return Answer.NONE; // a roar and a bellow are all round and do no harm
         if (body.step() != EvadeRules.Step.SIDESTEP && body.step() != EvadeRules.Step.HEAVY) return Answer.SIDESTEP;
         if (!body.armoured() && !body.sturdy()) return Answer.BACK_AWAY;
         return braced(k, body, big) < 1 ? Answer.BRACE : Answer.STEP_OUT;
