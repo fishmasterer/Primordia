@@ -1138,6 +1138,8 @@ public final class SiegeGameTests {
     @GameTest(template = "floor", batch = "siege_blows", timeoutTicks = 500)
     public static void aDefenderWindsUpItsBlows(GameTestHelper helper) {
         Field f = Field.of(helper, 17400);
+        CreatureEntity[] who = new CreatureEntity[2];
+        var cow = net.minecraft.world.entity.EntityType.COW.create(f.level);
         helper.runAfterDelay(5, () -> {
             at(f, f.before(20));
             f.night();
@@ -1145,12 +1147,12 @@ public final class SiegeGameTests {
             CreatureEntity guard = Sieges.forTestsDefenders(f.level, f.city).stream()
                     .filter(g -> GuardPosts.kitOf(g).orElse(null) == dev.primordia.core.civ.war.GuardRules.Kit.BRAWLER).findFirst().orElseThrow();
             for (CreatureEntity g : Sieges.forTestsDefenders(f.level, f.city)) if (g != guard) g.discard();
-            BlockPos b = onGround(f.level, f.centre.offset(4, 0, 4));
+            floor(f, net.minecraft.world.level.block.Blocks.STONE); // other tests' cities may have raised the ground here
+            BlockPos b = f.centre.above(13);
             CreatureEntity mate = creature(f, b);
             mate.tame(f.p);
             mate.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
             mate.setHealth(1000);
-            var cow = net.minecraft.world.entity.EntityType.COW.create(f.level);
             cow.setNoAi(true);
             cow.moveTo(b.getX() + 0.5, b.getY(), b.getZ() + 1.5);
             f.level.addFreshEntity(cow);
@@ -1163,24 +1165,32 @@ public final class SiegeGameTests {
             float before = f.p.getHealth();
             f.p.hurt(f.level.damageSources().mobAttack(guard), 100);
             helper.assertTrue(before - f.p.getHealth() <= dev.primordia.core.civ.war.GuardRules.SIEGE_BLOW_MOST + 0.01, "No blow takes more than half: " + (before - f.p.getHealth()));
-
-            boolean[] wound = {false};
-            int[] hits = {0};
-            helper.onEachTick(() -> {
-                if (hits[0] >= 2) return;
-                wound[0] |= guard.isWindingUp();
-                if (mate.getHealth() >= 1000) return;
-                helper.assertTrue(wound[0], "It hit without a warning");
-                wound[0] = false;
-                mate.setHealth(1000);
-                if (++hits[0] < 2) return;
-                helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Somebody's cow was hit");
-                cow.discard();
-                mate.discard();
-                f.done();
-                helper.succeed();
-            });
+            who[0] = guard;
+            who[1] = mate;
         });
+        boolean[] wound = {false};
+        int[] hits = {0};
+        helper.onEachTick(() -> {
+            CreatureEntity guard = who[0], mate = who[1];
+            if (guard == null || hits[0] >= 2) return;
+            wound[0] |= guard.isWindingUp();
+            if (mate.getHealth() >= 1000) return;
+            helper.assertTrue(wound[0], "It hit without a warning");
+            wound[0] = false;
+            mate.setHealth(1000);
+            if (++hits[0] < 2) return;
+            helper.assertTrue(cow.getHealth() == cow.getMaxHealth(), "Somebody's cow was hit");
+            cow.discard();
+            mate.discard();
+            floor(f, net.minecraft.world.level.block.Blocks.AIR);
+            f.done();
+            helper.succeed();
+        });
+    }
+
+    /** A floor of its own, 12 blocks up over the middle of the city. */
+    private static void floor(Field f, net.minecraft.world.level.block.Block of) {
+        for (BlockPos b : BlockPos.betweenClosed(f.centre.offset(-6, 12, -6), f.centre.offset(6, 12, 6))) f.level.setBlockAndUpdate(b, of.defaultBlockState());
     }
 
     /** What a siege in a war between towns still goes by: dusk, three places, a gate's meter and a held square. */
