@@ -760,6 +760,22 @@ public final class Primordia {
                     var r = dev.primordia.neoforge.tribe.EarlyPeoples.forTests(player.serverLevel(), net.minecraft.core.BlockPos.containing(ahead), 5);
                     c.getSource().sendSuccess(() -> Component.literal("The " + r.name() + " settle about 40 blocks ahead. Give them a few seconds to build"), false);
                     return 1;
+                })).then(Commands.literal("cart").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var from = dev.primordia.neoforge.civ.rival.EarlyCities.forTestsCart(player.serverLevel(), player.blockPosition());
+                    c.getSource().sendSuccess(() -> Component.literal("A cart from " + from.name() + " is rolling past you, eastward"), false);
+                    return 1;
+                })).then(Commands.literal("hunters").executes(c -> {
+                    ServerPlayer player = c.getSource().getPlayerOrException();
+                    var server = c.getSource().getServer();
+                    for (var v : dev.primordia.neoforge.civ.rival.EarlyCities.all(server))
+                        if (dev.primordia.neoforge.civ.rival.RivalRoads.huntersFor(server, v.id(), player)) return 1;
+                    for (var r : dev.primordia.neoforge.tribe.RivalSavedData.get(server).free()) {
+                        var at = new net.minecraft.world.phys.Vec3(r.camp().x(), r.camp().y(), r.camp().z());
+                        if (r.placed() && player.position().distanceTo(at) <= 48 && dev.primordia.neoforge.tribe.EarlyHunters.come(player.serverLevel(), r, at, player)) return 1;
+                    }
+                    c.getSource().sendFailure(Component.literal("No cart or free camp near you"));
+                    return 0;
                 })).then(Commands.literal("village").executes(c -> {
                     ServerPlayer player = c.getSource().getPlayerOrException();
                     var ahead = player.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, player.getYRot()).scale(90));

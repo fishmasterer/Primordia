@@ -81,6 +81,7 @@ public final class Rivals {
         WorldClock.every(CHECK, Rivals::check);
         RivalCamps.register();
         EarlyPeoples.register();
+        EarlyDeeds.register();
         NetherCamps.register();
         RivalRaids.register();
         FoodThieves.register();
@@ -1182,6 +1183,7 @@ public final class Rivals {
         Optional<RivalTribe> found = RivalSavedData.get(p.server).at(dim, pos.getX(), pos.getY(), pos.getZ());
         if (found.isEmpty()) return false;
         RivalTribe r = found.get();
+        if (EarlyDeeds.use(p, r, held)) return true;
         if (!mayDeal(p, r)) {
             p.displayClientMessage(whyNoDeal(p, r), true);
             return true;

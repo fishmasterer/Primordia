@@ -163,6 +163,11 @@ public final class SaveFormats {
             .step(0, Versioned.introduced())
             .build();
 
+    /** World data {@code primordia_creature_deeds} (EarlyDeeds.Data): what each player did as a creature to each free tribe and to each civilization's carts. */
+    public static final Migrations<CompoundTag> CREATURE_DEEDS = Versioned.nbt("creature_deeds")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_sanctuaries} (Sanctuaries.Data): each town's sanctuary planet and what lives in it. */
     public static final Migrations<CompoundTag> SANCTUARIES = Versioned.nbt("sanctuaries")
             .step(0, Versioned.introduced())

@@ -168,7 +168,8 @@ public final class ImpressEncounter {
      * since a player merely walking past in stance didn't ask.
      */
     private Opening tryStart(CreatureEntity c, ServerPlayer p, long now, boolean tell, boolean greeting) {
-        if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c)) {
+        if (dev.primordia.neoforge.tribe.RivalCamps.unwonMember(c) && !dev.primordia.neoforge.tribe.EarlyDeeds.mayBefriend(p, c)) {
+            if (greeting && dev.primordia.neoforge.tribe.EarlyDeeds.refuses(p, c)) return Opening.REFUSED;
             if (greeting && dev.primordia.neoforge.tribe.RivalCamps.isChief(c)) dev.primordia.neoforge.tribe.RivalCamps.chiefTalk(p, c);
             else if (greeting) dev.primordia.neoforge.tribe.RivalCamps.refuseBefriend(p, c);
             return Opening.REFUSED;
@@ -333,6 +334,7 @@ public final class ImpressEncounter {
     private void succeed(CreatureEntity c, ServerPlayer p) {
         end(c);
         Social.impressed(p, c);
+        if (dev.primordia.neoforge.tribe.EarlyDeeds.befriended(p, c)) return; // it stays with its tribe
         c.befriendBy(p);
         if (c.isKnockedOut()) c.comeRound(dev.primordia.core.companion.WeaponRules.JOINS_AT);
     }

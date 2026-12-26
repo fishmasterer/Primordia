@@ -132,6 +132,7 @@ public final class RivalCamps {
                 rivalOf(c).ifPresent(id -> {
                     struckBy.get().computeIfAbsent(id, k -> new HashSet<>()).add(p.getUUID());
                     RivalMusic.struck(p, id);
+                    EarlyDeeds.struck(p, id);
                 });
             // A blow from the chief's side, kin included, ends the peace a gift bought.
             if (e.getEntity() instanceof CreatureEntity c && !fedUntil.get().isEmpty()) rivalOf(c).filter(fedUntil.get()::containsKey).ifPresent(id -> {
@@ -229,7 +230,22 @@ public final class RivalCamps {
             }
             show(level, r, now);
             defend(server, level, r, camp);
+            if (r.isFree()) EarlyHunters.camp(level, r, camp);
         }
+    }
+
+    /** Everyone of a camp who is out now, the chief too. */
+    static List<CreatureEntity> folk(MinecraftServer server, UUID rival) {
+        List<CreatureEntity> out = new ArrayList<>();
+        for (UUID id : shown.get().getOrDefault(rival, List.of())) if (find(server, id) instanceof CreatureEntity c && c.isAlive()) out.add(c);
+        return out;
+    }
+
+    /** A camp lets go of a player and calls it even. */
+    static void forgive(MinecraftServer server, UUID rival, UUID player) {
+        Set<UUID> struck = struckBy.get().get(rival);
+        if (struck != null) struck.remove(player);
+        for (CreatureEntity c : folk(server, rival)) if (c.getTarget() != null && c.getTarget().getUUID().equals(player)) c.setTarget(null);
     }
 
     static BlockPos campPos(RivalTribe r) {
