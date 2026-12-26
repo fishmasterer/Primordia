@@ -1483,6 +1483,12 @@ public class CreatureEntity extends TamableAnimal {
         registerGoals();
     }
 
+    /** A crowd's ways use no ladders: a member that brushes against one, or a scaffold, would climb it (rival city, 26 Dec). */
+    @Override
+    public boolean onClimbable() {
+        return crowd == null && super.onClimbable();
+    }
+
     /** A crowd brushes past itself: its members look for others to push only now and then. */
     @Override
     protected void pushEntities() {
