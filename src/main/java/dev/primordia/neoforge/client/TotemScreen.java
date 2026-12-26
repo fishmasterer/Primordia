@@ -768,7 +768,7 @@ public class TotemScreen extends Screen {
         return item == net.minecraft.world.item.Items.AIR ? id : Component.translatable(item.getDescriptionId()).getString();
     }
 
-    private static String jobName(String job) {
+    static String jobName(String job) {
         return Component.translatable("primordia.ui.journal.pack.job." + job).getString();
     }
 

@@ -16,7 +16,7 @@ import java.util.List;
 
 /**
  * Every line of a land's troops, youngest to oldest, on one ground at their true size beside each other: {@code TroopLineUp
- * out.png land yaw blocks world:row:index}. The first troop stands at both ends. {@code TroopLineUp measure land} prints how big
+ * out.png land yaw blocks world:row:index [last troop of the only line to show]}. The first troop stands at both ends. {@code TroopLineUp measure land} prints how big
  * they are drawn over many species, and how far their parts reach.
  */
 public final class TroopLineUp {
@@ -81,7 +81,7 @@ public final class TroopLineUp {
         String[] s = a[4].split(":");
         Genome g = RealParts.species(Long.parseLong(s[0]), Integer.parseInt(s[1]), Integer.parseInt(s[2]));
         Troop levy = Troop.all().stream().filter(t -> t.lands().contains(a[1]) && t.first() && !t.elite()).findFirst().orElseThrow();
-        List<List<Troop>> lines = lines(a[1]);
+        List<List<Troop>> lines = lines(a[1]).stream().filter(l -> a.length < 6 || l.get(l.size() - 1).id().equals(a[5])).toList();
         double yaw = Double.parseDouble(a[2]), wide = Double.parseDouble(a[3]);
         int w = 2000, h = (int) (w / wide * 4.5);
         LookPreview r = new LookPreview(w, h * lines.size());

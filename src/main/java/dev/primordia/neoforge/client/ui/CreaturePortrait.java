@@ -8,6 +8,9 @@ import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.OrientedBox;
 import dev.primordia.core.genome.Genome;
 import dev.primordia.core.look.FaceInput;
+import dev.primordia.core.look.TroopBody;
+import dev.primordia.core.look.TroopParts;
+import dev.primordia.core.part.PartLookup;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.client.look.CreatureLooks;
 import dev.primordia.neoforge.data.PartDataLoader;
@@ -44,12 +47,19 @@ public final class CreaturePortrait {
      */
     public static void draw(GuiGraphics g, Genome genome, int x0, int y0, int x1, int y1, float yaw, float pitch,
                             boolean floor, FaceInput face) {
-        CreatureRig rig = rig(genome);
+        draw(g, genome, rig(genome), TroopBody.NONE, x0, y0, x1, y1, yaw, pitch, floor, face);
+    }
+
+    private static final PartLookup PARTS = TroopParts.with(PartDataLoader.INSTANCE);
+
+    /** The same for a body drawn as a troop's is. */
+    public static void draw(GuiGraphics g, Genome genome, CreatureRig rig, TroopBody body, int x0, int y0, int x1, int y1, float yaw, float pitch,
+                            boolean floor, FaceInput face) {
         double time = Util.getNanos() / 1e9;
         CreatureRig.Motion motion = new CreatureRig.Motion(0, time, 0, 0);
         CreatureRig.Pose pose = rig.pose(motion, CreatureRig.FLAT);
-        var look = CreatureLooks.get(genome, rig);
-        List<OrientedBox> boxes = BodyMesher.build(genome, PartDataLoader.INSTANCE, rig, pose, motion, 0, look.look(), face);
+        var look = CreatureLooks.get(genome, rig, body);
+        List<OrientedBox> boxes = BodyMesher.build(genome, PARTS, rig, pose, motion, 0, look.look(), face);
 
         double size = Math.max(genome.spineLength() + 0.6, rig.bodyHeight() + genome.maxRadius() * 2 + 0.4);
         float scale = (float) (Math.min(x1 - x0, y1 - y0) * 0.85 / size);

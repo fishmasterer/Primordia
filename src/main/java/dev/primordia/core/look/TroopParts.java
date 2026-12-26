@@ -52,6 +52,21 @@ public final class TroopParts {
         return partId.startsWith("jaws_5", PREFIX.length()) ? 0.85 : 1;
     }
 
+    /** How wide and how high a shield is at least, in widths and heights of the head it frames. The first is only a flap. */
+    static double[] frame(String partId) {
+        return switch (partId.charAt(PREFIX.length() + "shield_".length())) {
+            case '2' -> new double[]{1.2, 1};
+            case '3' -> new double[]{1.6, 1.5};
+            case '4' -> new double[]{1.65, 1.5};
+            default -> new double[]{1.8, 1.6};
+        };
+    }
+
+    /** Whether a mantle's horn begins at this bone: {@code up1_0} or {@code up-1_0}, and the rest of it is numbered on from there. */
+    static boolean hornRoot(String bone) {
+        return bone.equals("up1_0") || bone.equals("up-1_0");
+    }
+
     /** How far over the back a part may rise, in heights of the shoulder: more for a better one, and so that the body still carries it. */
     static double rise(String partId) {
         if (partId.startsWith("club", PREFIX.length())) return 0.3;

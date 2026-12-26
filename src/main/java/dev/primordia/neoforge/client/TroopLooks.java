@@ -2,12 +2,17 @@ package dev.primordia.neoforge.client;
 
 import dev.primordia.core.anim.CreatureRig;
 import dev.primordia.core.anim.SquadMarks;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.genome.Genome;
+import dev.primordia.core.look.FaceInput;
 import dev.primordia.core.look.TroopBody;
 import dev.primordia.core.look.TroopLook;
 import dev.primordia.core.look.TroopParts;
+import dev.primordia.neoforge.client.ui.CreaturePortrait;
 import dev.primordia.neoforge.data.PartDataLoader;
 import dev.primordia.neoforge.entity.CreatureEntity;
+
+import net.minecraft.client.gui.GuiGraphics;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -25,6 +30,29 @@ final class TroopLooks {
             return size() > MOST;
         }
     };
+
+    private record Shown(Genome of, String troop, int side) {}
+
+    private static final Map<Shown, Look> CARDS = new LinkedHashMap<>(64, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Shown, Look> eldest) {
+            return size() > 64;
+        }
+    };
+
+    /** How a species looks as a troop of a town that flies {@code side}, for a card; as a plain citizen without one. */
+    static Look card(Genome g, Troop troop, int side) {
+        return CARDS.computeIfAbsent(new Shown(g, troop == null ? "" : troop.id(), side), k -> {
+            TroopLook.Look looks = TroopLook.of(g, troop, PartDataLoader.INSTANCE);
+            return new Look(g, looks.genome(), looks.body().of(side), new CreatureRig(looks.genome(), TroopParts.with(PartDataLoader.INSTANCE)), 0);
+        });
+    }
+
+    /** Draws a {@link #card} in a box. */
+    static void portrait(GuiGraphics g, Genome of, Troop troop, int side, int x, int y, int w, int h) {
+        Look l = card(of, troop, side);
+        CreaturePortrait.draw(g, l.genome(), l.rig(), l.body(), x + 1, y + 1, x + w - 1, y + h - 1, CreaturePortrait.FRONT, 10, false, new FaceInput(0, 0, of.name().hashCode(), false, true));
+    }
 
     /** How a creature is drawn now: its own body, unless it is a town's. Null while its design hasn't come. */
     static Look of(CreatureEntity c) {

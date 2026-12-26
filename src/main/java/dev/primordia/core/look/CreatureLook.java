@@ -847,6 +847,13 @@ public final class CreatureLook {
                 drawn.add(i);
                 continue;
             }
+            if (troop.worn().get(p.partId()) == TroopBody.Fit.SHIELD && headTo > headFrom) {
+                Vec3 ahead = new Vec3(hz.x(), 0, hz.z()).normalize();
+                collar(out, art, hRight, ahead, headFrom, headTo);
+                own(owners, out, i);
+                drawn.add(i);
+                continue;
+            }
             Map<String, Vec3> bp = new HashMap<>();
             PartAnim.Clip flare = art.anim().clip("flare"), idle = art.anim().clip("idle");
             if (flare != null) {
@@ -876,7 +883,7 @@ public final class CreatureLook {
             }
             boolean onHead = p.seg() >= HEAD_SEG;
             Frame f = onHead ? headSurface(headFrame, head, p.seg(), p.angleDeg()) : surface(spine, p.seg(), p.angleDeg());
-            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f);
+            if (kit != null) f = onHead ? onSkull(out, headFrom, headTo, f, headFrame) : onHide(out, hideFrom, hideTo, f, troop.worn().get(p.partId()) == TroopBody.Fit.CHEST ? 0.2 * across("chest") : 0);
             double grow = LocomotionLook.size(p.scale()) * size(p.partId(), def.slot().is(PartSlot.DETAIL));
             List<Mount> held = new ArrayList<>(List.of(new Mount(Hold.SURFACE, f, 1, 1, f.o())));
             pose(out, art, turned(f, p.shape()), bp, 0, 0, b -> true, stretch(p.shape(), def.slot(), false).scale(grow));
@@ -986,10 +993,41 @@ public final class CreatureLook {
                 case CHEST -> chest / CHEST;
                 case HEAD, NOSE -> kit == null ? 1 : kit.headSize();
             };
-            // A squat body would vanish under what a tall one carries well.
-            if (to == TroopBody.Fit.CHEST || to == TroopBody.Fit.TAIL) fit *= clamp(TroopParts.rise(id) * shoulder / (fit * reach(art, true)), to == TroopBody.Fit.TAIL ? 0.85 : 0.65, 1);
+            // A squat body would vanish under what a tall one carries well: its club is a little smaller, and the horns on its shoulders shorter.
+            double most = TroopParts.rise(id) * shoulder / (fit * reach(art, true));
+            if (to == TroopBody.Fit.TAIL) fit *= clamp(most, 0.85, 1);
+            if (to == TroopBody.Fit.CHEST && most < 1) for (GeoModel.Bone b : art.geo().bones())
+                if (TroopParts.hornRoot(b.name())) shrunk.add(new Shrunk(b.name().substring(0, b.name().length() - 1), Math.max(most, 0.4), b.pivot()));
             fits.put(id, clamp(fit, FIT_LEAST, FIT_MOST));
         });
+    }
+
+    /**
+     * A shield stands behind the head, or on the shoulders of a body whose head sits right on them, so that the face is inside it from
+     * the front: as wide as the body and wider and higher than the head by its tier ({@link TroopParts#frame}), and from the chin up.
+     */
+    private void collar(List<OrientedBox> out, PartArt art, Vec3 right, Vec3 ahead, int headFrom, int headTo) {
+        double[] frame = TroopParts.frame(art.partId());
+        double[] x = span(out, headFrom, headTo, right), y = span(out, headFrom, headTo, Vec3.UP), z = span(out, headFrom, headTo, ahead);
+        List<OrientedBox> own = new ArrayList<>();
+        pose(own, art, new Frame(Vec3.ZERO, new Vec3(1, 0, 0), Vec3.UP, new Vec3(0, 0, 1)), Map.of(), 0, 0, b -> true, ONE);
+        double[] up = span(own, 0, own.size(), Vec3.UP);
+        double body = Math.max(across("chest"), across("hips")), head = x[1] - x[0], wide = Math.max(frame[0] * head, clamp(1.75 * head, body, SHIELD_WIDE * body)) / width(art);
+        double tall = clamp(frame[1] * (y[1] - y[0]) / (up[1] - up[0]), wide, 1.5 * wide);
+        Vec3 at = right.scale((x[0] + x[1]) / 2).add(Vec3.UP.scale(y[0] - up[0] * tall)).add(ahead.scale(z[0] + 0.2 * (z[1] - z[0])));
+        pose(out, art, new Frame(at, right, Vec3.UP, ahead), Map.of(), 0, 0, b -> true, new Vec3(wide, tall, wide));
+    }
+
+    /** From where to where some boxes reach along a direction. */
+    private static double[] span(List<OrientedBox> boxes, int from, int to, Vec3 along) {
+        double lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (int i = from; i < to; i++) {
+            OrientedBox b = boxes.get(i);
+            double at = b.center().dot(along), r = Math.abs(b.ax().dot(along)) * b.hx() + Math.abs(b.ay().dot(along)) * b.hy() + Math.abs(b.az().dot(along)) * b.hz();
+            lo = Math.min(lo, at - r);
+            hi = Math.max(hi, at + r);
+        }
+        return new double[]{lo, hi};
     }
 
     /** How big a part is drawn beside its art: fitted to a troop that wears it for its line, and else by its tier. */
@@ -1194,10 +1232,16 @@ public final class CreatureLook {
      * passed through, and a frame whose line misses the body stays where it was.
      */
     static Frame onHide(List<OrientedBox> out, int from, int to, Frame f) {
+        return onHide(out, from, to, f, 0);
+    }
+
+    /** @param broad half the width a box must have to count, so that what lies over the back doesn't perch on a sail or a ridge */
+    private static Frame onHide(List<OrientedBox> out, int from, int to, Frame f, double broad) {
         double best = Double.NEGATIVE_INFINITY;
         for (int i = from; i < to && i < out.size(); i++) {
             OrientedBox b = out.get(i);
             if (Math.min(b.hx(), Math.min(b.hy(), b.hz())) < 1e-4) continue;
+            if (broad > 0 && Math.abs(b.ax().dot(f.x())) * b.hx() + Math.abs(b.ay().dot(f.x())) * b.hy() + Math.abs(b.az().dot(f.x())) * b.hz() < broad) continue;
             Vec3 rel = f.o().sub(b.center());
             Vec3[] axes = {b.ax(), b.ay(), b.az()};
             double[] half = {b.hx(), b.hy(), b.hz()};
