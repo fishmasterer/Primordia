@@ -37,6 +37,7 @@ import dev.primordia.core.civ.war.SiegeTuning;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.SquadTuning;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
@@ -2122,17 +2123,22 @@ public final class CivTests {
     static void squads() {
         var home = new dev.primordia.core.claim.Claimant(dev.primordia.core.claim.Claimant.CITY, java.util.UUID.randomUUID());
         Squad s = Squad.levies(java.util.UUID.randomUUID(), 8, java.util.UUID.randomUUID(), home);
-        check("eight Levies fight like five and a half Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 5.6) < 1e-9 && SquadRules.wage(s) == 40);
-        check("Levies have the kind their body gives them, and fight as Brawlers until it is worked out", s.kind().isEmpty() && s.kit() == GuardRules.Kit.BRAWLER && s.withKind(GuardRules.Kit.WARDEN).kit() == GuardRules.Kit.WARDEN);
-        check("two days of drill are not enough, three are", SquadRules.drilled(s, 2).rank() == Squad.Rank.LEVY && SquadRules.drilled(SquadRules.drilled(s, 2), 1).rank() == Squad.Rank.GUARD);
-        Squad g = SquadRules.won(s);
-        check("one fight won makes Guards, whose kind is what it was", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.kind().isEmpty());
-        g = g.withKind(GuardRules.Kit.WATCHER);
-        check("drill makes no Veterans", SquadRules.drilled(g, 100).equals(g));
-        Squad v = SquadRules.won(SquadRules.won(SquadRules.won(g)));
-        check("three fights won do, and they keep their kind", SquadRules.won(SquadRules.won(g)).rank() == Squad.Rank.GUARD && v.rank() == Squad.Rank.VETERAN && v.kit() == GuardRules.Kit.WATCHER);
-        check("Veterans are worth ten Guards and cost 160 a day", SquadRules.strength(v, 0) == 10 && SquadRules.wage(v) == 160);
-        check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.25) < 1e-9 && Squad.Rank.GUARD.body() == 1);
+        check("eight Levies fight like five Guards, for 40 a day", Math.abs(SquadRules.strength(s, 0) - 4.8) < 1e-9 && SquadRules.wage(s) == 40);
+        Troop shell = Troop.all().stream().filter(t -> t.first() && t.next().size() == 1 && t.next().get(0).next().size() > 1).findFirst().orElseThrow(), plate = shell.next().get(0);
+        check("Levies are what their body makes them, once it is worked out", s.troop().isEmpty() && s.withTroop(shell).troop().orElseThrow() == shell && s.withTroop(plate).rank() == Squad.Rank.GUARD);
+        s = s.withTroop(shell);
+        check("two days of drill are not enough, three are", !SquadRules.ready(SquadRules.drilled(s, 2)) && SquadRules.ready(SquadRules.drilled(SquadRules.drilled(s, 2), 1)));
+        check("one fight won teaches as much, and nobody goes up by itself", SquadRules.ready(SquadRules.won(s)) && SquadRules.won(s).rank() == Squad.Rank.LEVY);
+        Squad g = SquadRules.upgraded(SquadRules.won(s), plate);
+        check("upgraded, they are the next troop of their line and learn anew", g.rank() == Squad.Rank.GUARD && g.wins() == 0 && g.troop().orElseThrow() == plate && !SquadRules.ready(g));
+        check("drill teaches Guards nothing", SquadRules.drilled(g, 100).equals(g));
+        Squad three = SquadRules.won(SquadRules.won(SquadRules.won(g)));
+        check("three fights won do", !SquadRules.ready(SquadRules.won(SquadRules.won(g))) && SquadRules.ready(three));
+        Squad v = SquadRules.upgraded(three, plate.next().get(1));
+        check("Veterans are worth twelve Guards and cost 160 a day", v.rank() == Squad.Rank.VETERAN && SquadRules.strength(v, 0) == 12 && SquadRules.wage(v) == 160);
+        check("health and damage together make a rank's strength", Math.abs(Squad.Rank.VETERAN.body() * Squad.Rank.VETERAN.body() - 1.5) < 1e-9 && Squad.Rank.GUARD.body() == 1);
+        check("a newcomer costs what the others were given", SquadRules.newcomerCost(Squad.Rank.LEVY) == 0 && SquadRules.newcomerCost(Squad.Rank.VETERAN) == 40);
+        check("beating the weak teaches nothing", SquadRules.teaches(10, 5) && !SquadRules.teaches(10, 4));
 
         check("a fight won loses nobody, a lost one a quarter of the fallen", SquadRules.lost(8, true) == 0 && SquadRules.lost(8, false) == 2 && SquadRules.lost(3, false) == 0);
         Squad h = SquadRules.after(g, 5, 1, 10, false);
@@ -2151,6 +2157,7 @@ public final class CivTests {
         check("no saved name is refused", Squad.Rank.byId("nonsense") == Squad.Rank.LEVY && Squad.Rank.byId("VETERAN") == Squad.Rank.VETERAN);
 
         townSquads();
+        troops();
         var problems = new java.util.ArrayList<String>();
         try (var in = CivTests.class.getResourceAsStream("/data/primordia/civ_tuning.json")) {
             var o = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonObject("squads");
@@ -2158,6 +2165,56 @@ public final class CivTests {
             o.entrySet().forEach(e -> section.put(e.getKey(), e.getValue().getAsDouble()));
             check("the mod's own file says the usual squad numbers", SquadTuning.read(section, problems).equals(SquadTuning.USUAL) && problems.isEmpty()
                     && section.size() == SquadTuning.class.getRecordComponents().length);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    static void troops() {
+        java.util.Set<Integer> marks = new java.util.HashSet<>();
+        for (Troop t : Troop.all()) {
+            check(t.id() + " is found by its id and its place", Troop.byId(t.id()).orElseThrow() == t && Troop.at(t.index()).orElseThrow() == t);
+            check(t.id() + ": only a line's first troop is of tier I", t.first() == (t.tier() == 1));
+            check(t.id() + " wears parts there are", t.gains().stream().allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + " takes bodies by parts there are", t.body().stream().flatMap(b -> b.parts().stream()).allMatch(p -> RealParts.PARTS.get("primordia:" + p).isPresent()));
+            check(t.id() + " has a name", LANG.contains("\"primordia.ui.troop." + t.id() + "\""));
+            int m = dev.primordia.core.anim.SquadMarks.of(0xB5473C, true, t);
+            check(t.id() + "'s marks say who it is", marks.add(m) && dev.primordia.core.anim.SquadMarks.troop(m).orElseThrow() == t && (dev.primordia.core.anim.SquadMarks.rgb(m) & 0xF8F8F8) == 0xB04038
+                    && !dev.primordia.core.anim.SquadMarks.isOwn(m) && dev.primordia.core.anim.SquadMarks.isOwn(dev.primordia.core.anim.SquadMarks.own(m)));
+        }
+        check("a plain citizen's marks are no troop's", dev.primordia.core.anim.SquadMarks.troop(dev.primordia.core.anim.SquadMarks.PLAIN).isEmpty() && dev.primordia.core.anim.SquadMarks.troop(0).isEmpty());
+        for (Troop.Role r : Troop.roles()) check(r.id() + " is somebody's role, and has a range if it shoots", Troop.all().stream().anyMatch(t -> t.role() == r)
+                && r.range() > 0 == (r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER)));
+
+        int served = 0, all = 0;
+        java.util.Map<Troop, Integer> n = new java.util.HashMap<>();
+        for (int w = 0; w < 12; w++) for (int row = 0; row < WildSheet.BIOMES.length; row++) for (int i = 0; i < 4; i++) {
+            var f = dev.primordia.core.civ.war.TroopTypes.of(RealParts.species(w * 77 + 5, row, i), RealParts.PARTS, "");
+            all++;
+            if (f.first().filter(t -> f.serves(t) && f.quality(t) > 0 && f.next(t).stream().allMatch(f::serves)).isPresent()) served++;
+            f.first().ifPresent(t -> n.merge(t, 1, Integer::sum));
+        }
+        check("every wild species makes a troop: " + served + " of " + all, served == all);
+        for (Troop t : Troop.all()) if (t.first() && !t.elite()) check("some species make " + t.id(), n.getOrDefault(t, 0) > 0);
+
+        java.util.function.Function<Troop.Trait[], Troop.Role> with = t -> new Troop.Role("x", Troop.Group.LINE, java.util.Set.of(t), 1, 0, "", java.util.Map.of(), null);
+        var shield = with.apply(new Troop.Trait[]{Troop.Trait.SHIELDED});
+        var brace = with.apply(new Troop.Trait[]{Troop.Trait.BRACED});
+        var shock = with.apply(new Troop.Trait[]{Troop.Trait.SHOCK});
+        var bow = with.apply(new Troop.Trait[]{Troop.Trait.SHOOTER});
+        var fast = with.apply(new Troop.Trait[]{Troop.Trait.FAST});
+        var heavy = with.apply(new Troop.Trait[]{Troop.Trait.FAST, Troop.Trait.HEAVY});
+        check("shock beats shields and spears, shots all but shields, the fast whoever shoots", SquadRules.edge(shock, shield, true) == 1.5 && SquadRules.edge(shock, brace, true) == 1.5
+                && SquadRules.edge(bow, shock, true) == 1.5 && SquadRules.edge(bow, shield, true) == 0.5 && SquadRules.edge(fast, bow, true) == 1.5 && SquadRules.edge(fast, shield, true) == 1);
+        check("from the side or behind it is the same for all", SquadRules.edge(bow, shield, false) == 1.25 && SquadRules.edge(shield, bow, false) == 1.25);
+        check("shields stop a light charge, spears any", SquadRules.stopsCharge(shield, fast) && !SquadRules.stopsCharge(shield, heavy) && SquadRules.stopsCharge(brace, heavy) && !SquadRules.stopsCharge(bow, fast));
+    }
+
+    private static final String LANG;
+
+    static {
+        try (var in = CivTests.class.getResourceAsStream("/assets/primordia/lang/en_us.json")) {
+            LANG = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         } catch (java.io.IOException e) {
             throw new java.io.UncheckedIOException(e);
         }

@@ -158,12 +158,15 @@ public final class SquadRules {
         return r.has(Troop.Trait.SHOOTER) || r.has(Troop.Trait.THROWER);
     }
 
-    // ---- what the branches can do --------------------------------------------------------------------------------------
+    /** Whether these stop a charge from the front: the braced any, the shielded all but a heavy one. */
+    public static boolean stopsCharge(Troop.Role who, Troop.Role charging) {
+        return who.has(Troop.Trait.BRACED) || who.has(Troop.Trait.SHIELDED) && !charging.has(Troop.Trait.HEAVY);
+    }
 
-    /** Wardens this near to one another lock shields, and arrows do this much of their damage. */
-    public static final double LOCK_RANGE = 3, LOCKED_ARROWS = 0.5;
-    /** Ticks a Brawler's first blow leaves its foe down, and ticks without a blow before it can rush again. */
-    public static final int KNOCKED_DOWN = 30, RUSH_REST = 200;
+    /** The cosine of the angle from where a body faces up to which it is struck from the front: 100 degrees. */
+    public static final double FRONT = Math.cos(Math.toRadians(100));
+    /** Ticks a charge's first blow leaves its foe down, and ticks without a blow before it can charge again. */
+    public static final int KNOCKED_DOWN = 30, CHARGE_REST = 200;
 
     // ---- wounds and losses ------------------------------------------------------------------------------------------
 

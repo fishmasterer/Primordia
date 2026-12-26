@@ -56,9 +56,11 @@ public final class TownPeople {
             for (OrderWheel.Crew c : OrderWheel.CREWS) if (c.has(m.role(), !m.kin())) crews.merge(c.id(), 1, Integer::sum);
             if (!m.kin() && p.serverLevel().getEntity(m.id()) instanceof CreatureEntity c && c.isAlive() && c.distanceToSqr(p) <= TAG_RANGE * TAG_RANGE) near.add(c);
         }
-        var squads = dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.get().id()).squads();
-        for (int i = 0; i < Math.min(OrderWheel.MOST_SQUADS, squads.size()); i++)
-            crews.put(OrderWheel.squad(i + 1, squads.get(i).squad().kind().map(k -> k.name().toLowerCase(java.util.Locale.ROOT)).orElse(squads.get(i).squad().rank() == dev.primordia.core.civ.war.Squad.Rank.LEVY ? "levy" : "guard")).id(), squads.get(i).members().size());
+        Map<dev.primordia.core.civ.war.Troop.Group, Integer> troops = new java.util.EnumMap<>(dev.primordia.core.civ.war.Troop.Group.class);
+        for (var s : dev.primordia.neoforge.civ.war.Garrisons.of(p.server, t.get().id()).squads())
+            if (!s.members().isEmpty()) s.squad().troop().ifPresent(x -> troops.merge(x.role().group(), s.members().size(), Integer::sum));
+        troops.entrySet().stream().sorted(Map.Entry.<dev.primordia.core.civ.war.Troop.Group, Integer>comparingByValue().reversed()).limit(OrderWheel.MOST_TROOPS)
+                .forEach(e -> crews.put(OrderWheel.troops(e.getKey()).id(), e.getValue()));
         near.sort(Comparator.comparingDouble(c -> c.distanceToSqr(p)));
         return new TownPeoplePayload(crews, near.stream().limit(MOST_TAGS).sorted(Comparator.comparingInt(CreatureEntity::getId))
                 .map(c -> new TownPeoplePayload.Tag(c.getId(), TribeRoles.roleOf(t.get(), c.getUUID()))).toList());

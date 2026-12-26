@@ -1,6 +1,7 @@
 package dev.primordia.core.companion;
 
 import dev.primordia.core.civ.crew.CrewShares;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.stage.Stage;
 
@@ -27,7 +28,7 @@ public final class OrderWheel {
         /** Work, and tonight skip the fire and work until midnight, then sleep in (core.job.DayRoutine). */
         WORK_LATE(Group.TRIBE),
         MOVE(Group.GUARDS), GUARD_FOLLOW(Group.GUARDS), CHARGE(Group.GUARDS), HOLD(Group.GUARDS), POSTS(Group.GUARDS),
-        /** For one squad: stand close together, or well apart. */
+        /** For one group of troops: stand close together, or well apart. */
         CLOSE_UP(Group.GUARDS), SPREAD_OUT(Group.GUARDS),
         /** What the pack does in this fight ({@link PackPlays.Command}): only while there is one, and without a whistle too. */
         FOCUS(Group.FIGHT), ALL_IN(Group.FIGHT), FALL_BACK(Group.FIGHT),
@@ -59,7 +60,7 @@ public final class OrderWheel {
      */
     public record Crew(String id, Who who, Set<String> jobs, String icon, List<Entry> orders) {
         /** The lang key of its name, under {@code primordia.ui.}. */
-        public String key() { return squadNumber(id) > 0 ? "wheel.crew.squad." + id.substring(id.lastIndexOf('/') + 1) : "wheel.crew." + id; }
+        public String key() { return troops(id).map(g -> "army.group." + g.name().toLowerCase(Locale.ROOT)).orElse("wheel.crew." + id); }
 
         /** Whether a citizen with this job belongs to it. */
         public boolean has(String job, boolean friend) {
@@ -85,39 +86,34 @@ public final class OrderWheel {
             new Crew("friends", Who.FRIENDS, Set.of(), "heart", PEOPLE),
             new Crew("pack", Who.OTHERS, Set.of(), "wheel_call_back", List.of(Entry.CALL_BACK, Entry.CALL_TEAM)));
 
-    /** Squads the inner ring has room for. */
-    public static final int MOST_SQUADS = 4;
-    private static final String SQUAD = "squad/";
+    /** Groups of troops the inner ring has room for. */
+    public static final int MOST_TROOPS = 5;
+    private static final String TROOPS = "troops/";
 
-    /** A town's squad on the wheel: its place in the town's list from 1, and its kind, or "levy" or "guard" while it has none. */
-    public static Crew squad(int number, String kind) {
-        String icon = switch (kind) {
-            case "warden" -> "order_defend";
-            case "watcher" -> "wheel_hunt";
-            case "brawler" -> "stance_combat";
-            default -> "wheel_hold";
+    /** A town's troops of a group on the wheel, however many squads they are. */
+    public static Crew troops(Troop.Group group) {
+        String icon = switch (group) {
+            case LINE -> "order_defend";
+            case SHOCK -> "stance_combat";
+            case SKIRMISHERS, SHOTS -> "wheel_hunt";
+            case RIDERS, HEAVY_RIDERS, RUNNING_SHOTS -> "wheel_call_back";
         };
-        return new Crew(SQUAD + number + "/" + kind, Who.OTHERS, Set.of(), icon, List.of(Entry.MOVE, Entry.CHARGE, Entry.HOLD, Entry.GUARD_FOLLOW, Entry.CLOSE_UP, Entry.SPREAD_OUT, Entry.POSTS));
+        return new Crew(TROOPS + group.name().toLowerCase(Locale.ROOT), Who.OTHERS, Set.of(), icon, List.of(Entry.MOVE, Entry.CHARGE, Entry.HOLD, Entry.GUARD_FOLLOW, Entry.CLOSE_UP, Entry.SPREAD_OUT, Entry.POSTS));
     }
 
-    /** The number of the squad a crew's id names, or 0 for any other crew. */
-    public static int squadNumber(String id) {
-        if (!id.startsWith(SQUAD)) return 0;
-        try {
-            return Integer.parseInt(id.substring(SQUAD.length()).split("/", 2)[0]);
-        } catch (NumberFormatException e) {
-            return 0;
-        }
+    /** The group of troops a crew's id names; nothing for any other crew. */
+    public static Optional<Troop.Group> troops(String id) {
+        for (Troop.Group g : Troop.Group.values()) if (id.equals(TROOPS + g.name().toLowerCase(Locale.ROOT))) return Optional.of(g);
+        return Optional.empty();
     }
 
-    /** The inner ring now: in a fight its commands come first. {@code ids} are the crews the server counted, the town's squads among them. */
+    /** The inner ring now: in a fight its commands come first. {@code ids} are the crews the server counted, the groups of the town's troops among them. */
     public static List<Crew> crews(boolean fighting, java.util.Collection<String> ids) {
         List<Crew> out = new ArrayList<>();
         if (fighting) out.add(FIGHT);
         out.addAll(CREWS);
-        List<Crew> squads = ids.stream().filter(id -> squadNumber(id) > 0).sorted(java.util.Comparator.comparingInt(OrderWheel::squadNumber))
-                .map(id -> squad(squadNumber(id), id.substring(id.lastIndexOf('/') + 1))).toList();
-        out.addAll(fighting ? 2 : 1, squads); // beside all the guards
+        List<Crew> troops = ids.stream().flatMap(id -> troops(id).stream()).sorted().map(OrderWheel::troops).toList();
+        out.addAll(fighting ? 2 : 1, troops); // beside all the guards
         return out;
     }
 

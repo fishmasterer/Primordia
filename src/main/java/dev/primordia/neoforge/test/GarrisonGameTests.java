@@ -4,9 +4,9 @@ import dev.primordia.core.civ.CityPlan;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownBuilding;
 import dev.primordia.core.civ.crew.CrewShares;
-import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.TownSquad;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.core.tribe.Tribe;
 import dev.primordia.core.tribe.TribeMember;
@@ -115,19 +115,34 @@ public final class GarrisonGameTests {
         Garrisons.dawn(at.p.server, at.town);
         helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY && at.squad(0).members().size() == 1, "One Levy on the first day");
         for (int i = 0; i < 2; i++) Garrisons.dawn(at.p.server, at.town);
-        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY, "Two days of drill are not enough");
+        helper.assertTrue(Garrisons.ready(at.p.server, at.town.id()) == 0, "Two days of drill are not enough");
         Garrisons.dawn(at.p.server, at.town);
-        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.GUARD, "Three are");
+        helper.assertTrue(at.squad(0).squad().rank() == Squad.Rank.LEVY && Garrisons.ready(at.p.server, at.town.id()) == 1, "Three are, and it is the player who upgrades them");
         for (int i = 0; i < 4; i++) Garrisons.dawn(at.p.server, at.town);
         helper.assertTrue(at.squad(0).members().size() == most, "A quarter of the town serves, no more: " + at.squad(0).members().size() + " of " + most);
 
         String id = at.squad(0).id().toString();
-        helper.assertFalse(Garrisons.act(TestPlayers.mock(helper), at.town.id(), "kind|" + id + "|WARDEN"), "A stranger gives no orders here");
-        helper.assertFalse(Garrisons.act(at.p, at.town.id(), "kind|" + id + "|KNIGHT") || Garrisons.act(at.p, at.town.id(), "nonsense"), "Nonsense is refused");
-        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "kind|" + id + "|WARDEN"), "The leader picks a kind");
-        helper.assertFalse(Garrisons.act(at.p, at.town.id(), "kind|" + id + "|BRAWLER"), "Once");
-        var view = Garrisons.view(at.p.server, TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow());
-        helper.assertTrue(view.squads().size() == 1 && view.squads().get(0).kind().equals("WARDEN") && view.serving() == most && view.most() == most, "The Army page shows it");
+        Troop first = at.squad(0).squad().troop().orElseThrow(), next = first.next().get(0);
+        String upgrade = "upgrade|" + id + "|" + next.id();
+        helper.assertTrue(first.first(), "Its members' body made it " + first.id());
+        helper.assertFalse(Garrisons.act(TestPlayers.mock(helper), at.town.id(), upgrade), "A stranger gives no orders here");
+        helper.assertFalse(Garrisons.act(at.p, at.town.id(), "upgrade|" + id + "|knights") || Garrisons.act(at.p, at.town.id(), "nonsense"), "Nonsense is refused");
+        helper.assertFalse(Garrisons.act(at.p, at.town.id(), upgrade), "No part of the next tier has been found");
+        java.util.function.Supplier<dev.primordia.neoforge.network.TownArmyPayload> view = () -> Garrisons.view(at.p, TribeSavedData.get(at.p.server).get(at.town.id()).orElseThrow());
+        helper.assertTrue(view.get().squads().size() == 1 && view.get().squads().get(0).troop().equals(first.id()) && view.get().serving() == most && view.get().most() == most
+                && view.get().squads().get(0).next().get(0).stops().equals("part"), "The Army page shows it all");
+        String part = dev.primordia.neoforge.data.PartDataLoader.INSTANCE.all().values().stream().filter(d -> dev.primordia.core.civ.war.TroopTypes.found(next.role(), 2, List.of(d.id()), dev.primordia.neoforge.data.PartDataLoader.INSTANCE))
+                .findFirst().orElseThrow().id();
+        dev.primordia.neoforge.progress.Progression.unlockPart(at.p, part);
+        at.fund(1);
+        helper.assertFalse(Garrisons.act(at.p, at.town.id(), upgrade), "It costs more than that");
+        at.fund(10_000);
+        int price = view.get().squads().get(0).next().get(0).price();
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), upgrade) && at.squad(0).squad().troop().orElseThrow() == next && at.squad(0).squad().rank() == Squad.Rank.GUARD, "Now they are " + next.id());
+        helper.assertTrue(price > 0 && Money.fund(at.p.server, at.town.id()) == 10_000 - price, "for " + price);
+        helper.assertFalse(Garrisons.act(at.p, at.town.id(), upgrade), "Once");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "remove|" + id + "|") && at.squad(0).members().size() == most - 1 && !at.squad(0).auto(), "One goes home, and the squad is the player's to fill");
+        helper.assertTrue(Garrisons.act(at.p, at.town.id(), "fill|" + id + "|") && at.squad(0).members().size() == most, "which they do");
         TownGameTests.cleanUp(helper, at.tribe);
         helper.succeed();
     }
@@ -205,11 +220,14 @@ public final class GarrisonGameTests {
         CreatureEntity guard = bodies.get(0);
         double plain = guard.getAttributeValue(Attributes.MAX_HEALTH);
 
-        Garrisons.forTestsPut(server, at.town.id(), new Garrisons.Garrison(List.of(s.with(s.squad().withKind(GuardRules.Kit.WARDEN))), java.util.Set.of(), java.util.Set.of(), java.util.Set.of()));
+        Troop best = Troop.all().stream().filter(t -> t.tier() == 4).max(java.util.Comparator.comparingDouble(Troop::health)).orElseThrow();
+        Garrisons.forTestsPut(server, at.town.id(), new Garrisons.Garrison(List.of(s.with(s.squad().withTroop(best))), java.util.Set.of(), java.util.Set.of(), java.util.Set.of()));
         GuardPosts.forTestsMan(helper.getLevel(), at.town);
-        double warden = guard.getAttributeValue(Attributes.MAX_HEALTH);
-        helper.assertTrue(warden > plain, "A Warden is tougher: " + plain + " to " + warden);
-        helper.assertTrue(bodies.get(0).squadMarks() != 0 && bodies.get(1).squadMarks() != 0 && bodies.get(0).squadMarks() != bodies.get(1).squadMarks() && bodies.get(5).squadMarks() == 0, "One of the squad carries its banner, and citizens wear nothing");
+        double grown = guard.getAttributeValue(Attributes.MAX_HEALTH);
+        helper.assertTrue(grown > plain, best.id() + " are tougher: " + plain + " to " + grown);
+        var marks = bodies.stream().map(c -> dev.primordia.core.anim.SquadMarks.troop(c.squadMarks())).toList();
+        helper.assertTrue(marks.get(0).orElse(null) == best && marks.get(1).orElse(null) == best && bodies.get(0).squadMarks() != bodies.get(1).squadMarks() && marks.get(5).isEmpty(),
+                "One of the squad carries its banner, and citizens wear no cloth");
 
         helper.assertFalse(dev.primordia.neoforge.tribe.TribeRoles.setLeader(at.p, at.town.id(), CrewShares.squad(s.id()), ids.get(5)), "A family member can't lead a squad");
 

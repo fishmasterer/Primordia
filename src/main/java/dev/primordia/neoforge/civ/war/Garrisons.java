@@ -551,9 +551,14 @@ public final class Garrisons {
         return n <= 0 || Money.charge(server, t.id(), n, MoneyRules.WAGES);
     }
 
+    /** A troop's name, by its id. */
+    private static Component name(String troop) {
+        return Component.translatable("primordia.ui.troop." + troop);
+    }
+
     private static void tellReady(MinecraftServer server, Town t, Squad was, Squad now) {
         if (!SquadRules.ready(was) && SquadRules.ready(now))
-            Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.ready", t.name(), Notify.text("troop." + now.troop().orElseThrow().id()));
+            Notify.eventAll(server, RivalCities.members(server, t), "town", "civ.garrison.ready", t.name(), name(now.troop().orElseThrow().id()));
     }
 
     // ---- fights -----------------------------------------------------------------------------------------------------
@@ -804,7 +809,7 @@ public final class Garrisons {
             return false;
         }
         swap(p.server, t.id(), x -> x.id().equals(s.id()) ? x.with(SquadRules.upgraded(x.squad(), to)) : x);
-        Notify.eventAll(p.server, RivalCities.members(p.server, t), "town", "civ.garrison.upgraded", t.name(), Notify.text("troop." + was.id()), Notify.text("troop." + to.id()));
+        Notify.eventAll(p.server, RivalCities.members(p.server, t), "town", "civ.garrison.upgraded", t.name(), name(was.id()), name(to.id()));
         return true;
     }
 

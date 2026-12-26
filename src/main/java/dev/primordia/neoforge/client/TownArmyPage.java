@@ -1,7 +1,6 @@
 package dev.primordia.neoforge.client;
 
 import dev.primordia.core.civ.crew.CrewShares;
-import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.sim.Roles;
 import dev.primordia.neoforge.client.ui.FocusCard;
 import dev.primordia.neoforge.client.ui.Theme;
@@ -35,7 +34,6 @@ final class TownArmyPage {
     private static final Theme T = Theme.CIV;
     private static final int LIST_W = 214, ROW = 28, ROWS = 4, PICKS = 6;
     private static final int BAD = 0xFFB0362B, GOOD = 0xFF3E7A34;
-    private static final String[] RANKS = {"levy", "guard", "veteran"};
 
     /** The picked squad, kept while the game runs; whether its next leader is being chosen, and whether Stand down was clicked once. */
     private static UUID picked;
@@ -64,7 +62,7 @@ final class TownArmyPage {
     }
 
     private static String kind(Squad s) {
-        return Tidepool.tr("army.kind." + (s.kind().isEmpty() ? RANKS[s.rank()] : s.kind().toLowerCase(java.util.Locale.ROOT)));
+        return Tidepool.tr(s.troop().isEmpty() ? "army.nobody" : "troop." + s.troop());
     }
 
     /** "Thorn's Wardens", or "2nd squad: Levies" as "Levies 2" while nobody leads it. */
@@ -142,14 +140,13 @@ final class TownArmyPage {
             screen.add(TidepoolButton.of(Component.translatable("primordia.ui.crews.nobody"), b -> lead(s, ""), p.right() - 7 - half, by, half, 15).theme(T)).active = s.leader().isPresent();
             return;
         }
-        if (s.rank() > 0 && s.kind().isEmpty()) {
-            GuardRules.Kit[] kits = GuardRules.Kit.values();
-            for (int i = 0; i < kits.length; i++) {
-                GuardRules.Kit k = kits[i];
-                String key = "primordia.ui.army.kind." + k.name().toLowerCase(java.util.Locale.ROOT);
-                screen.add(TidepoolButton.of(Component.translatable(key), b -> act("kind", s.id().toString(), k.name()), p.x() + 7, p.y() + 84 + i * 17, p.w() - 14, 15).theme(T))
-                        .setTooltip(Tooltip.create(Component.translatable(key + ".does")));
-            }
+        List<TownArmyPayload.Next> next = s.next();
+        for (int i = 0; i < next.size(); i++) {
+            TownArmyPayload.Next n = next.get(i);
+            var b = screen.add(TidepoolButton.of(Component.translatable("primordia.ui.troop." + n.troop()), x -> act("upgrade", s.id().toString(), n.troop()),
+                    p.x() + 7 + i % 2 * (half + 4), p.y() + 118 + i / 2 * 17 - (next.size() - 1) / 2 * 17, half, 15).theme(T));
+            b.active = n.stops().isEmpty();
+            b.setTooltip(Tooltip.create(Component.literal(n.stops().isEmpty() ? Tidepool.tr("army.upgrade.cost", n.price()) : Tidepool.tr("army.needs." + n.stops()))));
         }
         var change = screen.add(TidepoolButton.of(Component.translatable(s.leader().isPresent() ? "primordia.ui.crews.change" : "primordia.ui.crews.choose"),
                 b -> choose(true), p.x() + 7, by, half, 15).theme(T));
@@ -235,11 +232,11 @@ final class TownArmyPage {
         else NestFrame.dashed(g, c.x() + 4, c.y() + 4, 22, 18, 0xFF9C8A66);
         g.drawString(font, Tidepool.title(Tidepool.fitTitle(font, title(s), c.w() - 64)), c.x() + 31, c.y() + 4, T.cardHead(), false);
         WorkPips.draw(g, s.rank() + 1, c.x() + 31, c.y() + 16, WorkPips.CARD_ON, WorkPips.CARD_OFF);
-        g.drawString(font, Tidepool.tr("army.rank." + RANKS[s.rank()]), c.x() + 53, c.y() + 15, T.cardMuted(), false);
+        g.drawString(font, Tidepool.tr("army.tier." + (s.rank() + 1)), c.x() + 53, c.y() + 15, T.cardMuted(), false);
         Tidepool.right(g, font, s.size() + "/" + dev.primordia.core.civ.war.SquadTuning.now().size(), c.right() - 6, c.y() + 5, T.cardText(), false);
-        boolean pick = s.rank() > 0 && s.kind().isEmpty();
-        String state = Tidepool.tr(s.unpaid() > 0 ? "army.unpaid" : pick ? "army.pick" : s.rank() == 0 ? "army.training" : "army.home");
-        Tidepool.right(g, font, state, c.right() - 6, c.y() + 15, s.unpaid() > 0 ? BAD : pick ? T.cardHead() : T.cardMuted(), false);
+        boolean ready = s.next().stream().anyMatch(n -> n.stops().isEmpty());
+        String state = Tidepool.tr(s.unpaid() > 0 ? "army.unpaid" : ready ? "army.ready" : s.rank() == 0 ? "army.training" : "army.home");
+        Tidepool.right(g, font, state, c.right() - 6, c.y() + 15, s.unpaid() > 0 ? BAD : ready ? T.cardHead() : T.cardMuted(), false);
     }
 
     private void drawPanel(GuiGraphics g, Font font, Tidepool.Rect p, Squad s) {
@@ -252,17 +249,12 @@ final class TownArmyPage {
             g.drawString(font, Tidepool.tr("crews.no_leader"), x + 46, y + 21, T.cardMuted(), false);
         }
         WorkPips.draw(g, s.rank() + 1, x + 46, y + 33, WorkPips.CARD_ON, WorkPips.CARD_OFF);
-        g.drawString(font, Tidepool.tr("army.rank." + RANKS[s.rank()]), x + 68, y + 32, T.cardMuted(), false);
+        g.drawString(font, Tidepool.tr("army.tier." + (s.rank() + 1)), x + 68, y + 32, T.cardMuted(), false);
         g.drawString(font, Tidepool.fit(font, Tidepool.tr("army.wage", s.wage()), w - 46), x + 46, y + 43, T.cardMuted(), false);
         int ly = y + 57;
         ly += lines(font, g, next(s), x, ly, w, T.cardText());
         if (s.hurt() > 0) ly += lines(font, g, Tidepool.tr(s.back() == 1 ? "army.hurt_back_one" : "army.hurt_back", s.hurt(), s.back()), x, ly, w, BAD);
         if (s.unpaid() > 0) lines(font, g, Tidepool.tr("army.unpaid_left", Math.max(1, dev.primordia.core.civ.war.SquadTuning.now().unpaidDays() - s.unpaid())), x, ly, w, BAD);
-        else if (!s.kind().isEmpty()) {
-            String key = "army.kind." + s.kind().toLowerCase(java.util.Locale.ROOT);
-            ly += lines(font, g, Tidepool.tr(key + ".does"), x, ly, w, T.cardMuted());
-            lines(font, g, Tidepool.tr(key + ".move"), x, ly, w, s.rank() == 2 ? GOOD : T.cardMuted());
-        }
     }
 
     private static int lines(Font font, GuiGraphics g, String s, int x, int y, int w, int colour) {
@@ -270,11 +262,12 @@ final class TownArmyPage {
         return font.split(Component.literal(s), w).size() * 10 + 1;
     }
 
-    /** What the squad needs for its next rank, or that someone has to pick its kind. */
+    /** What the squad has to learn before it can be upgraded. */
     private static String next(Squad s) {
-        if (s.rank() > 0 && s.kind().isEmpty()) return Tidepool.tr("army.pick_kind");
-        return s.rank() == 0 ? Tidepool.tr("army.next.guard", s.have(), s.need()) : s.rank() == 1 ? Tidepool.tr("army.next.veteran", s.have(), s.need())
-                : Tidepool.tr("army.next.none", s.wins());
+        if (s.next().isEmpty()) return Tidepool.tr("army.next.none");
+        dev.primordia.core.civ.war.SquadTuning n = dev.primordia.core.civ.war.SquadTuning.now();
+        int need = dev.primordia.core.civ.war.SquadRules.winsNeeded(dev.primordia.core.civ.war.Squad.Rank.at(s.rank() + 1));
+        return s.rank() == 0 ? Tidepool.tr("army.next.drill", Math.min(s.drill(), n.drillDays()), n.drillDays()) : Tidepool.tr("army.next.wins", Math.min(s.wins(), need), need);
     }
 
     private void drawChoosing(GuiGraphics g, Font font, Squad s, int mx, int my) {

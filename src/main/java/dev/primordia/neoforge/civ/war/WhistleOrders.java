@@ -97,11 +97,11 @@ public final class WhistleOrders {
 
     /** Gives an order to all the guards in reach. Returns how many heard it. */
     public static int give(ServerPlayer p, Order order) {
-        return give(p, order, 0);
+        return give(p, order, Optional.empty());
     }
 
-    /** Gives an order to the town's squad with this number, counted from 1, and its leader; 0 is every guard. Returns how many heard it. */
-    public static int give(ServerPlayer p, Order order, int squad) {
+    /** Gives an order to a town's troops of one group and their leaders, or to every guard. Returns how many heard it. */
+    public static int give(ServerPlayer p, Order order, Optional<dev.primordia.core.civ.war.Troop.Group> troops) {
         Optional<Town> t = RivalCities.townOf(p.server, p.getUUID());
         if (t.isEmpty()) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.whistle_orders.have_no_town_guards");
@@ -109,12 +109,12 @@ public final class WhistleOrders {
         }
         if (!(p.getMainHandItem().getItem() instanceof BoneWhistleItem) && !(p.getOffhandItem().getItem() instanceof BoneWhistleItem)) return 0;
         List<CreatureEntity> near = guardsNear(p, t.get());
-        if (squad > 0) {
-            java.util.Set<UUID> who = Garrisons.ordered(p.server, t.get().id(), squad);
+        if (troops.isPresent()) {
+            java.util.Set<UUID> who = Garrisons.ordered(p.server, t.get().id(), troops.get());
             near.removeIf(c -> !who.contains(c.getUUID()));
         }
-        // At home a whole squad obeys; past the town's land only a war party goes, whatever it is made of.
-        int n = squad > 0 && home(p, t.get(), order == Order.MOVE || order == Order.CHARGE ? lookedAt(p) : p.blockPosition()) ? near.size()
+        // At home all of them obey; past the town's land only a war party goes, whatever it is made of.
+        int n = troops.isPresent() && home(p, t.get(), order == Order.MOVE || order == Order.CHARGE ? lookedAt(p) : p.blockPosition()) ? near.size()
                 : WhistleRules.reaches(order, near.size(), t.get().style() == TownStyle.MARTIAL);
         if (n == 0) {
             Notify.bar(p, Notify.Tone.NOTE, "civ.whistle_orders.none_guards_can_hear", WhistleRules.RANGE);

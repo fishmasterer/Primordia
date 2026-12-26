@@ -137,8 +137,8 @@ public class TownWheelScreen extends Screen implements PadWheel {
         List<Entry> orders = who.orders();
         for (int i = 0; i < orders.size(); i++) order(g, orders.get(i), angle(i, orders.size()), cx, cy, i == order);
 
-        Integer count = who.who() == OrderWheel.Who.OTHERS ? null : ClientState.townPeople.crews().getOrDefault(who.id(), 0);
-        String name = Tidepool.fit(font, Tidepool.tr(who.key(), OrderWheel.squadNumber(who.id())), 2 * INNER - 20);
+        Integer count = who.who() == OrderWheel.Who.OTHERS && OrderWheel.troops(who.id()).isEmpty() ? null : ClientState.townPeople.crews().getOrDefault(who.id(), 0);
+        String name = Tidepool.fit(font, Tidepool.tr(who.key()), 2 * INNER - 20);
         Tidepool.centred(g, font, name, cx, cy - (count == null ? 4 : 7), Tidepool.GILT, true);
         if (count != null) Tidepool.centred(g, font, String.valueOf(count), cx, cy + 3, count == 0 ? Tidepool.MUTED : Tidepool.TEXT, true);
         // Under the wheel where there is room, else over the hotbar, so on a plate of its own.

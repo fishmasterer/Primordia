@@ -596,14 +596,15 @@ public final class GuardPosts {
             LivingEntity t = c.getTarget();
             if (t == null) return;
             // A Watcher with no post goes where it can shoot from.
-            boolean near = c.distanceTo(t) <= GuardRules.WATCHER_RANGE - 2 && c.hasLineOfSight(t);
+            int range = range(c);
+            boolean near = c.distanceTo(t) <= range - 2 && c.hasLineOfSight(t);
             BlockPos post = holds(c) ? WhistleOrders.anchor(c).orElse(c.blockPosition()) : near ? c.blockPosition().below() : t.blockPosition();
             c.getLookControl().setLookAt(t, 30, 30);
             GuardRules.Kit kit = kitOf(c).orElse(GuardRules.Kit.BRAWLER);
             if (c.position().distanceTo(Vec3.atBottomCenterOf(post.above())) > 1.5 && (c.getNavigation().isDone() || dev.primordia.neoforge.util.Ticks.every(c, 20)))
                 c.getNavigation().moveTo(post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 1.0);
             if (kit == GuardRules.Kit.WATCHER) {
-                if (cooldown == 0 && !TownEngines.busy(c) && c.distanceTo(t) <= GuardRules.WATCHER_RANGE && c.hasLineOfSight(t)) {
+                if (cooldown == 0 && !TownEngines.busy(c) && c.distanceTo(t) <= range && c.hasLineOfSight(t)) {
                     shoot(c, t);
                     cooldown = 30;
                 }
@@ -618,15 +619,26 @@ public final class GuardPosts {
         }
     }
 
-    /** A Watcher's shot: an arrow, weak up close (5.1). */
+    /** Blocks a guard shoots: its troop's range, or a Watcher's. */
+    private static int range(CreatureEntity c) {
+        return troopOf(c).map(x -> x.role().range()).filter(r -> r > 0).orElse(GuardRules.WATCHER_RANGE);
+    }
+
+    /** A shot, weak up close (5.1): a thrower's spear, a troop's own shot if its body has one, else an arrow. */
     public static void shoot(CreatureEntity c, LivingEntity t) {
+        Optional<Troop> troop = troopOf(c);
+        double hits = (c.distanceTo(t) < 4 ? 0.4 : 1) * troop.map(Troop::damage).orElse(1.0);
+        if (troop.isPresent() && c.looseShot(t)) return;
+        if (troop.filter(x -> x.role().has(Troop.Trait.THROWER)).isPresent()) {
+            dev.primordia.neoforge.tribe.ThrownSpear.launch(c, t, 4 * hits);
+            return;
+        }
         Arrow a = new Arrow(c.level(), c, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ARROW), null);
         double dx = t.getX() - c.getX(), dz = t.getZ() - c.getZ(), dy = t.getY(0.33) - a.getY();
         double d = Math.sqrt(dx * dx + dz * dz);
         a.shoot(dx, dy + d * 0.2, dz, 1.6f, 4f);
-        a.setBaseDamage(c.distanceTo(t) < 4 ? 1.0 : 2.5);
+        a.setBaseDamage(2.5 * hits);
         a.pickup = net.minecraft.world.entity.projectile.AbstractArrow.Pickup.DISALLOWED;
-        SquadMoves.light(c, a);
         c.level().addFreshEntity(a);
         c.level().playSound(null, c.blockPosition(), PrimordiaSounds.GUARD_SHOOT.get(), SoundSource.HOSTILE, 1, 1);
     }

@@ -74,13 +74,13 @@ public record WhistleOrderPayload(int order, String crew) implements CustomPacke
             }
             case DIET_POWER -> dev.primordia.neoforge.tribe.ChiefPowers.use(p, dev.primordia.core.tribe.ChiefPower.Kind.DIET);
             case PATH_POWER -> dev.primordia.neoforge.tribe.ChiefPowers.use(p, dev.primordia.core.tribe.ChiefPower.Kind.PATH);
-            case MOVE -> WhistleOrders.give(p, WhistleRules.Order.MOVE, OrderWheel.squadNumber(crew));
-            case GUARD_FOLLOW -> WhistleOrders.give(p, WhistleRules.Order.FOLLOW, OrderWheel.squadNumber(crew));
-            case CHARGE -> WhistleOrders.give(p, WhistleRules.Order.CHARGE, OrderWheel.squadNumber(crew));
-            case HOLD -> WhistleOrders.give(p, WhistleRules.Order.HOLD, OrderWheel.squadNumber(crew));
-            case POSTS -> WhistleOrders.give(p, WhistleRules.Order.POSTS, OrderWheel.squadNumber(crew));
-            case CLOSE_UP -> WhistleOrders.give(p, WhistleRules.Order.CLOSE_UP, OrderWheel.squadNumber(crew));
-            case SPREAD_OUT -> WhistleOrders.give(p, WhistleRules.Order.SPREAD_OUT, OrderWheel.squadNumber(crew));
+            case MOVE -> WhistleOrders.give(p, WhistleRules.Order.MOVE, OrderWheel.troops(crew));
+            case GUARD_FOLLOW -> WhistleOrders.give(p, WhistleRules.Order.FOLLOW, OrderWheel.troops(crew));
+            case CHARGE -> WhistleOrders.give(p, WhistleRules.Order.CHARGE, OrderWheel.troops(crew));
+            case HOLD -> WhistleOrders.give(p, WhistleRules.Order.HOLD, OrderWheel.troops(crew));
+            case POSTS -> WhistleOrders.give(p, WhistleRules.Order.POSTS, OrderWheel.troops(crew));
+            case CLOSE_UP -> WhistleOrders.give(p, WhistleRules.Order.CLOSE_UP, OrderWheel.troops(crew));
+            case SPREAD_OUT -> WhistleOrders.give(p, WhistleRules.Order.SPREAD_OUT, OrderWheel.troops(crew));
             case FOCUS, ALL_IN, FALL_BACK -> {} // given above: they need no whistle
         }
     }

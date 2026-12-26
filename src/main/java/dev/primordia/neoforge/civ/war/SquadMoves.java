@@ -1,75 +1,75 @@
 package dev.primordia.neoforge.civ.war;
 
-import dev.primordia.core.civ.war.GuardRules;
-import dev.primordia.core.civ.war.Squad;
 import dev.primordia.core.civ.war.SquadRules;
-import dev.primordia.core.civ.war.TownSquad;
+import dev.primordia.core.civ.war.Troop;
 import dev.primordia.neoforge.entity.CreatureEntity;
 import dev.primordia.neoforge.util.ServerScoped;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 /**
- * The one move each kind of squad learns as Veterans: Wardens lock shields against arrows, Watchers shoot fire arrows and
- * Brawlers rush, knocking down whoever they strike first.
+ * What a troop's traits do in a fight at home ({@link Troop.Trait}, {@link SquadRules#edge}): who does more to whom from the
+ * front, the shielded against shots, a flank, and the first blow of a charge.
  */
 public final class SquadMoves {
     private SquadMoves() {}
 
-    /** Whom a Brawler last struck, and when. */
-    private record Struck(UUID who, long at) {}
-
-    private static final ServerScoped<Map<UUID, Struck>> STRUCK = ServerScoped.of(HashMap::new); // memory-only: a rush lasts a moment
+    /** When a troop last struck anybody: it must have been out of the fight a while to charge again. */
+    private static final ServerScoped<Map<UUID, Long>> STRUCK = ServerScoped.of(HashMap::new); // memory-only: a charge lasts a moment
 
     public static void register() {
-        NeoForge.EVENT_BUS.addListener(SquadMoves::lockShields);
-        NeoForge.EVENT_BUS.addListener(SquadMoves::rush);
+        NeoForge.EVENT_BUS.addListener(SquadMoves::edge);
+        NeoForge.EVENT_BUS.addListener(SquadMoves::charge);
         dev.primordia.neoforge.clock.WorldClock.every(200, server -> {
             long now = server.overworld().getGameTime();
-            STRUCK.get().values().removeIf(s -> now - s.at() > SquadRules.RUSH_REST);
+            STRUCK.get().values().removeIf(at -> now - at > SquadRules.CHARGE_REST);
         });
     }
 
-    /** The squad of Veterans of this kind that a guard serves in. */
-    private static Optional<TownSquad> veteran(CreatureEntity c, GuardRules.Kit kind) {
-        return GuardPosts.townOf(c).flatMap(town -> Garrisons.squadOf(c.getServer(), town, c.getUUID()))
-                .filter(s -> s.squad().rank() == Squad.Rank.VETERAN && s.squad().kit() == kind);
+    private static Troop troop(Entity e) {
+        return e instanceof CreatureEntity ? GuardPosts.troopOf(e).orElse(null) : null;
     }
 
-    private static void lockShields(LivingIncomingDamageEvent e) {
-        if (!(e.getSource().getDirectEntity() instanceof Projectile) || !(e.getEntity() instanceof CreatureEntity c) || c.level().isClientSide) return;
-        veteran(c, GuardRules.Kit.WARDEN).ifPresent(s -> {
-            boolean close = !c.level().getEntitiesOfClass(CreatureEntity.class, c.getBoundingBox().inflate(SquadRules.LOCK_RANGE),
-                    o -> o != c && !o.isDowned() && s.members().containsKey(o.getUUID())).isEmpty();
-            if (close) e.setAmount((float) (e.getAmount() * SquadRules.LOCKED_ARROWS));
-        });
+    private static void edge(LivingIncomingDamageEvent e) {
+        Entity by = e.getSource().getEntity();
+        if (by == null || by.level().isClientSide) return;
+        Troop from = troop(by), to = troop(e.getEntity());
+        if (from == null && to == null) return;
+        boolean front = front(e.getEntity(), by.position());
+        double k = from != null && to != null ? SquadRules.edge(from.role(), to.role(), front)
+                // Raiders and beasts have no traits, but a shield stops their shots and their backs can be struck all the same.
+                : from != null ? front ? 1 : dev.primordia.core.civ.war.SquadTuning.now().flank()
+                : front && to.role().has(Troop.Trait.SHIELDED) && e.getSource().getDirectEntity() instanceof Projectile ? SquadRules.SHIELDED_SHOTS : 1;
+        if (k != 1) e.setAmount((float) (e.getAmount() * k));
     }
 
-    private static void rush(LivingDamageEvent.Post e) {
+    /** Whether {@code from} is on the side its body faces: within 100 degrees either way, as its shoulders are its front too. */
+    private static boolean front(LivingEntity of, Vec3 from) {
+        double dx = from.x - of.getX(), dz = from.z - of.getZ(), yaw = Math.toRadians(of.yBodyRot), far = Math.sqrt(dx * dx + dz * dz);
+        return far < 0.1 || (-Math.sin(yaw) * dx + Math.cos(yaw) * dz) / far >= SquadRules.FRONT;
+    }
+
+    private static void charge(LivingDamageEvent.Post e) {
         LivingEntity hit = e.getEntity();
-        if (!(e.getSource().getDirectEntity() instanceof CreatureEntity c) || c.level().isClientSide || hit instanceof Player || !hit.isAlive()
-                || veteran(c, GuardRules.Kit.BRAWLER).isEmpty()) return;
+        if (!(e.getSource().getDirectEntity() instanceof CreatureEntity c) || c.level().isClientSide || hit instanceof Player || !hit.isAlive()) return;
+        Troop t = troop(c), foe = troop(hit);
+        if (t == null || !t.role().has(Troop.Trait.FAST)) return;
         long now = c.level().getServer().overworld().getGameTime();
-        Struck was = STRUCK.get().put(c.getUUID(), new Struck(hit.getUUID(), now));
-        if (was != null && (was.who().equals(hit.getUUID()) || now - was.at() < SquadRules.RUSH_REST)) return;
-        if (hit instanceof CreatureEntity foe) foe.knockDown(SquadRules.KNOCKED_DOWN);
+        Long was = STRUCK.get().put(c.getUUID(), now);
+        if (was != null && now - was < SquadRules.CHARGE_REST || foe != null && front(hit, c.position()) && SquadRules.stopsCharge(foe.role(), t.role())) return;
+        if (hit instanceof CreatureEntity down) down.knockDown(SquadRules.KNOCKED_DOWN);
         else hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SquadRules.KNOCKED_DOWN, 6));
-    }
-
-    /** A Watcher's arrow as it leaves: a Veteran's burns. */
-    static void light(CreatureEntity c, AbstractArrow arrow) {
-        if (veteran(c, GuardRules.Kit.WATCHER).isPresent()) arrow.igniteForSeconds(5);
     }
 }

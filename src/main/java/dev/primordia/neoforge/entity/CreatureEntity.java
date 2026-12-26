@@ -1946,6 +1946,13 @@ public class CreatureEntity extends TamableAnimal {
 
     CreatureMoves moves() { return moves; }
 
+    /** Looses its body's own shot at {@code t}, for a guard that shoots from its post. False if it has none; while the shot recharges it waits. */
+    public boolean looseShot(LivingEntity t) {
+        if (!dev.primordia.core.companion.Shot.isRanged(abilities())) return false;
+        moves.shoot(t);
+        return true;
+    }
+
     /** Test hook: roars at once. */
     public void roarForTest() { moves.roar(); }
 
