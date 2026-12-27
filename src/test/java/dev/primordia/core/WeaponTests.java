@@ -44,6 +44,7 @@ public final class WeaponTests {
         making();
         wearing();
         prizes();
+        limits();
         looks();
         System.out.println("Weapon tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
@@ -197,6 +198,18 @@ public final class WeaponTests {
             Design d = CarvingRules.prize(2, known, random);
             check(d.topTier() == 2 && d.spur() == Piece.DISC_SPUR, "a chief's has what is still lacking: " + d.code());
         }
+    }
+
+    /** A damaged save, and a book with no room left. */
+    private static void limits() {
+        WeaponBook odd = new WeaponBook(java.util.Map.of(Piece.LONG_HOOK, Double.NaN, Piece.THORN_SPUR, 3.0), Double.NaN, Double.NaN, List.of(), List.of());
+        check(odd.skill() == CarvingRules.FIRST_SKILL && odd.stamina() == CarvingRules.maxStamina(odd.skill()) && odd.points().size() == 1, "numbers that are none are put right");
+        check(new WeaponBook(java.util.Map.of(), 1e9, 1e9, List.of(), List.of()).stamina() == CarvingRules.maxStamina(CarvingRules.MAX_SKILL), "and kept in bounds");
+        WeaponBook full = WeaponBook.EMPTY;
+        while (full.weapons().size() < WeaponBook.MOST_WEAPONS) full = full.with(new Weapon(UUID.randomUUID(), Design.FIRST, Quality.PLAIN, "", true, Optional.empty()));
+        check(full.canMake(Design.FIRST, 2) == Bar.FULL, "no room to make one");
+        WeaponBook after = full.won(new Weapon(UUID.randomUUID(), IRON, Quality.PLAIN, "", true, Optional.empty()), 2, new Random(1));
+        check(after.weapons().equals(full.weapons()) && !after.points().isEmpty(), "a prize with no room teaches instead, and nothing owned goes");
     }
 
     /** Every piece can be drawn on an arm, and the picture knows which box is which piece's (the Shape view points at them). */

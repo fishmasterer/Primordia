@@ -9,6 +9,7 @@ import dev.primordia.core.weapon.Piece;
 import dev.primordia.core.weapon.Quality;
 import dev.primordia.core.weapon.Weapon;
 import dev.primordia.core.weapon.WeaponBook;
+import dev.primordia.neoforge.save.SaveBackups;
 import dev.primordia.neoforge.save.SaveFormats;
 import dev.primordia.neoforge.save.WorldCodecs;
 import dev.primordia.neoforge.save.WorldStore;
@@ -37,7 +38,7 @@ public final class WeaponsData extends WorldStore<Armoury> {
             WorldCodecs.field(WorldCodecs.map(WorldCodecs.byId(Piece::byId, Piece::id, "weapon piece"), Codec.DOUBLE), "Points", Map.of()).forGetter(WeaponBook::points),
             WorldCodecs.field(Codec.DOUBLE, "Skill", CarvingRules.FIRST_SKILL).forGetter(WeaponBook::skill),
             WorldCodecs.field(Codec.DOUBLE, "Stamina", CarvingRules.maxStamina(CarvingRules.FIRST_SKILL)).forGetter(WeaponBook::stamina),
-            WorldCodecs.field(WorldCodecs.list(WEAPON), "Weapons", List.of()).forGetter(WeaponBook::weapons),
+            WorldCodecs.field(WorldCodecs.list(WEAPON, () -> SaveBackups.skipped(NAME)), "Weapons", List.of()).forGetter(WeaponBook::weapons),
             WorldCodecs.field(WorldCodecs.list(DESIGN), "Designs", List.of()).forGetter(WeaponBook::designs)
     ).apply(i, WeaponBook::new));
 

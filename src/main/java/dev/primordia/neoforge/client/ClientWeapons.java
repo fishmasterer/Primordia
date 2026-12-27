@@ -12,17 +12,19 @@ public final class ClientWeapons {
 
     private static WeaponBook book = WeaponBook.EMPTY;
     private static int openTier;
-    /** What the last change was, and to which weapon; {@link #changes} counts them, so a screen can tell a new one. */
+    /** What the server last answered to something asked of it, and about which weapon. {@link #answers} counts those and {@link #changes} every update, so a screen can tell a new one. */
     private static String event = "";
     private static Optional<UUID> about = Optional.empty();
-    private static int changes;
+    private static int changes, answers;
 
     static void set(WeaponBookPayload msg) {
         book = msg.book();
         openTier = msg.openTier();
+        changes++;
+        if (msg.event().isEmpty() || msg.event().equals("won")) return;
         event = msg.event();
         about = msg.about();
-        changes++;
+        answers++;
     }
 
     static void clear() {
@@ -42,4 +44,6 @@ public final class ClientWeapons {
     public static Optional<UUID> about() { return about; }
 
     public static int changes() { return changes; }
+
+    public static int answers() { return answers; }
 }

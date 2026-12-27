@@ -22,9 +22,14 @@ import java.util.random.RandomGenerator;
  */
 public record WeaponBook(Map<Piece, Double> points, double skill, double stamina, List<Weapon> weapons, List<Design> designs) {
     public static final WeaponBook EMPTY = new WeaponBook(Map.of(), CarvingRules.FIRST_SKILL, CarvingRules.maxStamina(CarvingRules.FIRST_SKILL), List.of(), List.of());
-    public static final int MOST_DESIGNS = 24;
+    public static final int MOST_DESIGNS = 24, MOST_WEAPONS = 60;
 
     public WeaponBook {
+        // A damaged save may hold anything.
+        skill = Double.isFinite(skill) ? Math.max(0, Math.min(CarvingRules.MAX_SKILL, skill)) : CarvingRules.FIRST_SKILL;
+        stamina = Double.isFinite(stamina) ? Math.max(0, Math.min(CarvingRules.maxStamina(skill), stamina)) : CarvingRules.maxStamina(skill);
+        if (points.values().stream().anyMatch(d -> !Double.isFinite(d))) points = points.entrySet().stream().filter(e -> Double.isFinite(e.getValue()))
+                .collect(java.util.stream.Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         points = points.isEmpty() ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(points));
         weapons = List.copyOf(weapons);
         designs = List.copyOf(designs);
@@ -74,7 +79,7 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
     // ---- making and taking apart --------------------------------------------------------------------------------
 
     /** Why something can't be done, or {@link #NONE}. The game checks the materials. */
-    public enum Bar { NONE, UNKNOWN_PIECE, TIER_CLOSED, TIRED, GONE, WORN }
+    public enum Bar { NONE, UNKNOWN_PIECE, TIER_CLOSED, TIRED, GONE, WORN, FULL }
 
     /** The book after, and what came of it: the weapon made, or the one taken apart. */
     public record Done(WeaponBook book, Weapon weapon) {}
@@ -82,6 +87,7 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
     public Bar canMake(Design d, int openTier) {
         if (d.topTier() > openTier) return Bar.TIER_CLOSED;
         if (!known().containsAll(d.pieces())) return Bar.UNKNOWN_PIECE;
+        if (weapons.size() >= MOST_WEAPONS) return Bar.FULL;
         return stamina < CarvingRules.makeStamina(d) ? Bar.TIRED : Bar.NONE;
     }
 
@@ -104,6 +110,11 @@ public record WeaponBook(Map<Piece, Double> points, double skill, double stamina
         if (canSalvage(id) != Bar.NONE) throw new IllegalStateException("Can't take apart " + id);
         Weapon w = weapon(id).orElseThrow();
         return new Done(without(id).tired(CarvingRules.SALVAGE_STAMINA).learn(CarvingRules.pointsFromSalvage(w), w.design(), openTier, random), w);
+    }
+
+    /** With a weapon that was won. When there is no room for it, only what it teaches is kept. */
+    public WeaponBook won(Weapon w, int openTier, RandomGenerator random) {
+        return weapons.size() < MOST_WEAPONS ? with(w) : learn(CarvingRules.pointsFromSalvage(w), w.design(), openTier, random);
     }
 
     private WeaponBook tired(double by) { return withStamina(stamina - by); }

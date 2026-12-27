@@ -40,7 +40,8 @@ public final class WeaponBlows {
     private static final int STUN_TICKS = 20;
     /** When each player's last blow lets them dodge again. */
     private static final ServerScoped<Map<UUID, Long>> READY = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: under a second long
-    /** The weapon of the companion that bites now, and whether a sweep is being dealt, which sets off no other. */
+    /** The companion that bites now and its weapon, and whether a sweep is being dealt, which sets off no other. */
+    private static CreatureEntity biter;
     private static WeaponStats biting;
     private static boolean sweeping;
 
@@ -51,18 +52,25 @@ public final class WeaponBlows {
 
     /** Runs a companion's plain bite with its weapon on. */
     public static boolean bite(CreatureEntity c, java.util.function.BooleanSupplier blow) {
+        biter = c;
         biting = c.weapon().map(Weapon::stats).orElse(null);
         try {
             return blow.getAsBoolean();
         } finally {
             biting = null;
+            biter = null;
         }
+    }
+
+    /** Damage a player does by other means than their own arms, such as a chief's power. To all else it is the source it was made from. */
+    public static final class ByOtherMeans extends DamageSource {
+        public ByOtherMeans(DamageSource s) { super(s.typeHolder(), s.getDirectEntity(), s.getEntity(), s.sourcePositionRaw()); }
     }
 
     /** Whether a hit is a player's plain blow with the weapon they wear. */
     public static Optional<Weapon> of(DamageSource s) {
         if (!(s.getEntity() instanceof ServerPlayer p) || s.getDirectEntity() != p || !s.is(DamageTypes.PLAYER_ATTACK)
-                || dev.primordia.neoforge.entity.Stuns.isMove(s) || ActiveAbilities.isLunging()) return Optional.empty();
+                || s instanceof ByOtherMeans || s instanceof dev.primordia.neoforge.entity.BossWeakness.Ranged || dev.primordia.neoforge.entity.Stuns.isMove(s) || ActiveAbilities.isLunging()) return Optional.empty();
         return Weapons.inUse(p);
     }
 
@@ -79,7 +87,7 @@ public final class WeaponBlows {
         boolean held = e.getEntity() instanceof Player && !PrimordiaConfig.townWar();
         WeaponStats w;
         double by;
-        if (biting != null && s.getEntity() instanceof CreatureEntity && s.getDirectEntity() == s.getEntity()) {
+        if (biting != null && s.getEntity() == biter && s.getDirectEntity() == biter) { // not what the bitten one gives back
             w = biting;
             by = w.companionDamage() * (held ? w.companionPlayerShare() : 1);
         } else {

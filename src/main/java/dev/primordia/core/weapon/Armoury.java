@@ -44,11 +44,4 @@ public record Armoury(Map<UUID, WeaponBook> books, Set<UUID> chiefs) {
         now.add(rival);
         return new Armoury(books, now);
     }
-
-    /** Off {@code who}, in every book but {@code owner}'s: someone else's weapon doesn't stay on a creature that changed hands. */
-    public Armoury onlyFrom(UUID who, UUID owner) {
-        Armoury now = this;
-        for (UUID p : books.keySet()) if (!p.equals(owner)) now = now.with(p, b -> b.takeOff(who));
-        return now;
-    }
 }

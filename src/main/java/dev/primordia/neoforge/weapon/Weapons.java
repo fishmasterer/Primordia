@@ -116,7 +116,7 @@ public final class Weapons {
         MinecraftServer server = c.getServer();
         if (server == null) return;
         UUID owner = c.ownCompanion() ? c.getOwnerUUID() : null;
-        WeaponsData.get(server).update(a -> a.onlyFrom(c.getUUID(), owner));
+        WeaponsData.get(server).get().books().forEach((p, b) -> { if (!p.equals(owner) && b.wornBy(c.getUUID()).isPresent()) change(server, p, x -> x.takeOff(c.getUUID()), "", null); });
         c.showWeapon(worn(c).orElse(null));
     }
 
@@ -198,7 +198,7 @@ public final class Weapons {
                     || c.distanceTo(p) > HAND_OVER) return "companion";
             if (!hasArms(c.genome())) return "arms";
         } else if (!hasArms(Forms.genome(p))) return "arms";
-        change(p.server, p.getUUID(), b -> b.wear(weapon, wearer), "", null);
+        change(p.server, p.getUUID(), b -> b.wear(weapon, wearer), "worn", weapon);
         w.wearer().filter(was -> !was.equals(wearer)).ifPresent(was -> shown(p.server, was));
         shown(p.server, wearer);
         return "";
@@ -208,7 +208,7 @@ public final class Weapons {
     private static String takeOff(ServerPlayer p, UUID weapon) {
         UUID wearer = book(p.server, p.getUUID()).weapon(weapon).flatMap(Weapon::wearer).orElse(null);
         if (wearer == null) return "gone";
-        change(p.server, p.getUUID(), b -> b.takeOff(wearer), "", null);
+        change(p.server, p.getUUID(), b -> b.takeOff(wearer), "off", weapon);
         shown(p.server, wearer);
         return "";
     }
@@ -233,9 +233,9 @@ public final class Weapons {
         var random = java.util.random.RandomGenerator.of("L64X128MixRandom");
         Design d = CarvingRules.prize(tier, book(server, player).known(), random);
         Weapon w = new Weapon(UUID.randomUUID(), d, CarvingRules.prizeQuality(d, random), from, true, Optional.empty());
-        change(server, player, b -> b.with(w), "won", w.id());
         ServerPlayer p = server.getPlayerList().getPlayer(player);
-        if (p != null) Notify.event(p, "tribe", "weapon.won", w.title(), from);
+        change(server, player, b -> b.won(w, p == null ? tier : openTier(p), random), "won", w.id());
+        if (p != null) Notify.event(p, "tribe", book(server, player).weapon(w.id()).isPresent() ? "weapon.won" : "weapon.won_full", w.title(), from);
         return w;
     }
 

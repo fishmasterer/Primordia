@@ -225,4 +225,30 @@ public final class WeaponGameTests {
         helper.assertTrue(won.size() == 2 && won.get(1).design().topTier() == 2, "The chief's of tier II, once: " + won);
         helper.succeed();
     }
+
+    /** A chief's power and a ship's gun are not the arms' doing. */
+    @GameTest(template = "floor", batch = "weapon_kinds")
+    public static void onlyThePlainBlowIsTheWeapons(GameTestHelper helper) {
+        ServerPlayer p = carver(helper);
+        helper.assertTrue(Weapons.act(p, Act.WEAR, give(p, Piece.LONG_HOOK).id(), p.getUUID(), ""), "Worn");
+        var plain = p.damageSources().playerAttack(p);
+        helper.assertTrue(dev.primordia.neoforge.weapon.WeaponBlows.of(plain).isPresent(), "A plain blow");
+        helper.assertTrue(dev.primordia.neoforge.weapon.WeaponBlows.of(new dev.primordia.neoforge.weapon.WeaponBlows.ByOtherMeans(plain)).isEmpty(), "Not a chief's power");
+        helper.assertTrue(dev.primordia.neoforge.weapon.WeaponBlows.of(new dev.primordia.neoforge.entity.BossWeakness.Ranged(plain)).isEmpty(), "Nor a ship's gun");
+        helper.succeed();
+    }
+
+    /** A list of what players own says when it had to leave something out, so that the file is backed up first. */
+    @GameTest(template = "floor", batch = "weapon_make")
+    public static void aListSaysWhatItLeftOut(GameTestHelper helper) {
+        int[] told = {0};
+        var codec = dev.primordia.neoforge.save.WorldCodecs.list(com.mojang.serialization.Codec.INT, () -> told[0]++);
+        var ops = net.minecraft.nbt.NbtOps.INSTANCE;
+        var tag = codec.encodeStart(ops, java.util.List.of(1, 2)).getOrThrow();
+        helper.assertTrue(codec.parse(ops, tag).getOrThrow().size() == 2 && told[0] == 0, "All read, and nothing said");
+        var mixed = new net.minecraft.nbt.ListTag();
+        mixed.add(net.minecraft.nbt.StringTag.valueOf("long_claw_of_tomorrow"));
+        helper.assertTrue(codec.parse(ops, mixed).getOrThrow().isEmpty() && told[0] == 1, "One left out, and told once");
+        helper.succeed();
+    }
 }

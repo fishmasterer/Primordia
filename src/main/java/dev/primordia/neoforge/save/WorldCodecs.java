@@ -78,6 +78,30 @@ public final class WorldCodecs {
                 .orElseGet(() -> DataResult.error(() -> "Unknown " + what + ": " + s)), id);
     }
 
+    /** The same list, for what players own: {@code skipped} runs when entries were left out, to back the file up before it is saved without them. */
+    public static <A> Codec<List<A>> list(Codec<A> element, Runnable skipped) {
+        Codec<List<A>> all = list(element);
+        return new Codec<>() {
+            @Override
+            public <T> DataResult<Pair<List<A>, T>> decode(DynamicOps<T> ops, T input) {
+                var out = all.decode(ops, input);
+                long there = ops.getStream(input).result().map(Stream::count).orElse(0L);
+                if (out.result().filter(r -> r.getFirst().size() < there).isPresent()) skipped.run();
+                return out;
+            }
+
+            @Override
+            public <T> DataResult<T> encode(List<A> input, DynamicOps<T> ops, T prefix) {
+                return all.encode(input, ops, prefix);
+            }
+
+            @Override
+            public String toString() {
+                return all.toString();
+            }
+        };
+    }
+
     /** A list that skips entries it can't read (an unknown kind, a missing id), as the hand-written loops did. */
     public static <A> Codec<List<A>> list(Codec<A> element) {
         return new Codec<>() {

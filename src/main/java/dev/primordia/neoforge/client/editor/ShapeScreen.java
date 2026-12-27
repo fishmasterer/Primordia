@@ -83,9 +83,10 @@ public final class ShapeScreen extends Screen {
     private UUID chosen;
     private int page;
     private Piece lesson;
-    private int seen = ClientWeapons.changes();
-    /** Waiting for the server's answer. */
+    private int seen = ClientWeapons.changes(), heard;
+    /** Waiting for the server's answer, and for how many ticks more. */
     private boolean asked;
+    private int patience;
     private double skillBefore;
 
     private WeaponDrawing.Arm arm;
@@ -310,6 +311,8 @@ public final class ShapeScreen extends Screen {
     private void ask(WeaponActPayload msg) {
         if (asked) return;
         asked = true;
+        patience = 100;
+        heard = ClientWeapons.answers();
         skillBefore = book().skill();
         PacketDistributor.sendToServer(msg);
     }
@@ -324,10 +327,14 @@ public final class ShapeScreen extends Screen {
 
     @Override
     public void tick() {
+        if (asked && --patience <= 0) {
+            asked = false; // no answer came: they may try again
+            rebuildWidgets();
+        }
         if (seen == ClientWeapons.changes()) return;
         seen = ClientWeapons.changes();
-        boolean mine = asked;
-        asked = false;
+        boolean mine = asked && heard != ClientWeapons.answers();
+        if (mine) asked = false;
         String event = ClientWeapons.event();
         if (event.equals("made") && mine) {
             chosen = ClientWeapons.about().orElse(null);
@@ -337,7 +344,7 @@ public final class ShapeScreen extends Screen {
             step = Step.SHAPE;
             if (lesson != null && book().knows(lesson)) design = design.with(lesson);
             lesson = null;
-        } else if (step == Step.MADE && mine) step = Step.YOURS;
+        } else if (step == Step.MADE && mine && event.equals("worn")) step = Step.YOURS;
         if (step == Step.YOURS && weapon() == null) {
             if (book().weapons().isEmpty()) step = Step.SHAPE;
             else chosen = book().weapons().getLast().id();
