@@ -624,8 +624,10 @@ public final class CreatureLook {
                 // A play-bow stretch lifts the tail high; sitting lays it on the ground.
                 + 0.55 * stretch - 0.3 * sit
                 + fight.get(FightPose.Ch.TAIL);
-        // Wags fast and wide when happy or celebrating; curls round to one side when lying down.
-        double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy()), hop);
+        // Wags now and then, fast and wide when happy or celebrating. A body that sits or lies down keeps its tail still, curled
+        // round to one side.
+        double calm = (1 - life.rest()) * (1 - sit), wags = Math.max(Quirks.wag(seed ^ life.seed(), t, life.happy()), motion == null ? 0 : motion.swim());
+        double glee = Math.max(Math.max(life.celebrate(), 0.7 * life.happy() * wags), hop) * calm;
         Vec3 tailEnd = joint;
         // A fighting tail goes no higher than nearly upright,
         tilt = Math.max(tilt, Math.min(tilt - fight.get(FightPose.Ch.TAIL), TAIL_LOW)); // nor lower than it can swing free
@@ -637,7 +639,7 @@ public final class CreatureLook {
             double follow = k == Kind.TAIL2 ? 1 : 1.7;
             // Overlapping action: each segment swings a beat (0.6 rad) after the one before it.
             double lag = k == Kind.TAIL2 ? 0 : 0.6;
-            double wag = 0.22 * Math.sin(2 * Math.PI * 0.5 * t - lag) * (1 - moving) * (1 - glee) * (1 - life.rest())
+            double wag = (0.22 * wags * Math.sin(2 * Math.PI * 0.5 * t - lag) + 0.03 * Math.sin(2 * Math.PI * 0.12 * t - lag)) * (1 - moving) * (1 - glee) * calm
                     + 0.18 * Math.sin(2 * Math.PI * cyc - lag) * moving * (1 - glee)
                     + 0.45 * Math.sin(2 * Math.PI * 2.4 * t - lag) * glee
                     // Asleep it wraps round toward the head on the sleeping tailRight, the tip flicking in dreams.
