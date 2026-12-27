@@ -37,7 +37,7 @@ fixes which generated species fills it.
 | niche `weather` | `clear`, `rain`, `thunder` | `rain` also fits a thunderstorm |
 | niche `where` | `sky`, `min_y`, `max_y`, `min_light`, `max_light`, `on`, `near_blocks`, `near_fluid`, `min_depth`, `perch` | Blocks are ids or `#tags`; fluids are `water` or `lava` |
 | niche `rhythm` | `diurnal`, `nocturnal`, `crepuscular`, `restless` | How the herd spends its day |
-| niche `body` | `diet`, `plans`, `abilities`, `move`, `scale` | Limits on the generated body |
+| niche `body` | `diet`, `plans`, `abilities`, `move`, `scale`, `parts` | Limits on the generated body. `parts` are always worn; a mouth among them replaces its own |
 
 Which file wins: a file naming the biome's id beats one matching by tag, which beats a fallback. Shared `c:` biome
 tags (such as `#c:is_snowy`) let biomes from other mods find a habitat; name a vanilla biome by id when a new tag
@@ -55,8 +55,8 @@ Primordia places wild herds itself; vanilla never spawns a Primordia creature (t
 so they don't share the cap with cows and sheep). Once a second per player it:
 
 1. Counts wild herds around the player (by herd, not by animal; land, water, air and caves apart), out to 96 blocks so
-   herds that wander off still count until they are gone. Caps: 4 land herds
-   times the habitat's density, 2 water schools, 1 air group, 2 cave herds, and at most 24 spawner creatures. `wildDensity` in
+   herds that wander off still count until they are gone. Caps: 4 herds
+   in the layer the player is in (land, water or caves) and 2 in each other, land times the habitat's density, 1 air group, and at most 24 spawner creatures. `wildDensity` in
    the server config scales all of these (0 turns wild spawning off).
 2. Picks a column 24 to 64 blocks away, not within 24 blocks of another player or an existing herd, and looks for
    spawn points within 48 blocks of the player's height. Each point uses the habitat of its own biome.
@@ -97,6 +97,26 @@ get a species built on the `swimmer` plan with at least one swim part. Schools s
 after their leader. Surface schools keep to the top two blocks, others swim below the surface and settle near
 the bottom at night. A school member washed ashore walks back in. Amphibious land niches (waders) follow the
 daily rhythm and cross rivers instead of walking around them.
+
+## Life in the sea
+
+`more_sea.json` and `more_shore.json` add eight kinds. How seven of them live goes by the niche's id (`core/wild/SeaLife`):
+
+| Niche | Eats | How it lives |
+| --- | --- | --- |
+| `kelp_grazers` | plants | Big slow schools among weed, the staple prey |
+| `reef_pickers` | plants | Small, quick, into coral or weed when chased |
+| `shellers` | plants | Armoured, on the floor. The first bite closes them, and then they take a third of a blow |
+| `lurkers` | meat | Lie on the bottom and lunge at what comes within 7 blocks |
+| `sea_pack` | meat | Three together. They go round a school, which balls up between them, and then strike |
+| `glow_hunters` | meat | Only in dark water, with a Lure Light |
+| `drifters` | filter | Harmless, but they sting who touches them. Nothing hunts them |
+| `tide_waders` | either | On the shore with gills and lungs: a land player can tame them and take them into the sea |
+
+Sea life is part of the [food chain](food-chain.md). What a player eats there is in `neoforge/wild/SeaMeals`, all with an
+empty hand: a plant-eater bites off kelp, seagrass and sea pickles, and a mouth that bites cracks **Shell Beds** on the
+seabed, which fill again after a day. A Reef Nest's Gatherers open them too. Beds are laid in ocean that is new; land that
+was made before keeps its bare floor.
 
 ## Caves
 

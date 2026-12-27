@@ -512,6 +512,11 @@ public final class Forms {
             if (!dev.primordia.core.wild.NetherRules.paysDna(maw)) return;
             nutrition = dev.primordia.core.wild.NetherRules.MAW_NUTRITION;
         }
+        ate(p, nutrition);
+    }
+
+    /** {@code p} had a meal that suits its body: DNA for it, less for each one more in a row, and the day's instinct. */
+    public static void ate(ServerPlayer p, int nutrition) {
         int meals = recentMeals.get().getOrDefault(p.getUUID(), 0);
         Progression.giveDna(p, DnaRewards.food(nutrition, meals), "ate");
         dev.primordia.neoforge.progress.DailyInstincts.record(p, dev.primordia.core.progress.Instincts.Kind.EAT);

@@ -4,6 +4,8 @@ import dev.primordia.core.companion.PackTactics;
 import dev.primordia.core.social.Approach;
 import dev.primordia.core.social.Memory;
 import dev.primordia.core.wild.FoodChain;
+import dev.primordia.core.wild.SeaLife;
+import dev.primordia.core.wild.spawn.SpawnerRules;
 import dev.primordia.core.wild.HerdLife;
 import dev.primordia.core.wild.spawn.BucketOdds;
 import dev.primordia.core.wild.spawn.Habitat;
@@ -44,6 +46,8 @@ public final class SpawnTests {
         herdLife();
         memory();
         packTactics();
+        seaLife();
+        layers();
         System.out.println("Spawn tests: " + passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -54,6 +58,39 @@ public final class SpawnTests {
             failed++;
             System.out.println("FAIL: " + name);
         }
+    }
+
+    /** The kinds of the sea: how each lives, when it strikes, and the ball a school makes. */
+    static void seaLife() {
+        check("a niche without a way of its own schools", SeaLife.of("reef_school") == SeaLife.Way.SCHOOL && SeaLife.of(null) == SeaLife.Way.SCHOOL);
+        check("shellers and lurkers keep to the floor", SeaLife.onTheFloor(SeaLife.of("shellers")) && SeaLife.onTheFloor(SeaLife.of("lurkers")) && !SeaLife.onTheFloor(SeaLife.of("kelp_grazers")));
+        check("a lurker lunges from further than others pounce", SeaLife.strikes(SeaLife.Way.LURK, 6.5, false, 0) && !SeaLife.strikes(SeaLife.Way.SCHOOL, 6.5, false, 0));
+        check("a pack waits till all are in place", !SeaLife.strikes(SeaLife.Way.PACK, 9, false, 20) && SeaLife.strikes(SeaLife.Way.PACK, 9, true, 20));
+        check("but not for ever", SeaLife.strikes(SeaLife.Way.PACK, 9, false, SeaLife.RING_TICKS));
+        double[] a = SeaLife.ring(0, 3, 0), b = SeaLife.ring(1, 3, 0);
+        check("the pack stands apart round the prey", Math.abs(Math.hypot(a[0], a[1]) - SeaLife.RING) < 1e-9 && Math.hypot(a[0] - b[0], a[1] - b[1]) > SeaLife.RING);
+        double[] by = SeaLife.round(9, 0, b[0], b[1]);
+        check("and goes round it, not across", Math.hypot((9 + by[0]) / 2, by[1] / 2) > 8 && by[1] > 0);
+        boolean tight = true, apart = true;
+        for (int i = 0; i < 6; i++) {
+            double[] at = SeaLife.ball(i, 6, 33), next = SeaLife.ball((i + 1) % 6, 6, 33);
+            tight &= Math.hypot(at[0], at[2]) < 2.5;
+            apart &= Math.hypot(at[0] - next[0], at[2] - next[2]) > 0.8;
+        }
+        check("a ball is tight and nobody is on anybody", tight && apart);
+        double[] then = SeaLife.ball(0, 6, 0), half = SeaLife.ball(0, 6, SeaLife.TURN / 2);
+        check("and it turns", Math.abs(then[0] + half[0]) < 1e-9);
+    }
+
+    /** The layer the player is in gets the room for herds, and the total stays. */
+    static void layers() {
+        var usual = SpawnerRules.Config.DEFAULT;
+        var sea = usual.in(Context.SURFACE);
+        var deep = usual.in(Context.CAVE);
+        check("on land it is as it was", usual.in(Context.LAND).equals(usual));
+        check("in the sea the schools get four", sea.water() == 4 && sea.land() == 2 && sea.cave() == 2 && sea.air() == usual.air());
+        check("in a cave its herds do", deep.cave() == 4 && deep.land() == 2 && deep.water() == 2);
+        check("the total is one", sea.hardLimit() == usual.hardLimit() && deep.hardLimit() == usual.hardLimit());
     }
 
     static Niche niche(String id, Context ctx, Bucket bucket, int weight) {
