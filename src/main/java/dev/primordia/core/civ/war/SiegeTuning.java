@@ -30,15 +30,14 @@ import java.util.Map;
  * @param wallPalisade     what a palisade takes from the camp's catapults before it breaks open
  * @param wallStone        the same of a stone wall
  * @param bombardSeconds   seconds between two stones of each catapult in the camp
- * @param dead             the share of a city's own troops who fell in a siege that is dead; the others are hurt
  * @param sally            how many times as strong as the besiegers in the camp a garrison has to be to come out; less will do while friends fight them
  */
 public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow, int ramEvery, double catapultBlow, double blowShare,
                           int laddersCost, int laddersMade, int laddersSeconds, int ramSeconds, int towerSeconds, int catapultSeconds,
                           int campRange, double hitLoses, int onFootSeconds, int assaultMinutes, int pushSeconds, int pushReach,
                           double captainHealth, double largeBody, int awaySeconds, double awayBack,
-                          double wallPalisade, double wallStone, int bombardSeconds, double dead, double sally) {
-    public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 10, 2, 60, 180, 240, 240, 32, 0.25, 120, 15, 8, 3, 1.5, 1.5, 30, 0.5, 400, 800, 60, 0.25, 2);
+                          double wallPalisade, double wallStone, int bombardSeconds, double sally) {
+    public static final SiegeTuning USUAL = new SiegeTuning(200, 400, 20, 2, 40, 0.25, 10, 2, 60, 180, 240, 240, 32, 0.25, 120, 15, 8, 3, 1.5, 1.5, 30, 0.5, 400, 800, 60, 2);
     private static volatile SiegeTuning now = USUAL;
 
     /** Reads the section by name. A name nobody knows goes into {@code problems}; what it leaves out keeps its usual value. */
@@ -55,7 +54,7 @@ public record SiegeTuning(double gatePalisade, double gateStone, double ramBlow,
                 of(left, "captain_health", u.captainHealth, 0.1, 10), of(left, "large_body", u.largeBody, 1, 10), (int) of(left, "away_seconds", u.awaySeconds, 1, 3600),
                 of(left, "away_back", u.awayBack, 0, 1),
                 of(left, "wall_palisade", u.wallPalisade, 1, 1e6), of(left, "wall_stone", u.wallStone, 1, 1e6), (int) of(left, "bombard_seconds", u.bombardSeconds, 1, 3600),
-                of(left, "dead", u.dead, 0, 1), of(left, "sally", u.sally, 1, 10));
+                of(left, "sally", u.sally, 1, 10));
         for (String id : left.keySet()) problems.add("unknown sieges number " + id);
         return t;
     }

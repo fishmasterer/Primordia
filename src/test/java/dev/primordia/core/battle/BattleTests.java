@@ -582,14 +582,15 @@ public final class BattleTests {
         check("a charge throws hardest, and those beside it are pushed", Impact.of(small, big, Impact.Kind.CHARGED, hit).shove() == 0.5 && Impact.of(small, big, Impact.Kind.PUSHED, 0).shove() < 0.3);
     }
 
-    /** Neither the best troops nor the cheapest are the better buy: as many of each as the same wages keep win about as often. */
+    /** How many Levies a better troop is worth in a fight. Its wage is more than that from tier III, as in Bannerlord: what it saves is room in a party, and food. */
     private static void wages(List<Ground> grounds) {
         Troop levy = Troop.byId("sand_levy").orElseThrow();
         int levies = 24, n = 48;
         for (int tier : new int[] {3, 4, 5}) {
-            double wage = Squad.Rank.at(tier).wage();
+            double worth = Group.WORTH[tier - 1];
+            check("tier " + tier + " earns more than it is worth", Squad.Rank.at(tier).wage() > worth);
             List<Troop> better = Troop.all().stream().filter(t -> t.tier() == tier && !t.elite() && t.lands().contains("desert")).limit(3).toList();
-            int many = (int) Math.round(levies / wage), each = Math.max(1, many / better.size());
+            int many = (int) Math.round(levies / worth), each = Math.max(1, many / better.size());
             StringBuilder s = new StringBuilder();
             for (int i = 0; i < better.size(); i++) s.append(better.get(i).id()).append(':').append(i == 0 ? many - each * (better.size() - 1) : each).append(' ');
             AtomicInteger won = new AtomicInteger();
@@ -598,7 +599,7 @@ public final class BattleTests {
                 while (!b.battle.over()) b.tick();
                 if (b.battle.won() == b.battle.armies().getFirst()) won.incrementAndGet();
             });
-            check(many + " of tier " + tier + " are a match for " + levies + " Levies at the same pay: they won " + won + " of " + n, won.get() > n * 0.15 && won.get() < n * 0.85);
+            check(many + " of tier " + tier + " are a match for " + levies + " Levies: they won " + won + " of " + n, won.get() > n * 0.15 && won.get() < n * 0.85);
         }
     }
 

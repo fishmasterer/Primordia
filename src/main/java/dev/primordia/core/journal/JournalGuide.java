@@ -606,7 +606,7 @@ public final class JournalGuide {
                     "Dots under a troop's name show its tier, from I to VI. When its bar turns gold, some of the stack are ready. Click a gold arrow on the Party screen to upgrade one, for a price from the town's fund.",
                     "Two arrows mean two ways to go. You can send some of a stack one way and the rest the other. Every land has troops of its own, and a species' body decides which line it starts on.",
                     "A grey arrow says on hover what is missing: a level 3 Barracks from tier IV, a body part you haven't found, or money. Wages rise with each tier.",
-                    "Those who fall are hurt, shown by a red drop. At home all are well the next day. On the road one in five mends each day. If a fight is lost, a quarter of the fallen are gone for good.")),
+                    "Many who fall die, won or lost: 9 in 10 of tier I, 6 in 10 of tier VI, half that in a party with a healer in town. The others are hurt, a red drop: well next day at home, one in five a day on the road.")),
             new Page("march", "Your party", List.of(
                     "Press [key:party] near your Hall. Your garrison is on the left and your party on the right. The arrow on a row moves one troop across, Shift moves 5 and Ctrl moves all. Press Done to set out.",
                     "A party holds 16 troops, or 24 with a Marshal in your town. You may take more, but morale falls and one leaves each day. Your companions come along and don't count.",

@@ -226,7 +226,7 @@ public final class CaptainGameTests {
         helper.assertTrue(at.party().isEmpty() && at.now().duty().equals(Duty.NONE), "Beaten, their troops go home");
         helper.assertTrue(Fainting.recovers(server, at.p.getUUID(), at.id()) && CreatureStorage.get(server).stored(at.p.getUUID(), at.id()).isEmpty(), "and the hero is hurt for a day");
         int now = Armies.all(server).stream().filter(q -> q.leader().id().equals(at.id())).mapToInt(q -> q.roster().size()).sum();
-        helper.assertTrue(now <= before && now >= before * (1 - UnseenFight.LOSERS_FALL), "Most of those who fell are only hurt: " + now + " of " + before);
+        helper.assertTrue(now <= before && now >= before - Math.ceil(before * UnseenFight.LOSERS_FALL), "None but those who fell are dead: " + now + " of " + before);
         at.done(weak.id(), strong.id());
     }
 

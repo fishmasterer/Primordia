@@ -350,6 +350,23 @@ Every city's lord is out for a reason, and so are the robbers who wait for its t
 - [ ] Fly 100 blocks away and come back.
   - **Should happen:** The party is gone while nobody is near and stands on its road again when you return, further along.
 
+### Civilizations at war
+
+Rival sides go to war and make peace by themselves, and their lords fight it on the roads.
+
+**Set it up:** The capital of the lords test, now at war with the nearest city of another side. You stand outside it by day, its lord beside you. The cities take a while to build the first time.
+
+- [ ] Read the chat.
+  - **Should happen:** A red line says which side has gone to war with which.
+- [ ] Press Open the war map.
+  - **Should happen:** The civilization's line begins with who it is at war with.
+- [ ] Close the map and press Why that?
+  - **Should happen:** The lord's list now has raiding the enemy's city in it, with what it is worth.
+- [ ] Press Enemy lord.
+  - **Should happen:** Their lord stands ahead. The two go for each other or the weaker runs home. After a fight chat says who beat whom.
+- [ ] Press Make peace.
+  - **Should happen:** A green line says so, and the lords go back to their roads.
+
 ### Caravans that choose their road
 
 A city's caravan sells where goods are dear, buys where they are cheap, and picks its next city by that.
