@@ -352,7 +352,7 @@ public final class CivilizationGameTests {
             p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.WHEAT, 64));
 
             var look = Bargains.forTestsLook(p, c, t);
-            var trade = look.promises().stream().filter(x -> !x.war()).findFirst().orElseThrow();
+            var trade = look.promises().stream().filter(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.END).findFirst().orElseThrow();
             int price = CityBargain.embargo(40), fund = Money.fund(server, t.id());
             helper.assertTrue(look.asks() && look.gift() && look.demands() == 0 && trade.price() == price && trade.with().equals(m.name()) && look.promises().size() == 1, "The table, with no war on one it trades with: " + look);
             var buf = new net.minecraft.network.RegistryFriendlyByteBuf(io.netty.buffer.Unpooled.buffer(), helper.getLevel().registryAccess());
@@ -372,7 +372,7 @@ public final class CivilizationGameTests {
             helper.assertTrue(look.gift() && Bargains.forTestsDeal(p, c, t, 1000, 0, Map.of(), List.of()) && relation(helper, c, t) == was + 10 && !Bargains.forTestsDeal(p, c, t, 1000, 0, Map.of(), List.of()), "But a gift a day it takes");
             for (int d = 0; d < 3; d++) TownSavedData.get(server).tickOnlineDay(t.id());
             look = Bargains.forTestsLook(p, c, t);
-            var war = look.promises().stream().filter(x -> x.war()).findFirst().orElseThrow();
+            var war = look.promises().stream().filter(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.WAR).findFirst().orElseThrow();
             helper.assertTrue(look.asks() && war.with().equals(m.name()), "Three days later it bargains again, and would fight one it no longer trades with: " + look.promises());
             helper.assertTrue(Bargains.forTestsDeal(p, c, t, Math.max(0, war.price()), 0, Map.of(), List.of(war.id())) && Dealings.pact(server, c.id(), t.id()).filter(x -> x.id().equals(m.id())).isPresent(), "A war is bargained for");
 
@@ -386,6 +386,47 @@ public final class CivilizationGameTests {
             cleanUp(helper, t);
         }
         helper.succeed();
+    }
+
+    /** At the last trade rank a ruler sells a city at the table, and takes one of the town's for it. */
+    @GameTest(template = "floor", batch = "civilizations_buy_city")
+    public static void aRulerSellsACity(GameTestHelper helper) {
+        ServerPlayer p = TestPlayers.mock(helper);
+        var server = p.server;
+        Town t = town(helper, p.getUUID(), AWAY);
+        try {
+            RivalCity a = city(helper, t, "Fernhaven", 0, 30), b = city(helper, t, "Holt", 300, 10), far = city(helper, t, "Oldmoor", 900, 10);
+            Civilizations.ensure(server, List.of(a, b));
+            RivalCities.join(server, far.id(), t.id(), HeldKind.OCCUPIED, 60);
+            for (RivalCity c : List.of(a, b)) setRelation(helper, c, t, 0);
+            helper.assertTrue(sale(p, a, t).isEmpty(), "Nobody sells a city to a trader without a name");
+            dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 12_000);
+            helper.assertTrue(sale(p, b, t).isEmpty(), "Only the ruler does");
+            var all = sale(p, a, t);
+            helper.assertTrue(all.keySet().equals(java.util.Set.of("city:" + a.id(), "city:" + b.id(), "ours:" + far.id())), "The ruler's two, and the town's one: " + all);
+            int price = all.get("city:" + b.id()), ours = all.get("ours:" + far.id());
+            helper.assertTrue(price > 100_000 && ours > 0, "Each at a high price: " + all);
+            Money.earnFund(server, t.id(), price, "test");
+            int fund = Money.fund(server, t.id());
+            helper.assertTrue(!Bargains.forTestsDeal(p, a, t, price - 1, 0, Map.of(), List.of("city:" + b.id())) && RivalCities.holder(server, b.id()).isEmpty() && Money.fund(server, t.id()) == fund, "Not a credit under it");
+            helper.assertTrue(!Bargains.forTestsDeal(p, a, t, 0, 0, Map.of(), List.of("ours:" + far.id())), "And no city is given away for nothing");
+            int rest = Math.max(0, price - ours);
+            helper.assertTrue(Bargains.forTestsDeal(p, a, t, rest, 0, Map.of(), List.of("city:" + b.id(), "ours:" + far.id())), "One for the other, and money for the rest");
+            helper.assertTrue(Money.fund(server, t.id()) == fund - rest && RivalCities.holder(server, b.id()).filter(t.id()::equals).isPresent(), "Paid, and the town holds it");
+            helper.assertTrue(RivalCityData.get(server).existing(b.id(), t.id()).orElseThrow().held().orElseThrow().kind() == HeldKind.PARTNER, "won by trade");
+            helper.assertTrue(RivalCities.holder(server, far.id()).isEmpty() && Civilizations.together(server, far.id(), a.id()) && !Civilizations.together(server, b.id(), a.id()), "and the ruler has the other");
+        } finally {
+            dev.primordia.neoforge.civ.rival.Markets.forTestsProfit(server, p.getUUID(), 0);
+            cleanUp(helper, t);
+        }
+        helper.succeed();
+    }
+
+    /** The cities that could change hands at a table, with what the ruler counts them as. */
+    private static Map<String, Integer> sale(ServerPlayer p, RivalCity c, Town t) {
+        Map<String, Integer> out = new java.util.HashMap<>();
+        for (var x : Bargains.forTestsLook(p, c, t).promises()) if (x.id().startsWith("city:") || x.id().startsWith("ours:")) out.put(x.id(), x.price());
+        return out;
     }
 
     /** One ruler to a capital: while they lead their troops on the roads, a governor stands by its bell. Other cities have a governor either way. */
@@ -450,7 +491,7 @@ public final class CivilizationGameTests {
             boolean stands = false;
             for (int i = 0; i < CityDemands.enemyDays(); i++) {
                 helper.assertTrue(Demands.named(server, t).isPresent(), "Still named on day " + i);
-                if (!stands) stands = Bargains.forTestsLook(p, foe, t).promises().stream().anyMatch(x -> x.war() && x.with().equals(a.name()));
+                if (!stands) stands = Bargains.forTestsLook(p, foe, t).promises().stream().anyMatch(x -> x.kind() == dev.primordia.neoforge.network.BargainPayload.Kind.WAR && x.with().equals(a.name()));
                 TownSavedData.get(server).tickOnlineDay(t.id());
             }
             helper.assertTrue(stands, "Its enemy hears the town out, though it has no love for it");
