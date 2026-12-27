@@ -8,6 +8,8 @@ import dev.primordia.core.civ.rival.CityStanding;
 import dev.primordia.core.civ.rival.HeldKind;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
+import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.civ.hero.HeroRules;
 import dev.primordia.core.civ.war.Offers;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.Roster;
@@ -25,6 +27,7 @@ import dev.primordia.core.tribe.RivalTribe;
 import dev.primordia.neoforge.civ.Roles;
 import dev.primordia.neoforge.civ.field.Fields;
 import dev.primordia.neoforge.civ.field.Meetings;
+import dev.primordia.neoforge.civ.hero.Heroes;
 import dev.primordia.neoforge.civ.rival.Civilizations;
 import dev.primordia.neoforge.civ.rival.RivalCities;
 import dev.primordia.neoforge.civ.rival.RivalCityData;
@@ -160,8 +163,8 @@ public final class Recruits {
         return now;
     }
 
-    private static int price(Troop t, Place at) {
-        return CivTuning.money(Offers.price(t, at.friend()));
+    private static int price(ServerPlayer p, Troop t, Place at) {
+        return (int) Math.ceil(CivTuning.money(Offers.price(t, at.friend())) * (1 - HeroRules.best(Heroes.with(p), HeroGift.HIRE)) - 1e-9);
     }
 
     // ---- the screen ---------------------------------------------------------------------------------------------------
@@ -225,7 +228,7 @@ public final class Recruits {
             List<RecruitsPayload.Slot> slots = new ArrayList<>();
             for (int i = 0; i < Offers.SLOTS; i++) {
                 Offers.Slot o = now.of(s.id()).get(i);
-                slots.add(new RecruitsPayload.Slot(o.troop(), at.people().id(), o.who().map(x -> price(x, at)).orElse(0), Offers.needs(i, at.standing())));
+                slots.add(new RecruitsPayload.Slot(o.troop(), at.people().id(), o.who().map(x -> price(p, x, at)).orElse(0), Offers.needs(i, at.standing())));
             }
             voices.add(new RecruitsPayload.Voice(s.id(), name, s.role(), at.people(), at.standing(), slots));
         }
@@ -233,7 +236,7 @@ public final class Recruits {
         bodies.put(at.people().id(), at.people());
         for (Squad s : party.stacks()) Garrisons.look(server, s).ifPresent(b -> bodies.putIfAbsent(s.species(), b));
         return new RecruitsPayload(open, at.name(), at.land(), voices, List.copyOf(bodies.values()), party, t.name(),
-                new RecruitsPayload.Numbers(Armies.most(server, t.id()), Garrisons.day(server, t.id()), Money.fund(server, t.id()), Garrisons.colour(server, t)),
+                new RecruitsPayload.Numbers(Armies.most(p, t.id()), Garrisons.day(server, t.id()), Money.fund(server, t.id()), Garrisons.colour(server, t)),
                 stop(p, t, at), mayForce(p, t, at, now));
     }
 
@@ -266,7 +269,7 @@ public final class Recruits {
             if (s.troop().isEmpty() || !s.troop().equals(x.troop()) || at.speakers().stream().noneMatch(y -> y.id().equals(x.voice()))) return no(p, t, "gone");
             if (Offers.needs(x.slot(), at.standing()) > 0) return no(p, t, "standing");
             hired.add(s.who().orElseThrow());
-            cost += price(hired.getLast(), at);
+            cost += price(p, hired.getLast(), at);
             now = now.without(x.voice(), x.slot());
         }
         if (hired.isEmpty()) return false;
@@ -303,7 +306,7 @@ public final class Recruits {
     }
 
     private static int room(ServerPlayer p, Town t) {
-        return Armies.most(p.server, t.id()) - Armies.of(p).map(x -> x.roster().size()).orElse(0);
+        return Armies.most(p, t.id()) - Armies.of(p).map(x -> x.roster().size()).orElse(0);
     }
 
     private static void join(ServerPlayer p, Town t, Place at, List<Troop> who) {

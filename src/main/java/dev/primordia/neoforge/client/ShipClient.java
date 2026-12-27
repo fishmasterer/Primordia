@@ -254,7 +254,7 @@ public final class ShipClient {
             int lit = WalkClient.lit(s) ? LightTexture.FULL_BRIGHT : light;
             if (HelmClient.inside(s)) ShipCockpit.draw(s, Minecraft.getInstance().getCameraEntity(), partial, pose, buffers, lit, overlay, paint);
             else if (s.work() == null) {
-                draw(s.design(), pose, buffers, lit, overlay, paint, s.gear(partial), s.ramp(partial));
+                draw(s.laid(), s.design(), pose, buffers, lit, overlay, paint, s.gear(partial), s.ramp(partial));
                 WalkClient.drawPlan(s, pose, buffers);
             }
             else DryDockArm.draw(s, partial, pose, buffers, light, overlay, paint);

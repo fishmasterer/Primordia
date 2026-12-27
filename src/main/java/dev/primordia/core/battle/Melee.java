@@ -1,27 +1,53 @@
 package dev.primordia.core.battle;
 
+import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.war.Troop;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.SplittableRandom;
 
+import static dev.primordia.core.battle.BlowKind.*;
+
 /**
- * Hand to hand: each blow is wound up before it lands, so that whoever it is meant for may see it coming and guard. A blow that is
- * turned aside leaves the striker open, and that is when a good soldier hits back. In a held line they wait for such an opening; in a
- * charge they don't. Better tiers see blows and openings sooner.
+ * Hand to hand: each blow is of a {@link BlowKind} that its striker picks for the moment, and is wound up before it lands, so that whoever
+ * it is meant for may see it coming and answer it: guard, step out of its way, brace, or strike first. A blow that comes to nothing
+ * leaves the striker open, and that is when a good soldier hits back. In a held line they wait for such an opening; in a charge they
+ * don't. Better tiers see blows and openings sooner, pick better, and know more of the answers.
  */
 final class Melee {
-    /** Ticks a blow is wound up for, when hitting back after a guard, and when running in with a charge. */
-    static final int WIND = 12, BACK = 7, CHARGE = 8;
-    /** Ticks before one who struck can wind up again, and how long one is open whose blow was turned aside or met nobody. */
+    /** The least ticks any blow is wound up for, hitting back after a guard, and those of the plain one at the end of a run. */
+    static final int BACK = 7, CHARGE = 8;
+    /** Ticks before one who struck can wind up again, and how long one is open whose blow was turned aside. */
     private static final int REST = 34, OPEN = 16;
     /** How long a guard is held after the blow it was raised for was due. */
     private static final int LINGER = 3;
-    /** The chance to see a blow coming, what each tier and a steady stance add. */
-    private static final double SEES = 0.70, TIER = 0.04, HELD = 0.15, WALKING = 0.08;
+    /** The chance to see a blow coming, what each tier and a steady stance add, and how much harder a quick one is to see. */
+    private static final double SEES = 0.70, TIER = 0.03, HELD = 0.15, WALKING = 0.08, HARD = 0.7;
     /** Nobody sees every blow. */
     private static final double MOST = 0.90;
     /** Ticks from one blow to the next, waiting included, as they come out. */
     static final int EVEN = 50;
+    /** The chance that one picks its blow for the moment and not by whim: at tier 0, and more for each. */
+    private static final double READS = 0.50, READS_TIER = 0.05;
+    /** The tiers from which one steps back from a sweep, steps aside from a heavy blow and braces against a shove, and strikes first at a slow one. */
+    static final int STEPS_BACK = 2, STEPS_ASIDE = 3, STRIKES_FIRST = 4;
+    /** The chance that one who sees such a blow gives that answer, at the tier that first knows it, and for each tier above; and that it strikes first. */
+    private static final double ANSWERS = 0.1, ANSWERS_TIER = 0.3, FIRST = 0.75;
+    /** Whom a sweep hits at most, and the cosine of half its arc. */
+    static final int SWEPT = 3;
+    private static final double ARC = 0.35;
+    /** Blocks a shove throws one of the same size, how much bigger a striker knocks it down, and ticks it is off its balance. */
+    static final double SHOVES = 1.5;
+    private static final double TOPPLES = 1.35;
+    private static final int SHAKEN = 14;
+    /** Ticks a hold lasts. */
+    private static final int HOLDS = 30;
+    /** The share of its health elsewhere that breaks off a blow it winds up, what each tier shrugs off, and ticks it is open for then. */
+    private static final double BREAKS = 0.13, SHRUGS = 0.02;
+    private static final int BROKEN = 8;
+    /** So many tiers above its striker, a quick blow alone doesn't break off its slow one. */
+    private static final int UNSHAKEN = 3;
 
     private final Battle battle;
     private final SplittableRandom luck;
@@ -34,7 +60,9 @@ final class Melee {
     /** After it has made up its mind: whether it winds up, waits, or lands its blow this tick. */
     void tick(Fighter f, int now) {
         f.lands = false;
-        if (now < f.downUntil) {
+        if (now >= f.holdUntil || f.holds != null && !f.holds.up() || f.heldBy != null && !f.heldBy.up()) f.holds = f.heldBy = null;
+        if (now < f.downUntil || f.pinned(now)) {
+            if (now < f.downUntil) letGo(f, now);
             f.landsAt = -1;
             f.guardUntil = 0;
             return;
@@ -46,29 +74,34 @@ final class Melee {
                 f.readyAt = Math.max(f.readyAt, now + 4);
             } else if (now >= f.landsAt) {
                 f.landsAt = -1;
-                f.readyAt = now + REST + luck.nextInt(8);
+                f.readyAt = now + REST + (f.blow == null ? 0 : f.blow.rests) + luck.nextInt(8);
                 f.lands = f.reaches(e);
-                if (!f.lands) f.openUntil = now + OPEN / 2; // it stepped out of the way
+                if (!f.lands) f.openUntil = now + (f.blow == null ? OPEN / 2 : f.blow.open); // it stepped out of the way
             }
             return;
         }
-        if (e == null || f.shoots || now < f.readyAt || now < f.openUntil || now < f.guardUntil) return;
+        if (e == null || f.shoots || now < f.readyAt || now < f.openUntil || now < f.guardUntil || f.steps(now)) return;
         if (f.army.timed) {
             if (!f.reaches(e)) return;
+            f.blow = null;
             f.lands = true;
             f.readyAt = now + f.army.timer + luck.nextInt(8);
             return;
         }
-        boolean runs = f.run >= 2;
-        int wind = now < f.answerUntil ? BACK : runs ? CHARGE : WIND;
+        boolean runs = f.run >= 2, back = now < f.answerUntil;
         // Whoever runs in winds up on the way, and strikes as it arrives.
-        if (f.off(e) > SoldierMind.gap(f, e) + 0.1 + (runs ? f.pace * f.speed * wind : 0)) {
+        if (f.off(e) > SoldierMind.gap(f, e) + 0.1 + (runs ? f.pace * f.speed * CHARGE : 0)) {
             f.waits = 0;
             return;
         }
-        if (now >= f.answerUntil && !runs && !opening(f, e, now, wind) && f.waits++ < patience(f)) return;
+        if (!back && !runs && !opening(f, e, now) && f.waits++ < patience(f)) return;
         f.waits = 0;
         f.answerUntil = 0;
+        f.blow = runs && !back ? null : pick(f, e, now);
+        winds(f, e, now, f.blow == null ? CHARGE : back ? Math.max(BACK, f.blow.wind * 6 / 10) : f.blow.wind);
+    }
+
+    private void winds(Fighter f, Fighter e, int now, int wind) {
         f.landsAt = now + wind;
         f.windFrom = now;
         warn(f, e, now);
@@ -79,59 +112,227 @@ final class Melee {
         if (f.group == null) return 4;
         return switch (f.group.stance) {
             case CHARGE, RUN -> 0;
-            case WALK -> 14;
-            case HOLD -> 24;
+            case WALK -> SquadTuning.now().fieldWaitsAdvance();
+            case HOLD -> SquadTuning.now().fieldWaitsHeld();
         };
     }
 
     /** Whether a foe can't well guard now, and this one has noticed. */
-    private static boolean opening(Fighter f, Fighter e, int now, int wind) {
-        if (now < e.downUntil || !Blows.front(e, f.x, f.z)) return true;
+    private static boolean opening(Fighter f, Fighter e, int now) {
+        if (now < e.downUntil || e.heldBy != null && now < e.holdUntil || !Blows.front(e, f.x, f.z)) return true;
         int slow = 9 - 2 * Math.min(4, f.tier); // ticks to notice
-        return now < e.openUntil && now >= e.openUntil - OPEN + slow || e.landsAt > now + wind - 4 && e.foe != f;
+        return now < e.openUntil && now >= e.openUntil - OPEN + slow || e.landsAt > now + 8 && e.foe != f;
     }
 
-    /** The one a blow is meant for may see it, and then guards in time, or doesn't. */
+    // ---- which blow ---------------------------------------------------------------------------------------------
+
+    /** The kind of blow for the moment. The greener it is, the oftener it just strikes. */
+    private BlowKind pick(Fighter f, Fighter e, int now) {
+        boolean reads = luck.nextDouble() < READS + READS_TIER * f.tier;
+        double[] likes = new double[BlowKind.values().length];
+        double all = 0;
+        for (BlowKind k : f.knows) all += likes[k.ordinal()] = reads ? suits(k, f, e, now) : whim(k);
+        double at = luck.nextDouble() * all;
+        for (BlowKind k : f.knows) if ((at -= likes[k.ordinal()]) < 0) return k;
+        return QUICK;
+    }
+
+    private static double whim(BlowKind k) {
+        return switch (k) {
+            case QUICK -> 1;
+            case HEAVY -> 0.7;
+            case SWEEP -> 0.5;
+            case SHOVE, HOLD -> 0.25;
+        };
+    }
+
+    private double suits(BlowKind k, Fighter f, Fighter e, int now) {
+        double n = whim(k);
+        int helpless = Math.max(now < e.openUntil ? e.openUntil - now : 0, Math.max(e.downUntil - now, e.heldBy != null ? e.holdUntil - now : 0));
+        return switch (k) {
+            // It lands before a slow one, and is enough for one nearly down.
+            case QUICK -> e.landsAt > now + k.wind && e.foe == f ? n * 6 : e.health <= f.damage * k.times ? n * 5 : n;
+            case SWEEP -> switch (arc(f, e, SWEPT - 1).size()) {
+                case 0 -> 0.05;
+                case 1 -> n * 4;
+                default -> n * 9;
+            };
+            // Through a guard, or on one who can't step aside.
+            case HEAVY -> helpless >= k.wind * 6 / 10 || e.guards(now) ? n * 7 : e.landsAt >= 0 && e.foe == f ? n * 0.2 : e.group != null && e.group.stance == Group.Stance.HOLD ? n * 1.5 : n;
+            case SHOVE -> Blows.braced(e) || size(e) > size(f) * TOPPLES * TOPPLES ? 0.02 : helpless > 0 ? n * 0.2 : f.foes >= SoldierMind.CROWD ? n * 9 : e.group != null && e.group.shape == Shape.TIGHT && f.group != null && f.group.stance != Group.Stance.HOLD ? n * 3 : n;
+            // For a friend to strike.
+            case HOLD -> e.pinned(now) || e.leader() || e.played || size(e) > size(f) * TOPPLES * TOPPLES ? 0 : e.foes >= 2 && f.foes < 2 ? n * 7 : 0.05;
+        };
+    }
+
+    /** Enemies beside its foe whom its sweep would hit too, the nearest first. */
+    List<Fighter> arc(Fighter f, Fighter e, int most) {
+        double dx = e.x - f.x, dz = e.z - f.z, d = Math.max(1e-6, Math.hypot(dx, dz));
+        List<Fighter> out = new ArrayList<>(2);
+        for (Fighter o : f.army.enemy.fighters) {
+            if (o == e || !o.up()) continue;
+            double ox = o.x - f.x, oz = o.z - f.z;
+            if (Math.abs(ox) > 6 || Math.abs(oz) > 6) continue;
+            double far = Math.hypot(ox, oz);
+            if (far > SoldierMind.gap(f, o) + 0.15 || (ox * dx + oz * dz) < ARC * d * far) continue;
+            out.add(o);
+        }
+        if (out.size() > 1) out.sort(java.util.Comparator.comparingDouble(f::off));
+        return out.size() > most ? out.subList(0, most) : out;
+    }
+
+    // ---- the answer ---------------------------------------------------------------------------------------------
+
+    /** The one a blow is meant for may see it, and then answers it as well as it knows how, or doesn't. */
     private void warn(Fighter by, Fighter to, int now) {
-        if (to.played || to.army.timed || now < to.downUntil || !Blows.front(to, by.x, by.z)) return;
+        if (to.played || to.army.timed || now < to.downUntil || to.pinned(now) || !Blows.front(to, by.x, by.z)) return;
         double sees = Math.min(MOST, SEES + TIER * to.tier + (to.group == null ? 0 : switch (to.group.stance) {
             case HOLD -> HELD;
             case WALK -> WALKING;
             default -> 0;
         }));
+        if (by.blow == QUICK) sees *= HARD;
         if (now < to.openUntil) sees *= 0.35;
-        if (now < to.guardUntil && to.guardFor != by) sees *= 0.5; // busy with another
+        if (now < to.guardUntil && to.guardFor != by || to.steps(now)) sees *= 0.5; // busy with another
         if (to.landsAt >= 0) { // in the middle of its own: it goes through with one that lands first, and only the better let go of one that won't
             if (to.landsAt <= by.landsAt || luck.nextDouble() > 0.15 * to.tier) return;
         }
         if (luck.nextDouble() >= sees) return;
+        int from = now + Math.max(1, 9 - 2 * to.tier);
+        boolean room = to.group == null || to.group.shape != Shape.TIGHT && to.group.shape != Shape.RING;
+        if (by.blow == SHOVE) {
+            if (!answers(to, STEPS_ASIDE)) return; // there is no guard against it
+            to.landsAt = -1;
+            to.bracedFor = by;
+            to.bracedUntil = by.landsAt + 1;
+            return;
+        }
+        if (by.blow != null && by.blow.slow && to.tier >= STRIKES_FIRST && to.landsAt < 0 && now >= to.readyAt && now >= to.openUntil && from + QUICK.wind < by.landsAt && to.reaches(by) && luck.nextDouble() < FIRST) {
+            to.foe = by;
+            to.blow = QUICK;
+            to.waits = 0;
+            to.windFrom = from;
+            to.landsAt = from + QUICK.wind;
+            return;
+        }
+        if (room && (by.blow == SWEEP && answers(to, STEPS_BACK) || by.blow == HEAVY && answers(to, STEPS_ASIDE))) {
+            double dx = to.x - by.x, dz = to.z - by.z, d = Math.max(1e-6, Math.hypot(dx, dz));
+            to.stepX = by.blow == SWEEP ? dx / d : -dz / d * to.hand;
+            to.stepZ = by.blow == SWEEP ? dz / d : dx / d * to.hand;
+            to.landsAt = -1;
+            to.stepsFrom = by;
+            to.stepAt = Math.max(from, by.landsAt - 7);
+            to.stepUntil = by.landsAt + 2;
+            to.readyAt = Math.min(Math.max(to.readyAt, by.landsAt + 2), by.landsAt + 8); // and then it is its turn
+            to.answerUntil = by.landsAt + 2 + OPEN;
+            return;
+        }
         to.landsAt = -1;
-        to.guardFrom = now + Math.max(1, 9 - 2 * to.tier);
+        to.guardFrom = from;
         to.guardUntil = by.landsAt + LINGER;
         to.guardFor = by;
     }
 
+    private boolean answers(Fighter f, int tier) {
+        return f.tier >= tier && luck.nextDouble() < ANSWERS + ANSWERS_TIER * (f.tier - tier);
+    }
+
+    // ---- what comes of it ---------------------------------------------------------------------------------------
+
     /** Its blow was turned aside, or met nobody: it is off its balance for a moment. */
     void open(Fighter f, int now) {
-        f.openUntil = now + OPEN;
+        f.openUntil = now + (f.blow == null ? OPEN : Math.max(OPEN, f.blow.open));
+    }
+
+    private static double size(Fighter f) {
+        return f.body * f.deep;
     }
 
     /** What comes of a blow that lands now. */
     Battle.Blow land(Fighter by, Fighter to, int now) {
         double run = by.run;
-        boolean front = Blows.front(to, by.x, by.z), charge = by.has(Troop.Trait.FAST) && run >= Blows.RUN_LEAST;
+        BlowKind kind = by.blow;
+        boolean charge = by.has(Troop.Trait.FAST) && run >= Blows.RUN_LEAST && kind == null;
         by.run = 0;
         if (charge && Blows.stops(to, by)) return new Battle.Blow(Battle.Met.STOPPED, 1.5, false);
-        if (front && now >= to.downUntil && !to.played && guarded(by, to, now)) {
-            if (!by.army.timed) open(by, now);
-            to.guardUntil = 0; // one guard, one blow: two at once get through
-            if (!to.army.timed) {
-                to.readyAt = Math.min(to.readyAt, now + 2);
-                to.answerUntil = now + OPEN;
-            }
-            return new Battle.Blow(Battle.Met.GUARDED, 0, false);
+        double times = Blows.blow(by, to, run) * (0.8 + 0.4 * luck.nextDouble()) * (kind == null ? 1 : kind.times);
+        if (to.steps(now) && to.stepsFrom == by) {
+            open(by, now);
+            return new Battle.Blow(Battle.Met.DODGED, 0, false);
         }
-        return new Battle.Blow(Battle.Met.HIT, Blows.blow(by, to, run) * (0.8 + 0.4 * luck.nextDouble()), charge && Blows.knocks(by, run));
+        if (guards(by, to, now)) {
+            if (kind == null || kind.guarded()) return turned(by, to, now);
+            if (kind == HEAVY) {
+                to.guardUntil = 0;
+                to.openUntil = now + OPEN;
+                return new Battle.Blow(Battle.Met.BROKEN, times / 2, false);
+            }
+        }
+        if (kind == SHOVE) return shoved(by, to, times, now);
+        if (kind == HOLD && !to.played && !to.pinned(now) && !by.pinned(now) && size(to) <= size(by) * TOPPLES * TOPPLES) { // a much bigger one shakes it off
+            by.holds = to;
+            to.heldBy = by;
+            by.holdUntil = to.holdUntil = now + HOLDS;
+            by.readyAt = Math.max(by.readyAt, now + HOLDS);
+            to.landsAt = -1;
+            to.guardUntil = to.stepUntil = 0;
+        }
+        return new Battle.Blow(Battle.Met.HIT, times, charge && Blows.knocks(by, run));
+    }
+
+    /** What comes of a sweep to those beside the one it was meant for: they can only guard it, and only if their guard is up. */
+    Battle.Blow sweeps(Fighter by, Fighter to, int now) {
+        if (guards(by, to, now)) return new Battle.Blow(Battle.Met.GUARDED, 0, false);
+        return new Battle.Blow(Battle.Met.HIT, Blows.blow(by, to, 0) * (0.8 + 0.4 * luck.nextDouble()) * SWEEP.times, false);
+    }
+
+    private Battle.Blow turned(Fighter by, Fighter to, int now) {
+        if (!by.army.timed) open(by, now);
+        to.guardUntil = 0; // one guard, one blow: two at once get through
+        if (!to.army.timed) {
+            to.readyAt = Math.min(to.readyAt, now + 2);
+            to.answerUntil = now + OPEN;
+        }
+        return new Battle.Blow(Battle.Met.GUARDED, 0, false);
+    }
+
+    private Battle.Blow shoved(Fighter by, Fighter to, double times, int now) {
+        double bigger = Math.sqrt(size(by) / size(to));
+        boolean stands = Blows.braced(to) || now < to.bracedUntil && to.bracedFor == by;
+        if (stands || bigger < 1 / TOPPLES) return new Battle.Blow(Battle.Met.HIT, times, false);
+        letGo(to, now);
+        to.landsAt = -1;
+        to.guardUntil = to.stepUntil = 0;
+        to.openUntil = now + SHAKEN;
+        double far = SHOVES * Math.min(1.3, bigger), dx = to.x - by.x, dz = to.z - by.z, d = Math.max(1e-6, Math.hypot(dx, dz));
+        if (!to.played) {
+            to.thrownX += dx / d * far;
+            to.thrownZ += dz / d * far;
+        }
+        return new Battle.Blow(Battle.Met.HIT, times, bigger >= TOPPLES, far);
+    }
+
+    /** It was struck: hard enough, that breaks off the blow it winds up; and whoever holds somebody lets go when anyone else strikes it. */
+    void felt(Fighter by, Fighter to, double damage, int now) {
+        if (to.army.timed) return;
+        if (to.holds != null && to.holds != by) letGo(to, now);
+        if (to.landsAt < 0 || now >= to.landsAt && to.lands) return;
+        boolean hard = damage * SquadTuning.now().fieldHealth() >= (BREAKS + SHRUGS * to.tier) * to.whole || by.has(Troop.Trait.SHOCK) || by.blow == QUICK && to.blow != null && to.blow.slow && to.tier - by.tier < UNSHAKEN; // a quick one is the answer to a slow one
+        if (!hard) return;
+        to.landsAt = -1;
+        to.openUntil = Math.max(to.openUntil, now + BROKEN);
+        to.brokenAt = now;
+    }
+
+    private static void letGo(Fighter f, int now) {
+        Fighter o = f.holds != null ? f.holds : f.heldBy;
+        if (o == null) return;
+        f.holds = f.heldBy = o.holds = o.heldBy = null;
+        f.holdUntil = o.holdUntil = now;
+    }
+
+    private boolean guards(Fighter by, Fighter to, int now) {
+        return Blows.front(to, by.x, by.z) && now >= to.downUntil && !to.played && !to.pinned(now) && guarded(by, to, now);
     }
 
     private boolean guarded(Fighter by, Fighter to, int now) {

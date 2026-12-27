@@ -1,0 +1,407 @@
+package dev.primordia.neoforge.civ.hero;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.primordia.core.civ.CivTuning;
+import dev.primordia.core.civ.hero.Hero;
+import dev.primordia.core.civ.hero.HeroBook;
+import dev.primordia.core.civ.hero.HeroGift;
+import dev.primordia.core.civ.hero.HeroPerk;
+import dev.primordia.core.civ.hero.HeroRules;
+import dev.primordia.core.civ.hero.HeroSkill;
+import dev.primordia.core.civ.war.Party;
+import dev.primordia.core.civ.war.PartyRules;
+import dev.primordia.core.job.JobCatalogue;
+import dev.primordia.core.ownership.Owner;
+import dev.primordia.core.tribe.Tribe;
+import dev.primordia.core.tribe.TribeMember;
+import dev.primordia.neoforge.PrimordiaConfig;
+import dev.primordia.neoforge.civ.Crews;
+import dev.primordia.neoforge.civ.TownSavedData;
+import dev.primordia.neoforge.civ.rival.RivalCities;
+import dev.primordia.neoforge.clock.WorldClock;
+import dev.primordia.neoforge.entity.CreatureEntity;
+import dev.primordia.neoforge.entity.PackCommands;
+import dev.primordia.neoforge.nest.Fainting;
+import dev.primordia.neoforge.ownership.Ownership;
+import dev.primordia.neoforge.save.SaveBackups;
+import dev.primordia.neoforge.save.SaveFormats;
+import dev.primordia.neoforge.save.WorldCodecs;
+import dev.primordia.neoforge.save.WorldStore;
+import dev.primordia.neoforge.tribe.TribeSavedData;
+import dev.primordia.neoforge.tribe.Tribes;
+import dev.primordia.neoforge.util.Notify;
+import dev.primordia.neoforge.util.ServerScoped;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * The heroes of a world (docs/heroes.md): who they are, what they learn by doing, and what they give the player they follow. A
+ * hero's body is an ordinary creature with the same id, so where it stands, is stored or recovers is nothing this class keeps.
+ */
+public final class Heroes {
+    private Heroes() {}
+
+    // ---- what is saved ----------------------------------------------------------------------------------------------
+
+    public static final class Data extends WorldStore<HeroBook> {
+        public static final String NAME = "primordia_heroes";
+
+        private static final Codec<Map<HeroSkill, Integer>> POINTS = Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(m -> {
+            Map<HeroSkill, Integer> out = new EnumMap<>(HeroSkill.class);
+            m.forEach((k, n) -> HeroSkill.byId(k).ifPresent(s -> out.put(s, n)));
+            return out;
+        }, m -> {
+            Map<String, Integer> out = new HashMap<>();
+            m.forEach((s, n) -> out.put(s.id(), n));
+            return out;
+        });
+        private static final Codec<List<HeroPerk>> PERKS = WorldCodecs.list(WorldCodecs.byId(HeroPerk::byId, HeroPerk::id, "perk"));
+        private static final Codec<Hero> HERO = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.UUID.fieldOf("Id").forGetter(Hero::id),
+                WorldCodecs.UUID.fieldOf("Owner").forGetter(Hero::owner),
+                WorldCodecs.byName(Hero.Kind.class).fieldOf("Kind").forGetter(Hero::kind),
+                WorldCodecs.field(Codec.STRING, "Name", "").forGetter(Hero::name),
+                WorldCodecs.field(POINTS, "Points", Map.of()).forGetter(Hero::points),
+                WorldCodecs.field(PERKS, "Perks", List.of()).forGetter(h -> List.copyOf(h.perks()))
+        ).apply(i, (id, owner, kind, name, points, perks) -> new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks))));
+        private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(
+                WorldCodecs.field(WorldCodecs.list(HERO, () -> SaveBackups.unreadable(NAME)), "Heroes", List.of()).forGetter(b -> List.copyOf(b.heroes().values())),
+                WorldCodecs.field(WorldCodecs.list(WorldCodecs.UUID), "Begun", List.of()).forGetter(b -> List.copyOf(b.begun()))
+        ).apply(i, (heroes, begun) -> {
+            Map<UUID, Hero> m = new java.util.LinkedHashMap<>();
+            heroes.forEach(h -> m.put(h.id(), h));
+            return new HeroBook(m, java.util.Set.copyOf(begun));
+        }));
+
+        public static final Kind<HeroBook, Data> KIND = WorldStore.kind(NAME, SaveFormats.HEROES, BOOK, () -> HeroBook.EMPTY, Data::new);
+        public static final Factory<Data> FACTORY = KIND.factory();
+
+        private Data(HeroBook b) {
+            super(KIND, b);
+        }
+
+        static Data get(MinecraftServer server) {
+            return KIND.get(server);
+        }
+    }
+
+    public static HeroBook book(MinecraftServer server) {
+        return Data.get(server).get();
+    }
+
+    public static Optional<Hero> get(MinecraftServer server, UUID id) {
+        return book(server).get(id);
+    }
+
+    /** The hero this creature is, if it is one. */
+    public static Optional<Hero> of(CreatureEntity c) {
+        return c.getServer() == null ? Optional.empty() : get(c.getServer(), c.getUUID());
+    }
+
+    public static List<Hero> owned(MinecraftServer server, UUID player) {
+        return book(server).of(player);
+    }
+
+    // ---- while the game runs ----------------------------------------------------------------------------------------
+
+    /** How often a player's heroes are looked after, in ticks. */
+    private static final int STEP = 100;
+
+    public static void register() {
+        WorldClock.everyPlayer(STEP, Heroes::step);
+        NeoForge.EVENT_BUS.addListener(Heroes::strikes);
+        NeoForge.EVENT_BUS.addListener(Heroes::landed);
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, (LivingDeathEvent e) -> {
+            if (e.getEntity() instanceof CreatureEntity c && c.level() instanceof ServerLevel level) died(level.getServer(), c.getUUID());
+        });
+    }
+
+    private static final ServerScoped<Map<UUID, Vec3>> WALKED = ServerScoped.of(HashMap::new); // memory-only: where each was at the last look
+
+    private static void step(ServerPlayer p) {
+        begin(p);
+        for (Hero h : owned(p.server, p.getUUID())) {
+            if (!(p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c) || !c.isAlive()) {
+                WALKED.get().remove(h.id());
+                continue;
+            }
+            if (!keeps(p, h, c)) continue;
+            c.nameIfKept();
+            String name = c.givenName();
+            if (!name.isEmpty()) Data.get(p.server).update(b -> b.change(h.id(), x -> x.called(name)));
+            toughen(c, HeroRules.gives(h, HeroGift.HEALTH));
+            Vec3 was = WALKED.get().put(h.id(), c.position());
+            // Only the road counts: not a jump through the air by whistle or portal, and not without its player.
+            if (was != null && c.distanceTo(p) <= PartyRules.WITH && was.distanceTo(c.position()) <= STEP) learn(p.server, h.id(), HeroSkill.SCOUTING, HeroRules.walked(was.distanceTo(c.position())));
+        }
+    }
+
+    /**
+     * Whether a hero still is its player's. One that was given away or set free is a hero no more, and one whose player no longer
+     * leads the town it lives in goes with the player.
+     */
+    private static boolean keeps(ServerPlayer p, Hero h, CreatureEntity c) {
+        if (c.groupOwner().isEmpty()) {
+            if (p.getUUID().equals(c.getOwnerUUID())) return true;
+            dismiss(p.server, h.id());
+            return false;
+        }
+        Optional<Tribe> lives = TribeSavedData.get(p.server).withMember(h.id());
+        if (lives.isPresent() && !lives.get().chief().equals(p.getUUID())) {
+            TribeSavedData.get(p.server).put(lives.get().leave(h.id()));
+            Ownership.assign(c, Owner.player(p.getUUID()));
+        }
+        return true;
+    }
+
+    // ---- who is one -------------------------------------------------------------------------------------------------
+
+    /**
+     * The first time a player with a town has companions about, those become heroes as far as there is room: those who go with them
+     * first, the closest friends before the others. The rest stay what they were.
+     */
+    private static void begin(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        if (book(server).begun().contains(p.getUUID()) || RivalCities.townOf(server, p.getUUID()).isEmpty()) return;
+        Comparator<CreatureEntity> closest = Comparator.comparingInt((CreatureEntity c) -> c.bond.value()).reversed();
+        List<CreatureEntity> who = new ArrayList<>(PackCommands.members(p).stream().sorted(closest).toList());
+        Tribes.ledBy(p).ifPresent(t -> t.members().stream().filter(m -> !m.kin()).map(m -> p.serverLevel().getEntity(m.id()))
+                .filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast).sorted(closest).forEach(who::add));
+        who.removeIf(c -> !c.isAlive() || c.isBaby() || of(c).isPresent());
+        if (who.isEmpty()) return;
+        List<String> names = new ArrayList<>();
+        for (CreatureEntity c : who) if (room(server, p.getUUID(), Hero.Kind.COMPANION) > 0) names.add(add(server, p.getUUID(), Hero.Kind.COMPANION, c).name());
+        Data.get(server).update(b -> b.began(p.getUUID()));
+        if (!names.isEmpty()) Notify.event(p, "town", "civ.heroes.begun", String.join(", ", names));
+    }
+
+    private static Hero add(MinecraftServer server, UUID owner, Hero.Kind kind, CreatureEntity c) {
+        c.nameIfKept();
+        Hero h = Hero.named(c.getUUID(), owner, kind, c.getName().getString());
+        Data.get(server).update(b -> b.with(h));
+        return h;
+    }
+
+    /** How many more of a kind may follow a player. Nobody has a name yet that adds to it. */
+    public static int room(MinecraftServer server, UUID player, Hero.Kind kind) {
+        return HeroRules.room(owned(server, player), kind, 0);
+    }
+
+    /** Makes a player's own companion a hero, whether it goes with them or lives in the town they lead. Says why not. */
+    public static boolean name(ServerPlayer p, CreatureEntity c) {
+        if (RivalCities.townOf(p.server, p.getUUID()).isEmpty()) return no(p, "no_town");
+        boolean mine = c.ownCompanion() ? p.getUUID().equals(c.getOwnerUUID())
+                : Tribes.ledBy(p).flatMap(t -> t.find(c.getUUID())).filter(m -> !m.kin()).isPresent();
+        if (!mine || !c.isAlive() || c.isBaby() || of(c).isPresent()) return no(p, "not_yours");
+        if (room(p.server, p.getUUID(), Hero.Kind.COMPANION) == 0) return no(p, "full.companion");
+        Notify.bar(p, Notify.Tone.NEWS, "civ.heroes.named", add(p.server, p.getUUID(), Hero.Kind.COMPANION, c).name());
+        return true;
+    }
+
+    /**
+     * Raises one of the kin a player hatched at their Totem to be a hero. It costs nothing, for hatching them did. They stay in the
+     * town, as a companion does, and are nobody's citizen from now on. Those who came to the town by themselves are townsfolk for good.
+     */
+    public static boolean raise(ServerPlayer p, UUID kin) {
+        Tribe t = Tribes.ledBy(p).orElse(null);
+        if (t == null || TownSavedData.get(p.server).get(t.id()).isEmpty()) return no(p, "no_town");
+        TribeMember m = t.find(kin).orElse(null);
+        CreatureEntity c = Tribes.level(p.server, t.id()).map(l -> l.getEntity(kin)).filter(CreatureEntity.class::isInstance).map(CreatureEntity.class::cast).orElse(null);
+        if (m == null || !m.kin() || m.newcomer() || c == null || !c.isAlive()) return no(p, "not_yours");
+        if (c.isBaby()) return no(p, "young");
+        if (room(p.server, p.getUUID(), Hero.Kind.KIN) == 0) return no(p, "full.kin");
+        TribeSavedData.get(p.server).put(t.withKind(kin, TribeMember.Kind.COMPANION));
+        Notify.bar(p, Notify.Tone.NEWS, "civ.heroes.raised", add(p.server, p.getUUID(), Hero.Kind.KIN, c).name());
+        return true;
+    }
+
+    /** It is a hero no more. Its creature stays whoever's it is. */
+    public static void dismiss(MinecraftServer server, UUID id) {
+        Data.get(server).update(b -> b.without(id));
+        for (ServerLevel l : server.getAllLevels()) if (l.getEntity(id) instanceof CreatureEntity c) toughen(c, 0);
+    }
+
+    private static void died(MinecraftServer server, UUID id) {
+        Hero h = get(server, id).orElse(null);
+        if (h == null) return;
+        Data.get(server).update(b -> b.without(id));
+        ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
+        if (p != null) Notify.alert(p, "civ.heroes.died", h.name());
+    }
+
+    private static boolean no(ServerPlayer p, String why) {
+        Notify.bar(p, Notify.Tone.NOTE, "civ.heroes." + why);
+        return false;
+    }
+
+    // ---- knocked out ------------------------------------------------------------------------------------------------
+
+    /** Whether a hero nobody got up in time dies of it this time: only where the server, or a Hardcore world, lets heroes die. */
+    public static boolean dies(CreatureEntity c) {
+        MinecraftServer server = c.getServer();
+        return server != null && of(c).isPresent() && (PrimordiaConfig.get(PrimordiaConfig.HERO_DEATH) || Fainting.permanentDeath(server))
+                && c.getRandom().nextDouble() < HeroRules.DIES;
+    }
+
+    /** What a player's heroes make of the time one of them takes to recover: 0 changes nothing, 1 halves it. */
+    public static double recovers(MinecraftServer server, UUID player) {
+        return HeroRules.best(owned(server, player).stream().filter(h -> !Fainting.recovers(server, player, h.id())).toList(), HeroGift.RECOVER);
+    }
+
+    // ---- learning ---------------------------------------------------------------------------------------------------
+
+    /** What a hero has learnt today. */
+    private record Today(long day, Map<HeroSkill, Integer> points) {}
+
+    private static final ServerScoped<Map<UUID, Today>> TODAY = ServerScoped.of(HashMap::new); // memory-only: a restart begins the day's count anew
+
+    /** A hero did something that teaches a skill. Tells its player when that opens a choice. */
+    public static void learn(MinecraftServer server, UUID id, HeroSkill skill, int points) {
+        Hero h = get(server, id).orElse(null);
+        if (h == null || points <= 0 || h.points(skill) >= HeroRules.MOST_POINTS) return;
+        long day = WorldClock.day(server);
+        Today today = TODAY.get().compute(id, (k, t) -> t == null || t.day() != day ? new Today(day, new EnumMap<>(HeroSkill.class)) : t);
+        int n = HeroRules.learns(points, today.points().getOrDefault(skill, 0));
+        if (n == 0) return;
+        today.points().merge(skill, n, Integer::sum);
+        Hero now = h.withPoints(skill, h.points(skill) + n);
+        Data.get(server).update(b -> b.with(now));
+        ServerPlayer p = server.getPlayerList().getPlayer(h.owner());
+        if (p != null && HeroRules.CHOICES.stream().anyMatch(at -> h.level(skill) < at && now.level(skill) >= at))
+            Notify.event(p, "town", "civ.heroes.choice", h.name(), Notify.text("civ.heroes.skill." + skill.id()), now.level(skill));
+    }
+
+    /** A hero takes a perk it is offered. */
+    public static boolean choose(ServerPlayer p, UUID id, HeroPerk perk) {
+        Optional<Hero> now = get(p.server, id).filter(h -> h.owner().equals(p.getUUID())).flatMap(h -> HeroRules.choose(h, perk));
+        now.ifPresent(h -> {
+            Data.get(p.server).update(b -> b.with(h));
+            if (p.serverLevel().getEntity(id) instanceof CreatureEntity c) toughen(c, HeroRules.gives(h, HeroGift.HEALTH));
+        });
+        return now.isPresent();
+    }
+
+    /** Dawn of a town's day teaches the heroes who live there: to govern, whoever leads a crew or the garrison, and to heal, its Healers. */
+    public static void townDawn(MinecraftServer server, UUID town) {
+        Tribe t = TribeSavedData.get(server).get(town).orElse(null);
+        if (t == null) return;
+        Collection<UUID> leads = Crews.leaders(server, t).values();
+        for (TribeMember m : t.members()) {
+            if (m.kin()) continue;
+            if (leads.contains(m.id())) learn(server, m.id(), HeroSkill.GOVERNING, HeroRules.DAY);
+            if (m.role().equals(JobCatalogue.HEALER)) learn(server, m.id(), HeroSkill.HEALING, HeroRules.DAY);
+        }
+    }
+
+    /** Dawn on the road teaches those who go with a party: to lead by how many march, and to heal by how many are hurt. */
+    public static void partyDawn(MinecraftServer server, Party party, int hurt) {
+        for (Hero h : with(server, party)) {
+            learn(server, h.id(), HeroSkill.LEADING, HeroRules.led(party.roster().size()));
+            learn(server, h.id(), HeroSkill.HEALING, HeroRules.healed(hurt));
+        }
+    }
+
+    /** A party won a fight. */
+    public static void won(MinecraftServer server, Party party) {
+        for (Hero h : with(server, party)) learn(server, h.id(), HeroSkill.LEADING, HeroRules.DAY / 2);
+    }
+
+    /** A player traded for this many credits with those who go with them looking on. */
+    public static void traded(ServerPlayer p, long credits) {
+        double scale = CivTuning.money(1_000) / 1_000.0;
+        if (scale > 0) for (Hero h : with(p)) learn(p.server, h.id(), HeroSkill.TRADING, HeroRules.traded(credits / scale));
+    }
+
+    // ---- what they give ---------------------------------------------------------------------------------------------
+
+    /** A player's heroes who are with them now and on their feet. */
+    public static List<Hero> with(ServerPlayer p) {
+        return owned(p.server, p.getUUID()).stream().filter(h -> p.serverLevel().getEntity(h.id()) instanceof CreatureEntity c && c.isAlive() && !c.isDowned()
+                && c.distanceTo(p) <= PartyRules.WITH).toList();
+    }
+
+    /** The heroes who go with a party: those of the player who leads it, while the two are together. */
+    public static List<Hero> with(MinecraftServer server, Party party) {
+        ServerPlayer p = party.leader().kind() == Party.Leader.Kind.PLAYER ? server.getPlayerList().getPlayer(party.leader().id()) : null;
+        return p == null || !party.dim().equals(p.level().dimension().location().toString()) || !PartyRules.with(party, p.getX(), p.getZ()) ? List.of() : with(p);
+    }
+
+    /** What the best of those with a party adds to something. */
+    public static double gift(MinecraftServer server, Party party, HeroGift g) {
+        return HeroRules.best(with(server, party), g);
+    }
+
+    private static final ResourceLocation TOUGH = ResourceLocation.fromNamespaceAndPath("primordia", "hero");
+
+    /** Gives a hero's body the health its perks add, keeping the share of it that it had. */
+    private static void toughen(CreatureEntity c, double more) {
+        var health = c.getAttribute(Attributes.MAX_HEALTH);
+        if (health == null) return;
+        var old = health.getModifier(TOUGH);
+        if ((old == null ? 0 : old.amount()) == more) return;
+        float share = c.getHealth() / Math.max(1, c.getMaxHealth());
+        health.removeModifier(TOUGH);
+        if (more > 0) health.addPermanentModifier(new AttributeModifier(TOUGH, more, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        if (!c.isDowned()) c.setHealth(Math.max(1, share * c.getMaxHealth()));
+    }
+
+    /** Another player's side, which a hero's skill is held back against in peace. */
+    private static boolean players(LivingEntity e) {
+        return e instanceof Player || e instanceof TamableAnimal t && t.isTame();
+    }
+
+    private static void strikes(LivingIncomingDamageEvent e) {
+        if (e.getEntity().level().isClientSide || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == e.getEntity()) return;
+        of(c).ifPresent(h -> e.setAmount((float) (e.getAmount() * (1 + HeroRules.damage(h, players(e.getEntity()) && !PrimordiaConfig.townWar())))));
+    }
+
+    /** A blow teaches to fight if it was struck at something that fights: nobody learns from cattle. */
+    private static void landed(LivingDamageEvent.Post e) {
+        LivingEntity hit = e.getEntity();
+        if (!(hit.level() instanceof ServerLevel level) || !(e.getSource().getEntity() instanceof CreatureEntity c) || c == hit) return;
+        if (hit instanceof Enemy || hit instanceof Player || hit instanceof Mob m && m.getTarget() != null)
+            learn(level.getServer(), c.getUUID(), HeroSkill.FIGHTING, HeroRules.blow(Math.min(e.getNewDamage(), hit.getMaxHealth())));
+    }
+
+    // ---- for tests --------------------------------------------------------------------------------------------------
+
+    public static void forTestsStep(ServerPlayer p) {
+        step(p);
+    }
+
+    public static void forTestsPut(MinecraftServer server, Hero h) {
+        Data.get(server).update(b -> b.with(h));
+    }
+
+    /** The book read again as it would be after a restart. */
+    public static HeroBook forTestsAgain(MinecraftServer server) {
+        var saved = Data.get(server).save(new net.minecraft.nbt.CompoundTag(), server.registryAccess());
+        return Data.FACTORY.deserializer().apply(saved, server.registryAccess()).get();
+    }
+}
