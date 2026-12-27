@@ -52,9 +52,9 @@ public final class FarHerdSender {
     private record Design(long key, CompoundTag tag) {}
 
     /** The designs of each biome's species, by biome and slot: the same all through a world. */
-    private static final ServerScoped<Map<String, Design>> DESIGNS = ServerScoped.of(HashMap::new);
+    private static final ServerScoped<Map<String, Design>> DESIGNS = ServerScoped.of(HashMap::new); // memory-only: worked out again from the world
     /** What each player was told last, for as long as their client keeps it. */
-    private static final ServerScoped<Map<UUID, List<FarHerdsPayload.Herd>>> TOLD = ServerScoped.perPlayer(HashMap::new);
+    private static final ServerScoped<Map<UUID, List<FarHerdsPayload.Herd>>> TOLD = ServerScoped.perPlayer(HashMap::new); // memory-only: only changes are sent
 
     @SubscribeEvent
     static void tick(PlayerTickEvent.Post e) {
