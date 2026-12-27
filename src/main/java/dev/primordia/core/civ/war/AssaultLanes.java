@@ -19,8 +19,8 @@ public final class AssaultLanes {
     public static final int TAKEN = 3;
     /** So many attackers on its side make it one that the defenders hold in force. */
     public static final int FORCE = 6;
-    /** A party no larger than this goes in by one way only. */
-    public static final int ONE_WAY = 12;
+    /** A party that began with no more than this goes in by one way only, and a larger one by no more than so many. */
+    public static final int ONE_WAY = 12, MOST = 3;
     /** Nobody is moved between two ways in before one has too many and the other too few by this share of all. */
     static final double SLACK = 0.2;
 
@@ -29,8 +29,9 @@ public final class AssaultLanes {
      *
      * @param open   whether somebody can get in there now: an open gate, a breach, a ladder that stands, a tower that has docked
      * @param coming whether a ram or a tower is still on its way there
+     * @param breach whether it is a gap in the wall
      */
-    public record Lane(String id, int worth, boolean open, boolean coming) {
+    public record Lane(String id, int worth, boolean open, boolean coming, boolean breach) {
         /** Whether it is of any use to the attackers. */
         public boolean usable() {
             return open || worth > 0;
@@ -39,11 +40,15 @@ public final class AssaultLanes {
 
     // ---- the attackers ---------------------------------------------------------------------------------------------
 
-    /** The ways in that a party of so many takes: all it can use, or without ladders where the walls are broken, or the best of them alone if it is small. Empty if there is none. */
-    public static List<Lane> taken(List<Lane> lanes, int party) {
-        boolean through = lanes.stream().anyMatch(l -> l.open && l.worth >= OPEN);
-        List<Lane> use = lanes.stream().filter(l -> l.usable() && (!through || l.worth > LADDER)).toList();
-        return party > ONE_WAY ? use : use.stream().max(Comparator.comparingInt(Lane::worth)).map(List::of).orElse(List.of());
+    /**
+     * The ways in that a party takes, the best first: all it can use, though none by ladders alone where the wall is broken, and only the best if
+     * it is small. Empty if there is none.
+     *
+     * @param began how many it was as the assault began: it doesn't change its mind as they fall
+     */
+    public static List<Lane> taken(List<Lane> lanes, int began) {
+        boolean broken = lanes.stream().anyMatch(Lane::breach);
+        return lanes.stream().filter(l -> l.usable() && (!broken || l.breach || l.worth >= TOWER && !l.id.startsWith("ladder"))).sorted(Comparator.comparingInt(Lane::worth).reversed()).limit(began > ONE_WAY ? MOST : 1).toList();
     }
 
     /**
@@ -66,6 +71,7 @@ public final class AssaultLanes {
      * once there is one for each.
      *
      * @param first the strength of the attackers against the defenders' as the assault began, and {@code now} what it is now
+     * @param lanes how many ways in they had at the most: one they have lost since makes them give up sooner
      */
     public static boolean flee(double now, double first, int inside, int open, int lanes) {
         if (lanes <= 0 || first <= 0) return false;
@@ -81,9 +87,10 @@ public final class AssaultLanes {
     /**
      * @param used   whether it is open or somebody is at work on it
      * @param behind attackers on that side of the city, {@code at} those of them at the spot, and {@code held} the defenders there
+     * @param lost   whether it was lost before: it stays so until enough defenders stand there again
      */
-    public static Stand stand(boolean open, boolean used, int behind, int at, int held) {
-        if (open && at >= TAKEN && held < TAKEN) return Stand.LOST;
+    public static Stand stand(boolean open, boolean used, int behind, int at, int held, boolean lost) {
+        if (open && held < TAKEN && (lost || behind >= FORCE && at >= TAKEN)) return Stand.LOST;
         return !used && !open ? Stand.UNUSED : behind >= FORCE || at >= TAKEN ? Stand.FULL : Stand.TOKEN;
     }
 

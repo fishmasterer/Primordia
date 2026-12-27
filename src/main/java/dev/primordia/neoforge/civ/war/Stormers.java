@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.war;
 
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.war.AssaultLanes;
+import dev.primordia.core.civ.war.GuardRules;
 import dev.primordia.core.civ.war.Party;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.Squad;
@@ -42,6 +43,8 @@ final class Stormers {
     private static final double SIGHT = 20, IN_THE_WAY = 5, HEIGHT = 5, KEEPS_UP = 6;
     /** How near a ladder's foot or a tower one starts up it, how fast it climbs, and how far apart two of them are on a ladder. */
     private static final double UP_FROM = 2.5, TOWER_FROM = 6, CLIMBS = 0.15, APART = 2.5;
+    /** What one of the militia is worth, against a Guard's 1. */
+    private static final double MILITIA = 0.5;
     /** Seconds between two shots, and those that beaten troops run before they are out of the fight. */
     private static final int SHOOTS = 2, RUNS = 12;
 
@@ -71,8 +74,10 @@ final class Stormers {
     /** Whether the waiting is over, and for how many seconds they have been running, or -1. Neither is ever undone. */
     private boolean in;
     private int running = -1;
-    /** How strong they were against the defenders as it began, or 0 before both sides were there. */
-    private double first;
+    /** How strong they were against the defenders as it began, or 0 before both sides were there; and the least the defenders have been worth: whoever joins them later was counted from the start or doesn't count. */
+    private double first, theirs = Double.MAX_VALUE;
+    /** How many the parties were as the assault began, and the most ways in they have had at once. */
+    private int began, most;
 
     private final Map<UUID, Body> bodies = new LinkedHashMap<>();
     /** Those who fell, until everybody is put away. */
@@ -128,7 +133,9 @@ final class Stormers {
             while (party != null && more > 0 && bodies.size() < OUT && stepOut(level, p, party)) more--;
         }
         List<CreatureEntity> foes = CityGuards.standing(level, n);
-        List<Ways.Way> use = take(ways, party0);
+        began = Math.max(began, party0);
+        List<Ways.Way> use = take(ways, began);
+        most = Math.max(most, use.size());
         in |= !g.walled() || AssaultLanes.goIn(ways.arrived, ways.opened, ways.coming);
         if (running < 0 && gaveUp(level, g, n, use, leaders, foes)) {
             running = 0;
@@ -194,11 +201,13 @@ final class Stormers {
         return use;
     }
 
-    /** Whether they have lost too much to go on, all of the party counted and each player as one Guard. */
+    /** Whether they have lost too much to go on, all of the party counted and each player as one Guard, and the militia with the defenders before it comes. */
     private boolean gaveUp(ServerLevel level, Sieges.Geo g, Sieges.Night n, List<Ways.Way> use, List<ServerPlayer> leaders, List<CreatureEntity> foes) {
-        double ours = leaders.size(), theirs = 0;
+        double ours = leaders.size(), up = n.rallied ? 0 : GuardRules.militia(n.garrison) * MILITIA;
         for (ServerPlayer p : leaders) for (Party party : Armies.with(p).stream().toList()) for (Armies.Unit u : Armies.units(level.getServer(), party)) ours += u.fit() * u.squad().rank().strength();
-        for (CreatureEntity f : foes) theirs += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : 1;
+        for (CreatureEntity f : foes) up += n.who.containsKey(f.getUUID()) ? n.who.get(f.getUUID()).rank().strength() : f.getPersistentData().getString("PrimordiaCityRole").equals(Sieges.MILITIA) ? MILITIA : 1;
+        if (foes.isEmpty()) return false;
+        theirs = Math.min(theirs, up);
         if (bodies.isEmpty() || theirs <= 0) return false;
         double now = ours / theirs;
         if (first <= 0) first = now;
@@ -208,7 +217,7 @@ final class Stormers {
             if (all > 0 && past >= 0.4 * all) inside++;
             if (w.lane().open()) open++;
         }
-        return AssaultLanes.flee(now, first, inside, open, use.size());
+        return AssaultLanes.flee(now, first, inside, open, most);
     }
 
     /** One second of beaten troops: back to the War Banner, and then they are a record again. */
@@ -257,9 +266,12 @@ final class Stormers {
             case GATE -> go(c, way.lane().open() ? g.face(way.side(), -4) : way.spot(), 1.5);
             case BREACH -> go(c, s.breach.face(-4), 1.5);
             case LADDER -> {
-                if (Sieges.flat(c.position(), way.spot()) > UP_FROM) go(c, way.spot(), 1);
-                else if (bodies.values().stream().noneMatch(x -> x.ladder == way.ladder() && x.up < APART)) {
-                    b.ladder = way.ladder();
+                // Each takes one of that side's ladders by its own number, so that all of them are used.
+                SiegeLadders.Ladder l = way.ladders().get(Math.floorMod(c.getId(), way.ladders().size()));
+                Vec3 foot = Vec3.atBottomCenterOf(l.foot);
+                if (Sieges.flat(c.position(), foot) > UP_FROM) go(c, foot, 1);
+                else if (bodies.values().stream().noneMatch(x -> x.ladder == l && x.up < APART)) {
+                    b.ladder = l;
                     b.up = 0;
                 }
             }

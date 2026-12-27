@@ -30,14 +30,18 @@ final class LaneGuards {
     private static final double AT = 6, HEIGHT = 5, SIDE = 30, BESIDE = 16;
     /** Ticks between two moves, and how long a defender needs at a winch with nobody of the besiegers near. */
     static final int LOOKS = 5 * SiegeRules.SECOND, SHUTS = 10 * SiegeRules.SECOND;
+    /** They gather for so long at the most before they take a way in back. */
+    private static final int GATHERS = 10 * SiegeRules.SECOND;
     private static final double SHUT_CLEAR = 8;
 
     /** What a siege's defenders keep in mind of it (memory-only: after a restart they look again). */
     static final class Mind {
         /** Which way in each of them holds. */
         final Map<UUID, String> holds = new HashMap<>();
-        /** The one way in that is being taken back. */
+        /** The ways in that are lost, the one that is being taken back, and for how long those who do it have gathered. */
+        final java.util.Set<String> lost = new java.util.HashSet<>();
         String retakes;
+        int gathered;
         final int[] shutting = new int[4];
     }
 
@@ -47,19 +51,24 @@ final class LaneGuards {
         List<CreatureEntity> foot = CityGuards.atWays(level, n), up = CityGuards.shooters(level, n);
         mind.holds.keySet().retainAll(foot.stream().map(CreatureEntity::getUUID).toList());
         List<Stand> stands = new ArrayList<>();
-        int[] at = new int[ways.all.size()];
+        int[] at = new int[ways.all.size()], held = new int[ways.all.size()];
+        int inside = (int) attackers.stream().filter(a -> Ways.inside(g, a.position())).count();
         for (int i = 0; i < at.length; i++) {
             Ways.Way w = ways.all.get(i);
-            int here = 0, behind = 0, held = 0;
+            int here = 0, behind = 0;
             for (LivingEntity a : attackers) {
                 boolean in = Ways.inside(g, a.position());
                 if (Sieges.flat(a.position(), w.spot()) <= SIDE && !in || in && side(g, a.position()) == w.side()) behind++;
                 if (near(a.position(), w.spot()) || near(a.position(), w.hold())) here++;
             }
-            for (CreatureEntity c : foot) if (near(c.position(), w.hold())) held++;
+            for (CreatureEntity c : foot) if (near(c.position(), w.hold())) held[i]++;
             at[i] = here;
-            stands.add(AssaultLanes.stand(w.lane().open(), w.lane().worth() > 0 || here > 0, behind, here, held));
+            // Whoever is inside anywhere can come at the gates from behind.
+            if (w.kind() == Ways.Kind.GATE && w.lane().open() && inside >= AssaultLanes.TAKEN) behind = Math.max(behind, AssaultLanes.FORCE);
+            stands.add(AssaultLanes.stand(w.lane().open(), w.lane().worth() > 0 || here > 0, behind, here, held[i], mind.lost.contains(w.lane().id())));
         }
+        mind.lost.clear();
+        for (int i = 0; i < at.length; i++) if (stands.get(i) == Stand.LOST) mind.lost.add(ways.all.get(i).lane().id());
         if (stands.stream().allMatch(x -> x == Stand.UNUSED)) return; // they stay where they were posted
         for (int i = 0; i < at.length; i++) {
             // Those on the wall come down wherever they are needed once few are left on foot, and else only right beside a way in that is lost.
@@ -91,20 +100,41 @@ final class LaneGuards {
             foot.stream().filter(c -> from.equals(mind.holds.get(c.getUUID()))).min(Comparator.comparingDouble(c -> Sieges.flat(c.position(), to.hold())))
                     .ifPresent(c -> mind.holds.put(c.getUUID(), to.lane().id()));
         });
-        // One way in is taken back at a time.
-        int back = index(ways, mind.retakes);
-        if (back < 0 || stands.get(back) != Stand.LOST) {
-            mind.retakes = null;
-            for (int i = 0; i < stands.size() && mind.retakes == null; i++) if (stands.get(i) == Stand.LOST) mind.retakes = ways.all.get(i).lane().id();
+        // One way in is taken back at a time, the nearest to one that is still held, and none while a whole group of theirs is inside.
+        if (inside >= AssaultLanes.FORCE || mind.retakes != null && !mind.lost.contains(mind.retakes)) mind.retakes = null;
+        if (mind.retakes == null && inside < AssaultLanes.FORCE) {
+            mind.gathered = 0;
+            ways.all.stream().filter(w -> mind.lost.contains(w.lane().id())).min(Comparator.comparingDouble(w -> Sieges.flat(w.hold(), safe(ways, stands, w).hold()))).ifPresent(w -> mind.retakes = w.lane().id());
+        }
+        List<CreatureEntity> back = foot.stream().filter(c -> mind.retakes != null && mind.retakes.equals(mind.holds.get(c.getUUID()))).toList();
+        if (!back.isEmpty() && mind.gathered < GATHERS) {
+            Vec3 meet = safe(ways, stands, ways.of(mind.retakes)).hold();
+            mind.gathered = back.stream().allMatch(c -> near(c.position(), meet)) ? GATHERS : mind.gathered + SiegeRules.SECOND;
         }
         Map<String, Integer> places = new HashMap<>();
         for (CreatureEntity c : foot) {
             Ways.Way w = ways.of(mind.holds.get(c.getUUID()));
             if (w == null) continue;
+            boolean goes = w.lane().id().equals(mind.retakes) && mind.gathered >= GATHERS;
+            // Those of a lost way in wait at the nearest safe one until it is their turn.
+            if (!goes && mind.lost.contains(w.lane().id()) && inside < AssaultLanes.FORCE) w = safe(ways, stands, w);
             int place = places.merge(w.lane().id(), 1, Integer::sum) - 1;
-            CityGuards.hold(c, w.side(), post(level, w, place), w.lane().id().equals(mind.retakes));
+            CityGuards.hold(c, w.side(), post(level, w, place), goes);
         }
         shut(level, s, g, n, mind, foot, attackers);
+    }
+
+    /** The nearest way in to this one that is not lost, or itself if all are. */
+    private static Ways.Way safe(Ways ways, List<Stand> stands, Ways.Way from) {
+        Ways.Way best = from;
+        double far = Double.MAX_VALUE;
+        for (int i = 0; i < stands.size(); i++) {
+            Ways.Way w = ways.all.get(i);
+            if (w == from || stands.get(i) == Stand.LOST || Sieges.flat(w.hold(), from.hold()) >= far) continue;
+            best = w;
+            far = Sieges.flat(w.hold(), from.hold());
+        }
+        return best;
     }
 
     /** Where the {@code i}th defender of a way in stands: side by side across it, three to a row, further in with each. */

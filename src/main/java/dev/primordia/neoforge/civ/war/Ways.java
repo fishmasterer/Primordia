@@ -24,9 +24,9 @@ final class Ways {
 
     /**
      * One way in: the side it is on, the ground just outside it, where troops wait for it, and where a defender holds it on the inside.
-     * {@code ladder} and {@code tower} are the thing itself, for those two kinds.
+     * All the ladders on one side of the city are one way in.
      */
-    record Way(Lane lane, Kind kind, SiegeRules.Gate side, Vec3 spot, Vec3 waits, Vec3 hold, SiegeLadders.Ladder ladder, VehicleEntity tower) {}
+    record Way(Lane lane, Kind kind, SiegeRules.Gate side, Vec3 spot, Vec3 waits, Vec3 hold, List<SiegeLadders.Ladder> ladders) {}
 
     final List<Way> all = new ArrayList<>();
     /** Whether a ram or a tower has come up to the wall, whether one is still on its way, and whether a ladder stands or a gate is open. */
@@ -49,13 +49,15 @@ final class Ways {
             w.arrived |= at;
             w.coming |= comes;
             w.opened |= open;
-            w.all.add(new Way(new Lane("gate/" + gate.name(), open ? AssaultLanes.OPEN : at || comes ? AssaultLanes.RAM : 0, open, comes), Kind.GATE, gate, g.face(gate, 2), g.face(gate, WAITS), g.face(gate, -2), null, null));
+            w.all.add(new Way(new Lane("gate/" + gate.name(), open ? AssaultLanes.OPEN : at || comes ? AssaultLanes.RAM : 0, open, comes, false), Kind.GATE, gate, g.face(gate, 2), g.face(gate, WAITS), g.face(gate, -2), List.of()));
         }
-        if (s.breach != null) w.all.add(new Way(new Lane("breach", AssaultLanes.OPEN, true, false), Kind.BREACH, s.breach.gate(), s.breach.face(2), s.breach.face(WAITS), s.breach.face(-2), null, null));
-        for (SiegeLadders.Ladder l : s.ladders) {
-            Vec3 foot = Vec3.atBottomCenterOf(l.foot), out = Vec3.atLowerCornerOf(l.facing.getNormal());
+        if (s.breach != null) w.all.add(new Way(new Lane("breach", AssaultLanes.OPEN, true, false, true), Kind.BREACH, s.breach.gate(), s.breach.face(2), s.breach.face(WAITS), s.breach.face(-2), List.of()));
+        for (SiegeRules.Gate side : SiegeRules.Gate.values()) {
+            List<SiegeLadders.Ladder> up = s.ladders.stream().filter(l -> side(l.facing) == side).toList();
+            if (up.isEmpty()) continue;
+            Vec3 foot = Vec3.atBottomCenterOf(up.getFirst().foot), out = Vec3.atLowerCornerOf(up.getFirst().facing.getNormal());
             w.opened = true;
-            w.all.add(new Way(new Lane("ladder/" + l.foot.toShortString(), AssaultLanes.LADDER, true, false), Kind.LADDER, side(l.facing), foot, foot.add(out.scale(WAITS)), foot.add(out.scale(-INSIDE)), l, null));
+            w.all.add(new Way(new Lane("ladder/" + side.name(), AssaultLanes.LADDER * up.size(), true, false, false), Kind.LADDER, side, foot, foot.add(out.scale(WAITS)), foot.add(out.scale(-INSIDE)), up));
         }
         for (VehicleEntity v : towers) {
             SiegeRules.Gate docks = SiegeHooks.towerDocks(g.size(), v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).orElse(null), side = docks != null ? docks : nearest(g, v.position());
@@ -63,7 +65,7 @@ final class Ways {
             if (docks == null && !comes || s.open[side.ordinal()]) continue;
             w.arrived |= docks != null;
             w.coming |= comes;
-            w.all.add(new Way(new Lane("tower/" + v.getUUID(), AssaultLanes.TOWER, docks != null, comes), Kind.TOWER, side, v.position(), v.position(), g.face(side, -2), null, v));
+            w.all.add(new Way(new Lane("tower/" + v.getUUID(), AssaultLanes.TOWER, docks != null, comes, false), Kind.TOWER, side, v.position(), v.position(), g.face(side, -2), List.of()));
         }
         return w;
     }

@@ -77,19 +77,19 @@ city's allies after 4 minutes, and the war wagon.
 ### How both sides fight
 
 The rules are in `AssaultLanes`, by Bannerlord's source (`bannerlord-rules/6d-assault-ai-exact.md` in the project's files). A way in is a gate, a breach, a
-ladder that stands or a siege tower. Each is worth something to both sides: 60 if it is open to walk through, 25 with a ram, 20 for a tower and 8 for a ladder.
+siege tower, or the ladders on one side of the city. Each is worth something to both sides: 60 if it is open to walk through, 25 with a ram, 20 for a tower and 8 for each ladder.
 
 **Your troops**
 
-- A party of more than 12 takes every way in it can use, in equal groups. A smaller one takes the best. Where a gate is open or the wall is broken nobody climbs a ladder.
+- A party that begins with more than 12 takes up to three ways in, the best first, in equal groups. A smaller one takes the best. Where the wall is broken nobody climbs a ladder.
 - They wait 20 blocks out, and those who can shoot do, while a ram or tower with somebody on it is on its way. When the first is at the wall, a ladder stands or a gate is open, all go in at once. With nothing on its way they go at once.
 - On the way in they fight only who stands in it. They climb ladders one behind another, and ride a tower that has docked over the wall. Inside they open the gate at its winch, then keep up with their leader.
-- They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / ways. So 60% with every way shut, and never with a group inside by each. They run for the banner and are a party again after 12 seconds, but not in this assault. You can go on.
+- They give up when their strength against the defenders' has fallen too far from what it was: under 1 - (groups inside + 0.7 for each other way that is open + 0.4 for each that is shut) / the most ways they had. So 60% with every way shut, and never with a group inside by each. The militia counts from the start, and guards who get up again or come from an ally don't count against them. They run for the banner and are a party again after 12 seconds, but not in this assault. You can go on.
 
 **The defenders**
 
 - The gates' guards go to the ways you use. 3 are set aside for each that is quiet, and the rest go by worth. When a way has too many by more than a fifth of all of them, and another too few, one moves every 5 seconds.
-- An open way with 3 or more of you there and fewer than 3 of them is lost. They take it back, one way at a time.
+- An open way with 6 or more of you on that side, 3 of them right there, and fewer than 3 guards is lost, until 3 guards stand there again. They take back one at a time, the nearest to a way they still hold: they gather there for up to 10 seconds, then go together. With 6 of you inside they stop taking ways back and stay at their posts.
 - Guards on the wall come down for good when those on foot are under a third of both, or when a way within 16 blocks of them is lost.
 - A gate that was opened at its winch is shut again by a guard who stands there for 10 seconds with none of you within 8 blocks.
 
@@ -201,6 +201,7 @@ of the troops, the shares of a ram's work to a tower's and a catapult's (12, 16,
 | A lane is held in force from 30 attackers and lost to 15, and 15 are set aside for a quiet one | 6, 3 and 3 | a dozen of yours are out at a time |
 | Defenders with 3 times the strength go out and fight before the gate | they stay in | the garrison has had its chance to come out against the camp, and the square's guards are the waves |
 | Everybody defends the ways in | a third do, a third hold the square and a third shoot | a player who gets in alone still finds the three waves and the chief |
+| With enemies inside, the strongest free group hunts them | the guards of the square do, as the waves | they are there for it |
 | Beaten attackers end the assault | the players may go on | a player decides that |
 | A destroyed engine costs its side 2 men | its crew mends it in a minute between assaults | a siege here is short, and the engines are part of how a city looks |
 

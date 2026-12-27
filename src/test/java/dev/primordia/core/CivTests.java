@@ -60,6 +60,7 @@ import dev.primordia.core.civ.war.SquadTuning;
 import dev.primordia.core.civ.rival.TradeRank;
 import dev.primordia.core.civ.war.Troop;
 import dev.primordia.core.civ.war.GuardRules;
+import dev.primordia.core.civ.war.LordSiegeRules;
 import dev.primordia.core.civ.war.SiegeRules;
 import dev.primordia.core.civ.war.TownRaidRules;
 import dev.primordia.core.civ.rival.RivalActRules;
@@ -230,6 +231,7 @@ public final class CivTests {
         siegeRules();
         assaultRules();
         assaultLanes();
+        lordSieges();
         campWork();
         squads();
         marches();
@@ -2703,14 +2705,48 @@ public final class CivTests {
                 SiegeRules.loot(103, false) == 20 && SiegeRules.loot(103, true) == 0);
     }
 
+    static boolean near(double a, double b) {
+        return Math.abs(a - b) < 1e-9;
+    }
+
+    /** How a lord besieges a city nobody plays. */
+    static void lordSieges() {
+        System.out.println("LordSiegeRules");
+        check("walls and friends stand against a besieger, and hunger weakens walls", near(LordSiegeRules.against(10, 2, 1, 3), 19.6) && near(LordSiegeRules.against(10, 2, 0, 0), 10));
+        check("a siege is begun at twice the strength", LordSiegeRules.worth(19.9, 10, 3, 1, false, false, 1, 1) == 0 && LordSiegeRules.worth(20, 10, 3, 1, false, false, 1, 1) > 0);
+        check("and kept up at one and a half", LordSiegeRules.worth(15, 10, 3, 1, true, true, 1, 1) > 0 && LordSiegeRules.worth(14.9, 10, 3, 1, true, true, 1, 1) == 0);
+        check("it is worth less than defending a city", LordSiegeRules.worth(99, 10, 3, 1, false, false, 1, 1) < 3.5 * 2);
+        check("a hungry lord hardly thinks of it", near(LordSiegeRules.worth(30, 10, 3, 1, false, false, 1, 0), LordSiegeRules.worth(30, 10, 3, 1, false, false, 1, 1) / 10));
+        double all = LordSiegeRules.advantage(2, false, 1, 1, 1);
+        check("engines take off what walls give: " + all, near(LordSiegeRules.advantage(2, false, 0, 0, 0), 6) && near(all, 6 / 1.65) && near(LordSiegeRules.advantage(2, true, 0, 0, 0), 5.25));
+        double soon = LordSiegeRules.odds(30, 10, all, 0.5, true, true), late = LordSiegeRules.odds(30, 10, all, 1.2, true, true), end = LordSiegeRules.odds(30, 10, all, 3, true, true);
+        check("they grow bolder with the days: " + soon + ", " + late + ", " + end, soon < late && late < end && near(end, 3) && LordSiegeRules.odds(30, 10, all, 0.5, false, true) < soon);
+        check("nobody storms with worse odds or without an engine", LordSiegeRules.storms(1, 3, 0, true) == 0 && LordSiegeRules.storms(5, 0, 0, true) == 0);
+        check("an empty city is walked into", LordSiegeRules.storms(0, 0, 0, false) == 1);
+        check("they wait for an engine that is nearly done", near(LordSiegeRules.storms(2, 3, 0, true), 0.2 * (1 - 0.85 * 0.25)) && LordSiegeRules.storms(2, 3, 0.9, true) < LordSiegeRules.storms(2, 3, 0, true) / 3);
+        int[] won = new int[3], many = {20, 40, 80};
+        for (int k = 0; k < 3; k++) for (int i = 0; i < 400; i++) if (LordSiegeRules.assault(many[k], 1, 20, 1, all, new java.util.Random(i * 31L + k)).taken()) won[k]++;
+        check("equals hardly ever take a city, and four times as many nearly always: " + java.util.Arrays.toString(won), won[0] < 40 && won[1] > won[0] && won[2] > 320);
+        var none = LordSiegeRules.assault(10, 1, 0, 1, all, new java.util.Random(1));
+        check("nobody falls for an empty one", none.taken() && none.attackers() == 0 && none.defenders() == 0);
+        check("their own kind is spared", LordSiegeRules.spoils(true, -2, 0.99) == HeldRules.Spoils.MERCY);
+        check("others: a fifth, three fifths, a fifth", LordSiegeRules.spoils(false, 0, 0.19) == HeldRules.Spoils.MERCY && LordSiegeRules.spoils(false, 0, 0.5) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 0, 0.81) == HeldRules.Spoils.DEVASTATE);
+        check("a cruel one never spares, a kind one never razes", LordSiegeRules.spoils(false, -1, 0) == HeldRules.Spoils.PILLAGE && LordSiegeRules.spoils(false, 1, 0.99) == HeldRules.Spoils.PILLAGE);
+        check("an empty garrison draws a lord", LordSiegeRules.leave(0, 20, 20, 20, 1) == 8 && LordSiegeRules.leave(18, 20, 20, 20, 1) < 0.01 && LordSiegeRules.leave(0, 20, 10, 20, 1) == 0);
+        check("who shares fairly and keeps some", LordSiegeRules.leaves(0, 20, 20, 20) == 10 && LordSiegeRules.leaves(20, 20, 20, 20) == 0 && LordSiegeRules.leaves(0, 40, 10, 20) == 2);
+    }
+
     /** How both sides of an assault use the ways into a city. */
     static void assaultLanes() {
         System.out.println("AssaultLanes");
-        AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true), ladder = new AssaultLanes.Lane("ladder", AssaultLanes.LADDER, true, false),
-                breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false);
+        AssaultLanes.Lane shut = new AssaultLanes.Lane("shut", 0, false, false, false), ram = new AssaultLanes.Lane("ram", AssaultLanes.RAM, false, true, false), ladder = new AssaultLanes.Lane("ladder/NORTH", AssaultLanes.LADDER, true, false, false),
+                breach = new AssaultLanes.Lane("breach", AssaultLanes.OPEN, true, false, true);
         check("a large party takes every way in it can use", AssaultLanes.taken(List.of(shut, ram, ladder), 13).equals(List.of(ram, ladder)));
         check("a small one takes the best", AssaultLanes.taken(List.of(shut, ram, ladder), 12).equals(List.of(ram)));
-        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 13).equals(List.of(ram, breach)));
+        check("nobody climbs where the wall is broken", AssaultLanes.taken(List.of(shut, ram, ladder, breach), 13).equals(List.of(breach, ram)));
+        AssaultLanes.Lane gate = new AssaultLanes.Lane("gate", AssaultLanes.OPEN, true, false, false), more = new AssaultLanes.Lane("ladder/EAST", 3 * AssaultLanes.LADDER, true, false, false);
+        check("they do beside an open gate, and take three ways at the most", AssaultLanes.taken(List.of(gate, ladder), 13).equals(List.of(gate, ladder)) && AssaultLanes.taken(List.of(gate, ladder, ram, more), 13).equals(List.of(gate, ram, more)));
+        check("not even by many ladders where it is broken", AssaultLanes.taken(List.of(more, breach), 13).equals(List.of(breach)));
         check("none is none", AssaultLanes.taken(List.of(shut), 13).isEmpty());
         check("they wait while something is on its way", !AssaultLanes.goIn(false, false, true));
         check("and go when it is there, when a way is open, or when nothing comes", AssaultLanes.goIn(true, false, true) && AssaultLanes.goIn(false, true, true) && AssaultLanes.goIn(false, false, false));
@@ -2719,8 +2755,9 @@ public final class CivTests {
         check("with one open of two, under 45%", !AssaultLanes.flee(0.45, 1, 0, 1, 2) && AssaultLanes.flee(0.44, 1, 0, 1, 2));
         check("with a group inside by each, never", !AssaultLanes.flee(0.01, 1, 2, 2, 2));
         check("and not without a way in or a start", !AssaultLanes.flee(0.01, 1, 0, 0, 0) && !AssaultLanes.flee(0.01, 0, 0, 0, 2));
-        check("a way in is lost to three with fewer than three there", AssaultLanes.stand(true, true, 3, 3, 2) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 3, 3, 3) == AssaultLanes.Stand.FULL);
-        check("quiet, empty and in force", AssaultLanes.stand(true, true, 5, 0, 0) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 6, 0, 0) == AssaultLanes.Stand.FULL);
+        check("a way in is lost to three with three more behind and fewer than three there", AssaultLanes.stand(true, true, 6, 3, 2, false) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 6, 3, 3, false) == AssaultLanes.Stand.FULL && AssaultLanes.stand(true, true, 5, 3, 2, false) == AssaultLanes.Stand.FULL);
+        check("quiet, empty and in force", AssaultLanes.stand(true, true, 5, 0, 0, false) == AssaultLanes.Stand.TOKEN && AssaultLanes.stand(false, false, 9, 0, 0, false) == AssaultLanes.Stand.UNUSED && AssaultLanes.stand(false, true, 6, 0, 0, false) == AssaultLanes.Stand.FULL);
+        check("and stays lost until three stand there again", AssaultLanes.stand(true, true, 0, 0, 2, true) == AssaultLanes.Stand.LOST && AssaultLanes.stand(true, true, 0, 0, 3, true) == AssaultLanes.Stand.TOKEN);
         List<AssaultLanes.Lane> three = List.of(ram, ladder, breach);
         int[] share = AssaultLanes.share(20, three, List.of(AssaultLanes.Stand.FULL, AssaultLanes.Stand.TOKEN, AssaultLanes.Stand.FULL));
         check("three for the quiet one and the rest by worth: " + java.util.Arrays.toString(share), java.util.Arrays.equals(share, new int[]{5, 3, 12}));
