@@ -47,6 +47,8 @@ final class TownSheetShots {
             new Shot("day", mc -> TownSheetScreen.show("money")),
             new Shot("town", mc -> TownSheetScreen.show("town")),
             new Shot("rename", mc -> TownSheetScreen.show("rename")),
+            new Shot("governor-pick", mc -> { open(mc); TownSheetScreen.show(""); after(mc, () -> card(mc)); }),
+            new Shot("governor", TownSheetShots::card),
             new Shot("held", mc -> city(mc, 0)),
             new Shot("held-loyalty", mc -> TownSheetScreen.show(Kind.LOYALTY.name())),
             new Shot("rival", mc -> city(mc, 1)),
@@ -83,6 +85,17 @@ final class TownSheetShots {
         return n > ALL.size();
     }
 
+    /** Presses the first card of the open screen: the governor of the sheet, or the first of the heroes to pick from. */
+    private static void card(Minecraft mc) {
+        mc.screen.children().stream().filter(dev.primordia.neoforge.client.ui.FocusCard.class::isInstance).map(dev.primordia.neoforge.client.ui.FocusCard.class::cast)
+                .findFirst().ifPresent(c -> { if (c.active) c.onPress(); else LOG.warn("Shots: {} can't be pressed", c.getMessage().getString()); });
+    }
+
+    /** Once the server has answered what was asked of it before. */
+    private static void after(Minecraft mc, Runnable then) {
+        mc.getSingleplayerServer().execute(() -> mc.execute(() -> mc.execute(then)));
+    }
+
     private static void size(Minecraft mc, int w, int h, int scale) {
         mc.getWindow().setWindowed(w, h);
         mc.options.guiScale().set(scale);
@@ -117,6 +130,9 @@ final class TownSheetShots {
         List<UUID> ring = RivalCities.ensureRing(p.server, t);
         for (int i = 0; i < 2; i++) data.put(data.standing(ring.get(i), t.id(), 0).metNow());
         data.put(data.standing(ring.get(0), t.id(), 0).withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(HeldKind.KINDRED, 0, false, true))));
+        // Their heroes know how to govern.
+        for (var h : dev.primordia.neoforge.civ.hero.Heroes.owned(p.server, p.getUUID()))
+            dev.primordia.neoforge.civ.hero.Heroes.forTestsPut(p.server, h.withPoints(dev.primordia.core.civ.hero.HeroSkill.GOVERNING, dev.primordia.core.civ.hero.HeroRules.pointsFor(100)));
         TownSavedData.get(p.server).tickOnlineDay(t.id());
         // As if they came to know it four days ago: what a visit tells is forgotten.
         for (int i = 0; i < 4; i++) TownSavedData.get(p.server).tickOnlineDay(t.id());

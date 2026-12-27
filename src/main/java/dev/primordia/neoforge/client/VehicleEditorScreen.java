@@ -42,6 +42,7 @@ import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
@@ -113,6 +114,11 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     /** When Leave was pressed once with something to lose. */
     private long leaving;
     @Nullable private FinePress main, pin;
+    /** The words down the right, and how far across the numbers at the left reach: the pin keeps off both. */
+    private final List<FinePress> side = new ArrayList<>();
+    private double numbersTo;
+    /** Where the pin is, in the screen's own units: x, y, then the far corner; or null. */
+    @Nullable private double[] pinBox;
     private double w, h;
 
     /** The fix that the pin offers, and the parts it would put on. */
@@ -242,6 +248,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         ShipLayout l = design;
         List<Line> out = new ArrayList<>();
         if (mine != null && FrameStats.domain(l) != FrameStats.domain(from)) out.add(new Line(VehicleRules.refitProblems(was, made(), air()).get(0), true, null, null, null, false, "", Optional::empty));
+        if (open.own()) l.modules().stream().filter(p -> armed(VehicleParts.spec(p).orElse(null))).findFirst().ifPresent(p -> out.add(new Line(Tidepool.tr("vehicle.editor.unarmed.line"), true, p, null, null, false, "", Optional::empty)));
         for (VehicleCheck.Issue i : VehicleCheck.of(l, air())) out.add(new Line(i.text(), i.error(), i.where(), null, null, false, "", () -> VehicleCheck.fix(i, l)));
         return out;
     }
@@ -253,6 +260,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         if (!open.building().isEmpty()) return Tidepool.tr("vehicle.editor.building", open.building(), Math.max(1, (open.ticksLeft() - ticks + 19) / 20));
         if (!open.pad().blocked().isEmpty()) return open.pad().blocked();
         boolean harvests = stats().purpose() == FrameStats.Purpose.HARVESTER;
+        if (open.own()) return open.fleet().room(false) ? "" : Notify.text("civ.vehicles.own.limit", open.fleet().vehicles(), open.fleet().most()).getString();
         return open.fleet().room(harvests) ? "" : Notify.text(harvests ? "civ.vehicles.limit_harvesters" : "civ.vehicles.limit", open.fleet().have(harvests), open.fleet().most(harvests)).getString();
     }
 
@@ -384,6 +392,11 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         return s != null && s.on().equals(Set.of(Domain.AIR));
     }
 
+    /** Whether a part is a weapon that a player's own vehicle can't have. */
+    private boolean armed(VehiclePartSpec s) {
+        return open.own() && s != null && s.group() == Group.FIGHT;
+    }
+
     /** The parts this world has, but for those of the air where nothing flies. */
     private List<String> all() {
         return VehicleParts.ids().stream().filter(id -> open.air() != WorkshopPayloads.Open.AIR_OFF || !airOnly(VehicleParts.get(id).map(VehicleParts.Part::does).orElse(null))).toList();
@@ -392,7 +405,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     /** Fills the shelf: the open list in its order, or whatever has the word that is looked for in its name. */
     private void fill() {
         String want = searched.strip().toLowerCase(Locale.ROOT);
-        Object of = List.of(want, group, VehicleParts.version(), open.air());
+        Object of = List.of(want, group, VehicleParts.version(), open.air(), open.own());
         if (of.equals(shelfOf)) return;
         shelfOf = of;
         shelf.clear();
@@ -408,6 +421,7 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
     /** What flies waits for the town to hold enough cities. */
     @Override
     String unlock(Entry e) {
+        if (armed(spec(e))) return Tidepool.tr("vehicle.editor.unarmed");
         return !air() && airOnly(spec(e)) ? Tidepool.tr("vehicle.editor.air_locked", VehicleTuning.AIR_CITIES) : "";
     }
 
@@ -555,8 +569,9 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         main.at(right - main.wide(), 9.5);
         main.active = canRefit();
         double y = 27 + 22 * Math.max(1, (cost().pay().size() + 3) / 4);
+        side.clear();
         for (FinePress b : words()) {
-            addRenderableWidget(b.at(right - b.wide(), y));
+            side.add(addRenderableWidget(b.at(right - b.wide(), y)));
             y += YardDraw.WORD;
         }
 
@@ -779,7 +794,15 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
             Placed hot = moduleAt(mouseX, mouseY);
             if (hot != null) pendingTip = Entry.of(hot.id()).title();
         }
-        if (pendingTip != null && carried == null && !rightDown) g.renderTooltip(font, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
+        if (pendingTip != null && carried == null && !rightDown) tip(g, font.split(Component.literal(pendingTip), 180), mouseX, mouseY);
+    }
+
+    /** By the mouse, or under the pin where it would cover that. */
+    private void tip(GuiGraphics g, List<FormattedCharSequence> lines, int mouseX, int mouseY) {
+        int wide = lines.stream().mapToInt(font::width).max().orElse(0), y = mouseY;
+        if (pinBox != null && mouseX + 8 < pinBox[2] && mouseX + 16 + wide > pinBox[0] && mouseY - 16 < pinBox[3] && mouseY + 10 * lines.size() > pinBox[1])
+            y = (int) pinBox[3] + 17;
+        g.renderTooltip(font, lines, mouseX, y);
     }
 
     /** What it is for and its three bars; and all its numbers while they are asked for. */
@@ -791,10 +814,13 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
         y = 39 + 3 * YardDraw.LINE + 3;
         String waits = sound() ? waits() : "";
         if (!waits.isEmpty()) y = YardDraw.lines(f, waits, x, y, room, YardDraw.BAD) + 2;
+        numbersTo = 0;
         if (!numbers) return;
         for (Number n : numbers(mine == null ? design : from, shown())) {
             f.say(YardDraw.text(n.name()), x, y, YardDraw.SOFT, 0);
-            f.say(YardDraw.text(n.same() ? n.now() : n.now() + " (" + n.was() + ")"), x + 50, y, n.bad() || n.better() < 0 ? YardDraw.BAD : n.better() > 0 ? YardDraw.GOOD : YardDraw.WHITE, 0);
+            String is = n.same() ? n.now() : n.now() + " (" + n.was() + ")";
+            numbersTo = Math.max(numbersTo, x + 50 + font.width(is));
+            f.say(YardDraw.text(is), x + 50, y, n.bad() || n.better() < 0 ? YardDraw.BAD : n.better() > 0 ? YardDraw.GOOD : YardDraw.WHITE, 0);
             y += 10;
         }
         for (String line : fine()) if (y < h - 104) y = YardDraw.lines(f, line, x, y + 1, room, YardDraw.SOFT) - 1;
@@ -827,17 +853,22 @@ public class VehicleEditorScreen extends ShipEditorScreen implements YardView.Ov
 
     /** What is wrong, at the place, with what mends it under that. */
     private void pin(Fine f) {
+        pinBox = null;
         if (pin == null) return;
         pin.visible = pins() && view != null && mend != null;
         if (!pins() || view == null) return;
         float[] at = pinAt();
         String text = pinned.text().replaceFirst("\\.$", "");
-        double wide = Math.max(font.width(text), pin.wide()) + 8;
-        double x = Math.clamp(Fine.from(at[0]) + 8, 80, Math.max(80, w - wide - 70)), y = Math.clamp(Fine.from(at[1]) - 14, 92, h - 124);
+        double y = Math.clamp(Fine.from(at[1]) - 14, 92, h - 124), left = Math.max(YardDraw.EDGE, numbersTo) + 10, right = w - YardDraw.EDGE;
+        for (FinePress b : side) if (b.top() < y + 38 && b.top() + YardDraw.WORD > y) right = Math.min(right, b.left() - 8);
+        double room = Math.min(right - left, 230), wide = Math.min(room, Math.max(font.width(text), pin.wide()));
+        double x = Math.clamp(Fine.from(at[0]) + 8, left, Math.max(left, right - wide));
         f.sprite("pip_gold", x - 6, y + 1, 8, 10);
-        f.say(YardDraw.text(Tidepool.fit(font, text, (int) (w - x - 6))), x, y, pinned.error() ? YardDraw.BAD : YardDraw.GOLD, 0);
+        double under = YardDraw.lines(f, text, x, y, room, pinned.error() ? YardDraw.BAD : YardDraw.GOLD) + 3;
         pin.setKey(selected == null ? "F" : "");
-        pin.at(x, y + 14);
+        pin.at(x, under);
+        double unit = Fine.from(1);
+        pinBox = new double[]{(x - 6) / unit, y / unit, (x + wide) / unit, (under + 13) / unit};
     }
 
     // ---- the numbers ------------------------------------------------------------------------------------------

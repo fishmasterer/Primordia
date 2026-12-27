@@ -413,7 +413,8 @@ public final class TestTools {
         ServerLevel level = p.serverLevel();
         BlockPos at = DebugTools.inFront(p, 12);
         CreatureEntity c;
-        if (what.equals("giant")) c = dev.primordia.neoforge.progress.Giants.spawnAt(level, at);
+        if (what.equals("giant")) c = level.getFluidState(p.blockPosition()).is(net.minecraft.tags.FluidTags.WATER) ? dev.primordia.neoforge.progress.Giants.spawnInSea(level, at)
+                : dev.primordia.neoforge.progress.Giants.spawnAt(level, at);
         else {
             c = Primordia.CREATURE.get().create(level);
             if (c == null) return SpaceTests.NO + "it could not be made";
