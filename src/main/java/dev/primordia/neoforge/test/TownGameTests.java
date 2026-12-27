@@ -1885,6 +1885,8 @@ public final class TownGameTests {
         BlockPos a = helper.absolutePos(new BlockPos(0, 0, 3));
         var line = new dev.primordia.core.civ.road.RouteLine(java.util.List.of(new dev.primordia.core.civ.road.RouteLine.Point(a.getX(), a.getZ()),
                 new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 3, a.getZ()), new dev.primordia.core.civ.road.RouteLine.Point(a.getX() + 6, a.getZ())));
+        // Crews wait at a column until the land beside it is loaded, and the arena may lie at the edge of its chunk.
+        for (int dx = -16; dx <= 16; dx += 16) for (int dz = -16; dz <= 16; dz += 16) level.getChunkAt(a.offset(dx, 0, dz));
         // The arena is the town's own land here, so a road built by someone else is on another's claim.
         UUID stranger = UUID.randomUUID();
         helper.assertTrue(dev.primordia.neoforge.claim.Claims.ownerAt(server, level.dimension(), a).map(o -> o.id().equals(town.id())).orElse(false), "The town owns the ground");
