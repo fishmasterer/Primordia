@@ -38,6 +38,10 @@ paint, share codes and controller buttons. `VehicleEditorScreen` overrides what 
   it is for and Spore's three bars.
 - **Check.** `check()` turns `VehicleCheck`'s lines into the screen's.
 - **Build, Save, Change it.** The Workshop's own messages (`WorkshopPayloads`). The player pays from what they carry.
+- **Blueprint book.** Every build, refit and Save puts the design in the town's book (`VehicleBook`), which never loses one it has. A design
+  whose name another one has is kept under the next free number ("Cart 2"); the same vehicle again only moves to the front. A full book
+  (`VehicleRules.BOOK_SIZE`, 200) takes no more and says so; what was being built is built all the same.
+  A line the game can't read stays in the save file as it is.
 - **Your vehicles.** `WorkshopPayloads.Mine` is one row: every vehicle the town has, and what stops it from being changed, if
   anything (`Can`: someone aboard, in work, knocked out, flying, or over `VehicleRules.EDIT_RANGE` = 64 blocks away). A click loads
   it as it is; Change it pays for what is new, by its id. "Build as new" keeps the layout and lets go of the vehicle.

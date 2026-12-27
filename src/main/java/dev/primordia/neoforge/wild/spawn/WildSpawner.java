@@ -130,8 +130,18 @@ public final class WildSpawner {
         Optional<SpawnRules.Pick> pick = SpawnRules.pick(checks, odds(), id -> census.byNiche.getOrDefault(id, 0), random);
         if (pick.isEmpty()) return Result.NOTHING_FITS;
         if (space < pick.get().niche().herdMin()) return Result.FULL;
+        if (dev.primordia.neoforge.start.StartWorld.safe(level, x, z) && !plantEater(level, new BlockPos(x, pick.get().point().y(), z), pick.get().niche())) return Result.NOTHING_FITS;
         spawnHerd(level, pick.get(), new BlockPos(x, pick.get().point().y(), z), random.nextLong(), space);
         return Result.SPAWNED;
+    }
+
+    /** Whether what a niche puts here eats only plants. */
+    private static boolean plantEater(ServerLevel level, BlockPos at, Niche niche) {
+        var biome = dev.primordia.neoforge.voyage.TerraChunks.nativeBiome(level, at);
+        String id = SpawnProbe.biomeId(biome);
+        var body = niche.slot() >= 0 ? dev.primordia.neoforge.progress.WildSpawns.designFor(level, id, biome, niche.slot())
+                : dev.primordia.neoforge.progress.WildSpawns.designForNiche(level, id, biome, niche);
+        return !dev.primordia.core.progress.Diet.of(body, dev.primordia.neoforge.data.PartDataLoader.INSTANCE).eatsMeat();
     }
 
     /** Places a picked herd around {@code at}, all one species, with the spawned mark. Returns the members placed. */
