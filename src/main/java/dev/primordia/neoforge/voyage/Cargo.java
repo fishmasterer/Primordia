@@ -80,6 +80,25 @@ public final class Cargo {
         return n;
     }
 
+    /** Puts a stack in the hold as it is, as far as it fits; what is left over is returned. */
+    static ItemStack put(ShipEntity s, ItemStack stack) {
+        ItemStack left = stack.copy();
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < slots(s) && !left.isEmpty(); i++) {
+                ItemStack st = s.bay().getItem(i);
+                if (pass == 1 && st.isEmpty()) s.bay().setItem(i, left.split(left.getMaxStackSize()));
+                else if (pass == 0 && ItemStack.isSameItemSameComponents(st, left)) {
+                    int k = Math.min(left.getCount(), st.getMaxStackSize() - st.getCount());
+                    if (k > 0) {
+                        st.grow(k);
+                        left.shrink(k);
+                    }
+                }
+            }
+        s.bay().setChanged();
+        return left;
+    }
+
     private static int slots(ShipEntity s) {
         return Math.min(s.bay().getContainerSize(), s.itemSlots());
     }

@@ -226,11 +226,15 @@ public class InteriorGameTests {
             ShipEntity s = y.ship;
             var server = p.server;
             s.forTestsLanded();
+            ShipDoor.Frame hull = Doorways.forTestsHull(s);
+            // It opens beyond the test's own floor, where a building of an earlier test may still stand.
+            BlockPos before = BlockPos.containing(hull.at(2, 0, 1)[0], hull.y() + 1, hull.at(2, 0, 1)[2]);
+            for (BlockPos b : BlockPos.betweenClosed(before.offset(-3, -1, -3), before.offset(3, 4, 3)))
+                if (!y.level.getBlockState(b).isAir()) y.level.setBlock(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
             helper.assertTrue(Interiors.doorState(s).open(), "A ship that stands with its ramp down has an open door: " + Interiors.doorState(s));
             helper.assertTrue(Interiors.enter(p, s) && Interiors.leave(p, false), "Its rooms are there");
             int plot = record(p).plot();
             helper.assertTrue(Doorways.forTestsState(s, plot).open(), "And nothing stands in its doorway: " + Doorways.forTestsState(s, plot));
-            ShipDoor.Frame hull = Doorways.forTestsHull(s);
 
             // From near, whoever may board watches it; a stranger is sent nothing.
             put(p, hull.at(2, 0.3, 0));

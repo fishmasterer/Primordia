@@ -202,7 +202,7 @@ final class LivedShots {
         return new View(name, eye, (float) Math.toDegrees(Math.atan2(-to.x, to.z)), (float) -Math.toDegrees(Math.atan2(to.y, Math.hypot(to.x, to.z))));
     }
 
-    private static ShipLayout with(ShipLayout d, String module) {
+    static ShipLayout with(ShipLayout d, String module) {
         int rooms = Rooms.of(d).rooms();
         for (int y = 0; y < ShipClass.C.high; y++) for (int z = 0; z < ShipClass.C.length; z++) for (int x = 0; x < ShipClass.C.wide; x++) {
             if (d.at(x, y, z).isPresent()) continue;
