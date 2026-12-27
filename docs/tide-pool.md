@@ -167,6 +167,11 @@ swimming into things. A bite while sprint-swimming is a **strike** and lands 1.5
 here). A Shellmite's **shell** halves a bite unless you have fangs or a snout barb to crack it, so those found parts
 matter beyond the diet. A bitten Glimmerfry that survives **darts** away from the biter, so a school is chased down.
 
+**Mouth-first biting** (`neoforge/tidepool/MouthFirst`). Sprint-swim into a swimmer, fish or squid with your front (within
+50 degrees of where you look) and you bite it, as a strike, at most twice a second. It is the same bite as a click, so shells, spikes and
+the flinch all apply, and the charge carries on through. Clicking still works. It never bites mates or players, a
+swollen Bloatfin, a Pebbleshell (that one is knocked), or an Old One you aren't fighting. A sucker mouth that is ready takes hold instead.
+
 **Fights a Spawnling can win** (Sky's playtest: hunting was impossible). Numbers in `TidePoolRules` and `SwimHunting`.
 
 | Rule | Value |

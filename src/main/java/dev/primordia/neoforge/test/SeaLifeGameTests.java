@@ -431,4 +431,35 @@ public final class SeaLifeGameTests {
             done(helper, p);
         });
     }
+
+    @GameTest(template = "floor", batch = "sea_life")
+    public static void swimmingIntoPreyBitesIt(GameTestHelper helper) {
+        pool(helper, 5);
+        ServerPlayer p = spawnling(helper);
+        p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)), 0, 0); // it looks along +z
+        MicroSwimmer needle = micro(helper, Kind.HUNTER, new Vec3(2.5, 1.4, 2.8));
+        needle.setNoAi(true);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Drifting into it is no bite");
+        p.setSprinting(true);
+        helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == needle, "Sprinting into it is");
+        float strike = TidePoolRules.bite(0) * dev.primordia.core.tidepool.SwimHunting.STRIKE;
+        helper.assertTrue(Math.abs(needle.getMaxHealth() - needle.getHealth() - strike) < 0.01f, "And it is a strike: " + needle.getHealth());
+        helper.assertTrue(needle.isFlinching() && p.isSprinting(), "It flinches, and the charge goes on");
+        needle.invulnerableTime = 0;
+        helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Not twice at once");
+        helper.runAfterDelay(dev.primordia.core.tidepool.SwimHunting.MOUTH_TICKS + 1, () -> {
+            p.moveTo(helper.absoluteVec(new Vec3(2.5, 1.5, 2.5)), 180, 0);
+            p.setSprinting(true);
+            needle.moveTo(helper.absoluteVec(new Vec3(2.5, 1.4, 2.8)));
+            helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Not with its tail");
+            needle.discard();
+            p.setYRot(0);
+            MicroSwimmer mate = MicroSwimmer.createMate(helper.getLevel(), helper.absoluteVec(new Vec3(2.5, 1.4, 2.8)),
+                    dev.primordia.neoforge.form.Forms.get(p).genome().orElseThrow(), p);
+            helper.getLevel().addFreshEntity(mate);
+            helper.assertTrue(dev.primordia.neoforge.tidepool.MouthFirst.tick(p) == null, "Never a mate");
+            mate.discard();
+            done(helper, p);
+        });
+    }
 }

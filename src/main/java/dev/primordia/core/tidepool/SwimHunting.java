@@ -43,6 +43,20 @@ public final class SwimHunting {
         return chasers < maxChasers(step) && ticksSinceLetGo >= REST_TICKS;
     }
 
+    /** Mouth-first biting: how far off the look a Spawnling's front reaches, in degrees, how close counts as touching, and ticks between bites. */
+    public static final double MOUTH_ANGLE = 50, MOUTH_TOUCH = 0.15;
+    public static final int MOUTH_TICKS = 10;
+
+    /**
+     * Whether something touching a Spawnling is at its front.
+     *
+     * @param ahead    how far it lies along the look direction, in blocks
+     * @param distance how far away it is, middle to middle
+     */
+    public static boolean mouthMeets(double ahead, double distance) {
+        return distance < 1e-6 || ahead / distance >= Math.cos(Math.toRadians(MOUTH_ANGLE));
+    }
+
     /** Whether the crowd rules, the flinch and the easy aim leave this kind out: the apexes play by their own rules. */
     public static boolean apex(MicroSwimmers.Kind kind) {
         return kind.role == MicroSwimmers.Role.APEX;
