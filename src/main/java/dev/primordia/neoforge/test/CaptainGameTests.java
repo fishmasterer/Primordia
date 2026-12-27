@@ -266,6 +266,31 @@ public final class CaptainGameTests {
         at.done(city.id());
     }
 
+    /** A stronger army that comes near a captain catches them, but not while their player is off, and then it doesn't make them go anywhere either. */
+    @GameTest(template = "floor", batch = "captain_caught", timeoutTicks = 200)
+    public static void nobodyCatchesACaptainWhosePlayerIsOff(GameTestHelper helper) {
+        Place at = place(helper, "Offton", 24);
+        var server = at.server();
+        helper.assertTrue(at.hand(3), "Three go");
+        int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
+        Duties.give(at.p, at.id(), Duty.guard(x, z).asked());
+        Party p = at.party().orElseThrow().at(x, z).withFood(100, 0);
+        Armies.forTestsPut(server, p);
+        RivalCity city = at.foes(60);
+        RivalArmies.Army raid = at.send(city, x + 8, z);
+        helper.assertTrue(RivalArmies.number(server, raid.id()) >= 8, "Far too many for three");
+        Hero mine = at.now();
+        Heroes.forTestsPut(server, new Hero(mine.id(), UUID.randomUUID(), mine.kind(), mine.name(), mine.points(), mine.perks(), mine.today(), mine.pay(), mine.unpaid(), mine.duty(), mine.setOut()));
+        helper.assertTrue(Captains.heads(server, p, at.town) == null, "They stay where they are");
+        Captains.meets(server, p, at.town);
+        helper.assertTrue(Armies.get(server, p.id()).equals(java.util.Optional.of(p)), "and nobody touches them");
+        Heroes.forTestsPut(server, mine);
+        helper.assertTrue(Captains.heads(server, p, at.town) != null, "With their player on they run");
+        Captains.meets(server, p, at.town);
+        helper.assertTrue(Armies.get(server, p.id()).map(o -> Armies.number(server, o) < 3 && o.state() == Party.State.HOME).orElse(true), "and are caught");
+        at.done(city.id());
+    }
+
     /** With a third hurt a captain on guard goes home, is well at dawn, takes others of the garrison for those who fell, and leaves their captives in the Jail. */
     @GameTest(template = "floor", batch = "captain_mend", timeoutTicks = 200)
     public static void captainsGoHomeToMend(GameTestHelper helper) {
