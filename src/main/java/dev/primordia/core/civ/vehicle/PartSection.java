@@ -2,13 +2,9 @@ package dev.primordia.core.civ.vehicle;
 
 import dev.primordia.core.civ.vehicle.VehiclePartSpec.Group;
 
-import java.util.Locale;
 import java.util.Set;
 
-/**
- * The headings the editor puts over parts of a list that do the same job, in the order they stand. Its words are
- * {@code vehicle.section.<key>} and, for what they do, {@code .hint}.
- */
+/** What sorts of part a list of the editor has, in the order they stand on its shelf, so that parts that do the same job are side by side. */
 public enum PartSection {
     BEDS, DECKS, TIMBER, IRON,
     SEATS, CABINS,
@@ -28,10 +24,6 @@ public enum PartSection {
     private static final Set<String> ANIMAL = Set.of("v_antlers", "v_back_fin", "v_beak", "v_curled_horns", "v_ears", "v_feelers", "v_figurehead", "v_painted_eye", "v_scales", "v_side_fin",
             "v_spine_ridge", "v_straight_horn", "v_teeth", "v_tusks");
     private static final Set<String> PLAIN = Set.of("v_ball", "v_cube", "v_cylinder", "v_spire", "v_strut");
-
-    public String key() {
-        return name().toLowerCase(Locale.ROOT);
-    }
 
     /** The list a part is looked for in. What floats stands with the oars and sails, though it is a piece of a body. */
     public static Group list(VehiclePartSpec s) {

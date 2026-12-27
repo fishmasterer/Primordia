@@ -202,10 +202,10 @@ public final class JournalGuide {
                     "Herds of three or more are led by an alpha: bigger, tougher, and carrying an extra part from its biome. Beat one for a sample of that part.",
                     "Use your Goal Scent to sniff out roughly where your next goal lies (your Nest gives you another if you lose it). Each morning brings new instincts: small goals that pay extra DNA.")),
             new Page("apex", "The apex", List.of(
-                    "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a badlands lair.",
+                    "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps. Lure a charge into a pillar in the badlands and it stuns itself. Trunks and ferns hide you in the jungle. A stomp stops at the ice ridges in the snow.",
+                    "Its lair is a wide ring with four gaps. Lure a charge into a badlands pillar and it stuns itself. Jungle trunks and ferns hide you. Snow ridges stop a stomp. In the desert, stand on a fallen pillar: nothing digs through rock.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
                     "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
@@ -534,9 +534,9 @@ public final class JournalGuide {
                     "From Town size you can build a Shaper's Hall. Mark ground on your land with a Shaper's Stake, and your Earthworks crew levels, smooths, raises or lowers it for materials, one order a day.")),
             new Page("vehicles", "Vehicles", List.of(
                     "Build a Workshop from its Blueprint at the Town Hall. Then place a Vehicle Workshop on your town's land. The 9 by 11 blocks before it are its pad: vehicles are built, changed and scrapped there. Boats need a pad on water to sail from.",
-                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Start from a starter and change it. Chests by the pad and your town's wood help pay. Try it drives it first.",
+                    "Use the Vehicle Workshop to build a vehicle from parts, as you build a ship: a body, a bench, and wheels, legs or a hull. Build a starter as it is, or change it first. Chests by the pad and your town's wood help pay. Try it drives it first.",
                     "A heavy vehicle needs a large body or engine. Turning needs speed. Forward and back set a boat's sails, jump sets all. With 4 cities your town can build balloons, and planes, which take off from a road or water. Jump climbs, sprint sinks.",
-                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your garage keeps your designs. Share one with your town's shelf.",
+                    "Each vehicle costs your town 50 [money] a day. Each city you hold makes room for 6, its own counted, and each house for 1 more, up to 24. Harvesters count apart: 2 a city. Your designs stay with you, and lost vehicles can be built again.",
                     "Each city you hold is best at one kind of vehicle, and those cost a quarter less: war vehicles for a Martial city, preachers for a Devout one, traders for a Merchant one, harvesters for a Builder one.",
                     "To preach, park a vehicle with a horn, drum, harp or stage within 24 blocks of a rival city. Press [key:power] aboard to play a set: good calls win citizens, failed ones anger the crowd. Left to itself it wins a few. They drift back after.")),
             new Page("charters", "Charter cities", List.of(
@@ -566,8 +566,8 @@ public final class JournalGuide {
             new Page("captains", "Captains and governors", List.of(
                     "One of your heroes can lead a party of their own. Press [key:party], click them, press Give a duty and choose Lead a party. Then move some of your troops over to them. How many they can lead grows with their Leading.",
                     "Open the war map to see their banner. Click it in the list of parties to give a duty: follow you, guard a place, patrol a road, or go with a townsmate or a city's trader. They go there by themselves, but wait while you are off.",
-                    "They fight armies that come near, unless those are too strong. On a road they patrol they drive off the robbers who come for your caravans. When they are with you they join your battles.",
-                    "A captain who loses is hurt for a day and their troops go home. To end the duty, choose Go home, or take the hero out of Storage.",
+                    "They fight weaker armies that come near, bring home captives and send you what they find. They run from stronger ones. On a road they patrol they drive off robbers. When they are with you they join your battles.",
+                    "With many hurt, little food or all the captives they can hold they go home by themselves, and come back once all are well. One who loses is hurt for a day and their troops go home. To end the duty, choose Go home.",
                     "A hero can govern too: one who lives in your town can govern it, and one who is with you can govern a city your town holds. The better their Governing, the more loyal the city or the happier your town. Some talents raise its income.",
                     "Try this: give a hero eight troops and have them guard your town while you travel.")),
             new Page("recruits", "Recruiting", List.of(

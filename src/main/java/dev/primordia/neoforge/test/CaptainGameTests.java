@@ -230,6 +230,42 @@ public final class CaptainGameTests {
         at.done(weak.id(), strong.id());
     }
 
+    /** Two captains near each other take on together whom neither would alone, and both have their part in it. */
+    @GameTest(template = "floor", batch = "captain_together", timeoutTicks = 200)
+    public static void captainsFightTogether(GameTestHelper helper) {
+        Place at = place(helper, "Pairton", 24);
+        var server = at.server();
+        helper.assertTrue(at.hand(8), "Eight go");
+        int x = at.town.hall().x() + 3_000, z = at.town.hall().z();
+        Duties.give(at.p, at.id(), Duty.guard(x, z).asked());
+        Party one = at.party().orElseThrow().at(x, z).withFood(100, 0);
+        Armies.forTestsPut(server, one);
+        RivalCity city = at.foes(60);
+        RivalArmies.Army raid = at.send(city, x + 20, z);
+        int there = RivalArmies.number(server, raid.id()), more = Math.max(8, 2 * there);
+        helper.assertTrue(there >= 8, "As many as they are, or more: " + there);
+        Armies.forTestsTick(server);
+        helper.assertTrue(at.party().isPresent() && RivalArmies.number(server, raid.id()) == there, "Alone they let them be");
+
+        CreatureEntity second = HeroGameTests.companion(helper, at.p);
+        second.moveTo(at.p.position());
+        helper.assertTrue(Heroes.name(at.p, second), "Another hero");
+        Heroes.forTestsPut(server, Heroes.get(server, second.getUUID()).orElseThrow().on(Duty.guard(x, z)));
+        Squad s = one.roster().stacks().getFirst();
+        Party two = new Party(UUID.randomUUID(), at.town.id(), new Party.Leader(Party.Leader.Kind.COMPANION, second.getUUID()),
+                Roster.NONE.with(new Squad(UUID.randomUUID(), s.rank(), s.troop(), more, List.of(), s.species(), s.home(), 0, 0)), Party.State.MARCH, one.dim(), x, z, 100, 0, 0, dev.primordia.core.civ.war.Captives.NONE);
+        Armies.forTestsPut(server, two);
+        RivalArmies.Army now = RivalArmies.get(server, raid.id()).orElseThrow();
+        Armies.forTestsPut(server, at.party().orElseThrow().at(now.x() - 10, now.z()));
+        Armies.forTestsPut(server, two.at(now.x() - 10, now.z()));
+        Armies.forTestsTick(server);
+        helper.assertTrue(RivalArmies.number(server, raid.id()) < there, "Together they fight");
+        helper.assertTrue(at.now().points(HeroSkill.FIGHTING) > 0 && Heroes.get(server, second.getUUID()).orElseThrow().points(HeroSkill.FIGHTING) > 0, "and both learn from it");
+        Armies.all(server).stream().filter(q -> q.town().equals(at.town.id())).forEach(q -> helper.assertTrue(q.captives().size() <= q.roster().size() / 2, "Nobody holds more than they can guard"));
+        second.discard();
+        at.done(city.id());
+    }
+
     /** With a third hurt a captain on guard goes home, is well at dawn, takes others of the garrison for those who fell, and leaves their captives in the Jail. */
     @GameTest(template = "floor", batch = "captain_mend", timeoutTicks = 200)
     public static void captainsGoHomeToMend(GameTestHelper helper) {
@@ -251,6 +287,7 @@ public final class CaptainGameTests {
         Squad more = Squad.levies(UUID.randomUUID(), 20, body.id(), new Claimant(Claimant.SETTLEMENT, at.town.id())).withTroop(FOOT);
         Garrisons.forTestsPut(server, at.town.id(), Roster.NONE.with(more));
         int spares = dev.primordia.core.civ.war.PartyWits.spares(20, Garrisons.most(server, at.town.id()));
+        at.p.moveTo(at.p.getX() + 600, at.p.getY(), at.p.getZ()); // no banner walks in the world while nobody is near
         Armies.forTestsPut(server, at.party().orElseThrow().at(at.town.hall().x() + 30, z));
         Armies.forTestsTick(server);
         helper.assertTrue(at.party().orElseThrow().roster().size() == 7 + Math.min(1, spares) && Garrisons.of(server, at.town.id()).roster().size() == 20 - Math.min(1, spares), "One of the garrison goes along, and nobody is made: " + at.party().orElseThrow().roster().size());
@@ -260,6 +297,7 @@ public final class CaptainGameTests {
         helper.assertTrue(Armies.number(server, at.party().orElseThrow()) == at.party().orElseThrow().roster().size(), "All are well at dawn");
         for (int i = 0; i < 20; i++) Armies.forTestsTick(server);
         helper.assertTrue(!Captains.athome(at.party().orElseThrow(), at.town), "and off they go again");
+        at.p.moveTo(at.p.getX() - 600, at.p.getY(), at.p.getZ());
         at.done();
     }
 

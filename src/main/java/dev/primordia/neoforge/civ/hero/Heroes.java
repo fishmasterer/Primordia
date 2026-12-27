@@ -107,8 +107,8 @@ public final class Heroes {
                 WorldCodecs.field(POINTS, "Today", Map.of()).forGetter(h -> h.today().points()),
                 WorldCodecs.field(Codec.INT, "Pay", 0).forGetter(Hero::pay),
                 WorldCodecs.field(Codec.INT, "Unpaid", 0).forGetter(Hero::unpaid),
-                WorldCodecs.field(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty),
-                WorldCodecs.field(Codec.INT, "SetOut", 0).forGetter(Hero::setOut)
+                WorldCodecs.unless(DUTY, "Duty", Duty.NONE).forGetter(Hero::duty),
+                WorldCodecs.unless(Codec.INT, "SetOut", 0).forGetter(Hero::setOut)
         ).apply(i, (id, owner, kind, name, points, perks, day, today, pay, unpaid, duty, setOut) ->
                 new Hero(id, owner, kind, name, points, java.util.Set.copyOf(perks), new Hero.Today(day, today), pay, unpaid, duty, setOut)));
         private static final Codec<HeroBook> BOOK = RecordCodecBuilder.create(i -> i.group(

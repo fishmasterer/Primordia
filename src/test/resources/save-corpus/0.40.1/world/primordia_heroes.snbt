@@ -5,7 +5,6 @@
     Heroes: [
         {
             Day: -1L,
-            Duty: {Kind: "GUARD", Of: [I; 0, 0, 0, 0], X: -120, Z: 340},
             Id: [I; 1, 2, 3, 4],
             Kind: "KIN",
             Name: "Asha",
@@ -13,13 +12,11 @@
             Perks: ["more_tents", "pathfinder"],
             Pay: 0,
             Points: {fighting: 40, leading: 13000, scouting: 12600},
-            SetOut: 14,
             Today: {},
             Unpaid: 0
         },
         {
             Day: 44L,
-            Duty: {Kind: "GOVERN", Of: [I; 31, 32, 33, 34], X: 0, Z: 0},
             Id: [I; 5, 6, 7, 8],
             Kind: "COMPANION",
             Name: "Pip",
@@ -27,7 +24,6 @@
             Perks: [],
             Pay: 20,
             Points: {healing: 900},
-            SetOut: 0,
             Today: {healing: 300},
             Unpaid: 1
         }
