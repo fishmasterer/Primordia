@@ -70,7 +70,10 @@ final class Breaches {
     static Optional<Breach> load(CompoundTag t, HolderGetter<Block> blocks) {
         Optional<BlockPos> middle = NbtUtils.readBlockPos(t, "Middle");
         SiegeRules.Gate gate = java.util.Arrays.stream(SiegeRules.Gate.values()).filter(g -> g.name().equals(t.getString("Gate"))).findFirst().orElse(null);
-        if (middle.isEmpty() || gate == null) return Optional.empty();
+        if (middle.isEmpty() || gate == null) {
+            dev.primordia.neoforge.save.SaveBackups.skipped("primordia_sieges");
+            return Optional.empty();
+        }
         List<BlockState> kinds = new ArrayList<>();
         for (Tag s : t.getList("States", Tag.TAG_COMPOUND)) kinds.add(NbtUtils.readBlockState(blocks, (CompoundTag) s));
         long[] at = t.getLongArray("At");
@@ -133,7 +136,12 @@ final class Breaches {
         if (b == null) return;
         ServerLevel level = server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(s.dim)));
         if (level == null) return;
-        b.before().forEach((at, was) -> level.setBlock(at, was, QUIETLY));
+        b.before().forEach((at, was) -> {
+            // The ground is locked while a siege is on, but Creative and other mods may have put something in the gap: that is dropped, with all it holds.
+            BlockState now = level.getBlockState(at);
+            if (!now.isAir() && !now.equals(was) && !now.is(Blocks.COBBLESTONE) && !now.is(Blocks.COARSE_DIRT)) level.destroyBlock(at, true);
+            level.setBlock(at, was, QUIETLY);
+        });
         s.breach = null;
         Sieges.Data.get(server).setDirty();
         BlockPos out = CityGuards.ground(level, b.face(HEAP));

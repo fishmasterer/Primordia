@@ -157,7 +157,8 @@ for the besiegers, for whoever holds the city and for anyone else (`core/civ/war
 Land someone else has claimed that reaches into those 24 blocks (a Nest, a Totem, an outpost, a town) stays theirs: whoever may build there
 still may, and their water and pistons work. TNT and flight are stopped over it as well.
 
-A breach is the siege's own and is put back (`Breaches`): what stood there is written to the disk before the first block goes. Nothing else of a wall or gate breaks. The War Banner keeps its own rules, and what the siege itself puts up (ladders,
+A breach is the siege's own and is put back (`Breaches`): what stood there is written to the disk before the first block goes. Nothing else of a wall or gate breaks. Whatever somebody in Creative set down in the gap is dropped with what it holds.
+On a server the wear is the city's, not one town's: walls that one town breached stay weak for up to 25 days, and another town may use that. The War Banner keeps its own rules, and what the siege itself puts up (ladders,
 engines, gates) asks nobody. Doors, chests and bells work. Players in Creative are let be. A village has no wall, so a pearl works
 there. A tribute siege of a town's Hall has no banner and no lock: that land is the defender's own.
 

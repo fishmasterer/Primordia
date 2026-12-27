@@ -1193,10 +1193,16 @@ public final class SiegeGameTests {
             helper.assertTrue(f.siege().wayIn(), "A way in as an open gate is");
             f.timeUp();
             helper.assertTrue(Sieges.forTestsBreach(f.server, f.city).isPresent(), "It stays for the next assault");
+            // Something set down in the gap is not lost with the gap, nor what it holds.
+            f.level.setBlockAndUpdate(middle.above(), net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState());
+            ((net.minecraft.world.level.block.entity.ChestBlockEntity) f.level.getBlockEntity(middle.above())).setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
             f.p.teleportTo(middle.getX() + 0.5, middle.getY() + 1, middle.getZ() + 0.5);
             Sieges.forTestsForget(f.server, f.city);
             helper.assertTrue(land.stream().map(f.level::getBlockState).toList().equals(whole), "The siege over, every block is as it was");
             helper.assertTrue(f.level.noCollision(f.p), "Nobody is left in the wall: " + f.p.position());
+            var fell = f.level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(middle).inflate(8));
+            helper.assertTrue(fell.stream().filter(e -> e.getItem().is(net.minecraft.world.item.Items.DIAMOND)).mapToInt(e -> e.getItem().getCount()).sum() == 3 && fell.stream().anyMatch(e -> e.getItem().is(net.minecraft.world.item.Items.CHEST)), "The chest and what it held are dropped: " + fell);
+            fell.forEach(net.minecraft.world.entity.Entity::discard);
             long today = WorldClock.day(f.server);
             helper.assertTrue(Sieges.forTestsWorn(f.server, f.city, today) == 1 && Math.abs(Sieges.forTestsWorn(f.server, f.city, today + 10) - 0.6) < 1e-9 && Sieges.forTestsWorn(f.server, f.city, today + 25) < 1e-9, "But it is weak for 25 days");
             for (BlockPos b : land) f.level.setBlockAndUpdate(b, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
