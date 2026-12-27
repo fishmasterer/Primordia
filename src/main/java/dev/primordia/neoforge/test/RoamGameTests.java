@@ -608,6 +608,11 @@ public final class RoamGameTests {
             LordArmies.forTestsPut(server, army.clock(1));
             Roamers.forTestsLook(server);
             helper.assertTrue(LordArmies.of(server, at.a.id()).filter(dev.primordia.core.civ.war.LordArmy::marching).isPresent(), "All who were called are there, so it sets out");
+            // A siege is weighed with those still on the way too, and not twice with those beside the leader.
+            helper.assertTrue(LordArmies.forTestsComing(server, at.a.id()) == 0, "Those who joined are counted as friends beside the leader");
+            LordArmies.forTestsPut(server, new dev.primordia.core.civ.war.LordArmy(at.a.id(), List.of(at.b.id()), List.of(), foe.id(), army.place(), 0, 1, true, 100, army.day()));
+            Roamers.forTestsPut(server, at.get(called).at(at.get(leader).x() + 300, at.get(leader).z()));
+            helper.assertTrue(Math.abs(LordArmies.forTestsComing(server, at.a.id()) - Roamers.strength(server, at.get(called))) < 0.01, "One still on the way counts whole: " + LordArmies.forTestsComing(server, at.a.id()));
             // An army whose leader is gone is over, and those it called think for themselves again.
             LordArmies.forTestsPut(server, army.march());
             Roamers.forTestsForget(server, Set.of(at.a.id()));

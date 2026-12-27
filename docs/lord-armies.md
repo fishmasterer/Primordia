@@ -39,7 +39,8 @@ food or more, and their side is at war.
 
 ## Marching
 
-- The leader weighs only **sieges, defences of a city and food**. An army never raids, patrols or hunts.
+- The leader weighs only **sieges, defences of a city and food**. An army never raids, patrols or hunts, and defends nothing
+  smaller than a city. A siege is weighed with the strength of everyone called, those still on the way too.
 - **Cohesion** starts at 100. Each day takes off 2, and a quarter for each lord who joined, plus a little more if some starve or are
   down to 10 troops: 2.6 a day with one lord joined, 2.9 with two, so about 25 days.
 - Under 40 its sieges and defences are worth less to it, by cohesion over 40; at 10 nothing is.
@@ -67,6 +68,7 @@ Its lords then think for themselves again at once. The towns that know its side 
 - **The ruler may be called.** Theirs never is; a side of 2 or 3 lords would have nobody to call.
 - With 3 lords or more, one stays behind while an enemy lord is making for a city of theirs.
 - "48 idle hours" is left out: an army here has nothing idle it may do.
+- An army goes at its leader's pace. Theirs moves as one big party, slower than its leader alone.
 - An army is not noticed from further off than a single lord, and a called lord on the way runs from a stronger enemy as any lord.
 
 ## Trying it

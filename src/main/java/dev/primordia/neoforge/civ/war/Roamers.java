@@ -582,7 +582,7 @@ public final class Roamers {
                 double[] g = gate(c, r.x(), r.z());
                 double far = RoamRules.far(r.from(c.x(), c.z()), w.gap);
                 boolean headed = r.purpose().same(Goal.BESIEGE, c.id());
-                double siege = LordSieges.may(server, home, c) ? dev.primordia.core.civ.war.LordSiegeRules.worth(own + friends(w, r, false), LordSieges.against(w, c),
+                double siege = LordSieges.may(server, home, c) ? dev.primordia.core.civ.war.LordSiegeRules.worth(own + friends(w, r, false) + LordArmies.coming(w, r), LordSieges.against(w, c),
                         c.level(), RoamRules.near(far), headed, headed && at(r, c), full <= 0 ? 1 : (double) troops / full, (double) r.food() / RoamRules.FOOD) : 0;
                 out.add(new Want(Goal.BESIEGE, c.id(), g[0], g[1], siege));
                 // Whoever dares to take a city doesn't rob it, and nobody robs one that is besieged.

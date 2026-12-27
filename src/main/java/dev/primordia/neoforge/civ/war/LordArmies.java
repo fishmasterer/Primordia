@@ -129,7 +129,8 @@ public final class LordArmies {
             double will = ArmyRules.will(a.cohesion());
             List<Want> out = new ArrayList<>();
             for (Want x : wants) {
-                if (x.goal() == Goal.BESIEGE || x.goal() == Goal.DEFEND) out.add(new Want(x.goal(), x.target(), x.x(), x.z(), x.worth() * will));
+                // An army defends a city, never anything smaller.
+                if (x.goal() == Goal.BESIEGE || x.goal() == Goal.DEFEND && w.city(x.target()).isPresent()) out.add(new Want(x.goal(), x.target(), x.x(), x.z(), x.worth() * will));
                 else if (x.goal() == Goal.SUPPLY) out.add(x);
             }
             return out;
@@ -141,6 +142,21 @@ public final class LordArmies {
         boolean fit = ArmyRules.fit(r.roster().size(), full(w.server, home), r.food(), RoamRules.FOOD - 1);
         out.add(new Want(Goal.FOLLOW, leader.id(), leader.x(), leader.z(), fit ? ArmyRules.FOLLOWS : ArmyRules.SHORT));
         return out;
+    }
+
+    /**
+     * For the leader of a marching army, the strength of those called who are still on the way: a siege is weighed with everybody,
+     * not only with those beside them. Less what a friend that near already counts for ({@link RoamRules#beside}). 0 for anyone else.
+     */
+    static double coming(Roamers.Work w, Roamer r) {
+        LordArmy a = of(w.server, r.city()).filter(x -> x.leader().equals(r.city()) && x.marching()).orElse(null);
+        if (a == null) return 0;
+        double sum = 0;
+        for (UUID city : a.called()) {
+            Roamer o = a.isJoined(city) ? null : lord(w, city).orElse(null);
+            if (o != null && !o.inside(w.now) && o.dim().equals(r.dim())) sum += Roamers.strength(w.server, o) * (1 - RoamRules.beside(o.from(r.x(), r.z())));
+        }
+        return sum;
     }
 
     // ---- each step --------------------------------------------------------------------------------------------------
@@ -335,6 +351,11 @@ public final class LordArmies {
         for (UUID city : a.called()) now = now.join(city);
         forTestsPut(server, now.clock(1));
         return Optional.of(now.joined().size() + " joined the army of " + Leaders.name(server, a.leader()) + ". It sets out when they next look, within 10 seconds");
+    }
+
+    public static double forTestsComing(MinecraftServer server, UUID leader) {
+        Roamers.Work w = new Roamers.Work(server);
+        return lord(w, leader).map(r -> coming(w, r)).orElse(0.0);
     }
 
     public static void forTestsPut(MinecraftServer server, LordArmy a) {
