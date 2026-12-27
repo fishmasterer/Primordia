@@ -5,7 +5,7 @@
    "description": {
     "identifier": "geometry.primordia.thermal_sails",
     "texture_width": 128,
-    "texture_height": 32,
+    "texture_height": 64,
     "visible_bounds_width": 2,
     "visible_bounds_height": 2,
     "visible_bounds_offset": [
@@ -34,38 +34,6 @@
      "cubes": [
       {
        "origin": [
-        0,
-        -1,
-        -1
-       ],
-       "size": [
-        11,
-        2,
-        2
-       ],
-       "uv": [
-        10,
-        17
-       ]
-      },
-      {
-       "origin": [
-        0,
-        0,
-        1
-       ],
-       "size": [
-        11,
-        0,
-        15
-       ],
-       "uv": [
-        68,
-        0
-       ]
-      },
-      {
-       "origin": [
         -1,
         -1.5,
         -1.5
@@ -76,108 +44,546 @@
         3
        ],
        "uv": [
+        108,
+        40
+       ]
+      },
+      {
+       "origin": [
         0,
-        17
+        -1.0,
+        -1.0
+       ],
+       "size": [
+        8,
+        2,
+        2
+       ],
+       "uv": [
+        0,
+        56
+       ],
+       "pivot": [
+        0,
+        0,
+        0
+       ],
+       "rotation": [
+        0,
+        -23.19859051364819,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "wing_fore",
+     "parent": "wing_arm",
+     "pivot": [
+      7,
+      0,
+      3
+     ],
+     "cubes": [
+      {
+       "origin": [
+        7,
+        -1.0,
+        2.0
+       ],
+       "size": [
+        8,
+        2,
+        2
+       ],
+       "uv": [
+        20,
+        56
+       ],
+       "pivot": [
+        7,
+        0,
+        3
+       ],
+       "rotation": [
+        0,
+        39.80557109226519,
+        0
        ]
       }
      ]
     },
     {
      "name": "wing_hand",
-     "parent": "wing_arm",
+     "parent": "wing_fore",
      "pivot": [
-      11,
+      13,
       0,
-      0
-     ],
-     "rotation": [
+      -2
+     ]
+    },
+    {
+     "name": "wing_finger_1",
+     "parent": "wing_hand",
+     "pivot": [
+      13,
       0,
-      -10,
-      0
+      -2
      ],
      "cubes": [
       {
        "origin": [
-        11,
+        13,
         -0.5,
-        -1
+        -2.5
        ],
        "size": [
-        14,
+        8,
         1,
-        2
+        1
        ],
        "uv": [
-        36,
-        17
+        40,
+        56
+       ],
+       "pivot": [
+        13,
+        0,
+        -2
+       ],
+       "rotation": [
+        0,
+        -8.13010235415598,
+        0
        ]
-      },
+      }
+     ]
+    },
+    {
+     "name": "wing_finger_2",
+     "parent": "wing_hand",
+     "pivot": [
+      13,
+      0,
+      -2
+     ],
+     "cubes": [
       {
        "origin": [
-        11,
+        13,
+        -0.5,
+        -2.5
+       ],
+       "size": [
+        18,
+        1,
+        1
+       ],
+       "uv": [
+        78,
+        56
+       ],
+       "pivot": [
+        13,
         0,
+        -2
+       ],
+       "rotation": [
+        0,
+        -59.53445508054013,
         0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "wing_finger_3",
+     "parent": "wing_hand",
+     "pivot": [
+      13,
+      0,
+      -2
+     ],
+     "cubes": [
+      {
+       "origin": [
+        13,
+        -0.5,
+        -2.5
        ],
        "size": [
         17,
+        1,
+        1
+       ],
+       "uv": [
+        0,
+        60
+       ],
+       "pivot": [
+        13,
+        0,
+        -2
+       ],
+       "rotation": [
+        0,
+        -90.0,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "wing_tip",
+     "parent": "wing_finger_1",
+     "pivot": [
+      20,
+      0,
+      -1
+     ],
+     "cubes": [
+      {
+       "origin": [
+        20,
+        -0.5,
+        -1.5
+       ],
+       "size": [
+        9,
+        1,
+        1
+       ],
+       "uv": [
+        58,
+        56
+       ],
+       "pivot": [
+        20,
+        0,
+        -1
+       ],
+       "rotation": [
+        0,
+        -35.53767779197438,
+        0
+       ]
+      }
+     ]
+    },
+    {
+     "name": "skin_0",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "primordia:skin": [
+      [
+       "socket",
+       [
+        0,
+        0,
+        0
+       ]
+      ],
+      [
+       "wing_arm",
+       [
+        7,
+        0,
+        3
+       ]
+      ],
+      [
+       "socket",
+       [
+        0,
+        0,
+        12
+       ]
+      ]
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        0,
+        -1
+       ],
+       "size": [
+        9,
+        0,
+        14
+       ],
+       "uv": [
+        62,
+        40
+       ]
+      }
+     ]
+    },
+    {
+     "name": "skin_1",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "primordia:skin": [
+      [
+       "wing_arm",
+       [
+        7,
+        0,
+        3
+       ]
+      ],
+      [
+       "wing_finger_3",
+       [
+        13,
         0,
         17
+       ]
+      ],
+      [
+       "socket",
+       [
+        0,
+        0,
+        12
+       ]
+      ]
+     ],
+     "cubes": [
+      {
+       "origin": [
+        -1,
+        0,
+        2
+       ],
+       "size": [
+        15,
+        0,
+        16
+       ],
+       "uv": [
+        0,
+        40
+       ]
+      }
+     ]
+    },
+    {
+     "name": "skin_2",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "primordia:skin": [
+      [
+       "wing_arm",
+       [
+        7,
+        0,
+        3
+       ]
+      ],
+      [
+       "wing_fore",
+       [
+        13,
+        0,
+        -2
+       ]
+      ],
+      [
+       "wing_finger_3",
+       [
+        13,
+        0,
+        17
+       ]
+      ]
+     ],
+     "cubes": [
+      {
+       "origin": [
+        6,
+        0,
+        -3
+       ],
+       "size": [
+        8,
+        0,
+        21
        ],
        "uv": [
         0,
         0
        ]
-      },
+      }
+     ]
+    },
+    {
+     "name": "skin_3",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "primordia:skin": [
+      [
+       "wing_fore",
+       [
+        13,
+        0,
+        -2
+       ]
+      ],
+      [
+       "wing_finger_2",
+       [
+        23,
+        0,
+        15
+       ]
+      ],
+      [
+       "wing_finger_3",
+       [
+        13,
+        0,
+        17
+       ]
+      ]
+     ],
+     "cubes": [
       {
        "origin": [
-        11,
-        -0.5,
-        -0.5
+        12,
+        0,
+        -3
        ],
        "size": [
-        14,
-        1,
-        1
+        12,
+        0,
+        21
        ],
        "uv": [
-        68,
-        17
-       ],
-       "pivot": [
-        11,
-        0,
-        0
-       ],
-       "rotation": [
-        0,
-        -42,
+        58,
         0
        ]
-      },
+      }
+     ]
+    },
+    {
+     "name": "skin_4",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "primordia:skin": [
+      [
+       "wing_fore",
+       [
+        13,
+        0,
+        -2
+       ]
+      ],
+      [
+       "wing_finger_1",
+       [
+        20,
+        0,
+        -1
+       ]
+      ],
+      [
+       "wing_finger_2",
+       [
+        23,
+        0,
+        15
+       ]
+      ]
+     ],
+     "cubes": [
       {
        "origin": [
-        11,
-        -0.5,
-        -0.5
+        12,
+        0,
+        -3
        ],
        "size": [
-        11,
-        1,
-        1
+        12,
+        0,
+        19
        ],
        "uv": [
-        98,
-        17
-       ],
-       "pivot": [
-        11,
         0,
-        0
-       ],
-       "rotation": [
+        21
+       ]
+      }
+     ]
+    },
+    {
+     "name": "skin_5",
+     "parent": "socket",
+     "pivot": [
+      0,
+      0,
+      0
+     ],
+     "primordia:skin": [
+      [
+       "wing_finger_1",
+       [
+        20,
         0,
-        -84,
-        0
+        -1
+       ]
+      ],
+      [
+       "wing_tip",
+       [
+        27,
+        0,
+        4
+       ]
+      ],
+      [
+       "wing_finger_2",
+       [
+        23,
+        0,
+        15
+       ]
+      ]
+     ],
+     "cubes": [
+      {
+       "origin": [
+        19,
+        0,
+        -2
+       ],
+       "size": [
+        9,
+        0,
+        18
+       ],
+       "uv": [
+        62,
+        21
        ]
       }
      ]

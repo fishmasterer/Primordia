@@ -4,10 +4,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * What a hero does away from their player: lead a party of their own, or govern a place (docs/heroes.md). Immutable.
+ * What a hero does away from their player: lead a party of their own, govern a place, or lead a caravan (docs/heroes.md). Immutable.
  *
- * @param of where it is to be done: the city or town at a road's far end, the member or the city's trader who is seen along, or the place
- *           that is governed. {@link #NOBODY} where a spot says it all
+ * @param of where it is to be done: the city or town at a road's far end, the member or the city's trader who is seen along, the place
+ *           that is governed, or the caravan. {@link #NOBODY} where a spot says it all
  * @param x  the spot that is guarded, and {@code z}
  */
 public record Duty(Kind kind, UUID of, int x, int z) {
@@ -23,7 +23,9 @@ public record Duty(Kind kind, UUID of, int x, int z) {
         /** Goes along with a member of the town, or with a city's trader. */
         ESCORT,
         /** Governs the town or a city it holds. */
-        GOVERN;
+        GOVERN,
+        /** Leads a caravan of their player's, which {@code of} names. */
+        CARAVAN;
 
         /** Whether whoever does it leads a party. */
         public boolean leads() {

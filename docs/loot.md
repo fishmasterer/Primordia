@@ -8,7 +8,7 @@ On the screen: `client/WonField` (the scene and the view), `WonScreen` and `Take
 
 - **Money:** a fifth of the recruit prices of the foes who fell (`MONEY`), dead or knocked out, before the money scale. It goes to the town's
   fund as the fight ends. Those who ran took theirs with them.
-- **Captives:** half of the knocked out are caught (`docs/captives.md`).
+- **Captives:** all of the knocked out who live are caught (`docs/captives.md`).
 - **Weapons:** one for every 8 beaten, 6 at most, of a tier that fits who carried them, mostly of a kind the leader's body can wear (`CarvingRules.spoils`).
 - **Food:** 2 for each who fell (`FOOD`).
 - **Goods:** the good the beaten city is known for, one for every 2 who fell (`GOODS`).

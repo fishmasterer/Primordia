@@ -90,8 +90,13 @@ public final class Bonds {
             var choices = Bond.favouriteChoices(c.diet());
             if (!choices.isEmpty()) {
                 c.bond.setFavourite(choices.get(c.getRandom().nextInt(choices.size())));
-                if (owner != null) Notify.news(owner, Notify.Tone.NOTE, "entity.bonds.favourite_food_right_click", c.getName().getString(), itemName(c.bond.favourite()));
+                c.bond.tellFavourite = true;
             }
+        }
+        // Not while you are still being shown its name, or giving it one.
+        if (c.bond.tellFavourite && owner != null && !c.impress().justWon(now)) {
+            c.bond.tellFavourite = false;
+            Notify.news(owner, Notify.Tone.NOTE, "entity.bonds.favourite_food_right_click", c.getName().getString(), itemName(c.bond.favourite()));
         }
         int before = c.bond.value();
         Bond.Tier tier = c.bond.tier();
