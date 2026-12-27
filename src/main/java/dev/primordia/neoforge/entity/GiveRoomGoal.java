@@ -35,7 +35,7 @@ final class GiveRoomGoal extends Goal {
     }
 
     private boolean wooing(ServerPlayer p) {
-        return !p.serverLevel().getEntitiesOfClass(CreatureEntity.class, p.getBoundingBox().inflate(8), o -> o.impress().active() && o.impress().includes(p)).isEmpty();
+        return dev.primordia.neoforge.social.Social.wooed(p).isPresent();
     }
 
     /** Behind the owner, to the side it already is on. */

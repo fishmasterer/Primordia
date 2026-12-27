@@ -49,6 +49,18 @@ public final class SocialRules {
     /** How far from you it stands, from edge to edge, by its rapport from 0 to 1: far off at first, and within reach at the end. */
     public static double stands(double share) { return 5 - 4 * Math.max(0, Math.min(1, share)); }
 
+    /** Other wild creatures this near someone who is befriending one keep back and look on. */
+    public static final double HANGS_BACK = 10;
+
+    /** How far from the player those keep, with the chosen one this far from them: always well behind it. */
+    public static double hangsBack(double chosen) { return Math.max(5, Math.min(HANGS_BACK, chosen + 3)); }
+
+    /** Ticks before another creature takes an interest by itself: after one lost interest, and after one was won, while you name it. */
+    public static final int NEXT_AFTER_LOST = 60, NEXT_AFTER_WON = 20 * 12;
+
+    /** Which of several takes an interest in you: the lowest is the nearest, and one you look at counts as much nearer. {@code ahead}: 1 straight ahead, -1 behind. */
+    public static double notice(double distance, double ahead) { return distance * (2.2 - 1.2 * ahead); }
+
     public static final double FOOD_WISH_CHANCE = 0.1, LIKED_WISH_CHANCE = 0.7;
     /** Players in social stance this close start an encounter. */
     public static final double RANGE = 8;

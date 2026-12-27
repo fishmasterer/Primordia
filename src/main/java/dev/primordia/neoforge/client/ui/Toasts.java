@@ -4,7 +4,7 @@ import dev.primordia.core.text.Narration;
 import dev.primordia.core.text.Notice;
 import dev.primordia.core.text.PopUps;
 import dev.primordia.neoforge.Primordia;
-import dev.primordia.neoforge.client.BefriendView;
+import dev.primordia.neoforge.client.Befriending;
 import dev.primordia.neoforge.client.ClientNews;
 import dev.primordia.neoforge.client.ClientState;
 import dev.primordia.neoforge.client.Hud;
@@ -98,7 +98,7 @@ public final class Toasts {
 
     /** What has the screen to itself: everything but danger waits. */
     private static boolean held(Minecraft mc) {
-        return mc.level == null || Hud.covered(mc) || FieldLevel.is(mc.level.dimension()) || ClientState.hud.impressId() >= 0 || BefriendView.on()
+        return mc.level == null || Hud.covered(mc) || FieldLevel.is(mc.level.dimension()) || ClientState.hud.impressId() >= 0 || Befriending.shows()
                 || MomentPlayer.holding() || RhythmClient.active();
     }
 
