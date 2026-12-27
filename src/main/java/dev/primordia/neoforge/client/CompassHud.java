@@ -54,7 +54,9 @@ public final class CompassHud {
 
     /** Draws the strip under {@code top}; how far down it reaches, or {@code top} when there is none. */
     static int render(GuiGraphics g, Font font, Minecraft mc, int top) {
-        if (!on || mc.level != level || mc.player.getVehicle() instanceof ShipEntity || !PrimordiaConfig.get(PrimordiaClientConfig.PLANET_COMPASS)) return top;
+        List<SideLineClient.Felt> felt = SideLineClient.felt(mc);
+        boolean walks = on && mc.level == level;
+        if (!walks && felt == null || mc.player.getVehicle() instanceof ShipEntity || !PrimordiaConfig.get(PrimordiaClientConfig.PLANET_COMPASS)) return top;
         float part = mc.getTimer().getGameTimeDeltaPartialTick(false);
         double px = net.minecraft.util.Mth.lerp(part, mc.player.xo, mc.player.getX()), pz = net.minecraft.util.Mth.lerp(part, mc.player.zo, mc.player.getZ());
         float yaw = mc.player.getViewYRot(part);
@@ -72,7 +74,9 @@ public final class CompassHud {
             } else g.fill(x, y + (deg % 45 == 0 ? 8 : 10), x + 1, y + H, a / 2 << 24 | 0xB8C4C0);
         }
         Drawn named = null;
-        for (Mark kind : Mark.values()) for (PlanetCompass.Entry e : entries) if (e.mark() == kind.ordinal()) {
+        if (felt != null) for (SideLineClient.Felt f : felt)
+            named = nearer(named, put(g, mid, y, f.school() ? "compass_school" : "compass_big", Tidepool.tr(f.school() ? "compass.school" : "compass.big"), f.at().x - px, f.at().z - pz, yaw, false));
+        if (walks) for (Mark kind : Mark.values()) for (PlanetCompass.Entry e : entries) if (e.mark() == kind.ordinal()) {
             // The ship is always on the strip, at its end when it is behind you: the way back is never lost.
             Drawn d = put(g, mid, y, "compass_" + kind.id, kind == Mark.WRECK ? Tidepool.tr("compass.wreck", e.name()) : kind == Mark.FIND ? net.minecraft.client.resources.language.I18n.get("primordia.msg.voyage.life.site." + e.name()) : Tidepool.tr("compass." + kind.id),
                     e.x() + 0.5 - px, e.z() + 0.5 - pz, yaw, kind == Mark.SHIP);

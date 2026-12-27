@@ -42,7 +42,7 @@ public final class VanillaHunters {
      * hunter, so packs of grazers are thinned and never a meat-eater, a pet or a giant.
      */
     public static boolean prey(LivingEntity hunter, LivingEntity target) {
-        return FoodChains.vanillaLife() && target instanceof CreatureEntity c && FoodChains.inChain(c)
+        return FoodChains.vanillaLife() && target instanceof CreatureEntity c && FoodChains.inChain(c) && !c.isAquatic()
                 && !c.diet().eatsMeat() && c.getMaxHealth() <= hunter.getMaxHealth();
     }
 
