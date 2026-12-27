@@ -567,6 +567,13 @@ public final class JournalGuide {
                     "A Loading Post moves goods between the chests that touch it and a vehicle parked within 7 blocks. It empties the hold until you use it with an empty hand, then it fills it. An arrow on it shows which.",
                     "Use a post with an item to have it move only that, up to 9 kinds. Use it with one of them to take that off again. Sneak and use it with empty hands to have it move anything. It serves the vehicles that whoever set it down may use.",
                     "A guard crew can run between two posts by itself, 18 blocks apart or more. Use the Bone Whistle on your town's crewed vehicle, pick Run between two loading posts, then where to load and where to unload. It waits at each.")),
+            new Page("farm_vehicles", "Farm vehicles", List.of(
+                    "A farm wagon works a field as you drive. Its Reaper cuts ripe crops in a strip 3 wide, plants them again and puts the rest in the hold. Its Seed Drill tills the ground behind it and sows seeds from the hold.",
+                    "A Saw fells the tree you drive into and takes the logs aboard. It plants a sapling from the hold in its place. It leaves anything built alone.",
+                    "A Pen carries 4 animals or village folk. Stop by them and tap [key:jump]: they board. Tap it again where you want them, and they walk out.",
+                    "A Trawl Net fills by itself as a boat goes over water 2 deep or more.",
+                    "Tap [key:jump] at the helm to start a Reaper, Seed Drill or Saw, and again to stop it. They work only with a driver or crew, on your own land or land that is nobody's, and stop when the hold is full.",
+                    "A vehicle has one such part, but a Reaper and a Seed Drill go together. The Yard has a design ready for each, under Starters.")),
             new Page("charters", "Charter cities", List.of(
                     "Your Town Hall grants a Charter at level 3 and another at level 5.",
                     "Place a Claim Post on a resource node at least 256 blocks from your Hall and from any city (sneak-use your Atlas to survey for one). Use the Charter on that post to found a city of your own there.",
@@ -1050,7 +1057,7 @@ public final class JournalGuide {
                     new Group("work", "goods", "wealth", "workshops", "crews", "crew_goals"),
                     new Group("people", "mood", "townsfolk", "heroes", "captains", "festivals", "scenes", "anthem"),
                     new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
-                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "wellsprings", "spice_cave"),
+                    new Group("roads", "travel", "vehicles", "own_vehicles", "hauling", "farm_vehicles", "wellsprings", "spice_cave"),
                     new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
                     new Group("chiefs", "dealings", "asks", "demands", "favours"),
                     new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
