@@ -393,7 +393,7 @@ public final class CreatureRig {
         double meanReach = plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
         double braced = clampTo(over, OVER_FEET * meanReach);
         Vec3 ahead = new Vec3(0, 0, over + step0);
-        double lean = Math.atan(fight.get(FightPose.Ch.LEAN));
+        double lean = Math.atan(reared(fight.get(FightPose.Ch.LEAN)));
         Vec3 about = lean == 0 || n == 0 ? new Vec3(0, bodyHeight, 0) : spinePoint(plan.legs().stream().mapToDouble(l -> l.leg().seg()).min().orElse(0.5));
         int paws = fight.get(FightPose.Ch.PAW) * still <= 0.01 ? -1 : frontLeg(life.sleepSide());
         Vec3[] attach = new Vec3[n], hip = new Vec3[n], target = new Vec3[n];
@@ -460,7 +460,7 @@ public final class CreatureRig {
         // Resting lies down; a flinch ducks a little.
         // Tells: a pouncer sinks onto its haunches, a charger drops its shoulders; a spent body sags.
         double squat = (SNEAK_DROP * m.crouch() + LAND_DROP * m.land() + REST_DROP * life.rest() + HURT_DROP * life.hurt()
-                + fight.get(FightPose.Ch.SINK)
+                + low(fight.get(FightPose.Ch.SINK)) * (1 - 1.5 * Math.max(0, clampTo(fight.get(FightPose.Ch.LEAN), 0.4))) // rearing up, it can't crouch as well
                 + TELL_CROUCH * life.windup(dev.primordia.core.companion.MoveRules.Pose.CROUCH) + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.HEAD_LOW) + SPENT_DROP * life.spent()
                 + 0.1 * life.windup(dev.primordia.core.companion.MoveRules.Pose.SWIPE) + 0.08 * life.windup(dev.primordia.core.companion.MoveRules.Pose.TAIL_HIGH)
                 // Idle acts: sitting settles the rear, a stretch dips low, a scratch sits back a little.
@@ -498,6 +498,12 @@ public final class CreatureRig {
     /** How far a fighting body goes over its planted feet, of its legs' reach. */
     static final double OVER_FEET = 0.4;
 
+    /** How deep a fighting body gets down: past a sixth of its height only a quarter as far as it means to, or thick legs would fold into the ground. */
+    private static double low(double sink) { return sink <= 0.17 ? sink : 0.17 + 0.25 * (sink - 0.17); }
+
+    /** How far it rears up, likewise: what is behind its hind legs goes down as the rest goes up. */
+    private static double reared(double lean) { return lean <= 0.2 ? lean : 0.2 + 0.6 * (lean - 0.2); }
+
     private static double clampTo(double v, double most) { return Math.max(-most, Math.min(most, v)); }
 
     /** A point of the body turned nose up by an angle about another. */
@@ -524,6 +530,18 @@ public final class CreatureRig {
     /** How far the whole body is turned to its right by what it does, degrees: whoever draws it turns it. */
     public static double spin(Motion m) {
         return m == null ? 0 : m.life().fight(FightPose.Ch.SPIN) * (1 - m.swim());
+    }
+
+    /** How far the whole body is rolled over onto its right side by a fall, degrees: whoever draws it rolls it. */
+    public static double keel(Motion m) {
+        return m == null ? 0 : m.life().fight(FightPose.Ch.KEEL);
+    }
+
+    /** How far a body that keels over is lifted, so that its flank lies on the ground. */
+    public double flank(Motion m) {
+        double widest = 0;
+        for (int i = 1; i < 8; i++) widest = Math.max(widest, radiusAt(i / 8.0));
+        return widest * Math.abs(Math.sin(Math.toRadians(keel(m))));
     }
 
     /** The most the body may crouch, as a fraction of its standing height. */

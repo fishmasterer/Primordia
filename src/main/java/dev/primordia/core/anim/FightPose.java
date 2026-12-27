@@ -39,7 +39,9 @@ public record FightPose(double[] of, int key) {
         /** Its parts shown off: a shield spread, a crest or quills up, a sac full. Below 0 they lie flat or empty. */
         FLARE,
         /** Its parts at work: pincers shut at 1 and wide open at -1, a trunk held out at 1 and curled at -1, a shield tipped forward, a club's tail straight. */
-        WORK
+        WORK,
+        /** The whole body rolled over onto its right side, degrees: whoever draws it turns it, as with {@link #SPIN}. */
+        KEEL
     }
 
     private static final int N = Ch.values().length;
@@ -66,6 +68,14 @@ public record FightPose(double[] of, int key) {
         return more == 0 ? this : with(c, get(c) + more);
     }
 
+    /** This and {@code k} of another on top of it. */
+    FightPose plus(FightPose o, double k) {
+        if (k == 0) return this;
+        double[] out = of.clone();
+        for (int i = 0; i < N; i++) out[i] += o.of[i] * k;
+        return new FightPose(out, key);
+    }
+
     FightPose key(int k) {
         return new FightPose(of, k);
     }
@@ -82,7 +92,7 @@ public record FightPose(double[] of, int key) {
     /** The same pose by {@code k}, all but how far the body turns and its parts work, which go as far as they must. */
     FightPose bolder(double k) {
         double[] out = of.clone();
-        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK) out[c.ordinal()] *= k;
+        for (Ch c : Ch.values()) if (c != Ch.ON && c != Ch.SPIN && c != Ch.CURL && c != Ch.WORK && c != Ch.NECK && c != Ch.KEEL) out[c.ordinal()] *= k;
         return new FightPose(out, key);
     }
 
@@ -94,7 +104,7 @@ public record FightPose(double[] of, int key) {
     /** The same to the other side. */
     FightPose mirrored() {
         double[] out = of.clone();
-        for (Ch c : new Ch[]{Ch.SPIN, Ch.TWIST, Ch.YAW, Ch.ROLL, Ch.CURL}) out[c.ordinal()] = -out[c.ordinal()];
+        for (Ch c : new Ch[]{Ch.SPIN, Ch.TWIST, Ch.YAW, Ch.ROLL, Ch.CURL, Ch.KEEL}) out[c.ordinal()] = -out[c.ordinal()];
         return new FightPose(out, key);
     }
 

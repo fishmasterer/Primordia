@@ -3,32 +3,56 @@ package dev.primordia.core.anim;
 import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static dev.primordia.core.anim.FightPose.Ch.*;
 
 /**
- * Plays a troop's {@link FightStyle}s: ticked by {@link RigAnimator} with what the fight says of it, and read between ticks. The
- * fight has the timing: a blow is wound up for as long as its {@link Phase#TELL} lasts, so that it lands when it is seen to.
+ * Plays a troop's moves: ticked by {@link RigAnimator} with what the fight says of it, and read between ticks. The fight has the
+ * timing: a blow is wound up for as long as its {@link Phase#TELL} lasts, so that it lands when it is seen to. Everything else is the
+ * troop's own, picked by its seed, its body and its {@link FightStyle.Kit}, so that two side by side seldom look alike.
  */
 public final class FightMoves {
-    /** Of a wind-up, the share that goes to drawing back; the rest is the blow itself. */
-    static final double COILED = 0.62;
+    /** Of a wind-up, the share that goes to drawing back; the rest is the blow itself. And the least and most of it for anyone. */
+    static final double COILED = 0.62, COILED_LEAST = 0.5, COILED_MOST = 0.72;
     /** Ticks a blow follows through, and is recovered from after that. */
     static final int THROUGH = 3, BACK = 10;
-    /** How high a leap goes, of the body's height, and how much a whirl lifts it. */
-    private static final double LEAP = 0.45, WHIRL = 0.08;
+    /** How a turn picks up speed on the way to the blow: hardly. */
+    private static final double TURNS = 1.2;
+    /** Ticks a hit is felt, and a fall takes. */
+    private static final int FELT = 9, FALLS = 12;
     /** Sent for the ticks of a {@link Phase#GUARD} that has just taken a blow: either of the two, so that one blow after another is told apart. */
     public static final int JOLT = 1, JOLT_AGAIN = 2;
     private static final FightPose DOWN = FightPose.of(ON, 1, LEAN, -0.08, SINK, 0.4, HEAD, 0.45, YAW, 0.3, ROLL, 0.5, TAIL, -0.5, FLARE, -0.6);
 
+    /** What else is known of it in a tick. */
+    record Tick(boolean ready, boolean swung, boolean fallen, int hurtTime, boolean cheers, double gallop, long seed, GaitPlanner.GaitPlan plan, double length) {}
+
     private FightPose prev = FightPose.NONE, now = FightPose.NONE, from = FightPose.NONE;
     private FightStyle.Kit kit;
-    private FightStyle style;
     private Phase was = Phase.NONE;
-    private int blows, after = -1, ticks, guarded;
-    private boolean told, side;
+    private int after = -1, ticks, guarded, wasHurt;
+    private boolean told;
     private double jolt, run;
+
+    // Its own ways, from its seed.
+    private long seed;
+    private int stands, guards, cheers;
+    private double quick, eases, snaps, restless, tempo;
+    /** The blows it knows, and the shots, each as often as it likes it. */
+    private List<FightBlow> strikes = List.of(), shots = List.of();
+
+    // The blow it is making.
+    private FightBlow blow;
+    private int blows, flourish;
+    private boolean side;
+    private double force = 1, coiled = COILED;
+
+    // What it does besides.
+    private int fidget = -1, fidgetAt, nextFidget, fidgets, felt = -1, hits, fallen;
+    private double cheer;
+    private boolean mirrored;
 
     /** Whether a troop makes this move in its own way. The others look as they do on any creature. */
     static boolean owns(FightStyle.Kit kit, Kind k, Phase p) {
@@ -40,15 +64,50 @@ public final class FightMoves {
         return !kit.shots().isEmpty() && (k == Kind.SPIT || k == Kind.QUILL_FAN || k == Kind.ACID_LOB);
     }
 
+    /** A number that is always the same for the same body and thing, 0 to 1. */
+    private double own(int salt) {
+        long h = (seed ^ salt * 0x9E3779B97F4A7C15L) * 0xBF58476D1CE4E5B9L;
+        h = (h ^ h >>> 27) * 0x94D049BB133111EBL;
+        return ((h ^ h >>> 31) >>> 11) / (double) (1L << 53);
+    }
+
+    private void settle(FightStyle.Kit k, Tick t) {
+        kit = k;
+        seed = t.seed;
+        after = fidget = felt = -1;
+        fallen = blows = hits = fidgets = 0;
+        stands = (int) (own(1) * FightGestures.STANCES.size());
+        guards = (int) (own(2) * FightGestures.GUARDS.size());
+        cheers = own(3) < 0.35 ? k.accent().cheer : (int) (own(4) * FightGestures.CHEERS.size());
+        mirrored = own(5) < 0.5;
+        quick = 0.8 + 0.45 * own(6);
+        eases = 1.5 + 1.6 * own(7);
+        snaps = 1.6 + 0.8 * own(8);
+        tempo = (own(9) - 0.5) * 0.14 + k.accent().coiled;
+        restless = 0.7 + 0.9 * own(10);
+        nextFidget = 10 + (int) (60 * own(11));
+        double reach = t.plan == null ? 0 : t.plan.legs().stream().mapToDouble(l -> l.leg().reach()).average().orElse(0);
+        FightBlow.Suits body = t.length <= 0 || reach == 0 ? FightBlow.Suits.ANY : t.plan.legs().size() <= 2 || reach > 0.62 * t.length ? FightBlow.Suits.REARS : reach < 0.42 * t.length ? FightBlow.Suits.LOW : FightBlow.Suits.ANY;
+        strikes = liked(k.knows(false), body, k.accent());
+        shots = liked(k.knows(true), body, k.accent());
+    }
+
+    private static List<FightBlow> liked(List<FightBlow> all, FightBlow.Suits body, FightAccent land) {
+        List<FightBlow> out = new ArrayList<>(all);
+        for (FightBlow b : all) {
+            if (b.suits() == FightBlow.Suits.ANY) continue;
+            if (b.suits() == body) out.add(b);
+            if (b.suits() == land.likes) out.add(b);
+        }
+        return out;
+    }
+
     /**
      * @param kit    how it fights, or null for a body that is no troop
-     * @param ready  whether there is a fight on, so that it stands ready between blows
      * @param c      what it is doing
      * @param length the ticks its phase was sent with
-     * @param swung  its arm began to swing this tick: a blow or a shot that nothing told of before
-     * @param gallop how much it runs, 0 to 1
      */
-    void tick(FightStyle.Kit kit, boolean ready, RigAnimator.Combat c, int length, boolean swung, double gallop, long seed) {
+    void tick(FightStyle.Kit kit, RigAnimator.Combat c, int length, Tick t) {
         ticks++;
         prev = now;
         if (kit == null) {
@@ -56,28 +115,31 @@ public final class FightMoves {
             this.kit = null;
             return;
         }
-        if (this.kit != kit) {
-            this.kit = kit;
-            blows = (int) (seed & 7);
-            after = -1;
+        if (this.kit != kit || seed != t.seed) settle(kit, t);
+        if (t.fallen) {
+            fall();
+            return;
         }
+        fallen = 0;
         Phase phase = owns(kit, c.kind(), c.phase()) ? c.phase() : Phase.NONE;
         boolean busy = c.phase() != Phase.NONE && phase == Phase.NONE; // a move of its species' own
-        run += ((ready ? gallop : 0) - run) * 0.2;
-        FightPose base = ready && !busy ? stance(seed) : FightPose.NONE;
+        run += ((t.ready ? t.gallop : 0) - run) * 0.2;
+        cheer += ((t.cheers && phase == Phase.NONE && !busy ? 1 : 0) - cheer) * 0.2;
+        if (cheer < 0.01) cheer = 0;
+        FightPose base = busy ? FightPose.NONE : cheer > 0 ? (t.ready ? stance() : FightPose.NONE).to(cheering(), cheer) : t.ready ? stance() : FightPose.NONE;
         if (phase == Phase.TELL) {
             if (was != Phase.TELL || !told) begin(shot(kit, c.kind()));
             told = true;
             now = wound(c.progress());
         } else {
-            if (phase == Phase.STRIKE && (was == Phase.TELL || after < 0) || swung && after < 0 && phase != Phase.GUARD) {
+            if (phase == Phase.STRIKE && (was == Phase.TELL || after < 0) || t.swung && after < 0 && phase != Phase.GUARD) {
                 if (!told) begin(!kit.shots().isEmpty() && (phase != Phase.STRIKE || shot(kit, c.kind())));
                 after = 0;
             }
             told = false;
             if (after >= 0) {
-                now = after <= THROUGH ? pose(style.hit).to(pose(style.follow), after / (double) THROUGH).key(after < 2 ? key(3) : key(4))
-                        : pose(style.follow).to(base.with(SPIN, base.get(SPIN) + 360 * Math.rint(pose(style.follow).get(SPIN) / 360)), smooth((after - THROUGH) / (double) BACK));
+                now = after <= THROUGH ? pose(blow.hit()).to(pose(blow.follow()), after / (double) THROUGH).key(after < 2 ? key(2) : key(3))
+                        : pose(blow.follow()).to(base.with(SPIN, base.get(SPIN) + 360 * Math.rint(pose(blow.follow()).get(SPIN) / 360)), smooth((after - THROUGH) / (double) BACK));
                 if (++after > THROUGH + BACK) {
                     after = -1;
                     unwind();
@@ -88,7 +150,7 @@ public final class FightMoves {
                 after = -1;
                 if ((length == JOLT || length == JOLT_AGAIN) && length != guarded) jolt = 1;
                 guarded = length;
-                now = now.to(guard(seed), 0.55);
+                now = now.to(guard(), 0.55);
             } else if (phase == Phase.STUNNED) {
                 if (after >= 0) unwind();
                 after = -1;
@@ -100,15 +162,25 @@ public final class FightMoves {
             now = now.plus(REACH, -0.1 * jolt).plus(SINK, 0.08 * jolt).plus(HEAD, 0.12 * jolt);
             jolt = jolt < 0.15 ? 0 : jolt * 0.6;
         }
+        flinch(t.hurtTime, phase, t.ready);
         if (phase != Phase.GUARD) guarded = 0;
         was = phase;
     }
 
     private void begin(boolean shoots) {
-        List<FightStyle> all = shoots ? kit.shots() : kit.strikes();
-        style = all.get(blows % all.size());
-        side = (blows / all.size() & 1) == 0;
+        List<FightBlow> all = shoots ? shots : strikes;
+        FightBlow last = blow;
+        int at = (int) (own(100 + blows) * all.size());
+        for (int i = 0; i < all.size(); i++) { // never the same twice running, if there is another
+            blow = all.get((at + i) % all.size());
+            if (blow != last) break;
+        }
+        side = own(300 + blows) < 0.5;
+        flourish = (int) (own(1700 + blows) * FightGestures.STANCES.size());
+        force = 0.88 + 0.26 * own(500 + blows);
+        coiled = Math.max(COILED_LEAST, Math.min(COILED_MOST, COILED + tempo + blow.coiled()));
         blows++;
+        fidget = -1;
         unwind();
         from = now;
         after = -1;
@@ -121,68 +193,137 @@ public final class FightMoves {
         now = now.plus(SPIN, u - s);
     }
 
-    /** Every other blow is to the other side. */
+    /** A pose of its blow, to the side and with the force it has this time. */
     private FightPose pose(FightPose p) {
-        FightPose b = p.bolder(kit.bold());
+        FightPose b = p.bolder(kit.bold() * force);
         return side ? b : b.mirrored();
     }
 
     private FightPose wound(double progress) {
-        if (progress < COILED) {
-            double k = progress / COILED;
-            return from.to(pose(style.coil).key(k > 0.5 ? key(2) : key(1)), 1 - (1 - k) * (1 - k));
+        FightPose coil = pose(blow.coil().plus(FightGestures.STANCES.get(flourish), 0.55)).plus(kit.accent().holds.with(SPIN, 0), 0.4);
+        if (progress < coiled) {
+            double k = progress / coiled;
+            return from.to(coil.key(k > 0.5 ? key(1) : from.key()), 1 - Math.pow(1 - k, eases));
         }
-        double k = Math.min(1, (progress - COILED) / (1 - COILED));
-        double up = style == FightStyle.HACKLE ? LEAP : style == FightStyle.CLUB ? WHIRL : 0;
-        return pose(style.coil).key(key(2)).to(pose(style.hit).key(key(3)), k * k).plus(HOP, up * Math.sin(Math.PI * k));
+        double k = Math.min(1, (progress - coiled) / (1 - coiled));
+        FightPose hit = pose(blow.hit());
+        double turned = coil.get(SPIN) + (hit.get(SPIN) - coil.get(SPIN)) * Math.pow(k, TURNS); // evenly, or a whirl would be a blur
+        return coil.key(key(1)).to(hit.key(key(2)), Math.pow(k, snaps)).with(SPIN, turned).plus(HOP, blow.up() * Math.sin(Math.PI * k));
     }
 
-    /** Standing ready, never quite still, or running with its weapon down. */
-    private FightPose stance(long seed) {
-        double t = ticks / 20.0 + (seed & 1023) / 100.0, slow = Math.sin(2 * Math.PI * 0.45 * t), quick = Math.sin(2 * Math.PI * 1.1 * t);
+    /** Standing ready in its own way, never quite still, or running with its weapon down. */
+    private FightPose stance() {
+        double t = ticks / 20.0 * quick + (seed & 1023) / 100.0, slow = Math.sin(2 * Math.PI * 0.45 * t), beat = Math.sin(2 * Math.PI * 1.1 * t);
         FightStyle s = kit.stance();
-        FightPose p = s.ready.bolder(kit.bold()).plus(SINK, 0.02 * quick).plus(TWIST, 0.02 * slow);
+        FightPose p = sided(s.ready.plus(FightGestures.STANCES.get(stands), 1).plus(kit.accent().holds, 1)).bolder(kit.bold()).plus(SINK, 0.02 * beat).plus(TWIST, 0.02 * slow);
         p = switch (s) {
-            case JAWS -> p.plus(YAW, 0.22 * slow).plus(JAW, 0.1 * quick);
+            case JAWS -> p.plus(YAW, 0.22 * slow).plus(JAW, 0.1 * beat);
             case CLUB -> p.plus(CURL, 0.45 * slow);
-            case PINCER -> p.plus(WORK, 0.45 * quick);
+            case PINCER -> p.plus(WORK, 0.45 * beat);
             case HACKLE -> p.plus(CURL, 0.3 * slow).plus(YAW, 0.08 * slow);
-            case CREST -> p.plus(HEAD, 0.07 * quick).plus(YAW, 0.15 * slow);
+            case CREST -> p.plus(HEAD, 0.07 * beat).plus(YAW, 0.15 * slow);
             case SAC, VENT -> p.plus(FLARE, 0.2 * slow);
-            case QUILL -> p.plus(FLARE, 0.12 * quick);
-            case HORN -> p.plus(HEAD, 0.05 * quick);
+            case QUILL -> p.plus(FLARE, 0.12 * beat);
+            case HORN -> p.plus(HEAD, 0.05 * beat);
             case TRUNK -> p.plus(WORK, 0.2 * slow);
             // It scrapes now and then, not all the time.
-            case TUSK, HUMP -> p.with(PAW, Math.max(0, Math.min(1, 3 * Math.sin(2 * Math.PI * 0.2 * t)))).plus(HEAD, 0.05 * quick);
+            case TUSK, HUMP -> p.with(PAW, Math.max(0, Math.min(1, 3 * Math.sin(2 * Math.PI * 0.2 * t)))).plus(HEAD, 0.05 * beat);
             default -> p;
         };
-        return p.to(kit.strikes().get(0).charge.bolder(kit.bold()), run).key(run > 0.5 ? 0 : 1);
+        return fidgeting(p).to(kit.strikes().get(0).charge.plus(kit.accent().holds.with(SPIN, 0), 0.6).bolder(kit.bold()), run).key(run > 0.5 ? 0 : 1);
     }
 
-    private FightPose guard(long seed) {
-        FightPose g = kit.stance().guard.bolder(kit.bold()).key(2);
-        return (seed & 1) == 0 ? g : g.mirrored();
+    private FightPose sided(FightPose p) {
+        return mirrored ? p.mirrored() : p;
+    }
+
+    private FightPose fidgeting(FightPose p) {
+        if (fidget < 0) {
+            if (--nextFidget > 0) return p;
+            fidget = (int) (own(700 + fidgets) * FightGestures.FIDGETS.size());
+            fidgetAt = 0;
+        }
+        FightGestures.Fidget f = FightGestures.FIDGETS.get(fidget);
+        double at = ++fidgetAt / (20 * f.seconds());
+        if (at >= 1) {
+            fidget = -1;
+            nextFidget = (int) (restless * (25 + 70 * own(900 + fidgets++)));
+            return p;
+        }
+        double k = Math.sin(Math.PI * at);
+        if (f.beats() > 0) k *= Math.cos(2 * Math.PI * f.beats() * at);
+        return p.plus(own(1100 + fidgets) < 0.5 ? f.to() : f.to().mirrored(), k * kit.bold());
+    }
+
+    private FightPose guard() {
+        return sided(kit.stance().guard.plus(FightGestures.GUARDS.get(guards), 1)).bolder(kit.bold()).key(2);
+    }
+
+    /** A hit throws it, unless it is making a blow: that goes on as it was, for whoever has to dodge it. */
+    private void flinch(int hurtTime, Phase phase, boolean ready) {
+        if (hurtTime > wasHurt && ready) {
+            felt = 0;
+            hits++;
+        }
+        wasHurt = hurtTime;
+        if (phase == Phase.TELL || after >= 0) felt = -1;
+        if (felt < 0) return;
+        FightPose h = FightGestures.HITS.get((int) (own(1300 + hits) * FightGestures.HITS.size()));
+        double k = felt < 2 ? 0.7 * (felt + 1) / 2 : 0.7 * (1 - (felt - 1) / (double) (FELT - 1));
+        now = now.plus(own(1500 + hits) < 0.5 ? h : h.mirrored(), k - (felt == 0 ? 0 : left(felt)));
+        if (++felt >= FELT) felt = -1;
+    }
+
+    /** What is still there of a hit from the tick before, since a pose is only eased back a third of the way in one. */
+    private static double left(int felt) {
+        double before = felt - 1 < 2 ? 0.7 * felt / 2 : 0.7 * (1 - (felt - 2) / (double) (FELT - 1));
+        return before * 0.65;
+    }
+
+    private FightPose cheering() {
+        FightGestures.Cheer c = FightGestures.CHEERS.get(cheers);
+        double k = 0.5 - 0.5 * Math.cos(2 * Math.PI * c.pace() * quick * ticks / 20.0 + own(12) * 6);
+        return sided(c.down().to(c.up(), smooth(k))).bolder(kit.bold()).with(ON, 1).key(1);
+    }
+
+    private void fall() {
+        if (fallen == 0) {
+            unwind();
+            from = now;
+        }
+        fallen++;
+        FightGestures.Fall f = FightGestures.FALLS.get((int) (own(13 + hits) * FightGestures.FALLS.size()));
+        FightPose by = f.by().with(ON, 1), to = f.to().with(ON, 1);
+        if (own(14 + hits) < 0.5) {
+            by = by.mirrored();
+            to = to.mirrored();
+        }
+        double k = Math.min(1, fallen / (double) FALLS);
+        now = k < 0.4 ? from.to(by, smooth(k / 0.4)) : by.to(to, Math.pow((k - 0.4) / 0.6, 1.7));
+        now = now.key(0);
     }
 
     // ---- far off --------------------------------------------------------------------------------------------------
 
-    /** 1 ready, 2 on guard, and from there four for each style: drawing back, wound up, landing, following through. */
+    /** 1 ready, 2 on guard, and from there three for each blow: wound up, landing, following through. */
     private int key(int beat) {
-        return 3 + style.ordinal() * 4 + beat - 1;
+        return 3 + blow.index() * 3 + beat - 1;
     }
 
     /** The one pose drawn for a key by everyone far off who looks alike. */
     static FightPose shared(FightStyle.Kit kit, int key) {
         if (kit == null || key <= 0) return FightPose.NONE;
         if (key <= 2) return (key == 1 ? kit.stance().ready : kit.stance().guard).bolder(kit.bold());
-        FightStyle s = FightStyle.values()[(key - 3) / 4];
-        FightPose p = switch ((key - 3) % 4) {
-            case 0 -> kit.stance().ready.to(s.coil, 0.5);
-            case 1 -> s.coil;
-            case 2 -> s.hit;
-            default -> s.follow;
-        };
-        return p.bolder(kit.bold());
+        for (boolean shoots : new boolean[]{false, true}) for (FightBlow b : kit.knows(shoots)) {
+            if (b.index() != (key - 3) / 3) continue;
+            FightPose p = switch ((key - 3) % 3) {
+                case 0 -> b.coil();
+                case 1 -> b.hit();
+                default -> b.follow();
+            };
+            return p.bolder(kit.bold());
+        }
+        return FightPose.NONE;
     }
 
     FightPose pose(float pt) {

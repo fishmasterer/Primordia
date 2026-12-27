@@ -239,7 +239,15 @@ public class CreatureRenderer extends EntityRenderer<CreatureEntity> {
         }
         // Rig space has +z forward; Minecraft yaw 0 faces +z, so rotate by -yaw.
         poseStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
-        if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
+        double[] over = downed && entity instanceof CreatureEntity c ? c.tumble(pt) : null;
+        if (over != null) { // a troop that is knocked down goes over in its own way
+            poseStack.mulPose(Axis.YP.rotationDegrees((float) -over[1]));
+            poseStack.mulPose(Axis.ZP.rotationDegrees((float) over[0]));
+        } else if (downed) poseStack.mulPose(Axis.ZP.rotationDegrees(80)); // knocked down: lies on its side
+        else if (CreatureRig.keel(motion) != 0) { // it falls over, and comes to lie on its flank and not in the ground
+            poseStack.translate(0, scale * rig.flank(motion), 0);
+            poseStack.mulPose(Axis.ZP.rotationDegrees((float) CreatureRig.keel(motion)));
+        }
         if (scale != 1.0f) poseStack.scale(scale, scale, scale);
         // Winged bodies ride their wingbeats in flight (nose up on each downstroke, a flare to land) and bank into turns.
         pitch += rig.flightPitch(motion);

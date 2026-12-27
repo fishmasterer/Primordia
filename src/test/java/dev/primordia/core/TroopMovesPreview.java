@@ -29,13 +29,14 @@ import java.util.List;
 /**
  * Troops fighting (docs/troop-moves.md), drawn without the game but moved by its own code: {@code TroopMovesPreview sheet out.png yaw
  * species troop...} draws each troop's moves as a row of moments, and {@code film dir yaw columns species troop...} a frame for each
- * 1/30 second of all of them side by side. A species is {@code world:row:index}; a troop may have its own as {@code troop@world:row:index}.
+ * 1/30 second of all of them side by side. A species is {@code world:row:index}; a troop may have its own as {@code troop@world:row:index}, and {@code #n} after
+ * it for the n-th of its kind, who has other ways.
  */
 public final class TroopMovesPreview {
     private static final PartLookup PARTS = TroopParts.with(RealParts.PARTS);
     private static final dev.primordia.core.look.ArtLookup ART = RealParts.art();
-    /** Ticks: a blow, a guard that takes one, a second blow, a shot if it has one, a run. */
-    static final int BLOW = 24, GUARD = 60, SECOND = 92, SHOT = 130, LENGTH = 170;
+    /** Ticks: a blow, a guard that takes one, a second blow, a shot if it has one or a run, a hit, a cheer, a fall. */
+    static final int BLOW = 24, GUARD = 60, SECOND = 92, SHOT = 130, HIT = 172, CHEER = 188, FALL = 242, LENGTH = 270;
     private static final int WIND = 12, DRAW = 10;
 
     /** One troop and what it does. */
@@ -54,12 +55,16 @@ public final class TroopMovesPreview {
         int length;
 
         Actor(Genome species, Troop t) {
+            this(species, t, 1234);
+        }
+
+        Actor(Genome species, Troop t, long seed) {
             troop = t;
             of = TroopLook.of(species, t, RealParts.PARTS);
             rig = new CreatureRig(of.genome(), PARTS);
             look = CreatureLook.build(of.genome(), PARTS, rig, ART, of.body().of(0x3C6FB5));
             kit = FightStyle.of(t);
-            anim.seed(1234);
+            anim.seed(seed);
             double front = 0;
             for (OrientedBox b : boxes(0, false)) if (b.center().x() * b.center().x() < 0.2) for (int k = 0; k < 8; k++) front = Math.max(front, b.corner(k).z());
             reach = front;
@@ -86,8 +91,8 @@ public final class TroopMovesPreview {
             else if (t == BLOW + WIND + 4 || t == SECOND + WIND + 4 || t == GUARD + 16 || t == SHOT + DRAW + 4) say(Phase.NONE, Kind.SNAP, 0);
             boolean runs = !shoots && t >= SHOT && t < SHOT + 30;
             double progress = length <= 0 || phase == Phase.STRIKE ? 1 : Math.min(1, (tick - since) / (double) length);
-            anim.fights(kit, true, false).tick(rig.plan(), of.genome().spineLength(), new RigAnimator.Move(0, runs ? 0.32 : 0, 0, true, 0, 1, false, false, false),
-                    new RigAnimator.Cues(0, dev.primordia.core.anim.Activity.NONE, false, false, 1, false, false, true, new RigAnimator.Combat(kind, phase, progress, length)));
+            anim.fights(kit, true, false, t >= FALL).tick(rig.plan(), of.genome().spineLength(), new RigAnimator.Move(0, runs ? 0.32 : 0, 0, true, 0, 1, false, false, false),
+                    new RigAnimator.Cues(t >= HIT && t < HIT + 10 ? HIT + 10 - t : 0, dev.primordia.core.anim.Activity.NONE, false, t >= CHEER && t < FALL - 6, 1, false, false, true, new RigAnimator.Combat(kind, phase, progress, length)));
         }
 
         /** Its boxes at its true size, turned as it is. */
@@ -97,7 +102,10 @@ public final class TroopMovesPreview {
             double s = of.body().size(), spin = Math.toRadians(CreatureRig.spin(m)), sin = Math.sin(spin), cos = Math.cos(spin);
             List<OrientedBox> out = new ArrayList<>(), all = new ArrayList<>(look.mesh(PARTS, rig, pose, m, 0, new FaceInput(0, 0, 1234, false, false)).boxes());
             if (marks) all.addAll(SquadMarks.boxes(SquadMarks.of(0x3C6FB5, false, troop), rig, pose));
-            for (OrientedBox b : all) out.add(new OrientedBox(turn(b.center().scale(s), sin, cos), turn(b.ax(), sin, cos), turn(b.ay(), sin, cos), turn(b.az(), sin, cos), b.hx() * s, b.hy() * s, b.hz() * s, b.paint(), b.skin()));
+            double keel = Math.toRadians(CreatureRig.keel(m)), ks = Math.sin(keel), kc = Math.cos(keel);
+            java.util.function.UnaryOperator<Vec3> as = v -> turn(new Vec3(v.x() * kc + v.y() * ks, v.y() * kc - v.x() * ks, v.z()), sin, cos);
+            Vec3 flank = new Vec3(0, rig.flank(m) * s, 0);
+            for (OrientedBox b : all) out.add(new OrientedBox(as.apply(b.center().scale(s)).add(flank), as.apply(b.ax()), as.apply(b.ay()), as.apply(b.az()), b.hx() * s, b.hy() * s, b.hz() * s, b.paint(), b.skin()));
             return out;
         }
 
@@ -106,6 +114,9 @@ public final class TroopMovesPreview {
             if (t >= BLOW && t < GUARD - 4 || t >= SECOND && t < SHOT - 6) return "strikes";
             if (t >= GUARD && t < GUARD + 18) return "guards";
             if (t >= SHOT && t < SHOT + 30) return !kit.shots().isEmpty() ? "shoots" : "charges";
+            if (t >= HIT && t < CHEER) return "is hit";
+            if (t >= CHEER && t < FALL) return "cheers";
+            if (t >= FALL) return "falls";
             return "stands ready";
         }
     }
@@ -134,8 +145,8 @@ public final class TroopMovesPreview {
     private static List<Actor> actors(String[] a, int from) {
         List<Actor> out = new ArrayList<>();
         for (int i = from + 1; i < a.length; i++) {
-            String[] t = a[i].split("@");
-            out.add(new Actor(species(t.length > 1 ? t[1] : a[from]), Troop.byId(t[0]).orElseThrow()));
+            String[] n = a[i].split("#"), t = n[0].split("@");
+            out.add(new Actor(species(t.length > 1 ? t[1] : a[from]), Troop.byId(t[0]).orElseThrow(), n.length > 1 ? Long.parseLong(n[1]) : 1234));
         }
         return out;
     }
@@ -156,7 +167,7 @@ public final class TroopMovesPreview {
 
     public static void main(String[] a) throws Exception {
         if (a[0].equals("sheet")) {
-            int[] at = {20, BLOW + 4, BLOW + 8, BLOW + 10, BLOW + WIND, BLOW + WIND + 3, BLOW + WIND + 7, GUARD + 10, SHOT + 6, SHOT + DRAW, SHOT + DRAW + 3};
+            int[] at = {20, BLOW + 4, BLOW + 8, BLOW + 10, BLOW + WIND, BLOW + WIND + 3, BLOW + WIND + 7, GUARD + 10, SHOT + 6, SHOT + DRAW, HIT + 2, CHEER + 14, CHEER + 24, FALL + 5, FALL + 14};
             List<Actor> all = actors(a, 3);
             int w = 210, h = 190;
             LookPreview r = new LookPreview(w * at.length, h * all.size());
@@ -167,7 +178,7 @@ public final class TroopMovesPreview {
             }
             BufferedImage bi = image(r);
             Graphics2D g = pen(bi, 12);
-            String[] names = {"ready", "", "wound up", "", "LANDS", "", "back", "guard", "shot/charge", "", ""};
+            String[] names = {"ready", "", "wound up", "", "LANDS", "", "back", "guard", "shot/charge", "", "hit", "cheer", "cheer", "falls", "fallen"};
             for (int row = 0; row < all.size(); row++) for (int k = 0; k < at.length; k++) g.drawString(k == 0 ? all.get(row).troop.id() : names[k], k * w + 5, row * h + 14);
             ImageIO.write(bi, "png", new File(a[1]));
             return;
