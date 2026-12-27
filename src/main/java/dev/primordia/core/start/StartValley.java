@@ -344,10 +344,12 @@ public final class StartValley {
             int n = s.i * size + s.j, x = f.start.x + (s.i - half) * PACE, z = f.start.z + (s.j - half) * PACE;
             if (s.cost > cost[n]) continue;
             Spot here = new Spot(x, h[n], z);
-            boolean bones = seen(land, here, f.site.x, f.site.y + 12, f.site.z);
-            if ((bones || blind < 0) && shore(land, f, here, sea)) {
-                if (bones) return Optional.of(led(f, n, from, h, size, half));
-                blind = n;
+            if (level(land, f, here, sea)) { // the cheap look first, the water's last
+                boolean bones = seen(land, here, f.site.x, f.site.y + 12, f.site.z);
+                if ((bones || blind < 0) && watered(land, here, sea)) {
+                    if (bones) return Optional.of(led(f, n, from, h, size, half));
+                    blind = n;
+                }
             }
             for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
                 int i = s.i + di, j = s.j + dj, m = i * size + j;
@@ -374,10 +376,15 @@ public final class StartValley {
     }
 
     /** Whether a Nest does well here: see {@link #down}. */
-    private static boolean shore(Land land, Found f, Spot at, int sea) {
+    private static boolean level(Land land, Found f, Spot at, int sea) {
         if (at.y > sea + 2 || at.distance(f.start) < 24 || at.distance(f.site) < SITE_HALF + 12) return false;
         for (int dx = -3; dx <= 3; dx += 3) for (int dz = -3; dz <= 3; dz += 3)
             if (Math.abs(land.ground(at.x + dx, at.z + dz) - at.y) > 2) return false;
+        return true;
+    }
+
+    /** Whether water deep enough to begin in lies a few steps from a spot. */
+    private static boolean watered(Land land, Spot at, int sea) {
         boolean deep = false;
         for (int k = 0; k < 8 && !deep; k++) {
             int x = (int) Math.round(at.x + StrictMath.cos(angle(k * 2)) * NEST_WATER), z = (int) Math.round(at.z + StrictMath.sin(angle(k * 2)) * NEST_WATER);
