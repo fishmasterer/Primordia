@@ -657,7 +657,7 @@ public final class CivTests {
 
     // ---- shortcuts -----------------------------------------------------------------------------------------------------
 
-    public static final List<String> PLACES = List.of("hall", "city", "sister", "banner", "valley"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
+    public static final List<String> PLACES = List.of("hall", "city", "sister", "market", "banner", "valley"), ACTS = List.of("stock", "arrive", "atlas", "war_map", "camp");
     public static final List<String> SIZES = java.util.stream.Stream.of(CitySize.values()).map(s -> s.name().toLowerCase(java.util.Locale.ROOT)).toList();
 
     public static String go(ServerPlayer p, String where) {
@@ -688,6 +688,15 @@ public final class CivTests {
                     RivalCity c = built(p.server, t.get(), pair(p.server, t.get()).get(1), CitySize.TOWN).orElseThrow(() -> new Refused("that city found no ground to stand on"));
                     toCity(p, t.get(), c);
                     return "In " + c.name() + ", under the ruler of " + Civilizations.label(p.server, c);
+                }
+                case "market" -> {
+                    // The nearest city but the one the player stands in.
+                    RivalCity c = near(p.server, t.get(), true, 0);
+                    for (int i = 1; c.distanceTo(p.getBlockX(), p.getBlockZ()) < 200; i++) c = near(p.server, t.get(), true, i);
+                    relation(p.server, t.get(), c, 50);
+                    c = built(p.server, t.get(), c, CitySize.TOWN).orElseThrow(() -> new Refused("that city found no ground to stand on"));
+                    toCity(p, t.get(), c);
+                    return "In " + c.name() + ". Use its market keeper";
                 }
                 case "banner" -> {
                     Optional<Sieges.Siege> s = mySiege(p.server, t.get());

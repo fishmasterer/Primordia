@@ -1063,6 +1063,11 @@ public final class SaveFormats {
             .step(2, t -> t) // which vehicles harvest is seen again when each loads; builds under way before this aren't counted
             .build();
 
+    /** World data {@code primordia_city_markets} (Markets): each rival city's stock and purse, the caravans on the road and the prices each player saw. */
+    public static final Migrations<CompoundTag> CITY_MARKETS = Versioned.nbt("city_markets")
+            .step(0, Versioned.introduced())
+            .build();
+
     /** World data {@code primordia_city_looks} (CityLooks): the look each piece of a held city stands in. */
     public static final Migrations<CompoundTag> CITY_LOOKS = Versioned.nbt("city_looks")
             .step(0, Versioned.introduced())

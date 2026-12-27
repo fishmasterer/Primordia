@@ -2,9 +2,9 @@ package dev.primordia.core;
 
 import dev.primordia.core.civ.CivDifficulty;
 import dev.primordia.core.civ.TownIncome;
+import dev.primordia.core.civ.rival.CityGoods;
 import dev.primordia.core.civ.rival.CityPrices;
-import dev.primordia.core.civ.rival.MarketRules;
-import dev.primordia.core.civ.rival.PriceBand;
+import dev.primordia.core.civ.rival.MarketTuning;
 import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityRules;
 import dev.primordia.core.civ.rival.RivalTrait;
@@ -13,12 +13,11 @@ import dev.primordia.core.civ.rival.TradeRoute;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * What selling crates to one city brings, day by day, under city prices and under the rules before them (100 a crate, 150 for the
+ * What selling crates to one city brings, day by day, with real stock and under the rules before them (100 a crate, 150 for the
  * first of a want each day, half from the third in a row of one good). Neutral trait, all of a crate's pay, and the wants change
  * every three days. Run its {@code main} for the table; {@code CivTests} holds its pace.
  */
@@ -38,23 +37,56 @@ public final class TradePriceSim {
 
     /** {@code perDay} crates a day of the first {@code goods} of its wants in turn, or of one unwanted good if 0. */
     static Run now(int level, int perDay, int goods, int length) {
-        Map<String, Integer> over = new HashMap<>();
+        Map<String, Double> stock = new HashMap<>();
         int bar = 0, full = 0, sum = 0, late = 0, last = 0, k = 0;
         for (int day = 1; day <= length; day++) {
             RivalCity c = city(level, (day - 1) / RivalCityRules.WANTS_ROTATE);
-            over.replaceAll((item, n) -> CityPrices.after(n, 1, false));
+            stock.replaceAll((item, n) -> CityGoods.after(n, CityGoods.rest(c, item, List.of()), 1, false));
             for (int i = 0; i < perDay; i++) {
                 String item = goods == 0 ? "minecraft:dirt" : c.wants().get(k++ % goods);
-                PriceBand band = CityPrices.band(c, item, CityPrices.kind(item, false), Set.of(), over.getOrDefault(item, 0));
-                over.merge(item, 1, (a, b) -> CityPrices.hold(a + b, level));
-                bar += TradeRoute.worth(item, band, c.speciality()).loyalty();
-                last = TownIncome.crate(band);
+                CityGoods.Good g = good(c, item, stock.computeIfAbsent(item, x -> CityGoods.rest(c, x, List.of())), 0, CivDifficulty.NORMAL);
+                stock.merge(item, 1.0, Double::sum);
+                bar += TradeRoute.worth(item, g.band(), c.speciality()).loyalty();
+                last = g.pays(0);
                 sum += last;
                 if (day > length - 6) late += last;
             }
             if (bar >= 100 && full == 0) full = day;
         }
         return new Run(full, sum, late / 6, last);
+    }
+
+    static CityGoods.Good good(RivalCity c, String item, double stock, double markUp, CivDifficulty d) {
+        return new CityGoods.Good(item, stock, CityGoods.need(c.citizens()), d.pays(TownIncome.crate(item)), markUp);
+    }
+
+    /** The most a trader makes a trip, in the long run, going every so many days: the best of taking few crates or many. */
+    static int steady(int level, int every) {
+        int best = 0;
+        for (int load = 1; load <= 16; load++) best = Math.max(best, trader(level, load, 30, every));
+        return best;
+    }
+
+    /** What the last of so many trips makes, one {@code every} so many days, for a trader who takes up to {@code load} crates from a city that makes the good to one of the same size that wants it. */
+    static int trader(int level, int load, int trips, int every) {
+        RivalCity c = city(level, 0);
+        String item = "minecraft:leather";
+        RivalCity from = c.withWants(c.wants(), item, 0), to = c.withWants(List.of(item, "minecraft:sand", "minecraft:wheat"), c.speciality(), 0);
+        double has = CityGoods.rest(from, item, List.of()), lacks = CityGoods.rest(to, item, List.of());
+        int made = 0;
+        for (int trip = 1; trip <= trips; trip++) {
+            CityGoods.Good a = good(from, item, has, 0.2, CivDifficulty.NORMAL), b = good(to, item, lacks, 0.2, CivDifficulty.NORMAL);
+            made = 0;
+            int n = 0, spent = 0;
+            while (n < Math.min(load, a.whole()) && b.pays(n) > a.asks(n) && spent + b.pays(n) <= CityGoods.purse(level)) {
+                spent += b.pays(n);
+                made += b.pays(n) - a.asks(n);
+                n++;
+            }
+            has = CityGoods.after(has - n, CityGoods.rest(from, item, List.of()), every, false);
+            lacks = CityGoods.after(lacks + n, CityGoods.rest(to, item, List.of()), every, false);
+        }
+        return made;
     }
 
     /** The same under the rules before city prices. */
@@ -96,23 +128,14 @@ public final class TradePriceSim {
                 System.out.printf("%6d      %-10s | %4s %7d | %4s %7d | %4s %7d%n", perDay, goods == 3 ? "3 wants" : goods == 1 ? "1 want" : "1 unwanted",
                         day(b), b.credits(), day(n), n.credits(), day(big), big.credits());
             }
-        // Buying: every lot a keeper sells in a day, day after day, and what each brings where the good is wanted.
-        for (CivDifficulty d : CivDifficulty.values())
-            for (int level : new int[]{2, 4}) {
-                StringBuilder line = new StringBuilder(d + ", level " + level + ": four lots a day cost");
-                int over = 0;
-                for (int day = 1; day <= 4; day++) {
-                    RivalCity c = city(level, 0);
-                    over = CityPrices.after(over, 1, true);
-                    line.append("  day ").append(day).append(':');
-                    for (int lot = 0; lot < MarketRules.LOTS_PER_DAY; lot++) {
-                        over = CityPrices.hold(over - 1, level);
-                        int pays = d.pays(TownIncome.crate(CityPrices.band(c, c.speciality(), CityPrices.Kind.OTHER, Set.of(), over)));
-                        line.append(' ').append(MarketRules.price(pays, 0.2, 0, Optional.empty()).getAsInt());
-                    }
-                }
-                System.out.println(line + " | sells for " + d.pays(TownIncome.crate(PriceBand.SHORT)) + " where it is wanted, " + d.pays(TownIncome.crate(PriceBand.SCARCE)) + " at best");
-            }
+        System.out.println("level  people | crates needed  used a day | made a day: speciality, land, other, want | purse | one good: first trip, every day, every third day");
+        for (int level : new int[]{1, 2, 3, 4}) {
+            RivalCity c = city(level, 0);
+            double uses = CityGoods.uses(c.citizens());
+            MarketTuning t = MarketTuning.now();
+            System.out.printf("%5d  %6d | %13.1f  %10.2f | %.2f, %.2f, %.2f, %.2f | %.0f | %d, %d, %d%n", level, c.citizens(), CityGoods.need(c.citizens()), uses, uses * t.speciality(), uses * t.land(),
+                    uses * t.other(), uses * t.want(), CityGoods.purse(level), trader(level, 16, 1, 1), steady(level, 1), steady(level, 3));
+        }
         // Dumping cannot make a city grow faster than its houses allow, but food sold does feed it.
         for (int level : new int[]{1, 2, 4}) {
             RivalCity c = city(level, 0);

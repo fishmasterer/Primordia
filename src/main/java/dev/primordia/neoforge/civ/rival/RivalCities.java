@@ -59,6 +59,7 @@ public final class RivalCities {
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((WorldClockEvent.NewDay e) -> newDay(e.getServer()));
+        Markets.register();
         WorldClock.every(200, RivalCities::ensureRings);
         WorldClock.everyPlayer(100, RivalCities::meet);
         TradeRoutes.register();
@@ -341,6 +342,11 @@ public final class RivalCities {
         return out;
     }
 
+    /** What the land round a city gives. */
+    static List<String> landGoods(MinecraftServer server, RivalCity c) {
+        return level(server, c.dim()).map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
+    }
+
     // ---- meeting ----------------------------------------------------------------------------------------------
 
     /** A town member within {@link RivalCityRules#MEET_RANGE} of one of the town's cities meets it and visits it. */
@@ -385,8 +391,7 @@ public final class RivalCities {
         for (RivalCity c : data.all()) {
             RivalCity next = dev.primordia.neoforge.civ.act.GrandActs.calm(server, c.id()) || EarlyCities.asleep(server, c.id()) ? c.withLastDay(today) : RivalCityRules.catchUp(c, today);
             if (today - next.wantsDay() >= RivalCityRules.WANTS_ROTATE) {
-                Optional<ServerLevel> lvl = level(server, c.dim());
-                List<String> local = lvl.map(l -> local(l.getBiome(new BlockPos(c.x(), 64, c.z())))).orElse(List.of());
+                List<String> local = landGoods(server, c);
                 long seed = c.id().getMostSignificantBits();
                 RivalCityRules.Board b = RivalCityRules.board(seed, today / RivalCityRules.WANTS_ROTATE, local);
                 next = next.withWants(b.wants(), b.speciality(), today);
@@ -394,6 +399,7 @@ public final class RivalCities {
             if (!next.equals(c)) data.put(next);
             data.evenOut(next, today);
         }
+        Markets.newDay(server);
         TownSavedData towns = TownSavedData.get(server);
         for (Town t : towns.all()) {
             TradeRoutes.crews(server, t);

@@ -39,7 +39,7 @@ import java.util.UUID;
  * Caravans you can see (roads design, step 4). A caravan isn't walked 500 blocks: it keeps a timetable along its
  * road, leaving at dawn, resting at midday at a rest stop and arriving before dusk ({@link RoadRules#caravanAt}). When
  * someone is near where the timetable puts it, it appears there: a trader of the builder's species leading a pack
- * llama, walking the road. Robbers holding a crate on the route stop it at their spot and go for the cart.
+ * llama, walking the road. A rival city's carries the goods {@code Markets} put on it, and they lie on the road if it is beaten. Robbers holding a crate on the route stop it at their spot and go for the cart.
  */
 public final class RoadCaravans {
     private RoadCaravans() {}
@@ -68,7 +68,11 @@ public final class RoadCaravans {
         for (String k : List.copyOf(shown.get().keySet())) {
             Run r = runs.get(k);
             Shown s = shown.get().get(k);
-            if (s.leader().isDeadOrDying()) beaten.get().put(k, WorldClock.day(server));
+            if (s.leader().isDeadOrDying()) {
+                beaten.get().put(k, WorldClock.day(server));
+                if (r != null && s.leader().level() instanceof ServerLevel l) dev.primordia.neoforge.civ.rival.Markets.robbed(l, s.leader().blockPosition(), r.road().builder, r.road().target,
+                        s.leader().getKillCredit() instanceof ServerPlayer p ? p : null);
+            }
             if (r == null || !s.leader().isAlive() || r.where().isEmpty() || !seen(server, r)) dismiss(k);
         }
         for (Run r : runs.values()) {
@@ -108,6 +112,7 @@ public final class RoadCaravans {
                 owner = Owner.settlement(town.get().id());
                 name = town.get().name();
             } else if (cityBuilder.isPresent() && r.finished && r.target != null && RivalCityData.get(server).get(r.target).isPresent()) {
+                if (dev.primordia.neoforge.civ.rival.Markets.load(server, r.builder, r.target).isEmpty()) continue; // nothing to carry today
                 dim = cityBuilder.get().dim();
                 body = SpeciesRegistry.get(server).find(cityBuilder.get().species()).map(s -> s.body()).orElse(null);
                 owner = Owner.settlement(cityBuilder.get().id());
