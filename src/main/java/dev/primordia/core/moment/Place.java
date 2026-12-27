@@ -22,6 +22,12 @@ public record Place(double x, double y, double z, double poolX, double water, do
         return new double[]{-fz() * side + fx() * ahead, up, fx() * side + fz() * ahead};
     }
 
+    /** The same Nest with everything round it turned, in radians. */
+    public Place turned(double by) {
+        double dx = poolX - x, dz = poolZ - z, c = Math.cos(by), s = Math.sin(by);
+        return new Place(x, y, z, x + dx * c - dz * s, water, z + dx * s + dz * c, bed);
+    }
+
     /** How far the scene is turned in the world, in radians round the up axis; 0 looks north. */
     public double turn() { return Math.atan2(-fx(), -fz()); }
 }

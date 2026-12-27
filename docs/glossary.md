@@ -481,6 +481,8 @@ relation and a town's mood alike, with the number and its reasons on hover. "Fri
 | Crashed ship | A home find: a wreck with a den of meat-eaters; find its three plates to open the hatch | UFO, crash site |
 | Giant's bone heap | A home find: a sleeping giant by its heap; take three bones without waking it, or fell it | boss lair, hoard |
 | Guards | The creatures that keep a bone field or crashed ship; won over or beaten, never both | mobs, defenders |
+| Sunken ribs, Shell field, Warm chimneys | Home finds on the sea floor: great bones to dig, three shells to open, three crusts to break off in warm water that heals | shipwreck, vents |
+| Crystal chamber, Bone pit, Painted wall | Home finds in the caves, each in a hollow with three ways in: three ripe crystals, great bones to dig, a wall that tells an old tale | geode, dungeon, the Deep |
 | Old camp | A home find for the Tribe stage: two near each tribe, with a band of outcasts and a cache that is the tribe's once (an armoury or a larder) | ruins, abandoned village |
 | Outcast | One of the three creatures at an old camp; won over with food or a call, or driven off | bandit, exile |
 | Spice cave | The cave deep under a Spice wellspring, with a store of its own. A rival city that holds the wellspring digs a ramp to it | spice root, mine |

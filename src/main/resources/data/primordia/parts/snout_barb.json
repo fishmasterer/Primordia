@@ -1,5 +1,5 @@
 {
- "model": "primordia:parts/horn_single",
+ "model": "primordia:parts/snout_barb",
  "slot": "detail",
  "family": "fang",
  "socket": "surface",

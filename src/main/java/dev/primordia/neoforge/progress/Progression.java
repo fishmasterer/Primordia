@@ -299,6 +299,7 @@ public final class Progression {
                 mine.values().removeIf(v -> v <= 0);
             }
         }
+        DailyInstincts.roam(player);
         // New biomes count once you can walk to them as a land creature; a human's travels don't use them up.
         if (!dev.primordia.neoforge.form.Forms.isEvolved(player) || dev.primordia.neoforge.stage.Stages.isSpawnling(player)) return;
         player.serverLevel().getBiome(player.blockPosition()).unwrapKey().ifPresent(key -> {

@@ -183,6 +183,11 @@ public final class TestToolsGameTests {
                 helper.assertTrue(said.equals(SpaceTests.NO + "Hush isn't open"), g.id() + " gets as far as the trip: " + said);
                 return;
             }
+            if (g.id().equals("low_finds")) {
+                // The test server's land is flat and four blocks thick. LowFindGameTests has the finds themselves, in rock of their own.
+                helper.assertTrue(said.equals(SpaceTests.NO + EarlyTests.THIN), g.id() + " says why it can't: " + said);
+                return;
+            }
             ok(helper, g.id() + ": " + said, said);
             helper.assertTrue(TestOverlay.lines(p, Set.of(TestOverlay.GUIDE)).get(0).equals("@guide " + g.id()), g.id() + "'s step is on screen");
             // The founding step is the player's: the setups after it find a tribe and go on from there. Those before need no town.

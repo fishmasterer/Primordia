@@ -1,6 +1,7 @@
 package dev.primordia.neoforge.home;
 
 import dev.primordia.core.home.HomeFindShapes.Look;
+import dev.primordia.core.home.HomeFinds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,7 +33,7 @@ import java.util.Locale;
 public class HomeFindBlock extends Block {
     /** Its look, as the block state names it. */
     public enum Kind implements StringRepresentable {
-        RIB, SKULL, NEST, HATCH, CONSOLE, PLATE, BONE, CACHE;
+        RIB, SKULL, NEST, HATCH, CONSOLE, PLATE, BONE, CACHE, SHELL, CRUST, CRYSTAL, PAINTING;
 
         public final Look look = Look.valueOf(name());
 
@@ -85,7 +86,7 @@ public class HomeFindBlock extends Block {
     @Override
     protected float getDestroyProgress(BlockState s, Player player, BlockGetter level, BlockPos pos) {
         if (player.isCreative()) return super.getDestroyProgress(s, player, level, pos);
-        return s.getValue(KIND).dug() ? super.getDestroyProgress(s, player, level, pos) : 0;
+        return s.getValue(KIND).dug() ? 1f / (HomeFinds.DIG_SECONDS * 20) : 0; // the same in the water, where a block is five times as slow
     }
 
     @Override
@@ -107,6 +108,9 @@ public class HomeFindBlock extends Block {
         switch (s.getValue(KIND)) {
             case RIB, SKULL -> level.addParticle(ParticleTypes.WHITE_ASH, x, y, z, 0, 0.01, 0);
             case HATCH, CONSOLE -> level.addParticle(ParticleTypes.ELECTRIC_SPARK, x, y - 0.2, z, 0, 0.02, 0);
+            case CRUST -> level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, x, y, z, 0, 0.08, 0);
+            case SHELL -> level.addParticle(ParticleTypes.BUBBLE, x, y, z, 0, 0.03, 0);
+            case CRYSTAL -> level.addParticle(ParticleTypes.END_ROD, x, y, z, 0, 0.01, 0);
             case CACHE -> level.addParticle(ParticleTypes.SMOKE, x, y, z, 0, 0.01, 0);
             default -> {}
         }
