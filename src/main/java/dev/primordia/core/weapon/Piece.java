@@ -95,5 +95,12 @@ public enum Piece {
     /** The pieces of a slot, lowest tier first within a kind. */
     public static List<Piece> of(Slot slot) { return Arrays.stream(values()).filter(p -> p.slot == slot).toList(); }
 
+    /** The piece of another tier that stands where this one does: of its kind, or the lighter or heavier of the two as this one is. */
+    Piece at(int tier) {
+        java.util.Comparator<Piece> lightest = java.util.Comparator.comparingDouble(p -> p.weight);
+        List<Piece> mine = of(slot).stream().filter(p -> p.kind == kind && p.tier == this.tier).sorted(lightest).toList();
+        return of(slot).stream().filter(p -> p.kind == kind && p.tier == tier).sorted(lightest).toList().get(mine.indexOf(this));
+    }
+
     public static List<Piece> blades(Kind kind) { return Arrays.stream(values()).filter(p -> p.kind == kind).toList(); }
 }

@@ -10,14 +10,13 @@ stopping trade and buying the city do. Rules:
 | --- | --- | --- |
 | Gift | any member, own purse, one a day for the town | 1,000, 2,000 or 4,000 for relation +10, +20 or +40; a third of that under a treaty |
 | Kind or hard word | leader, steward or Envoy, one a day | relation +10 or -10 |
-| Stand together | leader, steward or Envoy, one answer a day | the city pays the town's fund 2,000, goes to war with a third city and a treaty stands; that city's relation with the town falls to -40 at least |
+| Bargain | leader, steward or Envoy, once in 3 online days for each city | credits and goods for credits, goods, a war beside the town or an end to trade: see "The bargaining table" |
 | Break the pact | leader or Envoy only, asked twice | the town pays 4,000, relation -50, the treaty ends |
 | Pay for a raid | leader, steward or Envoy | 600 a level of the city paid; at dawn it raids a weaker city, which takes it as the town's war |
 | Tribute | leader, steward or Envoy answers | 600 a level of the city that demands it |
 | Stop or start trade | leader, steward or Envoy; breaking a promise not to trade, leader or Envoy only, asked twice | caravans and crates stop; the Trade bar holds for 3 days, then falls as usual |
 
-- **Whether a city agrees to a pact** depends on the relation: never at 0 or less, 95% from 80 up. The answer is fixed by the
-  town, the city and the town's online day, so asking again or naming another city changes nothing.
+- **A pact** is a war against a third city, bargained for at the table: a treaty stands, and that city's relation with the town falls to -40 at least.
 - **Cities at war through a pact** raid each other whenever they are due to act, the stronger on the weaker, in place of what
   their trait would do. A pact ends when any town comes to hold either city; the treaty stays. Besieging a city under treaty
   breaks it, at -50, and only the leader or the Marshal can: the banner must be planted twice within 10 seconds.
@@ -34,6 +33,26 @@ stopping trade and buying the city do. Rules:
 
 - **Civilizations**: a treaty, a pact and tribute are the ruler's and hold for every city of its civilization. The pact is asked at the capital
   (`docs/civilizations.md`).
+
+## The bargaining table
+
+Bargain, on the chief's screen, sits the player down with the chief. Rules: `core/civ/rival/CityBargain`; world side: `neoforge/civ/rival/Bargains`;
+screen: `client/BargainScreen` over `client/editor/Hall`; numbers: the `bargain` part of `civ_tuning.json` (`BargainTuning`). It needs a visit.
+
+- **The sum.** Everything on the table has one worth, and the chief says yes when what it gets counts for as much as what it gives. Credits count in
+  full. Goods are worth what the city's market pays or asks for them now, and count 40% for the side that gets them and 210% for the city that
+  gives them. So a swap of goods is always poor, and credits close the gap. The 40%, the 210%, the quarter and the 3 days follow Bannerlord.
+- **What the town may ask for:** credits, up to a quarter of the market keeper's purse; goods from its stock; one war; one end to trade.
+- **A war beside the town** costs 4,000 with a city that barely likes it, less the better it does, and one that surely would (relation 80) pays 2,000 for it itself.
+  Only a ruler makes war, on the cities a pact could be against. A shared enemy is cheaper, from a relation of 0.
+- **An end to trade** with the town's enemy, for 5 online days, costs 2,000 at a relation of 0 and nothing from 80 up.
+- **Money** is the town's fund's. Goods come from and go to the player's bag and their town's vehicles within 48 blocks, as in a market.
+- **Make it fair** changes the credits only. The scales on the table and the bar show the same thing.
+- **Paying too much** adds 3 to the relation at most. **A gift**, with nothing asked for, goes by the rule for gifts: one a day.
+- **Rest.** A city that closed a deal bargains again after 3 online days. It still takes a gift.
+- **Tribute** it demands can be met at the table too, part of it in goods. Nothing can be asked for until it is.
+- The server works every sum out again, and all of a deal happens or none of it. The last day is kept as progress (`bargained`), so the save format is unchanged.
+- **To try it:** the Test menu's The bargaining table. Pictures: `./gradlew runClient -Pshots=bargain`.
 
 ## Cities that come to you
 
@@ -63,7 +82,7 @@ the chief's "Say a hard word" becomes "Be hard on it", a page with the hard word
 | Deal | Who | When | What it does |
 | --- | --- | --- | --- |
 | Demand tribute | leader, steward or Envoy | a ruler whose whole side has under three quarters of the strength of the town and its cities, with no treaty and no pact of the town's against it | paid: 600 a level of that city to the fund, never more than a fifth of its stock, which it gives up. The town may not besiege its side, or set anyone on it, for 3 online days, and its ruler takes no gifts from the town for as long. Relation -10, and -5 with each of its friends. Refused: relation -10, and it is twice as likely to choose the town as its next nemesis |
-| Ask for an embargo | leader, steward or Envoy | a city that doesn't dislike the town and trades with an enemy of the town's | that trade stops for 5 online days, for 2,000, or for nothing one time in two. A price once named holds for 5 online days |
+| Ask for an embargo, at the bargaining table | leader, steward or Envoy | a city that doesn't dislike the town and trades with an enemy of the town's | that trade stops for 5 online days, for 2,000 or less |
 | Name an enemy | leader only, asked twice | a ruler with no treaty, while the town has no named enemy | for 6 online days its side thinks 20 less of the town and its enemies 10 more. It can't be taken back |
 
 - **Whether it pays** goes by the gap in strength: 30% just under three quarters, up to 90% at a quarter or less. A Martial city is 0.6 times as likely, and

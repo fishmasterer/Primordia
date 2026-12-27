@@ -23,6 +23,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -42,10 +43,29 @@ public final class WeaponBlows {
     private static final ServerScoped<Map<UUID, Long>> READY = ServerScoped.perPlayer(() -> new HashMap<>()); // memory-only: under a second long
     /** The companion that bites now and its weapon, and whether a sweep is being dealt, which sets off no other. */
     private static CreatureEntity biter;
-    private static WeaponStats biting;
+    private static Weapon biting;
     private static boolean sweeping;
 
+    /** Whether weapons count as tier II at most against this one: another player, unless the server is at war. */
+    public static boolean held(LivingEntity struck) { return struck instanceof Player && !PrimordiaConfig.townWar(); }
+
+    /** How much of a weapon's reach doesn't count against this one. */
+    public static double tooFar(Weapon w, LivingEntity struck) { return held(struck) ? Math.max(0, w.stats().reach() - w.heldStats().reach()) : 0; }
+
+    private static final double LATE = 1;
+
+    /**
+     * A blow at another player from further off than a tier II weapon reaches misses. The striker's own game goes by just that ({@code ClientWeapons});
+     * here it is refused {@link #LATE} blocks later, for a slow connection.
+     */
+    private static void reaches(AttackEntityEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof Player hit)) return;
+        double less = Weapons.inUse(p).map(w -> tooFar(w, hit)).orElse(0.0);
+        if (less > 0 && !p.canInteractWithEntity(hit, LATE - less)) e.setCanceled(true);
+    }
+
     static void register() {
+        NeoForge.EVENT_BUS.addListener(WeaponBlows::reaches);
         NeoForge.EVENT_BUS.addListener(WeaponBlows::incoming);
         NeoForge.EVENT_BUS.addListener(WeaponBlows::landed);
     }
@@ -53,7 +73,7 @@ public final class WeaponBlows {
     /** Runs a companion's plain bite with its weapon on. */
     public static boolean bite(CreatureEntity c, java.util.function.BooleanSupplier blow) {
         biter = c;
-        biting = c.weapon().map(Weapon::stats).orElse(null);
+        biting = c.weapon().orElse(null);
         try {
             return blow.getAsBoolean();
         } finally {
@@ -84,19 +104,19 @@ public final class WeaponBlows {
     private static void incoming(LivingIncomingDamageEvent e) {
         if (e.getEntity().level().isClientSide || sweeping) return;
         DamageSource s = e.getSource();
-        boolean held = e.getEntity() instanceof Player && !PrimordiaConfig.townWar();
+        boolean held = held(e.getEntity());
         WeaponStats w;
         double by;
         if (biting != null && s.getEntity() == biter && s.getDirectEntity() == biter) { // not what the bitten one gives back
-            w = biting;
-            by = w.companionDamage() * (held ? w.companionPlayerShare() : 1);
+            w = biting.stats();
+            by = w.companionDamage() * (held ? w.companionPlayerShare(biting.heldStats()) : 1);
         } else {
             Weapon worn = of(s).orElse(null);
             if (worn == null) return;
             ServerPlayer p = (ServerPlayer) s.getEntity();
             w = worn.stats();
-            by = w.over(raw(p)) * (held ? w.playerShare(raw(p)) : 1);
-            READY.get().put(p.getUUID(), p.level().getGameTime() + Math.round(w.dodgeAfter() * 20));
+            by = w.over(raw(p)) * (held ? w.playerShare(raw(p), worn.heldStats()) : 1);
+            READY.get().put(p.getUUID(), p.level().getGameTime() + Math.round((held ? Math.max(w.dodgeAfter(), worn.heldStats().dodgeAfter()) : w.dodgeAfter()) * 20));
         }
         e.setAmount((float) (e.getAmount() * by));
         double through = w.kind().ignoresArmour;
@@ -112,7 +132,7 @@ public final class WeaponBlows {
         LivingEntity hit = e.getEntity();
         Piece blade = w.design().blade();
         if (blade == Piece.RAM_FIST) hit.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, STUN_TICKS, 2), p);
-        else if (blade == Piece.CRUSHER) hit.knockback(CombatRules.attackKnockback(1.6) + .4, p.getX() - hit.getX(), p.getZ() - hit.getZ());
+        else if (blade == Piece.CRUSHER && !held(hit)) hit.knockback(CombatRules.attackKnockback(1.6) + .4, p.getX() - hit.getX(), p.getZ() - hit.getZ());
         else if (blade == Piece.CLEAVER) {
             sweeping = true;
             try {

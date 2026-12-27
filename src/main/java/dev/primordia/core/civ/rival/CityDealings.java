@@ -21,8 +21,8 @@ public final class CityDealings {
 
     /** Progress kept for a town and a city. */
     public static final String ROUTE = "dealings";
-    /** The day of the last gift, of the last word, and the last day a pact was asked for. */
-    public static final String GIFT_DAY = "giftDay", WORD_DAY = "wordDay", PACT_DAY = "pactDay";
+    /** The day of the last gift and of the last word. */
+    public static final String GIFT_DAY = "giftDay", WORD_DAY = "wordDay";
     /** The day the town stopped its trade, and the days without decay it has used since its last delivery. */
     public static final String PAUSED = "paused", PAUSE_USED = "pauseUsed";
     /** An open demand: its sum and the days left; a demand refused; the last day a paid city leaves the town be. */
@@ -60,6 +60,13 @@ public final class CityDealings {
         return treaty ? points / t().treatyGiftShare() : points;
     }
 
+    /** What a gift of any worth does to the relation: as the listed gifts, and never more than the largest of them. */
+    public static int giftRelation(double worth, boolean treaty) {
+        double most = t().gifts().stream().mapToDouble(Double::doubleValue).max().orElse(0), scale = CivTuning.now().moneyScale();
+        int points = (int) Math.floor(Math.min(most, scale <= 0 ? 0 : Math.max(0, worth) / scale) / t().giftPerPoint());
+        return treaty ? points / t().treatyGiftShare() : points;
+    }
+
     /** What a kind word, or a hard one, does to the relation. */
     public static int word(boolean kind) {
         return (kind ? 1 : -1) * t().wordSteps() * CivTuning.now().bars().opinionStep();
@@ -91,12 +98,7 @@ public final class CityDealings {
         return "It is likely to agree.";
     }
 
-    /** The city's answer on this day of the town's: the same whichever city the pact is against, and however often it is asked. */
-    public static boolean agrees(UUID town, UUID city, long onlineDay, int relation) {
-        return agrees(town, city, onlineDay, pactChance(relation));
-    }
-
-    /** The same, by how likely it is. */
+    /** The city's answer on this day of the town's: the same however often it is asked. */
     public static boolean agrees(UUID town, UUID city, long onlineDay, double chance) {
         long seed = town.getMostSignificantBits() * 31 + town.getLeastSignificantBits();
         seed = seed * 31 + city.getMostSignificantBits();
@@ -133,6 +135,11 @@ public final class CityDealings {
 
     public static int refusal() {
         return t().refuseSteps() * CivTuning.now().bars().opinionStep();
+    }
+
+    /** Online days a city that was paid leaves the town be. */
+    public static int spareDays() {
+        return t().spareDays();
     }
 
     /** What to keep under {@link #SPARED} when a town pays on this day. */
