@@ -28,8 +28,7 @@ Design doc: https://claude.ai/artifact/Fw11EbYKpyBbmWn3JuDFKi
   needs far ground calls `setChunkForced` and can count on it from the next tick. To repeat a CI run, delete `run/world` first.
   To look for flaky tests: `-PgameTests=<regex> -PgameTestRepeat=20`, and `-PgameTestSeed=<n>` for another layout.
 - Each release looks at the real client once: `xvfb-run -a -s "-screen 0 1708x960x24" ./gradlew runClient -Pshots=release` goes
-  through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows.
-  What the release itself added is not all in there: put its new screens in `NewShots` (`-Pshots=new`, on flat land; it also walks a big body through a door and up a ladder with the real keys and logs which of the mod's sounds played) and look at a new world with `-Pshots=valley`. Put last release's `primordia-client.toml`
+  through the galaxy map (all of `-Pshots=galaxy`), the Tide Pool at three sizes and crawling out (`PoolShots`, alone with `-Pshots=pool`), the ready-made vehicles driven and stood on, the Test menu, travel between Nests, ranged parts, planet creatures, talks with empires, flying, the body editor, the Shipyard, money, boss fights (a picture every 12 ticks, with each move in the log), a rival city that is played to and besieged (`VehicleShots`), and a ship's rooms and windows. Put last release's `primordia-client.toml`
   in `run/config` first, to see that old settings still start the game.
 - The creature editor's looks: `-Pshots=editor` goes through every mode, setting, hour and window size, then clicks about at random
   and logs what threw. The scene is a slice of real blocks chosen in `core/diorama` (`Setting`, `Diorama`, `Backdrop`, `StageLight`,
@@ -68,7 +67,7 @@ are in the merged pull requests.
 Shared across stages: one UI kit with a skin per stage (`docs/ui-kit.md`), one journal, one goal tracker on the HUD,
 DNA as the only currency, lineage marks carried from each stage into the next, land claims and the world clock.
 
-The journal's Catalogue tab (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
+The Journal's Catalogue (`docs/catalogue.md`) reads what the other systems keep and writes down only what they
 don't: ships, vehicles, outfits and buildings a player came near.
 
 Ties to vanilla Minecraft (menu setting, c: tags, smelting, redstone, chest finds, the wandering trader, ship keys): `docs/vanilla-ties.md`.

@@ -257,3 +257,24 @@ always play.
 - **Sizes settle.** `core/anim/Settle` grows a card at once and shrinks it only after half a second.
 - **Narration.** The look card and new toasts are read by the vanilla narrator through `core/text/Narration`, which
   skips repeats and bursts.
+
+## The Journal
+
+`client/JournalScreen` is a full screen, not a panel, and nothing in it opens a second menu.
+
+- **Picture:** `client/JournalScene` puts what is picked into an `EditorStage` scene. Only one stage may be open at a time, as
+  its textures have fixed names, so it closes the old one first.
+- **Words:** one row along the bottom, You, Species, Parts, Guide, Story, Town and Space (`Word`). Town and Space show only once
+  there is something in them. A word with several kinds of things on its shelf switches between them with small words above it.
+- **Shelf:** one row of tiles. Left and Right move along it.
+- **Groups:** what there is to say about the picked thing stands beside the picture, never on a sheet over it. At the top left
+  one big line with its bar (the goal, the bond, the standing), a line or two under it, then small groups (`JournalGroup`) down
+  the left and right. A group shows its first `brief` lines and a ">" when there is more; pressing its heading opens all of it in
+  the same column, and the wheel or Page Up and Down move it. New things to say are a group or a line in one, with the most
+  useful first; the screen drops lines from the longest group when a window is short. In a small window the groups are a row of
+  words with one open.
+- **Guide:** a lesson is acted out with short captions. Read it all brings its words, one paragraph at a time. A lesson with no
+  scene is read straight away.
+- **Search:** typing anywhere looks through every page. Esc goes back.
+- **Pictures:** `./gradlew runClient -Pshots=journal` (`JournalShots`) goes through every kind of page, some with a group open, at three sizes, then
+  clicks about at random and logs what throws.

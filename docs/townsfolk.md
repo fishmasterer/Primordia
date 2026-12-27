@@ -19,7 +19,7 @@ They walk in by the end of the south avenue and take a House with a free place. 
 two cities held, one newcomer in four is of each. With 4 citizens of a held city's kind that city gains 1 loyalty a day.
 
 Nobody comes with the server's switch off, with no House, with an empty food store, while the town is Weary or Angry, for 2 days
-after a lost raid, or when the Houses are full. The first of these that holds is told at the Hall ("Needs you"), on the People page and
+after a lost raid, or when the Houses are full. The first of these that holds is told at the Hall ("Needs you"), under People on the town sheet and
 in the hint. Places won from rival tribes have no beds, so newcomers never take them. Whoever asks in a city's crowd
 (`docs/city-sheet.md`) brings 2 to 4 with them.
 

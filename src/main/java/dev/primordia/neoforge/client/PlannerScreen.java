@@ -439,7 +439,7 @@ public class PlannerScreen extends Screen {
         row.add(TidepoolButton.of(Component.literal(Tidepool.tr("planner.hall")), b -> hall(TownHallActionPayload.HALL), x, y, w, 16));
         row.add(TidepoolButton.of(Component.literal(Tidepool.tr("planner.vehicles")), b -> send("vehicles", ""), x, y, w, 16));
         if (anthem) row.add(TidepoolButton.of(Component.literal(Tidepool.tr("town.anthem")), b -> hall(TownHallActionPayload.ANTHEM), x, y, w, 16));
-        row.add(TidepoolButton.of(Component.literal(Tidepool.tr("planner.look")), b -> { TownHallScreen.onLooks = true; hall(TownHallActionPayload.HALL); }, x, y, w, 16));
+        row.add(TidepoolButton.of(Component.literal(Tidepool.tr("planner.look")), b -> TownTabs.open(pos(), dev.primordia.neoforge.civ.HallDoors.LOOK), x, y, w, 16));
         row.add(TidepoolButton.of(Component.literal(Tidepool.tr("town.take_blueprint")), b -> hall(TownHallActionPayload.BLUEPRINT), x, y, w, 16));
         for (int i = 0; i < row.size(); i++) {
             row.get(i).setX(x + i * (w + GAP));

@@ -88,6 +88,7 @@ public final class PoolMeetings {
 
     /** The light to draw a creature with: none for a pool swimmer this Spawnling hasn't met, its own for anything else. */
     static int light(Entity entity, int light) {
+        if (PoolPasser.is(entity)) return 0;
         if (!(entity instanceof MicroSwimmer m) || m.hasGlowingTag() || !PoolView.on() || PoolView.spawnling(Minecraft.getInstance()) == null) return light;
         Known k = KNOWN.get(of(m));
         long since = k == null || k.met < 0 ? 0 : m.level().getGameTime() - k.met;
