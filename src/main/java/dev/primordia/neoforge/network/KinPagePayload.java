@@ -42,19 +42,23 @@ public record KinPagePayload(UUID id, int entity, String name, boolean kin, Stri
         b.writeVarInt(m.marks);
         b.writeVarInt(m.days);
         b.writeUtf(m.knack);
-        b.writeCollection(m.story, (o, d) -> {
-            o.writeEnum(d.kind());
-            o.writeUtf(d.about());
-            o.writeVarLong(d.day());
-        });
+        b.writeCollection(m.story, KinPagePayload::write);
         b.writeCollection(m.jobs, FriendlyByteBuf::writeUtf);
         b.writeBoolean(m.canPack);
         b.writeBoolean(m.canHero);
         b.writeUUID(m.before);
         b.writeUUID(m.after);
     }, b -> new KinPagePayload(b.readUUID(), b.readVarInt() - 1, b.readUtf(), b.readBoolean(), b.readUtf(), b.readBoolean(), b.readUtf(), b.readUtf(), b.readFloat(), b.readFloat(),
-            b.readVarInt(), b.readVarInt(), b.readUtf(), b.readList(o -> new KinStory.Deed(o.readEnum(KinStory.Kind.class), o.readUtf(), o.readVarLong())),
+            b.readVarInt(), b.readVarInt(), b.readUtf(), b.readList(KinPagePayload::deed),
             b.readList(FriendlyByteBuf::readUtf), b.readBoolean(), b.readBoolean(), b.readUUID(), b.readUUID()));
+
+    static void write(FriendlyByteBuf b, KinStory.Deed d) {
+        b.writeEnum(d.kind());
+        b.writeUtf(d.about());
+        b.writeVarLong(d.day());
+    }
+
+    static KinStory.Deed deed(FriendlyByteBuf b) { return new KinStory.Deed(b.readEnum(KinStory.Kind.class), b.readUtf(), b.readVarLong()); }
 
     @Override
     public Type<? extends CustomPacketPayload> type() { return TYPE; }

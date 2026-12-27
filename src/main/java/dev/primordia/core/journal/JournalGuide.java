@@ -123,10 +123,12 @@ public final class JournalGuide {
                     "Every bite grows you. Five growth steps take you to full size, and each step pays DNA and opens new swim parts. To wear them, press [key:stance] to call a mate and swim to it: the Swim Editor opens.",
                     "A swimmer may drop the part it wears when caught. A Ringfin's spark gland zaps all near you with [key:ability1]. A Bloatfin's ink sac hides you in a stinging cloud with [key:ability2]. A Leechling's sucker mouth rides bigger swimmers.",
                     "What you eat most sets your first mouth on land: mostly plants makes a plant eater, mostly meat a meat eater, and a mix an omnivore. Your swim parts come ashore with you and change: the spark makes your next bite stun.")),
-            new Page("tidepool_ashore", "Crawl ashore", List.of(
+            new Page("tidepool_ashore", "Leave the pool", List.of(
                     "At full size, swim to the shore and climb out onto dry ground. Hold [key:sneak] there and you crawl ashore as a creature, with legs and the mouth your meals chose.",
                     "Crawling ashore pays 60 DNA and ends the Tide Pool. Before full size, a Spawnling out of water dries out and washes back to its pool.",
-                    "To see the sea again later, open your Nest and choose New Generation. You hatch as a Spawnling of your own species, keep your DNA and level, and crawl back ashore into your body. Your pack waits in the Nest.")),
+                    "The sea keeps you too. Hold [key:sneak] on the seabed where it is 14 blocks deep: you stay a swimmer, with your fins and your mouth, and breathe water for good.",
+                    "In some pools a lit hole opens at the bottom once you are full grown. Follow it to a cave, and hold [key:sneak] on dry rock there. You get legs, Antennae and a Lure light, and see in the dark.",
+                    "To change later, open your Nest and choose New Generation. You hatch as a Spawnling of your own species and keep your DNA and level. The way you leave this time decides where your species lives. Your pack waits in the Nest.")),
             new Page("nest", "The Nest", List.of(
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
