@@ -2,6 +2,7 @@ package dev.primordia.neoforge.civ.field;
 
 import dev.primordia.core.anim.SquadMarks;
 import dev.primordia.core.anim.BodyFit;
+import dev.primordia.core.anim.FightMoves;
 import dev.primordia.core.battle.Army;
 import dev.primordia.core.battle.Battle;
 import dev.primordia.core.battle.Blows;
@@ -12,6 +13,7 @@ import dev.primordia.core.battle.Order;
 import dev.primordia.core.battle.Shape;
 import dev.primordia.core.civ.war.SquadRules;
 import dev.primordia.core.civ.war.Troop;
+import dev.primordia.core.companion.MoveRules.Kind;
 import dev.primordia.core.companion.MoveRules.Phase;
 import dev.primordia.core.field.FieldCommand;
 import dev.primordia.core.field.FieldMap;
@@ -71,6 +73,8 @@ final class FieldBattle {
     private static final int SHOT = 60, KNOCKED = 30, STOPPED = 20;
     /** Ticks before a blow lands on a player at which the head glints, and how long a bite is seen. */
     private static final int GLINT = 6, BITE = 4;
+    /** Ticks a shot is drawn back for before it flies: it is seen coming, and they shoot no less often for it. */
+    private static final int DRAW = 10;
     /** The most room a body is given in the ranks, across and along. */
     private static final double WIDEST = 2, LONGEST = 3.5;
     /** The most the others press one aside in a tick. */
@@ -102,6 +106,8 @@ final class FieldBattle {
     private final Map<Fighter, Integer> ready = new HashMap<>();
     /** What each is seen doing, and until when its bite is. */
     private final Map<Fighter, Phase> shown = new HashMap<>();
+    /** When the shot each is drawing back for flies, and until when each is seen to take a blow on its guard. */
+    private final Map<Fighter, Integer> drawn = new HashMap<>(), jolted = new HashMap<>();
     private final Map<Fighter, Integer> bites = new HashMap<>();
     private final RandomSource luck = RandomSource.create();
     private int placed;
@@ -258,12 +264,15 @@ final class FieldBattle {
     private void act(Fighter f) {
         if (!f.up() || !(bodies.get(f) instanceof CreatureEntity by) || !by.isAlive()) return;
         int now = battle.now();
+        LivingEntity to = f.foe == null || !f.foe.up() || now < f.downUntil ? null : bodies.get(f.foe);
+        boolean fights = to != null && to.isAlive();
+        if (!fights || !f.shoots) drawn.remove(f);
+        else if (!drawn.containsKey(f) && now >= ready.getOrDefault(f, 0) - DRAW) drawn.put(f, now + DRAW);
         show(f, by, now);
-        if (f.foe == null || !f.foe.up() || now < f.downUntil) return;
-        LivingEntity to = bodies.get(f.foe);
-        if (to == null || !to.isAlive()) return;
+        if (!fights) return;
         if (f.shoots) {
-            if (now < ready.getOrDefault(f, 0)) return;
+            if (now < drawn.getOrDefault(f, Integer.MAX_VALUE)) return;
+            drawn.remove(f);
             ready.put(f, now + SHOT + luck.nextInt(20));
             by.swing(InteractionHand.MAIN_HAND);
             ThrownSpear.launchFar(by, to, f.damage);
@@ -278,12 +287,19 @@ final class FieldBattle {
             return;
         }
         int in = f.landsIn(now);
+        Integer flies = drawn.get(f);
+        if (in < 0 && flies != null) {
+            Phase was = shown.put(f, flies > now ? Phase.TELL : Phase.STRIKE);
+            if (flies > now ? was != Phase.TELL : was != Phase.STRIKE) c.showMove(Kind.SPIT, flies > now ? Phase.TELL : Phase.STRIKE, flies > now ? flies - now : BITE);
+            if (flies <= now) bites.put(f, now + BITE);
+            return;
+        }
         if (in == GLINT && bodies.get(f.foe) instanceof ServerPlayer) c.glintBite();
-        Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.lands || now < bites.getOrDefault(f, 0) ? Phase.STRIKE : f.open(now) ? Phase.RECOVERY : Phase.NONE;
+        Phase was = shown.getOrDefault(f, Phase.NONE), is = in >= 0 ? Phase.TELL : f.lands || now < bites.getOrDefault(f, 0) ? Phase.STRIKE : f.guards(now) || now < jolted.getOrDefault(f, 0) ? Phase.GUARD : f.open(now) ? Phase.RECOVERY : Phase.NONE;
         if (f.lands) bites.put(f, now + BITE);
         if (is == was) return;
         shown.put(f, is);
-        c.showBite(is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE);
+        c.showMove(Kind.SNAP, is, is == Phase.TELL ? in : is == Phase.NONE ? 0 : BITE);
     }
 
     private void strike(Fighter f, CreatureEntity by, Fighter foe, LivingEntity to, int now) {
@@ -299,6 +315,11 @@ final class FieldBattle {
                 hurt(to, by, foe.damage * blow.times());
             }
             case GUARDED -> {
+                if (to instanceof CreatureEntity c && foe.landsIn(now) < 0) { // it is seen to take the blow
+                    jolted.put(foe, now + BITE);
+                    shown.put(foe, Phase.GUARD);
+                    c.showMove(Kind.SNAP, Phase.GUARD, (now & 1) == 0 ? FightMoves.JOLT : FightMoves.JOLT_AGAIN);
+                }
                 to.playSound(SoundEvents.SHIELD_BLOCK, 0.4f, 0.9f + 0.3f * luck.nextFloat());
                 level.sendParticles(ParticleTypes.CRIT, (by.getX() + to.getX()) / 2, to.getY(0.6), (by.getZ() + to.getZ()) / 2, 4, 0.1, 0.1, 0.1, 0.1);
             }
