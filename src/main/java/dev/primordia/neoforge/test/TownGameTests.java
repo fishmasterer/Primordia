@@ -3472,6 +3472,8 @@ public final class TownGameTests {
         try {
             // Martial: the town is weaker and disliked, so a raid is called for tomorrow.
             dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = true;
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsWar(server, martial.id(), town.id()); // players are raided only in a war
+            dev.primordia.neoforge.civ.war.TownSides.forTestsAway(server, town.id(), 0);
             boolean acted = dev.primordia.neoforge.civ.rival.RivalActs.act(server, martial, today);
             dev.primordia.neoforge.civ.war.TownRaids.forTestsSummon = false;
             helper.assertTrue(acted, "The Martial city acts: hostile " + dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server)
@@ -3502,6 +3504,7 @@ public final class TownGameTests {
             helper.assertTrue(data.existing(held.id(), town.id()).orElseThrow().loyalty() == before - 3, "The held city loses 3 loyalty");
         } finally {
             dev.primordia.neoforge.PrimordiaConfig.RIVAL_AIMS.set(true);
+            dev.primordia.neoforge.civ.war.RealmWars.forTestsForget(server, java.util.Set.of(town.id(), martial.id()));
         }
         cleanUp(helper, tribe);
         helper.succeed();

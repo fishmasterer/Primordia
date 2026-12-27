@@ -337,7 +337,7 @@ public final class RivalActs {
         for (Town t : TownSavedData.get(server).all()) {
             if (!t.hall().dim().equals(c.dim())) continue;
             near.add(new RivalActRules.Target<>(new Victim(t, null), townStrength(server, t), RivalCities.relation(server, c, t),
-                    distance(c, t), !RivalCityData.get(server).atlas(t.id()).contains(c.id()) || Dealings.truce(server, c.id(), t.id())));
+                    distance(c, t), !RivalCityData.get(server).atlas(t.id()).contains(c.id()) || Dealings.truce(server, c.id(), t.id()) || dev.primordia.neoforge.civ.war.TownSides.barred(server, c, t)));
         }
         boolean hostile = dev.primordia.neoforge.PrimordiaConfig.get(dev.primordia.neoforge.PrimordiaConfig.RAIDS)
                 && dev.primordia.neoforge.PrimordiaConfig.hostileAllowed(server);
@@ -348,7 +348,7 @@ public final class RivalActs {
             Optional<Town> h = holder(server, o.id());
             int relation = h.map(t -> RivalCities.relation(server, c, t)).orElse(o.trait() == RivalTrait.MARTIAL ? 0 : -1);
             near.add(new RivalActRules.Target<>(new Victim(null, o), o.strength(), relation, distance(c, o),
-                    Sieges.on(server, o.id()).isPresent() || h.map(t -> Dealings.truce(server, c.id(), t.id())).orElse(false)));
+                    Sieges.on(server, o.id()).isPresent() || h.map(t -> Dealings.truce(server, c.id(), t.id()) || dev.primordia.neoforge.civ.war.TownSides.barred(server, c, t)).orElse(false)));
         }
         Optional<Victim> v = RivalActRules.martialTarget(c.strength(), near);
         if (v.isEmpty()) return false;

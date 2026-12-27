@@ -129,6 +129,7 @@ public final class CivTests {
                 case "lords" -> lords(p);
                 case "wars", "lord_sieges", "lord_armies", "tribe_raids" -> wars(p);
                 case "leaders" -> lords(p);
+                case "town_wars" -> townWars(p);
                 case "caravans" -> caravans(p);
                 case "city_tribes" -> cityTribes(p);
                 case "siege" -> siege(p);
@@ -1063,6 +1064,8 @@ public final class CivTests {
             return dev.primordia.neoforge.civ.war.Leaders.forTestsFall(server, lord.city()).map(heir -> was + " has fallen. " + heir.name() + " leads now" + (heir.family() ? ", of the same family" : ", no kin, and " + heir.trait().displayName))
                     .orElse(NO + "that city has no leader");
         }
+        if (what.equals("townwar") || what.equals("offer")) return dev.primordia.neoforge.civ.war.TownSides.forTestsNear(p, what.equals("offer"))
+                .orElse(NO + (what.equals("offer") ? "your town is not at war with the nearest city's side" : "you have no town, no city is near, or its side is at war with your town already"));
         if (what.equals("army")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsNear(p).orElse(NO + "the nearest city's side is at war with nobody, or has no other lord to call. Press Go to war first");
         if (what.equals("join")) return dev.primordia.neoforge.civ.war.LordArmies.forTestsJoin(p).orElse(NO + "no army is gathering. Press Gather an army first");
         if (what.equals("siege") || what.equals("storm")) return dev.primordia.neoforge.civ.war.LordSieges.forTestsNear(p, what.equals("storm")).orElse(NO
@@ -1073,7 +1076,20 @@ public final class CivTests {
                 .orElse(NO + "no rival city with a neighbour is within " + dev.primordia.core.civ.roam.RoamRules.REACH + " blocks. Go to one first");
     }
 
-    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid");
+    public static final List<String> ROAMS = List.of("lord", "robbers", "caravan", "scores", "war", "peace", "enemy", "siege", "storm", "fall", "army", "join", "raid", "townwar", "offer");
+
+    /** A town whose leader stands in a city it has met, with nothing agreed between them. */
+    private static String townWars(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        byDay(server);
+        RivalCity first = pair(server, t).get(0);
+        RivalCity c = built(server, t, first, CitySize.TOWN).orElseThrow(() -> new Refused("the city found no ground to stand on. Try Start as a new player"));
+        meet(server, t, c);
+        relation(server, t, c, 0);
+        toCity(p, t, c);
+        return "You lead " + t.name() + " and are in " + c.name() + ", of " + Civilizations.label(server, c) + ". Nothing is agreed between you";
+    }
 
     private static String civilization(ServerPlayer p) {
         MinecraftServer server = p.server;

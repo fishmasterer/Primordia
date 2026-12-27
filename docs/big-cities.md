@@ -30,6 +30,13 @@ side) follow measurements of what many towns have in common. No town of another 
   goes with it: warehouses by the market, cloisters by the temple, barracks by the parade ground.
 - **The edge** is a wall 9 high with towers, a quay, or a parapet over a drop (`CityShape.Edge`).
 
+## Growing
+
+`BigCityBuilder.build(ground, kit, seed, size)` is a city at a size, turned to the world. A village is the old town inside
+a fence, 81 across. A town is the middle 141 of the same plan inside a palisade, with a gate on each side. A city is all of
+it. Whatever the edge would cut in two is left out until the city grows over it, so growing adds houses and moves none.
+A plan whose water or cliff wasn't there (`CityGround.Open.WALLED`) has its wall all the way round instead.
+
 ## The ground a city stands on
 
 Each `RivalCity` has a `CityGround`: its plan, how many quarter turns it has, and what became of its open edge (a quay with
@@ -39,7 +46,7 @@ no water by it becomes a wall). It is chosen when the city is founded and never 
 - Ask the city, not `RivalCityLayout`, whose sizes are only the square city's and the planets': `city.beyond(x, z)` for how
   far off its edge a spot is, `city.reach()` for the farthest it goes, `ground().wayOut` for where the way out of it ends,
   `ground().gateTowards` for the gate a road should lead to, and `ground().covers(size)` for the ground itself.
-- As a village a planned city covers 81 blocks of its plan, as a town 153, and as a city all of it.
+- As a village a planned city covers 81 blocks of its plan, as a town 141, and as a city all of it.
 - It is saved in `primordia_rival_cities` v8 as `Ground` (`Shape`, `Turn`, `Open`). A square city has none.
 
 `CitySites.choose(land, x, z, seed, may)` picks the plan and its turn from the world's noise, before any ground loads:
@@ -55,9 +62,10 @@ changes them on purpose raises `RivalCityLayout.PLAN_VERSION` and puts in the ne
 ## Checks
 
 `./gradlew bigCityTests` builds 36 cities and walks each on foot from the great gate. Every door, the square, the keep and
-every side gate must be reachable, no ground may lie bare, and nothing may stand outside but the tops of towers.
+every side gate must be reachable, no ground may lie bare, and nothing may stand outside but the tops of towers. It does the
+same for 72 villages and towns, which must also keep every house they have in the whole city.
 
-To look at them: `java -cp <test classpath> dev.primordia.core.BigCityPreview merchant::river martial:taiga:hill` writes
+To look at them: `java -cp <test classpath> dev.primordia.core.BigCityPreview merchant::river martial:taiga:hill:town:1` writes
 blocks for `tools/town-preview/render.py`.
 
 ## Still to come
