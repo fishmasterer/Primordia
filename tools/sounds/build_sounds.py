@@ -100,8 +100,8 @@ def definition(vanilla, path, variants, opts):
 def voice_ids():
     """Every vanilla id the voice code plays, with the slot it is first used for (for its subtitle)."""
     src = VOICE_JAVA.read_text()
-    slots = ["idle", "call", "roar", "growl", "hurt", "death", None, None, "bite", "eat"]
-    order = ["call", "roar", "growl", "idle", "hurt", "death", "bite", "eat"]
+    slots = ["idle", "call", "roar", "growl", "hurt", "death", None, None, "bite", "eat", "happy"]
+    order = ["call", "roar", "growl", "idle", "hurt", "death", "bite", "eat", "happy"]
     found = {}
     for m in re.finditer(r"new Timbre\((.*?)\);", src, re.S):
         args = [a.strip() for a in m.group(1).split(",")]

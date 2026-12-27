@@ -226,6 +226,7 @@ public final class CoreTests {
         LookTests.run();
         EditorDragTests.run();
         VoiceTests.run();
+        PlacesTests.run();
         RemainsTests.run();
         PreviewFitTests.run();
         WildEventTests.run();
