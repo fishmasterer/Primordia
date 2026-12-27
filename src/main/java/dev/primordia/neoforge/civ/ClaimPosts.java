@@ -293,6 +293,7 @@ public final class ClaimPosts {
             if (online) {
                 data.tickOnlineDay(t.id());
                 Moods.dawn(server, t);
+                TownSheets.dawn(server, t);
                 dev.primordia.neoforge.civ.war.Garrisons.dawn(server, t);
                 Arrivals.dawn(server, t);
                 dev.primordia.neoforge.civ.rival.CityAsks.dawn(server, t);
@@ -301,13 +302,20 @@ public final class ClaimPosts {
         }
     }
 
+    /** What a town's posts bring and cost on a day like this one. */
+    static ClaimNodes.Day day(MinecraftServer server, Town t) {
+        TownSavedData data = TownSavedData.get(server);
+        var posts = data.posts(t.id());
+        return ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z(), dev.primordia.neoforge.civ.vehicle.Vehicles.tapped(server, t.id(), posts),
+                post -> WellspringWorld.stores() && WellspringWorld.at(server, post.dim(), post.x(), post.z()).isPresent());
+    }
+
     /** One day's yields from a town's posts, if it can pay their upkeep. Returns whether it paid. */
     public static boolean pay(MinecraftServer server, Town t) {
         TownSavedData data = TownSavedData.get(server);
         var posts = data.posts(t.id());
         if (posts.isEmpty()) return true;
-        ClaimNodes.Day d = ClaimNodes.day(posts, data.onlineDays(t.id()), t.hall().x(), t.hall().z(), dev.primordia.neoforge.civ.vehicle.Vehicles.tapped(server, t.id(), posts),
-                post -> WellspringWorld.stores() && WellspringWorld.at(server, post.dim(), post.x(), post.z()).isPresent());
+        ClaimNodes.Day d = day(server, t);
         if (d.upkeep() > 0) {
             int upkeep = CivTuning.money(d.upkeep());
             int treasure = dev.primordia.core.civ.rival.RivalCityRules.worth(d.yields().getOrDefault(Resource.WEALTH, 0)); // what the posts bring today can pay for them

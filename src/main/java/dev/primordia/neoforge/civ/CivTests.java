@@ -100,6 +100,7 @@ public final class CivTests {
                 case "great_city" -> greatCity(p);
                 case "townsfolk" -> townsfolk(p);
                 case "crews" -> crews(p);
+                case "town_sheet" -> townSheet(p);
                 case "city_sheet" -> citySheet(p);
                 case "crowds" -> crowds(p);
                 case "city_prices" -> cityPrices(p);
@@ -563,6 +564,27 @@ public final class CivTests {
         data.buildings(t.id()).forEach(b -> taken.addAll(b.plots()));
         for (CityPlan.Plot q : CityPlan.plots(Towns.size(server, t).rings))
             if (!taken.contains(q) && TownBuildings.raise(server, Towns.levelOf(server, t), t, new TownDraft.Entry(kind, q, false), true).isEmpty()) return;
+    }
+
+    private static String townSheet(ServerPlayer p) {
+        MinecraftServer server = p.server;
+        Town t = town(p, CitySize.TOWN);
+        TribeSavedData tribes = TribeSavedData.get(server);
+        // Somebody has to be a builder with nothing to build, whatever the crews made of the newcomers.
+        Tribe tribe = tribes.get(t.id()).orElseThrow();
+        if (tribe.members().stream().noneMatch(m -> m.role().equals(Roles.BUILDER)))
+            tribe.members().stream().filter(m -> m.kin() && m.role().equals(Roles.IDLE)).findFirst().ifPresent(m -> tribes.put(tribe.withRole(m.id(), Roles.BUILDER)));
+        RivalCityData data = RivalCityData.get(server);
+        if (dev.primordia.neoforge.civ.rival.Governors.ledger(server, t).isEmpty()) {
+            RivalCity won = near(server, t, true, 0);
+            meet(server, t, won);
+            long today = TownSavedData.get(server).onlineDays(t.id());
+            data.put(data.standing(won.id(), t.id(), today).withLoyalty(60).withHeld(Optional.of(new CityStanding.Held(dev.primordia.core.civ.rival.HeldKind.KINDRED, today, false, true))));
+        }
+        RivalCity seen = near(server, t, false, 0);
+        meet(server, t, seen);
+        toHall(p, t);
+        return ready(p, t) + ". You stand at its Hall, and have seen " + seen.name() + " from outside";
     }
 
     private static String citySheet(ServerPlayer p) {

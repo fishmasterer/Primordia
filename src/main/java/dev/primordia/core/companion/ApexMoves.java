@@ -30,6 +30,13 @@ import java.util.Set;
  * <p>Cinderback: {@link Kind#EMBERS}, {@link Kind#LAVA_TRAIL} and {@link Kind#SHELL_DROP}, and {@link Kind#ERUPT} at the end.
  *
  * <p>Old Rime: {@link Kind#PLOUGH}, {@link Kind#BLAST} and {@link Kind#HEAVY_STOMP}, and {@link Kind#HERD} at the end.
+ *
+ * <p>Gloamjaw: {@link Kind#LURE}, {@link Kind#SPORES} and {@link Kind#HOOD}, and {@link Kind#FALSE_LIGHTS} at the end.
+ *
+ * <p>Highwing: {@link Kind#GALE} and {@link Kind#FEATHERS}, and its dive ({@link WaterAndAir}), three times over at the end.
+ *
+ * <p>The Keeper: {@link Kind#HAMMERS}, {@link Kind#FORGE_LINE} and {@link Kind#QUENCH}, and after {@link Kind#REFORGE} one
+ * move each of three other apexes.
  */
 public final class ApexMoves {
     private ApexMoves() {}
@@ -148,6 +155,50 @@ public final class ApexMoves {
     public static final double[] HERD_LANES = {-4.5, 0, 4.5};
     public static final double HERD_HALF_WIDTH = 1.2, HERD_REACH = 18, HERD_SPEED = 0.8;
 
+    // ---- Gloamjaw -------------------------------------------------------------------------------------------
+
+    /** How far off its light draws people in, blocks, for how long and how often, ticks, and how hard, blocks a tick. */
+    public static final double LURE_REACH = 12, LURE_PULL = 0.32;
+    public static final int LURE_TICKS = 32, LURE_EVERY_TICKS = 4;
+    /** Whoever looks this close to its light is drawn in, degrees to each side. */
+    public static final double LURE_LOOK = 50;
+    /** How many caps it spits, the ticks between two of them, and how long one flies. */
+    public static final int CAPS = 6, CAP_EVERY_TICKS = 3, CAP_FLIES_TICKS = 14;
+    /** How long one lies before a step sets it off, and before it withers, ticks. */
+    public static final int CAP_ARMS_TICKS = 12, CAP_LASTS_TICKS = 160;
+    /** How close a foot must come, how wide it bursts, how far round its target they land and how far off, blocks. */
+    public static final double CAP_TREAD = 0.5, CAP_RADIUS = 1.3, CAP_SCATTER = 3.5, CAP_RANGE = 14;
+    /** How far past its body it strikes, blocks. */
+    public static final double HOOD_REACH = 5;
+    /** How many lights hang round its target, how far off, blocks, for how long, ticks, and how far the real one sways, blocks. */
+    public static final int LIGHTS = 3, LIGHTS_TICKS = 34;
+    public static final double LIGHTS_ROUND = 5, LIGHT_SWAYS = 0.7;
+
+    // ---- Highwing -------------------------------------------------------------------------------------------
+
+    /** How many beats, the ticks between two of them, how far a gust reaches, and how far it throws, blocks; less if braced. */
+    public static final int GUSTS = 3, GUST_GAP_TICKS = 11;
+    public static final double GALE_REACH = 9, GUST_PUSH = 3, GUST_STEADY = 1;
+    /** How many feathers, how wide the fan, degrees, how far they fly, how far a tick, and how close one must pass, blocks. */
+    public static final int FEATHERS = 7;
+    public static final double FEATHER_FAN = 78, FEATHER_REACH = 10, FEATHER_SPEED = 1, FEATHER_WIDE = 0.35;
+    /** How long they stick in the ground, ticks. */
+    public static final int FEATHER_STICKS_TICKS = 13;
+
+    // ---- the Keeper -----------------------------------------------------------------------------------------
+
+    /** Its blows, and the ticks between two of them: a steady beat, and a quicker one in its last phase. */
+    public static final int HAMMERS = 3, BEAT_TICKS = 14, LAST_BEAT_TICKS = 11;
+    /** How far it may turn between two blows, degrees. */
+    public static final double HAMMER_TURN = 40;
+    /** How far a crack runs past its body, where it bends, how far ahead of the fire that shows, half its width, and how far a tick, blocks. */
+    public static final double CRACK_REACH = 13, CRACK_BENDS = 6, CRACK_SHOWS = 5, CRACK_HALF_WIDTH = 0.8, CRACK_SPEED = 0.55;
+    /** How far it bends at most, degrees. */
+    public static final double CRACK_TURN = 70;
+    /** How long the steam hangs, ticks, and how far it spreads, blocks. */
+    public static final int STEAM_TICKS = 100;
+    public static final double STEAM_RADIUS = 9;
+
     /** The part moves an apex goes without, because another is known for them or its own take their place. */
     private static final Set<Kind> NOT_RAVAGER = EnumSet.of(Kind.STOMP),
             NOT_STALKER = EnumSet.of(Kind.CHARGE, Kind.DOUBLE_SWIPE, Kind.ROAR, Kind.STOMP, Kind.TAIL_SLAM),
@@ -156,7 +207,10 @@ public final class ApexMoves {
             NOT_STILLWARDEN = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.ROAR),
             NOT_UNDERTOW = EnumSet.of(Kind.LUNGE, Kind.STOMP, Kind.TAIL_SLAM),
             NOT_CINDERBACK = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.ROAR),
-            NOT_OLD_RIME = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.GORE_SWEEP, Kind.ROAR);
+            NOT_OLD_RIME = EnumSet.of(Kind.CHARGE, Kind.STOMP, Kind.GORE_SWEEP, Kind.ROAR),
+            NOT_GLOAMJAW = EnumSet.of(Kind.CHARGE, Kind.LUNGE, Kind.TAIL_SLAM, Kind.ROAR),
+            NOT_HIGHWING = EnumSet.of(Kind.DOUBLE_SWIPE, Kind.POUNCE, Kind.ROAR),
+            NOT_KEEPER = EnumSet.of(Kind.CHARGE, Kind.CRUNCH, Kind.STOMP, Kind.DOUBLE_SWIPE, Kind.ROAR);
 
     /** What an apex with this signature can do, given what its body can. */
     public static List<Kind> moves(Signature apex, List<Kind> body) {
@@ -169,6 +223,9 @@ public final class ApexMoves {
             case PULL_BITE -> with(body, NOT_UNDERTOW, Kind.DEATH_ROLL, Kind.TAIL_WAVE);
             case ERUPTION -> with(body, NOT_CINDERBACK, Kind.SHELL_DROP, Kind.LAVA_TRAIL, Kind.EMBERS);
             case HERD_MEMORY -> with(body, NOT_OLD_RIME, Kind.HEAVY_STOMP, Kind.PLOUGH, Kind.BLAST);
+            case FALSE_LIGHTS -> with(body, NOT_GLOAMJAW, Kind.HOOD, Kind.SPORES, Kind.LURE);
+            case STORMCIRCLE -> with(body, NOT_HIGHWING, Kind.FEATHERS, Kind.GALE);
+            case REFORGED -> with(body, NOT_KEEPER, Kind.HAMMERS, Kind.FORGE_LINE, Kind.QUENCH);
             default -> body;
         };
     }
@@ -182,13 +239,13 @@ public final class ApexMoves {
     /** Whether an apex has the charge its rank gives it. */
     public static boolean charges(Signature apex) {
         return switch (apex) {
-            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY -> false;
+            case AMBUSH, WHITEOUT, DEATH_GLIDE, LIGHTS_OUT, ERUPTION, HERD_MEMORY, FALSE_LIGHTS, REFORGED -> false;
             default -> true;
         };
     }
 
     /** Whether one of these does nobody any harm by itself. */
-    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT; }
+    public static boolean harmless(Kind k) { return k == Kind.DUST_KICK || k == Kind.FADE || k == Kind.WHITEOUT || k == Kind.SHROUD || k == Kind.BLACKOUT || k == Kind.FALSE_LIGHTS || k == Kind.REFORGE; }
 
     /** About how long the strike of one of these goes on, ticks. */
     public static int lasts(Kind k) {
@@ -210,6 +267,12 @@ public final class ApexMoves {
             case BLAST -> BLAST_TICKS;
             case HEAVY_STOMP -> (int) Math.ceil(HEAVY_REACH / HEAVY_SPEED);
             case HERD -> (int) Math.ceil(HERD_REACH / HERD_SPEED);
+            case LURE -> LURE_TICKS;
+            case FALSE_LIGHTS -> LIGHTS_TICKS;
+            case GALE -> (GUSTS - 1) * GUST_GAP_TICKS;
+            case FEATHERS -> 2 * (int) Math.ceil(FEATHER_REACH / FEATHER_SPEED) + FEATHER_STICKS_TICKS;
+            case HAMMERS -> (HAMMERS - 1) * BEAT_TICKS;
+            case FORGE_LINE -> (int) Math.ceil(CRACK_REACH / CRACK_SPEED);
             default -> 1;
         };
     }
@@ -220,11 +283,12 @@ public final class ApexMoves {
             case WHIRL -> 200;
             case FURROW -> 160;
             case DUST_KICK -> 400;
-            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH -> 200;
-            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST -> 160;
-            case REAP, STILTS, HEAVY_STOMP -> 120;
+            case DROP, BOULDER, LANTERN, EMBERS, LAVA_TRAIL, PLOUGH, SPORES, GALE -> 200;
+            case SNARE, AVALANCHE, GRASP, DUST_STEP, TAIL_WAVE, SHELL_DROP, BLAST, FEATHERS, FORGE_LINE -> 160;
+            case REAP, STILTS, HEAVY_STOMP, HOOD, HAMMERS -> 120;
             case SHROUD -> 300;
-            case HUG, DEATH_ROLL -> 260;
+            case HUG, DEATH_ROLL, LURE -> 260;
+            case QUENCH -> 400;
             default -> MoveRules.PART_MOVE_COOLDOWN;
         };
     }

@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The micro-flora of the seabed at Spawnling scale: algae fronds, anemones, coral twigs, tube sponges and the odd
- * bubbling vent, growing on the top of seabed blocks under water. They are drawn only for Spawnlings (to anything
+ * The micro-flora of the seabed at Spawnling scale: algae that tower over a hatchling, anemones, corals, fans, tube
+ * sponges, stones, shells and the odd bubbling vent, growing on the top of seabed blocks under water. They are drawn only for Spawnlings (to anything
  * bigger they would be dust), are never blocks, and come from the block position alone, so every player sees the
  * same garden and it never changes as you swim past. Cell-stage research, point 4: the world should look worth
  * exploring at your own size.
@@ -15,13 +15,22 @@ public final class SeaFlora {
 
     public enum Kind {
         /** A few long green or red blades that sway. */
-        FROND(0.10, 0.32),
+        FROND(0.24, 1.0),
         /** A soft cup with short tentacles, in pink, orange or violet. */
-        ANEMONE(0.06, 0.14),
+        ANEMONE(0.08, 0.20),
         /** A branching coral twig. */
-        CORAL(0.08, 0.22),
+        CORAL(0.12, 0.42),
         /** A cluster of upright tubes. */
-        SPONGE(0.06, 0.16);
+        SPONGE(0.10, 0.32),
+        /** A flat lattice of branches. */
+        FAN(0.20, 0.50),
+        /** A stone, bare or mossy. */
+        ROCK(0.04, 0.20),
+        /** A little spiral shell. */
+        SHELL(0.04, 0.07);
+
+        /** The kinds that grow in patches of their own; the others lie among them. */
+        static final Kind[] PATCHES = {FROND, FROND, FROND, CORAL, SPONGE, ANEMONE};
 
         /** Height range in blocks. */
         public final double minHeight, maxHeight;
@@ -41,10 +50,13 @@ public final class SeaFlora {
     /** How far around a Spawnling the garden is drawn, in blocks across and up or down. */
     public static final int RANGE = 10, RANGE_Y = 6;
 
-    static final int[] FROND_COLORS = {0x3F8F4A, 0x5BA34C, 0x2F7A5C, 0x9A3B3B, 0x6E8F2F};
+    static final int[] FROND_COLORS = {0x8FC65A, 0xB8D468, 0xD8705A, 0x5FC6A0, 0x7FB85A};
     static final int[] ANEMONE_COLORS = {0xE07A9A, 0xF09A50, 0xB070D8, 0xF2C14E, 0x5FD0C0};
     static final int[] CORAL_COLORS = {0xD8607A, 0x9A62D0, 0xF08A5D, 0xE8D8C0};
     static final int[] SPONGE_COLORS = {0xE8C04A, 0xD9893A, 0x8FB84A, 0xC8A0E0};
+    static final int[] FAN_COLORS = {0xC04878, 0xE0A040, 0x7A58C8};
+    static final int[] ROCK_COLORS = {0x8A8578, 0x7C8288, 0x6F9A55, 0xA89878};
+    static final int[] SHELL_COLORS = {0xE8C8A8, 0xF0E0D0, 0xD89880};
 
     /** A stable hash of a block position and a salt. */
     static long hash(int x, int y, int z, int salt) {
@@ -70,16 +82,22 @@ public final class SeaFlora {
         List<Tuft> out = new ArrayList<>();
         if (unit(x, y, z, 1) >= GROW_CHANCE) return out;
         // Patches four blocks wide pick the main kind, so neighbours match.
-        Kind main = Kind.values()[(int) (unit(Math.floorDiv(x, 4), 0, Math.floorDiv(z, 4), 2) * Kind.values().length)];
+        Kind main = Kind.PATCHES[(int) (unit(Math.floorDiv(x, 4), 0, Math.floorDiv(z, 4), 2) * Kind.PATCHES.length)];
         int n = 1 + (int) (unit(x, y, z, 3) * MAX_PER_BLOCK);
         for (int i = 0; i < n; i++) {
-            Kind k = unit(x, y, z, 10 + i) < 0.7 ? main : Kind.values()[(int) (unit(x, y, z, 20 + i) * Kind.values().length)];
-            double h = k.minHeight + unit(x, y, z, 30 + i) * (k.maxHeight - k.minHeight);
+            // Algae stand among everything else, so no patch is bare of something taller than a hatchling.
+            double which = unit(x, y, z, 10 + i);
+            Kind k = which < 0.5 ? main : which < 0.75 ? Kind.FROND : Kind.values()[(int) (unit(x, y, z, 20 + i) * Kind.values().length)];
+            // Most stay low; a few stand tall.
+            double h = k.minHeight + Math.pow(unit(x, y, z, 30 + i), k == Kind.FROND ? 1.4 : 2) * (k.maxHeight - k.minHeight);
             int[] palette = switch (k) {
                 case FROND -> FROND_COLORS;
                 case ANEMONE -> ANEMONE_COLORS;
                 case CORAL -> CORAL_COLORS;
                 case SPONGE -> SPONGE_COLORS;
+                case FAN -> FAN_COLORS;
+                case ROCK -> ROCK_COLORS;
+                case SHELL -> SHELL_COLORS;
             };
             int rgb = palette[(int) (unit(x, y, z, 40 + i) * palette.length)];
             out.add(new Tuft(k, 0.1 + unit(x, y, z, 50 + i) * 0.8, 0.1 + unit(x, y, z, 60 + i) * 0.8, h, rgb, unit(x, y, z, 70 + i) * Math.PI * 2));

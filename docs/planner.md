@@ -10,7 +10,7 @@ button opens it. The Town Blueprint, the Vehicle Workshop, the Anthem Stand and 
   point at tells what it would do there, with a line to each neighbour that matters: gold for good, red for bad. Click to order it.
   A leader or a steward may; any member may look. The box is see-through and never covers the Hall or the plot.
 - **In the town** it places the same buildings, at the same prices, as the Town Blueprint. The builders raise them.
-- What the people want stands under the list: homes, jobs, fun, decorations, days of food and guards, as the Mood page counts them.
+- What the people want stands under the list: homes, jobs, fun, decorations, days of food and guards, as Loyalty on the town sheet counts them.
 - Click a building of the town's to change it (`civ/TownChanges`). **Raise** costs what the blueprint costs. **Move** and **Turn**
   are free, but the builders put it up again, and it counts for nothing until then; it keeps its level and its hand-built shape.
   **Take down** asks once and pays back what the Hall gives for a packed building, or the whole price of one still going up.
