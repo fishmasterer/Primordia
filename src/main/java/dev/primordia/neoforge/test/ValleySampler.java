@@ -2,6 +2,15 @@ package dev.primordia.neoforge.test;
 
 import com.mojang.logging.LogUtils;
 import dev.primordia.core.start.StartValley;
+import dev.primordia.core.anim.CreatureRig;
+import dev.primordia.core.genome.Genome;
+import dev.primordia.core.moment.Place;
+import dev.primordia.core.moment.Sleep;
+import dev.primordia.core.moment.SleepStage;
+import dev.primordia.neoforge.moment.OpeningGround;
+import dev.primordia.neoforge.moment.SleepGround;
+import dev.primordia.neoforge.data.PartDataLoader;
+import dev.primordia.neoforge.progress.WildSpawns;
 import dev.primordia.neoforge.start.StartLand;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.start.StartWorld;
@@ -46,6 +55,8 @@ import java.util.stream.IntStream;
  * {@code ./gradlew runGameTestServer -PvalleySamples=20} finds the valley of twenty world seeds, writes them to
  * build/valley-samples/valleys.tsv with how long each took, and the shape of the land round the first four. No game test runs.
  * {@code -PvalleySamples=nests:12} makes only the land round the Nest spot of twelve seeds, and says whether the sea can be begun in there.
+ * {@code -PvalleySamples=giants:12} makes the land round the ledge and the Nest spot of twelve seeds, and says whether the long sleep's
+ * giant finds ground to walk on there (docs/land-opening.md).
  * {@code -PvalleySamples=made:1000,8919} makes the land of those seeds for real instead, checks the Nest spot, and saves
  * every block round the start.
  */
@@ -66,6 +77,7 @@ public final class ValleySampler {
                 Path to = Path.of(System.getProperty("primordia.valleySamples.to"));
                 if (asked.startsWith("made:")) made(e.getServer(), to, asked.substring(5).split(","));
                 else if (asked.startsWith("nests:")) nests(e.getServer(), Integer.parseInt(asked.substring(6)));
+                else if (asked.startsWith("giants:")) giants(e.getServer(), Integer.parseInt(asked.substring(7)));
                 else sample(e.getServer(), to, Integer.parseInt(asked));
             } catch (IOException x) {
                 throw new java.io.UncheckedIOException(x);
@@ -144,6 +156,43 @@ public final class ValleySampler {
             LOG.info("ValleySampler: {} nest {}, ground there {}, water to begin in {}, open sky {}", level.getSeed(), f.get().nest(), nest.getY(), sea, sky);
         }
         LOG.info("ValleySampler: {} of {} Nest spots will do", good, count);
+    }
+
+    private static void giants(MinecraftServer server, int count) {
+        int asked = 0, came = 0;
+        for (int n = 0; n < count; n++) {
+            ServerLevel level = level(server, 500_000 + n * 104_729L);
+            var f = StartWorld.find(level);
+            if (f.isEmpty()) continue;
+            for (var at : List.of(f.get().start(), f.get().nest())) {
+                for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) level.getChunk((at.x() >> 4) + dx, (at.z() >> 4) + dz);
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.x(), at.z());
+                double x = at.x() + 0.5, z = at.z() + 0.5, dx = f.get().site().x() + 0.5 - x, dz = f.get().site().z() + 0.5 - z, far = Math.hypot(dx, dz);
+                Place p = new Place(x, y, z, x + dx / far * 10, y, z + dz / far * 10, y);
+                Genome g = WildSpawns.designFor(level, "minecraft:plains", level.getBiome(new BlockPos(at.x(), y, at.z())), n % WildSpawns.SPECIES_PER_BIOME);
+                CreatureRig rig = new CreatureRig(g, PartDataLoader.INSTANCE);
+                double size = Math.clamp(5.2 / Math.max(0.1, rig.bodyHeight() + g.maxRadius()), 2, 10);
+                long from = System.nanoTime();
+                SleepStage s = SleepStage.find(p, OpeningGround.of(level), new SleepGround(level), SleepStage.Feet.of(rig, size));
+                asked++;
+                if (s.walk() != null) came++;
+                LOG.info("ValleySampler: {} {} view {}, giant {}, turned {}, hand {}, feet at most {} blocks off, {} ms", level.getSeed(), at == f.get().start() ? "ledge" : "shore", s.spot() != null, s.walk() != null,
+                        Math.round(Math.toDegrees(s.place().turn() - p.turn())), s.hand(), s.walk() == null ? "-" : off(s.walk(), rig, size, new SleepGround(level)), (System.nanoTime() - from) / 1_000_000);
+            }
+        }
+        LOG.info("ValleySampler: a giant comes at {} of {} Nests", came, asked);
+    }
+
+    /** The most any foot that is down is off the ground, all along the giant's way. */
+    private static String off(SleepStage.Walk walk, CreatureRig rig, double size, SleepGround land) {
+        double most = 0;
+        for (double t = Sleep.WINTER + 0.2; t < Sleep.INSIDE; t += 0.05) {
+            SleepStage.Stand at = walk.at(t);
+            CreatureRig.GroundHeight ground = at.ground(land, size);
+            for (var leg : rig.pose(new CreatureRig.Motion(at.gone() / size * rig.plan().frequency(1), t, 0, at.walks()), ground).legs())
+                if (leg.planted()) most = Math.max(most, Math.abs(leg.foot().y() - ground.at(leg.foot().x(), leg.foot().z())) * size);
+        }
+        return String.format(java.util.Locale.ROOT, "%.2f", most);
     }
 
     private static NoiseBasedChunkGenerator generator(MinecraftServer server) {

@@ -7,6 +7,7 @@ import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.View;
+import dev.primordia.neoforge.moment.OpeningGround;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.PrimordiaClientConfig;
 import dev.primordia.neoforge.PrimordiaConfig;
@@ -21,12 +22,7 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
-import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** The ship's opening as the player it takes sees it. Where everything is comes from {@link Opening}. */
@@ -60,21 +56,7 @@ final class OpeningMoment implements Moment {
         if (playing != null) MomentPlayer.seek(playing, seconds);
     }
 
-    private static Spots spots(ClientLevel level, Place p) { return Spots.find(p, ground(level)); }
-
-    /** The world as {@link Spots} needs to know it. */
-    static Spots.Ground ground(ClientLevel level) {
-        return new Spots.Ground() {
-            @Override
-            public double top(double x, double z) { return level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)); }
-
-            @Override
-            public boolean clear(double[] a, double[] b) {
-                return level.clip(new ClipContext(new Vec3(a[0], a[1], a[2]), new Vec3(b[0], b[1], b[2]), ClipContext.Block.COLLIDER,
-                        ClipContext.Fluid.NONE, CollisionContext.empty())).getType() == HitResult.Type.MISS;
-            }
-        };
-    }
+    private static Spots spots(ClientLevel level, Place p) { return Spots.find(p, OpeningGround.of(level)); }
 
     /** A sound in the player's own ears. */
     static void sound(SoundEvent s, float volume, float pitch) {

@@ -7,6 +7,7 @@ import dev.primordia.core.moment.Opening;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.Sleep;
 import dev.primordia.core.moment.SleepShell;
+import dev.primordia.core.moment.SleepStage;
 import dev.primordia.core.moment.Spots;
 import dev.primordia.core.moment.Staged;
 import dev.primordia.core.moment.View;
@@ -34,6 +35,7 @@ public final class MomentTests {
         staged();
         sleep();
         sleepShell();
+        giantOnLand();
         System.out.println(passed + " passed, " + failed + " failed");
         if (failed > 0) System.exit(1);
     }
@@ -184,22 +186,23 @@ public final class MomentTests {
             check("every cut changes them, breaks open, then frees them", swap < breaks && breaks < free && free <= k.length());
             check("they change where nobody sees", Sleep.inside(k.film(swap)) && Sleep.inside(k.film(swap + 0.3)));
         }
-        double[] spot = Sleep.spot(BED, FLAT), eye = {0.5, 65.6, 2.2};
+        SleepStage stage = SleepStage.find(BED, FLAT, land((x, z) -> 64), FEET), none = new SleepStage(BED, 1, null, null);
+        double[] spot = stage.spot(), eye = {0.5, 65.6, 2.2};
         check("the outside view has a place, beside the Nest", spot != null && Math.hypot(spot[0] - BED.x(), spot[2] - BED.z()) < 7);
         boolean fine = true, still = true;
-        View first = Sleep.view(4, BED, spot, eye, 30, 10);
+        View first = Sleep.view(4, BED, stage, eye, 30, 10);
         for (Cut k : new Cut[]{Sleep.FULL, Sleep.SHORT, Sleep.ENCLOSED}) for (double at = 0; at < k.length(); at += 0.05) {
             double t = k.film(at);
-            fine &= !bad(Sleep.view(t, BED, spot, eye, 30, 10)) && !bad(Sleep.view(t, BED, null, eye, 30, 10));
-            View v = Sleep.view(t, BED, spot, eye, 30, 10);
+            fine &= !bad(Sleep.view(t, BED, stage, eye, 30, 10)) && !bad(Sleep.view(t, BED, none, eye, 30, 10));
+            View v = Sleep.view(t, BED, stage, eye, 30, 10);
             if (v.body()) still &= v.x() == first.x() && v.y() == first.y() && v.z() == first.z() && v.yaw() == first.yaw() && v.pitch() == first.pitch();
         }
         check("every view of the sleep is a real one", fine);
         check("the view never moves while the land closes and the winter goes by", still && first.body());
-        View end = Sleep.view(Sleep.END, BED, spot, eye, 30, 10), begins = Sleep.view(0, BED, spot, eye, 30, 10);
+        View end = Sleep.view(Sleep.END, BED, stage, eye, 30, 10), begins = Sleep.view(0, BED, stage, eye, 30, 10);
         check("it begins and ends in the player's own eyes", begins.x() == eye[0] && Math.abs(begins.yaw() - 30) < 1e-6 && begins.bars() == 0 && end.own() == 1 && end.bars() == 0 && end.white() == 0 && end.black() == 0);
         // The way the view faces and the place face: the game's degrees, 0 south and 90 west.
-        check("they wake looking ahead", Math.abs(Sleep.view(45, BED, spot, eye, 0, 0).yaw() - 45) < 1.5);
+        check("they wake looking ahead", Math.abs(Sleep.view(45, BED, stage, eye, 0, 0).yaw() - 45) < 1.5);
 
         for (double real : new double[]{0, 6000, 12000, 14000, 18000, 21600, 23500, 24000 * 7 + 3000}) {
             double was = Sleep.hour(0, real), now = ((real % 24000) + 24000) % 24000;
@@ -215,13 +218,103 @@ public final class MomentTests {
         check("then the hour is the world's own", Double.isNaN(Sleep.hour(Sleep.INSIDE, 6000)) && Sleep.trails(3) == 0 && Sleep.trails(12) == 1 && Sleep.trails(17) == 0);
         check("the snow comes and is gone before they wake", Sleep.snow(16) == 0 && Sleep.snow(21) > 0.3 && Sleep.snow(Sleep.INSIDE) == 0);
         Sleep.Giant stops = Sleep.giant(21.8);
-        check("the giant comes from the left, bends to the shell and goes on", Sleep.giant(18).side() < -10 && stops.bows() > 0.9 && stops.walks() < 0.1 && Math.abs(stops.side()) < 10 && Sleep.giant(25.9).side() > 4 && Sleep.giant(10) == null);
+        check("the giant comes, bends to the shell and goes on", Sleep.giant(18).along() < -6 && stops.bows() > 0.9 && stops.walks() < 0.1 && Math.abs(stops.along()) < 0.1 && Sleep.giant(25.9).along() > 12 && Sleep.giant(10) == null);
         check("pushes break it", Sleep.broken(37, 0) == 0 && Sleep.broken(37, 1) == 1 && Sleep.broken(38, 2) == 2 && Sleep.broken(Sleep.BREAKS, 0) == Sleep.PUSHES);
         check("left alone it breaks by itself, a crack at a time", Sleep.broken(41, 0) == 1 && Sleep.broken(43, 0) == 2 && Sleep.BREAKS - Sleep.PUSH == 8);
         check("in the short one a single push does it", Sleep.broken(Sleep.SHORT.film(Sleep.SHORT.clock(42)), 0) == Sleep.PUSHES - 1);
         check("both hands change, the right one first", Sleep.changed(true, 30.5) == 1 && Sleep.changed(false, 30.5) == 0 && Sleep.changed(false, 34) == 1);
         check("the heart quickens in the shell", Sleep.beats(30) - Sleep.beats(27) < Sleep.beats(43) - Sleep.beats(40));
         check("the sleeper shows until the shell has closed, and again when it opens", Sleep.bodyShown(9) && !Sleep.bodyShown(30) && Sleep.bodyShown(45));
+    }
+
+    private static final SleepStage.Feet FEET = new SleepStage.Feet(3.2, 2);
+
+    private interface Hills { double at(int x, int z); }
+
+    private static SleepStage.Land land(Hills h) {
+        return new SleepStage.Land() {
+            @Override
+            public double top(int x, int z) { return h.at(x, z); }
+
+            @Override
+            public boolean blocked(int x, int z) { return false; }
+        };
+    }
+
+    /** Whatever the land, the giant's feet are on it: never over a drop, never deep in a hill. */
+    private static void giantOnLand() {
+        // How far a column lies ahead of the Nest, and to its right.
+        double k = Math.sqrt(0.5);
+        java.util.Map<String, Hills> lands = new java.util.LinkedHashMap<>();
+        lands.put("flat", (x, z) -> 64);
+        lands.put("half blocks and snow layers", (x, z) -> 64 + ((x * 7 + z * 3 & 7) / 8.0) * 0.5);
+        lands.put("a ledge with a deep drop ahead", (x, z) -> (z - x) * k > 3 ? 50 : 64);
+        lands.put("a ledge with the drop to its left", (x, z) -> (-x - z) * k < -4 ? 48 : 64);
+        lands.put("a ledge that ends on three sides", (x, z) -> (z - x) * k > 9 || (-x - z) * k > 4 ? 40 : 64);
+        lands.put("a steady slope", (x, z) -> 64 + Math.floor((z - x) * k * 0.4));
+        lands.put("a slope across", (x, z) -> 64 + Math.floor(-(x + z) * k * 0.35));
+        lands.put("a terraced shore", (x, z) -> 64 + Math.max(-4, Math.min(0, Math.floor((4 - (z - x) * k) / 5))));
+        lands.put("bumpy ground", (x, z) -> 64 + Math.floor(1.4 * Math.sin(x * 0.21) + 1.2 * Math.cos(z * 0.17) + 0.4));
+        lands.put("a frozen lake", (x, z) -> (z - x) * k > 4 ? 63.95 : 65);
+        for (var l : lands.entrySet()) {
+            SleepStage.Land land = land((x, z) -> l.getValue().at(x, z));
+            Place bed = new Place(BED.x(), land.top(0, 0), BED.z(), BED.poolX(), BED.water(), BED.poolZ(), BED.bed());
+            Spots.Ground sees = new Spots.Ground() {
+                @Override
+                public double top(double x, double z) { return land.top((int) Math.floor(x), (int) Math.floor(z)); }
+
+                @Override
+                public boolean clear(double[] a, double[] b) { return true; }
+            };
+            boolean seen = true, off = true, smooth = true;
+            double worst = 0;
+            String where = "";
+            int came = 0;
+            SleepStage first = null;
+            for (dev.primordia.core.genome.Genome g : giants()) {
+                var rig = new dev.primordia.core.anim.CreatureRig(g, RealParts.PARTS);
+                double size = Math.clamp(5.2 / Math.max(0.1, rig.bodyHeight() + g.maxRadius()), 2, 10);
+                SleepStage s = SleepStage.find(bed, sees, land, SleepStage.Feet.of(rig, size));
+                if (s.walk() == null) continue;
+                came++;
+                if (first == null) first = s;
+                SleepStage.Stand was = null;
+                for (double t = Sleep.WINTER + 0.2; t <= Sleep.INSIDE; t += 0.05) {
+                    SleepStage.Stand at = s.walk().at(t);
+                    off &= Math.hypot(at.x() - bed.x(), at.z() - bed.z()) > 4;
+                    smooth &= was == null || Math.abs(at.y() - was.y()) < 0.35;
+                    was = at;
+                    var ground = at.ground(land, size);
+                    var pose = rig.pose(new dev.primordia.core.anim.CreatureRig.Motion(at.gone() / size * rig.plan().frequency(1), t, 0, at.walks()), ground);
+                    for (var leg : pose.legs()) if (leg.planted()) {
+                        double gap = Math.abs(leg.foot().y() - ground.at(leg.foot().x(), leg.foot().z())) * size;
+                        if (gap > worst) where = String.format("%.1f, %.1f size at %.2f s, along %.1f", gap, size, t, at.gone());
+                        worst = Math.max(worst, gap);
+                    }
+                    if (t > 21 && t < 22.6) {
+                        View v = Sleep.view(t, bed, s, new double[]{0.5, 65.6, 2.2}, 0, 0);
+                        double way = Math.toDegrees(Math.atan2(-(at.x() - v.x()), at.z() - v.z())) - v.yaw();
+                        seen &= Math.abs(((way % 360) + 540) % 360 - 180) < 40;
+                    }
+                }
+            }
+            check("on " + l.getKey() + " most giants find a way (" + came + ")", came >= 10);
+            if (first == null) continue;
+            check("on " + l.getKey() + " its feet are on the ground (" + where + ")", worst < 0.3);
+            check("on " + l.getKey() + " it is in the picture, goes round the shell and never jumps", seen && off && smooth);
+            System.out.printf("  %s: %d of 16 come, turned %.0f, hand %d, feet at most %.2f blocks off%n", l.getKey(), came, Math.IEEEremainder(Math.toDegrees(first.place().turn() - bed.turn()), 360), first.hand(), worst);
+        }
+        SleepStage peak = SleepStage.find(BED, FLAT, land((x, z) -> Math.hypot(x, z) < 5 ? 64 : 30), FEET);
+        check("on a peak no giant comes, and the scene still has its view", peak.walk() == null && peak.spot() != null);
+        check("nor over land that isn't there yet", SleepStage.find(BED, FLAT, land((x, z) -> Double.NaN), FEET).walk() == null);
+        check("a foot stands on the column it is over", SleepStage.under(land((x, z) -> x), 3.2, 1) == 3 && SleepStage.under(land((x, z) -> x), 3.85, 1) == 3);
+    }
+
+    /** The bodies a land may send: the wild designs' own, with four legs, two and more. */
+    private static java.util.List<dev.primordia.core.genome.Genome> giants() {
+        var out = new java.util.ArrayList<dev.primordia.core.genome.Genome>();
+        for (int row = 0; row < 4; row++) for (int i = 0; i < 4; i++) out.add(RealParts.species(7, row, i));
+        return out;
     }
 
     private static void sleepShell() {

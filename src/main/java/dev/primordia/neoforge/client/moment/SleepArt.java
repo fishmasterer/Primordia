@@ -9,10 +9,12 @@ import dev.primordia.core.moment.Ease;
 import dev.primordia.core.moment.Place;
 import dev.primordia.core.moment.Sleep;
 import dev.primordia.core.moment.SleepShell;
+import dev.primordia.core.moment.SleepStage;
 import dev.primordia.core.moment.SleepShell.Cube;
 import dev.primordia.neoforge.Primordia;
 import dev.primordia.neoforge.client.CreatureRenderer;
 import dev.primordia.neoforge.client.moment.SleepClient.Show;
+import dev.primordia.neoforge.moment.SleepGround;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -42,8 +44,7 @@ public final class SleepArt {
 
     private static final RenderType BLOCKS = RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS);
     private static final float[] AMBER = {1, 0.69f, 0.28f};
-    /** How high the giant's back is in blocks, and how far from the middle the leaves of the shell are hinged. */
-    private static final double GIANT = 5.2;
+    /** How far from the middle the leaves of the shell are hinged. */
     private static final double HINGED = 1.15;
 
     static TextureAtlasSprite sprite(String block) {
@@ -71,7 +72,7 @@ public final class SleepArt {
                 SleepLand land = SleepMoment.dressed();
                 if (Sleep.grass(t) > 0.01) grass(buffers.getBuffer(BLOCKS), cam, land, Sleep.grass(t));
                 if (Sleep.snow(t) > 0.01) snow(buffers.getBuffer(BLOCKS), cam, land, (float) Sleep.snow(t));
-                if (s.giant != null && s.open) giant(buffers, cam, s, t);
+                if (s.giant != null && SleepMoment.walk() != null) giant(buffers, cam, s, SleepMoment.walk().at(t), t);
             }
             buffers.endBatch(BLOCKS);
         }
@@ -215,14 +216,14 @@ public final class SleepArt {
 
     // ---- the giant --------------------------------------------------------------------------------------------------------------
 
-    private static void giant(MultiBufferSource.BufferSource buffers, Vec3 cam, Show s, double t) {
-        Sleep.Giant g = Sleep.giant(t);
+    private static void giant(MultiBufferSource.BufferSource buffers, Vec3 cam, Show s, SleepStage.Stand g, double t) {
         if (g == null) return;
         var player = Minecraft.getInstance().player;
-        double[] at = s.place.at(g.side(), 0, g.ahead()), to = s.place.at(g.side() + 1, 0, g.ahead() - 0.35 * g.bows());
-        float yaw = (float) Math.toDegrees(Math.atan2(-(to[0] - at[0]), to[2] - at[2]));
-        float size = (float) Mth.clamp(GIANT / Math.max(0.1, s.bones.bodyHeight() + s.giant.maxRadius()), 2, 10);
-        double phase = g.side() / size * s.bones.plan().frequency(1);
+        // Its feet go through the snow to the ground.
+        double[] at = {g.x(), g.y(), g.z()};
+        float yaw = (float) -Math.toDegrees(g.way());
+        float size = s.size();
+        double phase = g.gone() / size * s.bones.plan().frequency(1);
         var motion = new CreatureRig.Motion(phase, t, 0, g.walks()).withLife(new Life(0, 0.75 * g.bows(), 0, 0, 0, 0, 1, 0, false));
         int light = LevelRenderer.getLightColor(player.level(), BlockPos.containing(at[0], at[1] + 4, at[2]));
         if (s.body == null) s.body = Primordia.CREATURE.get().create(player.level());
@@ -231,7 +232,7 @@ public final class SleepArt {
         s.body.yBodyRot = s.body.yBodyRotO = s.body.yHeadRot = s.body.yHeadRotO = yaw;
         PoseStack ps = new PoseStack();
         ps.translate(at[0] - cam.x, at[1] - cam.y, at[2] - cam.z);
-        CreatureRenderer.renderOnFlat(s.body, s.giant, s.bones, motion, 0.10 * g.bows(), yaw, size, ps, buffers, light);
+        CreatureRenderer.renderOn(g.ground(new SleepGround(player.level()), size), s.body, s.giant, s.bones, motion, 0.10 * g.bows(), yaw, size, ps, buffers, light);
     }
 
     // ---- the sleeper --------------------------------------------------------------------------------------------------------------

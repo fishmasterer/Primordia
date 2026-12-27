@@ -12,6 +12,7 @@ The light that runs in the roots is the amber of the ship and of the stone that 
 | Part | Where |
 | --- | --- |
 | The whole scene on one 50 second clock: views, sky, snow, giant, hands, pushes | `core/moment/Sleep` |
+| Where the outside view stands and the giant walks, by the land there is | `core/moment/SleepStage`; the world's ground: `neoforge/moment/SleepGround` |
 | The shell: 0.1 block cubes, when each grows, and the seven leaves it falls open in | `core/moment/SleepShell` |
 | The result, the clock, the pushes, and the young one of the herd | `neoforge/moment/Sleeps`; `Openings` keeps the player and Nest safe for both scenes |
 | The view, the push key and the skip | `neoforge/client/moment/SleepMoment` |
@@ -28,7 +29,7 @@ The light that runs in the roots is the amber of the ship and of the stone that 
 | 0 | Their own eyes sink to the Nest's rim |
 | 2.8 | From beside; this view doesn't move again until 26. The day runs on into night |
 | 7 | Grass climbs, roots close over them, the stars draw circles |
-| 17 | Snow. A giant comes by, bends to the shell at 21 and goes on. The snow melts from 23.6 |
+| 17 | Snow. A giant comes by, bends to the shell at 21 and goes on (see The giant's ground). The snow melts from 23.6 |
 | 26 | Inside. Its shadow crosses the wall; the right hand changes at 28.4, the left at 31.4. **The server gives them their body at 26.5** |
 | 36 | "Press Space to push": three pushes. A young one of the herd looks in after the second |
 | 44 | The shell falls open; the young one jumps back and runs to its herd |
@@ -51,6 +52,14 @@ player's own eyes and leaves out seconds 6 to 26.
   before second 16 sleeps under the same shell; each wakes when they push.
 - Leaving in the middle finishes it: they come back hatched. A crash before second 26.5 has changed nothing, and the Nest
   offers the choice again. So does moving more than 6 blocks off before then, or leaving the dimension.
+
+## The giant's ground
+
+The giant walks on the real ground, with trees left out and water as the ice the scene draws. `SleepStage.find` looks for a way that
+is level enough for its own feet at every half block, goes round the shell and passes in the picture. It tries the view the player wakes
+to first. Where the land falls away there, the outside view turns as little as it must, or stands on the Nest's other side, or the
+giant goes back the way it came. Where nothing will do, no giant is seen: its steps are heard and its shadow still crosses the wall.
+`./gradlew runGameTestServer -PvalleySamples=giants:12` tries the ledges and Nest spots of twelve real seeds.
 
 Look at the scene with `xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pshots=sleep`. Tests: `momentTests`,
 `SleepGameTests`.
