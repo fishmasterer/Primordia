@@ -1,0 +1,113 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/hide",
+  "bones_hung": "primordia:block/camp/bones_hung",
+  "bones_hung_a": "primordia:block/camp/bones_hung_a",
+  "bones_hung_b": "primordia:block/camp/bones_hung_b"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    16,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bones_hung",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    },
+    "south": {
+     "texture": "#bones_hung",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    16,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bones_hung_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#bones_hung_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    8
+   ],
+   "to": [
+    16,
+    16,
+    8
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bones_hung_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 1
+    },
+    "south": {
+     "texture": "#bones_hung_b",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "tintindex": 1
+    }
+   }
+  }
+ ]
+}

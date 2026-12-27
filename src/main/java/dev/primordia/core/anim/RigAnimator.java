@@ -108,6 +108,10 @@ public final class RigAnimator {
     private final FightMoves fight = new FightMoves();
     private FightStyle.Kit kit;
     private boolean ready, swung, fallen;
+    /** What it says with its body, for how long already, and the pose of that as it eases in and out. */
+    private BodyTalk talk = BodyTalk.NONE;
+    private double talked;
+    private FightPose said = FightPose.NONE, prevSaid = FightPose.NONE;
     /** The sculpted body it wears if it is an apex, or null, and where it is in a move that body makes its own way. */
     private String apex;
     private final ApexMotion.Clock apexMove = new ApexMotion.Clock();
@@ -151,6 +155,15 @@ public final class RigAnimator {
         this.fallen = fallen;
         return this;
     }
+
+    /** Says what this body shows of itself, and for how many ticks already. Call it before every tick. */
+    public RigAnimator talks(BodyTalk what, double ticks) {
+        talk = what;
+        talked = ticks;
+        return this;
+    }
+
+    public BodyTalk talk() { return talk; }
 
     /** For previews and tests: which blow a troop makes next, by its name in {@link FightStyle}, and to which side. */
     public void nextBlow(String id, boolean right) { fight.next(id, right); }
@@ -274,6 +287,11 @@ public final class RigAnimator {
         prevHappy = happy;
         happy += ((c.happy() ? 1 : 0) - happy) * 0.05;
 
+        prevSaid = said;
+        FightPose says = talk.pose(talked, plan.legs().size());
+        said = said.to(says, talk == BodyTalk.DANCE || talk == BodyTalk.PLAYFUL ? 0.45 : 0.28);
+        if (talk == BodyTalk.NONE && said.faint()) said = FightPose.NONE;
+
         // Moves: the tell builds up to the strike (eased, so it reads as a coil), snaps out on the strike; spent and
         // stunned ease in fast and out slowly as the body gets its breath back.
         Combat cb = c.combat() == null ? Combat.NONE : c.combat();
@@ -294,7 +312,7 @@ public final class RigAnimator {
 
         // Lie down after standing still a while (or when told to); any movement or hit gets the body up at once.
         boolean still = effective < 0.05 && m.onGround() && !m.inWater() && c.hurtTime() == 0 && c.activity() == Activity.NONE && !c.eating()
-                && ph == dev.primordia.core.companion.MoveRules.Phase.NONE && !(kit != null && ready);
+                && ph == dev.primordia.core.companion.MoveRules.Phase.NONE && !(kit != null && ready) && talk == BodyTalk.NONE;
         stillTicks = still ? stillTicks + 1 : 0;
         int restAfter = seed == 0 ? REST_AFTER : personality.restAfter;
         boolean resting = c.activity() == Activity.REST || (c.mayRest() && stillTicks > restAfter);
@@ -357,10 +375,12 @@ public final class RigAnimator {
         double shake = shakeTicks <= 0 ? 0 : Math.sin(Math.PI * Math.min(1, (shakeTicks - pt) / SHAKE_TICKS));
         // A dry shake to fluff up: the same twist, shorter.
         if (act == Personality.Act.SHAKE) shake = Math.max(shake, Math.sin(Math.PI * Math.min(1, (actTick + pt) / (act.seconds * 20))) * actBlend);
+        FightPose body = apex != null ? apexMove.pose(pt) : fight.pose(pt);
+        if (said != FightPose.NONE || prevSaid != FightPose.NONE) body = body.plus(prevSaid.to(said, pt), 1 - body.get(FightPose.Ch.ON));
         return new Life(lerp(pt, prevHurt, hurt), lerp(pt, prevEat, eat), lerp(pt, prevWork, work), lerp(pt, prevCelebrate, celebrate),
-                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc,
+                lerp(pt, prevRest, rest), Math.max(0, shake), lerp(pt, prevHealth, health), lerp(pt, prevHappy, happy), npc && talk == BodyTalk.NONE,
                 lerp(pt, prevWindup, windup), pose, lerp(pt, prevSpent, spent), lerp(pt, prevStunned, stunned),
-                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed, apex != null ? apexMove.pose(pt) : fight.pose(pt), fight.kit());
+                act, act == Personality.Act.NONE ? 0 : Math.min(1, (actTick + pt) / (act.seconds * 20)), lerp(pt, prevActBlend, actBlend), seed, body, fight.kit());
     }
 
     /** Most a swimmer or glider tips nose up or down, radians. */

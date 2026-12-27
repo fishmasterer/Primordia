@@ -126,7 +126,14 @@ final class TribeShots {
         mc.options.setCameraType(CameraType.FIRST_PERSON);
     }
 
+    /** Opens the first kin's own page. */
+    private static void meet(Minecraft mc) {
+        if (mc.screen instanceof CampScreen camp) camp.meetFirst();
+        else LOG.warn("Tribe shots: the Totem's screen is not open to meet a kin");
+    }
+
     private static void page(Minecraft mc, CampShots.Page page) {
+        if (mc.screen instanceof KinScreen one) one.onClose();
         if (mc.screen instanceof CampScreen camp) camp.show(page);
         else LOG.warn("Tribe shots: the Totem's screen is not open for {}", page);
     }
@@ -287,6 +294,12 @@ final class TribeShots {
             step(30, () -> page(mc, page));
             step(50, () -> shot(mc, "1" + page.ordinal() + "-totem-" + is));
         }
+        step(20, () -> meet(mc));
+        step(60, () -> shot(mc, "17-one-kin"));
+        step(10, () -> {
+            if (mc.screen instanceof KinScreen one) one.step(1);
+        });
+        step(60, () -> shot(mc, "17-next-kin"));
         // The same at the smallest window, and at dusk.
         step(10, () -> {
             mc.getWindow().setWindowed(640, 480);
@@ -297,12 +310,16 @@ final class TribeShots {
             step(20, () -> page(mc, page));
             step(40, () -> shot(mc, "1" + page.ordinal() + "-totem-small-" + page.name().toLowerCase(java.util.Locale.ROOT)));
         }
+        step(20, () -> meet(mc));
+        step(60, () -> shot(mc, "17-one-kin-small"));
         step(10, () -> {
             mc.getWindow().setWindowed(1708, 960);
             mc.options.guiScale().set(2);
             mc.resizeDisplay();
             cmd(mc, "time set 12700");
         });
+        step(20, () -> meet(mc));
+        step(60, () -> shot(mc, "17-one-kin-dusk"));
         for (CampShots.Page page : List.of(CampShots.Page.KIN, CampShots.Page.RIVALS)) {
             step(40, () -> page(mc, page));
             step(50, () -> shot(mc, "1" + page.ordinal() + "-totem-dusk-" + page.name().toLowerCase(java.util.Locale.ROOT)));

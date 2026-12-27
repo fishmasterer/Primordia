@@ -11,7 +11,7 @@ The player stays where they are, the game goes on, and being hit closes the scre
 | Huts | The chosen hut, see-through, where it would go | Style, turn, flip, another spot, build here, or carry the stake |
 | Rivals | The other chiefs round your fire, the warmest nearest | How to win, mark the way (a light over their camp), a player tribe's acts |
 
-Stores and Nest on the same row open the Nest's screens. Founding a tribe, one kin's page and a town's pages are still `TotemScreen`.
+Stores and Nest on the same row open the Nest's screens. Founding a tribe, a town's pages are still `TotemScreen`.
 
 ## Code
 
@@ -19,7 +19,7 @@ Stores and Nest on the same row open the Nest's screens. Founding a tribe, one k
 - `client/CampView`: the camera. `to(shot)` glides there, `cast(...)` stands creatures in the picture and leaves the real ones out,
   `ghost(...)` shows a building see-through, `on(spot)` says where a spot of the world is on the screen. A screen that uses it is marked
   `CampView.Shown`, and the view ends with the screen. With the game's screen effects turned off the view cuts instead of gliding.
-- `client/CampScreen`: the five pages. `show(page)` turns to one, `meet(totem, id)` opens one kin's page. Words and buttons are `Fine` and
+- `client/CampScreen`: the five pages. `show(page)` turns to one, `meet(totem, id)` opens one kin's page (`client/KinScreen`, see kin-look.md). Words and buttons are `Fine` and
   `FinePress` (docs/ui-kit.md).
 - `client/WayMark`: the light over a marked rival's camp.
 - `CampScenePayload`: where the fire, the huts and the rivals' camps are, sent before the screen's other facts.

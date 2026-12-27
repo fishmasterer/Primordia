@@ -142,8 +142,8 @@ public final class JournalScenes {
             new Scene("social", List.of(
                     step("Walk up to a wild creature.", "Not too fast: running scares it.", you(Spot.LEFT), wild(Spot.RIGHT)),
                     step("Press [key:stance] for social stance.", "Your ability keys become displays.", you(Spot.MID), wild(Spot.RIGHT), key("stance", Spot.ABOVE_MID), glyph("stance_social", Spot.ABOVE_LEFT)),
-                    step("It shows what it wants.", "Answer with that display, or its favourite food.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
-                    step("Good answers fill rapport.", "Fill it to befriend. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
+                    step("Its body shows its mood.", "A bow asks for a Dance, a song for a Call.", you(Spot.MID), wild(Spot.RIGHT), glyph("display_dance", Spot.ABOVE_RIGHT), key("ability2", Spot.ABOVE_MID)),
+                    step("Good answers bring it closer.", "At last it trusts you. Three misses and it leaves.", you(Spot.MID), wild(Spot.RIGHT), bar(0.85, Spot.ABOVE_RIGHT), glyph("rapport", Spot.ABOVE_MID)))),
             new Scene("wild_minds", List.of(
                     step("Sneak, with food in hand.", "It lets you come closest.", you(Spot.LEFT), item("minecraft:sweet_berries", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
                     step("It growls? Step back.", "It gives you three seconds.", you(Spot.LEFT), wild(Spot.RIGHT), bar(0.3, Spot.ABOVE_RIGHT)),
@@ -433,6 +433,10 @@ public final class JournalScenes {
                     step("Win a fight.", "Half of the fallen foes are yours.", you(Spot.LEFT), kin(Spot.MID), wild(Spot.RIGHT)),
                     step("Put them in the Jail.", "A level 2 Barracks has one.", item("minecraft:iron_bars", Spot.LEFT), wild(Spot.MID), kin(Spot.RIGHT)),
                     step("Take them in, or sell them.", "Any city pays for them.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:emerald", Spot.ABOVE_RIGHT)))),
+            new Scene("won_field", List.of(
+                    step("Win a battle.", "Your banner stands on the field.", you(Spot.LEFT), item("primordia:war_banner", Spot.ABOVE_LEFT), wild(Spot.RIGHT)),
+                    step("Choose what comes along.", "Captives first, then the spoils.", you(Spot.LEFT), wild(Spot.MID), item("minecraft:barrel", Spot.RIGHT)),
+                    step("Put a weapon on at your Nest.", "You, or a companion.", you(Spot.LEFT), item("primordia:nest", Spot.MID), kin(Spot.RIGHT)))),
             new Scene("battles", List.of(
                     step("Form up behind the line.", "You have a minute.", you(Spot.LEFT), kin(Spot.MID), item("minecraft:yellow_carpet", Spot.RIGHT)),
                     step("The horn sounds.", "Now cross it.", kin(Spot.LEFT), item("minecraft:goat_horn", Spot.ABOVE_MID), wild(Spot.RIGHT)),

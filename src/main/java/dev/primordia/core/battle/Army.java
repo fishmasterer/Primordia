@@ -79,23 +79,50 @@ public final class Army {
         return n;
     }
 
-    /** How much of its strength is of this sort. */
-    double share(java.util.function.Predicate<Group> sort) {
+    /** Its power still standing: each by its wage. */
+    double power(java.util.function.Predicate<Group> sort) {
+        double n = 0;
+        for (Group g : groups) if (g.fights() && sort.test(g)) n += g.count() * g.worth();
+        return n;
+    }
+
+    /** How much of its number is of this sort. */
+    double part(java.util.function.Predicate<Group> sort) {
         double n = 0, all = 0;
         for (Group g : groups) if (g.fights()) {
-            double s = g.strength();
-            all += s;
-            if (sort.test(g)) n += s;
+            all += g.count();
+            if (sort.test(g)) n += g.count();
         }
         return all == 0 ? 0 : n / all;
     }
 
-    double shootShare() {
-        return share(g -> g.range() > 0);
+    /** Fighters who fell to a shot. */
+    int shotDown;
+
+    /** The most of them that have been under fire at once, so far. */
+    private double firePeak;
+    /** Ticks after a shot hit one that it still counts as under fire, and between two looks. */
+    private static final int UNDER_FIRE = 200, LOOKS = 60;
+
+    /** Sees who is under fire. A shield keeps one out of the count, and a volley isn't forgotten. */
+    void fire(int now) {
+        if (now % LOOKS != 0) return;
+        double hit = 0, up = 0;
+        for (Group g : groups) for (Fighter f : g.standing) {
+            up++;
+            if (now - f.shotAt < UNDER_FIRE && !f.has(Troop.Trait.SHIELDED)) hit++;
+        }
+        if (up > 0) firePeak = Math.max(firePeak, hit / up);
     }
 
-    double fastShare() {
-        return share(Group::fast);
+    /** How badly it is shot at: those who stand by that peak, and those shot dead, of all who stand or fell. */
+    double underFire() {
+        double up = 0, dead = 0;
+        for (Group g : groups) {
+            up += g.count();
+            for (Fighter f : g.all) if (f.fallen) dead++;
+        }
+        return Math.max(0.05, Math.min(1, (up * firePeak + shotDown) / Math.max(1, up + dead)));
     }
 
     /** Groups that make the line: shock troops do where there is nobody else for it, and so on down. */

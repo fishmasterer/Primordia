@@ -131,7 +131,7 @@ public final class JournalGuide {
                     "Craft a Nest from 2 sticks and 2 seeds (break grass for seeds), and place it. Right-click it to hatch as your creature.",
                     "Your Nest is your home and respawn point. If you die, you come back here as your species.",
                     "Right-click with food to fill its store. Creatures that live here work for you: pick their jobs on the Work tab, or leave it on Auto. Each worker eats once a day.",
-                    "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a Straw Bed for each creature (3 wheat over 3 sticks) and good enough Guards it is Thriving: work goes faster that day.",
+                    "Your deeds as a creature grow the Nest: see the goals on its first tab. With a day of food, a bed for each creature (straw on land, kelp in the sea, moss in a cave) and good enough Guards it is Thriving: work goes faster that day.",
                     "Work grows on a creature: after ten fed days in one job it is Seasoned, one more work pip there for good. A Scout tells you of a place worth a visit each dawn. A Healer mends the hurt with the Nest's food and warms eggs.",
                     "On the Nests tab you can travel to another of your Nests in the same world: curl up for three seconds and wake there with your pack. It is free. A hit, an enemy near, a raid, a boss fight or a migration stops it.")),
             new Page("editor", "Evolving", List.of(
@@ -161,7 +161,7 @@ public final class JournalGuide {
                     "Each active ability has a short cooldown. The Status link on the journal's You page shows your stats and abilities.")),
             new Page("social", "Social stance", List.of(
                     "Press [key:stance] to switch to social stance. Your ability keys become displays: [key:ability1] Call, [key:ability2] Dance, [key:ability3] Flare and [key:display4] Glow.",
-                    "Get close to a wild creature. It shows what it wants every few seconds: a display, or its favourite food. Answer well to fill its rapport and befriend it.",
+                    "Stand still near a wild creature until its body shows a mood. A bow asks for a Dance, rearing up for a Flare, a song for a Call, a swelling light for a Glow, sniffing for food. If shy, crouch and keep still. Right answers bring it closer.",
                     "Miss three times in a row and it walks off for a day. Walking away or leaving social stance ends the encounter.",
                     "Teammates can join in: each of you may answer the same wish, and every answer counts. Crouching near it together calms it faster. A player from another team can't spoil your encounter.",
                     "Each species remembers you. Befriending raises your standing, and hitting or killing lowers it. Your Journal shows where you stand, under Species.")),
@@ -205,9 +205,9 @@ public final class JournalGuide {
                     "To finish the Creature stage, reach level 5 and deal with the apex: a huge creature in a lair of its own.",
                     "From level 3, the next fossil you dig up holds a map to the lair, and your Goal Scent leads there too. The lair appears as you come close.",
                     "Fight it with your pack, or calm it. To calm it you must be Allied with a species of its biome: then copy its display, offer its favourite food, or crouch still near it.",
-                    "Its lair is a wide ring with four gaps. Lure a charge into a badlands pillar and it stuns itself. Jungle trunks and ferns hide you. Snow ridges stop a stomp. In the desert, stand on a fallen pillar: nothing digs through rock.",
+                    "Its lair is a wide ring with four gaps, and its land helps you. Badlands pillars stun a charge, trunks stop roots or hide you, ridges stop a stomp, rock stops a digger, and a dry mound in the swamp stops a croak.",
                     "The fight stays there. The apex turns back a few steps past the ring, and it can't be hurt from further out. If you all walk out the fight ends, and it recovers.",
-                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. Then the Tribe stage opens: see Founding a tribe.")),
+                    "Either way it pays 300 DNA and two part samples. A calmed apex comes to your defence. After that a fossil may hold a map to another land's apex, an optional hunt. The Tribe stage opens now: see Founding a tribe.")),
             new Page("nether", "The Nether", List.of(
                     "The Nether is optional and never needed for a goal, but it holds life and parts found nowhere else. Any body can go through a portal, and pack members within 16 blocks come with you.",
                     "Each Nether biome has its own species: tougher than surface life, and fire and lava don't hurt them. Nether Fossils hold heat-adapted parts: Cinder Hide, Fungal Maw, Warp Gland, Hollow Bones and Magma Treads.",
@@ -407,7 +407,7 @@ public final class JournalGuide {
                     "Every city makes goods from its land each day and uses some up. What it has plenty of is cheap there, down to a third of the usual price. What it is short of costs up to three times as much.",
                     "Use its market keeper, then Open the market. Press the arrow on a good to put crates in the trade, 16 of one item each. The screen shows the price now and after. Nothing changes hands until you press Trade.",
                     "Each crate you sell there makes the next one cheaper, and each you buy makes it dearer. The city uses up most of what you sold in two or three days. The keeper has only so much to spend, and a full purse again each morning.",
-                    "Bring goods in your bag, or in a town vehicle parked near by. With a trade route open, the crates you sell also fill your Trade bar, as many a day as the route carries. Goods it wants fill it fastest.",
+                    "Bring goods in your bag or a town vehicle parked near by. Weapons nobody wears are under them, to sell for good. With a trade route open, crates you sell also fill your Trade bar, as many a day as it carries, and wanted goods fastest.",
                     "Caravans carry real goods from city to city. Rob one and its crates are yours, but the city that waited runs short and both cities think less of you. War, hunger and sieges make goods dear too.",
                     "Try this: buy what one city makes, then look at Where to sell it on the Market screen. It only knows prices you have seen, so visit more markets. A chief's News ends with price news.")),
             new Page("anthem", "Your town's anthem", List.of(
@@ -459,7 +459,8 @@ public final class JournalGuide {
                     "New swimmers come as you grow. A Ringfin circles three times, then darts in: bite it as it passes. A Leechling rides your back and drinks growth, never health. Dash, scrape past weeds or zap to throw it off, then eat it.",
                     "A Spitfry shoots slow spines that break on kelp, so put weeds between you. A Bloatfin swells when bitten: wait until it shrinks. A Linkworm can only be bitten at its tail, and a Driftjaw never gives up but anything outswims it.",
                     "Not all of them are trouble. A Popbladder bursts into food, a Seepling leaks meat as it flees, and a Pebbleshell can't be hurt: bump it and it flies into whatever is in its way. A Lurkjaw sleeps; a zap or a burst wakes it.",
-                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.")),
+                    "To try on new swim parts, earn 20 DNA and press [key:stance] to call a mate. Swim to it and the Swim Editor opens. Out of the water you dry out. Before full size, a Spawnling that dries out washes back to its pool.",
+                    "Each time you grow, some of your hunters are outgrown: they turn and flee you, and become your food.")),
             new Page("tidepool_boss", "The Old One", List.of(
                     "From step 3 a huge shadow may glide past: the Old One. It only bites what swims into its mouth, until a Spawnling at step 4 bites it. Then it fights.",
                     "It gulps, pulling you toward it, sweeps its tail through its depth, and charges in a line. Each has a long tell. After each move one of its three weak spots glows for 3 seconds: only a bite there counts.",
@@ -592,12 +593,18 @@ public final class JournalGuide {
                     "With no army of your own a rival army mostly leaves you be. One bound for your town may chase you for a while if you come close, so keep your distance.",
                     "Large armies fight on a battlefield: see Battles. With fewer than 6 on a side, or 16 in all, it is a small fight on the spot. Go 80 blocks from it and you have lost.")),
             new Page("captives", "Captives", List.of(
-                    "Win a fight with your party, and half of the foes knocked out go along with you as captives. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
+                    "Win a fight with your party, and half of the foes knocked out are caught. You choose who comes along. They follow no orders and fight for nobody. Nobody with a name is ever taken: companions, kin and chiefs always get away.",
                     "Your troops guard them: one captive for every 2 troops. Those beyond that get away at dawn. If your party is beaten, all of them go free.",
                     "Press [key:party] and choose Captives to see them. The Jail is on the left while you are near your Hall. A Barracks raised to level 2 has one, with room for 16. Raiders your town beats off are put there too.",
                     "Captives eat one food a day like troops, but earn no wage. Each dawn some offer to join you: about 4 in 10 of tier I, and hardly any of the best. Click the gold + on their row to take them in as troops, for free.",
-                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.",
-                    "Win a fight, and you also get a fifth of what recruiting the fallen foes costs, paid into your town's fund, and the food they carried goes to your party.")),
+                    "Any city or village buys captives. Speak to its chief with them beside you. It pays half of what recruiting them costs, and all of it for its own people. The money goes to your town's fund. A city can only spend so much a day.")),
+            new Page("won_field", "A won field", List.of(
+                    "Win a battle, then hold F while you hold [key:orders] to look over the field. You see your captives, the spoils and what it cost. After a small fight this comes by itself.",
+                    "Your town's fund has the money already: a fifth of what recruiting the fallen foes costs.",
+                    "Press Choose. First come the captives. Click one for its price in a city. The arrow on its row takes it along or lets it go free. Take all picks the best you can guard.",
+                    "Then come the spoils: weapons, food and the goods their city is known for. Each troop who isn't hurt or dead carries one load: a weapon, 8 food or one of a good. The rest is left behind.",
+                    "Point at a weapon to compare it with what you fight with now. Once home, put it on at a Nest: open the editor, press Shape weapon, then Yours. A companion can wear it too. Or salvage it there, or sell it at any market.",
+                    "Go home without choosing, and your troops carry the best that fits.")),
             new Page("battles", "Battles", List.of(
                     "A battlefield is a piece of land like the one you met on. You have a minute to form up behind the gold line. Then the horn sounds and both sides may cross it.",
                     "Banners mark the edges. Stay outside them for 30 seconds and you have left the battle, which loses it. It ends when one side has nobody standing, and 10 seconds later you are back where you met.",
@@ -951,24 +958,82 @@ public final class JournalGuide {
      * knows nothing yet or has a question: the chapter id (a stage id, "start", "questions" or "journal"), and its pages in order. Your stage's chapter is open; finished ones fold with a tick, and the
      * next one is folded and marked "later".
      */
-    public record Chapter(String id, List<String> pages) {
+    public record Chapter(String id, List<Group> groups) {
         public Chapter {
-            pages = List.copyOf(pages);
+            groups = List.copyOf(groups);
+        }
+
+        Chapter(String id, Group... groups) {
+            this(id, List.of(groups));
+        }
+
+        /** All its pages, in order. */
+        public List<String> pages() {
+            return groups.stream().flatMap(g -> g.pages().stream()).toList();
+        }
+
+        /** Whether it is sorted into named groups. A short chapter is one plain list. */
+        public boolean grouped() {
+            return groups.size() > 1;
         }
     }
 
+    /**
+     * Pages of a chapter that belong together, under a heading that folds. Its name is
+     * {@code primordia.ui.journal.guide.group.<chapter>.<id>} in the lang file; the one group of a short chapter has no id and no name.
+     */
+    public record Group(String id, List<String> pages) {
+        public Group {
+            pages = List.copyOf(pages);
+        }
+
+        Group(String id, String... pages) {
+            this(id, List.of(pages));
+        }
+    }
+
+    /** The most pages in one group, and the most in a chapter with none: past that a list is too long to look through. */
+    public static final int MOST_IN_GROUP = 8;
+
+    /** Where every page is. A new page goes into the group a player would look in for it (docs/guidance.md, "Chapters"). */
     public static final List<Chapter> CHAPTERS = List.of(
-            new Chapter("start", List.of("start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
-            new Chapter("questions", List.of("ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
-            new Chapter("tide_pool", List.of("tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
-            new Chapter("creature", List.of("nest", "editor", "diet", "elements", "abilities", "social", "wild_minds", "pack", "pack_fight", "creature_care", "team", "growing",
-                    "migration", "herd_nests", "home_finds", "free_peoples", "handy", "eggs", "remains", "territory", "fighting", "bosses", "evade", "stealth", "giants", "wild_events", "style", "downed", "apex", "nether")),
-            new Chapter("tribe", List.of("tribe", "kin", "jobs", "huts", "tribe_tools", "camp_rooms", "rivals", "rival_music", "rival_trade", "gifts", "outfits")),
-            new Chapter("civilization", List.of("town", "town_hall", "civ_start", "town_sheet", "goods", "wealth", "crews", "crew_goals", "mood", "townsfolk", "building", "land_styles", "town_planner", "wards", "great_city", "own_buildings", "anthem", "scenes", "cities", "city_sheet", "civilizations", "war_map", "city_prices", "winning", "festivals", "dealings", "demands", "favours", "asks", "wellsprings", "spice_cave", "travel", "vehicles", "charters", "defence", "heroes", "squads", "recruits", "squad_upgrades", "march", "meeting", "battles", "battle_orders", "captives", "siege", "siege_ends", "city_taken", "siege_vehicles", "town_wars", "allies", "offices", "last_stand", "orders", "spire", "grand_acts")),
-            new Chapter("voyage", List.of("voyage", "flight", "first_flights", "ship_tools", "space_weapons", "deep", "galaxy", "planets", "small_finds", "tribes", "planet_cities", "colonies", "empires", "hailing", "empire_jobs", "money", "shipyard",
-                    "gear", "adventures",
-                    "dry_dock", "ship_power", "ship_inside", "docking", "terraforming", "planet_peoples", "sickness", "planet_tools", "friendly_tools", "world_breaker", "diplomacy", "star_war", "raiders", "ship_makers", "deeds", "past_powers", "ranks", "kiln")),
-            new Chapter("journal", List.of("journal", "catalogue")));
+            new Chapter("start", new Group("", "start_here", "first_day", "keys", "screen", "stuck", "friends", "trying")),
+            new Chapter("questions", new Group("", "ask_creature", "ask_tribe", "ask_town", "ask_rivals", "ask_army", "ask_space")),
+            new Chapter("tide_pool", new Group("", "tidepool_grow", "tidepool_dangers", "tidepool_boss", "tidepool_ashore")),
+            new Chapter("creature",
+                    new Group("first", "nest", "editor", "diet", "growing"),
+                    new Group("wild", "social", "wild_minds", "herd_nests", "giants", "territory"),
+                    new Group("pack", "pack", "pack_fight", "creature_care", "team"),
+                    new Group("body", "elements", "abilities", "style", "stealth"),
+                    new Group("fight", "fighting", "evade", "bosses", "downed", "apex"),
+                    new Group("home", "migration", "eggs", "remains", "handy"),
+                    new Group("world", "home_finds", "free_peoples", "wild_events", "nether")),
+            new Chapter("tribe",
+                    new Group("kin", "tribe", "kin", "jobs", "outfits"),
+                    new Group("camp", "huts", "tribe_tools", "camp_rooms"),
+                    new Group("rivals", "rivals", "rival_music", "rival_trade", "gifts")),
+            new Chapter("civilization",
+                    new Group("first", "town", "town_hall", "civ_start", "town_sheet", "offices"),
+                    new Group("work", "goods", "wealth", "crews", "crew_goals"),
+                    new Group("people", "mood", "townsfolk", "heroes", "festivals", "scenes", "anthem"),
+                    new Group("build", "building", "own_buildings", "town_planner", "land_styles", "wards", "great_city"),
+                    new Group("roads", "travel", "vehicles", "wellsprings", "spice_cave"),
+                    new Group("cities", "cities", "city_sheet", "winning", "city_prices", "war_map", "civilizations", "charters", "city_taken"),
+                    new Group("chiefs", "dealings", "asks", "demands", "favours"),
+                    new Group("troops", "defence", "squads", "recruits", "squad_upgrades", "march", "orders"),
+                    new Group("battles", "meeting", "battles", "battle_orders", "captives", "won_field"),
+                    new Group("sieges", "siege", "siege_ends", "siege_vehicles", "last_stand"),
+                    new Group("towns", "allies", "town_wars"),
+                    new Group("end", "spire", "grand_acts")),
+            new Chapter("voyage",
+                    new Group("first", "voyage", "flight", "first_flights", "deep", "galaxy", "planets"),
+                    new Group("ship", "shipyard", "dry_dock", "ship_power", "ship_inside", "docking", "ship_tools", "ship_makers"),
+                    new Group("ground", "small_finds", "sickness", "planet_tools", "gear", "space_weapons", "terraforming", "adventures"),
+                    new Group("peoples", "tribes", "planet_cities", "planet_peoples", "friendly_tools"),
+                    new Group("trade", "colonies", "empires", "empire_jobs", "money"),
+                    new Group("empires", "hailing", "diplomacy", "star_war", "raiders"),
+                    new Group("end", "deeds", "ranks", "past_powers", "world_breaker", "kiln")),
+            new Chapter("journal", new Group("", "journal", "catalogue")));
 
     /** Chapters to look things up in. Their pages teach no one lesson, so they are never ticked off or counted. */
     public static final Set<String> LOOK_UP = Set.of("start", "questions");
@@ -994,6 +1059,12 @@ public final class JournalGuide {
     public static String chapterOf(String pageId) {
         for (Chapter c : CHAPTERS) if (c.pages().contains(pageId)) return c.id();
         return "journal";
+    }
+
+    /** The group of its chapter a page is in; "" in a chapter that has none. */
+    public static String groupOf(String pageId) {
+        for (Chapter c : CHAPTERS) for (Group g : c.groups()) if (g.pages().contains(pageId)) return g.id();
+        return "";
     }
 
     public static Page page(String id) {

@@ -1,0 +1,7 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": ["WWW", "SSS"],
+  "key": { "W": { "item": "minecraft:moss_block" }, "S": { "item": "minecraft:hanging_roots" } },
+  "result": { "id": "primordia:moss_bed", "count": 1 }
+}

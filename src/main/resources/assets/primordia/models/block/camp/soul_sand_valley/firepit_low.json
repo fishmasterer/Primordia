@@ -1,0 +1,8 @@
+{
+ "parent": "primordia:block/camp/firepit_low",
+ "textures": {
+  "cobblestone": "minecraft:block/blackstone",
+  "log_end": "minecraft:block/bone_block_top",
+  "bark": "minecraft:block/bone_block_side"
+ }
+}

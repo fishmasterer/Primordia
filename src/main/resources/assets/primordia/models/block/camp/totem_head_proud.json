@@ -1,0 +1,743 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "primordia:block/camp/bark",
+  "bone": "primordia:block/camp/bone",
+  "face_ram": "primordia:block/camp/face_ram",
+  "face_ram_a": "primordia:block/camp/face_ram_a",
+  "face_ram_e": "primordia:block/camp/face_ram_e",
+  "head_side": "primordia:block/camp/head_side",
+  "head_side_a": "primordia:block/camp/head_side_a",
+  "paint_grey": "primordia:block/camp/paint_grey",
+  "pole": "primordia:block/camp/pole",
+  "pole_end": "primordia:block/camp/pole_end"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    },
+    "south": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    },
+    "west": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#pole",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    },
+    "up": {
+     "texture": "#pole_end",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#pole_end",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "west": {
+     "texture": "#head_side",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west"
+    },
+    "east": {
+     "texture": "#head_side",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "west": {
+     "texture": "#head_side_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "west",
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#head_side_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "east",
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#face_ram",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#face_ram_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north",
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#face_ram_e",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "north",
+     "tintindex": 1,
+     "neoforge_data": {
+      "block_light": 15,
+      "sky_light": 15,
+      "ambient_occlusion": false
+     }
+    }
+   },
+   "shade": false
+  },
+  {
+   "from": [
+    16,
+    8,
+    5
+   ],
+   "to": [
+    20,
+    14,
+    11
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      12,
+      2,
+      16,
+      8
+     ]
+    },
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      2,
+      4,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      2,
+      11,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      2,
+      11,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      5,
+      4,
+      11
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      5,
+      4,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    16,
+    4,
+    1
+   ],
+   "to": [
+    20,
+    8,
+    7
+   ],
+   "faces": {
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      12,
+      8,
+      16,
+      12
+     ]
+    },
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      8,
+      4,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      1,
+      8,
+      7,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      9,
+      8,
+      15,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      1,
+      4,
+      7
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      9,
+      4,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    2,
+    -2
+   ],
+   "to": [
+    11,
+    13,
+    0
+   ],
+   "faces": {
+    "north": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      3,
+      11,
+      14
+     ],
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      3,
+      11,
+      14
+     ],
+     "tintindex": 0
+    },
+    "west": {
+     "texture": "#paint_grey",
+     "uv": [
+      14,
+      3,
+      16,
+      14
+     ],
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#paint_grey",
+     "uv": [
+      0,
+      3,
+      2,
+      14
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      14,
+      11,
+      16
+     ],
+     "tintindex": 0
+    },
+    "down": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      0,
+      11,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "south": {
+     "texture": "#face_ram",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south"
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "south": {
+     "texture": "#face_ram_a",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south",
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "south": {
+     "texture": "#face_ram_e",
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "cullface": "south",
+     "tintindex": 1,
+     "neoforge_data": {
+      "block_light": 15,
+      "sky_light": 15,
+      "ambient_occlusion": false
+     }
+    }
+   },
+   "shade": false
+  },
+  {
+   "from": [
+    -4,
+    8,
+    5
+   ],
+   "to": [
+    0,
+    14,
+    11
+   ],
+   "faces": {
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      12,
+      2,
+      16,
+      8
+     ]
+    },
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      2,
+      4,
+      8
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      2,
+      11,
+      8
+     ]
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      5,
+      2,
+      11,
+      8
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      5,
+      4,
+      11
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      5,
+      4,
+      11
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    -4,
+    4,
+    9
+   ],
+   "to": [
+    0,
+    8,
+    15
+   ],
+   "faces": {
+    "south": {
+     "texture": "#bone",
+     "uv": [
+      12,
+      8,
+      16,
+      12
+     ]
+    },
+    "north": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      8,
+      4,
+      12
+     ]
+    },
+    "east": {
+     "texture": "#bone",
+     "uv": [
+      1,
+      8,
+      7,
+      12
+     ]
+    },
+    "west": {
+     "texture": "#bone",
+     "uv": [
+      9,
+      8,
+      15,
+      12
+     ]
+    },
+    "up": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      1,
+      4,
+      7
+     ]
+    },
+    "down": {
+     "texture": "#bone",
+     "uv": [
+      0,
+      9,
+      4,
+      15
+     ]
+    }
+   }
+  },
+  {
+   "from": [
+    5,
+    2,
+    16
+   ],
+   "to": [
+    11,
+    13,
+    18
+   ],
+   "faces": {
+    "south": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      3,
+      11,
+      14
+     ],
+     "tintindex": 0
+    },
+    "north": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      3,
+      11,
+      14
+     ],
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#paint_grey",
+     "uv": [
+      14,
+      3,
+      16,
+      14
+     ],
+     "tintindex": 0
+    },
+    "west": {
+     "texture": "#paint_grey",
+     "uv": [
+      0,
+      3,
+      2,
+      14
+     ],
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      14,
+      11,
+      16
+     ],
+     "tintindex": 0
+    },
+    "down": {
+     "texture": "#paint_grey",
+     "uv": [
+      5,
+      0,
+      11,
+      2
+     ],
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

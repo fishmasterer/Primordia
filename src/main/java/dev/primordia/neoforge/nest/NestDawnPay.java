@@ -124,7 +124,7 @@ public final class NestDawnPay {
         for (Resident r : living) {
             if (r.working().isEmpty() || yard.unfed.contains(r.id()) || r.body().isEmpty()) continue;
             var rating = NestJobs.ratings(r.body(), yard.days(r)).get(r.working());
-            if (rating != null && rating.pips() > 0) out.add(new NestDawn.Worker(r.working(), rating.pips()));
+            if (rating != null && rating.pips() > 0) out.add(new NestDawn.Worker(r.working(), rating.pips(), yard.dim.contains(r.id()) ? dev.primordia.core.nest.NestPlace.IN_THE_DARK : 1));
         }
         return out;
     }

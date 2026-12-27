@@ -1,0 +1,7 @@
+{
+ "parent": "primordia:block/camp/hide_rack",
+ "textures": {
+  "bark": "minecraft:block/cut_sandstone",
+  "wood": "minecraft:block/acacia_planks"
+ }
+}

@@ -781,6 +781,12 @@ public final class JournalTests {
     }
 
     static void guideChaptersCoverEveryLesson() {
+        String lang;
+        try {
+            lang = java.nio.file.Files.readString(java.nio.file.Path.of("src/main/resources/assets/primordia/lang/en_us.json"));
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
         var chapters = dev.primordia.core.journal.JournalGuide.CHAPTERS;
         java.util.Set<String> inChapters = new java.util.HashSet<>();
         for (var c : chapters) for (String p : c.pages()) check("lesson " + p + " is in one chapter only", inChapters.add(p));
@@ -790,6 +796,17 @@ public final class JournalTests {
                 c.id().equals("journal") || dev.primordia.core.journal.JournalGuide.LOOK_UP.contains(c.id()) || dev.primordia.core.stage.Stage.byId(c.id()).isPresent());
         check("the start and the questions come first, then the stages in order", chapters.stream().map(dev.primordia.core.journal.JournalGuide.Chapter::id).toList()
                 .equals(List.of("start", "questions", "tide_pool", "creature", "tribe", "civilization", "voyage", "journal")));
+        int most = dev.primordia.core.journal.JournalGuide.MOST_IN_GROUP;
+        for (var c : chapters) {
+            var ids = c.groups().stream().map(dev.primordia.core.journal.JournalGuide.Group::id).toList();
+            check("chapter " + c.id() + " names each group once", new java.util.HashSet<>(ids).size() == ids.size());
+            for (var g : c.groups()) {
+                check("group " + c.id() + "/" + g.id() + " has 1 to " + most + " pages; a chapter past that is sorted into groups", !g.pages().isEmpty() && g.pages().size() <= most);
+                check("group " + c.id() + "/" + g.id() + " has an id only in a chapter with groups", g.id().isEmpty() == !c.grouped());
+                if (c.grouped()) check("lang names group " + c.id() + "/" + g.id(), lang.contains("\"primordia.ui.journal.guide.group." + c.id() + "." + g.id() + "\""));
+            }
+        }
+        check("groupOf", dev.primordia.core.journal.JournalGuide.groupOf("rival_music").equals("rivals") && dev.primordia.core.journal.JournalGuide.groupOf("tidepool_grow").isEmpty());
         check("chapterOf", dev.primordia.core.journal.JournalGuide.chapterOf("nest").equals("creature")
                 && dev.primordia.core.journal.JournalGuide.chapterOf("tidepool_ashore").equals("tide_pool"));
     }
