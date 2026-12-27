@@ -159,7 +159,7 @@ public final class ValleySampler {
     }
 
     private static void giants(MinecraftServer server, int count) {
-        int asked = 0, came = 0;
+        int asked = 0, came = 0, whole = 0;
         for (int n = 0; n < count; n++) {
             ServerLevel level = level(server, 500_000 + n * 104_729L);
             var f = StartWorld.find(level);
@@ -176,11 +176,12 @@ public final class ValleySampler {
                 SleepStage s = SleepStage.find(p, OpeningGround.of(level), new SleepGround(level), SleepStage.Feet.of(rig, size));
                 asked++;
                 if (s.walk() != null) came++;
-                LOG.info("ValleySampler: {} {} view {}, giant {}, turned {}, hand {}, feet at most {} blocks off, {} ms", level.getSeed(), at == f.get().start() ? "ledge" : "shore", s.spot() != null, s.walk() != null,
-                        Math.round(Math.toDegrees(s.place().turn() - p.turn())), s.hand(), s.walk() == null ? "-" : off(s.walk(), rig, size, new SleepGround(level)), (System.nanoTime() - from) / 1_000_000);
+                if (s.walk() != null && s.share() == 1) whole++;
+                LOG.info("ValleySampler: {} {} view {}, giant {}, turned {}, hand {}, size {}, feet at most {} blocks off, {} ms", level.getSeed(), at == f.get().start() ? "ledge" : "shore", s.spot() != null, s.walk() != null,
+                        Math.round(Math.toDegrees(s.place().turn() - p.turn())), s.hand(), s.share(), s.walk() == null ? "-" : off(s.walk(), rig, size * s.share(), new SleepGround(level)), (System.nanoTime() - from) / 1_000_000);
             }
         }
-        LOG.info("ValleySampler: a giant comes at {} of {} Nests", came, asked);
+        LOG.info("ValleySampler: a giant comes at {} of {} Nests, whole at {}", came, asked, whole);
     }
 
     /** The most any foot that is down is off the ground, all along the giant's way. */

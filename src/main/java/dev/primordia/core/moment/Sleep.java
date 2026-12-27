@@ -41,8 +41,11 @@ public final class Sleep {
         return Spots.pick(p, g, SIDE * hand, BEHIND, UP, 1.5, p.at(0, 1.4, 0), p.at(0, 2.8, 0), p.at(-1.4, 1.2, 0), p.at(1.4, 1.2, 0));
     }
 
-    /** Where it would stand if nothing were in the way. */
-    static double[] likes(Place p, int hand) { return p.at(SIDE * hand, UP, BEHIND); }
+    /** Which way it looks from its spot: at the Nest, and a little past it. */
+    static double[] looks(Place p, double[] spot, int hand) {
+        double fx = p.x() - spot[0], fz = p.z() - spot[2], far = Math.max(0.1, Math.hypot(fx, fz)), side = 0.84 * hand;
+        return new double[]{(fx * 6.49 - fz * side) / far, 0, (fz * 6.49 + fx * side) / far};
+    }
 
     /**
      * @param stage what {@link SleepStage#find} found
@@ -62,11 +65,8 @@ public final class Sleep {
                     false, false, 0, soft(0, 1.5, t), spot == null ? soft(INSIDE - 0.5, INSIDE, t) : dark, 0);
         }
         if (t < INSIDE) {
-            double fx = p.x() - spot[0], fz = p.z() - spot[2], far = Math.max(0.1, Math.hypot(fx, fz));
-            fx /= far;
-            fz /= far;
-            double side = 0.84 * stage.hand();
-            double[] to = {fx * 6.49 - fz * side, 0, fz * 6.49 + fx * side};
+            double far = Math.max(0.1, Math.hypot(p.x() - spot[0], p.z() - spot[2]));
+            double[] to = looks(p, spot, stage.hand());
             double down = Math.toDegrees(Math.atan2(spot[1] - p.y() - 0.9, far)) - UNDER;
             View v = View.toward(spot, to, 62).outside().faded(dark, 0);
             return new View(v.x(), v.y(), v.z(), v.yaw(), down, 0, v.fov(), 0, false, true, 0.35 * step(t), 1, dark, 0);

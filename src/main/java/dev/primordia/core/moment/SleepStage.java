@@ -18,8 +18,9 @@ import java.util.Map;
  * @param hand  1 if the view stands to the right of the Nest and the giant comes from the left, -1 if they are the other way round
  * @param spot  where the view stands, or null: the scene stays in the player's own eyes
  * @param walk  the giant's way, or null if there is no ground for one
+ * @param share how big it is drawn, of its full size: where there is no room for all of it, a smaller one comes
  */
-public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
+public record SleepStage(Place place, int hand, double[] spot, Walk walk, double share) {
     /** The ground as something heavy stands on it. */
     public interface Land {
         /** The height of the top of this column, water counted as ice and trees left out, or NaN if it isn't known. */
@@ -38,8 +39,8 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
         }
     }
 
-    /** Half the ground a body's feet cover as it walks, along it and across, in blocks. */
-    public record Feet(double along, double across) {
+    /** Half the ground a body's feet cover as it walks, along it and across, in blocks; and its share of the full size, as long legs take rougher ground. */
+    public record Feet(double along, double across, double share) {
         /** Those of a body drawn at a size. */
         public static Feet of(CreatureRig rig, double size) {
             double along = 1, across = 0.6;
@@ -48,64 +49,80 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
                     along = Math.max(along, Math.abs(leg.foot().z()) * size);
                     across = Math.max(across, Math.abs(leg.foot().x()) * size);
                 }
-            return new Feet(along + 0.3, across + 0.3);
+            return new Feet(along + 0.3, across + 0.3, 1);
         }
+
+        Feet at(double share) { return new Feet((along - 0.3) * share + 0.3, (across - 0.3) * share + 0.3, share); }
     }
 
-    /** How far off the giant is when it first shows, how far it goes on after it stopped, and how far apart the ground is read. */
+    /** How far off the giant is when it first shows and how far it goes on after it stopped, at most, and how far apart the ground is read. */
     static final double FROM = 12.5, ON = 15.5, STEP = 0.5;
-    /** How uneven that ground may be, and how steep; and how far over or under the Nest it may stop and may walk. */
-    private static final double ROUGH = 1.3, STEEP = 0.5, STOPS = 1.6, WALKS = 5;
+    /** How uneven that ground may be for the biggest and for any, and how steep; and how far over or under the Nest it may stop and may walk. */
+    private static final double ROUGH = 1.3, LEAST = 0.85, STEEP = 0.5, STOPS = 2.6, WALKS = 8;
     /** How near its middle may come to the Nest's, so that it goes round the shell, and to the view. */
     private static final double SHELL = 4.3, EYE = 5.5;
     /** In place of a way on: it turns round and goes back as it came, where the land ends. */
     private static final int BACK = 1000;
     /** How far the view may turn from the way it likes, in degrees; how far ahead of the Nest the giant may stop; and how far its way may lean, coming and going. */
     private static final int[] TURNS = {0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90, 110, -110, 130, -130, 150, -150, 180};
-    private static final double[] STOP = {5.4, 4.4, 6.6}, COMES = {0, 20, 40, 60}, GOES = {7, 25, 45, 65, BACK};
+    private static final double[] STOP = {5.4, 4.4, 6.6, 3, 8}, COMES = {0, 20, 40, 60}, GOES = {7, 25, 45, 65, BACK};
+    /** How far it goes on, of {@link #ON}: it may be slow, as the picture is dark before it has gone. */
+    private static final double[] SLOW = {1, 0.75, 0.5};
+    /** Half of what the picture shows from side to side, in degrees; how far from its middle the giant may stop; and how long the giant is from its middle to its nose. */
+    private static final double SEEN = 50, FRAMED = 36, NOSE = 4.5;
     private static final double SIDE = 8.6;
+    /** The sizes it may come in, the biggest that finds a way first. */
+    private static final double[] SHARES = {1, 0.75, 0.55, 0.4};
 
     /** @param feet the giant's, or null if there is none */
     public static SleepStage find(Place p, Spots.Ground g, Land land, Feet feet) {
         double[] spot = Sleep.spot(p, g, 1);
-        SleepStage best = new SleepStage(p, 1, spot, null);
-        if (spot == null || feet == null) return best;
-        Map<Long, double[]> known = new HashMap<>();
+        if (spot != null && feet != null) {
+            Map<Long, double[]> known = new HashMap<>();
+            for (double share : SHARES) {
+                SleepStage s = find(p, g, land, feet.at(share), known);
+                if (s != null) return s;
+            }
+        }
+        return new SleepStage(p, 1, spot, null, 1);
+    }
+
+    private static SleepStage find(Place p, Spots.Ground g, Land land, Feet feet, Map<Long, double[]> known) {
+        SleepStage best = null;
         double least = Double.MAX_VALUE;
         for (int turn : TURNS) for (int hand = 1; hand >= -1; hand -= 2) {
             double cost = Math.abs(turn) / 12.0 + (hand < 0 ? 0.5 : 0);
             if (cost >= least) continue;
             Place q = p.turned(Math.toRadians(turn));
             double[] eye = Sleep.spot(q, g, hand);
-            if (eye == null || !near(q, hand, eye)) continue; // moved round the Nest: the giant would not pass in the picture
-            for (double stop : STOP) for (double in : COMES) for (double out : GOES) {
-                double c = cost + Math.abs(stop - STOP[0]) * 0.5 + in / 40 + (out == BACK ? 2.5 : (out - GOES[0]) / 40);
+            if (eye == null) continue;
+            for (double stop : STOP) for (double in : COMES) for (double out : GOES) for (double slow : SLOW) {
+                double c = cost + Math.abs(stop - STOP[0]) * 0.5 + in / 40 + (out == BACK ? 2.5 : (out - GOES[0]) / 40) + (1 - slow) * 2;
+                if (out == BACK && slow < 1) continue;
                 if (c >= least) continue;
-                Walk w = Walk.over(q, hand, stop, Math.toRadians(in), out == BACK ? Double.NaN : Math.toRadians(out), eye, land, feet, known);
+                Walk w = Walk.over(q, hand, stop * near(feet.share), Math.toRadians(in), out == BACK ? Double.NaN : Math.toRadians(out), slow, eye, land, feet, known);
                 if (w == null || c + w.trees * 0.4 >= least) continue;
                 least = c + w.trees * 0.4;
-                best = new SleepStage(q, hand, eye, w);
+                best = new SleepStage(q, hand, eye, w, feet.share);
             }
         }
         return best;
     }
 
-    private static boolean near(Place p, int hand, double[] eye) {
-        double[] likes = Sleep.likes(p, hand);
-        double a = Math.atan2(eye[0] - p.x(), eye[2] - p.z()) - Math.atan2(likes[0] - p.x(), likes[2] - p.z());
-        return Math.cos(a) > Math.cos(Math.toRadians(20));
-    }
+    /** A smaller one stops nearer to the shell, so that its head still comes to it. */
+    private static double near(double share) { return 0.25 + 0.75 * share; }
 
     /** The giant's way: straight to where it stops by the shell, and straight on. */
     public static final class Walk {
         /** Where it stops, and the ways it comes and goes, in the world. */
         private final double sx, sz, inX, inZ, outX, outZ;
-        /** The height it goes at, every {@link #STEP} of its way from {@link #FROM} before the stop. */
+        /** The height it goes at, every {@link #STEP} of its way from {@link #from} before the stop; and how far it comes, and goes on. */
         private final double[] level;
+        private final double from, on;
         private final double nestX, nestZ;
         final int trees;
 
-        private Walk(Place p, double sx, double sz, double[] in, double[] out, double[] level, int trees) {
+        private Walk(Place p, double sx, double sz, double[] in, double[] out, double[] level, double from, double on, int trees) {
             this.sx = sx;
             this.sz = sz;
             inX = in[0];
@@ -115,12 +132,14 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
             nestX = p.x();
             nestZ = p.z();
             this.level = level;
+            this.from = from;
+            this.on = on;
             this.trees = trees;
         }
 
-        private static Walk over(Place p, int hand, double ahead, double in, double out, double[] eye, Land land, Feet feet, Map<Long, double[]> known) {
+        private static Walk over(Place p, int hand, double ahead, double in, double out, double slow, double[] eye, Land land, Feet feet, Map<Long, double[]> known) {
             boolean back = Double.isNaN(out);
-            double[] at = p.at(-SIDE * hand, 0, ahead);
+            double[] at = p.at(-SIDE * near(feet.share) * hand, 0, ahead);
             double[] comes = p.way(Math.cos(in) * hand, 0, Math.sin(in));
             if (back) for (int i = 0; i < 12; i++) { // it turns through all of these, already going
                 double off = i % 2 * 1.2, a = Math.PI * (i / 2) / 6;
@@ -128,15 +147,22 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
                 if (Double.isNaN(stands(at[0] - comes[0] * off, at[2] - comes[2] * off, way, land, feet, known))) return null;
             }
             double[] goes = back ? new double[]{-comes[0], 0, -comes[2]} : p.way(Math.cos(out) * hand, 0, Math.sin(out));
-            int n = (int) Math.round((FROM + (back ? FROM : ON)) / STEP) + 1, stop = (int) Math.round(FROM / STEP), trees = 0;
+            // The view may have had to move round the Nest: the giant stops in its picture, beyond the shell or beside it.
+            double[] looks = Sleep.looks(p, eye, hand);
+            if (!sees(eye, looks, at[0], at[2], FRAMED) || Math.hypot(at[0] - eye[0], at[2] - eye[2]) < Math.hypot(p.x() - eye[0], p.z() - eye[2]) + 1) return null;
+            // It need come from no further than where the picture doesn't show it.
+            double from = 5;
+            while (from < FROM && sees(eye, looks, at[0] - comes[0] * (from - NOSE * feet.share), at[2] - comes[2] * (from - NOSE * feet.share), SEEN)) from += STEP;
+            double on = back ? from : ON * slow;
+            int n = (int) Math.round((from + on) / STEP) + 1, stop = (int) Math.round(from / STEP), trees = 0;
             double[] level = new double[n];
             for (int k = 0; k < n; k++) {
                 // The stop first, then outward: most ways that fail, fail there.
                 int i = k <= stop ? stop - k : k;
-                double s = i * STEP - FROM;
+                double s = i * STEP - from;
                 double[] way = s <= 0 ? comes : goes;
                 double x = at[0] + way[0] * s, z = at[2] + way[2] * s;
-                if (Math.hypot(x - p.x(), z - p.z()) < SHELL || Math.hypot(x - eye[0], z - eye[2]) < EYE) return null;
+                if (Math.hypot(x - p.x(), z - p.z()) < SHELL * near(feet.share) || Math.hypot(x - eye[0], z - eye[2]) < EYE) return null;
                 double h = stands(x, z, way, land, feet, known);
                 if (Double.isNaN(h) || Math.abs(h - p.y()) > (Math.abs(s) < 1.5 ? STOPS : WALKS)) return null;
                 if (Math.abs(s) < 1.5 && Double.isNaN(stands(x, z, s <= 0 ? goes : comes, land, feet, known))) return null; // it turns here
@@ -149,7 +175,12 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
                 for (int j = Math.max(0, i - 3); j <= Math.min(n - 1, i + 3); j++, c++) smooth[i] += level[j];
                 smooth[i] /= c;
             }
-            return new Walk(p, at[0], at[2], comes, goes, smooth, trees);
+            return new Walk(p, at[0], at[2], comes, goes, smooth, from, on, trees);
+        }
+
+        private static boolean sees(double[] eye, double[] looks, double x, double z, double within) {
+            double off = Math.atan2(x - eye[0], z - eye[2]) - Math.atan2(looks[0], looks[2]);
+            return Math.cos(off) > Math.cos(Math.toRadians(within));
         }
 
         /** How many places along the body the ground is read at. */
@@ -169,7 +200,7 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
             }
             double mid = sum / h.length, slope = tilt / along;
             if (Math.abs(slope) > STEEP) return Double.NaN;
-            for (int i = 0; i < h.length; i++) if (Math.abs(h[i] - mid - slope * feet.along * (i / 5 - N / 2) / (N / 2)) > ROUGH) return Double.NaN;
+            for (int i = 0; i < h.length; i++) if (Math.abs(h[i] - mid - slope * feet.along * (i / 5 - N / 2) / (N / 2)) > Math.max(LEAST, ROUGH * feet.share)) return Double.NaN;
             return mid;
         }
 
@@ -181,16 +212,16 @@ public record SleepStage(Place place, int hand, double[] spot, Walk walk) {
         public Stand at(double t) {
             Sleep.Giant g = Sleep.giant(t);
             if (g == null) return null;
-            double s = Math.max(-FROM, Math.min((level.length - 1) * STEP - FROM, g.along()));
+            double s = g.along() < 0 ? Math.max(-from, g.along() * from / FROM) : Math.min(on, g.along() * on / ON);
             double x = sx + (s <= 0 ? inX : outX) * s, z = sz + (s <= 0 ? inZ : outZ) * s;
-            double i = (s + FROM) / STEP;
+            double i = (s + from) / STEP;
             int a = Math.min(level.length - 2, (int) i);
             // It turns to the way it goes on as it lifts its head again, away from the shell, and a little to the shell while it bends to it.
-            double from = Math.atan2(inX, inZ), by = Math.IEEEremainder(Math.atan2(outX, outZ) - from, Math.PI * 2);
-            double shell = Math.IEEEremainder(Math.atan2(nestX - x, nestZ - z) - from, Math.PI * 2);
+            double came = Math.atan2(inX, inZ), by = Math.IEEEremainder(Math.atan2(outX, outZ) - came, Math.PI * 2);
+            double shell = Math.IEEEremainder(Math.atan2(nestX - x, nestZ - z) - came, Math.PI * 2);
             boolean back = Math.abs(by) > 3;
             if (back) by = shell > 0 ? -Math.PI : Math.PI;
-            double way = from + by * (back ? soft(21.9, 23.5, t) : soft(22.2, 23.4, t)) + 0.33 * g.bows() * Math.signum(shell);
+            double way = came + by * (back ? soft(21.9, 23.5, t) : soft(22.2, 23.4, t)) + 0.33 * g.bows() * Math.signum(shell);
             return new Stand(x, mix(level[a], level[a + 1], clamp(i - a)), z, way, s, g.bows(), g.walks());
         }
     }

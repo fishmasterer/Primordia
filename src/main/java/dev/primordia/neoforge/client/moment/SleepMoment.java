@@ -37,7 +37,7 @@ final class SleepMoment implements Moment {
 
     static void begin(Show show) {
         Minecraft mc = Minecraft.getInstance();
-        SleepStage stage = show.open ? SleepStage.find(show.place, OpeningGround.of(mc.level), new SleepGround(mc.level), show.giant == null ? null : SleepStage.Feet.of(show.bones, show.size())) : new SleepStage(show.place, 1, null, null);
+        SleepStage stage = show.open ? SleepStage.find(show.place, OpeningGround.of(mc.level), new SleepGround(mc.level), show.giant == null ? null : SleepStage.Feet.of(show.bones, show.size())) : new SleepStage(show.place, 1, null, null, 1);
         SleepLand land = show.open ? SleepLand.of(mc.level, show.place, stage.spot()) : SleepLand.NONE;
         SleepMoment m = new SleepMoment(show, stage, land, mc.player.getYRot(), mc.player.getXRot());
         if (!MomentPlayer.play(m, show.ticks / 20.0)) return;
@@ -55,8 +55,8 @@ final class SleepMoment implements Moment {
     /** The land of the player's own sleep, or null. */
     static SleepLand dressed() { return playing == null ? null : playing.land; }
 
-    /** Where the giant of the player's own sleep walks, or null if there is no ground for one. */
-    static SleepStage.Walk walk() { return playing == null ? null : playing.stage.walk(); }
+    /** Where the view and the giant of the player's own sleep are, or null. */
+    static SleepStage stage() { return playing == null ? null : playing.stage; }
 
     @Override
     public double length() { return show.cut.length(); }

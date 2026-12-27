@@ -58,7 +58,8 @@ player's own eyes and leaves out seconds 6 to 26.
 The giant walks on the real ground, with trees left out and water as the ice the scene draws. `SleepStage.find` looks for a way that
 is level enough for its own feet at every half block, goes round the shell and passes in the picture. It tries the view the player wakes
 to first. Where the land falls away there, the outside view turns as little as it must, or stands on the Nest's other side, or the
-giant goes back the way it came. Where nothing will do, no giant is seen: its steps are heard and its shadow still crosses the wall.
+giant goes back the way it came. Where there is no room for all of it, a smaller one comes and stops nearer (0.75, 0.55 or 0.4
+of its size). Where nothing at all will do, no giant is seen: its steps are heard and its shadow still crosses the wall.
 `./gradlew runGameTestServer -PvalleySamples=giants:12` tries the ledges and Nest spots of twelve real seeds.
 
 Look at the scene with `xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pshots=sleep`. Tests: `momentTests`,

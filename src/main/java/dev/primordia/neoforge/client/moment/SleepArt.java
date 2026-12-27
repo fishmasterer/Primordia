@@ -72,7 +72,8 @@ public final class SleepArt {
                 SleepLand land = SleepMoment.dressed();
                 if (Sleep.grass(t) > 0.01) grass(buffers.getBuffer(BLOCKS), cam, land, Sleep.grass(t));
                 if (Sleep.snow(t) > 0.01) snow(buffers.getBuffer(BLOCKS), cam, land, (float) Sleep.snow(t));
-                if (s.giant != null && SleepMoment.walk() != null) giant(buffers, cam, s, SleepMoment.walk().at(t), t);
+                SleepStage stage = SleepMoment.stage();
+                if (s.giant != null && stage != null && stage.walk() != null) giant(buffers, cam, s, stage.walk().at(t), (float) (s.size() * stage.share()), t);
             }
             buffers.endBatch(BLOCKS);
         }
@@ -216,13 +217,12 @@ public final class SleepArt {
 
     // ---- the giant --------------------------------------------------------------------------------------------------------------
 
-    private static void giant(MultiBufferSource.BufferSource buffers, Vec3 cam, Show s, SleepStage.Stand g, double t) {
+    private static void giant(MultiBufferSource.BufferSource buffers, Vec3 cam, Show s, SleepStage.Stand g, float size, double t) {
         if (g == null) return;
         var player = Minecraft.getInstance().player;
         // Its feet go through the snow to the ground.
         double[] at = {g.x(), g.y(), g.z()};
         float yaw = (float) -Math.toDegrees(g.way());
-        float size = s.size();
         double phase = g.gone() / size * s.bones.plan().frequency(1);
         var motion = new CreatureRig.Motion(phase, t, 0, g.walks()).withLife(new Life(0, 0.75 * g.bows(), 0, 0, 0, 0, 1, 0, false));
         int light = LevelRenderer.getLightColor(player.level(), BlockPos.containing(at[0], at[1] + 4, at[2]));
