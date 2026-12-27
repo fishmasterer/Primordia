@@ -128,7 +128,7 @@ public final class TradeAgreements {
     private record Place(UUID land, String dim, int x, int z, double wealth, double safety) {}
 
     /** The lands of a dawn, with where their cities and towns are. */
-    private record Lands(List<Land> lands, Map<UUID, List<Place>> places) {
+    private record Lands(List<Land> lands, Map<UUID, List<Place>> places, int reach) {
         Optional<Land> land(UUID id) {
             return lands.stream().filter(l -> l.id().equals(id)).findFirst();
         }
@@ -139,7 +139,7 @@ public final class TradeAgreements {
             for (Map.Entry<UUID, List<Place>> e : places.entrySet()) {
                 if (e.getKey().equals(us)) continue;
                 for (Place o : e.getValue()) {
-                    if (places.getOrDefault(us, List.of()).stream().noneMatch(c -> c.dim().equals(o.dim()) && Math.hypot(c.x() - o.x(), c.z() - o.z()) <= RoamRules.REACH)) continue;
+                    if (places.getOrDefault(us, List.of()).stream().noneMatch(c -> c.dim().equals(o.dim()) && Math.hypot(c.x() - o.x(), c.z() - o.z()) <= reach)) continue;
                     all++;
                     if (e.getKey().equals(them)) theirs++;
                 }
@@ -169,7 +169,7 @@ public final class TradeAgreements {
         }
         List<Land> out = new ArrayList<>();
         at.forEach((id, l) -> out.add(new Land(id, l.size(), l.stream().mapToDouble(Place::wealth).average().orElse(0), l.stream().mapToDouble(Place::safety).average().orElse(0), towns.contains(id))));
-        return new Lands(out, at);
+        return new Lands(out, at, RivalCityData.get(server).rings().wide(RoamRules.REACH));
     }
 
     /** The city that speaks for a rival side. */
@@ -335,7 +335,7 @@ public final class TradeAgreements {
         if (town != null) in.add(town);
         Map<UUID, List<Place>> places = new LinkedHashMap<>(all.places());
         places.keySet().retainAll(in);
-        dawn(server, new Lands(all.lands().stream().filter(l -> in.contains(l.id())).toList(), places), Math.max(TradePacts.QUIET, WorldClock.day(server)), luck);
+        dawn(server, new Lands(all.lands().stream().filter(l -> in.contains(l.id())).toList(), places, all.reach()), Math.max(TradePacts.QUIET, WorldClock.day(server)), luck);
     }
 
     /** Two lands agree now. */

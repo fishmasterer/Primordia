@@ -1,6 +1,8 @@
 package dev.primordia.neoforge.civ.rival;
 
+import dev.primordia.core.civ.rival.CityGround;
 import dev.primordia.core.civ.rival.Extent;
+import dev.primordia.core.civ.rival.RivalCity;
 import dev.primordia.core.civ.rival.RivalCityLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,6 +28,7 @@ final class SiteSurvey {
 
     private final int x, z;
     private final Extent max;
+    private final CityGround ground;
     private final ArrayDeque<long[]> left = new ArrayDeque<>();
     /** Where to sample, by chunk. */
     private final Map<Long, List<int[]>> offsets = new HashMap<>();
@@ -34,16 +37,22 @@ final class SiteSurvey {
     @Nullable private String built;
 
     /** @param now the ground of what is built now; {@code max} all it will ever hold */
-    SiteSurvey(int x, int z, Extent now, Extent max) {
-        this.x = x;
-        this.z = z;
+    SiteSurvey(RivalCity c, Extent now, Extent max) {
+        this.x = c.x();
+        this.z = c.z();
         this.max = max;
+        this.ground = c.ground();
         for (int[] o : RivalCityLayout.sampleOffsets(now))
-            offsets.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x + o[0] >> 4, z + o[1] >> 4), k -> new ArrayList<>()).add(o);
+            if (on(o[0], o[1])) offsets.computeIfAbsent(net.minecraft.world.level.ChunkPos.asLong(x + o[0] >> 4, z + o[1] >> 4), k -> new ArrayList<>()).add(o);
         List<long[]> all = new ArrayList<>();
-        for (int cx = x - max.x() >> 4; cx <= x + max.x() >> 4; cx++) for (int cz = z - max.z() >> 4; cz <= z + max.z() >> 4; cz++) all.add(new long[] {cx, cz});
-        all.sort(Comparator.comparingLong(c -> Math.max(Math.abs(c[0] - (x >> 4)), Math.abs(c[1] - (z >> 4)))));
+        for (var ch : RivalCityWorld.outline(c, max)) all.add(new long[] {ch.x(), ch.z()});
+        all.sort(Comparator.comparingLong(at -> Math.max(Math.abs(at[0] - (x >> 4)), Math.abs(at[1] - (z >> 4)))));
         left.addAll(all);
+    }
+
+    /** Whether a spot is on the city's ground: of a plan the corners it leaves out are somebody else's to build on. */
+    private boolean on(int dx, int dz) {
+        return ground.planned() ? ground.beyond(dx, dz, dev.primordia.core.civ.CitySize.CITY) <= 0 : max.out(dx, dz) <= 0;
     }
 
     boolean at(int x, int z, Extent max) {
@@ -74,7 +83,7 @@ final class SiteSurvey {
         if (built != null) return;
         for (var e : level.getChunk(cx, cz).getBlockEntities().entrySet()) {
             BlockPos p = e.getKey();
-            if (max.out(p.getX() - x, p.getZ() - z) > 0 || RivalCityWorld.natural(e.getValue())) continue;
+            if (!on(p.getX() - x, p.getZ() - z) || RivalCityWorld.natural(e.getValue())) continue;
             // What stands near the surface, wherever on a slope that is; not what lies in a cave far under it.
             if (p.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()) - RivalCityWorld.BUILT_DEPTH) continue;
             built = BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(e.getValue().getType()) + " at " + p.toShortString();
@@ -83,6 +92,7 @@ final class SiteSurvey {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int bx = Math.max(x - max.x(), cx << 4); bx <= Math.min(x + max.x(), (cx << 4) + 15); bx++)
             for (int bz = Math.max(z - max.z(), cz << 4); bz <= Math.min(z + max.z(), (cz << 4) + 15); bz++) {
+                if (!on(bx - x, bz - z)) continue;
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz) - 1;
                 for (int dy = 0; dy < 3; dy++) if (RivalCityWorld.made(level.getBlockState(at.set(bx, top - dy, bz)))) {
                     if (++made >= RivalCityWorld.MADE_LIMIT) { built = "built blocks, the last at " + at.toShortString(); return; }

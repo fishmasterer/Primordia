@@ -131,14 +131,20 @@ public final class EarlyPeoples {
 
     private static void placeLand(MinecraftServer server, Made made) {
         ServerLevel level = server.overworld();
+        dev.primordia.neoforge.civ.rival.BigCities.begin(server);
         List<int[]> settled = settled(level);
         List<RivalTribe> tribes = placeTribes(level, made, settled);
         // A village's ground is every block it could ever grow over.
-        List<RivalCity> cities = EarlyCities.place(level, (x, z) -> EarlyPeoplesRules.clearOf(x, z, settled, EarlyPeoplesRules.KEEP_AWAY)
+        List<RivalCity> cities = EarlyCities.place(level, (x, z, reach) -> EarlyPeoplesRules.clearOf(x, z, settled, keepAway(level))
                 && EarlyPeoplesRules.clearOf(x, z, peoples(level), EarlyPeoplesRules.CAMPS_APART)
-                && !made.near(x, z, dev.primordia.core.civ.rival.RivalCityLayout.maxFootprint() + 16));
+                && !made.near(x, z, reach + 16));
         Data.get(server).update(e -> new Early(true, cities.stream().map(RivalCity::id).toList(), e.low()));
         LOG.info("Early peoples: {} of {} tribes and {} of {} villages placed", tribes.size(), EarlyPeoplesRules.TRIBES.count(), cities.size(), EarlyPeoplesRules.CITIES);
+    }
+
+    /** Past the ring a town would look for its cities in, where the rings are wide. */
+    private static int keepAway(ServerLevel level) {
+        return Math.max(EarlyPeoplesRules.KEEP_AWAY, dev.primordia.neoforge.civ.rival.RivalCityData.get(level.getServer()).rings().edge());
     }
 
     private static List<RivalTribe> placeTribes(ServerLevel level, Made made, List<int[]> settled) {
@@ -149,7 +155,7 @@ public final class EarlyPeoples {
         for (int i = 0; i < EarlyPeoplesRules.TRIBES.count(); i++)
             for (int n = 0; n < 2 * EarlyPeoplesRules.TRIES; n++) {
                 RivalRules.Spot s = EarlyPeoplesRules.tribeSpot(level.getSeed(), i, n, spawn.getX(), spawn.getZ());
-                if (!EarlyPeoplesRules.clearOf(s.x(), s.z(), settled, EarlyPeoplesRules.KEEP_AWAY)
+                if (!EarlyPeoplesRules.clearOf(s.x(), s.z(), settled, keepAway(level))
                         || !EarlyPeoplesRules.clearOf(s.x(), s.z(), peoples(level), EarlyPeoplesRules.CAMPS_APART)
                         || made.near(s.x(), s.z(), EarlyPeoplesRules.CLEAR)
                         || !Rivals.dry(level, s.x(), s.z())) continue;

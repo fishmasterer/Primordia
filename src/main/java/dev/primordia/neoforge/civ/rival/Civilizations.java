@@ -207,7 +207,7 @@ public final class Civilizations {
         }
         List<Civilization> all = new ArrayList<>(k.all()), made = new ArrayList<>();
         fresh.forEach((dim, list) -> {
-            List<List<RivalCity>> groups = CivilizationRules.group(list);
+            List<List<RivalCity>> groups = CivilizationRules.group(list, RivalCityData.get(server).rings());
             for (List<RivalCity> g : groups) {
                 Civilization c = CivilizationRules.found(g, all);
                 all.add(c);

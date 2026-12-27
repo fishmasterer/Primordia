@@ -61,7 +61,7 @@ public final class FreeCities {
             for (int j = i + 1; j < towns.size(); j++) {
                 Town a = towns.get(i), b = towns.get(j);
                 if (!a.hall().dim().equals(b.hall().dim())) continue;
-                if (!FreeCityRules.contested(Math.hypot(a.hall().x() - b.hall().x(), a.hall().z() - b.hall().z()))) continue;
+                if (!FreeCityRules.contested(RivalCityData.get(server).rings().usual(Math.hypot(a.hall().x() - b.hall().x(), a.hall().z() - b.hall().z())))) continue;
                 String key = FreeCityRules.pairKey(a.id(), b.id());
                 if (d.pairs.contains(key)) continue;
                 raise(server, a, b, key);

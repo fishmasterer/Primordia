@@ -42,6 +42,16 @@ public final class CoastRules {
             return ground(x, z) >= seaLevel();
         }
 
+        /** About how high the ground lies, to a few blocks and without its sharpest peaks: for reading hundreds of columns at once. */
+        default int rough(int x, int z) {
+            return ground(x, z);
+        }
+
+        /** Whether water stands here, as quickly told as {@link #rough}: a hollow under a cliff may be taken for either. */
+        default boolean roughWet(int x, int z) {
+            return !dry(x, z);
+        }
+
         /** Whether pools lie on the lowest ground here, which its height doesn't tell. */
         default boolean marsh(int x, int z) {
             return false;
