@@ -123,7 +123,32 @@ public final class BigCityBuilder {
         keep();
         LandShapes.settle(p, k);
         LandShapes.cover(p, k);
+        if (k.land() != null && k.land().marsh()) marsh();
         return p;
+    }
+
+    /** On its deck: boards along the edge, and pools in the yards; the old town has its own. */
+    private void marsh() {
+        for (int x = all.x0(); x <= all.x1(); x++)
+            for (int z = all.z0(); z <= all.z1(); z++) if (depth(x, z) > 0 && depth(x, z) <= 2) LandShapes.boards(p, k, x, z);
+        LandShapes.yardPools(p, all, (x, z) -> free(x, z) && depth(x, z) > WALL_STREET && !byDoor(x, z));
+        // The old town's canals run past some doors of its trades: a board lies over the water there.
+        List<int[]> doors = new ArrayList<>();
+        p.forEach((x, y, z, b) -> { if (y == 1 && b.contains("_door[")) doors.add(new int[] {x, z}); });
+        for (int[] d : doors) for (int[] o : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+            int x = d[0] + o[0], z = d[1] + o[1];
+            if (!"water".equals(p.get(x, 0, z))) continue;
+            p.set(x, 0, z, k.planks());
+            if ("lily_pad".equals(p.get(x, 1, z))) p.set(x, 1, z, "air");
+        }
+    }
+
+    private boolean byDoor(int x, int z) {
+        for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) {
+            String b = p.get(x + i, 1, z + j);
+            if (b != null && b.contains("_door[")) return true;
+        }
+        return false;
     }
 
     // ---- the ground -------------------------------------------------------------------------------------------------
@@ -535,44 +560,69 @@ public final class BigCityBuilder {
         return z >= shape.gateZ - 2 && along >= WEAK_FROM && along <= WEAK_TO;
     }
 
+    /** How far in from a plan's edge each spot of its rectangle is, 1 at the very edge, 0 outside. */
+    public static int[][] depths(CityShape shape) {
+        return new BigCityBuilder(shape, null, 0, true).depth;
+    }
+
+    /** The middles of the towers along a plan's wall, those beside the great gate first. */
+    public static List<int[]> towers(CityShape shape, boolean open) {
+        return new BigCityBuilder(shape, null, 0, open).towers();
+    }
+
     private void wall() {
-        List<int[]> corners = new ArrayList<>(), walk = new ArrayList<>();
         for (int x = all.x0(); x <= all.x1(); x++)
             for (int z = all.z0(); z <= all.z1(); z++) {
                 int d = depth(x, z);
                 if (d < 1 || d > 4) continue;
-                if (d == 1) corner(x, z, corners);
                 switch (edgeBy(x, z)) {
                     case QUAY -> quay(x, z, d);
                     case DROP -> parapet(x, z, d);
-                    case WALL -> {
-                        if (d == 3) walk.add(new int[] {x, z});
-                        rampart(x, z, d);
-                    }
+                    case WALL -> rampart(x, z, d);
                 }
+            }
+        for (int[] t : towers()) tower(t[0], t[1], 0, WALL_HEIGHT + 6);
+        // The great gate, a walled passage, and the second gate.
+        for (int i = 0; i <= SECOND_GATE; i++)
+            for (int side : new int[] {-6, -5, 5, 6})
+                for (int y = 0; y <= WALL_HEIGHT; y++) p.set(shape.gateX + side, y, shape.gateZ - 2 - i, k.wallStone().at(side, y, i));
+        for (int back : new int[] {0, SECOND_GATE}) {
+            gate(0, shape.gateX, shape.gateZ - 2 - back);
+            // What works its bars, where every gate has it.
+            CityBuilder.Plan hooks = new CityBuilder.Plan(HOOKS + 4);
+            CityBuilder.hooks(hooks, k, 0, HOOKS, true);
+            hooks.forEach((x, y, z, b) -> p.set(shape.gateX + x, y, shape.gateZ - 2 - back + z - HOOKS, b));
+        }
+        for (CityShape.SideGate g : shape.sideGates()) gate(g.east() ? 3 : 1, g.x(), g.z());
+    }
+
+    /** A wall ring to set a gate's winch and lever on before they are moved to where the gate is. */
+    private static final int HOOKS = 8;
+
+    private List<int[]> towers() {
+        List<int[]> corners = new ArrayList<>(), inward = new ArrayList<>(), walk = new ArrayList<>();
+        for (int x = all.x0(); x <= all.x1(); x++)
+            for (int z = all.z0(); z <= all.z1(); z++) {
+                int d = depth(x, z);
+                if (d == 1) corner(x, z, corners, inward);
+                else if (d == 3 && edgeBy(x, z) == Edge.WALL) walk.add(new int[] {x, z});
             }
         List<int[]> towers = new ArrayList<>();
         for (int side : new int[] {-14, 14}) towers.add(new int[] {shape.gateX + side, shape.gateZ - 2});
+        corners.addAll(inward);
         for (int[] c : corners) if (clear(towers, c, 11) && !bySideGate(c, 10)) towers.add(c);
         for (int[] c : walk) {
             boolean front = c[1] > shape.gateZ - 8 && Math.abs(c[0] - shape.gateX) < WEAK_TO + 4;
             if (!front && !bySideGate(c, 16) && clear(towers, c, TOWER_GAP)) towers.add(c);
         }
-        for (int[] t : towers) tower(t[0], t[1], 0, WALL_HEIGHT + 6);
-        // The great gate, a walled passage, and the second gate.
-        for (int i = 0; i <= SECOND_GATE; i++)
-            for (int side : new int[] {-6, -5, 5, 6})
-                for (int y = 0; y <= WALL_HEIGHT; y++) p.set(shape.gateX + side, y, shape.gateZ - 2 - i, k.wallStone().at(side, y, i));
-        gate(0, shape.gateX, shape.gateZ - 2);
-        gate(0, shape.gateX, shape.gateZ - 2 - SECOND_GATE);
-        for (CityShape.SideGate g : shape.sideGates()) gate(g.east() ? 3 : 1, g.x(), g.z());
+        return towers;
     }
 
     /** Adds the middle of a corner's tower, in from an outward corner and on an inward one. */
-    private void corner(int x, int z, List<int[]> to) {
+    private void corner(int x, int z, List<int[]> to, List<int[]> inward) {
         boolean e = !shape.has(x + 1, z), w = !shape.has(x - 1, z), n = !shape.has(x, z - 1), s = !shape.has(x, z + 1);
         if ((e || w) && (n || s)) to.add(new int[] {x + (e ? -2 : 2), z + (s ? -2 : 2)});
-        else if (!e && !w && !n && !s) to.add(new int[] {x, z});
+        else if (!e && !w && !n && !s) inward.add(new int[] {x, z});
     }
 
     private static boolean clear(List<int[]> of, int[] c, int gap) {
@@ -651,8 +701,8 @@ public final class BigCityBuilder {
             for (int x : new int[] {-3, 3}) for (int z : new int[] {-3, 3}) for (int y = 1; y <= 3; y++) p.set(cx + x, base + top + y, cz + z, k.wallStone().at(x, y, z));
             box.hip(cx - 4, cx + 4, cz - 4, cz + 4, base + top + 4, "lightning_rod");
         } else {
-            for (int y = 1; y <= 2; y++) p.set(cx, base + top + y, cz, k.fence());
-            p.set(cx, base + top + 3, cz, k.banner());
+            for (int y = 1; y <= 2; y++) p.set(cx - 2, base + top + y, cz - 2, k.fence()); // out of the way of whoever stands up here
+            p.set(cx - 2, base + top + 3, cz - 2, k.banner());
         }
     }
 
@@ -699,6 +749,7 @@ public final class BigCityBuilder {
                 int y = rise + 1;
                 for (String b : k.lampColumn()) p.set(cx + x, y++, cz + z, b);
             }
+        p.set(cx, rise + 1, cz + 8, "bell[attachment=floor]"); // its lord's last stand is made by it
         stair(cx, cz + r + 1, rise);
         for (int x = -2; x <= 2; x++) for (int y = rise + 1; y <= rise + STOREY; y++) for (int z = r - 4; z <= r + 1; z++) p.set(cx + x, y, cz + z, "air");
     }

@@ -193,7 +193,7 @@ public final class ColosseumFights {
     private static List<RivalCity> lords(MinecraftServer server, RivalCity c) {
         List<RivalCity> out = new ArrayList<>();
         if (!Roamers.away(server, c.id())) out.add(c);
-        double near = RivalCityLayout.footprint(c.size()) + 24;
+        double near = c.reach() + 24;
         for (Roamer r : Roamers.all(server))
             if (r.lord() && r.dim().equals(c.dim()) && Math.max(Math.abs(r.x() - c.x()), Math.abs(r.z() - c.z())) <= near && !r.city().equals(c.id()))
                 RivalCityData.get(server).get(r.city()).ifPresent(out::add);

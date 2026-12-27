@@ -1,9 +1,5 @@
 package dev.primordia.core.civ.war;
 
-import dev.primordia.core.civ.CastlePlan;
-import dev.primordia.core.civ.CitySize;
-import dev.primordia.core.civ.rival.RivalCityLayout;
-
 import java.util.Optional;
 
 /**
@@ -35,22 +31,17 @@ public final class SiegeLock {
         double out(double dx, double dz);
     }
 
-    /** The wall of a place of any size, or empty if it is the usual square. */
-    private static Optional<Line> line(CitySize size) {
-        return size == CitySize.CASTLE ? Optional.of(CastlePlan::out) : Optional.empty();
-    }
-
-    public static Side side(double dx, double dz, CitySize size) {
-        return line(size).map(l -> side(l.out(dx, dz))).orElseGet(() -> side(dx, dz, RivalCityLayout.wallRing(size)));
+    public static Side side(double dx, double dz, Walls walls) {
+        return side(walls.out(dx, dz));
     }
 
     private static Side side(double out) {
         return out < -0.5 ? Side.INSIDE : out > THICK + 0.5 ? Side.OUTSIDE : Side.ON_WALL;
     }
 
-    /** Where someone lands who would leap over the wall of a place of any size. */
-    public static Optional<double[]> foot(double fromX, double fromZ, double toX, double toZ, CitySize size) {
-        return line(size).map(l -> foot(fromX, fromZ, toX, toZ, l)).orElseGet(() -> foot(fromX, fromZ, toX, toZ, RivalCityLayout.wallRing(size)));
+    /** Where someone lands who would leap over a place's wall. */
+    public static Optional<double[]> foot(double fromX, double fromZ, double toX, double toZ, Walls walls) {
+        return walls.oneGate() ? foot(fromX, fromZ, toX, toZ, (Line) walls::out) : foot(fromX, fromZ, toX, toZ, walls.ring);
     }
 
     /** The same for any line: the last spot of the way that is still clear of the wall, on the side they came from. */

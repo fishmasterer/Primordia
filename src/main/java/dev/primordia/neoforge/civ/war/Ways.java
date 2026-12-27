@@ -60,7 +60,7 @@ final class Ways {
             w.all.add(new Way(new Lane("ladder/" + side.name(), AssaultLanes.LADDER * up.size(), true, false, false), Kind.LADDER, side, foot, foot.add(out.scale(WAITS)), foot.add(out.scale(-INSIDE)), up));
         }
         for (VehicleEntity v : towers) {
-            SiegeRules.Gate docks = SiegeHooks.towerDocks(g.size(), v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).orElse(null), side = docks != null ? docks : nearest(g, v.position());
+            SiegeRules.Gate docks = g.line().towerDocks(v.getX() - g.x() - 0.5, v.getZ() - g.z() - 0.5).orElse(null), side = docks != null ? docks : nearest(g, v.position());
             boolean comes = docks == null && v.getFirstPassenger() != null;
             if (docks == null && !comes || s.open[side.ordinal()]) continue;
             w.arrived |= docks != null;

@@ -93,6 +93,52 @@ public final class CityLife {
      * whoever sends citizens there moves each to the nearest ground they can reach, and leaves out those with none.
      */
     public static List<Place> places(CitySize size, Function<CityGrid.Ward, CityWards.Kind> ward) {
+        return places(dev.primordia.core.civ.rival.CityGround.SQUARE, size, ward);
+    }
+
+    /** How far from its bell people of a big city go about: beyond it they would be nowhere near whoever sees them, and its streets would have to be read. */
+    public static final int ABOUT = 70;
+    private static final int STREET_EVERY = 14;
+
+    /** How far round its bell a city's people live and walk. */
+    public static int about(dev.primordia.core.civ.rival.CityGround ground, CitySize size) {
+        return ground.planned() ? Math.min(ABOUT, ground.reach(size)) : dev.primordia.core.civ.rival.RivalCityLayout.footprint(size);
+    }
+
+    /** The same for a city on any ground: a big one has its old town's places, and the streets and open places of its plan round that. */
+    public static List<Place> places(dev.primordia.core.civ.rival.CityGround ground, CitySize size, Function<CityGrid.Ward, CityWards.Kind> ward) {
+        List<Place> old = square(size, ward);
+        if (!ground.planned()) return old;
+        List<Place> out = new ArrayList<>(old);
+        CityShape shape = ground.shape().orElseThrow();
+        int far = about(ground, size) - 4;
+        for (CityShape.Spot s : shape.places()) {
+            CityShape.Rect g = s.ground();
+            int mx = (g.x0() + g.x1()) / 2, mz = (g.z0() + g.z1()) / 2;
+            Use use = switch (s.kind()) {
+                case MARKET -> Use.MARKET;
+                case TEMPLE -> Use.SHRINE;
+                case GREEN -> Use.GROVE;
+                case PARADE -> Use.DRILL;
+                case ARENA -> Use.STREET;
+            };
+            for (int[] at : new int[][] {{g.x0() + 3, mz}, {g.x1() - 3, mz}, {mx, g.z0() + 3}, {mx, g.z1() - 3}}) add(out, ground, use, at[0], at[1], mx, mz, far);
+        }
+        for (CityShape.Rect s : shape.streets()) {
+            boolean across = s.x1() - s.x0() > s.z1() - s.z0();
+            for (int i = across ? s.x0() : s.z0(); i <= (across ? s.x1() : s.z1()); i += STREET_EVERY)
+                add(out, ground, Use.STREET, across ? i : s.x0() + 2, across ? s.z0() + 2 : i, across ? i : s.x0() - 2, across ? s.z0() - 2 : i, far);
+        }
+        return List.copyOf(out);
+    }
+
+    private static void add(List<Place> to, dev.primordia.core.civ.rival.CityGround ground, Use use, int x, int z, int lookX, int lookZ, int far) {
+        if (Math.max(Math.abs(x), Math.abs(z)) > far) return;
+        int[] at = dev.primordia.core.civ.rival.CityGround.turned(x, z, ground.turn()), look = dev.primordia.core.civ.rival.CityGround.turned(lookX, lookZ, ground.turn());
+        to.add(new Place(use, at[0], at[1], look[0], look[1]));
+    }
+
+    private static List<Place> square(CitySize size, Function<CityGrid.Ward, CityWards.Kind> ward) {
         List<Place> out = new ArrayList<>();
         // The square: its corners and sides, not the bell in the middle.
         for (int[] s : new int[][] {{-7, -5}, {7, -5}, {-7, 6}, {7, 3}, {0, 7}, {-4, 0}})
