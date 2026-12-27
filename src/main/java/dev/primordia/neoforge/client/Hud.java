@@ -88,13 +88,35 @@ public final class Hud {
             if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.AIR_LEVEL) && Minecraft.getInstance().player != null
                     && dev.primordia.neoforge.stage.Stages.isSpawnling(Minecraft.getInstance().player)) e.setCanceled(true);
             // A new level has the place of the action bar's line for its few seconds.
-            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE) && Toasts.levelShows()) e.setCanceled(true);
+            if (e.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE) && (Toasts.levelShows() || longLine(e.getGuiGraphics(), Minecraft.getInstance(), e.getPartialTick().getGameTimeDeltaPartialTick(false)))) e.setCanceled(true);
         }
 
         @SubscribeEvent
         public static void bossBar(CustomizeGuiOverlayEvent.BossEventProgress e) {
             bossBottom = Math.max(bossBottom, e.getY() + e.getIncrement());
         }
+    }
+
+    /** The widest the action bar's line may be before it is told in several. */
+    private static final int LINE_MOST = 300;
+
+    /** Draws the action bar's line in several, growing upwards, when it is too long for the screen. False when it fits: Minecraft draws it. */
+    private static boolean longLine(GuiGraphics g, Minecraft mc, float partial) {
+        var gui = mc.gui;
+        if (gui.overlayMessageString == null || gui.overlayMessageTime <= 0) return false;
+        int most = Math.min(LINE_MOST, g.guiWidth() - 24);
+        if (mc.font.width(gui.overlayMessageString) <= most) return false;
+        float left = gui.overlayMessageTime - partial;
+        int alpha = Math.min(255, (int) (left * 255 / 20));
+        if (alpha <= 8) return true;
+        int ink = gui.animateOverlayMessageColor ? net.minecraft.util.Mth.hsvToArgb(left / 50, 0.7f, 0.6f, alpha) : alpha << 24 | 0xFFFFFF;
+        var lines = mc.font.split(gui.overlayMessageString, most);
+        int y = g.guiHeight() - Math.max(Math.max(gui.leftHeight, gui.rightHeight) + 9, 68) - 4 - (lines.size() - 1) * 10;
+        for (var line : lines) {
+            g.drawString(mc.font, line, (g.guiWidth() - mc.font.width(line)) / 2, y, ink, true);
+            y += 10;
+        }
+        return true;
     }
 
     static void render(GuiGraphics g, Minecraft mc) {
