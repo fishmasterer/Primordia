@@ -293,6 +293,10 @@ public final class JournalScenes {
                     step("Streets grow from the Hall.", "Path, then gravel, then stone.", item("primordia:town_hall", Spot.LEFT), item("minecraft:dirt_path", Spot.MID), item("minecraft:gravel", Spot.RIGHT)),
                     step("Take a Blueprint.", "Right-click a plot between streets.", you(Spot.LEFT), item("primordia:town_blueprint", Spot.ABOVE_MID), kin(Spot.RIGHT)),
                     step("Ring the bell to level up.", "Bring the tier material yourself.", you(Spot.LEFT), item("minecraft:bell", Spot.MID), item("minecraft:copper_ingot", Spot.RIGHT)))),
+            new Scene("land_styles", List.of(
+                    step("The land shapes the town.", "Sand, snow, wood or reeds.", item("minecraft:sandstone", Spot.LEFT), item("minecraft:snow_block", Spot.MID), item("minecraft:mossy_cobblestone", Spot.RIGHT)),
+                    step("Your colour stays.", "So do your lamps and halls.", item("minecraft:sandstone", Spot.LEFT), item("minecraft:red_banner", Spot.MID), item("minecraft:lantern", Spot.RIGHT)),
+                    step("Turn it off if you like.", "On the Hall's Look page.", you(Spot.LEFT), item("primordia:town_hall", Spot.MID)))),
             new Scene("town_planner", List.of(
                     step("Press Planner at the Hall.", "The map shows every plot.", item("primordia:town_hall", Spot.LEFT), item("minecraft:map", Spot.ABOVE_MID), you(Spot.RIGHT)),
                     step("Green is good, red is bad.", "It depends on the neighbours.", item("minecraft:lime_wool", Spot.LEFT), item("minecraft:red_wool", Spot.RIGHT)),
