@@ -1,6 +1,5 @@
 package dev.primordia.neoforge.civ.hero;
 
-import dev.primordia.core.civ.CivTuning;
 import dev.primordia.core.civ.Town;
 import dev.primordia.core.civ.TownRoles;
 import dev.primordia.core.civ.hero.Duty;
@@ -123,7 +122,7 @@ public final class HeroDesk {
         CreatureEntity c = find(server, id);
         Hero h = own(p, id).orElse(null);
         if (h != null) return Optional.of(new HeroPayload(id, h.name(), h.kind() == Hero.Kind.KIN, HeroPayload.About.HERO, "", body(p.server, p.getUUID(), id, c), colour, task(p, id, c), place(p, t, h), hours(p, id),
-                CivTuning.money(h.pay()), 0, points(h.points()), h.perks().stream().map(HeroPerk::id).toList(), outfit(c)));
+                Heroes.cost(h.pay()), 0, points(h.points()), h.perks().stream().map(HeroPerk::id).toList(), outfit(c)));
         if (c == null || Heroes.of(c).isPresent()) return Optional.empty();
         var member = Tribes.ledBy(p).flatMap(x -> x.find(id));
         boolean kin = member.filter(m -> m.kin()).isPresent();
@@ -203,7 +202,7 @@ public final class HeroDesk {
         if (peoples.isEmpty()) return Optional.empty();
         Genome body = peoples.get((int) Math.floorMod(seed >>> 7, (long) peoples.size()));
         Map<HeroSkill, Integer> knows = HeroRules.wanderer(seed);
-        int price = (int) Math.ceil(CivTuning.money(HeroRules.price(knows)));
+        int price = Heroes.cost(HeroRules.price(knows));
         return Optional.of(new Wanderer(city, time, GivenNames.pick(body.name(), seed, List.of()), body, knows, price));
     }
 
@@ -223,7 +222,7 @@ public final class HeroDesk {
             return;
         }
         Net.send(p, new HeroPayload(HeroActionPayload.NOBODY, w.name(), false, HeroPayload.About.HIRE, stop(p, t, w), Optional.of(w.body()), Garrisons.colour(p.server, t), "playhouse", "", 0,
-                CivTuning.money(HeroRules.PAY), w.price(), points(w.knows()), List.of(), outfit(null)));
+                Heroes.cost(HeroRules.PAY), w.price(), points(w.knows()), List.of(), outfit(null)));
     }
 
     /** Hires whoever waits: the town's fund pays, and they go with the player from then on. */

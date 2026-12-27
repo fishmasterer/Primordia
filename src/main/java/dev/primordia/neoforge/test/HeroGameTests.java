@@ -236,6 +236,7 @@ public final class HeroGameTests {
         var got = dev.primordia.neoforge.network.HeroPayload.STREAM_CODEC.decode(buf);
         helper.assertTrue(got.points().equals(view.points()) && got.task().equals("with") && got.pay() == view.pay() && got.body().equals(view.body()) && !buf.isReadable(), "The page gets all of it");
         Heroes.payDawn(p.server, at.town());
+        helper.assertTrue(view.pay() == fund - Money.fund(p.server, at.town().id()) && view.pay() == Math.round(HeroRules.PAY * dev.primordia.core.civ.war.SquadTuning.now().armyCost() * dev.primordia.core.civ.CivTuning.now().moneyScale()), "What the page says is what is paid: " + view.pay());
         helper.assertTrue(Money.fund(p.server, at.town().id()) < fund && Heroes.of(h).orElseThrow().unpaid() == 0, "Paid at dawn");
         Money.forget(p.server, p.getUUID(), at.town().id());
         Heroes.payDawn(p.server, at.town());
